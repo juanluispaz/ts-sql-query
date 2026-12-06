@@ -39,6 +39,7 @@ import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { isQueryAllowed } from '../../../../lib/queryIntrospection.js'
 import { tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { sync } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -58,7 +59,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }
@@ -79,7 +80,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }
@@ -100,7 +101,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }
@@ -124,7 +125,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }
@@ -147,7 +148,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }
@@ -168,7 +169,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }
@@ -196,7 +197,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }
@@ -222,7 +223,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }
@@ -260,7 +261,7 @@ describe(ctx.label, () => {
 
         expect(isQueryAllowed(query)).toBe(false)
 
-        const rows = await query.executeSelectMany()
+        const rows = sync(query.executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select id as id from project union select id as id from issue order by id  /* tail */"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -293,7 +294,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }
@@ -319,7 +320,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }
@@ -346,7 +347,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }

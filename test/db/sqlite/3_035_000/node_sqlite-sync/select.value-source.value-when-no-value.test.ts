@@ -316,13 +316,13 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = 'open'
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
                 statusMatches: tIssue.status.equalsIfValue(filter).valueWhenNoValue(tIssue.priority.greaterThan(99)),
             })
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, status = ?1 as statusMatches from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`

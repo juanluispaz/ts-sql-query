@@ -174,14 +174,14 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, isAda: true }, { id: 2, isAda: false }, { id: 3 }, { id: 4, isAda: false }]
         ctx.mockNext([{ id: 1, isAda: true }, { id: 2, isAda: false }, { id: 3, isAda: null }, { id: 4, isAda: false }])
         const assignee = tAppUser.forUseInLeftJoin()
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .optionalLeftOuterJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 id:    tIssue.id,
                 isAda: assignee.fullName.equalsIfValue('Ada Lovelace').trueWhenNoValue(),
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, app_user.full_name = ?1 as isAda from issue left outer join app_user on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -200,14 +200,14 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 1, matches: true }, { id: 2, matches: false }, { id: 3, matches: null }, { id: 4, matches: false }])
         const assignee = tAppUser.forUseInLeftJoin()
         const titleFilter: string | null = null
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .optionalLeftOuterJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 id:      tIssue.id,
                 matches: tIssue.title.equalsIfValue(titleFilter).valueWhenNoValue(assignee.email.equals('ada@acme.test')),
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, app_user.email = ?1 as matches from issue left outer join app_user on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -232,14 +232,14 @@ describe(ctx.label, () => {
             { id: 4, assignee: 'alan turing' },
         ])
         const assignee = tAppUser.forUseInLeftJoin()
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .optionalLeftOuterJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 id:       tIssue.id,
                 assignee: assignee.fullName.toLowerCase(),
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, lower(app_user.full_name) as assignee from issue left outer join app_user on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; assignee?: string }>>>()
@@ -260,14 +260,14 @@ describe(ctx.label, () => {
             { id: 4, assignee: 'Alan Turing' },
         ])
         const assignee = tAppUser.forUseInLeftJoin()
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .optionalLeftOuterJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 id:       tIssue.id,
                 assignee: assignee.fullName.collate('BINARY'),
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, app_user.full_name collate BINARY as assignee from issue left outer join app_user on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; assignee?: string }>>>()
@@ -284,14 +284,14 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
         const assignee = tAppUser.forUseInLeftJoin()
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .optionalLeftOuterJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 id:         tIssue.id,
                 unassigned: assignee.fullName.isNull(),
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, app_user.full_name is null as unassigned from issue left outer join app_user on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; unassigned: boolean }>>>()
@@ -314,14 +314,14 @@ describe(ctx.label, () => {
             { id: 4, summary: 'See ADR-014' },
         ])
         const assignee = tAppUser.forUseInLeftJoin()
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .optionalLeftOuterJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 id:      tIssue.id,
                 summary: tIssue.body.valueWhenNull(assignee.fullName),
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, ifnull(issue.body, app_user.full_name) as summary from issue left outer join app_user on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; summary?: string }>>>()
@@ -338,14 +338,14 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
         const assignee = tAppUser.forUseInLeftJoin()
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .optionalLeftOuterJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 id:     tIssue.id,
                 joined: tIssue.assigneeId.is(assignee.id),
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, issue.assignee_id is app_user.id as joined from issue left outer join app_user on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; joined: boolean }>>>()
@@ -356,14 +356,14 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, watched: true }, { id: 2, watched: false }, { id: 3 }, { id: 4, watched: true }]
         ctx.mockNext([{ id: 1, watched: true }, { id: 2, watched: false }, { id: 3, watched: null }, { id: 4, watched: true }])
         const assignee = tAppUser.forUseInLeftJoin()
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .optionalLeftOuterJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 id:      tIssue.id,
                 watched: assignee.id.inIfValue([1, 3]).trueWhenNoValue(),
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, app_user.id in (?1, ?2) as watched from issue left outer join app_user on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -380,14 +380,14 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, inRange: true }, { id: 2, inRange: true }, { id: 3 }, { id: 4, inRange: false }]
         ctx.mockNext([{ id: 1, inRange: true }, { id: 2, inRange: true }, { id: 3, inRange: null }, { id: 4, inRange: false }])
         const assignee = tAppUser.forUseInLeftJoin()
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .optionalLeftOuterJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 id:      tIssue.id,
                 inRange: tIssue.id.between(assignee.id, 3),
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, issue.id between app_user.id and ?1 as inRange from issue left outer join app_user on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -413,14 +413,14 @@ describe(ctx.label, () => {
             { id: 4, login: 'alan@globex.test' },
         ])
         const assignee = tAppUser.forUseInLeftJoin()
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .optionalLeftOuterJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 id:    tIssue.id,
                 login: assignee.email.replaceAllIfValue('@acme.test', '@acme'),
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, replace(app_user.email, ?1, ?2) as login from issue left outer join app_user on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -446,14 +446,14 @@ describe(ctx.label, () => {
             { id: 4, assignee: 'Alan Turing' },
         ])
         const assignee = tAppUser.forUseInLeftJoin()
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .optionalLeftOuterJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 id:       tIssue.id,
                 assignee: assignee.fullName.allowWhen(true, 'The assignee name is not visible'),
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, app_user.full_name as assignee from issue left outer join app_user on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; assignee?: string }>>>()
@@ -470,14 +470,14 @@ describe(ctx.label, () => {
         const closedAssignees = ctx.conn.selectFrom(closedIssue)
             .where(closedIssue.status.equals('closed'))
             .selectOneColumn(closedIssue.assigneeId)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .optionalLeftOuterJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 id:         tIssue.id,
                 ownsClosed: assignee.id.in(closedAssignees),
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, app_user.id in (select closedIssue.assignee_id as result from issue as closedIssue where closedIssue.status = ?1) as ownsClosed from issue left outer join app_user on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -503,14 +503,14 @@ describe(ctx.label, () => {
             .where(assigned.assigneeId.equals(assignee.id))
             .selectCountAll()
             .forUseAsInlineQueryValue()
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .optionalLeftOuterJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 id: tIssue.id,
                 assigneeLoad,
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, (select count(*) as result from issue as assigned where assigned.assignee_id = app_user.id) as assigneeLoad from issue left outer join app_user on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; assigneeLoad: number }>>>()
@@ -523,7 +523,7 @@ describe(ctx.label, () => {
         const expected = [{ projectId: 2 }, { projectId: 3, assignees: 'Alan Turing' }]
         ctx.mockNext([{ projectId: 2, assignees: null }, { projectId: 3, assignees: 'Alan Turing' }])
         const assignee = tAppUser.forUseInLeftJoin()
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .optionalLeftOuterJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .where(tIssue.projectId.in([2, 3]))
             .select({
@@ -532,7 +532,7 @@ describe(ctx.label, () => {
             })
             .groupBy('projectId')
             .orderBy('projectId')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.project_id as projectId, group_concat(app_user.full_name, ?1) as assignees from issue left outer join app_user on app_user.id = issue.assignee_id where issue.project_id in (?2, ?3) group by issue.project_id order by projectId"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -563,7 +563,7 @@ describe(ctx.label, () => {
             { id: 4, activity: null },
         ])
         const worklog = tIssueWorklog.forUseInLeftJoin()
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .optionalLeftOuterJoin(worklog).on(worklog.issueId.equals(tIssue.id))
             .select({
                 id:       tIssue.id,
@@ -571,7 +571,7 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .orderBy('activity')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, upper(issue_worklog.activity) as activity from issue left outer join issue_worklog on issue_worklog.issue_id = issue.id order by id, activity"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; activity?: string }>>>()
@@ -592,14 +592,14 @@ describe(ctx.label, () => {
             { id: 4, assignee: 'Alan Turing' },
         ])
         const assignee = ctx.conn.withSqlHint(tAppUser, 'hintedAssignee').forUseInLeftJoin()
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .optionalLeftOuterJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 id:       tIssue.id,
                 assignee: assignee.fullName,
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, app_user.full_name as assignee from issue left outer join /*+ hint */ app_user  on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; assignee?: string }>>>()
@@ -617,7 +617,7 @@ describe(ctx.label, () => {
             { id: 4, organization: 'Globex Ltd' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .optionalJoin(tProject).on(tProject.id.equals(tIssue.projectId))
             .join(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
             .select({
@@ -625,7 +625,7 @@ describe(ctx.label, () => {
                 organization: tOrganization.name,
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, organization.name as organization from issue join project on project.id = issue.project_id join organization on organization.id = project.organization_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; organization: string }>>>()
@@ -649,14 +649,14 @@ describe(ctx.label, () => {
             .where(tProject.id.equals(4))
         const createProject = connection.insertInto(tProject)
             .values({ organizationId: 2, name: 'Sandbox', slug: 'sandbox' })
-        const row = await connection.selectFrom(tIssue)
+        const row = sync(connection.selectFrom(tIssue)
             .optionalJoin(tProject).on(tProject.id.equals(tIssue.projectId))
             .where(tIssue.id.equals(3))
             .select({ id: tIssue.id })
             .customizeQuery({
                 afterQuery: connection.rawFragment` /* ${archiveProject}; ${deleteProject}; ${createProject} */`,
             })
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where id = ?1  /* update project set published = case when ?2 then 't' else 'f' end where id = ?3; delete from project where id = ?4; insert into project (organization_id, name, slug) values (?5, ?6, ?7) */"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

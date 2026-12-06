@@ -423,11 +423,11 @@ describe(ctx.label, () => {
         // the bucket is always empty.
         const expected: Array<{ id: number }> = []
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.title.equals('Redesign navbar').isNull())
             .select({ id: tIssue.id })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where (title = ?1) is null order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -442,11 +442,11 @@ describe(ctx.label, () => {
         // The complement of the test above: every row is decidable.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.title.equals('Redesign navbar').isNotNull())
             .select({ id: tIssue.id })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where (title = ?1) is not null order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -462,11 +462,11 @@ describe(ctx.label, () => {
         // null exactly there: the "unassigned, so undecidable" bucket.
         const expected = [{ id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.assigneeId.equals(2).isNull())
             .select({ id: tIssue.id })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where (assignee_id = ?1) is null order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -480,11 +480,11 @@ describe(ctx.label, () => {
     test('is-not-null-on-a-comparison-with-an-optional-operand', async () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.assigneeId.equals(2).isNotNull())
             .select({ id: tIssue.id })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where (assignee_id = ?1) is not null order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

@@ -30,10 +30,10 @@ describe(ctx.label, () => {
         // DB the id is the raw sequence value (>= 1) + 1000, so id >= 1001.
         await ctx.withCommit(async () => {
             ctx.mockNext(50)
-            const id = await ctx.conn.insertInto(tAuditEntry)
+            const id = sync(ctx.conn.insertInto(tAuditEntry)
                 .values({ action: 'archived' })
                 .returningLastInsertedId()
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -54,9 +54,9 @@ describe(ctx.label, () => {
         // non-transactional.
         await ctx.withCommit(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.insertInto(tInvoice)
+            const affected = sync(ctx.conn.insertInto(tInvoice)
                 .values({ invoiceNo: ctx.conn.issueIdSeq.nextValue(), total: 1200 })
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into invoice (invoice_no, total) values (nextval('issue_id_seq'), $1)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -84,10 +84,10 @@ describe(ctx.label, () => {
         // the sequence bump is non-transactional.
         await ctx.withCommit(async () => {
             ctx.mockNext(50)
-            const id = await ctx.conn.insertInto(tAuditEntryNoAdapter)
+            const id = sync(ctx.conn.insertInto(tAuditEntryNoAdapter)
                 .values({ action: 'purged' })
                 .returningLastInsertedId()
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -107,9 +107,9 @@ describe(ctx.label, () => {
         // the sequence bump is non-transactional.
         await ctx.withCommit(async () => {
             ctx.mockNext(2)
-            const count = await ctx.conn.insertInto(tAuditEntry)
+            const count = sync(ctx.conn.insertInto(tAuditEntry)
                 .values([{ action: 'archived' }, { action: 'restored' }])
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -133,9 +133,9 @@ describe(ctx.label, () => {
         // and both are rolled back.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affectedFromSequence = await ctx.conn.insertInto(tAuditEntry)
+            const affectedFromSequence = sync(ctx.conn.insertInto(tAuditEntry)
                 .set({ action: 'exported' })
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -143,9 +143,9 @@ describe(ctx.label, () => {
             expect(affectedFromSequence).toBe(1)
 
             ctx.mockNext(1)
-            const affectedWithSuppliedId = await ctx.conn.insertInto(tAuditEntry)
+            const affectedWithSuppliedId = sync(ctx.conn.insertInto(tAuditEntry)
                 .set({ id: 1900, action: 'exported-with-explicit-id' })
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -170,11 +170,11 @@ describe(ctx.label, () => {
         // sequence advancing outside the transaction is harmless.
         await ctx.withRollback(async () => {
             ctx.mockNext(2)
-            const inserted = await ctx.conn.insertInto(tAuditEntry)
+            const inserted = sync(ctx.conn.insertInto(tAuditEntry)
                 .from(ctx.conn.selectFrom(tIssue)
                     .where(tIssue.projectId.equals(1))
                     .select({ action: tIssue.status }))
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -184,10 +184,10 @@ describe(ctx.label, () => {
             // The count alone would not pin WHICH column fed `action`; reading the
             // two rows back does. Ordered by value so the result is stable.
             ctx.mockNext(['in_progress', 'open'])
-            const actions = await ctx.conn.selectFrom(tAuditEntry)
+            const actions = sync(ctx.conn.selectFrom(tAuditEntry)
                 .selectOneColumn(tAuditEntry.action)
                 .orderBy('result')
-                .executeSelectMany()
+                .executeSelectMany())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -208,10 +208,10 @@ describe(ctx.label, () => {
         // single bound param is the action string verbatim.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.insertInto(tAuditEntryNoAdapter)
+            const affected = sync(ctx.conn.insertInto(tAuditEntryNoAdapter)
                 .shapedAs({ statusLabel: 'action' })
                 .set({ statusLabel: 'shaped-export' })
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -232,12 +232,12 @@ describe(ctx.label, () => {
         // is used because the sequence bump is non-transactional.
         await ctx.withCommit(async () => {
             ctx.mockNext(2)
-            const count = await ctx.conn.insertInto(tAuditEntry)
+            const count = sync(ctx.conn.insertInto(tAuditEntry)
                 .values([
                     { id: 1900, action: 'imported' },
                     { action: 'archived' },
                 ])
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into audit_entry (id, action) values ($1, $2), (nextval('audit_tag_seq'), $3)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

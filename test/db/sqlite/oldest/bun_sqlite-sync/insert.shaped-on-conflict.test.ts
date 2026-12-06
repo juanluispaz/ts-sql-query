@@ -155,7 +155,7 @@ describe(ctx.label, () => {
         // The renamed `projectName` key maps back to the real `name` column.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = sync(ctx.conn.insertInto(tProject)
                 .shapedAs({
                     orgId:       'organizationId',
                     projectName: 'name',
@@ -168,7 +168,7 @@ describe(ctx.label, () => {
                 })
                 .onConflictOnConstraint(ctx.conn.rawFragment`project_organization_id_slug_key`)
                 .doUpdateSet({ projectName: 'Renamed via constraint' })
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values ($1, $2, $3) on conflict on constraint project_organization_id_slug_key do update set name = $4"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -524,12 +524,12 @@ describe(ctx.label, () => {
         }
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = sync(ctx.conn.insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet(conflictPayload)
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -556,12 +556,12 @@ describe(ctx.label, () => {
         }
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = sync(ctx.conn.insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSetIfValue(conflictPayload)
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -590,12 +590,12 @@ describe(ctx.label, () => {
         }
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = sync(ctx.conn.insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archivedAt: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet(conflictPayload)
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, archived_at = ?5"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -624,11 +624,11 @@ describe(ctx.label, () => {
         }
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = sync(ctx.conn.insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug' })
                 .set({ orgId: 1, projectName: 'Shape filter fresh', projectSlug: 'shape-filter-fresh' })
                 .onConflictDoUpdateSet(conflictPayload)
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3) on conflict do update set name = ?4"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -655,11 +655,11 @@ describe(ctx.label, () => {
         }
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = sync(ctx.conn.insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug' })
                 .set({ orgId: 1, projectName: 'Shape filter fresh', projectSlug: 'shape-filter-fresh-if-value' })
                 .onConflictDoUpdateSetIfValue(conflictPayload)
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3) on conflict do update set name = ?4"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

@@ -16,6 +16,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { sync } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -31,13 +32,13 @@ describe(ctx.label, () => {
         // Issue 4: title 'Document /v2/users', id 4 → substring(-3, 4) = 'Docu'.
         const expected = [{ id: 4, sub: 'Docu' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(4))
             .select({
                 id:  tIssue.id,
                 sub: tIssue.title.substring(-3, tIssue.id),
             })
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(title, 1, id) as sub from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -55,13 +56,13 @@ describe(ctx.label, () => {
         // id 4 → substring(1, 4) = 'ocu' (three characters, not four).
         const expected = [{ id: 4, sub: 'ocu' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(4))
             .select({
                 id:  tIssue.id,
                 sub: tIssue.title.substring(1, tIssue.id),
             })
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(title, ?1, id - ?2) as sub from issue where id = ?3"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -85,13 +86,13 @@ describe(ctx.label, () => {
         // Issue 1: title 'Update hero copy' → substring(3, -2) = substring(0, 3) = 'Upd'.
         const expected = [{ id: 1, sub: 'Upd' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id:  tIssue.id,
                 sub: tIssue.title.substring(3, -2),
             })
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(title, ?1, ?2) as sub from issue where id = ?3"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

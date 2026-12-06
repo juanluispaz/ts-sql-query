@@ -41,9 +41,9 @@ describe(ctx.label, () => {
         // `nextSequenceValue`; SelectQueryBuilder dispatches it
         // through the dialect.
         ctx.mockNext(42)
-        const next = await ctx.conn.selectFromNoTable()
+        const next = sync(ctx.conn.selectFromNoTable()
             .selectOneColumn(ctx.conn.issueIdSeq.nextValue())
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -62,14 +62,14 @@ describe(ctx.label, () => {
         // the same session before `currentValue`, so the test calls
         // `nextValue` first when running against a real DB.
         if (ctx.realDbEnabled) {
-            await ctx.conn.selectFromNoTable()
+            sync(ctx.conn.selectFromNoTable()
                 .selectOneColumn(ctx.conn.issueIdSeq.nextValue())
-                .executeSelectOne()
+                .executeSelectOne())
         }
         ctx.mockNext(41)
-        const curr = await ctx.conn.selectFromNoTable()
+        const curr = sync(ctx.conn.selectFromNoTable()
             .selectOneColumn(ctx.conn.issueIdSeq.currentValue())
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -89,9 +89,9 @@ describe(ctx.label, () => {
         // or number depending on the driver), so the type assertion
         // accepts all three shapes.
         ctx.mockNext('9223372036854775000')
-        const next = await ctx.conn.selectFromNoTable()
+        const next = sync(ctx.conn.selectFromNoTable()
             .selectOneColumn(ctx.conn.auditTagSeq.nextValue())
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -111,9 +111,9 @@ describe(ctx.label, () => {
             // the assertion pins that `nextValue()` projects the branded
             // IntegersType value source.
             ctx.mockNext(7)
-            const next = await ctx.conn.selectFromNoTable()
+            const next = sync(ctx.conn.selectFromNoTable()
                 .selectOneColumn(ctx.conn.releaseTagSeq.nextValue())
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -134,13 +134,13 @@ describe(ctx.label, () => {
             // nextValue primes it on the real DB.
             ctx.mockNext('9223372036854775000')
             if (ctx.realDbEnabled) {
-                await ctx.conn.selectFromNoTable()
+                sync(ctx.conn.selectFromNoTable()
                     .selectOneColumn(ctx.conn.auditTagSeq.nextValue())
-                    .executeSelectOne()
+                    .executeSelectOne())
             }
-            const curr = await ctx.conn.selectFromNoTable()
+            const curr = sync(ctx.conn.selectFromNoTable()
                 .selectOneColumn(ctx.conn.auditTagSeq.currentValue())
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select currval('audit_tag_seq') as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -158,13 +158,13 @@ describe(ctx.label, () => {
             // IntegersType value source, like nextValue.
             ctx.mockNext(7)
             if (ctx.realDbEnabled) {
-                await ctx.conn.selectFromNoTable()
+                sync(ctx.conn.selectFromNoTable()
                     .selectOneColumn(ctx.conn.releaseTagSeq.nextValue())
-                    .executeSelectOne()
+                    .executeSelectOne())
             }
-            const curr = await ctx.conn.selectFromNoTable()
+            const curr = sync(ctx.conn.selectFromNoTable()
                 .selectOneColumn(ctx.conn.releaseTagSeq.currentValue())
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select currval('release_tag_seq') as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -184,9 +184,9 @@ describe(ctx.label, () => {
             // only the read value is shifted. The mock is primed with the RAW 42,
             // so nextValue() comes back as 1042.
             ctx.mockNext(42)
-            const next = await ctx.conn.selectFromNoTable()
+            const next = sync(ctx.conn.selectFromNoTable()
                 .selectOneColumn(ctx.conn.issueIdSeqOffset.nextValue())
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -205,13 +205,13 @@ describe(ctx.label, () => {
             // session-scoped, so a prior nextValue primes it on the real DB.
             ctx.mockNext(41)
             if (ctx.realDbEnabled) {
-                await ctx.conn.selectFromNoTable()
+                sync(ctx.conn.selectFromNoTable()
                     .selectOneColumn(ctx.conn.issueIdSeqOffset.nextValue())
-                    .executeSelectOne()
+                    .executeSelectOne())
             }
-            const curr = await ctx.conn.selectFromNoTable()
+            const curr = sync(ctx.conn.selectFromNoTable()
                 .selectOneColumn(ctx.conn.issueIdSeqOffset.currentValue())
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -231,9 +231,9 @@ describe(ctx.label, () => {
             // nextValue() projects the branded ReleaseTag AND shifts the read value:
             // raw 42 -> 1042.
             ctx.mockNext(42)
-            const next = await ctx.conn.selectFromNoTable()
+            const next = sync(ctx.conn.selectFromNoTable()
                 .selectOneColumn(ctx.conn.releaseTagSeqOffset.nextValue())
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select nextval('release_tag_seq') as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -255,13 +255,13 @@ describe(ctx.label, () => {
             // prior nextValue primes it on the real DB.
             ctx.mockNext(41)
             if (ctx.realDbEnabled) {
-                await ctx.conn.selectFromNoTable()
+                sync(ctx.conn.selectFromNoTable()
                     .selectOneColumn(ctx.conn.releaseTagSeqOffset.nextValue())
-                    .executeSelectOne()
+                    .executeSelectOne())
             }
-            const curr = await ctx.conn.selectFromNoTable()
+            const curr = sync(ctx.conn.selectFromNoTable()
                 .selectOneColumn(ctx.conn.releaseTagSeqOffset.currentValue())
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select currval('release_tag_seq') as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -284,9 +284,9 @@ describe(ctx.label, () => {
             // (serialized as bigint / string / number by the driver), so the real branch
             // only checks the shape.
             ctx.mockNext(5000n)
-            const next = await ctx.conn.selectFromNoTable()
+            const next = sync(ctx.conn.selectFromNoTable()
                 .selectOneColumn(ctx.conn.auditTagSeqOffset.nextValue())
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -306,13 +306,13 @@ describe(ctx.label, () => {
             // session-scoped, so a prior nextValue primes it on the real DB.
             ctx.mockNext(5000n)
             if (ctx.realDbEnabled) {
-                await ctx.conn.selectFromNoTable()
+                sync(ctx.conn.selectFromNoTable()
                     .selectOneColumn(ctx.conn.auditTagSeqOffset.nextValue())
-                    .executeSelectOne()
+                    .executeSelectOne())
             }
-            const curr = await ctx.conn.selectFromNoTable()
+            const curr = sync(ctx.conn.selectFromNoTable()
                 .selectOneColumn(ctx.conn.auditTagSeqOffset.currentValue())
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -334,9 +334,9 @@ describe(ctx.label, () => {
             // doubleSeq reuses issue_id_seq but its value type is `double`, so the
             // drawn value is marshalled as a plain `number`. Same SQL as issueIdSeq.
             ctx.mockNext(42)
-            const next = await ctx.conn.selectFromNoTable()
+            const next = sync(ctx.conn.selectFromNoTable()
                 .selectOneColumn(ctx.conn.doubleSeq.nextValue())
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -357,13 +357,13 @@ describe(ctx.label, () => {
             // it on the real DB.
             ctx.mockNext(41)
             if (ctx.realDbEnabled) {
-                await ctx.conn.selectFromNoTable()
+                sync(ctx.conn.selectFromNoTable()
                     .selectOneColumn(ctx.conn.doubleSeq.nextValue())
-                    .executeSelectOne()
+                    .executeSelectOne())
             }
-            const curr = await ctx.conn.selectFromNoTable()
+            const curr = sync(ctx.conn.selectFromNoTable()
                 .selectOneColumn(ctx.conn.doubleSeq.currentValue())
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -383,9 +383,9 @@ describe(ctx.label, () => {
             // via baseTypeForCustom). The value type is a plain `number`, so
             // nextValue() surfaces a `number`. Same SQL as auditTagSeq.
             ctx.mockNext(42)
-            const next = await ctx.conn.selectFromNoTable()
+            const next = sync(ctx.conn.selectFromNoTable()
                 .selectOneColumn(ctx.conn.ownDoubleSeq.nextValue())
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -406,13 +406,13 @@ describe(ctx.label, () => {
             // nextValue primes it on the real DB.
             ctx.mockNext(41)
             if (ctx.realDbEnabled) {
-                await ctx.conn.selectFromNoTable()
+                sync(ctx.conn.selectFromNoTable()
                     .selectOneColumn(ctx.conn.ownDoubleSeq.nextValue())
-                    .executeSelectOne()
+                    .executeSelectOne())
             }
-            const curr = await ctx.conn.selectFromNoTable()
+            const curr = sync(ctx.conn.selectFromNoTable()
                 .selectOneColumn(ctx.conn.ownDoubleSeq.currentValue())
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()

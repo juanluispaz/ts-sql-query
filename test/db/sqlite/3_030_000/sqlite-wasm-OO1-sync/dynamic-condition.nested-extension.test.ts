@@ -382,11 +382,11 @@ describe(ctx.label, () => {
             },
         }
         const filter: DynamicCondition<{ id: 'int' }, { idRules: { above: BoolRule<number | null | undefined> } }> = { id: { idRules: { above: undefined } } }
-        await connection.selectFrom(tIssue)
+        sync(connection.selectFrom(tIssue)
             .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
             .select({ id: tIssue.id })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)

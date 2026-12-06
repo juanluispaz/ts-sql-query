@@ -689,9 +689,9 @@ describe(ctx.label, () => {
         const conn = ctx.withDateTimeFormat('localdate milliseconds as text')
         let caught: unknown
         try {
-            await conn.selectFromNoTable()
+            sync(conn.selectFromNoTable()
                 .select({ v: conn.const(new Date(NaN), 'localDate') })
-                .executeSelectOne()
+                .executeSelectOne())
         } catch (e) {
             caught = e
         }
@@ -702,9 +702,9 @@ describe(ctx.label, () => {
         const conn = ctx.withDateTimeFormat('localdate milliseconds as text')
         let caught: unknown
         try {
-            await conn.selectFromNoTable()
+            sync(conn.selectFromNoTable()
                 .select({ v: conn.const(new Date(NaN), 'localTime') })
-                .executeSelectOne()
+                .executeSelectOne())
         } catch (e) {
             caught = e
         }
@@ -715,9 +715,9 @@ describe(ctx.label, () => {
         const conn = ctx.withDateTimeFormat('localdate milliseconds as text')
         let caught: unknown
         try {
-            await conn.selectFromNoTable()
+            sync(conn.selectFromNoTable()
                 .select({ v: conn.const(new Date(NaN), 'localDateTime') })
-                .executeSelectOne()
+                .executeSelectOne())
         } catch (e) {
             caught = e
         }
@@ -730,9 +730,9 @@ describe(ctx.label, () => {
         const conn = ctx.withDateTimeFormat('UTC seconds as text')
         const expected = { v: new Date(Date.UTC(1970, 0, 1, 10, 30, 45, 0)) }
         ctx.mockNext({ v: '10:30:45' })
-        const row = await conn.selectFromNoTable()
+        const row = sync(conn.selectFromNoTable()
             .select({ v: conn.const(REF, 'localTime') })
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 as v"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -747,9 +747,9 @@ describe(ctx.label, () => {
         const conn = ctx.withDateTimeFormat('UTC milliseconds as text')
         const expected = { v: new Date(Date.UTC(1970, 0, 1, 10, 30, 45, 123)) }
         ctx.mockNext({ v: '10:30:45.123' })
-        const row = await conn.selectFromNoTable()
+        const row = sync(conn.selectFromNoTable()
             .select({ v: conn.const(REF, 'localTime') })
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 as v"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -767,9 +767,9 @@ describe(ctx.label, () => {
         const conn = ctx.withDateTimeFormat('UTC milliseconds as text')
         const expected = { v: new Date(Date.UTC(1970, 0, 1, 10, 30, 45, 45)) }
         ctx.mockNext({ v: '10:30:45.045' })
-        const row = await conn.selectFromNoTable()
+        const row = sync(conn.selectFromNoTable()
             .select({ v: conn.const(new Date(Date.UTC(2024, 0, 15, 10, 30, 45, 45)), 'localTime') })
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 as v"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -973,7 +973,7 @@ describe(ctx.label, () => {
         const col = type === 'localDate' ? conn.fragmentWithType('localDate', 'required').sql`${raw}`
             : type === 'localTime' ? conn.fragmentWithType('localTime', 'required').sql`${raw}`
             : conn.fragmentWithType('localDateTime', 'required').sql`${raw}`
-        const row = await conn.selectFromNoTable().select({ v: col }).executeSelectOne()
+        const row = sync(conn.selectFromNoTable().select({ v: col }).executeSelectOne())
         expect(ctx.lastSql).toBe('select ?1 as v')
         expect(ctx.lastParams).toEqual([text])
         return row.v

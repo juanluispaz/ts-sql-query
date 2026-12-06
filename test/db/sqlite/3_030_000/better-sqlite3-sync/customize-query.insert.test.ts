@@ -386,6 +386,7 @@ describe(ctx.label, () => {
     })
 
     // NOT-APPLICABLE: SQLite has no ON CONFLICT ON CONSTRAINT
+
     //     test('customize-insert-on-conflict-on-constraint-do-update-with-hooks', async () => {
     //         // `onConflictOnConstraint(rawFragment`name`).doUpdateSet({...}).customizeQuery({afterInsertKeyword})`
     //         // — the customize hook on a named-constraint DO UPDATE upsert (the other
@@ -396,12 +397,12 @@ describe(ctx.label, () => {
     //         ctx.mockNext(1)
     //         const connection = ctx.conn
     //         await ctx.withRollback(async () => {
-    //             const affected = await connection.insertInto(tAppUser)
+    //             const affected = sync(connection.insertInto(tAppUser)
     //                 .values({ email: 'ada@acme.test', fullName: 'Reactivated' })
     //                 .onConflictOnConstraint(connection.rawFragment`app_user_email_key`)
     //                 .doUpdateSet({ fullName: 'Reactivated' })
     //                 .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
-    //                 .executeInsert()
+    //                 .executeInsert())
     //
     //             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into app_user (email, full_name) values ($1, $2) on conflict on constraint app_user_email_key do update set full_name = $3"`)
     //             expect(ctx.lastParams).toMatchInlineSnapshot(`

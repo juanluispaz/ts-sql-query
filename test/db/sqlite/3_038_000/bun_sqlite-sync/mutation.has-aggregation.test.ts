@@ -1618,7 +1618,7 @@ describe(ctx.label, () => {
 
             expect(queryHasAggregation(query)).toBe(true)
 
-            const row = await query.executeInsertOne()
+            const row = sync(query.executeInsertOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5) returning title as title, (select count(id) as result from app_user) as userCount"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1657,7 +1657,7 @@ describe(ctx.label, () => {
 
             expect(queryHasAggregation(query)).toBe(true)
 
-            const row = await query.executeUpdateOne()
+            const row = sync(query.executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = ?1 where id = ?2 returning id as id, (select count(id) as result from app_user) as userCount"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1692,7 +1692,7 @@ describe(ctx.label, () => {
 
             expect(queryHasAggregation(query)).toBe(true)
 
-            const row = await query.executeDeleteOne()
+            const row = sync(query.executeDeleteOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where id = ?1 returning id as id, (select count(id) as result from app_user) as userCount"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

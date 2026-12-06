@@ -759,10 +759,10 @@ describe(ctx.label, () => {
             body:  tIssue.body,
         }
         const picked = dynamicPickPaths(availableFields, ['title'])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select(picked)
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select title as title from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -794,10 +794,10 @@ describe(ctx.label, () => {
             },
         }
         const picked = dynamicPick(availableFields, { meta: { sub: { priority: false }, status: true } }, ['id'])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select(picked)
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, status as "meta.status" from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -827,10 +827,10 @@ describe(ctx.label, () => {
             },
         }
         const picked = dynamicPickPaths(availableFields, ['meta.status'], ['id'])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select(picked)
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, status as "meta.status" from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`

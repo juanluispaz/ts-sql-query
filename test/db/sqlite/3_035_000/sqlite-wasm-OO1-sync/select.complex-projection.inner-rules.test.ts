@@ -3725,9 +3725,9 @@ describe(ctx.label, () => {
             })
             .forUseInQueryAs('wl_cte')
 
-        const rows = await ctx.conn.selectFrom(wlCte)
+        const rows = sync(ctx.conn.selectFrom(wlCte)
             .select({ wid: wlCte.wid, status: wlCte.status })
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with wl_cte as (select id as wid, (approved = 'A') as "status.approved" from issue_worklog where id = ?1) select wid as wid, "status.approved" as "status.approved" from wl_cte"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -3765,13 +3765,13 @@ describe(ctx.label, () => {
             })
             .forUseInQueryAs('issue_assignee')
 
-        const rows = await connection.selectFrom(issueAssignee)
+        const rows = sync(connection.selectFrom(issueAssignee)
             .select({
                 id:   issueAssignee.id,
                 card: { assigneeName: issueAssignee.assignee.name, issueId: issueAssignee.id },
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with issue_assignee as (select issue.id as id, app_user.full_name as "assignee.name", app_user.email as "assignee.email" from issue left join app_user on app_user.id = issue.assignee_id) select id as id, "assignee.name" as "card.assigneeName", id as "card.issueId" from issue_assignee order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -3806,10 +3806,10 @@ describe(ctx.label, () => {
             })
             .forUseInQueryAs('issue_ref')
 
-        const rows = await connection.selectFrom(issueRef)
+        const rows = sync(connection.selectFrom(issueRef)
             .select({ id: issueRef.id, ref: issueRef.ref })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with issue_ref as (select id as id, external_ref as "ref.external" from issue) select id as id, "ref.external" as "ref.external" from issue_ref order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -3849,14 +3849,14 @@ describe(ctx.label, () => {
             .forUseInQueryAs('issue_assignee')
         const card = issueAssignee.forUseInLeftJoin()
 
-        const rows = await connection.selectFrom(tIssue)
+        const rows = sync(connection.selectFrom(tIssue)
             .leftJoin(card).on(card.issueId.equals(tIssue.id))
             .select({
                 id:   tIssue.id,
                 card: { assigneeName: card.assigneeName, issueId: card.issueId },
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with issue_assignee as (select issue.id as issueId, app_user.full_name as assigneeName from issue left join app_user on app_user.id = issue.assignee_id) select issue.id as id, issue_assignee.assigneeName as "card.assigneeName", issue_assignee.issueId as "card.issueId" from issue left join issue_assignee on issue_assignee.issueId = issue.id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)

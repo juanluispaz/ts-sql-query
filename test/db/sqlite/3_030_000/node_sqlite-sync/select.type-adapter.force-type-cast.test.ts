@@ -127,14 +127,14 @@ describe(ctx.label, () => {
         // binds it as a null cast to text (`$1::text`); both casts come from the
         // adapter. Both results come back null, so the optional keys are absent.
         ctx.mockNext([{ id: 1, lowest: null, label: null }])
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = sync(ctx.conn.selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
                 id:     tProject.id,
                 lowest: ctx.conn.optionalConst(null, 'int', forceCast).minValue(tProject.id),
                 label:  ctx.conn.optionalConst(null, 'string', forceCast).concat(tProject.name),
             })
-            .executeSelectMany()
+            .executeSelectMany())
         assertType<Exact<typeof rows, Array<{ id: number; lowest?: number; label?: string }>>>()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, max(?1, id) as lowest, ?2 || name as label from project where id = ?3"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`

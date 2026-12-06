@@ -60,14 +60,14 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Marketing site v1' })
                 .where(tProject.id.equals(1))
                 .returning({
                     id: tProject.id,
                     nameUnchanged: tProject.name.in(oldProject.name),
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -91,14 +91,14 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'mktg-site' })
                 .where(tProject.id.equals(1))
                 .returning({
                     id: tProject.id,
                     nameMatchesPriorIdentity: tProject.name.inN('Marketing site', oldProject.slug),
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -120,14 +120,14 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Marketing site v3' })
                 .where(tProject.id.equals(1))
                 .returning({
                     id: tProject.id,
                     renamed: tProject.name.isNot(oldProject.name),
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -152,14 +152,14 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldIssue = tIssue.oldValues()
-            const row = await ctx.conn.update(tIssue)
+            const row = sync(ctx.conn.update(tIssue)
                 .set({ body: null })
                 .where(tIssue.id.equals(1))
                 .returning({
                     id: tIssue.id,
                     summary: tIssue.body.valueWhenNull(oldIssue.title),
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -185,14 +185,14 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldIssue = tIssue.oldValues()
-            const row = await ctx.conn.update(tIssue)
+            const row = sync(ctx.conn.update(tIssue)
                 .set({ priority: 1 })
                 .where(tIssue.id.equals(1))
                 .returning({
                     id: tIssue.id,
                     notEscalated: tIssue.priority.between(1, oldIssue.priority),
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -216,14 +216,14 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Marketing site (EMEA)' })
                 .where(tProject.id.equals(1))
                 .returning({
                     id: tProject.id,
                     shortName: tProject.name.replaceAll(oldProject.name, 'Mktg'),
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -248,14 +248,14 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Marketing site (EMEA)' })
                 .where(tProject.id.equals(1))
                 .returning({
                     id: tProject.id,
                     slugLabel: tProject.name.replaceAllIfValue('Marketing site', oldProject.slug),
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -280,7 +280,7 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Marketing site v5' })
                 .where(tProject.id.equals(1))
                 .returning({
@@ -288,7 +288,7 @@ describe(ctx.label, () => {
                     wasMarketingSite: tProject.slug.equalsIfValue(slugFilter)
                         .valueWhenNoValue(oldProject.name.equals('Marketing site')),
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -312,14 +312,14 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Marketing site v6' })
                 .where(tProject.id.equals(1))
                 .returning({
                     id: tProject.id,
                     wasKnownName: oldProject.name.inN('Marketing site', 'Legacy marketing'),
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -347,14 +347,14 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Marketing site v2' })
                 .where(tProject.id.equals(1))
                 .returning({
                     id: tProject.id,
                     wasMktgSite: oldProject.slug.equalsIfValue('mktg-site').valueWhenNoValue(false),
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -378,14 +378,14 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Marketing site v3' })
                 .where(tProject.id.equals(1))
                 .returning({
                     id: tProject.id,
                     label: oldProject.name.concatIfValue(' (was)'),
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -406,14 +406,14 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Marketing site v7' })
                 .where(tProject.id.equals(1))
                 .returning({
                     id:     tProject.id,
                     oldKey: oldProject.name.collate('BINARY').toLowerCase(),
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project as _new_ set name = $1 from (select _old_.* from project as _old_ where _old_.id = $2 for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, lower(_old_.name collate "C") as "oldKey""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -438,14 +438,14 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Marketing website' })
                 .where(tProject.id.equals(1))
                 .returning({
                     id:        tProject.id,
                     wasActive: oldProject.archivedAt.isNull(),
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project as _new_ set name = $1 from (select _old_.* from project as _old_ where _old_.id = $2 for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.archived_at is null as "wasActive""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -472,14 +472,14 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Marketing site v8' })
                 .where(tProject.id.equals(1))
                 .returning({
                     id:      tProject.id,
                     watched: oldProject.id.inIfValue(watchedIds).trueWhenNoValue(),
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project as _new_ set name = $1 from (select _old_.* from project as _old_ where _old_.id = $2 for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.id in ($3, $4) as watched"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -515,7 +515,7 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Marketing site v9' })
                 .where(tProject.id.equals(1))
                 .returning({
@@ -542,7 +542,7 @@ describe(ctx.label, () => {
                         .useEmptyArrayForNoValue(),
                     oldName:   oldProject.name,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project as _new_ set name = $1 from (select _old_.* from project as _old_ where _old_.id = $2 for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, exists(select id as result from issue where project_id = _new_.id) as "hasIssues", (select name as result from organization where id = _new_.organization_id) as "orgName", ((select json_agg(json_build_object('id', a_1_.id, 'title', a_1_.title)) from (select id as id, title as title from issue where project_id = _new_.id order by id) as a_1_))::text as issues, (null)::text as "noIssues", _old_.name as "oldName""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -587,7 +587,7 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Marketing site v10' })
                 .where(tProject.id.equals(1))
                 .returning({
@@ -600,7 +600,7 @@ describe(ctx.label, () => {
                     anyId:       tProject.id.inIfValue(noIds).trueWhenNoValue(),
                     oldName:     oldProject.name,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project as _new_ set name = $1 from (select _old_.* from project as _old_ where _old_.id = $2 for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, upper(_new_.name) as shout, true as audited, _new_.name is not distinct from $3 as "nameMissing", _new_.slug in ($4, $5) as "knownSlug", _new_.organization_id in ($6) as "inOrg", true as "anyId", _old_.name as "oldName""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -649,7 +649,7 @@ describe(ctx.label, () => {
             const orgPlans = ctx.conn.selectFrom(tOrganization)
                 .select({ id: tOrganization.id, plan: tOrganization.plan })
                 .forUseInQueryAs('orgPlan')
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(vProjectOverview)
                 .from(renames)
                 .from(orgPlans)
@@ -664,7 +664,7 @@ describe(ctx.label, () => {
                     id:        tProject.id,
                     oldName:   oldProject.name,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectRename(id, name) as (values ($1::int4, $2::text)), orgPlan as (select id as id, plan as plan from organization) update project as _new_ set name = _old_.projectRename__name from (select _old_.*, orgPlan.plan as orgPlan__plan, projectRename.name as projectRename__name, project_overview.organization_name as project_overview__organization_name from project as _old_, project_overview, projectRename, orgPlan where _old_.id = projectRename.id and project_overview.id = _old_.id and orgPlan.id = _old_.organization_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _old_.project_overview__organization_name as "orgName", _old_.projectRename__name as "renamedTo", _old_.orgPlan__plan as plan, _new_.id as id, _old_.name as "oldName""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

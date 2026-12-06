@@ -1347,7 +1347,7 @@ describe(ctx.label, () => {
 
         expect(queryHasAggregation(query)).toBe(true)
 
-        const rows = await query.executeSelectMany()
+        const rows = sync(query.executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, count(id) > ?1 as busy from issue group by project_id order by projectId"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1387,7 +1387,7 @@ describe(ctx.label, () => {
 
         expect(queryHasAggregation(query)).toBe(true)
 
-        const rows = await query.executeSelectMany()
+        const rows = sync(query.executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, exists(select project_id as result from issue where project_id = project.id group by project_id having count(id) > ?1) as hasSeveralIssues from project order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1424,7 +1424,7 @@ describe(ctx.label, () => {
 
         expect(queryHasAggregation(query)).toBe(false)
 
-        const rows = await query.executeSelectMany()
+        const rows = sync(query.executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, exists(select id as result from issue where project_id = project.id) as hasIssues from project order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -1455,7 +1455,7 @@ describe(ctx.label, () => {
 
         expect(queryHasAggregation(query)).toBe(true)
 
-        const rows = await query.executeSelectMany()
+        const rows = sync(query.executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, lower(min(title)) collate BINARY as firstTitle from issue group by project_id order by projectId"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -1484,7 +1484,7 @@ describe(ctx.label, () => {
 
         expect(queryHasAggregation(query)).toBe(true)
 
-        const rows = await query.executeSelectMany()
+        const rows = sync(query.executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, ifnull(count(id), ?1) as issues from issue group by project_id order by projectId"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1510,7 +1510,7 @@ describe(ctx.label, () => {
 
         expect(queryHasAggregation(query)).toBe(false)
 
-        const rows = await query.executeSelectMany()
+        const rows = sync(query.executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where upper(activity) = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1546,7 +1546,7 @@ describe(ctx.label, () => {
 
         expect(queryHasAggregation(query)).toBe(true)
 
-        const rows = await query.executeSelectMany()
+        const rows = sync(query.executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(json_object('id', id, 'title', title)) from issue where project_id = project.id) as issues from project where id in (?1, ?2) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1579,7 +1579,7 @@ describe(ctx.label, () => {
 
         expect(queryHasAggregation(query)).toBe(true)
 
-        const rows = await query.executeSelectMany()
+        const rows = sync(query.executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_group_array(json_object('id', id, 'title', title)) as issues from issue where project_id in (?1, ?2) group by project_id order by projectId"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1614,7 +1614,7 @@ describe(ctx.label, () => {
 
         expect(queryHasAggregation(query)).toBe(false)
 
-        const rows = await query.executeSelectMany()
+        const rows = sync(query.executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, null as issues from project where id in (?1, ?2) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1647,7 +1647,7 @@ describe(ctx.label, () => {
 
         expect(queryHasAggregation(query)).toBe(false)
 
-        const rows = await query.executeSelectMany()
+        const rows = sync(query.executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, null as issues from issue where project_id in (?1, ?2) group by project_id order by projectId"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`

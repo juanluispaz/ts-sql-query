@@ -39,10 +39,10 @@ describe(ctx.label, () => {
         // marker must survive it so the downstream concat still converts.
         const expected = REF1 + '-x'
         ctx.mockNext(expected)
-        const ref = await ctx.conn.selectFrom(tIssue)
+        const ref = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .selectOneColumn(tIssue.externalRef.asString().allowWhen(true, 'ref gate').concat('-x'))
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select external_ref || ?1 as result from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -64,10 +64,10 @@ describe(ctx.label, () => {
         // gate is open, so the marker must survive it just the same.
         const expected = REF1 + '-x'
         ctx.mockNext(expected)
-        const ref = await ctx.conn.selectFrom(tIssue)
+        const ref = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .selectOneColumn(tIssue.externalRef.asString().disallowWhen(false, 'ref gate').concat('-x'))
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select external_ref || ?1 as result from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -89,10 +89,10 @@ describe(ctx.label, () => {
         // the concat still converts. Issue 1's ref is non-null.
         const expected = REF1 + '-x'
         ctx.mockNext(expected)
-        const ref = await ctx.conn.selectFrom(tIssue)
+        const ref = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .selectOneColumn(tIssue.externalRef.asString().asOptional().concat('-x'))
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select external_ref || ?1 as result from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -115,10 +115,10 @@ describe(ctx.label, () => {
         // `string | null`; the concat still converts.
         const expected = REF1 + '-x'
         ctx.mockNext(expected)
-        const ref = await ctx.conn.selectFrom(tIssue)
+        const ref = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .selectOneColumn(tIssue.externalRef.asString().asRequiredInOptionalObject().concat('-x'))
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select external_ref || ?1 as result from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -142,10 +142,10 @@ describe(ctx.label, () => {
         // round-trips unchanged, and the required column keeps the result required.
         const expected = 'Update hero copy-x'
         ctx.mockNext(expected)
-        const value = await ctx.conn.selectFrom(tIssue)
+        const value = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .selectOneColumn(tIssue.title.allowWhen(true, 'title gate').concat('-x'))
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select title || ?1 as result from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

@@ -62,7 +62,7 @@ describe(ctx.label, () => {
         const expected = { id: 1, audit: { org: 'Acme Corp', plan: 'pro' } }
         ctx.mockNext({ id: 1, 'audit.org': 'Acme Corp', 'audit.plan': 'pro' })
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(tOrganization)
                 .set({ name: tProject.name.concat(' / ').concat(tOrganization.name) })
                 .where(tProject.organizationId.equals(tOrganization.id))
@@ -71,7 +71,7 @@ describe(ctx.label, () => {
                     id:    tProject.id,
                     audit: { org: tOrganization.name, plan: tOrganization.plan },
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = project.name || $1 || organization.name from organization where project.organization_id = organization.id and project.id = $2 returning project.id as id, organization.name as "audit.org", organization.plan as "audit.plan""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

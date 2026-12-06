@@ -147,10 +147,10 @@ describe(ctx.label, () => {
         // string op observable — reverse is not a no-op on this value.)
         const expected = { id: 2, rev: '1.ateb-0.3.1' }
         ctx.mockNext({ id: 2, rev: '1.ateb-0.3.1' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(2))
             .select({ id: vReleaseOverview.id, rev: vReleaseOverview.versionBracketed.reverse() })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reverse(version_bracketed) as rev from release_overview where id = $1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -436,10 +436,10 @@ describe(ctx.label, () => {
         // observable.)
         const expected = { id: 1, rev: 'elbats' }
         ctx.mockNext({ id: 1, rev: 'elbats' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, rev: vReleaseOverview.channelBracketed.reverse() })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reverse(channel_bracketed) as rev from release_overview where id = $1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -577,13 +577,13 @@ describe(ctx.label, () => {
         // brackets are added on top.
         const expected = { id: 1, rp: 'Marketing 1.2.0' }
         ctx.mockNext({ id: 1, rp: 'Marketing 1.2.0' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({
                 id: vReleaseOverview.id,
                 rp: vReleaseOverview.projectName.replaceAll('site', vReleaseOverview.versionBracketed),
             })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, replace(project_name, ?1, version_bracketed) as rp from release_overview where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`

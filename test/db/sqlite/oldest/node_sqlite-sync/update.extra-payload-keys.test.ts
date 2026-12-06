@@ -11,6 +11,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { sync } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -24,10 +25,10 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tProject)
+            const affected = sync(ctx.conn.update(tProject)
                 .set(body)
                 .where(tProject.id.equals(1))
-                .executeUpdate()
+                .executeUpdate())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1 where id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -41,10 +42,10 @@ describe(ctx.label, () => {
 
             const expected = { id: 1, name: 'Marketing website' }
             ctx.mockNext(expected)
-            const row = await ctx.conn.selectFrom(tProject)
+            const row = sync(ctx.conn.selectFrom(tProject)
                 .where(tProject.id.equals(1))
                 .select({ id: tProject.id, name: tProject.name })
-                .executeSelectOne()
+                .executeSelectOne())
             expect(row).toEqual(expected)
         })
     })

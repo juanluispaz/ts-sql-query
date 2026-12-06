@@ -102,7 +102,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeInsert()
+            sync(query.executeInsert())
         } catch (e) {
             thrown = e
         }

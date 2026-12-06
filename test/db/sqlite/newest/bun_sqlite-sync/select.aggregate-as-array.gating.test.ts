@@ -29,6 +29,7 @@ import { isQueryAllowed } from '../../../../lib/queryIntrospection.js'
 import { TsSqlError } from '#ts-sql-query'
 import { tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { sync } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -54,7 +55,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectOne()
+            sync(query.executeSelectOne())
         } catch (e) {
             thrown = e
         }
@@ -79,7 +80,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectOne()
+            sync(query.executeSelectOne())
         } catch (e) {
             thrown = e
         }
@@ -108,7 +109,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectOne()
+            sync(query.executeSelectOne())
         } catch (e) {
             thrown = e
         }
@@ -138,7 +139,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectOne()
+            sync(query.executeSelectOne())
         } catch (e) {
             thrown = e
         }
@@ -166,7 +167,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectOne()
+            sync(query.executeSelectOne())
         } catch (e) {
             thrown = e
         }
@@ -195,7 +196,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectOne()
+            sync(query.executeSelectOne())
         } catch (e) {
             thrown = e
         }
@@ -231,7 +232,7 @@ describe(ctx.label, () => {
 
         expect(isQueryAllowed(query)).toBe(true)
 
-        const row = await query.executeSelectOne()
+        const row = sync(query.executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as pid, null as direct, null as kept, null as dropped, null as ignored, null as keptIgnored from project where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -272,7 +273,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }
@@ -301,7 +302,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }
@@ -330,7 +331,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }
@@ -359,7 +360,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }
@@ -392,7 +393,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }
@@ -434,7 +435,7 @@ describe(ctx.label, () => {
 
         expect(isQueryAllowed(query)).toBe(true)
 
-        const rows = await query.executeSelectMany()
+        const rows = sync(query.executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, null as kept, null as dropped, null as ignored, null as keptIgnored from project left join issue on issue.project_id = project.id where project.id = ?1 group by project.id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -473,7 +474,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }

@@ -236,11 +236,11 @@ describe(ctx.label, () => {
         // NULL UNIQUE` declaration in domain/schema.sql.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tAppUser)
+            const inserted = sync(ctx.conn.insertInto(tAppUser)
                 .values({ email: 'ada@acme.test', fullName: 'Ada Lovelace v2' })  // collides with seed
                 .onConflictOnConstraint(ctx.conn.rawFragment`app_user_email_key`)
                 .doNothing()
-                .executeInsert()
+                .executeInsert())
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values ($1, $2) on conflict on constraint app_user_email_key do nothing"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -340,11 +340,11 @@ describe(ctx.label, () => {
         // inline `email ... UNIQUE` declaration in domain/schema.sql.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tAppUser)
+            const affected = sync(ctx.conn.insertInto(tAppUser)
                 .values({ email: 'ada@acme.test', fullName: 'Ada Lovelace v2' })  // collides with seed
                 .onConflictOnConstraint(ctx.conn.rawFragment`app_user_email_key`)
                 .doUpdateSet({ fullName: 'Ada Lovelace v2' })
-                .executeInsert()
+                .executeInsert())
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values ($1, $2) on conflict on constraint app_user_email_key do update set full_name = $3"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -745,6 +745,7 @@ describe(ctx.label, () => {
     })
 
     // NOT-APPLICABLE: SQLite has no ON CONFLICT ON CONSTRAINT
+
     //     test('on-conflict-on-constraint-do-update-returning-one-column', async () => {
     //         // `onConflictOnConstraint(rawFragment`name`).doUpdateSet({...}).returningOneColumn(col)`
     //         // — the single-column RETURNING tail off a named-constraint DO UPDATE.
@@ -754,12 +755,12 @@ describe(ctx.label, () => {
     //         // refreshes full_name and RETURNING gives the new full_name back.
     //         ctx.mockNext('Ada Lovelace v2')
     //         await ctx.withRollback(async () => {
-    //             const fullName = await ctx.conn.insertInto(tAppUser)
+    //             const fullName = sync(ctx.conn.insertInto(tAppUser)
     //                 .values({ email: 'ada@acme.test', fullName: 'Ada Lovelace v2' })
     //                 .onConflictOnConstraint(ctx.conn.rawFragment`app_user_email_key`)
     //                 .doUpdateSet({ fullName: 'Ada Lovelace v2' })
     //                 .returningOneColumn(tAppUser.fullName)
-    //                 .executeInsertOne()
+    //                 .executeInsertOne())
     //
     //             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values ($1, $2) on conflict on constraint app_user_email_key do update set full_name = $3 returning full_name as result"`)
     //             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -775,6 +776,7 @@ describe(ctx.label, () => {
     //     })
     //
     // NOT-APPLICABLE: SQLite has no ON CONFLICT ON CONSTRAINT
+
     //     test('on-conflict-on-constraint-do-update-returning-object', async () => {
     //         // Object-form RETURNING off the named-constraint DO UPDATE. The upsert
     //         // always writes a row, so RETURNING is required (`{id, fullName}`).
@@ -784,12 +786,12 @@ describe(ctx.label, () => {
     //         const expected = { id: 1, fullName: 'Ada Lovelace v2' }
     //         ctx.mockNext(expected)
     //         await ctx.withRollback(async () => {
-    //             const row = await ctx.conn.insertInto(tAppUser)
+    //             const row = sync(ctx.conn.insertInto(tAppUser)
     //                 .values({ email: 'ada@acme.test', fullName: 'Ada Lovelace v2' })
     //                 .onConflictOnConstraint(ctx.conn.rawFragment`app_user_email_key`)
     //                 .doUpdateSet({ fullName: 'Ada Lovelace v2' })
     //                 .returning({ id: tAppUser.id, fullName: tAppUser.fullName })
-    //                 .executeInsertOne()
+    //                 .executeInsertOne())
     //
     //             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values ($1, $2) on conflict on constraint app_user_email_key do update set full_name = $3 returning id as id, full_name as "fullName""`)
     //             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -805,6 +807,7 @@ describe(ctx.label, () => {
     //     })
     //
     // NOT-APPLICABLE: SQLite has no ON CONFLICT ON CONSTRAINT
+
     //     test('on-conflict-on-constraint-do-nothing-returning-object', async () => {
     //         // Object-form RETURNING off a named-constraint DO NOTHING — the None arm.
     //         // A DO NOTHING may suppress the insert, so RETURNING is None-or-One
@@ -814,12 +817,12 @@ describe(ctx.label, () => {
     //         const expected = { email: 'grace2@acme.test', fullName: 'Grace Hopper II' }
     //         ctx.mockNext(expected)
     //         await ctx.withRollback(async () => {
-    //             const row = await ctx.conn.insertInto(tAppUser)
+    //             const row = sync(ctx.conn.insertInto(tAppUser)
     //                 .values({ email: 'grace2@acme.test', fullName: 'Grace Hopper II' })
     //                 .onConflictOnConstraint(ctx.conn.rawFragment`app_user_email_key`)
     //                 .doNothing()
     //                 .returning({ email: tAppUser.email, fullName: tAppUser.fullName })
-    //                 .executeInsertNoneOrOne()
+    //                 .executeInsertNoneOrOne())
     //
     //             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values ($1, $2) on conflict on constraint app_user_email_key do nothing returning email as email, full_name as "fullName""`)
     //             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -843,12 +846,12 @@ describe(ctx.label, () => {
         // RETURNING id gives the row's id back.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const id = await ctx.conn.insertInto(tAppUser)
+            const id = sync(ctx.conn.insertInto(tAppUser)
                 .values({ email: 'ada@acme.test', fullName: 'Ada Lovelace v2' })
                 .onConflictOnConstraint(ctx.conn.rawFragment`app_user_email_key`)
                 .doUpdateSet({ fullName: 'Ada Lovelace v2' })
                 .returningLastInsertedId()
-                .executeInsert()
+                .executeInsert())
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values ($1, $2) on conflict on constraint app_user_email_key do update set full_name = $3 returning id"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -872,12 +875,12 @@ describe(ctx.label, () => {
         // `| null` arm is the type promise this pins).
         ctx.mockNext(100)
         await ctx.withRollback(async () => {
-            const id = await ctx.conn.insertInto(tAppUser)
+            const id = sync(ctx.conn.insertInto(tAppUser)
                 .values({ email: 'grace2@acme.test', fullName: 'Grace Hopper II' })
                 .onConflictOnConstraint(ctx.conn.rawFragment`app_user_email_key`)
                 .doNothing()
                 .returningLastInsertedId()
-                .executeInsert()
+                .executeInsert())
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values ($1, $2) on conflict on constraint app_user_email_key do nothing returning id"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -980,11 +983,11 @@ describe(ctx.label, () => {
         // of one row the same suppressed insert is rejected, counting 0 rows.
         await ctx.withRollback(async () => {
             ctx.mockNext(undefined)
-            const id = await ctx.conn.insertInto(tAppUser)
+            const id = sync(ctx.conn.insertInto(tAppUser)
                 .values({ email: 'ada@acme.test', fullName: 'Ada Lovelace' })
                 .onConflictDoNothing()
                 .returningLastInsertedId()
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values (?1, ?2) on conflict do nothing returning id"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -999,11 +1002,11 @@ describe(ctx.label, () => {
             ctx.mockNext(undefined)
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tAppUser)
+                sync(ctx.conn.insertInto(tAppUser)
                     .values({ email: 'ada@acme.test', fullName: 'Ada Lovelace' })
                     .onConflictDoNothing()
                     .returningLastInsertedId()
-                    .executeInsert(1)
+                    .executeInsert(1))
             } catch (e) { caught = e }
             const reason = caught instanceof TsSqlError ? caught.errorReason : undefined
             expect(reason).toEqual({ reason: 'MINIMUM_ROWS_NOT_REACHED', count: 0, min: 1 })

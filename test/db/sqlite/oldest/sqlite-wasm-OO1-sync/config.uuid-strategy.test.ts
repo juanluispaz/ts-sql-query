@@ -156,7 +156,7 @@ describe(ctx.label, () => {
                 { ref: '7b3e9d20-2222-4c55-9b66-dddd00009999', title: 'Redesign navbar' },
             ],
         })
-        const row = await conn.selectFrom(tProject)
+        const row = sync(conn.selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
                 id:     tProject.id,
@@ -169,7 +169,7 @@ describe(ctx.label, () => {
                     .select({ ref: issueRef, title: tIssue.title })
                     .forUseAsInlineAggregatedArrayValue(),
             })
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(uuid_str(uuid_blob(external_ref))) from issue where project_id = project.id) as refs, (select json_group_array(json_object('ref', uuid_str(uuid_blob(external_ref)), 'title', title)) from issue where project_id = project.id) as issues from project where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -204,7 +204,7 @@ describe(ctx.label, () => {
                 { ref: '0a8f9c1e-1111-4222-8333-444455556666', title: 'Update hero copy' },
             ],
         })
-        const row = await conn.selectFrom(tProject)
+        const row = sync(conn.selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
                 id:     tProject.id,
@@ -219,7 +219,7 @@ describe(ctx.label, () => {
                     .orderBy('title')
                     .forUseAsInlineAggregatedArrayValue(),
             })
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(uuid_str(a_1_.result)) from (select uuid_blob(external_ref) as result from issue where project_id = project.id order by result desc) as a_1_) as refs, (select json_group_array(json_object('ref', uuid_str(a_2_.ref), 'title', a_2_.title)) from (select uuid_blob(external_ref) as ref, title as title from issue where project_id = project.id order by title) as a_2_) as issues from project where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

@@ -1456,10 +1456,10 @@ describe(ctx.label, () => {
             .orderBy('result', 'asc')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = sync(ctx.conn.selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select name as result from project where organization_id = organization.id order by result asc) as a_1_) as projectNames from organization where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1479,10 +1479,10 @@ describe(ctx.label, () => {
             .orderBy('result', 'asc nulls first')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = sync(ctx.conn.selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select name as result from project where organization_id = organization.id order by result asc nulls first) as a_1_) as projectNames from organization where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1502,10 +1502,10 @@ describe(ctx.label, () => {
             .orderBy('result', 'desc')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = sync(ctx.conn.selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select name as result from project where organization_id = organization.id order by result desc) as a_1_) as projectNames from organization where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1525,10 +1525,10 @@ describe(ctx.label, () => {
             .orderBy('result', 'desc nulls last')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = sync(ctx.conn.selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select name as result from project where organization_id = organization.id order by result desc nulls last) as a_1_) as projectNames from organization where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1548,10 +1548,10 @@ describe(ctx.label, () => {
             .orderBy('result', 'insensitive')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = sync(ctx.conn.selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select name as result from project where organization_id = organization.id order by lower(name)) as a_1_) as projectNames from organization where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1571,10 +1571,10 @@ describe(ctx.label, () => {
             .orderBy('result', 'desc insensitive')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = sync(ctx.conn.selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select name as result from project where organization_id = organization.id order by lower(name) desc) as a_1_) as projectNames from organization where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1594,10 +1594,10 @@ describe(ctx.label, () => {
             .orderBy('result', 'desc nulls last insensitive')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = sync(ctx.conn.selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select name as result from project where organization_id = organization.id order by lower(name) desc nulls last) as a_1_) as projectNames from organization where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1617,10 +1617,10 @@ describe(ctx.label, () => {
             .orderBy('result', 'desc nulls first insensitive')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = sync(ctx.conn.selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select name as result from project where organization_id = organization.id order by lower(name) desc nulls first) as a_1_) as projectNames from organization where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1643,10 +1643,10 @@ describe(ctx.label, () => {
             .limit(5)
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = sync(ctx.conn.selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select name as result from project where organization_id = organization.id limit ?1) as a_1_) as projectNames from organization where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1672,10 +1672,10 @@ describe(ctx.label, () => {
             .orderBy(ctx.conn.rawFragment`${tIssue.id}`)
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tProject)
+        const row = sync(ctx.conn.selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id, titles })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select title as result from issue where project_id = project.id order by issue.priority desc, issue.id) as a_1_) as titles from project where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1701,10 +1701,10 @@ describe(ctx.label, () => {
             })
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tProject)
+        const row = sync(ctx.conn.selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id, titles })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select title as result from issue where project_id = project.id order by issue.priority desc, issue.id) as a_1_) as titles from project where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1731,10 +1731,10 @@ describe(ctx.label, () => {
             })
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tProject)
+        const row = sync(ctx.conn.selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id, titles })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select title as result from issue where project_id = project.id order by issue.priority desc, result, issue.id) as a_1_) as titles from project where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`

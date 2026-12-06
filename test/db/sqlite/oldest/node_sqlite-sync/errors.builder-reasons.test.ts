@@ -161,13 +161,13 @@ describe(ctx.label, () => {
         // anything is sent.
         let caught: unknown
         try {
-            await ctx.conn.selectFrom(tProject)
+            sync(ctx.conn.selectFrom(tProject)
                 .select({
                     id:           tProject.id,
                     'owner.name': tProject.name,
                     owner:        { name: tProject.slug },
                 })
-                .executeSelectMany()
+                .executeSelectMany())
         } catch (e) {
             caught = e
         }

@@ -740,10 +740,10 @@ describe(ctx.label, () => {
         // already distinct, so the split-and-sort assertion is unchanged.
         const expected = [REF1, REF2]
         ctx.mockNext(expected.join(','))
-        const refs = await ctx.conn.selectFrom(tIssue)
+        const refs = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
             .selectOneColumn(ctx.conn.stringConcatDistinct(tIssue.externalRef.asString(), ','))
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select string_agg(distinct external_ref::text, $1) as result from issue where project_id = $2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1302,10 +1302,10 @@ describe(ctx.label, () => {
     test('uuid-asString-reverse', async () => {
         const expected = [...REF1].reverse().join('')
         ctx.mockNext(expected)
-        const ref = await ctx.conn.selectFrom(tIssue)
+        const ref = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .selectOneColumn(tIssue.externalRef.asString().reverse())
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select reverse(external_ref) as result from issue where id = ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

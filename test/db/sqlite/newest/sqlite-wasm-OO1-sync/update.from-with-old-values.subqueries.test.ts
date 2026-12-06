@@ -62,7 +62,7 @@ describe(ctx.label, () => {
                 .where(tAppUser.id.equals(tIssue.assigneeId))
                 .selectOneColumn(tAppUser.fullName)
                 .forUseAsInlineQueryValue()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(tIssue)
                 .set({ name: tProject.name.concat(' / ').concat(assigneeName.valueWhenNull('unassigned')) })
                 .where(tIssue.id.equals(2))
@@ -72,7 +72,7 @@ describe(ctx.label, () => {
                     oldName: oldProject.name,
                     newName: tProject.name,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project as _new_ set name = _new_.name || ? || ifnull((select full_name as result from app_user where id = _old_.issue__assignee_id), ?) from (select _old_.*, issue.assignee_id as issue__assignee_id from project as _old_, issue where issue.id = ? and _old_.id = issue.project_id) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as oldName, _new_.name as newName"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -105,7 +105,7 @@ describe(ctx.label, () => {
                 .orderBy(tIssueWorklog.workDate, 'desc')
                 .limit(1)
                 .forUseAsInlineQueryValue()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(tIssue)
                 .set({ name: 'Marketing site v2' })
                 .where(tIssue.id.equals(2))
@@ -115,7 +115,7 @@ describe(ctx.label, () => {
                     oldName: oldProject.name,
                     lastActivity,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project as _new_ set name = ? from (select _old_.*, issue.id as issue__id from project as _old_, issue where issue.id = ? and _old_.id = issue.project_id) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as oldName, (select activity as result from issue_worklog where issue_id = _old_.issue__id order by issue_worklog.work_date desc limit ?) as lastActivity"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -153,7 +153,7 @@ describe(ctx.label, () => {
                 .where(tAppUser.id.equals(tIssue.assigneeId))
                 .selectOneColumn(tAppUser.fullName)
                 .forUseAsInlineQueryValue()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(tIssue)
                 .set({ name: 'Marketing site v2' })
                 .where(tIssue.id.equals(2))
@@ -164,7 +164,7 @@ describe(ctx.label, () => {
                     assigneeActivity,
                     assigneeName,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project as _new_ set name = ? from (select _old_.*, issue.assignee_id as issue__assignee_id, issue.id as issue__id from project as _old_, issue where issue.id = ? and _old_.id = issue.project_id) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as oldName, (select issue_worklog.activity as result from app_user left join issue_worklog on issue_worklog.issue_id = _old_.issue__id where app_user.id = _old_.issue__assignee_id) as assigneeActivity, (select full_name as result from app_user where id = _old_.issue__assignee_id) as assigneeName"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -207,7 +207,7 @@ describe(ctx.label, () => {
                         .selectOneColumn(tAppUser.fullName),
                 )
                 .forUseAsInlineQueryValue()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(tIssue)
                 .set({ name: 'Marketing site v2' })
                 .where(tIssue.id.equals(2))
@@ -217,7 +217,7 @@ describe(ctx.label, () => {
                     oldName: oldProject.name,
                     contact,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project as _new_ set name = ? from (select _old_.*, issue.assignee_id as issue__assignee_id from project as _old_, issue where issue.id = ? and _old_.id = issue.project_id) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as oldName, (select email as result from app_user where id = _old_.issue__assignee_id and (verified = 'Y') = ? union select full_name as result from app_user where id = _old_.issue__assignee_id and (verified = 'Y') = ?) as contact"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -281,7 +281,7 @@ describe(ctx.label, () => {
                 .forUseAsInlineAggregatedArrayValue()
                 .onlyWhenOrNull(false)
                 .useEmptyArrayForNoValue()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(tIssue)
                 .set({ name: 'Marketing site v2' })
                 .where(tIssue.id.equals(2))
@@ -294,7 +294,7 @@ describe(ctx.label, () => {
                     perActivity,
                     skipped,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project as _new_ set name = ? from (select _old_.*, issue.id as issue__id from project as _old_, issue where issue.id = ? and _old_.id = issue.project_id) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as oldName, (select json_group_array(json_object('id', a_1_.id, 'activity', a_1_.activity)) from (select id as id, activity as activity from issue_worklog where issue_id = _old_.issue__id order by id) as a_1_) as worklogs, (select json_group_array(json_object('id', a_2_.id, 'detail.activity', a_2_."detail.activity")) from (select id as id, activity as "detail.activity" from issue_worklog where issue_id = _old_.issue__id order by id) as a_2_) as entries, (select json_group_array(json_object('activity', a_3_.activity, 'logged', a_3_.logged)) from (select activity as activity, count(id) as logged from issue_worklog where issue_id = _old_.issue__id group by activity) as a_3_) as perActivity, null as skipped"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -361,7 +361,7 @@ describe(ctx.label, () => {
                 .where(tIssueWorklog.issueId.equals(tIssue.id))
                 .selectOneColumn(ctx.conn.aggregateAsArray({ id: tIssueWorklog.id }).onlyWhenOrNull(false))
                 .forUseAsInlineQueryValue()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(tIssue)
                 .set({ name: 'Marketing site v2' })
                 .where(tIssue.id.equals(2))
@@ -376,7 +376,7 @@ describe(ctx.label, () => {
                     activities,
                     noEntries,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project as _new_ set name = ? from (select _old_.*, issue.assignee_id as issue__assignee_id, issue.id as issue__id from project as _old_, issue where issue.id = ? and _old_.id = issue.project_id) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as oldName, (select count(id) as result from issue where project_id = _new_.id) as issueCount, (select count(id) as result from issue_worklog where issue_id = _old_.issue__id) as worklogCount, (select group_concat(full_name, ?) as result from app_user where id = _old_.issue__assignee_id) as assigneeNames, (select json_group_array(json_object('id', id, 'activity', activity)) as result from issue_worklog where issue_id = _old_.issue__id) as worklogEntries, (select json_group_array(activity) as result from issue_worklog where issue_id = _old_.issue__id) as activities, (select null as result from issue_worklog where issue_id = _old_.issue__id) as noEntries"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -417,7 +417,7 @@ describe(ctx.label, () => {
     //             taggedAssignee:   'Grace Hopper',
     //         }
     //         ctx.mockNext(expected)
-
+    //
     //         await ctx.withRollback(async () => {
     //             const oldProject = tProject.oldValues()
     //             const statusLabels = Values.create(VStatusLabel, 'statusLabel', [
@@ -429,7 +429,7 @@ describe(ctx.label, () => {
     //                 .select({ id: tAppUser.id, fullName: tAppUser.fullName })
     //                 .forUseInQueryAs('verifiedUser')
     //             const hintedUser = ctx.conn.withSqlHint(tAppUser, 'hintedUser')
-
+    //
     //             const orgName = ctx.conn.subSelectUsing(tIssue).from(vProjectOverview)
     //                 .where(vProjectOverview.id.equals(tIssue.projectId))
     //                 .selectOneColumn(vProjectOverview.organizationName)
@@ -451,8 +451,8 @@ describe(ctx.label, () => {
     //                 .selectOneColumn(tAppUser.fullName)
     //                 .customizeQuery({ afterQuery: ctx.conn.rawFragment` /* priority ${tIssue.priority} */` })
     //                 .forUseAsInlineQueryValue()
-
-    //             const row = await ctx.conn.update(tProject)
+    //
+    //             const row = sync(ctx.conn.update(tProject)
     //                 .from(tIssue)
     //                 .set({ name: 'Marketing site v2' })
     //                 .where(tIssue.id.equals(2))
@@ -466,8 +466,8 @@ describe(ctx.label, () => {
     //                     hintedAssignee,
     //                     taggedAssignee,
     //                 })
-    //                 .executeUpdateOne()
-
+    //                 .executeUpdateOne())
+    //
     //             expect(ctx.lastSql).toMatchInlineSnapshot(`"with statusLabel(status, label) as (values (?, ?), (?, ?)), verifiedUser as (select id as id, full_name as fullName from app_user where (verified = 'Y') = ?) update project as _new_ set name = ? from (select _old_.*, issue.assignee_id as issue__assignee_id, issue.priority as issue__priority, issue.project_id as issue__project_id, issue.status as issue__status from project as _old_, issue where issue.id = ? and _old_.id = issue.project_id) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as oldName, (select organization_name as result from project_overview where id = _old_.issue__project_id) as orgName, (select label as result from statusLabel where status = _old_.issue__status) as statusLabel, (select fullName as result from verifiedUser where id = _old_.issue__assignee_id) as verifiedAssignee, (select email as result from /*+ hint */ app_user  where id = _old_.issue__assignee_id) as hintedAssignee, (select full_name as result from app_user where id = _old_.issue__assignee_id  /* priority _old_.issue__priority */) as taggedAssignee"`)
     //             expect(ctx.lastParams).toMatchInlineSnapshot(`
     //               [
@@ -522,7 +522,7 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(tIssue)
                 .set({ name: 'Marketing site v2' })
                 .where(tIssue.id.equals(2))
@@ -548,7 +548,7 @@ describe(ctx.label, () => {
                     anyPriority:        tIssue.priority.inIfValue(priorityFilter).trueWhenNoValue(),
                     inTriageRange:      tIssue.priority.between(1, tIssue.number),
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project as _new_ set name = ? from (select _old_.*, issue.assignee_id as issue__assignee_id, issue.body as issue__body, issue.id as issue__id, issue.number as issue__number, issue.priority as issue__priority, issue.status as issue__status, issue.title as issue__title from project as _old_, issue where issue.id = ? and _old_.id = issue.project_id) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as oldName, _old_.issue__status = ? as statusMatches, _old_.issue__status = ? as titleOrInProgress, 1 as projectOrAny, exists(select id as result from issue_worklog where issue_id = _old_.issue__id) as hasWorklog, _old_.issue__body is null as withoutBody, _old_.issue__status in (?, ?) as isActive, _old_.issue__assignee_id in (select id as result from app_user where (verified = 'Y') = ?) as assignedToVerified, _new_.name is not _old_.issue__title as titleDiffers, _old_.issue__priority in (?, ?) as urgentPriority, 1 as anyPriority, _old_.issue__priority between ? and _old_.issue__number as inTriageRange"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -607,7 +607,7 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(tIssue)
                 .set({
                     slug: ctx.conn.const('navbar', 'string'),
@@ -627,7 +627,7 @@ describe(ctx.label, () => {
                     maybeTitle: tIssue.title.asOptional(),
                     status:     tIssue.status.allowWhen(true, 'status hidden'),
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project as _new_ set slug = ?, name = lower(_old_.issue__title) from (select _old_.*, issue.body as issue__body, issue.status as issue__status, issue.title as issue__title from project as _old_, issue where issue.id = ? and _old_.id = issue.project_id) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as oldName, _new_.slug as newSlug, _new_.name as newName, _old_.issue__title collate BINARY as sortTitle, ifnull(_old_.issue__body, _old_.issue__title) as summary, _old_.issue__title || ? as label, replace(_old_.issue__title, ?, ?) as shortTitle, _old_.issue__title as maybeTitle, _old_.issue__status as status"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -672,7 +672,7 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldIssue = tIssue.oldValues()
-            const row = await ctx.conn.update(tIssue)
+            const row = sync(ctx.conn.update(tIssue)
                 .from(tIssueWorklog)
                 .set({ title: tIssue.title.concat(' - ').concat(tIssueWorklog.activityTagged) })
                 .where(tIssueWorklog.id.equals(2))
@@ -683,7 +683,7 @@ describe(ctx.label, () => {
                     newTitle:    tIssue.title,
                     activityTag: tIssueWorklog.activityUpper,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue as _new_ set title = _new_.title || ? || upper(_old_.issue_worklog__activity) from (select _old_.*, issue_worklog.activity as issue_worklog__activity from issue as _old_, issue_worklog where issue_worklog.id = ? and _old_.id = issue_worklog.issue_id) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.title as oldTitle, _new_.title as newTitle, upper(_old_.issue_worklog__activity) as activityTag"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -709,7 +709,7 @@ describe(ctx.label, () => {
     //         ctx.mockOnlyConnection()
     //         const expected = { id: 1, oldSlug: 'mktg-site' }
     //         ctx.mockNext(expected)
-
+    //
     //         await ctx.withRollback(async () => {
     //             const purge = ctx.conn.deleteFrom(tIssueWorklog).where(tIssueWorklog.issueId.equals(2))
     //             const reopen = ctx.conn.update(tIssue).set({ status: 'open' }).where(tIssue.id.equals(2))
@@ -719,14 +719,14 @@ describe(ctx.label, () => {
     //                 .selectOneColumn(tAppUser.email)
     //                 .customizeQuery({ afterQuery: ctx.conn.rawFragment` /* ${purge} | ${reopen} | ${notify} */` })
     //                 .forUseAsInlineQueryValue()
-    //             const row = await ctx.conn.update(tProject)
+    //             const row = sync(ctx.conn.update(tProject)
     //                 .from(tIssue)
     //                 .set({ slug: assigneeEmail.valueWhenNull('unassigned') })
     //                 .where(tIssue.id.equals(2))
     //                 .where(tProject.id.equals(tIssue.projectId))
     //                 .returning({ id: tProject.id, oldSlug: tProject.oldValues().slug })
-    //                 .executeUpdateOne()
-
+    //                 .executeUpdateOne())
+    //
     //             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project as _new_ set slug = ifnull((select email as result from app_user where id = _old_.issue__assignee_id  /* delete from issue_worklog where issue_id = ? | update issue set status = ? where id = ? | insert into webhook_event (issue_id, event_type) values (?, ?) */), ?) from (select _old_.*, issue.assignee_id as issue__assignee_id from project as _old_, issue where issue.id = ? and _old_.id = issue.project_id) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.slug as oldSlug"`)
     //             expect(ctx.lastParams).toMatchInlineSnapshot(`
     //               [
@@ -758,7 +758,7 @@ describe(ctx.label, () => {
                 .where(tAppUser.id.equals(tIssue.assigneeId))
                 .selectOneColumn(tAppUser.fullName.concat(' @ ').concat(tOrganization.name))
                 .forUseAsInlineQueryValue()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(tIssue)
                 .from(tOrganization)
                 .set({ name: 'Marketing site v2' })
@@ -770,7 +770,7 @@ describe(ctx.label, () => {
                     oldName: oldProject.name,
                     assigneeOfOrg,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project as _new_ set name = ? from (select _old_.*, issue.assignee_id as issue__assignee_id, organization.name as organization__name from project as _old_, issue, organization where issue.id = ? and _old_.id = issue.project_id and organization.id = _old_.organization_id) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as oldName, (select full_name || ? || _old_.organization__name as result from app_user where id = _old_.issue__assignee_id) as assigneeOfOrg"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

@@ -1326,11 +1326,11 @@ describe(ctx.label, () => {
     test('compound-intersectAll-order-by-raw-fragment-embedding-value-source', async () => {
         const expected = [{ iid: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id })
+        const result = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id })
             .intersectAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id }))
             .orderBy('iid')
             .orderBy(ctx.conn.rawFragment`${ctx.conn.const(1, 'int')}`)
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
         assertType<Exact<typeof result, Array<{ iid: number }>>>()
@@ -1364,11 +1364,11 @@ describe(ctx.label, () => {
     test('compound-exceptAll-order-by-raw-fragment-embedding-value-source', async () => {
         const expected = [{ iid: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id })
+        const result = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id })
             .exceptAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id }))
             .orderBy('iid')
             .orderBy(ctx.conn.rawFragment`${ctx.conn.const(1, 'int')}`)
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
         assertType<Exact<typeof result, Array<{ iid: number }>>>()
@@ -1402,11 +1402,11 @@ describe(ctx.label, () => {
     test('compound-minusAll-order-by-raw-fragment-embedding-value-source', async () => {
         const expected = [{ iid: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id })
+        const result = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id })
             .minusAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id }))
             .orderBy('iid')
             .orderBy(ctx.conn.rawFragment`${ctx.conn.const(1, 'int')}`)
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
         assertType<Exact<typeof result, Array<{ iid: number }>>>()
@@ -1530,11 +1530,11 @@ describe(ctx.label, () => {
         // emitted. Project ids and issue ids overlap, so UNION dedups them.
         const expected = [{ ref: 1 }, { ref: 2 }, { ref: 3 }, { ref: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = sync(ctx.conn.selectFrom(tProject)
             .select({ ref: tProject.id })
             .union(ctx.conn.selectFrom(tIssue).select({ ref: tIssue.id }))
             .orderBy('ref', 'insensitive')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as ref from project union select id as ref from issue order by ref"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ ref: number }>>>()
@@ -1552,7 +1552,7 @@ describe(ctx.label, () => {
             { pid: 2, iid: 3 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
             .select({ pid: tIssue.projectId, iid: tIssue.id })
             .union(ctx.conn.selectFrom(tIssue)
@@ -1560,7 +1560,7 @@ describe(ctx.label, () => {
                 .select({ pid: tIssue.projectId, iid: tIssue.id }))
             .orderBy('pid')
             .orderBy('iid')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as pid, id as iid from issue where project_id = ?1 union select project_id as pid, id as iid from issue where project_id = ?2 order by pid, iid"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1586,11 +1586,11 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = sync(ctx.conn.selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label', 'asc')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as label from project union select title as label from issue order by label asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
@@ -1603,11 +1603,11 @@ describe(ctx.label, () => {
         // so UNION dedups them.
         const expected = [{ ref: 1 }, { ref: 2 }, { ref: 3 }, { ref: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = sync(ctx.conn.selectFrom(tProject)
             .select({ ref: tProject.id })
             .union(ctx.conn.selectFrom(tIssue).select({ ref: tIssue.id }))
             .orderBy('ref', 'asc insensitive')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as ref from project union select id as ref from issue order by ref asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ ref: number }>>>()

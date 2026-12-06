@@ -105,7 +105,7 @@ describe(ctx.label, () => {
         const expected = [{ priority: 2, issues: 2 }, { priority: 3, issues: 1 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssue)
+        const rows = sync(connection.selectFrom(tIssue)
             .select({
                 priority: tIssue.priority,
                 issues:   connection.countAll(),
@@ -113,7 +113,7 @@ describe(ctx.label, () => {
             .groupBy('priority')
             .having(columns => columns.priority.greaterThan(1))
             .orderBy('priority')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select priority as priority, count(*) as issues from issue group by priority having priority > ?1 order by priority"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -130,14 +130,14 @@ describe(ctx.label, () => {
         const expected = [{ priority: 0, issues: 2 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssue)
+        const rows = sync(connection.selectFrom(tIssue)
             .select({
                 priority: tIssue.priority.modulo(2),
                 issues:   connection.countAll(),
             })
             .groupBy(tIssue.priority)
             .having(columns => columns.priority.equals(0))
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select priority % ?1 as priority, count(*) as issues from issue group by priority having (priority % ?1) = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -155,14 +155,14 @@ describe(ctx.label, () => {
         const expected = [{ priority: 0, issues: 2 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssue)
+        const rows = sync(connection.selectFrom(tIssue)
             .select({
                 priority: tIssue.priority.modulo(2),
                 issues:   connection.countAll(),
             })
             .groupBy(tIssue.priority)
             .having(columns => columns.issues.greaterThan(1))
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select priority % ?1 as priority, count(*) as issues from issue group by priority having count(*) > ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -179,14 +179,14 @@ describe(ctx.label, () => {
         const expected = [{ highPriority: true, issues: 3 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssue)
+        const rows = sync(connection.selectFrom(tIssue)
             .select({
                 highPriority: tIssue.priority.greaterThan(1),
                 issues:       connection.countAll(),
             })
             .groupBy('highPriority')
             .having(columns => columns.highPriority.and(columns.issues.greaterThan(1)))
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select priority > ?1 as highPriority, count(*) as issues from issue group by priority > ?1 having priority > ?1 and count(*) > ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -203,14 +203,14 @@ describe(ctx.label, () => {
         const expected = [{ highPriority: false, issues: 1 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssue)
+        const rows = sync(connection.selectFrom(tIssue)
             .select({
                 highPriority: tIssue.priority.greaterThan(1),
                 issues:       connection.countAll(),
             })
             .groupBy('highPriority')
             .having(columns => columns.highPriority.negate())
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select priority > ?1 as highPriority, count(*) as issues from issue group by priority > ?1 having not (priority > ?1)"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -226,14 +226,14 @@ describe(ctx.label, () => {
         const expected = [{ billable: true, worklogs: 1 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssueWorklog)
+        const rows = sync(connection.selectFrom(tIssueWorklog)
             .select({
                 billable: tIssueWorklog.billable,
                 worklogs: connection.countAll(),
             })
             .groupBy('billable')
             .having(columns => columns.billable)
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select billable as billable, count(*) as worklogs from issue_worklog group by billable having billable"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ billable?: boolean; worklogs: number }>>>()
@@ -245,14 +245,14 @@ describe(ctx.label, () => {
         const expected = [{ approved: false, worklogs: 1 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssueWorklog)
+        const rows = sync(connection.selectFrom(tIssueWorklog)
             .select({
                 approved: tIssueWorklog.approved,
                 worklogs: connection.countAll(),
             })
             .groupBy('approved')
             .having(columns => columns.approved.negate())
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select (approved = 'A') as approved, count(*) as worklogs from issue_worklog group by (approved = 'A') having not (approved = 'A')"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ approved?: boolean; worklogs: number }>>>()
@@ -265,14 +265,14 @@ describe(ctx.label, () => {
         const expected = [{ title: 0, issues: 2 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssueWithoutTitle)
+        const rows = sync(connection.selectFrom(tIssueWithoutTitle)
             .select({
                 title:  tIssueWithoutTitle.priority.modulo(2),
                 issues: connection.countAll(),
             })
             .groupBy('title')
             .having(columns => columns.title.equals(0))
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select priority % ?1 as title, count(*) as issues from issue group by priority % ?1 having (priority % ?1) = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

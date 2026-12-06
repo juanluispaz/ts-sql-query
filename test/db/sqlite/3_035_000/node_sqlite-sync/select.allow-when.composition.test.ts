@@ -422,7 +422,7 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await query.executeSelectMany()
+            sync(query.executeSelectMany())
         } catch (e) {
             thrown = e
         }

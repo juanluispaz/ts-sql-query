@@ -969,7 +969,7 @@ describe(ctx.label, () => {
         // the optional non-empty array is always absent.
         ctx.mockNext([{ pid: 1, titles: null }])
         const tIssueLeft = tIssue.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = sync(ctx.conn.selectFrom(tProject)
             .leftJoin(tIssueLeft).on(tIssueLeft.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
@@ -979,7 +979,7 @@ describe(ctx.label, () => {
                     .asOptionalNonEmptyArray(),
             })
             .groupBy('pid')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, null as titles from project left join issue on issue.project_id = project.id where project.id = ?1 group by project.id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -998,7 +998,7 @@ describe(ctx.label, () => {
             { projectId: 1, bodies: [null, 'Use new tokens'] },
             { projectId: 2, bodies: [null] },
         ])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.projectId.in([1, 2]))
             .select({
                 projectId: tIssue.projectId,
@@ -1006,7 +1006,7 @@ describe(ctx.label, () => {
             })
             .groupBy('projectId')
             .orderBy('projectId')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_group_array(body) as bodies from issue where project_id in (?1, ?2) group by project_id order by projectId"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1033,14 +1033,14 @@ describe(ctx.label, () => {
             .selectOneColumn(tIssue.title)
             .forUseAsInlineAggregatedArrayValue()
             .asOptionalNonEmptyArray()
-        const row = await ctx.conn.selectFrom(tProject)
+        const row = sync(ctx.conn.selectFrom(tProject)
             .where(tProject.organizationId.equals(2))
             .select({
                 organizationId:  tProject.organizationId,
                 titlesByProject: ctx.conn.aggregateAsArrayOfOneColumn(issueTitles),
             })
             .groupBy('organizationId')
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select organization_id as organizationId, json_group_array((select json_group_array(title) from issue where project_id = project.id)) as titlesByProject from project where organization_id = ?1 group by organization_id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1062,11 +1062,11 @@ describe(ctx.label, () => {
             .selectOneColumn(ctx.conn.aggregateAsArray({ id: tIssue.id, title: tIssue.title }))
             .forUseAsInlineQueryValue()
             .useEmptyArrayForNoValue()
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = sync(ctx.conn.selectFrom(tProject)
             .where(tProject.organizationId.equals(2))
             .select({ pid: tProject.id, issues })
             .orderBy('pid')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as pid, (select json_group_array(json_object('id', id, 'title', title)) as result from issue where project_id = project.id) as issues from project where organization_id = ?1 order by pid"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1127,11 +1127,11 @@ describe(ctx.label, () => {
             .selectOneColumn(ctx.conn.aggregateAsArray({ id: tIssue.id, title: tIssue.title }))
             .forUseAsInlineQueryValue()
             .asOptionalNonEmptyArray()
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = sync(ctx.conn.selectFrom(tProject)
             .where(tProject.organizationId.equals(2))
             .select({ pid: tProject.id, issues })
             .orderBy('pid')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as pid, (select json_group_array(json_object('id', id, 'title', title)) as result from issue where project_id = project.id) as issues from project where organization_id = ?1 order by pid"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1156,11 +1156,11 @@ describe(ctx.label, () => {
             .selectOneColumn(ctx.conn.aggregateAsArray({ id: tIssue.id, title: tIssue.title }))
             .forUseAsInlineQueryValue()
             .asRequiredInOptionalObject()
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = sync(ctx.conn.selectFrom(tProject)
             .where(tProject.organizationId.equals(2))
             .select({ pid: tProject.id, meta: { issues } })
             .orderBy('pid')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as pid, (select json_group_array(json_object('id', id, 'title', title)) as result from issue where project_id = project.id) as "meta.issues" from project where organization_id = ?1 order by pid"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`

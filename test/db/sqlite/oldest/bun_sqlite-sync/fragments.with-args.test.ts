@@ -1139,13 +1139,13 @@ describe(ctx.label, () => {
             { id: 2, 'billing.minutes': null },
             { id: 3, 'billing.minutes': 45 },
         ])
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
             .select({
                 id:      tIssueWorklog.id,
                 billing: { minutes: ctx.conn.intPlus(tIssueWorklog.minutes.asRequiredInOptionalObject(), 15) },
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, minutes + ?1 as "billing.minutes" from issue_worklog order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1174,7 +1174,7 @@ describe(ctx.label, () => {
             { id: 4, withPriority: 5, withAssignee: 6, withParent: null },
         ])
         const assignee = tAppUser.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .leftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 id:           tIssue.id,
@@ -1183,7 +1183,7 @@ describe(ctx.label, () => {
                 withParent:   ctx.conn.intPlus(assignee.id, tIssue.parentId),
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, app_user.id + issue.priority as withPriority, app_user.id + issue.assignee_id as withAssignee, app_user.id + issue.parent_id as withParent from issue left join app_user on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{

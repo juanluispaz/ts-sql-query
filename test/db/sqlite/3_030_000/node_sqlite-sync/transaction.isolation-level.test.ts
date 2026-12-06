@@ -219,9 +219,9 @@ describe(ctx.label, () => {
 
         await connection.beginTransaction(connection.isolationLevel('read committed'))
         try {
-            result = await connection.selectFromNoTable()
+            result = sync(connection.selectFromNoTable()
                 .selectOneColumn(connection.const(1, 'int'))
-                .executeSelectOne()
+                .executeSelectOne())
             await connection.commit()
         } catch (e) {
             await connection.rollback()

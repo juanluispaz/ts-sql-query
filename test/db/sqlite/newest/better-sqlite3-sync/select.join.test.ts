@@ -358,7 +358,7 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const assignee = tAppUser.forUseInLeftJoin()
 
-        const result = await connection.selectFrom(tIssue)
+        const result = sync(connection.selectFrom(tIssue)
             .optionalLeftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 projectId: tIssue.projectId,
@@ -367,7 +367,7 @@ describe(ctx.label, () => {
             .groupBy('projectId')
             .having(connection.count(assignee.id).greaterThan(0))
             .orderBy('projectId')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.project_id as projectId, count(issue.id) as total from issue left join app_user on app_user.id = issue.assignee_id group by issue.project_id having count(app_user.id) > ?1 order by projectId"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -427,7 +427,7 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const assignee = tAppUser.forUseInLeftJoin()
 
-        const result = await connection.selectFrom(tIssue)
+        const result = sync(connection.selectFrom(tIssue)
             .optionalLeftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .where(tIssue.id.in([1, 2]))
             .select({ id: tIssue.id })
@@ -435,7 +435,7 @@ describe(ctx.label, () => {
             .customizeQuery({
                 afterOrderByItems: connection.rawFragment`${assignee.fullName} asc`,
             })
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id from issue left join app_user on app_user.id = issue.assignee_id where issue.id in (?1, ?2) order by id, app_user.full_name asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -459,12 +459,12 @@ describe(ctx.label, () => {
             { project: 'Marketing site', email: 'grace@acme.test' },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = sync(ctx.conn.selectFrom(tProject)
             .join(tAppUser).on(tAppUser.id.equalsIfValue(userFilter))
             .where(tProject.id.equals(1))
             .select({ project: tProject.name, email: tAppUser.email })
             .orderBy('email')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.name as project, app_user.email as email from project join app_user on 1 where project.id = ?1 order by email"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`

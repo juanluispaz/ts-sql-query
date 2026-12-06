@@ -11,6 +11,7 @@ import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { Table } from '#ts-sql-query'
 import { DBConnection, tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { sync } from '#ts-sql-query'
 
 // The issue table as a model that doesn't declare its column `title`: the database still has it.
 class TIssueWithoutTitle extends Table<DBConnection, 'TIssueWithoutTitle'> {
@@ -37,11 +38,11 @@ describe(ctx.label, () => {
             { id: 3, title: 'open' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .select({ id: tIssue.id, title: tIssue.status })
             .orderBy('title', 'insensitive')
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, status as title from issue order by lower(status), id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; title: string }>>>()
@@ -58,11 +59,11 @@ describe(ctx.label, () => {
             { id: 3 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .select({ id: tIssue.id, title: tIssue.body })
             .orderBy('title', 'asc nulls last')
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, body as title from issue order by body is null, title asc, id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; title?: string }>>>()
@@ -78,11 +79,11 @@ describe(ctx.label, () => {
             { id: 4, title: 'See ADR-014' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .select({ id: tIssue.id, title: tIssue.body })
             .orderBy('title', 'desc nulls first insensitive')
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, body as title from issue order by body is not null, lower(body) desc, id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; title?: string }>>>()
@@ -97,11 +98,11 @@ describe(ctx.label, () => {
             { title: 'open!', issues: 2 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .select({ title: tIssue.status.concat('!'), issues: ctx.conn.countAll() })
             .groupByNonAggregatedColumns()
             .orderBy('title', 'insensitive')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select status || ?1 as title, count(*) as issues from issue group by status || ?1 order by lower(status || ?1)"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -121,11 +122,11 @@ describe(ctx.label, () => {
             { issues: 2 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .select({ title: tIssue.body.substr(0, 3), issues: ctx.conn.countAll() })
             .groupByNonAggregatedColumns()
             .orderBy('title', 'asc nulls last')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select substr(body, ?1, ?2) as title, count(*) as issues from issue group by substr(body, ?1, ?2) order by substr(body, ?1, ?2) is null, title asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -145,11 +146,11 @@ describe(ctx.label, () => {
             { heading: 'open!', issues: 2 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .select({ heading: tIssue.status.concat('!'), issues: ctx.conn.countAll() })
             .groupByNonAggregatedColumns()
             .orderBy('heading', 'insensitive')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select status || ?1 as heading, count(*) as issues from issue group by status || ?1 order by lower(status || ?1)"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -169,11 +170,11 @@ describe(ctx.label, () => {
             { issues: 2 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .select({ heading: tIssue.body.substr(0, 3), issues: ctx.conn.countAll() })
             .groupByNonAggregatedColumns()
             .orderBy('heading', 'asc nulls last')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select substr(body, ?1, ?2) as heading, count(*) as issues from issue group by substr(body, ?1, ?2) order by substr(body, ?1, ?2) is null, heading asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -195,11 +196,11 @@ describe(ctx.label, () => {
             { id: 3, title: 'open' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWithoutTitle)
+        const result = sync(ctx.conn.selectFrom(tIssueWithoutTitle)
             .select({ id: tIssueWithoutTitle.id, title: tIssueWithoutTitle.status })
             .orderBy('title', 'insensitive')
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, status as title from issue order by lower(status), id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; title: string }>>>()
@@ -216,11 +217,11 @@ describe(ctx.label, () => {
             { id: 3 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWithoutTitle)
+        const result = sync(ctx.conn.selectFrom(tIssueWithoutTitle)
             .select({ id: tIssueWithoutTitle.id, title: tIssueWithoutTitle.body })
             .orderBy('title', 'asc nulls last')
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, body as title from issue order by body is null, title asc, id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; title?: string }>>>()
@@ -236,11 +237,11 @@ describe(ctx.label, () => {
             { id: 4, title: 'See ADR-014' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWithoutTitle)
+        const result = sync(ctx.conn.selectFrom(tIssueWithoutTitle)
             .select({ id: tIssueWithoutTitle.id, title: tIssueWithoutTitle.body })
             .orderBy('title', 'desc nulls first insensitive')
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, body as title from issue order by body is not null, lower(body) desc, id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; title?: string }>>>()
@@ -255,11 +256,11 @@ describe(ctx.label, () => {
             { title: 'open!', issues: 2 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWithoutTitle)
+        const result = sync(ctx.conn.selectFrom(tIssueWithoutTitle)
             .select({ title: tIssueWithoutTitle.status.concat('!'), issues: ctx.conn.countAll() })
             .groupByNonAggregatedColumns()
             .orderBy('title', 'insensitive')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select status || ?1 as title, count(*) as issues from issue group by status || ?1 order by lower(status || ?1)"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -279,11 +280,11 @@ describe(ctx.label, () => {
             { issues: 2 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWithoutTitle)
+        const result = sync(ctx.conn.selectFrom(tIssueWithoutTitle)
             .select({ title: tIssueWithoutTitle.body.substr(0, 3), issues: ctx.conn.countAll() })
             .groupByNonAggregatedColumns()
             .orderBy('title', 'asc nulls last')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select substr(body, ?1, ?2) as title, count(*) as issues from issue group by substr(body, ?1, ?2) order by substr(body, ?1, ?2) is null, title asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

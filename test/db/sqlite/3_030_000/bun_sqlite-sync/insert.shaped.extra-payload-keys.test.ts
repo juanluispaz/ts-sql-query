@@ -24,6 +24,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { sync } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -60,7 +61,7 @@ describe(ctx.label, () => {
 
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tIssue)
+            const inserted = sync(ctx.conn.insertInto(tIssue)
                 .shapedAs({
                     project:  'projectId',
                     seq:      'number',
@@ -83,7 +84,7 @@ describe(ctx.label, () => {
                 .setIfHasValueIfValue(ifHasValueIfValueP)
                 .setIfHasNoValue(ifHasNoValuePayload)
                 .setIfHasNoValueIfValue(ifHasNoValueIfValueP)
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority, body, assignee_id, parent_id, estimated_hours, external_ref) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -139,7 +140,7 @@ describe(ctx.label, () => {
 
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tIssue)
+            const inserted = sync(ctx.conn.insertInto(tIssue)
                 .shapedAs({
                     project:  'projectId',
                     seq:      'number',
@@ -163,7 +164,7 @@ describe(ctx.label, () => {
                 .setForAllIfHasValueIfValue(forAllIfHasValueIfValueP)
                 .setForAllIfHasNoValue(forAllIfHasNoValuePayload)
                 .setForAllIfHasNoValueIfValue(forAllIfHasNoValueIfValueP)
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority, body, assignee_id, parent_id, estimated_hours, external_ref) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10), (?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

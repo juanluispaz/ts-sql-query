@@ -41,13 +41,13 @@ describe(ctx.label, () => {
         // always present, the result is typed `string`, not `string | undefined`.
         const expected = [{ id: 1, label: 'Update hero copy' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id:    tIssue.id,
                 label: tIssue.body.concatIgnoringNull(tIssue.title),
             })
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, coalesce(body, '') || title as label from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -64,13 +64,13 @@ describe(ctx.label, () => {
         // the two operations differ only on NULL.
         const expected = [{ id: 1, label: 'Update hero copy/' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id:    tIssue.id,
                 label: tIssue.title.concatIgnoringNull('/'),
             })
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title || ?1 as label from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -88,13 +88,13 @@ describe(ctx.label, () => {
         // SQL, and it is read as the empty string rather than poisoning the rest.
         const expected = [{ id: 1, label: 'Update hero copy!' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id:    tIssue.id,
                 label: tIssue.body.concatIgnoringNull(tIssue.title).concatIgnoringNull('!'),
             })
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, coalesce(body, '') || title || ?1 as label from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -113,13 +113,13 @@ describe(ctx.label, () => {
         // `allowEmptyString`. issue 2 has body = 'Use new tokens'.
         const expected = [{ id: 2, label: 'Use new tokensUse new tokens' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({
                 id:    tIssue.id,
                 label: tIssue.body.concatIgnoringNull(tIssue.body),
             })
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, coalesce(body, '') || coalesce(body, '') as label from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -135,13 +135,13 @@ describe(ctx.label, () => {
         // empty string, so the concatenation answers the other operand alone.
         const expected = [{ id: 1, label: 'Update hero copy' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id:    tIssue.id,
                 label: tIssue.title.concatIgnoringNull(ctx.conn.optionalConst(null, 'string')),
             })
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as label from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -159,13 +159,13 @@ describe(ctx.label, () => {
         // absent property unless the connection enables `allowEmptyString`.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id:    tIssue.id,
                 label: tIssue.body.concatIgnoringNull(tIssue.body),
             })
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, coalesce(body, '') || coalesce(body, '') as label from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -185,13 +185,13 @@ describe(ctx.label, () => {
         const suffix: string | undefined = '!'
         const expected = [{ id: 1, label: '!' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id:    tIssue.id,
                 label: tIssue.body.concatIgnoringNullIfValue(suffix),
             })
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, coalesce(body, '') || ?1 as label from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -210,13 +210,13 @@ describe(ctx.label, () => {
         const suffix: string | undefined = undefined
         const expected = [{ id: 2, label: 'Use new tokens' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({
                 id:    tIssue.id,
                 label: tIssue.body.concatIgnoringNullIfValue(suffix),
             })
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, body as label from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -235,13 +235,13 @@ describe(ctx.label, () => {
         const suffix: string | undefined = undefined
         const expected = [{ id: 1, label: 'Update hero copy' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id:    tIssue.id,
                 label: tIssue.body.concatIgnoringNullIfValue(suffix).concatIgnoringNull(tIssue.title),
             })
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, coalesce(body, '') || title as label from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -319,7 +319,7 @@ describe(ctx.label, () => {
         const expected = [{ label: 'Redesign navbarUse new tokens!' }]
         ctx.mockNext(expected)
         const middle: string | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({
                 label: tIssue.title
@@ -327,7 +327,7 @@ describe(ctx.label, () => {
                     .concatIfValue(middle)
                     .concat('!'),
             })
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select title || body || ?1 as label from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -559,13 +559,13 @@ describe(ctx.label, () => {
     test('reverse', async () => {
         const expected = [{ id: 1, t: 'tset.emca@ada' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tAppUser)
+        const result = sync(ctx.conn.selectFrom(tAppUser)
             .where(tAppUser.id.equals(1))
             .select({
                 id: tAppUser.id,
                 t:  tAppUser.email.reverse(),
             })
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reverse(email) as "t" from app_user where id = ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -963,10 +963,10 @@ describe(ctx.label, () => {
         // `reverse()` function. issue 2 body='Use new tokens'.
         const expected = [{ rev: 'snekot wen esU' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({ rev: tIssue.body.reverse() })
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select reverse(body) as rev from issue where id = $1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

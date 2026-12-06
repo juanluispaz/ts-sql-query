@@ -189,13 +189,13 @@ describe(ctx.label, () => {
             .where(tIssue.status.equals('open'))
             .select({ id: tIssue.id, title: tIssue.title })
             .forUseInQueryAs('open_issues')
-        const rows = await ctx.conn.selectFrom(openIssues)
+        const rows = sync(ctx.conn.selectFrom(openIssues)
             .select({
                 id:        openIssues.id,
                 openCount: ctx.conn.selectFrom(openIssues).selectCountAll().forUseAsInlineQueryValue(),
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with open_issues as (select id as id, title as title from issue where status = ?1) select id as id, (select count(*) as result from open_issues) as openCount from open_issues order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -220,10 +220,10 @@ describe(ctx.label, () => {
             .where(tIssueWorklog.issueId.equals(openIssues.id))
             .selectCountAll()
             .forUseAsInlineQueryValue()
-        const rows = await ctx.conn.selectFrom(openIssues)
+        const rows = sync(ctx.conn.selectFrom(openIssues)
             .select({ id: openIssues.id, worklogs })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with open_issues as (select id as id, title as title from issue where status = ?1) select id as id, (select count(*) as result from issue_worklog where issue_id = open_issues.id) as worklogs from open_issues order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

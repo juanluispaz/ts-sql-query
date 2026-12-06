@@ -221,10 +221,10 @@ describe(ctx.label, () => {
             { id: 2, meta: { priority: 1 } },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .select({ id: tIssue.id, meta: { priority: tIssue.priority } })
             .orderByFromString('meta.priority desc, id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority as "meta.priority" from issue order by "meta.priority" desc, id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number, meta: { priority: number } }>>>()

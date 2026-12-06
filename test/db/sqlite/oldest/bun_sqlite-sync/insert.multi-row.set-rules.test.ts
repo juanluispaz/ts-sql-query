@@ -378,13 +378,13 @@ describe(ctx.label, () => {
 
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tIssue)
+            const inserted = sync(ctx.conn.insertInto(tIssue)
                 .values(rows)
                 .disallowAnyOtherSet(
                     'only core fields may be bulk-imported',
                     'projectId', 'number', 'title', 'status', 'priority',
                 )
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5), (?6, ?7, ?8, ?9, ?10)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

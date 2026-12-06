@@ -1669,7 +1669,7 @@ describe(ctx.label, () => {
         const expected = { pid: 4 }
         ctx.mockNext({ pid: 4, 'grp.frag': null, 'grp.projName': 'Legacy app' })
         const tIssueLeft = tIssue.forUseInLeftJoin()
-        const row = await ctx.conn.selectFrom(tProject)
+        const row = sync(ctx.conn.selectFrom(tProject)
             .leftJoin(tIssueLeft).on(tIssueLeft.projectId.equals(tProject.id))
             .where(tProject.id.equals(4))
             .select({
@@ -1683,7 +1683,7 @@ describe(ctx.label, () => {
                     projName: tProject.name,
                 },
             })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, coalesce(issue.title, issue.status, issue.body) as "grp.frag", project.name as "grp.projName" from project left join issue on issue.project_id = project.id where project.id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`

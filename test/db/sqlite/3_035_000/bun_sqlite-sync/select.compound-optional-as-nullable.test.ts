@@ -332,10 +332,10 @@ describe(ctx.label, () => {
             { iid: 1, body: null },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
+        const rows = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
             .intersectAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .orderBy('iid')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -359,7 +359,7 @@ describe(ctx.label, () => {
         const arr = ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
             .intersectAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .forUseAsInlineAggregatedArrayValue()
-        const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
+        const row = sync(ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -440,10 +440,10 @@ describe(ctx.label, () => {
             { iid: 1, body: null },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
+        const rows = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
             .exceptAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .orderBy('iid')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -467,7 +467,7 @@ describe(ctx.label, () => {
         const arr = ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
             .exceptAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .forUseAsInlineAggregatedArrayValue()
-        const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
+        const row = sync(ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -548,10 +548,10 @@ describe(ctx.label, () => {
             { iid: 1, body: null },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
+        const rows = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
             .minusAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .orderBy('iid')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -575,7 +575,7 @@ describe(ctx.label, () => {
         const arr = ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
             .minusAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .forUseAsInlineAggregatedArrayValue()
-        const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
+        const row = sync(ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -662,11 +662,11 @@ describe(ctx.label, () => {
             { iid: 1, body: null },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body })
+        const rows = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body })
             .intersectAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id, body: tIssue.body }))
             .projectingOptionalValuesAsNullable()
             .orderBy('iid')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -715,11 +715,11 @@ describe(ctx.label, () => {
             { iid: 1, body: null },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body })
+        const rows = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body })
             .exceptAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }))
             .projectingOptionalValuesAsNullable()
             .orderBy('iid')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -768,11 +768,11 @@ describe(ctx.label, () => {
             { iid: 1, body: null },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body })
+        const rows = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body })
             .minusAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }))
             .projectingOptionalValuesAsNullable()
             .orderBy('iid')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()

@@ -17,11 +17,11 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             // Delete issues whose project's name contains 'Marketing'.
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = sync(ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tProject.name.containsInsensitive('Marketing'))
-                .executeDelete()
+                .executeDelete())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()

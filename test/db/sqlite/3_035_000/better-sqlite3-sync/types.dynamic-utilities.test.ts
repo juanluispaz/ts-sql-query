@@ -8,6 +8,7 @@ import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { dynamicPick, dynamicPickPaths, expandTypeFromDynamicPickPaths, expandTypeProjectedAsNullableFromDynamicPickPaths, type DynamicPick, type DynamicPickPaths, type PickValuesPath, type PickValuesPathProjectedAsNullable, type PickValuesPathWithAllProperties } from '#ts-sql-query'
 import { tIssue, tProject, vReleaseOverview } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { sync } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -60,7 +61,7 @@ describe(ctx.label, () => {
             { id: 1, body: null, 'project.name': 'Marketing site', 'info.priority': 2, 'computed.nextPriority': 3, 'gated.gate': null, 'gated.title': 'Update hero copy' },
             { id: 2, body: 'Use new tokens', 'project.name': 'Marketing site', 'info.priority': 1, 'computed.nextPriority': 2, 'gated.gate': 'Use new tokens', 'gated.title': 'Redesign navbar' },
         ])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .leftJoin(tProjectLeft).on(tProjectLeft.id.equals(tIssue.projectId))
             .where(tIssue.id.in([1, 2]))
             .select({
@@ -72,7 +73,7 @@ describe(ctx.label, () => {
                 gated:    shapes.gated,
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, issue.body as body, project.name as "project.name", issue.priority as "info.priority", issue.priority + ?1 as "computed.nextPriority", issue.body as "gated.gate", issue.title as "gated.title" from issue left join project on project.id = issue.project_id where issue.id in (?2, ?3) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -108,7 +109,7 @@ describe(ctx.label, () => {
         ctx.mockNext([
             { id: 1, body: null, 'project.name': 'Marketing site', 'info.priority': 2, 'gated.gate': null, 'gated.title': 'Update hero copy' },
         ])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .leftJoin(tProjectLeft).on(tProjectLeft.id.equals(tIssue.projectId))
             .where(tIssue.id.equals(1))
             .select({
@@ -119,7 +120,7 @@ describe(ctx.label, () => {
                 gated:   shapes.gated,
             })
             .projectingOptionalValuesAsNullable()
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, issue.body as body, project.name as "project.name", issue.priority as "info.priority", issue.body as "gated.gate", issue.title as "gated.title" from issue left join project on project.id = issue.project_id where issue.id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -145,10 +146,10 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, version: '1.2.0', dates: { releasedOn: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)) }, versionUpper: '1.2.0' }]
         ctx.mockNext([{ id: 1, version: '1.2.0', 'dates.releasedOn': new Date(Date.UTC(2024, 0, 15, 10, 0, 0)), versionUpper: '1.2.0' }])
         const paths: ('version' | 'dates.releasedOn' | 'versionUpper')[] = ['version', 'dates.releasedOn', 'versionUpper']
-        const rows = await ctx.conn.selectFrom(vReleaseOverview)
+        const rows = sync(ctx.conn.selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select(dynamicPickPaths(fields, paths, ['id']))
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, version as version, released_on as "dates.releasedOn", upper(version) as versionUpper from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -212,11 +213,11 @@ describe(ctx.label, () => {
         const fields = { id: tProject.id, name: tProject.name, archivedAt: tProject.archivedAt }
 
         async function getProjects<FIELDS extends DynamicPickPaths<typeof fields>>(picked: FIELDS[]): Promise<PickValuesPathProjectedAsNullable<typeof fields, FIELDS | 'id'>[]> {
-            const rows = await ctx.conn.selectFrom(tProject)
+            const rows = sync(ctx.conn.selectFrom(tProject)
                 .where(tProject.id.equals(1))
                 .select(dynamicPickPaths(fields, picked, ['id']))
                 .projectingOptionalValuesAsNullable()
-                .executeSelectMany()
+                .executeSelectMany())
             return expandTypeProjectedAsNullableFromDynamicPickPaths(fields, picked, rows, ['id'])
         }
 
@@ -240,10 +241,10 @@ describe(ctx.label, () => {
         const picked = dynamicPick(fields, { info: {} }, ['id', 'info.priority'])
         const expected = [{ id: 1, info: { priority: 2 } }]
         ctx.mockNext([{ id: 1, 'info.priority': 2 }])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select(picked)
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority as "info.priority" from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -286,10 +287,10 @@ describe(ctx.label, () => {
         const paths: 'info.body'[] = ['info.body']
 
         ctx.mockNext([{ id: 1, 'info.body': null }])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select(dynamicPickPaths(fields, paths, ['id']))
-            .executeSelectMany()
+            .executeSelectMany())
         const typed = expandTypeFromDynamicPickPaths(fields, paths, rows, ['id'])
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
@@ -305,10 +306,10 @@ describe(ctx.label, () => {
         const fields = { id: tIssue.id, info: { priority: tIssue.priority, gate: tIssue.body.asRequiredInOptionalObject() } }
 
         ctx.mockNext([{ id: 1, 'info.priority': 2, 'info.gate': null }])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select(dynamicPick(fields, { info: { gate: true } }, ['id', 'info.priority']))
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -323,11 +324,11 @@ describe(ctx.label, () => {
         const fields = { id: tIssue.id, project: { id: tProjectLeft.id, title: tIssue.title } }
 
         ctx.mockNext([{ id: 1, 'project.id': null, 'project.title': 'Update hero copy' }])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .leftJoin(tProjectLeft).on(tProjectLeft.id.equals(tIssue.projectId).and(tProjectLeft.id.equals(-1)))
             .where(tIssue.id.equals(1))
             .select(dynamicPick(fields, { project: { title: true } }, ['id', 'project.id']))
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()

@@ -11,6 +11,7 @@ import { ctx } from './setup.js'
 import { oldValuesTableDiscoveredBy } from '../../../../lib/queryIntrospection.js'
 import { tAppUser, tOrganization, tProject } from '../../domain/connection.js'
 import { type Exact, assertType } from '../../../../lib/assertType.js'
+import { sync } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -27,14 +28,14 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Mktg site v2' })
                 .where(tProject.id.equals(1))
                 .returning({
                     oldName: oldProject.name,
                     newName: tProject.name,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = $1 where id = $2 returning old.name as "oldName", name as "newName""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -71,7 +72,7 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Internal apps', slug: 'apps' })
                 .where(tProject.id.equals(2))
                 .returning({
@@ -81,7 +82,7 @@ describe(ctx.label, () => {
                     oldSlug: oldProject.slug,
                     newSlug: tProject.slug,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = $1, slug = $2 where id = $3 returning id as id, old.name as "oldName", name as "newName", old.slug as "oldSlug", slug as "newSlug""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -126,11 +127,11 @@ describe(ctx.label, () => {
         ctx.mockNext('Marketing site')
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const oldName = await ctx.conn.update(tProject)
+            const oldName = sync(ctx.conn.update(tProject)
                 .set({ name: 'Mktg site v3' })
                 .where(tProject.id.equals(1))
                 .returningOneColumn(oldProject.name)
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = $1 where id = $2 returning old.name as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -155,14 +156,14 @@ describe(ctx.label, () => {
         ctx.mockNext({ oldTag: 'Marketing site [was]', newName: 'Mktg v4' })
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Mktg v4' })
                 .where(tProject.id.equals(1))
                 .returning({
                     oldTag:  oldProject.name.concat(' [was]'),
                     newName: tProject.name,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -189,14 +190,14 @@ describe(ctx.label, () => {
         ctx.mockNext({ oldScore: 850, newScore: 900 })
         await ctx.withRollback(async () => {
             const oldReview = tProjectReview.oldValues()
-            const row = await ctx.conn.update(tProjectReview)
+            const row = sync(ctx.conn.update(tProjectReview)
                 .set({ score: 90 })
                 .where(tProjectReview.id.equals(1))
                 .returning({
                     oldScore: oldReview.score,
                     newScore: tProjectReview.score,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -221,14 +222,14 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 1, 'audit.old': 'Marketing site', 'audit.new': 'Mktg nested' })
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Mktg nested' })
                 .where(tProject.id.equals(1))
                 .returning({
                     id:    tProject.id,
                     audit: { old: oldProject.name, new: tProject.name },
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = $1 where id = $2 returning id as id, old.name as "audit.old", name as "audit.new""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -257,7 +258,7 @@ describe(ctx.label, () => {
         ctx.mockNext({ oldArchivedAt: null, newName: 'Internal tools v2' })
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Internal tools v2' })
                 .where(tProject.id.equals(2))
                 .returning({
@@ -265,7 +266,7 @@ describe(ctx.label, () => {
                     newName:       tProject.name,
                 })
                 .projectingOptionalValuesAsNullable()
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -290,14 +291,14 @@ describe(ctx.label, () => {
         ctx.mockNext({ oldArchivedAt: null, newName: 'Internal tools v2' })
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({ name: 'Internal tools v2' })
                 .where(tProject.id.equals(2))
                 .returning({
                     oldArchivedAt: oldProject.archivedAt,
                     newName:       tProject.name,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -323,14 +324,14 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const rows = await ctx.conn.updateAllowingNoWhere(tProject)
+            const rows = sync(ctx.conn.updateAllowingNoWhere(tProject)
                 .set({ name: 'Renamed all' })
                 .returning({
                     id:      tProject.id,
                     oldName: oldProject.name,
                     newName: tProject.name,
                 })
-                .executeUpdateMany()
+                .executeUpdateMany())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -370,7 +371,7 @@ describe(ctx.label, () => {
 
             expect(oldValuesTableDiscoveredBy(query)).toBe(oldProject)
 
-            const row = await query.executeUpdateOne()
+            const row = sync(query.executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = $1 where id = $2 returning id as id, (select name as result from organization where id = project.organization_id) as organization, old.name as "previousName""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -406,7 +407,7 @@ describe(ctx.label, () => {
 
             expect(oldValuesTableDiscoveredBy(query)).toBeUndefined()
 
-            const row = await query.executeUpdateOne()
+            const row = sync(query.executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1 where id = ?2 returning id as id, (select name as result from organization where id = project.organization_id) as organization"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -440,7 +441,7 @@ describe(ctx.label, () => {
 
             expect(oldValuesTableDiscoveredBy(query)).toBeUndefined()
 
-            const row = await query.executeUpdateOne()
+            const row = sync(query.executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1 where id = ?2 returning id as id, (select count(id) as result from app_user) as userCount"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -484,7 +485,7 @@ describe(ctx.label, () => {
 
             expect(oldValuesTableDiscoveredBy(query)).toBe(oldProject)
 
-            const row = await query.executeUpdateOne()
+            const row = sync(query.executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = $1 where id = $2 returning id as id, (select name as result from organization where plan = $3 intersect select name as result from organization where (verified = 'Y') = $4) as "verifiedProOrganization", old.name as "previousName""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

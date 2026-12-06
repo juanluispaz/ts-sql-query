@@ -11,6 +11,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tOrganization, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { sync } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -23,10 +24,10 @@ describe(ctx.label, () => {
             { id: 2, name: 'Globex Ltd', plan: 'free', verified: false, createdAt: new Date(Date.UTC(2023, 8, 20, 14, 30, 0)) },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
+        const rows = sync(ctx.conn.selectFrom(tOrganization)
             .select(tOrganization)
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, plan as plan, (verified = 'Y') as verified, created_at as createdAt from organization order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{
@@ -47,7 +48,7 @@ describe(ctx.label, () => {
             { projectId: 3, organization: globex },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = sync(ctx.conn.selectFrom(tProject)
             .join(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
             .where(tProject.id.in([1, 3]))
             .select({
@@ -55,7 +56,7 @@ describe(ctx.label, () => {
                 organization: tOrganization,
             })
             .orderBy('projectId')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as projectId, organization.id as "organization.id", organization.name as "organization.name", organization.plan as "organization.plan", (organization.verified = 'Y') as "organization.verified", organization.created_at as "organization.createdAt" from project join organization on organization.id = project.organization_id where project.id in (?1, ?2) order by projectId"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -96,14 +97,14 @@ describe(ctx.label, () => {
             { projectId: 4, ...missingOrganization },
         ])
         const proOrganization = tOrganization.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = sync(ctx.conn.selectFrom(tProject)
             .optionalLeftJoin(proOrganization).on(proOrganization.id.equals(tProject.organizationId).and(proOrganization.plan.equals('pro')))
             .select({
                 projectId: tProject.id,
                 proOrganization,
             })
             .orderBy('projectId')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as projectId, organization.id as "proOrganization.id", organization.name as "proOrganization.name", organization.plan as "proOrganization.plan", (organization.verified = 'Y') as "proOrganization.verified", organization.created_at as "proOrganization.createdAt" from project left join organization on organization.id = project.organization_id and organization.plan = ?1 order by projectId"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

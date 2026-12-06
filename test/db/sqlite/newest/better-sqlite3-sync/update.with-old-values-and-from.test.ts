@@ -39,7 +39,7 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(tOrganization)
                 .set({
                     name: tProject.name.concat(' / ').concat(tOrganization.name),
@@ -52,7 +52,7 @@ describe(ctx.label, () => {
                     newName: tProject.name,
                     orgName: tOrganization.name,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -95,7 +95,7 @@ describe(ctx.label, () => {
     //
     //         await ctx.withRollback(async () => {
     //             const oldProject = tProject.oldValues()
-    //             const row = await ctx.conn.update(tProject)
+    //             const row = sync(ctx.conn.update(tProject)
     //                 .from(tOrganization)
     //                 .set({
     //                     name: tProject.name.concat(' / ').concat(tOrganization.name),
@@ -113,7 +113,7 @@ describe(ctx.label, () => {
     //                     afterUpdateKeyword: ctx.conn.rawFragment`/*+ hint */`,
     //                     afterQuery:         ctx.conn.rawFragment` /* tail */`,
     //                 })
-    //                 .executeUpdateOne()
+    //                 .executeUpdateOne())
     //
     //             expect(ctx.lastSql).toMatchInlineSnapshot()
     //             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -152,7 +152,7 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .set({
                     id:   1,
                     name: tProject.name.concat('!'),
@@ -163,7 +163,7 @@ describe(ctx.label, () => {
                     oldName: oldProject.name,
                     newName: tProject.name,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -195,7 +195,7 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 1, 'audit.old': 'Marketing site', 'audit.new': 'Mktg nested from', 'audit.org': 'Acme Corp' })
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(tOrganization)
                 .set({ name: 'Mktg nested from' })
                 .where(tProject.id.equals(1))
@@ -204,7 +204,7 @@ describe(ctx.label, () => {
                     id:    tProject.id,
                     audit: { old: oldProject.name, new: tProject.name, org: tOrganization.name },
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = $1 from organization where project.id = $2 and project.organization_id = organization.id returning project.id as id, old.name as "audit.old", project.name as "audit.new", organization.name as "audit.org""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -227,13 +227,13 @@ describe(ctx.label, () => {
         ctx.mockNext('Marketing site')
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const oldName = await ctx.conn.update(tProject)
+            const oldName = sync(ctx.conn.update(tProject)
                 .from(tOrganization)
                 .set({ name: tProject.name.concat(' / ').concat(tOrganization.name) })
                 .where(tProject.id.equals(1))
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .returningOneColumn(oldProject.name)
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -254,7 +254,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const orgs = Values.create(VOrgNameList, 'orgNames', [{ id: 1, name: 'Renamed via values' }])
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(orgs)
                 .set({ name: tProject.name.concat(' / ').concat(orgs.name) })
                 .where(tProject.id.equals(1))
@@ -264,7 +264,7 @@ describe(ctx.label, () => {
                     oldName: oldProject.name,
                     newName: tProject.name,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -296,7 +296,7 @@ describe(ctx.label, () => {
         })
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(tIssue)
                 .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
                 .set({ name: tAppUser.fullName })
@@ -308,7 +308,7 @@ describe(ctx.label, () => {
                     newName:  tProject.name,
                     assignee: tAppUser.fullName,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -343,7 +343,7 @@ describe(ctx.label, () => {
         ctx.mockNext({ oldArchivedAt: null, assignee: 'Ada Lovelace' })
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(tIssue)
                 .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
                 .set({ name: tAppUser.fullName })
@@ -354,7 +354,7 @@ describe(ctx.label, () => {
                     assignee:      tAppUser.fullName,
                 })
                 .projectingOptionalValuesAsNullable()
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -380,7 +380,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const tUserLeft = tAppUser.forUseInLeftJoin()
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(tIssue)
                 .leftJoin(tUserLeft).on(tUserLeft.id.equals(tIssue.assigneeId))
                 .set({ name: 'Renamed via left join' })
@@ -391,7 +391,7 @@ describe(ctx.label, () => {
                     oldName: oldProject.name,
                     obj:     { assignee: tUserLeft.fullName },
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -420,7 +420,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const tUserLeft = tAppUser.forUseInLeftJoin()
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(tIssue)
                 .leftJoin(tUserLeft).on(tUserLeft.id.equals(tIssue.assigneeId))
                 .set({ name: 'Renamed via left join nullable' })
@@ -432,7 +432,7 @@ describe(ctx.label, () => {
                     assignee: tUserLeft.fullName,
                 })
                 .projectingOptionalValuesAsNullable()
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()

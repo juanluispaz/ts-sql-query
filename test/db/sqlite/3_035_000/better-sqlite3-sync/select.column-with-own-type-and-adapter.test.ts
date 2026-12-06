@@ -126,10 +126,10 @@ describe(ctx.label, () => {
             { id: 3, name: 'Public API' },
             { id: 4, name: 'Legacy app' },
         ])
-        const rows = await ctx.conn.selectFrom(tProjectAutoPkBranded)
+        const rows = sync(ctx.conn.selectFrom(tProjectAutoPkBranded)
             .select({ id: tProjectAutoPkBranded.id, name: tProjectAutoPkBranded.name })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from project order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -158,10 +158,10 @@ describe(ctx.label, () => {
             { id: 3, name: 'Public API' },
             { id: 4, name: 'Legacy app' },
         ])
-        const rows = await ctx.conn.selectFrom(tProjectPkBranded)
+        const rows = sync(ctx.conn.selectFrom(tProjectPkBranded)
             .select({ id: tProjectPkBranded.id, name: tProjectPkBranded.name })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from project order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)

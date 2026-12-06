@@ -36,7 +36,7 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = sync(ctx.conn.update(tProject)
                 .from(tOrganization)
                 .set({
                     name: tProject.name.concat(' / Acme'),
@@ -50,7 +50,7 @@ describe(ctx.label, () => {
                     orgName: tOrganization.name,
                     orgPlan: tOrganization.plan,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = project.name || $1 from organization where project.id = $2 and project.organization_id = organization.id returning project.id as id, old.name as "oldName", project.name as "newName", organization.name as "orgName", organization.plan as "orgPlan""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -93,7 +93,7 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldIssue = tIssue.oldValues()
-            const row = await ctx.conn.update(tIssue)
+            const row = sync(ctx.conn.update(tIssue)
                 .from(tAppUser)
                 .from(tOrganization)
                 .from(tProject)
@@ -111,7 +111,7 @@ describe(ctx.label, () => {
                     assignee: tAppUser.fullName,
                     orgName:  tOrganization.name,
                 })
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = issue.title || $1 from app_user, organization, project where issue.id = $2 and issue.assignee_id = app_user.id and issue.project_id = project.id and project.organization_id = organization.id returning issue.id as id, old.title as "oldTitle", issue.title as "newTitle", app_user.full_name as assignee, organization.name as "orgName""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

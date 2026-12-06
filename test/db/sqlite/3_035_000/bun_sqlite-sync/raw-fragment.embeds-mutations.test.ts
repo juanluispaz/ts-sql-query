@@ -13,6 +13,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { sync } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -38,13 +39,13 @@ describe(ctx.label, () => {
             .set({ status: 'open' })
             .where(tIssue.id.equals(2))
 
-        const row = await connection.selectFrom(tProject)
+        const row = sync(connection.selectFrom(tProject)
             .where(tProject.id.equals(3))
             .select({ id: tProject.id })
             .customizeQuery({
                 afterSelectKeyword: connection.rawFragment`/* audit: ${purgeClosed} | ${reopen} */`,
             })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select /* audit: delete from issue where status = ?1 returning id as id | update issue set status = ?2 where id = ?3 */ id as id from project where id = ?4"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -97,13 +98,13 @@ describe(ctx.label, () => {
                 priority: closedIssue.priority,
             }))
 
-        const row = await connection.selectFrom(tProject)
+        const row = sync(connection.selectFrom(tProject)
             .where(tProject.id.equals(3))
             .select({ id: tProject.id })
             .customizeQuery({
                 afterSelectKeyword: connection.rawFragment`/* audit: ${purgeClosed} | ${reopenClosed} | ${copyClosed} */`,
             })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with closed_issue as (select id as id, project_id as projectId, number as number, title as title, priority as priority from issue where status = ?1) select /* audit: delete from issue where id in (select id as result from closed_issue) | update issue set status = ?2 where id in (select id as result from closed_issue) | insert into issue (project_id, number, title, status, priority) select projectId as projectId, number + ?3 as number, title as title, ?4 as status, priority as priority from closed_issue */ id as id from project where id = ?5"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`

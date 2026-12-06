@@ -282,7 +282,7 @@ describe(ctx.label, () => {
             { id: 4, body: 'Document /v2/users' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .select({
                 id:   tIssue.id,
                 body: tIssue.title,
@@ -290,7 +290,7 @@ describe(ctx.label, () => {
             .groupBy(tIssue.id)
             .having(tIssue.body.isNotNull())
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as body from issue group by id having body is not null order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; body: string }>>>()

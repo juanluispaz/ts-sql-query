@@ -19,6 +19,7 @@ import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { isQueryAllowed } from '../../../../lib/queryIntrospection.js'
 import { type DBConnection, tCountry, tIssue, tOrganization } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { sync } from '#ts-sql-query'
 
 // CentsType is referenced by the commented-out tests below; the cells where they are
 // uncommented use it for real.
@@ -183,10 +184,10 @@ describe(ctx.label, () => {
         ctx.mockNext(null)
         let caught: unknown
         try {
-            await ctx.conn.selectFrom(tCountry)
+            sync(ctx.conn.selectFrom(tCountry)
                 .where(tCountry.code.equals('not-a-country'))
                 .select({ code: tCountry.code })
-                .executeSelectOne()
+                .executeSelectOne())
         } catch (e) {
             caught = e
         }
@@ -264,7 +265,7 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, title: 'seed-title' }]
         ctx.mockNext(expected)
 
-        const rows = await ctx.conn.selectFrom(source)
+        const rows = sync(ctx.conn.selectFrom(source)
             .select({
                 id: source.id,
                 title: ctx.conn.subSelectUsing(source)
@@ -273,7 +274,7 @@ describe(ctx.label, () => {
                     .selectOneColumn(tIssue.title)
                     .forUseAsInlineQueryValue(),
             })
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with vSource(id, label) as (values (?1, ?2)) select id as id, (select title as result from issue where id = vSource.id) as title from vSource"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -318,10 +319,10 @@ describe(ctx.label, () => {
         const tSequenceEntry = new TSequenceEntry()
         await ctx.withCommit(async () => {
             ctx.mockNext(50)
-            const id = await ctx.conn.insertInto(tSequenceEntry)
+            const id = sync(ctx.conn.insertInto(tSequenceEntry)
                 .values({ action: 'archived' })
                 .returningLastInsertedId()
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()

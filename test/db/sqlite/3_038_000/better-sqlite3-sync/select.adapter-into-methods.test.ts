@@ -165,10 +165,10 @@ describe(ctx.label, () => {
         // value.)
         const expected = { id: 1, rev: '2A7-R' }
         ctx.mockNext({ id: 1, rev: '2A7-R' })
-        const row = await ctx.conn.selectFrom(tProjectReview)
+        const row = sync(ctx.conn.selectFrom(tProjectReview)
             .where(tProjectReview.id.equals(1))
             .select({ id: tProjectReview.id, rev: tProjectReview.reviewerCode.reverse() })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()

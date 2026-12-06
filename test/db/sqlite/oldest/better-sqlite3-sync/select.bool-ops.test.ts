@@ -244,24 +244,24 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, matches: true }]
 
         ctx.mockNext(expected)
-        await ctx.conn.selectFrom(tIssue)
+        sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
                 matches: tIssue.body.equalsIfValue(undefined).and(tIssue.priority.equalsIfValue(2)).trueWhenNoValue(),
             })
-            .executeSelectMany()
+            .executeSelectMany())
         const refSql = ctx.lastSql
         const refParams = ctx.lastParams
 
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
                 matches: tIssue.body.equals('unused').onlyWhen(false).and(tIssue.priority.equalsIfValue(2)).trueWhenNoValue(),
             })
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toBe(refSql)
         expect(ctx.lastParams).toEqual(refParams)

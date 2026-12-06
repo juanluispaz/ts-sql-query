@@ -74,9 +74,9 @@ describe(ctx.label, () => {
     /*
     test('string-concat-distinct-string-separator', async () => {
         ctx.mockNext('open|in_progress|closed')
-        const row = await ctx.conn.selectFrom(tIssue)
+        const row = sync(ctx.conn.selectFrom(tIssue)
             .selectOneColumn(ctx.conn.stringConcatDistinct(tIssue.status, '|'))
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(distinct status separator ?) as result from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -94,9 +94,9 @@ describe(ctx.label, () => {
     test('string-concat-distinct-empty-separator', async () => {
         // Edge case: the empty-separator branch with distinct.
         ctx.mockNext('openin_progressclosed')
-        const row = await ctx.conn.selectFrom(tIssue)
+        const row = sync(ctx.conn.selectFrom(tIssue)
             .selectOneColumn(ctx.conn.stringConcatDistinct(tIssue.status, ''))
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(distinct status separator '') as result from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         if (ctx.realDbEnabled) {

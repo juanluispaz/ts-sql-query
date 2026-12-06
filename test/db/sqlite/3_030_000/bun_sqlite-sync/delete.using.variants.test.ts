@@ -33,13 +33,13 @@ describe(ctx.label, () => {
         // by filtering on an org id that does not exist.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = sync(ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
                 .using(tOrganization)
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .where(tOrganization.id.equals(99999))
-                .executeDelete()
+                .executeDelete())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -61,13 +61,13 @@ describe(ctx.label, () => {
         // grep-able.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = sync(ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
                 .using(tOrganization)
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .where(tIssue.priority.equals(99999))
-                .executeDelete()
+                .executeDelete())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -91,11 +91,11 @@ describe(ctx.label, () => {
                 .select({ id: tProject.id })
                 .forUseInQueryAs('active_projects')
 
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = sync(ctx.conn.deleteFrom(tIssue)
                 .using(activeProjects)
                 .where(tIssue.projectId.equals(activeProjects.id))
                 .where(tIssue.id.equals(99999))
-                .executeDelete()
+                .executeDelete())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -121,7 +121,7 @@ describe(ctx.label, () => {
         const expectedMock = { id: -1, title: 'X' }
         ctx.mockNext(expectedMock)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.deleteFrom(tIssue)
+            const row = sync(ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tIssue.id.equals(99999))
@@ -129,7 +129,7 @@ describe(ctx.label, () => {
                     id:    tIssue.id,
                     title: tIssue.title,
                 })
-                .executeDeleteNoneOrOne()
+                .executeDeleteNoneOrOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -151,9 +151,9 @@ describe(ctx.label, () => {
         // (the worklog and webhook rows that reference issue cascade ON DELETE).
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteAllowingNoWhereFrom(tIssue)
+            const affected = sync(ctx.conn.deleteAllowingNoWhereFrom(tIssue)
                 .using(tProject)
-                .executeDelete()
+                .executeDelete())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using project"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -174,14 +174,14 @@ describe(ctx.label, () => {
         const expectedMock = { projSlug: 'mktg-site' }
         ctx.mockNext(expectedMock)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.deleteFrom(tIssue)
+            const row = sync(ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tIssue.id.equals(99999))
                 .returning({
                     projSlug: tProject.slug,
                 })
-                .executeDeleteNoneOrOne()
+                .executeDeleteNoneOrOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using project where issue.project_id = project.id and issue.id = $1 returning project.slug as "projSlug""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -206,12 +206,12 @@ describe(ctx.label, () => {
         // Runs inside withRollback (tProjectReview is a leaf).
         await ctx.withRollback(async () => {
             ctx.mockNext(850)
-            const score = await ctx.conn.deleteFrom(tProjectReview)
+            const score = sync(ctx.conn.deleteFrom(tProjectReview)
                 .using(tProject)
                 .where(tProjectReview.projectId.equals(tProject.id))
                 .where(tProjectReview.id.equals(1))
                 .returningOneColumn(tProjectReview.score)
-                .executeDeleteOne()
+                .executeDeleteOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from project_review using project where project_review.project_id = project.id and project_review.id = $1 returning score as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -236,13 +236,13 @@ describe(ctx.label, () => {
         const expectedMock = [{ id: -1, body: null }]
         ctx.mockNext(expectedMock)
         await ctx.withRollback(async () => {
-            const rows = await ctx.conn.deleteFrom(tIssue)
+            const rows = sync(ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tIssue.id.equals(99999))
                 .returning({ id: tIssue.id, body: tIssue.body })
                 .projectingOptionalValuesAsNullable()
-                .executeDeleteMany()
+                .executeDeleteMany())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -266,7 +266,7 @@ describe(ctx.label, () => {
         const expectedMock = { id: 1, proj: { slug: 'mktg-site', name: 'Marketing site' } }
         ctx.mockNext({ id: 1, 'proj.slug': 'mktg-site', 'proj.name': 'Marketing site' })
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.deleteFrom(tIssue)
+            const row = sync(ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tIssue.id.equals(99999))
@@ -274,7 +274,7 @@ describe(ctx.label, () => {
                     id:   tIssue.id,
                     proj: { slug: tProject.slug, name: tProject.name },
                 })
-                .executeDeleteNoneOrOne()
+                .executeDeleteNoneOrOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using project where issue.project_id = project.id and issue.id = $1 returning issue.id as id, project.slug as "proj.slug", project.name as "proj.name""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -304,7 +304,7 @@ describe(ctx.label, () => {
         ctx.mockNext({ pid: 4, 'obj.x': null, 'obj.k': 1 })
         await ctx.withRollback(async () => {
             const tReview = tProjectReview.forUseInLeftJoin()
-            const row = await ctx.conn.deleteFrom(tIssue)
+            const row = sync(ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
                 .leftJoin(tReview).on(tReview.projectId.equals(tProject.id))
                 .where(tIssue.projectId.equals(tProject.id))
@@ -313,7 +313,7 @@ describe(ctx.label, () => {
                     pid: tIssue.id,
                     obj: { x: tReview.reviewerCode, k: ctx.conn.const(1, 'int') },
                 })
-                .executeDeleteOne()
+                .executeDeleteOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -335,7 +335,7 @@ describe(ctx.label, () => {
         ctx.mockNext({ pid: 4, 'obj.x': null, 'obj.k': 1 })
         await ctx.withRollback(async () => {
             const tReview = tProjectReview.forUseInLeftJoin()
-            const row = await ctx.conn.deleteFrom(tIssue)
+            const row = sync(ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
                 .leftJoin(tReview).on(tReview.projectId.equals(tProject.id))
                 .where(tIssue.projectId.equals(tProject.id))
@@ -345,7 +345,7 @@ describe(ctx.label, () => {
                     obj: { x: tReview.reviewerCode, k: ctx.conn.const(1, 'int') },
                 })
                 .projectingOptionalValuesAsNullable()
-                .executeDeleteOne()
+                .executeDeleteOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -367,11 +367,11 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
             const ids = Values.create(VProjectIdList, 'projectIds', [{ id: 1 }])
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = sync(ctx.conn.deleteFrom(tIssue)
                 .using(ids)
                 .where(tIssue.projectId.equals(ids.id))
                 .where(tIssue.id.equals(99999))
-                .executeDelete()
+                .executeDelete())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectIds(id) as (values ($1::int4)) delete from issue using projectIds where issue.project_id = projectIds.id and issue.id = $2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -396,12 +396,12 @@ describe(ctx.label, () => {
         const expectedMock = 'mktg-site'
         ctx.mockNext(expectedMock)
         await ctx.withRollback(async () => {
-            const slug = await ctx.conn.deleteFrom(tIssue)
+            const slug = sync(ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tIssue.id.equals(99999))
                 .returningOneColumn(tProject.slug)
-                .executeDeleteNoneOrOne()
+                .executeDeleteNoneOrOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()

@@ -52,11 +52,11 @@ describe(ctx.label, () => {
         const expected = { data: [{ id: 4 }], count: 1 }
         ctx.mockNext([{ id: 4 }])
         ctx.mockNext(1)
-        const page = await ctx.conn.selectFrom(tIssue)
+        const page = sync(ctx.conn.selectFrom(tIssue)
             .startWith(tIssue.id.equals(4))
             .connectBy(prior => prior(tIssue.id).equals(tIssue.parentId))
             .select({ id: tIssue.id })
-            .executeSelectPage()
+            .executeSelectPage())
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(page).toEqual(expected)
     })

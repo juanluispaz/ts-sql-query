@@ -618,10 +618,10 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 1, 'owner.contact.email': null }])
         let caught: unknown
         try {
-            await ctx.conn.selectFrom(tAppUser)
+            sync(ctx.conn.selectFrom(tAppUser)
                 .where(tAppUser.id.equals(1))
                 .select({ id: tAppUser.id, owner: { contact: { email: tAppUser.email } } })
-                .executeSelectMany()
+                .executeSelectMany())
         } catch (e) {
             caught = e
         }

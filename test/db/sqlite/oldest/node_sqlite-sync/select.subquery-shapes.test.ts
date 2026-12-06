@@ -429,11 +429,11 @@ describe(ctx.label, () => {
             .selectOneColumn(other.title)
             .union(ctx.conn.selectFrom(other).where(other.status.equals('closed')).selectOneColumn(other.title))
             .forUseAsInlineAggregatedArrayValue()
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .optionalLeftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({ id: tIssue.id, related })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, (select json_group_array(a_1_.result) from (select other.title as result from issue as other where other.assignee_id = app_user.id union select other.title as result from issue as other where other.status = ?1) as a_1_) as related from issue left join app_user on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -455,11 +455,11 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
         const userCount = ctx.conn.selectFrom(tAppUser).selectCountAll().forUseAsInlineQueryValue()
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .optionalJoin(tProject).on(tProject.id.equals(tIssue.projectId))
             .select({ id: tIssue.id, userCount })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select count(*) as result from app_user) as userCount from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; userCount: number }>>>()
@@ -478,11 +478,11 @@ describe(ctx.label, () => {
             .where(tIssue.projectId.equals(tProject.id))
             .selectCountAll()
             .forUseAsInlineQueryValue()
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = sync(ctx.conn.selectFrom(tProject)
             .where(tProject.organizationId.equals(1))
             .select({ id: tProject.id, stats: { issueCount } })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select count(*) as result from issue where project_id = project.id) as "stats.issueCount" from project where organization_id = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

@@ -461,10 +461,10 @@ describe(ctx.label, () => {
                     published:      tProject.published,
                 })
 
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = sync(ctx.conn.insertInto(tProject)
                 .from(source)
                 .returning({ name: tProject.name, slug: tProject.slug, published: tProject.published })
-                .executeInsertMany()
+                .executeInsertMany())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug, published) select organization_id as organizationId, name as name, ?1 as slug, published as published from project where id = ?2 returning name as name, slug as slug, (published = 't') as published"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -495,10 +495,10 @@ describe(ctx.label, () => {
                     published:      tOrganization.verified,
                 })
 
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = sync(ctx.conn.insertInto(tProject)
                 .from(source)
                 .returning({ name: tProject.name, published: tProject.published })
-                .executeInsertMany()
+                .executeInsertMany())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug, published) select id as organizationId, ?1 as name, ?2 as slug, case when verified = 'Y' then 't' else 'f' end as published from organization where id = ?3 returning name as name, (published = 't') as published"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

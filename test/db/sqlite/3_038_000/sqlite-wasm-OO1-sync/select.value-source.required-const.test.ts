@@ -189,11 +189,11 @@ describe(ctx.label, () => {
         const currentUserId = 2
         const expected = [{ id: 1, name: 'Marketing site' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = sync(ctx.conn.selectFrom(tProject)
             .where(ctx.conn.const(currentUserId, 'int').isNull().or(tProject.id.equals(1)).and(ctx.conn.const(currentUserId, 'int').isNotNull()))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from project where id = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

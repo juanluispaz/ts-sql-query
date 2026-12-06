@@ -91,7 +91,7 @@ describe(ctx.label, () => {
             expect(isQueryAllowed(query)).toBe(false)
 
             try {
-                await query.executeUpdate()
+                sync(query.executeUpdate())
             } catch (e) {
                 thrown = e
             }
@@ -149,7 +149,7 @@ describe(ctx.label, () => {
             expect(isQueryAllowed(query)).toBe(false)
 
             try {
-                await query.executeUpdate()
+                sync(query.executeUpdate())
             } catch (e) {
                 thrown = e
             }
@@ -182,7 +182,7 @@ describe(ctx.label, () => {
 
             expect(isQueryAllowed(query)).toBe(true)
 
-            const affected = await query.executeUpdate()
+            const affected = sync(query.executeUpdate())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"/* gated issue.id */  update /* gated issue.project_id */ project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = ?1  /* gated project.slug */"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -220,7 +220,7 @@ describe(ctx.label, () => {
 
             expect(isQueryAllowed(query)).toBe(true)
 
-            const row = await query.executeUpdateOne()
+            const row = sync(query.executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = ?1 returning project.id as id, project.name as name"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

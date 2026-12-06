@@ -751,7 +751,7 @@ describe(ctx.label, () => {
         const expected = [
             { iid: 1, detail: { title: 'Update hero copy' } },
         ]
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.in([1, 2]))
             .select({ iid: tIssue.id, detail: { title: tIssue.title, body: tIssue.body } })
             .intersectAll(
@@ -759,7 +759,7 @@ describe(ctx.label, () => {
                     .select({ iid: tIssue.id, detail: { title: tIssue.title, body: tIssue.body } }),
             )
             .orderBy('iid')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -814,7 +814,7 @@ describe(ctx.label, () => {
         const expected = [
             { iid: 1, detail: { title: 'Update hero copy' } },
         ]
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.in([1, 2]))
             .select({ iid: tIssue.id, detail: { title: tIssue.title, body: tIssue.body } })
             .exceptAll(
@@ -822,7 +822,7 @@ describe(ctx.label, () => {
                     .select({ iid: tIssue.id, detail: { title: tIssue.title, body: tIssue.body } }),
             )
             .orderBy('iid')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -877,7 +877,7 @@ describe(ctx.label, () => {
         const expected = [
             { iid: 1, detail: { title: 'Update hero copy' } },
         ]
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.in([1, 2]))
             .select({ iid: tIssue.id, detail: { title: tIssue.title, body: tIssue.body } })
             .minusAll(
@@ -885,7 +885,7 @@ describe(ctx.label, () => {
                     .select({ iid: tIssue.id, detail: { title: tIssue.title, body: tIssue.body } }),
             )
             .orderBy('iid')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()

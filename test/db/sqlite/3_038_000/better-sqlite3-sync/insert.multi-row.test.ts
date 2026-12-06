@@ -357,13 +357,13 @@ describe(ctx.label, () => {
         // still read 'pro'.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
+            const inserted = sync(ctx.conn.insertInto(tOrganization)
                 .values([
                     { name: 'SoloArrayTwice', plan: 'free' },
                 ])
                 .setForAll({ plan: 'pro' })
                 .setForAllIfValue({ plan: 'enterprise' })
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -385,10 +385,10 @@ describe(ctx.label, () => {
         // the stored values, and the projection shifts them forward again.
         await ctx.withRollback(async () => {
             ctx.mockNext([2, 3])
-            const ids = await ctx.conn.insertInto(tLedgerEntry)
+            const ids = sync(ctx.conn.insertInto(tLedgerEntry)
                 .values([{ amount: 10 }, { amount: 20 }])
                 .returningLastInsertedId()
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into ledger_entry (amount) values (?1), (?2) returning entry_no"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -401,11 +401,11 @@ describe(ctx.label, () => {
             expect(ids.length).toBe(2)
 
             ctx.mockNext(ids.map((entryNo, index) => ({ entryNo: entryNo - 1000, amount: (index + 1) * 100 })))
-            const rows = await ctx.conn.selectFrom(tLedgerEntry)
+            const rows = sync(ctx.conn.selectFrom(tLedgerEntry)
                 .where(tLedgerEntry.entryNo.in(ids))
                 .select({ entryNo: tLedgerEntry.entryNo, amount: tLedgerEntry.amount })
                 .orderBy('entryNo')
-                .executeSelectMany()
+                .executeSelectMany())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select entry_no as entryNo, amount as amount from ledger_entry where entry_no in (?1, ?2) order by entryNo"`)
             expect(ctx.lastParams).toEqual(ids.map((entryNo) => entryNo - 1000))

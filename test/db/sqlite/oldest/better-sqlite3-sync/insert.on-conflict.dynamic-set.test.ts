@@ -641,14 +641,14 @@ describe(ctx.label, () => {
         // row is updated.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tAppUser)
+            const affected = sync(ctx.conn.insertInto(tAppUser)
                 .values({ email: 'ada@acme.test', fullName: 'ignored' })
                 .onConflictOnConstraint(ctx.conn.rawFragment`app_user_email_key`)
                 .doUpdateSetIfValue({
                     fullName: 'Ada Lovelace v2',
                     verified: true,
                 })
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -670,12 +670,12 @@ describe(ctx.label, () => {
         // row is updated.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tAppUser)
+            const affected = sync(ctx.conn.insertInto(tAppUser)
                 .values({ email: 'ada@acme.test', fullName: 'ignored' })
                 .onConflictOnConstraint(ctx.conn.rawFragment`app_user_email_key`)
                 .doUpdateDynamicSet()
                 .set({ fullName: 'Ada Lovelace v2' })
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -820,11 +820,11 @@ describe(ctx.label, () => {
         // with the seed, so the conflict fires and nothing is inserted or updated → 0.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = sync(ctx.conn.insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOnConstraint(ctx.conn.rawFragment`project_organization_id_slug_key`)
                 .doUpdateSetIfValue({ archivedAt: undefined })
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -1073,12 +1073,12 @@ describe(ctx.label, () => {
         // 'mktg-site') collides → suppressed → executeInsertNoneOrOne resolves null.
         ctx.mockNext(null)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.insertInto(tProject)
+            const row = sync(ctx.conn.insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOnConstraint(ctx.conn.rawFragment`project_organization_id_slug_key`)
                 .doUpdateSetIfValue({ archivedAt: undefined })
                 .returning({ id: tProject.id })
-                .executeInsertNoneOrOne()
+                .executeInsertNoneOrOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()

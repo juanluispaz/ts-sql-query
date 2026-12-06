@@ -14,6 +14,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { TsSqlError, TsSqlQueryExecutionError, type TsSqlErrorReason, Table, type TypeAdapter } from '#ts-sql-query'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { sync } from '#ts-sql-query'
 
 // The error the adapters throw, and the raw values they were handed.
 const adapterFailure = new Error('adapter rejected the value')
@@ -81,10 +82,10 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 3, title: 'Migrate to ESM' }])
         let caught: unknown
         try {
-            await ctx.conn.selectFrom(tIssueRejectingTitle)
+            sync(ctx.conn.selectFrom(tIssueRejectingTitle)
                 .where(tIssueRejectingTitle.id.equals(3))
                 .select({ id: tIssueRejectingTitle.id, title: tIssueRejectingTitle.title })
-                .executeSelectMany()
+                .executeSelectMany())
         } catch (e) { caught = e }
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue where id = ?1"`)
@@ -111,10 +112,10 @@ describe(ctx.label, () => {
             ctx.mockNext({ id: 4, title: 'Document /v2/users' })
             let caught: unknown
             try {
-                await ctx.conn.deleteFrom(tIssueRejectingTitle)
+                sync(ctx.conn.deleteFrom(tIssueRejectingTitle)
                     .where(tIssueRejectingTitle.id.equals(4))
                     .returning({ id: tIssueRejectingTitle.id, title: tIssueRejectingTitle.title })
-                    .executeDeleteNoneOrOne()
+                    .executeDeleteNoneOrOne())
             } catch (e) { caught = e }
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where id = ?1 returning id as id, title as title"`)
@@ -139,10 +140,10 @@ describe(ctx.label, () => {
             ctx.mockNext('Document /v2/users')
             let caught: unknown
             try {
-                await ctx.conn.deleteFrom(tIssueRejectingTitle)
+                sync(ctx.conn.deleteFrom(tIssueRejectingTitle)
                     .where(tIssueRejectingTitle.id.equals(4))
                     .returningOneColumn(tIssueRejectingTitle.title)
-                    .executeDeleteNoneOrOne()
+                    .executeDeleteNoneOrOne())
             } catch (e) { caught = e }
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where id = ?1 returning title as result"`)
@@ -167,10 +168,10 @@ describe(ctx.label, () => {
             ctx.mockNext([{ id: 4, title: 'Document /v2/users' }])
             let caught: unknown
             try {
-                await ctx.conn.deleteFrom(tIssueRejectingTitle)
+                sync(ctx.conn.deleteFrom(tIssueRejectingTitle)
                     .where(tIssueRejectingTitle.status.equals('closed'))
                     .returning({ id: tIssueRejectingTitle.id, title: tIssueRejectingTitle.title })
-                    .executeDeleteMany()
+                    .executeDeleteMany())
             } catch (e) { caught = e }
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where status = ?1 returning id as id, title as title"`)
@@ -196,10 +197,10 @@ describe(ctx.label, () => {
             ctx.mockNext(['Document /v2/users'])
             let caught: unknown
             try {
-                await ctx.conn.deleteFrom(tIssueRejectingTitle)
+                sync(ctx.conn.deleteFrom(tIssueRejectingTitle)
                     .where(tIssueRejectingTitle.status.equals('closed'))
                     .returningOneColumn(tIssueRejectingTitle.title)
-                    .executeDeleteMany()
+                    .executeDeleteMany())
             } catch (e) { caught = e }
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where status = ?1 returning title as result"`)
@@ -226,11 +227,11 @@ describe(ctx.label, () => {
             ctx.mockNext({ id: 3, title: 'Migrate to ESM' })
             let caught: unknown
             try {
-                await ctx.conn.update(tIssueRejectingTitle)
+                sync(ctx.conn.update(tIssueRejectingTitle)
                     .set({ priority: 1 })
                     .where(tIssueRejectingTitle.id.equals(3))
                     .returning({ id: tIssueRejectingTitle.id, title: tIssueRejectingTitle.title })
-                    .executeUpdateNoneOrOne()
+                    .executeUpdateNoneOrOne())
             } catch (e) { caught = e }
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set priority = ?1 where id = ?2 returning id as id, title as title"`)
@@ -256,11 +257,11 @@ describe(ctx.label, () => {
             ctx.mockNext('Migrate to ESM')
             let caught: unknown
             try {
-                await ctx.conn.update(tIssueRejectingTitle)
+                sync(ctx.conn.update(tIssueRejectingTitle)
                     .set({ priority: 1 })
                     .where(tIssueRejectingTitle.id.equals(3))
                     .returningOneColumn(tIssueRejectingTitle.title)
-                    .executeUpdateNoneOrOne()
+                    .executeUpdateNoneOrOne())
             } catch (e) { caught = e }
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set priority = ?1 where id = ?2 returning title as result"`)
@@ -286,11 +287,11 @@ describe(ctx.label, () => {
             ctx.mockNext([{ id: 3, title: 'Migrate to ESM' }])
             let caught: unknown
             try {
-                await ctx.conn.update(tIssueRejectingTitle)
+                sync(ctx.conn.update(tIssueRejectingTitle)
                     .set({ priority: 1 })
                     .where(tIssueRejectingTitle.projectId.equals(2))
                     .returning({ id: tIssueRejectingTitle.id, title: tIssueRejectingTitle.title })
-                    .executeUpdateMany()
+                    .executeUpdateMany())
             } catch (e) { caught = e }
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set priority = ?1 where project_id = ?2 returning id as id, title as title"`)
@@ -317,11 +318,11 @@ describe(ctx.label, () => {
             ctx.mockNext(['Migrate to ESM'])
             let caught: unknown
             try {
-                await ctx.conn.update(tIssueRejectingTitle)
+                sync(ctx.conn.update(tIssueRejectingTitle)
                     .set({ priority: 1 })
                     .where(tIssueRejectingTitle.projectId.equals(2))
                     .returningOneColumn(tIssueRejectingTitle.title)
-                    .executeUpdateMany()
+                    .executeUpdateMany())
             } catch (e) { caught = e }
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set priority = ?1 where project_id = ?2 returning title as result"`)
@@ -349,10 +350,10 @@ describe(ctx.label, () => {
             ctx.mockNext({ title: 'Add type tests' })
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tIssueRejectingTitle)
+                sync(ctx.conn.insertInto(tIssueRejectingTitle)
                     .values({ projectId: 2, number: 2, title: 'Add type tests', status: 'open', priority: 2 })
                     .returning({ title: tIssueRejectingTitle.title })
-                    .executeInsertOne()
+                    .executeInsertOne())
             } catch (e) { caught = e }
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5) returning title as title"`)
@@ -381,10 +382,10 @@ describe(ctx.label, () => {
             ctx.mockNext('Add type tests')
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tIssueRejectingTitle)
+                sync(ctx.conn.insertInto(tIssueRejectingTitle)
                     .values({ projectId: 2, number: 2, title: 'Add type tests', status: 'open', priority: 2 })
                     .returningOneColumn(tIssueRejectingTitle.title)
-                    .executeInsertOne()
+                    .executeInsertOne())
             } catch (e) { caught = e }
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5) returning title as result"`)
@@ -412,13 +413,13 @@ describe(ctx.label, () => {
             ctx.mockNext([{ title: 'Add type tests' }, { title: 'Drop CommonJS build' }])
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tIssueRejectingTitle)
+                sync(ctx.conn.insertInto(tIssueRejectingTitle)
                     .values([
                         { projectId: 2, number: 2, title: 'Add type tests', status: 'open', priority: 2 },
                         { projectId: 2, number: 3, title: 'Drop CommonJS build', status: 'open', priority: 3 },
                     ])
                     .returning({ title: tIssueRejectingTitle.title })
-                    .executeInsertMany()
+                    .executeInsertMany())
             } catch (e) { caught = e }
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5), (?6, ?7, ?8, ?9, ?10) returning title as title"`)
@@ -453,13 +454,13 @@ describe(ctx.label, () => {
             ctx.mockNext(['Add type tests', 'Drop CommonJS build'])
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tIssueRejectingTitle)
+                sync(ctx.conn.insertInto(tIssueRejectingTitle)
                     .values([
                         { projectId: 2, number: 2, title: 'Add type tests', status: 'open', priority: 2 },
                         { projectId: 2, number: 3, title: 'Drop CommonJS build', status: 'open', priority: 3 },
                     ])
                     .returningOneColumn(tIssueRejectingTitle.title)
-                    .executeInsertMany()
+                    .executeInsertMany())
             } catch (e) { caught = e }
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5), (?6, ?7, ?8, ?9, ?10) returning title as result"`)
@@ -496,10 +497,10 @@ describe(ctx.label, () => {
             ctx.mockNext(2)
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tLedgerEntryRejectingEntryNo)
+                sync(ctx.conn.insertInto(tLedgerEntryRejectingEntryNo)
                     .values({ amount: 100 })
                     .returningLastInsertedId()
-                    .executeInsert()
+                    .executeInsert())
             } catch (e) { caught = e }
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into ledger_entry (amount) values (?1)"`)
@@ -527,10 +528,10 @@ describe(ctx.label, () => {
             ctx.mockNext([2, 3])
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tLedgerEntryRejectingEntryNo)
+                sync(ctx.conn.insertInto(tLedgerEntryRejectingEntryNo)
                     .values([{ amount: 100 }, { amount: 200 }])
                     .returningLastInsertedId()
-                    .executeInsert()
+                    .executeInsert())
             } catch (e) { caught = e }
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into ledger_entry (amount) values (?1), (?2) returning entry_no"`)

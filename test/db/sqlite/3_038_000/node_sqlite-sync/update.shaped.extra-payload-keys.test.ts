@@ -22,6 +22,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { sync } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -39,12 +40,12 @@ describe(ctx.label, () => {
         const body = { notInShape: 'csrf-token-from-the-request-body' }
 
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tIssue)
+            const affected = sync(ctx.conn.update(tIssue)
                 .shapedAs({ heading: 'title' })
                 .dynamicSet()
                 .set(body)
                 .where(tIssue.id.equals(2))
-                .executeUpdate()
+                .executeUpdate())
 
             expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -85,7 +86,7 @@ describe(ctx.label, () => {
 
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tIssue)
+            const affected = sync(ctx.conn.update(tIssue)
                 .shapedAs({
                     heading:  'title',
                     summary:  'body',
@@ -108,7 +109,7 @@ describe(ctx.label, () => {
                 .setIfHasNoValue(ifHasNoValuePayload)
                 .setIfHasNoValueIfValue(ifHasNoValueIfValueP)
                 .where(tIssue.id.equals(2))
-                .executeUpdate()
+                .executeUpdate())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = ?1, body = ?2, status = ?3, priority = ?4, assignee_id = ?5, parent_id = ?6, estimated_hours = ?7, external_ref = ?8 where id = ?9"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

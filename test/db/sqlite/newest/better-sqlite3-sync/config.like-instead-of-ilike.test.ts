@@ -108,7 +108,7 @@ describe(ctx.label, () => {
         ]) {
             const expected = ids.map((id) => ({ id }))
             ctx.mockNext(expected)
-            const rows = await conn.selectFrom(tIssue).where(condition).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
+            const rows = sync(conn.selectFrom(tIssue).where(condition).select({ id: tIssue.id }).orderBy('id').executeSelectMany())
             expect(rows).toEqual(expected)
         }
     })
@@ -127,7 +127,7 @@ describe(ctx.label, () => {
         ]) {
             const expected = ids.map((id) => ({ id }))
             ctx.mockNext(expected)
-            const rows = await conn.selectFrom(tIssue).where(condition).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
+            const rows = sync(conn.selectFrom(tIssue).where(condition).select({ id: tIssue.id }).orderBy('id').executeSelectMany())
             expect(rows).toEqual(expected)
         }
     })
@@ -146,7 +146,7 @@ describe(ctx.label, () => {
         ]) {
             const expected = ids.map((id) => ({ id }))
             ctx.mockNext(expected)
-            const rows = await conn.selectFrom(tIssue).where(condition).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
+            const rows = sync(conn.selectFrom(tIssue).where(condition).select({ id: tIssue.id }).orderBy('id').executeSelectMany())
             expect(rows).toEqual(expected)
         }
     })
@@ -163,7 +163,7 @@ describe(ctx.label, () => {
         ]) {
             const expected = ids.map((id) => ({ id }))
             ctx.mockNext(expected)
-            const rows = await conn.selectFrom(tIssue).where(condition).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
+            const rows = sync(conn.selectFrom(tIssue).where(condition).select({ id: tIssue.id }).orderBy('id').executeSelectMany())
             expect(rows).toEqual(expected)
         }
     })
@@ -188,7 +188,7 @@ describe(ctx.label, () => {
         ]) {
             const expected = ids.map((id) => ({ id }))
             ctx.mockNext(expected)
-            const rows = await conn.selectFrom(tIssue).where(condition).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
+            const rows = sync(conn.selectFrom(tIssue).where(condition).select({ id: tIssue.id }).orderBy('id').executeSelectMany())
             expect(rows).toEqual(expected)
         }
     })

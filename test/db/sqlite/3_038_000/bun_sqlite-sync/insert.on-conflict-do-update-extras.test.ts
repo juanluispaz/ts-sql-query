@@ -214,12 +214,12 @@ describe(ctx.label, () => {
         const expected = { id: 1, name: 'Marketing website' }
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.insertInto(tProject)
+            const row = sync(ctx.conn.insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet(body)
                 .returning({ id: tProject.id, name: tProject.name })
-                .executeInsertOne()
+                .executeInsertOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4 returning id as id, name as name"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

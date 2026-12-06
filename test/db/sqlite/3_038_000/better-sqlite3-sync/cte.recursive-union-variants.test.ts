@@ -1602,7 +1602,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const result = await connection.selectFrom(tIssue)
+        const result = sync(connection.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
@@ -1621,7 +1621,7 @@ describe(ctx.label, () => {
             .customizeQuery({
                 beforeWithQuery: connection.rawFragment`/* warmup */`,
             })
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as /* warmup */ (select id as id, title as title, ?1 as depth from issue where id = ?2 union all select issue.id as id, issue.title as title, recursive_select_1.depth + ?3 as depth from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as id, title as title, depth as depth from recursive_select_1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1646,7 +1646,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const result = await connection.selectFrom(tIssue)
+        const result = sync(connection.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
@@ -1665,7 +1665,7 @@ describe(ctx.label, () => {
             .customizeQuery({
                 afterWithQuery: connection.rawFragment`/* end-of-with */`,
             })
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (select id as id, title as title, ?1 as depth from issue where id = ?2 union all select issue.id as id, issue.title as title, recursive_select_1.depth + ?3 as depth from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) /* end-of-with */ select id as id, title as title, depth as depth from recursive_select_1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1692,7 +1692,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const result = await connection.selectFrom(tIssue)
+        const result = sync(connection.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
@@ -1711,7 +1711,7 @@ describe(ctx.label, () => {
             .customizeQuery({
                 queryExecutionName: 'issue-depth-tree',
             })
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (select id as id, title as title, ?1 as depth from issue where id = ?2 union all select issue.id as id, issue.title as title, recursive_select_1.depth + ?3 as depth from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as id, title as title, depth as depth from recursive_select_1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1737,7 +1737,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const result = await connection.selectFrom(tIssue)
+        const result = sync(connection.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
@@ -1756,7 +1756,7 @@ describe(ctx.label, () => {
             .customizeQuery({
                 queryExecutionMetadata: { tag: 'recursion' },
             })
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (select id as id, title as title, ?1 as depth from issue where id = ?2 union all select issue.id as id, issue.title as title, recursive_select_1.depth + ?3 as depth from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as id, title as title, depth as depth from recursive_select_1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`

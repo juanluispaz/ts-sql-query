@@ -136,13 +136,13 @@ describe(ctx.label, () => {
     test('cot', async () => {
         const expected = [{ id: 1, v: 1 / Math.tan(2) }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
                 v:  tIssue.priority.cot(),
             })
-            .executeSelectMany()
+            .executeSelectMany())
         assertType<Exact<typeof result, Array<{ id: number; v: number }>>>()
         if (ctx.realDbEnabled) {
             expect(result[0]!.id).toBe(1)
@@ -278,17 +278,17 @@ describe(ctx.label, () => {
         // there). estimated_hours set to 8; divide(10) = 0.8; cot(0.8) = 1/tan(0.8).
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.update(tIssue).set({ estimatedHours: 8 }).where(tIssue.id.equals(1)).executeUpdate()
+            sync(ctx.conn.update(tIssue).set({ estimatedHours: 8 }).where(tIssue.id.equals(1)).executeUpdate())
 
             const expected = { id: 1, ct: 1 / Math.tan(0.8) }
             ctx.mockNext(expected)
-            const row = await ctx.conn.selectFrom(tIssue)
+            const row = sync(ctx.conn.selectFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .select({
                     id: tIssue.id,
                     ct: tIssue.estimatedHours.divide(10).cot(),
                 })
-                .executeSelectOne()
+                .executeSelectOne())
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
             assertType<Exact<typeof row, { id: number; ct?: number }>>()
@@ -360,13 +360,13 @@ describe(ctx.label, () => {
         // there). priority.asDouble() = 2.0; divide(10) = 0.2; cot(0.2) = 1/tan(0.2).
         const expected = { id: 1, ct: 1 / Math.tan(0.2) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssue)
+        const row = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
                 ct: tIssue.priority.asDouble().divide(10).cot(),
             })
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
         assertType<Exact<typeof row, { id: number; ct: number }>>()
@@ -441,13 +441,13 @@ describe(ctx.label, () => {
         // `?: number`.
         const expected = { id: 1, ct: 1 / Math.tan(0.5) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssue)
+        const row = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
                 ct: tIssue.assigneeId.divide(2).cot(),
             })
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot()
         expect(ctx.lastParams).toMatchInlineSnapshot()
         assertType<Exact<typeof row, { id: number; ct?: number }>>()

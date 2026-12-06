@@ -345,13 +345,13 @@ describe(ctx.label, () => {
         ctx.mockNext([1, 2 ** 53 + 2])
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tOrganization)
+            sync(ctx.conn.insertInto(tOrganization)
                 .values([
                     { name: 'Ghost A', plan: 'free' },
                     { name: 'Ghost B', plan: 'pro' },
                 ])
                 .returningLastInsertedId()
-                .executeInsert()
+                .executeInsert())
         } catch (e) { caught = e }
         const reason = caught instanceof TsSqlError ? caught.errorReason : undefined
         expect(reason?.reason).toBe('PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE')
@@ -368,13 +368,13 @@ describe(ctx.label, () => {
         ctx.mockNext([1, 2 ** 53 + 2])
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tLedgerEntry)
+            sync(ctx.conn.insertInto(tLedgerEntry)
                 .values([
                     { amount: 10 },
                     { amount: 20 },
                 ])
                 .returningLastInsertedId()
-                .executeInsert()
+                .executeInsert())
         } catch (e) { caught = e }
         const reason = caught instanceof TsSqlError ? caught.errorReason : undefined
         expect(reason?.reason).toBe('PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE')

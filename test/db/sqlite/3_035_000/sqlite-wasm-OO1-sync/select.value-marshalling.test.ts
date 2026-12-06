@@ -261,10 +261,10 @@ describe(ctx.label, () => {
     // both modes.
     async function clockIn(milliseconds: number) {
         ctx.mockNext(1)
-        return await ctx.conn.update(tIssueWorklog)
+        return sync(ctx.conn.update(tIssueWorklog)
             .set({ startedAt: new Date(Date.UTC(1970, 0, 1, 9, 15, 0, milliseconds)) })
             .where(tIssueWorklog.id.equals(1))
-            .executeUpdate()
+            .executeUpdate())
     }
 
     test('marshalling/localtime-milliseconds-three-digits', async () => {

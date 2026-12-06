@@ -349,11 +349,11 @@ describe(ctx.label, () => {
         // true constant and `isNotNull()` the false one. Only project 2 survives.
         const expected = [{ id: 2, name: 'Internal tools' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = sync(ctx.conn.selectFrom(tProject)
             .where(ctx.conn.optionalConst(null, 'int').isNotNull().or(tProject.id.equals(2)).and(ctx.conn.optionalConst(null, 'int').isNull()))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from project where id = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -372,14 +372,14 @@ describe(ctx.label, () => {
         // default), so `empty` is absent. Project 1 is 'Marketing site'.
         ctx.mockNext({ id: 1, label: 'Marketing site', empty: '' })
         const expected = { id: 1, label: 'Marketing site' }
-        const row = await ctx.conn.selectFrom(tProject)
+        const row = sync(ctx.conn.selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
                 id:    tProject.id,
                 label: ctx.conn.optionalConst(null, 'string').concatIgnoringNull(tProject.name),
                 empty: ctx.conn.optionalConst(null, 'string').concatIgnoringNull(ctx.conn.optionalConst(null, 'string')),
             })
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as label, '' as empty from project where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -394,10 +394,10 @@ describe(ctx.label, () => {
         // `minValue` propagates NULL: a NULL const operand is known while building,
         // so the whole expression is emitted as a typed NULL and comes back null.
         ctx.mockNext(null)
-        const v = await ctx.conn.selectFrom(tProject)
+        const v = sync(ctx.conn.selectFrom(tProject)
             .where(tProject.id.equals(1))
             .selectOneColumn(tProject.id.minValue(ctx.conn.optionalConst(null, 'int')))
-            .executeSelectOne()
+            .executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(id, ?1) as result from project where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

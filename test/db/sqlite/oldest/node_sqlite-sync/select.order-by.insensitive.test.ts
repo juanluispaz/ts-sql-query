@@ -143,11 +143,11 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await collated.selectFrom(tProject)
+        const result = sync(collated.selectFrom(tProject)
             .select({ label: tProject.name })
             .union(collated.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label', 'asc insensitive')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as label from project union select title as label from issue order by label collate NOCASE asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
@@ -170,11 +170,11 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await collated.selectFrom(tProject)
+        const result = sync(collated.selectFrom(tProject)
             .select({ label: tProject.name })
             .union(collated.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label', 'insensitive')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as label from project union select title as label from issue order by label"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ label: string }>>>()

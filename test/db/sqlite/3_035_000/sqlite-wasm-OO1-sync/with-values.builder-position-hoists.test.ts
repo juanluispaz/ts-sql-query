@@ -150,10 +150,10 @@ describe(ctx.label, () => {
             const targets = Values.create(VCountryCodes, 'countryCodes', [
                 { code: 'JP' },
             ])
-            const affected = await ctx.conn.deleteFrom(tCountry)
+            const affected = sync(ctx.conn.deleteFrom(tCountry)
                 .using(targets)
                 .where(tCountry.code.equals(targets.code))
-                .executeDelete()
+                .executeDelete())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"with countryCodes(code) as (values ($1::text)) delete from country using countryCodes where country.code = countryCodes.code"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -164,10 +164,10 @@ describe(ctx.label, () => {
             assertType<Exact<typeof affected, number>>()
             expect(affected).toBe(1)
 
-            const remaining = await ctx.conn.selectFrom(tCountry)
+            const remaining = sync(ctx.conn.selectFrom(tCountry)
                 .where(tCountry.code.equals('JP'))
                 .select({ code: tCountry.code })
-                .executeSelectMany()
+                .executeSelectMany())
             assertType<Exact<typeof remaining, Array<{ code: string }>>>()
             expect(remaining).toEqual([])
         })

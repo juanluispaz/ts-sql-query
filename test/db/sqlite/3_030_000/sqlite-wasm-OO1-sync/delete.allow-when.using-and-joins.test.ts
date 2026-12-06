@@ -88,7 +88,7 @@ describe(ctx.label, () => {
             expect(isQueryAllowed(query)).toBe(false)
 
             try {
-                await query.executeDelete()
+                sync(query.executeDelete())
             } catch (e) {
                 thrown = e
             }
@@ -211,7 +211,7 @@ describe(ctx.label, () => {
 
             expect(isQueryAllowed(query)).toBe(true)
 
-            const row = await query.executeDeleteNoneOrOne()
+            const row = sync(query.executeDeleteNoneOrOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()

@@ -230,11 +230,11 @@ describe(ctx.label, () => {
                     fullName: tAppUser.fullName,
                 })
 
-            const affected = await ctx.conn.insertInto(tAppUser)
+            const affected = sync(ctx.conn.insertInto(tAppUser)
                 .from(source)
                 .onConflictOnConstraint(ctx.conn.rawFragment`app_user_email_key`)
                 .doUpdateSet({ fullName: 'Reactivated via constraint from-select' })
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) select email as email, full_name as "fullName" from app_user where id = $1 on conflict on constraint app_user_email_key do update set full_name = $2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

@@ -458,11 +458,11 @@ describe(ctx.label, () => {
         // nor `plan` is unique, so the bulk update is admissible against the real DB.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.updateAllowingNoWhere(tOrganization)
+            const affected = sync(ctx.conn.updateAllowingNoWhere(tOrganization)
                 .shapedAs({ orgName: 'name' })
                 .extendShape({ orgPlan: tOrganization.plan })
                 .set({ orgName: 'Column-shaped rename', orgPlan: 'column-shaped-plan' })
-                .executeUpdate()
+                .executeUpdate())
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update organization set name = ?1, plan = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

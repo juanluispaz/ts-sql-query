@@ -42,8 +42,8 @@ describe(ctx.label, () => {
         let rows!: Array<{ id: number; parentId?: number }>
         if (ctx.realDbEnabled) {
             await ctx.withRollback(async () => {
-                await ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate()
-                await ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate()
+                sync(ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate())
+                sync(ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate())
                 rows = await runQuery()
             })
         } else {
@@ -90,8 +90,8 @@ describe(ctx.label, () => {
         let rows!: Array<{ id: number; parentId?: number }>
         if (ctx.realDbEnabled) {
             await ctx.withRollback(async () => {
-                await ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate()
-                await ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate()
+                sync(ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate())
+                sync(ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate())
                 rows = await runQuery()
             })
         } else {
@@ -131,8 +131,8 @@ describe(ctx.label, () => {
         let rows!: Array<{ id: number; parentId?: number }>
         if (ctx.realDbEnabled) {
             await ctx.withRollback(async () => {
-                await ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate()
-                await ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate()
+                sync(ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate())
+                sync(ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate())
                 rows = await runQuery()
             })
         } else {
@@ -273,8 +273,8 @@ describe(ctx.label, () => {
         let rows!: Array<{ id: number; parentId?: number }>
         if (ctx.realDbEnabled) {
             await ctx.withRollback(async () => {
-                await ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate()
-                await ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate()
+                sync(ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate())
+                sync(ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate())
                 rows = await runQuery()
             })
         } else {
@@ -319,8 +319,8 @@ describe(ctx.label, () => {
         let rows!: Array<{ id: number; parentId?: number }>
         if (ctx.realDbEnabled) {
             await ctx.withRollback(async () => {
-                await ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate()
-                await ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate()
+                sync(ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate())
+                sync(ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate())
                 rows = await runQuery()
             })
         } else {
@@ -373,8 +373,8 @@ describe(ctx.label, () => {
         let rows!: Array<{ id: number; parentId?: number }>
         if (ctx.realDbEnabled) {
             await ctx.withRollback(async () => {
-                await ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate()
-                await ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate()
+                sync(ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate())
+                sync(ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate())
                 rows = await runQuery()
             })
         } else {
@@ -430,8 +430,8 @@ describe(ctx.label, () => {
         let rows!: Array<{ id: number; parentId?: number }>
         if (ctx.realDbEnabled) {
             await ctx.withRollback(async () => {
-                await ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate()
-                await ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate()
+                sync(ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate())
+                sync(ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate())
                 rows = await runQuery()
             })
         } else {
@@ -477,8 +477,8 @@ describe(ctx.label, () => {
         let rows!: Array<{ id: number; tree: number[] }>
         if (ctx.realDbEnabled) {
             await ctx.withRollback(async () => {
-                await ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate()
-                await ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate()
+                sync(ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate())
+                sync(ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate())
                 rows = await runQuery()
             })
         } else {
@@ -526,8 +526,8 @@ describe(ctx.label, () => {
         let rows!: Array<{ id: number; root?: number }>
         if (ctx.realDbEnabled) {
             await ctx.withRollback(async () => {
-                await ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate()
-                await ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate()
+                sync(ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate())
+                sync(ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate())
                 rows = await runQuery()
             })
         } else {
@@ -575,8 +575,8 @@ describe(ctx.label, () => {
         let rows!: Array<{ id: number; parentId: number | null }>
         if (ctx.realDbEnabled) {
             await ctx.withRollback(async () => {
-                await ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate()
-                await ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate()
+                sync(ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate())
+                sync(ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate())
                 rows = await runQuery()
             })
         } else {
@@ -619,8 +619,8 @@ describe(ctx.label, () => {
         let rows!: Array<{ n: number }>
         if (ctx.realDbEnabled) {
             await ctx.withRollback(async () => {
-                await ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate()
-                await ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate()
+                sync(ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate())
+                sync(ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate())
                 rows = await runQuery()
             })
         } else {
@@ -764,12 +764,12 @@ describe(ctx.label, () => {
         const rootId: number | null = null
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .startWith(tIssue.id.equalsIfValue(rootId))
             .connectBy(prior => prior(tIssue.id).equals(tIssue.parentId))
             .select({ id: tIssue.id })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue connect by prior id = parent_id order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
@@ -787,11 +787,11 @@ describe(ctx.label, () => {
         const parentId: number | null = null
         let caught: unknown
         try {
-            await ctx.conn.selectFrom(tIssue)
+            sync(ctx.conn.selectFrom(tIssue)
                 .startWith(tIssue.parentId.isNull())
                 .connectBy(() => ctx.conn.true().and(tIssue.parentId.equalsIfValue(parentId)))
                 .select({ id: tIssue.id })
-                .executeSelectMany()
+                .executeSelectMany())
         } catch (e) {
             caught = e
         }

@@ -463,11 +463,11 @@ describe(ctx.label, () => {
         ctx.mockNext({ oldTitle: 'Update hero copy', 'text.title': 'Changed', 'text.status': 'open' })
         await ctx.withRollback(async () => {
             const oldValues = tGrouped.oldValues()
-            const row = await ctx.conn.update(tGrouped)
+            const row = sync(ctx.conn.update(tGrouped)
                 .set({ text: { title: 'Changed' } })
                 .where(tGrouped.id.equals(1))
                 .returning({ oldTitle: oldValues.text.title, text: tGrouped.text })
-                .executeUpdateOne()
+                .executeUpdateOne())
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(row).toEqual(expected)
         })

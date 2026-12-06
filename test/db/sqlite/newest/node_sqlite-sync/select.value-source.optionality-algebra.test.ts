@@ -143,7 +143,7 @@ describe(ctx.label, () => {
         // realizes the NULL inhabitant -> both leaves are absent.
         const expected = [{ id: 1, hit: false, miss: true }, { id: 2 }]
         ctx.mockNext([{ id: 1, hit: false, miss: true }, { id: 2, hit: null, miss: null }])
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.in([1, 2]))
             .select({
                 id:   tIssueWorklog.id,
@@ -151,7 +151,7 @@ describe(ctx.label, () => {
                 miss: tIssueWorklog.issueId.notInN(99, tIssueWorklog.minutes),
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, issue_id in (?1, minutes) as hit, issue_id not in (?2, minutes) as miss from issue_worklog where id in (?3, ?4) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -179,7 +179,7 @@ describe(ctx.label, () => {
             { id: 3, hit: false, miss: true  },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.in([1, 2, 3]))
             .select({
                 id:   tIssueWorklog.id,
@@ -187,7 +187,7 @@ describe(ctx.label, () => {
                 miss: tIssueWorklog.issueId.notInN(99, tIssueWorklog.id),
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, issue_id in (?1, id) as hit, issue_id not in (?2, id) as miss from issue_worklog where id in (?3, ?4, ?5) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -290,14 +290,14 @@ describe(ctx.label, () => {
             { id: 4, 'note.text': 'Alan Turing: See ADR-014' },
         ])
         const assignee = tAppUser.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .leftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 id:   tIssue.id,
                 note: { text: assignee.fullName.concat(': ').concatIgnoringNull(tIssue.body.asRequiredInOptionalObject()) },
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, coalesce((app_user.full_name || ?1), '') || coalesce(issue.body, '') as "note.text" from issue left join app_user on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -324,14 +324,14 @@ describe(ctx.label, () => {
             { id: 4, 'contact.line': 'Alan Turing alan@globex.test' },
         ])
         const assignee = tAppUser.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .leftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .select({
                 id:      tIssue.id,
                 contact: { line: assignee.fullName.concat(' ').concatIgnoringNull(assignee.email) },
             })
             .orderBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, coalesce((app_user.full_name || ?1), '') || coalesce(app_user.email, '') as "contact.line" from issue left join app_user on app_user.id = issue.assignee_id order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

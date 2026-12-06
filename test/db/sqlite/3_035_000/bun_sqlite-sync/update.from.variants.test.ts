@@ -268,13 +268,13 @@ describe(ctx.label, () => {
         // columns. project 1 → org 1 (Acme Corp); the org name comes back.
         ctx.mockNext('Acme Corp')
         await ctx.withRollback(async () => {
-            const orgName = await ctx.conn.update(tProject)
+            const orgName = sync(ctx.conn.update(tProject)
                 .from(tOrganization)
                 .set({ name: tOrganization.name })
                 .where(tProject.id.equals(1))
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .returningOneColumn(tOrganization.name)
-                .executeUpdateOne()
+                .executeUpdateOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()

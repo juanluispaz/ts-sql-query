@@ -39,13 +39,13 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            await connection.insertInto(tOrganization)
+            sync(connection.insertInto(tOrganization)
                 .values({
                     name: 'DefaultCo',
                     plan: 'free',
                     createdAt: connection.default(),
                 })
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -63,12 +63,12 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            const affected = await connection.update(tProject)
+            const affected = sync(connection.update(tProject)
                 .set({
                     createdAt: connection.default(),
                 })
                 .where(tProject.id.equals(1))
-                .executeUpdate()
+                .executeUpdate())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -88,13 +88,13 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            await connection.insertInto(tProject)
+            sync(connection.insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'Marketing site' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({
                     createdAt: connection.default(),
                 })
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -116,12 +116,12 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
             const explicit = new Date('2024-01-01T00:00:00Z')
-            await connection.insertInto(tOrganization)
+            sync(connection.insertInto(tOrganization)
                 .values([
                     { name: 'MultiA', plan: 'free', createdAt: connection.default() },
                     { name: 'MultiB', plan: 'pro',  createdAt: explicit },
                 ])
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()
@@ -144,13 +144,13 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            await connection.insertInto(tOrganization)
+            sync(connection.insertInto(tOrganization)
                 .values({
                     name:     'CustomBoolDefault',
                     plan:     'free',
                     verified: connection.default(),
                 })
-                .executeInsert()
+                .executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan, verified) values (?, ?, default)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

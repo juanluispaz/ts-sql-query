@@ -160,17 +160,17 @@ describe(ctx.label, () => {
         // survive — hence this is gated rather than asserting a wrong value.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.update(tIssue)
+            sync(ctx.conn.update(tIssue)
                 .set({ estimatedHours: 1.5 })
                 .where(tIssue.id.equals(1))
-                .executeUpdate()
+                .executeUpdate())
 
             const expected = { id: 1, rest: 0.5 }
             ctx.mockNext({ id: 1, rest: 0.5 })
-            const row = await ctx.conn.selectFrom(tIssue)
+            const row = sync(ctx.conn.selectFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .select({ id: tIssue.id, rest: tIssue.priority.modulo(tIssue.estimatedHours) })
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority % estimated_hours as rest from issue where id = ?"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -254,10 +254,10 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const expected = { id: 1, rest: 0.5 }
             ctx.mockNext({ id: 1, rest: 0.5 })
-            const row = await ctx.conn.selectFrom(tIssue)
+            const row = sync(ctx.conn.selectFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .select({ id: tIssue.id, rest: tIssue.priority.add(2.5).modulo(2) })
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
             expect(ctx.lastParams).toMatchInlineSnapshot()

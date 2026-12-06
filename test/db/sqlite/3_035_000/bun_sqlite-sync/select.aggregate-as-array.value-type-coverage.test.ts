@@ -788,10 +788,10 @@ describe(ctx.label, () => {
                 .forUseAsInlineAggregatedArrayValue()
 
             ctx.mockNext({ id: 1, views: '[100, 200]' })
-            const row = await ctx.conn.selectFrom(tProject)
+            const row = sync(ctx.conn.selectFrom(tProject)
                 .where(tProject.id.equals(1))
                 .select({ id: tProject.id, views })
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select view_count as result from issue where project_id = project.id order by result) as a_1_) as views from project where id = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -824,10 +824,10 @@ describe(ctx.label, () => {
                 .forUseAsInlineAggregatedArrayValue()
 
             ctx.mockNext({ id: 1, refs: '["c733575e-b5ba-400c-8803-3d3d4bbcd52f", "c995d12f-ced4-4e94-a341-c2da118fe64b"]' })
-            const row = await ctx.conn.selectFrom(tProject)
+            const row = sync(ctx.conn.selectFrom(tProject)
                 .where(tProject.id.equals(1))
                 .select({ id: tProject.id, refs })
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select external_ref as result from issue where project_id = project.id order by result) as a_1_) as refs from project where id = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -860,10 +860,10 @@ describe(ctx.label, () => {
                 .forUseAsInlineAggregatedArrayValue()
 
             ctx.mockNext({ id: 1, stamps: '["2024-01-01T00:00:00", "2024-01-02T00:00:00"]' })
-            const row = await ctx.conn.selectFrom(tProject)
+            const row = sync(ctx.conn.selectFrom(tProject)
                 .where(tProject.id.equals(1))
                 .select({ id: tProject.id, stamps })
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select created_at as result from issue where project_id = project.id order by result) as a_1_) as stamps from project where id = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -895,10 +895,10 @@ describe(ctx.label, () => {
                 .forUseAsInlineAggregatedArrayValue()
 
             ctx.mockNext({ id: 1, flags: '[false, true]' })
-            const row = await ctx.conn.selectFrom(tIssue)
+            const row = sync(ctx.conn.selectFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .select({ id: tIssue.id, flags })
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select billable as result from issue_worklog where issue_id = issue.id order by result) as a_1_) as flags from issue where id = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -924,10 +924,10 @@ describe(ctx.label, () => {
             .orderBy('result')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tIssue)
+        const row = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, dates })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select work_date as result from issue_worklog where issue_id = issue.id order by result) as a_1_) as dates from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1002,10 +1002,10 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
 
         ctx.mockNext({ id: 1, clocks: '["09:15:00", "10:30:00"]' })
-        const row = await ctx.conn.selectFrom(tIssue)
+        const row = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, clocks })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select started_at as result from issue_worklog where issue_id = issue.id order by result) as a_1_) as clocks from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1030,10 +1030,10 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
 
         ctx.mockNext({ id: 1, keys: '["0a8f9c1e-1111-4222-8333-444455556666", null]' })
-        const row = await ctx.conn.selectFrom(tProject)
+        const row = sync(ctx.conn.selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id, keys })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select signing_key as result from project_release where project_id = project.id order by result) as a_1_) as keys from project where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1056,10 +1056,10 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
 
         ctx.mockNext({ id: 1, days: '["2024-01-15", "2024-02-20"]' })
-        const row = await ctx.conn.selectFrom(tProject)
+        const row = sync(ctx.conn.selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id, days })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select released_on as result from project_release where project_id = project.id order by result) as a_1_) as days from project where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1083,10 +1083,10 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
 
         ctx.mockNext({ id: 1, cutoffs: '["17:00:00", "18:30:00"]' })
-        const row = await ctx.conn.selectFrom(tProject)
+        const row = sync(ctx.conn.selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id, cutoffs })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select cutoff_time as result from project_release where project_id = project.id order by result) as a_1_) as cutoffs from project where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1111,10 +1111,10 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
 
         ctx.mockNext({ id: 1, signoffs: '["2024-01-14T12:30:00", null]' })
-        const row = await ctx.conn.selectFrom(tProject)
+        const row = sync(ctx.conn.selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id, signoffs })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select signed_off_at as result from project_release where project_id = project.id order by result) as a_1_) as signoffs from project where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1148,10 +1148,10 @@ describe(ctx.label, () => {
                 .forUseAsInlineAggregatedArrayValue()
 
             ctx.mockNext({ id: 1, refs: '[{"ref":"c733575e-b5ba-400c-8803-3d3d4bbcd52f","cnt":1},{"ref":"c995d12f-ced4-4e94-a341-c2da118fe64b","cnt":1}]' })
-            const row = await ctx.conn.selectFrom(tProject)
+            const row = sync(ctx.conn.selectFrom(tProject)
                 .where(tProject.id.equals(1))
                 .select({ id: tProject.id, refs })
-                .executeSelectOne()
+                .executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(json_object('ref', a_1_.ref, 'cnt', a_1_.cnt)) from (select external_ref as ref, count(id) as cnt from issue where project_id = project.id group by external_ref) as a_1_) as refs from project where id = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1173,7 +1173,7 @@ describe(ctx.label, () => {
         // Issue 1 has one webhook event, 'created'.
         const expected = [{ id: 1, events: ['created' as WebhookEventType] }]
         ctx.mockNext([{ id: 1, events: '["created"]' }])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = sync(ctx.conn.selectFrom(tIssue)
             .innerJoin(tWebhookEvent).on(tWebhookEvent.issueId.equals(tIssue.id))
             .where(tIssue.id.equals(1))
             .select({
@@ -1181,7 +1181,7 @@ describe(ctx.label, () => {
                 events: ctx.conn.aggregateAsArrayOfOneColumn(tWebhookEvent.eventType),
             })
             .groupBy('id')
-            .executeSelectMany()
+            .executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, json_group_array(webhook_event.event_type) as events from issue inner join webhook_event on webhook_event.issue_id = issue.id where issue.id = ?1 group by issue.id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1203,10 +1203,10 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
 
         ctx.mockNext({ id: 2, events: '["updated"]' })
-        const row = await ctx.conn.selectFrom(tIssue)
+        const row = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({ id: tIssue.id, events })
-            .executeSelectOne()
+            .executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select event_type as result from webhook_event where issue_id = issue.id order by result) as a_1_) as events from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`

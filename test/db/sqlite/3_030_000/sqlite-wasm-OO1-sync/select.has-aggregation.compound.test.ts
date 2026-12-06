@@ -477,7 +477,7 @@ describe(ctx.label, () => {
 
         expect(queryHasAggregation(query)).toBe(false)
 
-        const rows = await query.executeSelectMany()
+        const rows = sync(query.executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as projectId from project where organization_id = ?1 union select project_id as projectId from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`

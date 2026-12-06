@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { sync } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -18,14 +19,14 @@ describe(ctx.label, () => {
         const expected = [{ level: 2, issues: 1 }, { level: 3, issues: 2 }, { level: 4, issues: 1 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssue)
+        const rows = sync(connection.selectFrom(tIssue)
             .select({
                 level:  tIssue.priority.add(1),
                 issues: connection.countAll(),
             })
             .groupBy('level')
             .orderBy('level')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select priority + ?1 as level, count(*) as issues from issue group by priority + ?1 order by level"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -47,7 +48,7 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssue)
+        const rows = sync(connection.selectFrom(tIssue)
             .select({
                 projectId: tIssue.projectId,
                 level:     tIssue.priority.add(1),
@@ -56,7 +57,7 @@ describe(ctx.label, () => {
             .groupBy('projectId', 'level')
             .orderBy('projectId')
             .orderBy('level')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, priority + ?1 as level, count(*) as issues from issue group by project_id, priority + ?1 order by projectId, level"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -74,14 +75,14 @@ describe(ctx.label, () => {
         const expected = [{ priority: 0, issues: 2 }, { priority: 1, issues: 2 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssue)
+        const rows = sync(connection.selectFrom(tIssue)
             .select({
                 priority: tIssue.priority.modulo(2),
                 issues:   connection.countAll(),
             })
             .groupBy('priority')
             .orderBy('priority')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select priority % ?1 as priority, count(*) as issues from issue group by priority % ?1 order by priority"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -99,7 +100,7 @@ describe(ctx.label, () => {
         const expected = [{ level: 11, issues: 1 }, { level: 12, issues: 1 }, { level: 13, issues: 1 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssue)
+        const rows = sync(connection.selectFrom(tIssue)
             .where(tIssue.id.greaterThan(1))
             .select({
                 level:  tIssue.priority.add(10),
@@ -107,7 +108,7 @@ describe(ctx.label, () => {
             })
             .groupBy('level')
             .orderBy('level')
-            .executeSelectMany()
+            .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select priority + ?1 as level, count(*) as issues from issue where id > ?2 group by priority + ?1 order by level"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

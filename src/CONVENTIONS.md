@@ -135,6 +135,14 @@ An object of the library is anything the library made and the user holds: a valu
    }
    ```
 
+   One exception, measured: two kinds of object created on each construction of a query, the nodes and the context
+   of the type adapters (`TypeAdapterContextImpl`), initialise a field whose initial value is a constant in
+   its declaration (`isAggregate = false`), and the others in the constructor. They are created faster so (writing
+   every field in the constructor made `build.select-joins` 5 to 8 % slower), and a `declare` field written in the
+   constructor is slower still ([`nodes/README.md`](./nodes/README.md#rules), [`README.md`](./README.md)). The other
+   objects of a construction (`SqlBuildContext`, the contexts of a query, the data of a query) write every field in the
+   constructor at no cost.
+
 4. **Inside an internal object (an impl, a node, the data of a query, a context, the SQL builder) there are no
    prefixes.** `private`/`protected` say what is private; `src/exports/` says what is public (section 3). The impl
    has no user names to share its space with, so a prefix would reserve nothing.
@@ -269,7 +277,7 @@ One way per question; never two spellings for the same question.
 | Is it a value of the platform (`Date`, `Uint8Array`, a value of `globalThis.Temporal`)? | `instanceof`, `Array.isArray`, `Buffer.isBuffer`; one helper per family of Temporal values. Where the code tells a value from an object it walks (the operators of a dynamic filter, a group of columns), `Date` and the Temporal values count alike as values | Same realm and the global Temporal are the documented environment |
 | Is it our error? | `instanceof TsSqlError` (and its subclasses) | The docs promise it to the user |
 | Is it an `Error`? | `instanceof Error` | Node 22, supported, has no `Error.isError` |
-| Which error of a driver? | The fields the driver documents (`sqlState`, `code`, `number`, `errno`, `name`); `instanceof` of a driver's class only for classes of the runtime (Bun) | A program can have two copies of a driver |
+| Which error of a driver? | The fields the driver documents (`sqlState`, `code`, `number`, `errno`, `name`); `instanceof` of a driver's class only for classes of the runtime (Bun). One exception: the `TimeoutError` of tarn, the pool of mssql, sets neither a `name` nor a `code`, and its message varies, so it is recognised by the name of its class (`error.constructor.name`); a bundler that minifies the names of the classes breaks it | A program can have two copies of a driver |
 | Is it a plain object? | The one helper, `isPlainObject` (`values/plainObjects.ts`), which accepts `Object.create(null)`: `Object.getPrototypeOf(v) === Object.prototype \|\| === null` | One spelling |
 
 `instanceof` of a data type class appears only where the family bits are computed (once per class) and in the public

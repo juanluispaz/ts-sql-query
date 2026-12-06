@@ -131,7 +131,10 @@ computed once for an object of the library is a declared field of its `[impl]`, 
 column in its node and the one of a table and its alias in the `[impl]` of the table
 ([sqlBuilders, invariants](./sqlBuilders/README.md#invariants-and-traps), [`CONVENTIONS.md` §2](./CONVENTIONS.md#2-internal-state));
 a value source is its class and a node with its fields written in its constructor, one shape per class of node
-([nodes, "Rules"](./nodes/README.md#rules)); the handlers of a runner's promises are created once
+([nodes, "Rules"](./nodes/README.md#rules)); the objects created on each construction outside the nodes
+(`SqlBuildContext`, the context of the type adapters, the context of a query and of its parameters, the data of a
+query) keep the constant initial value of a field in its declaration, as the nodes do: measured, writing every field in
+the constructor made `build.select-joins` 5 to 8 % slower; the handlers of a runner's promises are created once
 ([queryRunners, invariants](./queryRunners/README.md#invariants-and-traps)); what a construction keeps lives in its
 `SqlBuildContext`, and a SQL builder reuses its two contexts of the type adapters
 ([sqlBuilders, invariants](./sqlBuilders/README.md#invariants-and-traps)). No closure per call, no temporary spread, no

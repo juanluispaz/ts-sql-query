@@ -56,7 +56,7 @@ this.column('ColumnName', 'localDateTime')
 this.column('ColumnName', UnitsType)
 ```
 
-The types of the library have a class too, `BooleanType`, `IntType`, `BigintType`, `DoubleType`, `StringType`, `UuidType`, `StringDecimalType`, `DnumDecimalType`, `PlainDateType`, `PlainTimeType`, `PlainDateTimeType`, `PlainYearMonthType`, `PlainMonthDayType`, `DurationType`, `InstantType`, `ZonedDateTimeType`, `LocalDateType`, `LocalTimeType` and `LocalDateTimeType`, exported by `ts-sql-query`, and the one of a scaled bigint of a scale is `ScaledBigIntType.of(2)`. A method that takes a type takes its class too, so `this.column('ColumnName', IntType)` is the same column as `this.column('ColumnName', 'int')`, and `this.column('ColumnName', 'ScaledBigInt<2>')` the same as `this.column('ColumnName', 'ScaledBigInt<2>')`.
+The types of the library have a class too, `BooleanType`, `IntType`, `BigintType`, `DoubleType`, `StringType`, `UuidType`, `StringDecimalType`, `DnumDecimalType`, `PlainDateType`, `PlainTimeType`, `PlainDateTimeType`, `PlainYearMonthType`, `PlainMonthDayType`, `DurationType`, `InstantType`, `ZonedDateTimeType`, `LocalDateType`, `LocalTimeType` and `LocalDateTimeType`, exported by `ts-sql-query`, and the one of a scaled bigint of a scale is `ScaledBigIntType.of(2)`. A method that takes a type takes its class too, so `this.column('ColumnName', IntType)` is the same column as `this.column('ColumnName', 'int')`, and `this.column('ColumnName', ScaledBigIntType.of(2))` the same as `this.column('ColumnName', 'ScaledBigInt<2>')`.
 
 ## UUID values
 

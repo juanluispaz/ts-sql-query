@@ -1,4 +1,5 @@
-import type { IsColumnsGroupCandidate, FromRefBySource, FromRefBySourceLeftJoin, ResolveShape } from '../tables/tableOrViewTypes.js'
+import type { IsColumnsGroupCandidate } from '../complexProjections/columnGroups.js'
+import type { FromRefBySource, FromRefBySourceLeftJoin, ResolveShape } from '../tables/tableOrViewTypes.js'
 import type { InsertShapeContent, MandatoryInsertSetsContent, MandatoryInsertValues, OnConflictUpdateSetsContent, OnConflictUpdateValues } from '../expressions/insert.js'
 import type { UpdateValues, UpdateShape, UpdateSetsContent } from '../expressions/update.js'
 import type { ForUseInLeftJoin, ITable, ITableOrView } from '../tables/ITableOrView.js'

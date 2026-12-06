@@ -1,6 +1,7 @@
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import { isUsableValue } from './queryColumns.js'
-import { __asNodeValueSource, __inCreation } from '../nodes/NodeStrategy.js'
+import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { __inCreation } from '../nodes/inCreation.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 
 export function __setColumnsForLeftJoin(columns: QueryColumns): void {

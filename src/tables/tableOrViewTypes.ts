@@ -9,7 +9,6 @@ import type { ColumnsForLeftJoin } from '../complexProjections/asLeftJoin.js'
 import type { AnyValueSource, ValueSourceValueType } from '../typeSystem/valueSource.js'
 import type { RemapValueSourceType } from '../typeSystem/base.js'
 
-export type { ColumnPathsOf, ColumnsGroupKeyOf, ColumnsKeyOf, IsColumnsGroupCandidate, OptionalColumnsForSetOf, RequiredColumnsForSetOf } from '../complexProjections/columnGroups.js'
 
 // The required keys left without value when these names are ignored: its group, when it's a required column in a group
 export type RequiredKeysOfNames<T, NAMES> =

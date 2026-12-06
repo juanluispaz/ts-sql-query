@@ -1,6 +1,7 @@
 import type { AnyTableOrView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
-import { valueSourceNode, type NodeValueSource, __copyOfValueSource, type InCreation, __newValueSource } from './NodeStrategy.js'
+import { valueSourceNode, type NodeValueSource, __copyOfValueSource, __newValueSource } from './NodeStrategy.js'
+import { type InCreation } from './inCreation.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
 import { __registerTableOrView, type NodeStrategy } from './queryPart.js'

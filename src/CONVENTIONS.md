@@ -376,7 +376,9 @@ How the library keeps the work of the TypeScript compiler low, and how to measur
 
 10. **A test checks it** (`test/runners/general/FolderLayers.test.ts`, reading the imports as `ModuleLoadOrder.test.ts`
     does): an import of a value going up, an import of a type going up to something that isn't a contract, a `.ts` at
-    the root of `src/`, a re-export outside the two allowed folders. A rule nobody checks gets lost.
+    the root of `src/`, a re-export outside the two allowed folders. An import that goes up and stays is an exception
+    listed in the test with its reason, and the test fails when the exception is no longer needed. A rule nobody checks
+    gets lost.
 
 ## 8. One copy of the package per program
 

@@ -149,7 +149,9 @@ QueryRunner (interface)
 `executeQueryReturning` (the rows), `executeMutation` (the count of rows changed) and, when the driver reads it apart,
 `executeInsertReturningLastInsertedId`; `executeQuery` turns each type of query into one of them and gives the result
 its shape (`oneRowOf`, `oneColumnOfOneRowOf`, `oneColumnOfEachRowOf`, which throw `MORE_THAN_ONE_ROW` and
-`ONLY_ONE_COLUMN_EXPECTED`). It counts the transactions (`transactionLevel`) and follows the ones the database rolls
+`ONLY_ONE_COLUMN_EXPECTED`). A statement whose count isn't read (a procedure, a change of the schema, a configuration
+of the connection, a returning that collapsed) goes through `executeWithoutCount`, by default `executeMutation`: mssql
+overrides it so that only an insert, update or delete is rejected without a count (NOCOUNT). It counts the transactions (`transactionLevel`) and follows the ones the database rolls
 back by itself (see [Transactions](#transactions)). A subclass begins, commits and rolls back in `doBeginTransaction`,
 `doCommit` and `doRollback`. Hooks with a default: `executeMutationReturning`, `executeProcedure`,
 `executeDatabaseSchemaModification`, `containsInsertReturningClause`, `getForcedAffectedRowCount`,

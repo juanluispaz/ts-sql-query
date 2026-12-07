@@ -1,5 +1,5 @@
-import type { SqlDataType, SqlDataTypeNative } from '../../sqlDataTypes/SqlDataType.js'
-import { argumentNumber, nativeNameFor, nativeTypeParts, unquotedArgument } from '../../sqlDataTypes/sqlDataTypeNames.js'
+import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
+import { argumentNumber, nativeNameFor, nativeTypeParts, unquotedArgument, withNativeName } from '../../sqlDataTypes/sqlDataTypeNames.js'
 
 type MySqlMariaDB = 'mySql' | 'mariaDB'
 
@@ -150,10 +150,7 @@ function mySqlMariaDBFamilyOf(nativeName: string, database: MySqlMariaDB): SqlDa
 }
 
 export function mySqlMariaDBSqlDataTypeFrom(nativeName: string, database: MySqlMariaDB): SqlDataType {
-    // A new object from the reading of the name: its native name is set on it, not on a copy
-    const sqlDataType = mySqlMariaDBFamilyOf(nativeName, database) as { native?: SqlDataTypeNative }
-    sqlDataType.native = database === 'mySql' ? { mySql: nativeName } : { mariaDB: nativeName }
-    return sqlDataType as SqlDataType
+    return withNativeName(mySqlMariaDBFamilyOf(nativeName, database), database, nativeName)
 }
 
 function quoted(value: string): string {

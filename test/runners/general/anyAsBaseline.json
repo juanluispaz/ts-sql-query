@@ -10,7 +10,6 @@
     "connections/connectionMembers.ts": { "any": 0, "as": 4 },
     "connections/mySqlMariaDB/MariaDBConnection.ts": { "any": 5, "as": 0 },
     "connections/mySqlMariaDB/MySqlConnection.ts": { "any": 5, "as": 0 },
-    "connections/mySqlMariaDB/mySqlMariaDBSqlDataTypes.ts": { "any": 0, "as": 2 },
     "connections/oracle/OracleConnection.ts": { "any": 5, "as": 0 },
     "connections/postgreSql/PostgreSqlConnection.ts": { "any": 8, "as": 0 },
     "connections/sqlite/SqliteConnection.ts": { "any": 7, "as": 4 },

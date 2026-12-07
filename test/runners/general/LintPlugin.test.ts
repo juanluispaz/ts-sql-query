@@ -201,14 +201,18 @@ run('no-field-initializer', {
         `class C { x: number; constructor() { this.x = 1 } }`,
         `class C { static readonly x = 1 }`,
         `class C { declare x: number }`,
-        `class C { private readonly ended = (use: number): void => { f(use) } }`,
+        { code: `class C { private readonly ended = (use: number): void => { f(use) } }`, options: [{ allowBoundFunctions: true }] },
         { code: `class C { protected option: boolean = false }`, options: [{ allowProtected: true }] },
+        `class C { accessor x: number; static accessor y = 1 }`,
     ],
     invalid: [
         { code: `class C { x = 1 }`, errors: 1 },
         { code: `class C { private readonly x: number[] = [] }`, errors: 1 },
         { code: `class C { protected option: boolean = false }`, errors: 1 },
         { code: `class C { private option: boolean = false }`, options: [{ allowProtected: true }], errors: 1 },
+        { code: `class C { private readonly ended = (use: number): void => { f(use) } }`, errors: 1 },
+        { code: `class C { accessor x = 1 }`, errors: 1 },
+        { code: `class C { private accessor x: number[] = [] }`, errors: 1 },
     ],
 })
 

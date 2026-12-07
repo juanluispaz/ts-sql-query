@@ -93,10 +93,9 @@
             "rules": { "ts-sql-query/no-field-initializer": ["error", { "allowProtected": true }] }
         },
         {
-            // Measured: the nodes and the context of the type adapters, created on each construction of a query,
-            // initialise a field whose initial value is a constant in its declaration; they are created faster so
-            // (src/CONVENTIONS.md §2.3)
-            "files": ["src/nodes/**/*.ts", "src/sqlBuilders/TypeAdapterContextImpl.ts"],
+            // Measured: the context of the type adapters, created on each construction of a query, initialises a field
+            // whose initial value is a constant in its declaration; it is created faster so (src/CONVENTIONS.md §2.3)
+            "files": ["src/sqlBuilders/TypeAdapterContextImpl.ts"],
             "rules": { "ts-sql-query/no-field-initializer": "off" }
         },
         {
@@ -107,6 +106,10 @@
         {
             "files": ["src/queryRunners/**/*.ts"],
             "rules": {
+                // A function bound to the instance (`private readonly ended = (use) => {…}`), created once with the
+                // runner: what the runner hands on each query to a .then or to the driver as a callback, without creating
+                // a closure on each query
+                "ts-sql-query/no-field-initializer": ["error", { "allowBoundFunctions": true }],
                 "ts-sql-query/sql-literal-in-runner": ["error", { "allow": [
                     { "file": "src/queryRunners/sqlite/Sqlite3WasmOO1QueryRunner.ts", "sql": "select last_insert_rowid()", "reason": "The OO1 Database gives no other way to read the id of an inserted row, only for an insert without returning (a compatibility version below SQLite 3.35), and the engine runs in the same thread (CLAUDE.md, the golden rule)" },
                     { "file": "src/queryRunners/sqlite/functions/sqliteFunctions.ts", "sql": "select name, narg from pragma_function_list", "reason": "registerSqliteFunctions runs it when the user calls it, to skip the functions the database already has" }

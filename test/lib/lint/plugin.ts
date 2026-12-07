@@ -500,21 +500,21 @@ const noFieldInitializer: Rule = {
     meta: {
         type: 'suggestion',
         docs: { description: 'A field of a class has no initializer: a constant is a method of the prototype, state is set in the constructor' },
-        schema: [{ type: 'object', properties: { allowProtected: { type: 'boolean' } }, additionalProperties: false }],
+        schema: [{ type: 'object', properties: { allowProtected: { type: 'boolean' }, allowBoundFunctions: { type: 'boolean' } }, additionalProperties: false }],
     },
     create(context) {
-        const allowProtected = (context.options[0] as { allowProtected?: boolean } | undefined)?.allowProtected === true
-        return {
-            PropertyDefinition(node) {
-                // A function bound to the instance (`readonly ended = (use) => {…}`) is state that must be created for each
-                // instance, once: what `.then` receives on each query without creating a closure
-                if (node.value === null || node.value === undefined || node.static || node.declare || unwrap(node.value as Node).type === 'ArrowFunctionExpression'
-                    || (allowProtected && node.accessibility === 'protected')) {
-                    return
-                }
-                context.report({ node, message: 'A field with an initializer is created again in every instance, and a subclass can\'t override it with a method or a getter: a constant read from an instance is a method of the prototype (`_x(): T { return v }`), state a field set in the constructor, always in the same order (CLAUDE.md, "Constants, marks and state of a class").' })
-            },
+        const options = context.options[0] as { allowProtected?: boolean, allowBoundFunctions?: boolean } | undefined
+        const allowProtected = options?.allowProtected === true
+        const allowBoundFunctions = options?.allowBoundFunctions === true
+        const check = (node: Node): void => {
+            if (node.value === null || node.value === undefined || node.static || node.declare
+                || (allowBoundFunctions && unwrap(node.value as Node).type === 'ArrowFunctionExpression')
+                || (allowProtected && node.accessibility === 'protected')) {
+                return
+            }
+            context.report({ node, message: 'A field with an initializer is created again in every instance, and a subclass can\'t override it with a method or a getter: a constant read from an instance is a method of the prototype (`_x(): T { return v }`), state a field set in the constructor, always in the same order (CLAUDE.md, "Constants, marks and state of a class").' })
         }
+        return { PropertyDefinition: check, AccessorProperty: check }
     },
 }
 

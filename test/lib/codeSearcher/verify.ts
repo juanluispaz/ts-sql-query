@@ -346,7 +346,9 @@ if (!existsSync(INDEX)) {
         return render(db, a.exact!, buildOptions(a), meta)
     }
     // derive volatile line numbers from the index so unrelated edits don't break the asserts
-    const vcff = Q.members(db, 'virtualColumnFromFragment').find((m) => m.owner === 'TableOf' && m.path === 'src/tables/Table.ts')
+    // Every overload of virtualColumnFromFragment in TableOf, found by name: a signature spans several lines, and the
+    // line a type is on moves with the format, so the check reads each line of each overload
+    const vcffOverloads = Q.members(db, 'virtualColumnFromFragment').filter((m) => m.owner === 'TableOf' && m.path === 'src/tables/Table.ts')
     const hsSrc = Q.members(db, '[source]').find((m) => m.owner === 'HasSource')
     try {
         // query layer — precise regression of the dimensions added this session
@@ -361,9 +363,14 @@ if (!existsSync(INDEX)) {
         )
         check(
             'types forward: a vcff overload names the alias + carries a def span',
-            !!vcff &&
-                Q.typesReferencedAt(db, vcff.path, vcff.start_line).some((r) => r.ref_name === 'NSourceAllowingNoTableOrViewRequired' && r.def_end !== null),
-            vcff ? '' : 'no vcff member',
+            vcffOverloads.some((m) => {
+                for (let line = m.start_line; line <= m.end_line; line++) {
+                    if (Q.typesReferencedAt(db, m.path, line).some((r) => r.ref_name === 'NSourceAllowingNoTableOrViewRequired' && r.def_end !== null))
+                        return true
+                }
+                return false
+            }),
+            vcffOverloads.length ? '' : 'no vcff member',
         )
         check(
             'surface own: HasSource declares `[source]`',
@@ -451,8 +458,17 @@ if (!existsSync(INDEX)) {
         check(
             'inverse search lists only resolved API (no `expect`)',
             (() => {
-                const tb = Q.enclosingTestBlock(db, 'test/db/postgres/newest/pg/select.basic.test.ts', 20)
-                return !!tb && !Q.testBlockApi(db, tb.id).some((a) => a.symbol_name === 'expect')
+                // The test found by its name, and the block the inverse search finds from a line inside it; the test
+                // also refers to names that resolve to no declaration of the library (`result`, `name`)
+                const file = 'test/db/postgres/newest/pg/select.basic.test.ts'
+                const named = db.all<{ start_line: number; end_line: number }>(`SELECT start_line, end_line FROM test_block WHERE file=? AND name=?`, [
+                    file,
+                    'list-organizations-ordered-by-name',
+                ])[0]
+                const tb = named ? Q.enclosingTestBlock(db, file, named.start_line + 1) : null
+                if (!tb) return false
+                const api = Q.testBlockApi(db, tb.id).map((a) => a.symbol_name)
+                return api.includes('selectFrom') && !api.some((n) => n === 'expect' || n === 'result' || n === 'name')
             })(),
         )
         check(

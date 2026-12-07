@@ -12,7 +12,7 @@
     "types": [],
     // The libraries of the target, without the DOM (the library runs on Node and Bun), and Temporal
     // (src/values/temporal/temporal.ts): the declarations the library emits never name Temporal, so a user without it
-    // in their lib compiles them
+    // in their lib compiles them (checked by scripts/check-declarations.sh, which build runs)
     "lib": ["es2023", "esnext.temporal"],
     // For nodejs:
     // "lib": ["esnext"],

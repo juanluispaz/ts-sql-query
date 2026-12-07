@@ -3,16 +3,8 @@ import type { SqlBuilder, JoinData } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
 import type { AnyTableOrView, ForUseInLeftJoin, TableLike, WithViewLike } from '../tables/TableOrViewLike.js'
 import { tableOrViewOfLeftJoin } from '../tables/tableOrViewMembers.js'
-import type {
-    DeleteExpression,
-    ExecutableDelete,
-    DeleteCustomization,
-    ComposableCustomizableExecutableDelete,
-    ExecutableDeleteReturning,
-    CustomizableExecutableDeleteProjectableAsNullable,
-} from '../expressions/delete.js'
+import type { DeleteCustomization } from '../expressions/delete.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource } from '../errors/TsSqlError.js'
-import type { from, resultType, source, queryState, using } from '../vocabulary/marks.js'
 import {
     type QueryCopyConstructor,
     executionParamsOf,
@@ -191,23 +183,10 @@ export class DeleteData extends MutationData {
     }
 }
 
-export class DeleteQueryBuilder
-    extends AbstractMutationQueryBuilder<DeleteData>
-    implements
-        DeleteExpression<any, any, any, any>,
-        ExecutableDelete<any, any>,
-        ComposableCustomizableExecutableDelete<any, any, any, any>,
-        ExecutableDeleteReturning<any, any, any, any>,
-        CustomizableExecutableDeleteProjectableAsNullable<any, any, any>
-{
-    declare [source]: any
-    declare [from]: any
-    declare [using]: any
-    declare [queryState]: any
-    declare [resultType]: any
-
-    protected facadeOf(data: DeleteData): this {
-        return new DeleteQueryBuilderOf(data) as this
+/** The delete: it serves every state of the interfaces of `expressions/delete.ts` (README.md, "A statement and its states") */
+export class DeleteQueryBuilder extends AbstractMutationQueryBuilder<DeleteData> {
+    protected facadeOf(data: DeleteData): DeleteQueryBuilder {
+        return new DeleteQueryBuilderOf(data)
     }
 
     executeDelete(min?: number, max?: number): Promise<number> {
@@ -229,7 +208,7 @@ export class DeleteQueryBuilder
             return rejectExecution(this[impl], source, e)
         }
     }
-    executeDeleteNoneOrOne(): Promise<any> {
+    executeDeleteNoneOrOne(): Promise<unknown> {
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
@@ -245,7 +224,7 @@ export class DeleteQueryBuilder
             return rejectExecution(this[impl], source, e)
         }
     }
-    executeDeleteOne(): Promise<any> {
+    executeDeleteOne(): Promise<unknown> {
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
@@ -261,7 +240,7 @@ export class DeleteQueryBuilder
             return rejectExecution(this[impl], source, e)
         }
     }
-    executeDeleteMany(min?: number, max?: number): Promise<any> {
+    executeDeleteMany(min?: number, max?: number): Promise<unknown[]> {
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
@@ -292,32 +271,32 @@ export class DeleteQueryBuilder
         }
     }
 
-    where(condition: LogicalValueSourceLike<any, any>): any {
+    where(condition: LogicalValueSourceLike<any, any>): DeleteQueryBuilder {
         const result = this[impl].derive()
         result.where = andConditionNode(result.where, condition)
         return new DeleteQueryBuilderOf(result)
     }
 
-    using(table: AnyTableOrView): any {
+    using(table: AnyTableOrView): DeleteQueryBuilder {
         const result = this[impl].derive()
         const tables = result.using ? result.using.slice() : []
         tables.push(table)
         result.using = tables
         return new DeleteQueryBuilderOf(result)
     }
-    join(table: AnyTableOrView): any {
+    join(table: AnyTableOrView): DeleteQueryBuilder {
         return new DeleteQueryBuilderOf(addJoin(this[impl], 'join', table))
     }
-    innerJoin(table: AnyTableOrView): any {
+    innerJoin(table: AnyTableOrView): DeleteQueryBuilder {
         return new DeleteQueryBuilderOf(addJoin(this[impl], 'innerJoin', table))
     }
-    leftJoin(source: ForUseInLeftJoin<any>): any {
+    leftJoin(source: ForUseInLeftJoin<any>): DeleteQueryBuilder {
         return new DeleteQueryBuilderOf(addJoin(this[impl], 'leftJoin', tableOrViewOfLeftJoin(source)))
     }
-    leftOuterJoin(source: ForUseInLeftJoin<any>): any {
+    leftOuterJoin(source: ForUseInLeftJoin<any>): DeleteQueryBuilder {
         return new DeleteQueryBuilderOf(addJoin(this[impl], 'leftOuterJoin', tableOrViewOfLeftJoin(source)))
     }
-    on(condition: LogicalValueSourceLike<any, any>): any {
+    on(condition: LogicalValueSourceLike<any, any>): DeleteQueryBuilder {
         return new DeleteQueryBuilderOf(addOnToLastJoin(this[impl], condition))
     }
 }

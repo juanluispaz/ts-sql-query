@@ -38,13 +38,22 @@ export abstract class AbstractQueryBuilder<DATA extends QueryData = QueryData> e
     declare readonly [impl]: DATA
 
     /** A query of this class over the data given, for a method shared by several classes of query */
-    protected abstract facadeOf(data: DATA): this
+    protected abstract facadeOf(data: DATA): AbstractQueryBuilder<DATA>
 
     projectingOptionalValuesAsNullable(): any {
         const result = this[impl].derive()
         result.projectOptionalValuesAsNullable = true
         return this.facadeOf(result)
     }
+}
+
+/**
+ * A new query as the interface of the state its factory declares (the state is inferred from the return type of the
+ * factory). The class serves every state of its interfaces, which a state can't show (the members the state doesn't
+ * allow are compile errors): StatementConformance.test.ts checks that it does (README.md, "A statement and its states")
+ */
+export function startedIn<STATE>(query: AbstractQueryBuilder): STATE {
+    return query as unknown as STATE
 }
 
 /**

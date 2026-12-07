@@ -41,3 +41,16 @@ export { durationIsoText, durationIsoTextWithoutWeeks, durationPartsFor } from '
 // Whether the process, a session or a zone name is UTC: ProcessTimeZone.test.ts checks the table of names and offsets,
 // which the public surface shows only through a runner with a fake driver per name
 export { isProcessInUtc, isUtcSessionTimeZone, isUtcTimeZoneName } from '../../queryRunners/processTimeZone.js'
+
+// The classes of the statements and the interfaces of their states: StatementConformance.test.ts checks that each
+// class serves every state of its interfaces, what an `implements` would check if a state could be implemented (its
+// members not allowed are compile errors). No path of the package exports them: the states are intermediate types,
+// and the classes are never seen by the user
+export type { DeleteQueryBuilder } from '../../queryBuilders/DeleteQueryBuilder.js'
+export type {
+    DeleteExpression,
+    ExecutableDelete,
+    ComposableCustomizableExecutableDelete,
+    ExecutableDeleteReturning,
+    CustomizableExecutableDeleteProjectableAsNullable,
+} from '../../expressions/delete.js'

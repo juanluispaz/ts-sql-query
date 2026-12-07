@@ -68,7 +68,7 @@ import type { DynamicConditionExtension, DynamicConditionExpression, Filterable 
 import { DynamicConditionBuilder } from '../queryBuilders/DynamicConditionBuilder.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { CustomizedTableOrView } from '../tables/tableOrViewTypes.js'
-import { executionParamsOf, unnamedResultColumn, rejectedExecution } from '../queryBuilders/AbstractQueryBuilder.js'
+import { executionParamsOf, unnamedResultColumn, rejectedExecution, startedIn } from '../queryBuilders/AbstractQueryBuilder.js'
 import type { NAggregate, NDB, NNoTableOrViewRequired, NNotNestedAggregate, NSource, NWithDB } from '../vocabulary/sourceName.js'
 import type { DataToProject, GetDataToProjectSource } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesForAggregatedArray } from '../complexProjections/resultWithOptionalsAsUndefined.js'
@@ -446,7 +446,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
      * every row. Each method of the query returns a new query
      */
     deleteFrom<T extends TableLike<any>>(table: T & SameDB<DB>): DeleteExpression<T, NoTableOrViewRequired<DB> | T, 'where required', 'no using or join'> {
-        return new DeleteQueryBuilderOf(new DeleteData(connectionImplOf(this).sqlBuilder, table, false)) as any
+        return startedIn(new DeleteQueryBuilderOf(new DeleteData(connectionImplOf(this).sqlBuilder, table, false)))
     }
     /**
      * Starts a delete from the table that may have no `where`: without one, it deletes every row. Each method of the
@@ -455,7 +455,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     deleteAllowingNoWhereFrom<T extends TableLike<any>>(
         table: T & SameDB<DB>,
     ): DeleteExpression<T, NoTableOrViewRequired<DB> | T, 'where optional', 'no using or join'> {
-        return new DeleteQueryBuilderOf(new DeleteData(connectionImplOf(this).sqlBuilder, table, true)) as any
+        return startedIn(new DeleteQueryBuilderOf(new DeleteData(connectionImplOf(this).sqlBuilder, table, true)))
     }
     /** Starts a select from the table or view; the joins add more. Each method of the query returns a new query */
     selectFrom<T extends TableOrViewLike<any>>(table: T & SameDB<DB>): SelectExpression<T, NoTableOrViewRequired<DB>, never, undefined, undefined> {

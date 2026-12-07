@@ -230,7 +230,15 @@ Limit the size of the body your server accepts, and validate the shape of the fi
 
 ## Errors returned to the caller
 
-The message of an error tells what was wrong, and it includes the value: a request that sends `"1 or 1=1"` as an id gets an error whose message is `INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid int value to send to the db: 1 or 1=1`, with the value also in `errorReason.value`. An error of the database can include values of the database, in its message or in the error of the driver, which is in `cause`. See [What an error carries](../api/error-management/overview.md#what-an-error-carries).
+The message of an error tells what was wrong, and it includes the value: a request that sends `"1 or 1=1"` as an id gets an error whose message is `INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid int value to send to the db: 1 or 1=1`, with the value also in `errorReason.value`, as it arrived.
+
+The value in a message is written the same way in every error of the library:
+
+- A text as it is, and an object or an array as its JSON: `{"a":1}`.
+- Cut to its first 100 characters, followed by `…` and the length of the whole value, when it is longer: a text of 2000 characters is written as its first 100 characters and `… (2000 characters)`.
+- The stack of an error writes the same way a value attached to it that isn't an `Error`, like what a failed rollback threw.
+
+Cut or not, the message still has the start of the value. An error of the database can include values of the database, in its message or in the error of the driver, which is in `cause`. See [What an error carries](../api/error-management/overview.md#what-an-error-carries).
 
 Don't send the message of an error to the caller. Send the reason, which is fixed text, and write the rest in your logs:
 

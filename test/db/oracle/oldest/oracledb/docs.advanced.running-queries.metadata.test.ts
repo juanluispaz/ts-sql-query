@@ -46,7 +46,7 @@ const tOrganizationPersonal = new (class TOrganizationPersonal extends Table<DBC
 
 // What the logger of the page writes of the rows of the last query: the values of the columns marked as personal data
 // hidden
-function loggedRows(rows: readonly { [key: string]: unknown }[]) {
+function loggedRows(rows: readonly { id: number; name: string }[]) {
     const context = ctx.lastContext
     return rows.map((row) =>
         Object.fromEntries(Object.entries(row).map(([key, value]) => [key, context.getResultColumn(key)?.getMetadata?.(personalData) ? '***' : value])),

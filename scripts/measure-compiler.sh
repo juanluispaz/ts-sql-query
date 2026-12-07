@@ -219,8 +219,8 @@ write_config() {
         write_library_config "$cfg" '"include": ["../src/**/*"],
     '"$CONFORMANCE_EXCLUDE"
     elif [ "$name" = "conformance" ]; then
-        # The bun-types that the Bun query runners of src reference, which the
-        # modules this file imports use without referencing them (TextEncoder)
+        # The bun-types that the Bun query runners of src import, which the
+        # modules this file imports use without importing them (TextEncoder)
         write_library_config "$cfg" '"compilerOptions": { "types": ["bun-types"] },
     "include": ["../src/undistributed/statementConformance.ts"]'
     elif [ "$name" = "runners" ]; then

@@ -1201,6 +1201,8 @@ const noObjectCreate: Rule = {
 interface Bridge {
     readonly file: string
     readonly function: string
+    /** The casts its function has, 1 when absent: one more is reported, and one fewer asks to lower it */
+    readonly count?: number
     readonly reason: string
 }
 
@@ -1325,7 +1327,12 @@ const castsOnlyInBridges: Rule = {
                         type: 'array',
                         items: {
                             type: 'object',
-                            properties: { file: { type: 'string' }, function: { type: 'string' }, reason: { type: 'string' } },
+                            properties: {
+                                file: { type: 'string' },
+                                function: { type: 'string' },
+                                count: { type: 'integer', minimum: 2 },
+                                reason: { type: 'string' },
+                            },
                             required: ['file', 'function', 'reason'],
                             additionalProperties: false,
                         },
@@ -1338,7 +1345,7 @@ const castsOnlyInBridges: Rule = {
     create(context) {
         const bridges = (context.options[0] as { bridges?: readonly Bridge[] } | undefined)?.bridges ?? []
         const filename = normalizedPath(context.filename)
-        const used = new Set<number>()
+        const used = new Map<number, number>()
         let anyAliases: ReadonlySet<string> = new Set()
         const check = (node: Node): void => {
             const target = node.typeAnnotation
@@ -1354,7 +1361,20 @@ const castsOnlyInBridges: Rule = {
             const name = enclosingFunctionName(node)
             for (let i = 0, length = bridges.length; i < length; i++) {
                 if (name !== '<module>' && filename.endsWith(bridges[i]!.file) && bridges[i]!.function === name) {
-                    used.add(i)
+                    const casts = (used.get(i) ?? 0) + 1
+                    used.set(i, casts)
+                    const count = bridges[i]!.count ?? 1
+                    if (casts > count) {
+                        context.report({
+                            node,
+                            message:
+                                'One more cast in the bridge `' +
+                                name +
+                                '` than its count in .oxlintrc.json (' +
+                                String(count) +
+                                '): give the value the type it has, or raise the count of the bridge with the reason of the new cast.',
+                        })
+                    }
                     return
                 }
             }
@@ -1369,10 +1389,19 @@ const castsOnlyInBridges: Rule = {
         }
         const reportUnused = (program: Node): void => {
             for (let i = 0, length = bridges.length; i < length; i++) {
-                if (filename.endsWith(bridges[i]!.file) && !used.has(i)) {
+                if (!filename.endsWith(bridges[i]!.file)) {
+                    continue
+                }
+                const casts = used.get(i) ?? 0
+                if (casts === 0) {
                     context.report({
                         node: program,
                         message: 'The bridge `' + bridges[i]!.function + '` of this file in .oxlintrc.json has no cast left: remove it from the list.',
+                    })
+                } else if (casts < (bridges[i]!.count ?? 1)) {
+                    context.report({
+                        node: program,
+                        message: 'The bridge `' + bridges[i]!.function + '` has ' + String(casts) + ' casts, fewer than its count in .oxlintrc.json: lower it.',
                     })
                 }
             }

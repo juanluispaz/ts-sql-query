@@ -70,7 +70,9 @@ check() {
         local output status errors
         output="$("$tsc" -p "$file" 2>&1)"
         status=$?
-        errors="$(echo "$output" | grep -E 'error TS[0-9]+' | grep -v -e 'node_modules/@electric-sql/pglite/' -e 'node_modules/@sqlite.org/sqlite-wasm/')"
+        # An error is ignored only when its file (the start of the line, before its position) is of one of those drivers:
+        # an error of a .d.ts of ts-sql-query whose message cites a type of them is still an error
+        errors="$(echo "$output" | grep -E 'error TS[0-9]+' | grep -v -E '^[^ (]*node_modules/(@electric-sql/pglite|@sqlite\.org/sqlite-wasm)/')"
         if [ $status -ne 0 ] && ! echo "$output" | grep -qE 'error TS[0-9]+'; then
             # The compiler failed without a diagnostic: it didn't run
             echo ">>> check-declarations — $title, $name: the compiler failed"

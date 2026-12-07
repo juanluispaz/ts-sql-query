@@ -101,11 +101,13 @@
                     { "object": "Error", "property": "isError", "message": "Node 22, supported, has no Error.isError: use instanceof Error (src/CONVENTIONS.md §5)." }
                 ],
                 "typescript/parameter-properties": ["error", { "prefer": "class-property" }],
-                // The types of Bun declare its globals for the whole program of the library, which runs on Node too: what
-                // a runner uses of Bun is declared in the library (src/queryRunners/README.md, "The types of Bun")
+                // The types of Bun declare its globals for the whole program of the library, which runs on Node too: only
+                // the query runners of Bun import them, for the types their users give and receive (an override below);
+                // the rest reads a class of Bun from the global Bun when it is used (src/queryRunners/README.md, "The
+                // types of Bun")
                 "no-restricted-imports": ["error", { "paths": [
-                    { "name": "bun", "message": "The types of bun declare the globals of Bun for the whole program of the library: declare what the runner uses (src/queryRunners/bunSqlDriver.ts) and read a class of Bun from the global Bun when it is used (src/queryRunners/README.md, \"The types of Bun\")." },
-                    { "name": "bun:sqlite", "message": "The types of bun:sqlite declare the globals of Bun for the whole program of the library: declare what the runner uses (as BunSqliteQueryRunner.ts does) (src/queryRunners/README.md, \"The types of Bun\")." }
+                    { "name": "bun", "message": "Only the query runners of Bun import the types of bun, which declare the globals of Bun for the whole program of the library: read a class of Bun from the global Bun when it is used (src/queryRunners/bunSqlDriver.ts, src/queryRunners/README.md, \"The types of Bun\")." },
+                    { "name": "bun:sqlite", "message": "Only the query runner of bun:sqlite imports the types of bun:sqlite, which declare the globals of Bun for the whole program of the library: read a class of Bun from the global when it is used (src/queryRunners/README.md, \"The types of Bun\")." }
                 ] }],
                 "typescript/triple-slash-reference": ["error", { "lib": "never", "path": "never", "types": "never" }],
                 // The one module with effects when it is loaded, listed in `sideEffects` of package.json, imported for them
@@ -140,7 +142,7 @@
                 // A cast that turns the compiler off (as any, as unknown as) only inside a named bridge, by its file and
                 // the function it is in, with its reason
                 "ts-sql-query/casts-only-in-bridges": ["error", { "bridges": [
-                    { "file": "src/connections/AbstractConnection.ts", "function": "AbstractConnection.constructor", "reason": "The connection is its own default type adapter and the configuration of its impl and of its SQL builder, whose methods and options are protected in the connection (a user overrides them in a subclass) and public in those interfaces" },
+                    { "file": "src/connections/AbstractConnection.ts", "function": "AbstractConnection.constructor", "count": 3, "reason": "The connection is its own default type adapter and the configuration of its impl and of its SQL builder, whose methods and options are protected in the connection (a user overrides them in a subclass) and public in those interfaces" },
                     { "file": "src/connections/AbstractConnection.ts", "function": "AbstractConnection.createTableOrViewCustomization", "reason": "A customization receives the table or view of the user by its light shape (TableOrViewLike), which doesn't declare as; every table, view and values class has it" },
                     { "file": "src/errors/TsSqlError.ts", "function": "TsSqlProcessingError.constructor", "reason": "The implementation of the overloads passes on to the base what it received, whose overloads take it as the message or as the cause" },
                     { "file": "src/errors/TsSqlError.ts", "function": "TsSqlQueryExecutionError.constructor", "reason": "The implementation of the overloads passes on to the base what it received, whose overloads take it as the message or as the cause" },
@@ -154,7 +156,7 @@
                     { "file": "src/nodes/ValueSourceNode.ts", "function": "newValueSource", "reason": "A data type class is called with new on its node: its public type doesn't declare that constructor, and the result is the value source of that node" },
                     { "file": "src/nodes/ValueSourceNode.ts", "function": "nodeOf", "reason": "The node of a value source of the public types, under [impl], which the public types never declare (CONVENTIONS §2.8)" },
                     { "file": "src/nodes/adaptedTypeClass.ts", "function": "classOf", "reason": "The constructor of a value source the user holds is its data type class, which Object's constructor property types as Function" },
-                    { "file": "src/nodes/adaptedTypeClass.ts", "function": "createAdaptedClass", "reason": "The class of a data type with a type adapter is made at run time as a subclass of the class given, with its name and statics: TypeScript can't type a class made from a value" },
+                    { "file": "src/nodes/adaptedTypeClass.ts", "function": "createAdaptedClass", "count": 4, "reason": "The class of a data type with a type adapter is made at run time as a subclass of the class given, with its name and statics: TypeScript can't type a class made from a value" },
                     { "file": "src/nodes/column.ts", "function": "ColumnNode.column", "reason": "The value source of a ColumnNode is the column the user holds, which its node keeps as the light NodeValueSource" },
                     { "file": "src/nodes/column.ts", "function": "asDBColumnValueSource", "reason": "A column of a table, view or values the library made, declared to the user as DBColumn, is a value source of a ColumnNode" },
                     { "file": "src/nodes/constants.ts", "function": "reusedConstOf", "reason": "The caller gives a const it made (a ConstBaseNode behind the public value source), whose node the type of the parameter doesn't carry" },
@@ -180,9 +182,9 @@
                     { "file": "src/sqlDataTypes/sqlDataTypeNames.ts", "function": "keptDerivedOfSqlDataType", "reason": "What a query runner derives from a SQL data type is read from the object of the SQL data type under a symbol, which its public type doesn't declare" },
                     { "file": "src/tables/Table.ts", "function": "TableOf.forUseInLeftJoin", "reason": "The copy of the table for a left join has the type computed from this (AsForUseInLeftJoin), which forUseInLeftJoinAs('') gives with its alias type" },
                     { "file": "src/tables/TableOrViewImpl.ts", "function": "ValuesImpl.addWiths", "reason": "The values are a with of the query: their public object is a WithViewLike, which the impl keeps as the light AnyTableOrView" },
-                    { "file": "src/tables/TableOrViewImpl.ts", "function": "WithSelectImpl.addWiths", "reason": "A with of a select is a WithViewLike of the query, which the impl keeps as the light AnyTableOrView" },
+                    { "file": "src/tables/TableOrViewImpl.ts", "function": "WithSelectImpl.addWiths", "count": 2, "reason": "A with of a select is a WithViewLike of the query, which the impl keeps as the light AnyTableOrView" },
                     { "file": "src/tables/Values.ts", "function": "Values.constructor", "reason": "The rows reach the class of the user as OpaqueValues, so that its constructor doesn't show their type; they are the array of objects given to create" },
-                    { "file": "src/tables/Values.ts", "function": "Values.create", "reason": "The rows given are passed to the class of the user as OpaqueValues, and the values it creates are a ValuesRoot at run time, which their public type hides (CONVENTIONS §2.8)" },
+                    { "file": "src/tables/Values.ts", "function": "Values.create", "count": 2, "reason": "The rows given are passed to the class of the user as OpaqueValues, and the values it creates are a ValuesRoot at run time, which their public type hides (CONVENTIONS §2.8)" },
                     { "file": "src/tables/Values.ts", "function": "ValuesOf.as", "reason": "The values are a ValuesRoot at run time, which their public type hides (CONVENTIONS §2.8): the copy with an alias is made from the root" },
                     { "file": "src/tables/Values.ts", "function": "ValuesOf.forUseInLeftJoin", "reason": "The copy of the values for a left join has the type computed from this (AsForUseInLeftJoin), which forUseInLeftJoinAs('') gives with its alias type" },
                     { "file": "src/tables/Values.ts", "function": "ValuesOf.forUseInLeftJoinAs", "reason": "The values are a ValuesRoot at run time, which their public type hides (CONVENTIONS §2.8): the copy for a left join is made from the root" },
@@ -193,7 +195,7 @@
                     { "file": "src/tables/tableOrViewMembers.ts", "function": "tableOrViewOfLeftJoin", "reason": "A table, view or values for a left join is the same object, whose public type (OuterJoinSource) the run-time table doesn't carry" },
                     { "file": "src/typeSystem/dataTypeOfName.ts", "function": "dataTypeOfName", "reason": "The family given is a class the data type of a name extends, made at run time: TypeScript can't extend a class held in a value typed as the family" },
                     { "file": "src/typeSystem/dataTypeOfName.ts", "function": "sameStatics", "reason": "The statics of a class made by dataTypeOfName are compared one by one by their names, which its type doesn't index" },
-                    { "file": "src/typeSystem/familyQuestions.ts", "function": "extendsClass", "reason": "A family class and a data type class are both constructors at run time: the first is compared as a data type class, the second read by its prototype, which DataTypeClass doesn't declare" },
+                    { "file": "src/typeSystem/familyQuestions.ts", "function": "extendsClass", "count": 2, "reason": "A family class and a data type class are both constructors at run time: the first is compared as a data type class, the second read by its prototype, which DataTypeClass doesn't declare" },
                     { "file": "src/typeSystem/filterOperations.ts", "function": "exposeFilterOperations", "reason": "The filter operations of a family are kept on its class under a symbol, read here as the object of methods they are, which the type of the family doesn't declare" },
                     { "file": "src/typeSystem/logical.ts", "function": "andConditionNode", "reason": "The condition the query already has is a value source of a condition, read as the public type that has and, which its node keeps as the light NodeValueSource" },
                     { "file": "src/typeSystem/logical.ts", "function": "asAlwaysIfValueSource", "reason": "Only the type changes: a condition used as one that always applies is the same value source" },
@@ -398,6 +400,20 @@
             // An ASCII range checks that a text is ASCII: the control characters are part of it
             "files": ["src/queryRunners/sqlServer/MssqlPoolQueryRunner.ts"],
             "rules": { "no-control-regex": "off" }
+        },
+        {
+            // The query runners of Bun take and give the types of their driver (the SQL of bun, the Database of
+            // bun:sqlite), as every runner does: their users keep the template call, close(), serialize()... The
+            // program of src/ without them (tsconfig.withoutBun.json, part of bun run validate) loads no type of Bun, so
+            // no other module can use a global of Bun
+            "files": [
+                "src/queryRunners/AbstractBunSqlQueryRunner.ts",
+                "src/queryRunners/mySqlMariaDB/BunSqlMySqlQueryRunner.ts",
+                "src/queryRunners/postgreSql/BunSqlPostgresQueryRunner.ts",
+                "src/queryRunners/sqlite/BunSqlSqliteQueryRunner.ts",
+                "src/queryRunners/sqlite/BunSqliteQueryRunner.ts"
+            ],
+            "rules": { "no-restricted-imports": "off" }
         },
         {
             "files": ["src/queryRunners/**/*.ts"],

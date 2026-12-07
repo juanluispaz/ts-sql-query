@@ -716,6 +716,12 @@ run('casts-only-in-bridges', {
             filename: 'src/nodes/Method.ts',
             options: [{ bridges: [{ file: 'src/nodes/Method.ts', function: 'A.m', reason: 'r' }] }],
         },
+        {
+            // A bridge with two casts, its count
+            code: `export function nodeOf(v: object, w: object) { return [v as any, w as unknown as Node] }`,
+            filename: 'src/nodes/Counted.ts',
+            options: [{ bridges: [{ file: 'src/nodes/Counted.ts', function: 'nodeOf', count: 2, reason: 'r' }] }],
+        },
     ],
     invalid: [
         {
@@ -754,6 +760,18 @@ run('casts-only-in-bridges', {
         { code: `function f(v: object) { const u: unknown = v; return u as Row }` },
         { code: `function f(v: object) { const u: unknown = v; return (u) as Row }` },
         { code: `f(a as any, b as any)`, errors: 2 },
+        {
+            // A second cast in a bridge of one
+            code: `export function nodeOf(v: object, w: object) { return [v as any, w as unknown as Node] }`,
+            filename: 'src/nodes/Second.ts',
+            options: [{ bridges: [{ file: 'src/nodes/Second.ts', function: 'nodeOf', reason: 'r' }] }],
+        },
+        {
+            // Fewer casts than the count of the bridge
+            code: `export function nodeOf(v: object, w: object) { return [v as any, w as unknown as Node] }`,
+            filename: 'src/nodes/Fewer.ts',
+            options: [{ bridges: [{ file: 'src/nodes/Fewer.ts', function: 'nodeOf', count: 3, reason: 'r' }] }],
+        },
         // An alias of the module that is any, or a container of any, also through another alias
         { code: `type Anything = any\nconst x = value as Anything` },
         { code: `export type Anything = Record<string, any>\nconst x = value as Anything` },

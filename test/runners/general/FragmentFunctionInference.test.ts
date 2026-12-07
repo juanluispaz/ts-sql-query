@@ -2,9 +2,9 @@
 // the union of the sources of the value sources given (the source of a constant when every argument is a value), its
 // data type is the one of the body, and its optionality is the one of the body, except in a fragment built with
 // `buildFragmentWithMaybeOptionalArgs`, where it combines the optionality of the arguments (the aggregate form with the
-// one of the body too). Each call gives, in each
-// argument, a value or a value source of each optionality, up to five arguments; the aggregate builders add the mark
-// of an aggregate to the source. The second test lists what a call rejects.
+// one of the body too). Each call gives, in each argument, a value or a value source of each optionality, up to five
+// arguments; the aggregate builders add the mark of an aggregate to the source. The second test lists what a call
+// rejects.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
@@ -107,7 +107,7 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {
     ifValueAggregateRequired = this.buildAggregateFragmentWithArgsIfValue(this.arg('int', 'required')).as(
         (a1) => this.aggregateFragmentWithType('boolean', 'required').sql`count(${a1}) > 0`,
     )
-    maybeAggregateRequired = this.buildAggregateFragmentWithMaybeOptionalArgs(this.arg('int', 'required')).as(
+    maybeAggregateOfARequiredArgument = this.buildAggregateFragmentWithMaybeOptionalArgs(this.arg('int', 'required')).as(
         (a1) => this.aggregateFragmentWithType('int', 'optional').sql`max(${a1})`,
     )
     argsMixed = this.buildFragmentWithArgs(
@@ -930,6 +930,15 @@ describe('The calls of a fragment built with arguments', () => {
         // An aggregate fragment gives the optionality it declares, also with a value typed any
         const r353 = conn.argsAggregateRequired(anything)
         assertType<Exact<typeof r353, ValueSource<S0 | SA, IntType, 'required'>>>()
+        // A value typed never adds nothing to the optionality of a required argument; one typed unknown is rejected.
+        // Only for the compiler: never called
+        const neverOrUnknown = (nothing: never, unknownValue: unknown) => {
+            const r354 = conn.argsMixed(nothing, null, 5, undefined, 1)
+            assertType<Exact<typeof r354, ValueSource<S0, IntType, 'required'>>>()
+            // @ts-expect-error an argument rejects a value typed unknown
+            conn.argsMixed(unknownValue, null, 5, undefined, 1)
+            return r354
+        }
         // A constant is a value source: its source joins the others
         const r344 = conn.args1(constant)
         assertType<Exact<typeof r344, ValueSource<S0, IntType, 'required'>>>()
@@ -941,6 +950,7 @@ describe('The calls of a fragment built with arguments', () => {
         assertType<Exact<typeof r347, ValueSource<S0 | S2, IntType, 'optional'>>>()
         expect(
             [
+                neverOrUnknown,
                 r1,
                 r2,
                 r3,
@@ -1295,7 +1305,7 @@ describe('The calls of a fragment built with arguments', () => {
                 r352,
                 r353,
             ].length,
-        ).toBe(353)
+        ).toBe(354)
     })
 
     test('a-call-with-an-argument-that-is-a-value-source-or-a-value-takes-the-source-of-the-value-source', () => {
@@ -1409,9 +1419,9 @@ describe('The calls of a fragment built with arguments', () => {
         assertType<Exact<typeof r19, IfValueSource<L1 | SA, 'required'>>>()
         const r20 = conn.ifValueAggregateRequired(t1.req.asRequiredInOptionalObject())
         assertType<Exact<typeof r20, IfValueSource<S1 | SA, 'required'>>>()
-        const r21 = conn.maybeAggregateRequired(lj1.req)
+        const r21 = conn.maybeAggregateOfARequiredArgument(lj1.req)
         assertType<Exact<typeof r21, ValueSource<L1 | SA, IntType, 'optional'>>>()
-        const r22 = conn.maybeAggregateRequired(t1.req)
+        const r22 = conn.maybeAggregateOfARequiredArgument(t1.req)
         assertType<Exact<typeof r22, ValueSource<S1 | SA, IntType, 'optional'>>>()
         expect([reference, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, countOfLeftJoin, r17, r18, r19, r20, r21, r22].length).toBe(
             24,
@@ -1471,7 +1481,7 @@ describe('The calls of a fragment built with arguments', () => {
                 rowConnection
                     .selectFrom(t1)
                     .where(t1.req.equals(-1))
-                    .select({ highest: rowConnection.maybeAggregateRequired(t1.req) })
+                    .select({ highest: rowConnection.maybeAggregateOfARequiredArgument(t1.req) })
                     .executeSelectMany(),
             ),
         ]

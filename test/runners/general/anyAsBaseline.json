@@ -163,7 +163,7 @@
     "typeSystem/valueSourceBase.ts": { "any": 3, "as": 1 },
     "typeSystem/zonedDateTimes.ts": { "any": 8, "as": 5 },
     "undistributed/simplifiedQueryDefinition.ts": { "any": 75, "as": 0 },
-    "undistributed/statementConformance.ts": { "any": 162, "as": 0 },
+    "undistributed/statementConformance.ts": { "any": 150, "as": 0 },
     "values/temporal/instantValues.ts": { "any": 0, "as": 1 },
     "values/temporal/plainDateTimeText.ts": { "any": 0, "as": 2 },
     "values/temporal/temporal.ts": { "any": 0, "as": 2 },

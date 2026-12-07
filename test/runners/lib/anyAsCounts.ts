@@ -116,6 +116,11 @@ function raisesOf(argv: readonly string[]): string[] {
     return result
 }
 
+if (import.meta.main && process.argv.includes('--raise') && !process.argv.includes('--write')) {
+    console.error('--raise only goes with --write: nothing is written without it.')
+    process.exit(1)
+}
+
 if (import.meta.main && process.argv.includes('--write')) {
     const next = nextBaseline(readBaseline(), await countsOfSrc(), raisesOf(process.argv))
     for (const change of next.raised) {

@@ -1,8 +1,8 @@
 // The folders of src/ follow an order of layers (src/CONVENTIONS.md, "Where each thing lives"): a module imports a
 // value only from its level or a lower one, and a type from a higher level only when it is a contract (a folder of
 // types only, a module that src/exports/v2/ re-exports from, or the contract of the SQL builder), and two folders of
-// the same level never import each other, directly or through a third folder of the level, but those of the level
-// coupled on purpose. This test reads the relative imports and re-exports of every module of src/ and fails on an
+// the same level never import each other, directly or through a third folder of the level, but the pairs of level 3
+// coupled on purpose, listed below with their reason. This test reads the relative imports and re-exports of every module of src/ and fails on an
 // import that goes up without being one of the exceptions listed below with their reason, on a cycle between the
 // folders of a level, on a `.ts` at the root of src/, on a folder without a level, on a re-export outside
 // src/exports/ and src/undistributed/testing/, and on an import of src/undistributed/ from the library.
@@ -31,9 +31,14 @@ const LEVELS: Readonly<Record<string, number>> = {
     exports: 9,
 }
 
-// The level whose folders import each other on purpose: a value source is its data type plus its node, and a table and
-// its columns know each other (src/CONVENTIONS.md §7)
-const COUPLED_LEVEL = 3
+// The pairs of folders of level 3 that import each other on purpose (src/CONVENTIONS.md §7), each with its reason; a
+// cycle with any other import between the folders of a level fails, and the last test fails when a pair no longer
+// imports each other both ways
+const COUPLED: Readonly<Record<string, string>> = {
+    'nodes <-> typeSystem': 'a value source is its data type plus its node',
+    'nodes <-> tables': 'a column is a node, and a node knows the table or view of its columns',
+    'tables <-> typeSystem': 'a column is created with its data type, and a value source knows the table or view it belongs to',
+}
 
 const TYPES_ONLY = new Set(['vocabulary', 'complexProjections', 'expressions'])
 const CONTRACTS_OF_THE_SQL_BUILDER = new Set(['sqlBuilders/SqlBuilder.ts', 'sqlBuilders/SqlBuildContext.ts'])
@@ -109,14 +114,16 @@ function cyclesOf(edges: ReadonlyMap<string, ReadonlySet<string>>): string[][] {
     return result.sort((a, b) => a[0]!.localeCompare(b[0]!))
 }
 
+function pairOf(from: string, to: string): string {
+    return from < to ? from + ' <-> ' + to : to + ' <-> ' + from
+}
+
 /** The imports, of a value or of a type, between two folders of the same level, as edges between the folders */
-function importsWithinALevel(): Map<string, Set<string>> {
+function importsWithinALevel(imports: readonly (readonly [string, string])[], levels: Readonly<Record<string, number>> = LEVELS): Map<string, Set<string>> {
     const edges = new Map<string, Set<string>>()
-    for (const statement of statements) {
-        const from = folderOf(statement.from)
-        const to = folderOf(statement.to)
-        const level = LEVELS[from]
-        if (from === to || level === undefined || level === COUPLED_LEVEL || LEVELS[to] !== level) {
+    for (const [from, to] of imports) {
+        const level = levels[from]
+        if (from === to || level === undefined || levels[to] !== level) {
             continue
         }
         let targets = edges.get(from)
@@ -128,6 +135,15 @@ function importsWithinALevel(): Map<string, Set<string>> {
     }
     return edges
 }
+
+/** The cycles between the folders of a level with an import that isn't of a coupled pair */
+function forbiddenCycles(edges: ReadonlyMap<string, ReadonlySet<string>>): string[][] {
+    return cyclesOf(edges).filter((group) =>
+        group.some((from) => [...(edges.get(from) ?? [])].some((to) => group.includes(to) && COUPLED[pairOf(from, to)] === undefined)),
+    )
+}
+
+const folderImports = statements.map((statement) => [folderOf(statement.from), folderOf(statement.to)] as const)
 
 describe('The layers of the folders of src/', () => {
     test('no-ts-file-at-the-root-of-src', () => {
@@ -152,8 +168,48 @@ describe('The layers of the folders of src/', () => {
     })
 
     test('no-cycle-between-the-folders-of-a-level', () => {
-        // Solved by moving down a level the concept both folders need, never with an exception
-        expect(cyclesOf(importsWithinALevel())).toEqual([])
+        // Solved by moving down a level the concept both folders need, never with a new coupled pair
+        expect(forbiddenCycles(importsWithinALevel(folderImports))).toEqual([])
+    })
+
+    test('a-new-cycle-in-the-coupled-level-is-found', () => {
+        const levels = { ...LEVELS, newFolder: 3 }
+        expect(
+            forbiddenCycles(
+                importsWithinALevel(
+                    [
+                        ['nodes', 'tables'],
+                        ['tables', 'nodes'],
+                        ['typeSystem', 'nodes'],
+                        ['nodes', 'typeSystem'],
+                    ],
+                    levels,
+                ),
+            ),
+        ).toEqual([])
+        expect(
+            forbiddenCycles(
+                importsWithinALevel(
+                    [
+                        ['nodes', 'newFolder'],
+                        ['newFolder', 'nodes'],
+                    ],
+                    levels,
+                ),
+            ),
+        ).toEqual([['newFolder', 'nodes']])
+        expect(
+            forbiddenCycles(
+                importsWithinALevel(
+                    [
+                        ['nodes', 'newFolder'],
+                        ['newFolder', 'tables'],
+                        ['tables', 'nodes'],
+                    ],
+                    levels,
+                ),
+            ),
+        ).toEqual([['newFolder', 'nodes', 'tables']])
     })
 
     test('a-cycle-is-found-directly-and-through-a-third-folder', () => {
@@ -199,6 +255,15 @@ describe('The layers of the folders of src/', () => {
     test('the-library-does-not-import-undistributed', () => {
         const problems = statements.filter((statement) => folderOf(statement.to) === 'undistributed' && folderOf(statement.from) !== 'undistributed')
         expect(problems.map(keyOf)).toEqual([])
+    })
+
+    test('every-coupled-pair-still-imports-each-other', () => {
+        const edges = importsWithinALevel(folderImports)
+        const coupled = Object.keys(COUPLED).filter((pair) => {
+            const [a = '', b = ''] = pair.split(' <-> ')
+            return edges.get(a)?.has(b) === true && edges.get(b)?.has(a) === true
+        })
+        expect(coupled).toEqual(Object.keys(COUPLED))
     })
 
     test('every-exception-is-still-needed', () => {

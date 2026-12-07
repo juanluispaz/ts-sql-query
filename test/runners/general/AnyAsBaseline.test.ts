@@ -2,8 +2,9 @@
 // file (by its path relative to src/; a module that isn't listed has none). A module with more fails: write the type it
 // has instead. A module with fewer fails too, asking to lower its line of the baseline
 // (`bun test/runners/lib/anyAsCounts.ts --write`), so the line follows every step down; `--write` refuses to raise a
-// line unless `--raise <module>` names it, and the raise needs a reason written in the commit. What is counted, on the syntax of each module: every `any` written as a type (an annotation,
-// a type argument, `any[]`, `Record<K, any>`, `as any`) and every cast (`x as T`, `<T>x`) but `as const`.
+// line unless `--raise <module>` names it, and the raise needs a reason written in the commit. What is counted, on the
+// syntax of each module: every `any` written as a type (an annotation, a type argument, `any[]`, `Record<K, any>`,
+// `as any`) and every cast (`x as T`, `<T>x`) but `as const`.
 
 import { openTsApi, parseSourceText } from '../../lib/tsApi.js'
 import { beforeAll, describe, expect, test } from '../../lib/testRunner.js'

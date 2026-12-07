@@ -43,17 +43,17 @@ export class ColumnNode extends ValueSourceNode {
         return this.valueSource as unknown as DBColumnValueSource
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._appendColumnName(this.valueSource as unknown as DBColumn, context)
+        return sqlBuilder._appendColumnName(this.column(), context)
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._appendColumnNameForCondition(this.valueSource as unknown as DBColumn, context)
+        return sqlBuilder._appendColumnNameForCondition(this.column(), context)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
         tableOrViewImplOf(this.tableOrView).registerTableOrView(discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(_discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         if (onlyForTablesOrViews.has(this.tableOrView)) {
-            requiredColumns.add(this.valueSource as unknown as DBColumn)
+            requiredColumns.add(this.column())
         }
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {

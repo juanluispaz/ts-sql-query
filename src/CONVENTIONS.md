@@ -180,12 +180,13 @@ An object of the library is anything the library made and the user holds: a valu
 7. **Never create an object with `Object.create` of another that has `[impl]`.** It would inherit its `[impl]`; create
    one with its own (section 1, rule 8; lint: `ts-sql-query/no-object-create`, which allows only `Object.create(null)`).
 
-8. **Public types never declare `[impl]`.** A public class keeps its run-time root hidden from TypeScript behind a
-   cast, so its type has no `[impl]`; the internal types declare it with `HasImpl<I>`. Neither the `.d.ts` nor the
-   autocompletion of the user shows it.
+8. **Public types never declare `[impl]`.** A public class keeps its run-time root hidden from TypeScript behind
+   `rootHiddenFromTypeScript` of `nodes/impl.ts`, so its type has no `[impl]`; the internal types declare it with
+   `HasImpl<I>`. Neither the `.d.ts` nor the autocompletion of the user shows it.
 
    ```ts
    export interface HasImpl<I> { readonly [impl]: I }    // internal; Table, ValueSource… never mention it
+   const ValuesRuntime = rootHiddenFromTypeScript<abstract new (name: string, values: object[]) => object>(ValuesRoot)
    ```
 
 The protected options of a connection that the user overrides in a subclass are API and stay named members of the

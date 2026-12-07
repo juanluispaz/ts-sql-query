@@ -1,5 +1,5 @@
 import type { tableOrView } from '../vocabulary/marks.js'
-import { impl } from '../nodes/impl.js'
+import { impl, rootHiddenFromTypeScript } from '../nodes/impl.js'
 import { LibraryObject } from '../nodes/queryPart.js'
 import { TableOrViewImpl } from './TableOrViewImpl.js'
 
@@ -28,4 +28,4 @@ export function isTableOrView(value: unknown): value is TableOrViewRoot {
 }
 
 /** The class of a public table, view or values extends TableOrViewRoot without TypeScript seeing it */
-export const TableOrViewRuntime = TableOrViewRoot as unknown as abstract new (name: string) => object
+export const TableOrViewRuntime = rootHiddenFromTypeScript<abstract new (name: string) => object>(TableOrViewRoot)

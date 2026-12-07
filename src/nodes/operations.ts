@@ -494,7 +494,7 @@ export function newNoopValueSource(valueSource: AnyType | NodeValueSource, typeC
 
 /** An operation of the value source alone, whose result has the class given (with its type adapter, if any) */
 export function operation0(
-    valueSource: AnyType | AnyValueSource,
+    valueSource: AnyType | AnyValueSource | NodeValueSource,
     operation: keyof SqlFunction0 | keyof SqlBoolean0,
     typeClass: DataTypeClass,
 ): NodeValueSource {

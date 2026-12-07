@@ -4,7 +4,7 @@ import type { AnyTableOrView, WithViewLike } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
-import { ValueSourceNode, ReceiverNode, type NodeValueSource, type ValueSourceOf, newValueSource } from './ValueSourceNode.js'
+import { ValueSourceNode, ReceiverNode, type NodeValueSource, type ValueSourceOf, asPublicValueSource, newValueSource } from './ValueSourceNode.js'
 import { SqlOperation1BaseNode, SqlOperation2BaseNode, SqlOperationInBaseNode } from './operations.js'
 import type { AnyType } from '../typeSystem/base.js'
 import { internalDataType } from '../typeSystem/dataTypeRegistry.js'
@@ -352,8 +352,8 @@ export class IfValueAlwaysNoopNode extends ValueSourceNode {
     override valueWhenNoValue(value: unknown): unknown {
         // The neutral has no value of its own, so valueWhenNoValue gives the value placed in its stead; a bare true or false
         // is not an expression, and becomes the constant condition (the neutral is a BooleanConditionType, which has them)
-        if (value === true) return (this.valueSource as unknown as BooleanConditionType).trueWhenNoValue()
-        if (value === false) return (this.valueSource as unknown as BooleanConditionType).falseWhenNoValue()
+        if (value === true) return asPublicValueSource<BooleanConditionType>(this.valueSource).trueWhenNoValue()
+        if (value === false) return asPublicValueSource<BooleanConditionType>(this.valueSource).falseWhenNoValue()
         return value
     }
     toSql(_sqlBuilder: SqlBuilder, _context: SqlBuildContext, _forceTypeCast: boolean): string {

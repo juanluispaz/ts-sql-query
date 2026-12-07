@@ -14,9 +14,10 @@ import { unadaptedClass } from '../nodes/adaptedTypeClass.js'
 import { exposeFilterOperations, filterOperation } from './filterOperations.js'
 import type { OptionalType, TypedValueSource } from './valueSource.js'
 import { ValueSourceRoot } from '../nodes/valueSourceRoot.js'
+import { rootHiddenFromTypeScript } from '../nodes/impl.js'
 
 /** ValueSourceRoot, hidden from TypeScript (README.md, "What exists for TypeScript, and what at run time") */
-const ValueSourceRuntime = ValueSourceRoot as unknown as abstract new () => object
+const ValueSourceRuntime = rootHiddenFromTypeScript<abstract new () => object>(ValueSourceRoot)
 
 /** The root of every data type */
 export abstract class BaseType<VALUE_TYPE> extends ValueSourceRuntime {

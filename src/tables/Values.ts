@@ -20,7 +20,7 @@ import type { AnyNullableType } from '../typeSystem/nullable.js'
 import type { FragmentExpression } from '../typeSystem/fragments.js'
 // Registers the data types of the library (the only module with side effects)
 import '../typeSystem/registerDataTypes.js'
-import { impl } from '../nodes/impl.js'
+import { impl, rootHiddenFromTypeScript } from '../nodes/impl.js'
 import { ValuesImpl } from './TableOrViewImpl.js'
 
 /**
@@ -63,7 +63,7 @@ function setColumnsName(columns: ColumnsObject, prefix: string): void {
     }
 }
 
-const ValuesRuntime = ValuesRoot as unknown as abstract new (name: string, values: object[]) => object
+const ValuesRuntime = rootHiddenFromTypeScript<abstract new (name: string, values: object[]) => object>(ValuesRoot)
 
 /** Values: at run time a ValuesRoot, which TypeScript doesn't see */
 class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implements ValuesLike<SOURCE> {

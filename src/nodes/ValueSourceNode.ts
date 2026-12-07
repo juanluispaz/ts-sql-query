@@ -123,7 +123,7 @@ export abstract class ReceiverNode extends ValueSourceNode {
     }
 }
 
-export function asNodeValueSource(valueSource: AnyValueSource | LogicalOperand | AnyType): NodeValueSource {
+export function asNodeValueSource(valueSource: AnyValueSource | LogicalOperand | AnyType | NodeValueSource): NodeValueSource {
     return valueSource as unknown as NodeValueSource
 }
 
@@ -132,7 +132,7 @@ export function asNodeValueSource(valueSource: AnyValueSource | LogicalOperand |
  * type is computed from the data type and the source, which the run-time value source doesn't carry (README.md, "A
  * value source for TypeScript and at run time")
  */
-export function asPublicValueSource<VS>(valueSource: NodeValueSource): VS {
+export function asPublicValueSource<VS extends AnyValueSource | LogicalOperand | AnyType>(valueSource: NodeValueSource): VS {
     return valueSource as unknown as VS
 }
 

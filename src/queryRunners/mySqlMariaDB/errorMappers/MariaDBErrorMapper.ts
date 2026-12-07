@@ -6,7 +6,7 @@ import {
     getMySqlMariaDBErrorNumberFromCode,
     isMySqlMariaDBEngineError,
 } from './MySqlMariaDBErrorMapper.js'
-import { reversedMap, withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
+import { reversedMap, withDatabaseErrorNumber, type TsSqlErrorReasonWithNumber } from '../../errorMappers/errorReasonUtils.js'
 
 /**
  * An error raised through the mariadb driver: an `Error` that may carry the error number, a code (the name of the error
@@ -147,8 +147,7 @@ function getMariaDBDriverOrEngineErrorReason(error: SqlError, database?: Databas
             message,
         })
 
-    // An UNKNOWN reason carries no number
-    return reason.reason === 'UNKNOWN' ? reason : withDatabaseErrorNumber(reason, getMariaDBDatabaseErrorNumber(error, database))
+    return withDatabaseErrorNumber(reason, getMariaDBDatabaseErrorNumber(error, database))
 }
 
 /**
@@ -160,7 +159,7 @@ function getKnownMariaDBDriverErrorReason(
     error: SqlError,
     message = error.sqlMessage || error.message || '',
     database?: DatabaseType,
-): TsSqlErrorReason | undefined {
+): TsSqlErrorReasonWithNumber | undefined {
     const code = getMariaDBStringCode(error)
     const driverCode = getMariaDBDriverErrorCode(error)
     const databaseErrorCode = getMariaDBDatabaseErrorCode(error, database)

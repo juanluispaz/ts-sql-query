@@ -1,7 +1,7 @@
 import type { Sql } from 'postgres'
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import { getPostgresEngineErrorReason, isPostgresSqlStateOfError } from './PostgresErrorMapper.js'
-import { stringOrNumberValue, stringValue, withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
+import { stringOrNumberValue, stringValue, withDatabaseErrorNumber, type TsSqlErrorReasonWithNumber } from '../../errorMappers/errorReasonUtils.js'
 
 /**
  * An error postgres.js raises itself, or one of Node it passes on: an `Error` that may carry a `code` and an `errno`.
@@ -77,6 +77,17 @@ function getPostgresErrorReason(error: PostgresJsError): TsSqlErrorReason {
  * isn't known.
  */
 function getKnownPostgresJsDriverErrorReason(error: PostgresJsError): TsSqlErrorReason | undefined {
+    if (!stringValue(error.code)) {
+        const targetSessionAttrs = /^target_session_attrs (.+) is not supported$/.exec(error.message)
+        if (targetSessionAttrs) {
+            return { reason: 'INVALID_CONFIGURATION', name: 'target_session_attrs', value: targetSessionAttrs[1] }
+        }
+
+        const channelBinding = /^channel_binding (.+) is not supported$/.exec(error.message)
+        if (channelBinding) {
+            return { reason: 'INVALID_CONFIGURATION', name: 'channel_binding', value: channelBinding[1] }
+        }
+    }
     const reason = getKnownPostgresJsDriverErrorReasonWithoutNumber(error)
     return reason && withDatabaseErrorNumber(reason, getPostgresJsDatabaseErrorNumber(error))
 }
@@ -86,22 +97,12 @@ function getKnownPostgresJsDriverErrorReason(error: PostgresJsError): TsSqlError
  * has no code; `undefined` when they aren't one of them. A `57014` is mapped here only when its message is the one of a
  * query cancelled by the user.
  */
-function getKnownPostgresJsDriverErrorReasonWithoutNumber(error: PostgresJsError): TsSqlErrorReason | undefined {
+function getKnownPostgresJsDriverErrorReasonWithoutNumber(error: PostgresJsError): TsSqlErrorReasonWithNumber | undefined {
     const code = stringValue(error.code)
     const message = error.message
     const databaseErrorMessage = message || undefined
 
     if (!code) {
-        const targetSessionAttrs = /^target_session_attrs (.+) is not supported$/.exec(message)
-        if (targetSessionAttrs) {
-            return { reason: 'INVALID_CONFIGURATION', name: 'target_session_attrs', value: targetSessionAttrs[1] }
-        }
-
-        const channelBinding = /^channel_binding (.+) is not supported$/.exec(message)
-        if (channelBinding) {
-            return { reason: 'INVALID_CONFIGURATION', name: 'channel_binding', value: channelBinding[1] }
-        }
-
         switch (message) {
             case '.stream has been renamed to .forEach':
                 return { reason: 'SQL_INTERNAL_ERROR', databaseErrorMessage, errorType: 'api misuse' }

@@ -1,6 +1,6 @@
-import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
+import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber } from '../../../errors/TsSqlErrorReason.js'
 import type { DatabaseType } from '../../QueryRunner.js'
-import { withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
+import { withDatabaseErrorNumber, type TsSqlErrorReasonWithNumber } from '../../errorMappers/errorReasonUtils.js'
 import * as ErrorCodes from './MySqlMariaDBErrorCodes.js'
 
 // MySQL and MariaDB reuse numeric ranges with different meanings. Keep these
@@ -54,7 +54,7 @@ interface MySqlMariaDBEngineError {
  * of the error, the message, and a fallback by the range of the number or the prefix of the name; `SQL_UNKNOWN` when
  * none decides.
  */
-export function getMySqlMariaDBEngineErrorReason(error: MySqlMariaDBEngineError): TsSqlErrorReason {
+export function getMySqlMariaDBEngineErrorReason(error: MySqlMariaDBEngineError): TsSqlErrorReasonWithNumber {
     const code = error.code || ''
     const sqlState = error.sqlState || ''
     const message = error.message || ''
@@ -89,7 +89,7 @@ function getMySqlMariaDBErrorReasonFromNumber(
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
     message: string,
-): TsSqlErrorReason | undefined {
+): TsSqlErrorReasonWithNumber | undefined {
     if (typeof errorNumber !== 'number') {
         return undefined
     }
@@ -916,7 +916,7 @@ function getMariaDBSpecificSymbolReasonFromNumber(
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
     message: string,
-): TsSqlErrorReason | undefined {
+): TsSqlErrorReasonWithNumber | undefined {
     switch (upperCode) {
         case 'ER_CHECKREAD':
             // The row changed since the snapshot of the transaction was taken (innodb_snapshot_isolation)
@@ -962,7 +962,7 @@ function getMySqlMariaDBErrorReasonFromSqlState(
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
     message: string,
-): TsSqlErrorReason | undefined {
+): TsSqlErrorReasonWithNumber | undefined {
     if (!sqlState || sqlState === 'HY000') {
         return undefined
     }
@@ -1140,7 +1140,7 @@ function getMySqlMariaDBErrorReasonFromSymbol(
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
     message: string,
-): TsSqlErrorReason | undefined {
+): TsSqlErrorReasonWithNumber | undefined {
     if (!code) {
         return undefined
     }
@@ -1233,7 +1233,7 @@ function getMySqlMariaDBErrorReasonFromMessage(
     message: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
-): TsSqlErrorReason | undefined {
+): TsSqlErrorReasonWithNumber | undefined {
     const lower = message.toLowerCase()
     if (!lower) {
         return undefined
@@ -1370,7 +1370,7 @@ function getMySqlMariaDBKnownErrorFallbackReason(
     database: DatabaseType | undefined,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
-): TsSqlErrorReason | undefined {
+): TsSqlErrorReasonWithNumber | undefined {
     const upperCode = code.toUpperCase()
 
     // A naked errno that does not exist in the active catalog is just an
@@ -1705,7 +1705,7 @@ function getConstraintReasonFromMessage(
     message: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
-): TsSqlErrorReason {
+): TsSqlErrorReasonWithNumber {
     const lower = message.toLowerCase()
     if (lower.includes('foreign key')) {
         return {
@@ -1762,7 +1762,7 @@ function getObjectNotFoundFromSymbol(
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
     message: string,
-): TsSqlErrorReason {
+): TsSqlErrorReasonWithNumber {
     if (code.includes('DB') || code.includes('DATABASE')) {
         return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'database', objectName: extractQuotedName(message) }
     }
@@ -1813,7 +1813,7 @@ function getObjectAlreadyExistsFromSymbol(
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
     message: string,
-): TsSqlErrorReason {
+): TsSqlErrorReasonWithNumber {
     if (code.includes('DB') || code.includes('DATABASE')) {
         return { reason: 'SQL_OBJECT_ALREADY_EXISTS', databaseErrorCode, databaseErrorMessage, objectType: 'database', objectName: extractQuotedName(message) }
     }

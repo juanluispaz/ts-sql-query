@@ -6,7 +6,7 @@ import {
     isPostgresSqlStateOfError,
     POSTGRES_MAX_PARAMETERS,
 } from './PostgresErrorMapper.js'
-import { getStringOrNumberProperty, getStringProperty, withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
+import { getStringOrNumberProperty, getStringProperty, withDatabaseErrorNumber, type TsSqlErrorReasonWithNumber } from '../../errorMappers/errorReasonUtils.js'
 
 /**
  * An error raised through pg: an `Error` that may carry a `code` (a SQLSTATE or a Node error code), an `errno` and a
@@ -87,7 +87,7 @@ function getPgDriverErrorReason(error: PgDriverError): TsSqlErrorReason | undefi
  * TLS, authentication, parameters, closed connection or pool, protocol and internal errors); `undefined` when they
  * aren't one of them. A message that starts with `ERROR:`, `FATAL:` or `PANIC:` gives `SQL_UNKNOWN`.
  */
-function getPgDriverErrorReasonWithoutNumber(error: PgDriverError): TsSqlErrorReason | undefined {
+function getPgDriverErrorReasonWithoutNumber(error: PgDriverError): TsSqlErrorReasonWithNumber | undefined {
     const code = getStringProperty(error, 'code')
     const message = getPgErrorMessage(error)
     const databaseErrorCode = code || getStringProperty(error, 'sqlState')

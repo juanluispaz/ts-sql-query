@@ -1,11 +1,17 @@
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 
+/** A reason that carries the number of the error of the database */
+export type TsSqlErrorReasonWithNumber = Extract<TsSqlErrorReason, { databaseErrorNumber?: unknown }>
+
 /** Gives the reason with the number of the error of the database, or the reason as it is when there is no number. */
-export function withDatabaseErrorNumber(reason: TsSqlErrorReason, databaseErrorNumber: TsSqlDatabaseErrorNumber | undefined): TsSqlErrorReason {
+export function withDatabaseErrorNumber(
+    reason: TsSqlErrorReasonWithNumber,
+    databaseErrorNumber: TsSqlDatabaseErrorNumber | undefined,
+): TsSqlErrorReasonWithNumber {
     if (databaseErrorNumber === undefined) {
         return reason
     }
-    return { ...reason, databaseErrorNumber } as TsSqlErrorReason
+    return { ...reason, databaseErrorNumber }
 }
 
 /** Gives a map with the keys and the values of the one given swapped; of a value repeated, the last key is kept. */

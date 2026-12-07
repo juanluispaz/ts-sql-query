@@ -3,7 +3,13 @@
 import { SQL } from 'bun'
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import { getPostgresEngineErrorReason, isPostgresSqlState } from './PostgresErrorMapper.js'
-import { getStringOrNumberProperty, getStringProperty, numberValue, withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
+import {
+    getStringOrNumberProperty,
+    getStringProperty,
+    numberValue,
+    withDatabaseErrorNumber,
+    type TsSqlErrorReasonWithNumber,
+} from '../../errorMappers/errorReasonUtils.js'
 
 /** An error Bun SQL raises for PostgreSQL (its `SQL.PostgresError` class), with a SQLSTATE or a code of Bun. */
 type BunSqlPostgresError = InstanceType<typeof SQL.PostgresError>
@@ -67,7 +73,7 @@ function getBunPostgresErrorReason(error: BunSqlPostgresError): TsSqlErrorReason
     const code = getBunPostgresErrorCode(error)
     const databaseErrorCode = getBunPostgresDatabaseErrorCode(error)
     const databaseErrorNumber = getBunPostgresDatabaseErrorNumber(error)
-    const withNumber = (reason: TsSqlErrorReason) => withDatabaseErrorNumber(reason, databaseErrorNumber)
+    const withNumber = (reason: TsSqlErrorReasonWithNumber) => withDatabaseErrorNumber(reason, databaseErrorNumber)
     if (!code) {
         return withNumber({ reason: 'SQL_UNKNOWN', databaseErrorMessage: error.message })
     }

@@ -1,5 +1,6 @@
 import type { SQLite3Error } from '@sqlite.org/sqlite-wasm'
 import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
+import type { TsSqlErrorReasonWithNumber } from '../../errorMappers/errorReasonUtils.js'
 import { getSqliteEngineErrorReason, getSqliteErrorCodeName } from './SqliteErrorMapper.js'
 
 /**
@@ -93,11 +94,11 @@ function normalizeSqlite3WasmErrorMessage(message: string): string {
 }
 
 /** Gives the reason with `databaseErrorMessage` set to the original message, when there is one. */
-function withOriginalSqlite3WasmErrorMessage(errorReason: TsSqlErrorReason, databaseErrorMessage: string | undefined): TsSqlErrorReason {
+function withOriginalSqlite3WasmErrorMessage(errorReason: TsSqlErrorReasonWithNumber, databaseErrorMessage: string | undefined): TsSqlErrorReasonWithNumber {
     if (!databaseErrorMessage) {
         return errorReason
     }
-    return { ...errorReason, databaseErrorMessage } as TsSqlErrorReason
+    return { ...errorReason, databaseErrorMessage }
 }
 
 /** Gives the primary result code of a SQLite result code: its low 8 bits, without the extended part. */

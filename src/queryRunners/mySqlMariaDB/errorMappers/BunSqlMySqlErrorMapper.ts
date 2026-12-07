@@ -2,6 +2,7 @@
 
 import { SQL } from 'bun'
 import type { TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
+import type { TsSqlErrorReasonWithNumber } from '../../errorMappers/errorReasonUtils.js'
 import type { DatabaseType } from '../../QueryRunner.js'
 import { getMySqlMariaDBEngineErrorReason, getMySqlMariaDBErrorCodeName, isMySqlMariaDBEngineErrorCode } from './MySqlMariaDBErrorMapper.js'
 
@@ -164,7 +165,7 @@ function isBunSqlMySqlGenericServerErrorCode(code: string | undefined): boolean 
 }
 
 /** Gives the reason with the code, number and message of the `MySQLError` added. */
-function withBunSqlMySqlErrorMetadata(reason: TsSqlErrorReason, error: BunSqlMySqlError): TsSqlErrorReason {
+function withBunSqlMySqlErrorMetadata(reason: TsSqlErrorReasonWithNumber, error: BunSqlMySqlError): TsSqlErrorReasonWithNumber {
     return withErrorMetadata(reason, error)
 }
 
@@ -218,22 +219,22 @@ function getKnownBunSqlMySqlDriverErrorReason(error: Error): TsSqlErrorReason | 
 }
 
 /** Gives the reason with the code, the number and the message of the error added, each only when the error has it. */
-function withErrorMetadata(reason: TsSqlErrorReason, error: Error): TsSqlErrorReason {
+function withErrorMetadata(reason: TsSqlErrorReasonWithNumber, error: Error): TsSqlErrorReasonWithNumber {
     const databaseErrorCode = getErrorStringCode(error)
     const databaseErrorNumber = getErrorNumber(error)
     const databaseErrorMessage = error.message || undefined
 
-    const result: { [property: string]: unknown } = { ...reason }
+    const result: TsSqlErrorReasonWithNumber = { ...reason }
     if (databaseErrorCode) {
-        result['databaseErrorCode'] = databaseErrorCode
+        result.databaseErrorCode = databaseErrorCode
     }
     if (databaseErrorNumber !== undefined) {
-        result['databaseErrorNumber'] = databaseErrorNumber
+        result.databaseErrorNumber = databaseErrorNumber
     }
     if (databaseErrorMessage) {
-        result['databaseErrorMessage'] = databaseErrorMessage
+        result.databaseErrorMessage = databaseErrorMessage
     }
-    return result as TsSqlErrorReason
+    return result
 }
 
 /** Gives the `code` of the error when it is a non-empty text, otherwise `undefined`. */

@@ -1,6 +1,6 @@
-import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
+import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber } from '../../../errors/TsSqlErrorReason.js'
 import { SQLITE_ERROR_CODE_NAMES, SQLITE_ERROR_CODE_NUMBERS } from './SqliteErrorCodes.js'
-import { numberValue, withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
+import { numberValue, withDatabaseErrorNumber, type TsSqlErrorReasonWithNumber } from '../../errorMappers/errorReasonUtils.js'
 
 /** An error raised by SQLite, as the mapper of a driver hands it to `getSqliteEngineErrorReason`. */
 export interface SqliteEngineError {
@@ -21,7 +21,7 @@ export interface SqliteEngineError {
  * Gives the reason of an error raised by SQLite, from its result code and its message, with the database error number
  * given or, when there is none, the number of the code.
  */
-export function getSqliteEngineErrorReason(error: SqliteEngineError): TsSqlErrorReason {
+export function getSqliteEngineErrorReason(error: SqliteEngineError): TsSqlErrorReasonWithNumber {
     const databaseErrorNumber = error.databaseErrorNumber ?? getSqliteErrorCodeNumber(error.code)
     return withDatabaseErrorNumber(getSqliteEngineErrorReasonInternal(error), databaseErrorNumber)
 }
@@ -32,7 +32,7 @@ export function getSqliteEngineErrorReason(error: SqliteEngineError): TsSqlError
  * decide, the message is read with `getSqliteEngineMessageReason`; a plain `SQLITE_ERROR` left gives
  * `SQL_INVALID_SQL_STATEMENT`, and anything else `SQL_UNKNOWN`.
  */
-function getSqliteEngineErrorReasonInternal(error: SqliteEngineError): TsSqlErrorReason {
+function getSqliteEngineErrorReasonInternal(error: SqliteEngineError): TsSqlErrorReasonWithNumber {
     const code = error.code || ''
     const databaseErrorCode = error.databaseErrorCode ?? (code || undefined)
     const databaseErrorMessage = error.message || undefined
@@ -198,7 +198,11 @@ export function getSqliteErrorCodeNumber(errorCode: string | undefined): number 
  * Gives the reason of an `SQLITE_IOERR` code: a lack of memory or disk, a corruption, an authorization error, or an
  * `SQL_IO_ERROR` with the type of I/O error of `getSqliteIoErrorType`.
  */
-function getSqliteIoErrorReason(code: string, databaseErrorCode: TsSqlDatabaseErrorCode | undefined, databaseErrorMessage?: string): TsSqlErrorReason {
+function getSqliteIoErrorReason(
+    code: string,
+    databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
+    databaseErrorMessage?: string,
+): TsSqlErrorReasonWithNumber {
     switch (code) {
         case 'SQLITE_IOERR_NOMEM':
             return { reason: 'SQL_RESOURCE_LIMIT_REACHED', resourceType: 'memory', databaseErrorCode, databaseErrorMessage }
@@ -291,7 +295,11 @@ function getSqliteIoErrorType(
  * Gives the `SQL_DATABASE_CORRUPTED` reason of an `SQLITE_CORRUPT` code, with what is corrupted: an index, a sequence,
  * a virtual table, or the database file for any other.
  */
-function getSqliteCorruptionReason(code: string, databaseErrorCode: TsSqlDatabaseErrorCode | undefined, databaseErrorMessage?: string): TsSqlErrorReason {
+function getSqliteCorruptionReason(
+    code: string,
+    databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
+    databaseErrorMessage?: string,
+): TsSqlErrorReasonWithNumber {
     switch (code) {
         case 'SQLITE_CORRUPT_INDEX':
             return { reason: 'SQL_DATABASE_CORRUPTED', corruptionType: 'index', databaseErrorCode, databaseErrorMessage }
@@ -313,7 +321,7 @@ function getSqliteEngineMessageReason(
     message: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage?: string,
-): TsSqlErrorReason | undefined {
+): TsSqlErrorReasonWithNumber | undefined {
     if (upper.includes('CANNOT START A TRANSACTION WITHIN A TRANSACTION') || upper.includes('BEGIN INSIDE A TRANSACTION')) {
         return { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED', databaseErrorCode, databaseErrorMessage }
     }
@@ -534,7 +542,7 @@ function getSqliteConstraintReason(
     message: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage?: string,
-): TsSqlErrorReason {
+): TsSqlErrorReasonWithNumber {
     const upper = message.toUpperCase()
     if (code === 'SQLITE_CONSTRAINT_FOREIGNKEY' || upper.includes('FOREIGN KEY CONSTRAINT FAILED')) {
         return { reason: 'SQL_CONSTRAINT_VIOLATED', constraintType: 'foreign key', databaseErrorCode, databaseErrorMessage }
@@ -612,7 +620,7 @@ function getSqliteInvalidParameterMessageReason(
     message: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage?: string,
-): TsSqlErrorReason | undefined {
+): TsSqlErrorReasonWithNumber | undefined {
     if (upper.includes('BIND OR COLUMN INDEX OUT OF RANGE')) {
         return { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'invalid index', databaseErrorCode, databaseErrorMessage }
     }

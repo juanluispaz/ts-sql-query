@@ -6,7 +6,7 @@ import {
     getMySqlMariaDBErrorNumberFromCode,
     isMySqlMariaDBEngineErrorCode,
 } from './MySqlMariaDBErrorMapper.js'
-import { withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
+import { withDatabaseErrorNumber, type TsSqlErrorReasonWithNumber } from '../../errorMappers/errorReasonUtils.js'
 
 /**
  * An error raised through mysql2: an `Error` that may carry the error number of the server, a code (the name of the
@@ -96,7 +96,7 @@ function getKnownMySql2DriverErrorReason(
     error: MySql2DriverError,
     message = getMySql2ErrorMessage(error),
     database?: DatabaseType,
-): TsSqlErrorReason | undefined {
+): TsSqlErrorReasonWithNumber | undefined {
     const code = getMySql2StringCode(error)
     const databaseErrorCode = getMySql2DatabaseErrorCode(error, database)
     const databaseErrorMessage = message || undefined

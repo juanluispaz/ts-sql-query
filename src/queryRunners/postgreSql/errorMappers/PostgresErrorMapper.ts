@@ -1,5 +1,5 @@
-import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
-import { numberValue, stringValue } from '../../errorMappers/errorReasonUtils.js'
+import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber } from '../../../errors/TsSqlErrorReason.js'
+import { numberValue, stringValue, type TsSqlErrorReasonWithNumber } from '../../errorMappers/errorReasonUtils.js'
 import { POSTGRES_SQLSTATE_NAMES } from './PostgresSqlStateCodes.js'
 
 /** An error raised by PostgreSQL, as the mapper of a driver hands it to `getPostgresEngineErrorReason`. */
@@ -91,7 +91,7 @@ type ParameterErrorType =
  * the class of the code (its first two characters). Every reason carries the database error code, number and message;
  * an error without SQLSTATE gives `SQL_UNKNOWN`.
  */
-export function getPostgresEngineErrorReason(error: PostgresEngineError): TsSqlErrorReason {
+export function getPostgresEngineErrorReason(error: PostgresEngineError): TsSqlErrorReasonWithNumber {
     const code = error.sqlState || ''
     const databaseErrorCode = getPostgresDatabaseErrorCode(error.databaseErrorCode, code)
     const databaseErrorNumber = error.databaseErrorNumber ?? (code || undefined)
@@ -147,22 +147,17 @@ function getPostgresDatabaseErrorCode(databaseErrorCode: TsSqlDatabaseErrorCode 
  * Gives the reason with the database error code, number and message filled in where the reason doesn't have its own.
  */
 function withPostgresDatabaseErrorMetadata(
-    reason: TsSqlErrorReason,
+    reason: TsSqlErrorReasonWithNumber,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorNumber: TsSqlDatabaseErrorNumber | undefined,
     databaseErrorMessage: string | undefined,
-): TsSqlErrorReason {
-    const reasonMetadata = reason as {
-        databaseErrorCode?: TsSqlDatabaseErrorCode | undefined
-        databaseErrorNumber?: TsSqlDatabaseErrorNumber | undefined
-        databaseErrorMessage?: string | undefined
-    }
+): TsSqlErrorReasonWithNumber {
     return {
         ...reason,
-        databaseErrorCode: reasonMetadata.databaseErrorCode ?? databaseErrorCode,
-        databaseErrorNumber: reasonMetadata.databaseErrorNumber ?? databaseErrorNumber,
-        databaseErrorMessage: reasonMetadata.databaseErrorMessage ?? databaseErrorMessage,
-    } as TsSqlErrorReason
+        databaseErrorCode: reason.databaseErrorCode ?? databaseErrorCode,
+        databaseErrorNumber: reason.databaseErrorNumber ?? databaseErrorNumber,
+        databaseErrorMessage: reason.databaseErrorMessage ?? databaseErrorMessage,
+    }
 }
 
 /**
@@ -174,7 +169,7 @@ function getPostgresSpecificErrorReason(
     code: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
-): TsSqlErrorReason | undefined {
+): TsSqlErrorReasonWithNumber | undefined {
     switch (code) {
         case '00000':
             return { reason: 'SQL_INTERNAL_ERROR', errorType: 'engine internal', databaseErrorCode, databaseErrorMessage }
@@ -454,7 +449,7 @@ function getPostgresErrorReasonFromClass(
     code: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
-): TsSqlErrorReason {
+): TsSqlErrorReasonWithNumber {
     if (code.startsWith('01')) {
         return { reason: 'SQL_INTERNAL_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'engine internal' }
     }
@@ -532,7 +527,7 @@ function getPostgresErrorReasonFromClass(
  * Gives the `SQL_INVALID_VALUE` reason of a code of the class 22 (data exception), with the type of error of the code;
  * `invalid value` for the codes not listed.
  */
-function getPostgresDataExceptionReason(error: PostgresEngineError, code: string): TsSqlErrorReason {
+function getPostgresDataExceptionReason(error: PostgresEngineError, code: string): TsSqlErrorReasonWithNumber {
     switch (code) {
         case '22001':
         case '22026':
@@ -616,7 +611,7 @@ function getPostgresExternalRoutineInvocationReason(
     code: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
-): TsSqlErrorReason {
+): TsSqlErrorReasonWithNumber {
     switch (code) {
         case '39004':
             return getInvalidValue(error, 'null not allowed')
@@ -638,7 +633,7 @@ function getPostgresForeignDataWrapperReason(
     code: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
-): TsSqlErrorReason {
+): TsSqlErrorReasonWithNumber {
     switch (code) {
         case 'HV001':
             return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'memory' }
@@ -684,7 +679,7 @@ function getPostgresPlPgSqlReason(
     code: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
-): TsSqlErrorReason {
+): TsSqlErrorReasonWithNumber {
     switch (code) {
         case 'P0001':
             // raise_exception: RAISE EXCEPTION without its own ERRCODE
@@ -701,7 +696,7 @@ function getPostgresPlPgSqlReason(
 }
 
 /** Builds a `SQL_CONSTRAINT_VIOLATED` reason with the type of constraint given and the names the error carries. */
-function getConstraintViolation(error: PostgresEngineError, constraintType?: ConstraintType): TsSqlErrorReason {
+function getConstraintViolation(error: PostgresEngineError, constraintType?: ConstraintType): TsSqlErrorReasonWithNumber {
     return {
         reason: 'SQL_CONSTRAINT_VIOLATED',
         databaseErrorCode: getPostgresDatabaseErrorCode(error.databaseErrorCode, error.sqlState || ''),
@@ -717,7 +712,7 @@ function getConstraintViolation(error: PostgresEngineError, constraintType?: Con
  * Builds a `SQL_INVALID_VALUE` reason with the type of error given and the table, column and data type the error
  * carries.
  */
-function getInvalidValue(error: PostgresEngineError, errorType?: InvalidValueErrorType): TsSqlErrorReason {
+function getInvalidValue(error: PostgresEngineError, errorType?: InvalidValueErrorType): TsSqlErrorReasonWithNumber {
     return {
         reason: 'SQL_INVALID_VALUE',
         databaseErrorCode: getPostgresDatabaseErrorCode(error.databaseErrorCode, error.sqlState || ''),
@@ -730,7 +725,7 @@ function getInvalidValue(error: PostgresEngineError, errorType?: InvalidValueErr
 }
 
 /** Builds a `SQL_INVALID_SQL_STATEMENT` reason with the type of statement error given. */
-function getInvalidSqlStatement(error: PostgresEngineError, statementErrorType?: StatementErrorType): TsSqlErrorReason {
+function getInvalidSqlStatement(error: PostgresEngineError, statementErrorType?: StatementErrorType): TsSqlErrorReasonWithNumber {
     return {
         reason: 'SQL_INVALID_SQL_STATEMENT',
         databaseErrorCode: getPostgresDatabaseErrorCode(error.databaseErrorCode, error.sqlState || ''),
@@ -749,7 +744,7 @@ function getInvalidParameter(
         expectedParameterCount?: number | undefined
         actualParameterCount?: number | undefined
     },
-): TsSqlErrorReason {
+): TsSqlErrorReasonWithNumber {
     return {
         reason: 'SQL_INVALID_PARAMETER',
         databaseErrorCode: getPostgresDatabaseErrorCode(error.databaseErrorCode, error.sqlState || ''),
@@ -768,7 +763,7 @@ function getAmbiguousIdentifier(
     identifierErrorType: IdentifierErrorType,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
-): TsSqlErrorReason {
+): TsSqlErrorReasonWithNumber {
     return {
         reason: 'SQL_AMBIGUOUS_IDENTIFIER',
         databaseErrorCode,
@@ -780,7 +775,7 @@ function getAmbiguousIdentifier(
 }
 
 /** Builds a `SQL_OBJECT_NOT_FOUND` reason with the type of object given and the names the error carries. */
-function getObjectNotFound(error: PostgresEngineError, objectType?: ObjectType): TsSqlErrorReason {
+function getObjectNotFound(error: PostgresEngineError, objectType?: ObjectType): TsSqlErrorReasonWithNumber {
     return {
         reason: 'SQL_OBJECT_NOT_FOUND',
         databaseErrorCode: getPostgresDatabaseErrorCode(error.databaseErrorCode, error.sqlState || ''),
@@ -794,7 +789,7 @@ function getObjectNotFound(error: PostgresEngineError, objectType?: ObjectType):
 }
 
 /** Builds a `SQL_OBJECT_ALREADY_EXISTS` reason with the type of object given and the names the error carries. */
-function getObjectAlreadyExists(error: PostgresEngineError, objectType?: Exclude<ObjectType, 'collation' | 'role'>): TsSqlErrorReason {
+function getObjectAlreadyExists(error: PostgresEngineError, objectType?: Exclude<ObjectType, 'collation' | 'role'>): TsSqlErrorReasonWithNumber {
     return {
         reason: 'SQL_OBJECT_ALREADY_EXISTS',
         databaseErrorCode: getPostgresDatabaseErrorCode(error.databaseErrorCode, error.sqlState || ''),
@@ -814,7 +809,7 @@ function getObjectStateError(
     error: PostgresEngineError,
     objectStateErrorType?: 'dependent objects still exist' | 'object in use' | 'invalid state' | 'wrong object type',
     objectType?: ObjectType,
-): TsSqlErrorReason {
+): TsSqlErrorReasonWithNumber {
     return {
         reason: 'SQL_OBJECT_STATE_ERROR',
         databaseErrorCode: getPostgresDatabaseErrorCode(error.databaseErrorCode, error.sqlState || ''),

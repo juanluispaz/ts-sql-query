@@ -1,5 +1,6 @@
 import type { DBError } from 'oracledb'
 import type { TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
+import { withDatabaseErrorNumber, type TsSqlErrorReasonWithNumber } from '../../errorMappers/errorReasonUtils.js'
 import { getOracleEngineErrorReason } from './OracleErrorMapper.js'
 
 /**
@@ -56,7 +57,7 @@ function getOracleDbErrorReason(error: DBError): TsSqlErrorReason {
 function mapOracleDriverError(error: DBError, code = getOracleErrorCode(error)): TsSqlErrorReason {
     const reason = mapOracleDriverErrorWithoutNumber(error, code)
     // NJS-500 for a connection the server dropped keeps the ORA number that dropped it
-    return typeof error.errorNum === 'number' && error.errorNum > 0 ? ({ ...reason, databaseErrorNumber: error.errorNum } as TsSqlErrorReason) : reason
+    return typeof error.errorNum === 'number' && error.errorNum > 0 ? withDatabaseErrorNumber(reason, error.errorNum) : reason
 }
 
 /**
@@ -64,7 +65,7 @@ function mapOracleDriverError(error: DBError, code = getOracleErrorCode(error)):
  * pool, timeouts, resources, features, statements, values, object states, transactions, authentication, configuration,
  * routines, I/O, protocol, internal), and a few codes about object types; `SQL_UNKNOWN` for any other code.
  */
-function mapOracleDriverErrorWithoutNumber(error: DBError, code: string): TsSqlErrorReason {
+function mapOracleDriverErrorWithoutNumber(error: DBError, code: string): TsSqlErrorReasonWithNumber {
     const databaseErrorCode = code || undefined
     const databaseErrorMessage = error.message || undefined
 

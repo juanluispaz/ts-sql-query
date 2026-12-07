@@ -32,6 +32,7 @@ the `--docker` / `--wasm` flags drive see
 |---|---|
 | `tests [<coord>…]` | No args: full matrix under `test/` (parallel, no docker, no real WASM by default; widen with flags). One or more positional coords: focused run on those paths only — globs (`'postgres/*/pg'`) and brace expansion (`postgres/*/{pg,postgres}`) supported, quoted or not; the root `runners` (`runners`, `runners/postgres`) addresses the query-runner tests under `test/runners/` ([`RUNNER_TESTS.md`](./RUNNER_TESTS.md)). Same flag set either way. `--help` for all options. |
 | `tests:runners` | `tests runners`: only the query-runner tests ([`RUNNER_TESTS.md`](./RUNNER_TESTS.md)). Takes the same flags (`--docker --wasm` for every runner against its engine). |
+| `tests:environments` | The environment tests under `test/environments/` (the process in other zones, a database outside UTC), each case in a process of its own; coord root `environments`. `--docker --wasm` runs them against the engines, `--all-versions` once per version of each engine (one image per engine in each pass). Neither `tests` nor `tests:runners` runs them. See [`ENVIRONMENT_TESTS.md`](./ENVIRONMENT_TESTS.md). |
 | `tests:audit [<coord>…]` | Mechanical audit of `test/db/`: the symmetry check + the anti-cheat content rules (`mirror-image`, `one-sided-guard`). Static (no docker/DB). Accepts positional `<coord>` args to scope the run, same grammar as `tests` (see [Coord patterns](#coord-patterns)). Pre-merge check. See [`lib/audit/AUDIT.md`](./lib/audit/AUDIT.md). |
 | `tests:stop-containers` | Stops the warm docker containers that `--docker --docker-mode reuse` left running. |
 | `tests:reopen` | Re-open the previously generated `--report` / `--coverage` HTML without re-running tests. |
@@ -48,7 +49,11 @@ to `vitest run`. Same entry under either runtime.
 **Under `npm run`**, bare `--flag` tokens are consumed by npm itself as
 config (you'll see `npm warn Unknown cli config "--flag"`). Use the `--`
 separator: `npm run tests -- --docker --run-versions newest`. Bun does not have
-this problem.
+this problem. The first-class flags ride behind that same single `--`
+(`npm run tests -- <coord> --test-name-pattern inner-join --update-snapshots`): no
+second `--` and no spelling of the runner. To pass flags of the runner too, a second
+`--` separates them from the flags of the script:
+`npm run tests -- <script-flags> -- <runner-args>`.
 
 ## One heavy job at a time
 
@@ -162,8 +167,8 @@ the main vitest process, see [Coverage](#coverage)) has no flag.
 | Flag | What it does | Default |
 |---|---|---|
 | **Axis 1 — participation (what RUNS; excludes, never mocks)** | | |
-| `--run-versions <all\|newest>` | Post-filter on the coords by version: `newest` visits only `<db>/newest/*` (+ `<db>/types.negative/*`), also for globs and braces — older versions are **not executed at all**. A coord that literally names another version folder is an error. Coords under `runners` are not narrowed; without a coord the query-runner tests (`test/runners/`) don't run. | `all` |
-| `--run-connectors <all\|docker\|wasm\|native>` | Post-filter on the coords by connector kind. `wasm` = pglite + sqlite-wasm-OO1; `native` = embedded SQLite drivers; `docker` = containerised engines, plus the `documentation` cells (which never reach an engine). Pure path filter (excludes the rest from the run) — it does **not** set real/mock. The query-runner tests (`test/runners/`) are outside the three kinds: any value but `all` leaves them out. | `all` |
+| `--run-versions <all\|newest>` | Post-filter on the coords by version: `newest` visits only `<db>/newest/*` (+ `<db>/types.negative/*`), also for globs and braces — older versions are **not executed at all** (unlike `--docker newest`, which runs them through the mock). Its main use is a shorter run, coverage included, when the older tiers would repeat the newest cell. A coord that literally names another version folder is an error. Coords under `runners` are not narrowed; without a coord the query-runner tests (`test/runners/`) don't run. | `all` |
+| `--run-connectors <all\|docker\|wasm\|native>` | Post-filter on the coords by connector kind. `wasm` = pglite + sqlite-wasm-OO1(+sync); `native` = embedded SQLite drivers that need no extra infra (better-sqlite3(+sync), bun_sqlite(+sync), bun_sql_sqlite, node_sqlite(+sync)); the `-sync` twins belong to the kind of their async cell. The vocabulary mirrors `RealDbBackend` in [`lib/backends.ts`](./lib/backends.ts); the folder lists are `WASM_CONNECTOR_NAMES` / `NATIVE_CONNECTOR_NAMES` in [`scripts/_test-common.sh`](../scripts/_test-common.sh) (`KEEP IN SYNC`); `docker` = containerised engines, plus the `documentation` cells (which never reach an engine). Pure path filter (excludes the rest from the run) — it does **not** set real/mock. The query-runner tests (`test/runners/`) are outside the three kinds: any value but `all` leaves them out. | `all` |
 | **Axis 2 — real/mock (what's REAL among what runs)** | | |
 | `--docker [all\|none\|newest\|<coord>]`… | Which docker-backed cells run against a real container. Bare = `all`; `newest` = only `<db>/newest/*`; a `<coord>` = only the matching docker cell(s) real, the rest mock. **Repeat the flag** for several coords (see note below). | `none` (mock) |
 | `--wasm [all\|none\|newest\|<coord>]`… | Same vocabulary and coord rules as `--docker` (repeat the flag for several coords — see note below), for the WASM cells (pglite, sqlite-wasm-OO1). When real on the full matrix, WASM runs in its own sequential phase (two-phase split). | `none` (mock) |
@@ -257,6 +262,8 @@ bun run tests --docker newest
 bun run tests --run-versions newest
 
 # Full matrix (docker + real WASM first phase; the WASM phase itself takes under a minute under bun).
+# The WASM phase runs every wasm cell real, across all version tiers, plus the
+# query-runner tests of those engines; then the parallel main pass.
 bun run tests --docker --wasm
 
 # Only WASM cells run, real WASM module.
@@ -293,11 +300,13 @@ bun run tests --native none
 The no-docker matrix (the full mocked run plus the real WASM cells — what
 `tests --wasm` covers) is **one logical CI job**, but run as a single
 process it accumulates every test file's module graph (vitest `isolate:false`)
-and peaks **~16 GB**. That is right at the **16 GB** CI-runner limit, where
+and peaks **~15.9 GB**. That is right at the **16 GB** CI-runner limit, where
 **Node 26 OOMs** at the final aggregation (all tests pass, then the process
 dies). `--shard` splits that one job into **4 memory-bounded groups**, each its
 own runner invocation — so a group's module graph is freed when its process
-exits and the peak is the **biggest shard (~8 GB)**, not the sum.
+exits and the peak is the **biggest shard**, not the sum (8.8 GiB under the CI
+limit; the figures per shard are in
+[`BENCHMARKS.md` § Sharding](./BENCHMARKS.md#sharding-the-no-docker-ci-split)).
 
 ```bash
 # All four shards in sequence, one invocation (local equivalent of the 4 CI steps).
@@ -319,7 +328,10 @@ of engines leaves on, so nothing runs twice:
 | **3 · sqlite-B** | `bun_sqlite(+sync)`, `bun_sql_sqlite` | parallel |
 | **4 · rest** | everything else — docker engines (mocked) + `documentation` + `types.negative` + the query-runner tests (`test/runners/`), WASM off, so the WASM runners' tests skip here | parallel |
 
-File counts and wall times per shard: [`BENCHMARKS.md` § Sharding](./BENCHMARKS.md#sharding-the-no-docker-ci-split).
+The partition and the membership of each shard live in `shard_paths` in
+[`scripts/_test-common.sh`](../scripts/_test-common.sh); CI runs one step per shard
+([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)). File counts, wall times
+and peak memory per shard: [`BENCHMARKS.md` § Sharding](./BENCHMARKS.md#sharding-the-no-docker-ci-split).
 
 - **Shard 1 runs `sequential`** (`--no-file-parallelism` + `TSSQLQUERY_PARALLEL_DBS=false`)
   because the per-worker WASM module bootstrap is CPU-bound and murderous under

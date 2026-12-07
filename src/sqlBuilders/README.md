@@ -196,10 +196,11 @@ and what reaches the query runner in [CONTRACT §1](../queryRunners/CONTRACT.md#
 - **What reads or changes a context is a method or a property of its class** (`CLAUDE.md`, "What reads or changes a
   context is a method of its class"): a new piece of metadata or a new decision point is a field or a method of
   `QueryContextImpl`, `QueryParamContextImpl` or `TypeAdapterContextImpl` (and of its public interface when the user
-  reads it), never a loose function nor a new method of `TypeAdapter`. The functions exported by
-  `QueryContextImpl.ts` only find the context on the params or hang it there; what they read or write goes through
-  the class (`paramAt`, `getParam`, `copyBuiltTo`). A transform receives only what it transforms; the original type
-  stays read-only next to the requested one.
+  reads it), never a loose function nor a new method of `TypeAdapter`. Nothing hangs from the params: the context
+  travels apart. `libraryQueryContextOf`, the one function `QueryContextImpl.ts` exports, only gives the
+  `QueryContextImpl` behind a `QueryContext`; what is read or written goes through the class (`paramAt`, `getParam`,
+  the constructor that takes the context of the construction, `built`). A transform receives only what it transforms;
+  the original type stays read-only next to the requested one.
 - **An execution writes only what is its own.** The contexts of the parameters and the metadata of the query are
   shared by the construction and every execution: what an execution sets goes in the fields of its own
   `QueryContextImpl`.

@@ -1,7 +1,8 @@
 // The process of the case of the global settings of oracledb of OracleDBResultTypes.test.ts: it sets
 // oracledb.fetchTypeHandler, fetchAsString, fetchAsBuffer and maxRows in its own process, as an application may, runs
 // three queries with OracleDBQueryRunner on a connection to the database of the argument ({ user, password,
-// connectString }), and prints what each gave (a Date as whether it is a Date and its ISO text).
+// connectString }), and prints the whole rows each gave (each column of the dates as whether it is a Date and its
+// ISO text).
 
 import oracledb from 'oracledb'
 import { OracleDBQueryRunner } from '#ts-sql-query/oracle/oracledb'
@@ -43,7 +44,10 @@ try {
         [],
     )) as Record<string, unknown>
     const rows = await runner.executeQuery('selectManyRows', 'select level as "n" from dual connect by level <= 3', [])
-    printResult({ row, dates: { d: dateOf(dates['d']), ts: dateOf(dates['ts']) }, rows })
+    // Every column of the row, so that one more fails the comparison
+    const datesRow: Record<string, { isDate: boolean; iso: string }> = {}
+    for (const [name, value] of Object.entries(dates)) datesRow[name] = dateOf(value)
+    printResult({ row, dates: datesRow, rows })
 } finally {
     await connection.close()
 }

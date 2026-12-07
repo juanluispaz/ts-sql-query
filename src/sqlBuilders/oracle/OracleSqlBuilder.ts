@@ -30,7 +30,7 @@ import {
 } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isOracleReservedWord } from './oracleReservedWords.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
-import { classOf, sqlDataTypeOf, typeAdapterOfValueSource } from '../../nodes/adaptedTypeClass.js'
+import { classOf, classOfPart, sqlDataTypeOf, sqlDataTypeOfPart, typeAdapterOfValueSource } from '../../nodes/adaptedTypeClass.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
 import { oracleUtcOfInstantOfUtc } from './oracleInstantSql.js'
 import { plainTemporalDifferenceOf } from '../../typeSystem/temporalOptions/plainTemporalDifference.js'
@@ -167,7 +167,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         if (!nullCheck) {
             return super._concat(context, valueSource, value, typeClass)
         }
-        return 'case when ' + nullCheck + ' then null else ' + (this._concatChainSql(context, valueSource, value, false) || "''") + ' end'
+        return 'case when ' + nullCheck + ' then null else ' + (this._concatChainSql(context, valueSource, value, false, typeClass) || "''") + ' end'
     }
     private _concatChainIsNull(valueSource: SqlPart, value: unknown, dropValue: boolean): boolean {
         if (this._isConcatOfOneOperand(valueSource)) {
@@ -213,10 +213,10 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         }
         return left + ' or ' + right
     }
-    private _concatChainSql(context: SqlBuildContext, valueSource: SqlPart, value: unknown, dropValue: boolean): string {
+    private _concatChainSql(context: SqlBuildContext, valueSource: SqlPart, value: unknown, dropValue: boolean, typeClass: DataTypeClass): string {
         let left: string
         if (this._isConcatOfOneOperand(valueSource)) {
-            left = this._concatChainSql(context, valueSource.receiver, valueSource.value, this._concatChainDropsValue(valueSource))
+            left = this._concatChainSql(context, valueSource.receiver, valueSource.value, this._concatChainDropsValue(valueSource), typeClass)
         } else if (this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource)) {
             left = ''
         } else {
@@ -227,9 +227,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         }
         let right: string
         if (this._isConcatOfOneOperand(value)) {
-            right = this._concatChainSql(context, value.receiver, value.value, this._concatChainDropsValue(value))
+            right = this._concatChainSql(context, value.receiver, value.value, this._concatChainDropsValue(value), typeClass)
         } else {
-            right = this._appendValueParenthesisExcluding(value, context, classOf((valueSource as ValueSourceNode).valueSource), '_concat', false)
+            right = this._appendValueParenthesisExcluding(value, context, classOfPart(valueSource) ?? typeClass, '_concat', false)
         }
         if (!left) {
             return right
@@ -1188,7 +1188,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
      */
     private _oracleDeclaredWallClock(context: SqlBuildContext, valueSource: SqlPart): string {
         const sql = this._appendSql(valueSource, context, false)
-        const sqlDataType = sqlDataTypeOf(classOf((valueSource as ValueSourceNode).valueSource))
+        const sqlDataType = sqlDataTypeOfPart(valueSource)
         return sqlDataType?.family === 'datetime' && sqlDataType.precision === 0 ? 'cast(' + sql + ' as timestamp(9))' : sql
     }
     /** The wall clock in UTC of a value declared without zone of a database in UTC (see _oracleDeclaredWallClock); undefined otherwise */
@@ -2150,10 +2150,8 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         if (from) {
             return this._isYearToMonthDuration(from)
         }
-        const sqlDataType = durationSqlDataTypeOf(
-            sqlDataTypeOf(classOf((valueSource as ValueSourceNode).valueSource)),
-            classOf((valueSource as ValueSourceNode).valueSource),
-        )
+        const typeClass = classOfPart(valueSource)
+        const sqlDataType = durationSqlDataTypeOf(typeClass === undefined ? undefined : sqlDataTypeOf(typeClass), typeClass)
         return sqlDataType?.family === 'interval' && sqlDataType.fields === 'year to month'
     }
     override _toPlainDateTimeAt(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {

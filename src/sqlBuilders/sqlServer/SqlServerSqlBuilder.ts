@@ -29,7 +29,7 @@ import { isColumn, isCondition } from '../../nodes/nodeQuestions.js'
 import { asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
 import { asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
-import { classOf, sqlDataTypeOf, typeAdapterOfValueSource } from '../../nodes/adaptedTypeClass.js'
+import { classOf, sqlDataTypeOf, sqlDataTypeOfPart, typeAdapterOfValueSource } from '../../nodes/adaptedTypeClass.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
 import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { isUuidTextClass, isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
@@ -1391,7 +1391,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         if (this._isDeclaredWithoutZone(valueSource)) {
             // Its arithmetic keeps every digit Temporal has in a datetime2(7): a datetime, a smalldatetime or a datetime2
             // of fewer digits is converted to it first
-            const sqlDataType = sqlDataTypeOf(classOf((valueSource as ValueSourceNode).valueSource))
+            const sqlDataType = sqlDataTypeOfPart(valueSource)
             const sql = this._appendSql(valueSource, context, false)
             return sqlDataType?.family === 'datetime' && sqlDataType.precision === 7 ? sql : 'cast(' + sql + ' as datetime2)'
         }

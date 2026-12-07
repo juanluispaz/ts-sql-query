@@ -13,6 +13,11 @@ import type { SqlBuilder } from './SqlBuilder.js'
 import { SqlPart } from '../nodes/queryPart.js'
 import { ValueSourceNode } from '../nodes/ValueSourceNode.js'
 
+/** The node of an operand when it is a const (a value of the query); undefined otherwise */
+export function constOperandOf(operand: SqlPart): ValueSourceNode | undefined {
+    return operand instanceof ValueSourceNode && operand.isConstValue() ? operand : undefined
+}
+
 /** The instant of a zoned date and time kept as text, as an operand of a comparison (see _isZonedTextComparison) */
 export class ZonedTextInstantOperand extends SqlPart {
     readonly valueSource: SqlPart

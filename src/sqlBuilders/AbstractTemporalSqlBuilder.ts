@@ -29,7 +29,7 @@ import { plainTemporalRoundingOf, type PlainTemporalRounding } from '../typeSyst
 import type { ZonedInterpretation } from '../typeSystem/temporalOptions/zonedOptions.js'
 import { plainTemporalDifferenceOf } from '../typeSystem/temporalOptions/plainTemporalDifference.js'
 import { reusedConstOf } from '../nodes/constants.js'
-import { classOf, sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
+import { classOf, classOfPart, sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
 import { isIntClass, isPlainYearMonthClass } from '../typeSystem/familyQuestions.js'
 import { durationFieldsOf, unexpectedDurationField, withFieldsOf, type DurationFieldsGiven } from '../nodes/durationOfFields.js'
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
@@ -50,6 +50,7 @@ import {
     secondsWithFraction,
     timeOfDurationFieldsIsOfTheQuery,
     unitIndex,
+    constOperandOf,
     type DurationField,
     type PlainTemporalDifferenceSql,
     type ZonedDurationPartsSql,
@@ -1636,7 +1637,7 @@ export abstract class AbstractTemporalSqlBuilder<
     protected _nanosecondsSinceMidnight(context: SqlBuildContext, valueSource: SqlPart): string {
         // The epoch of a time is its seconds since midnight; a timestamp is taken to its time first
         const value = this._appendSql(valueSource, context, false)
-        const time = temporalFieldsOf(classOf((valueSource as ValueSourceNode).valueSource)) === 'time' ? value : 'cast(' + value + ' as time)'
+        const time = temporalFieldsOf(classOfPart(valueSource)) === 'time' ? value : 'cast(' + value + ' as time)'
         return '(round(extract(epoch from ' + time + ') * 1000000)::bigint * 1000)'
     }
     protected _dateOfValue(context: SqlBuildContext, valueSource: SqlPart): string {
@@ -1894,8 +1895,8 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** The difference to write of two values with the options of until (or since) */
     private _differenceSqlOf(valueSource: SqlPart, other: SqlPart, options: unknown, since: boolean): PlainTemporalDifferenceSql {
-        const typeClass = classOf((valueSource as ValueSourceNode).valueSource)
-        const fields = isPlainYearMonthClass(typeClass) ? 'yearMonth' : (temporalFieldsOf(typeClass) ?? 'timestamp')
+        const typeClass = classOfPart(valueSource)
+        const fields = typeClass !== undefined && isPlainYearMonthClass(typeClass) ? 'yearMonth' : (temporalFieldsOf(typeClass) ?? 'timestamp')
         const difference = plainTemporalDifferenceOf(options, fields, since)
         if (!difference) {
             throw new TsSqlProcessingError(
@@ -1937,10 +1938,8 @@ export abstract class AbstractTemporalSqlBuilder<
      * placeholder repeated (the parameters are numbered), with its type on PostgreSQL (its parts are taken with extract)
      */
     protected _temporalOperand(operand: SqlPart): SqlPart {
-        if (!this._isConstOperand(operand)) {
-            return operand
-        }
-        return nodeOf(reusedConstOf((operand as ValueSourceNode).valueSource, this._typesTemporalConsts()))
+        const constant = constOperandOf(operand)
+        return constant === undefined ? operand : nodeOf(reusedConstOf(constant.valueSource, this._typesTemporalConsts()))
     }
     /** Whether a const of a computation of dates and times is written with its type */
     protected _typesTemporalConsts(): boolean {
@@ -2431,10 +2430,8 @@ export abstract class AbstractTemporalSqlBuilder<
         if (from) {
             return this._isDurationKeptAsText(from)
         }
-        return (
-            durationSqlDataTypeOf(sqlDataTypeOf(classOf((valueSource as ValueSourceNode).valueSource)), classOf((valueSource as ValueSourceNode).valueSource))
-                ?.family === 'character string'
-        )
+        const typeClass = classOfPart(valueSource)
+        return durationSqlDataTypeOf(typeClass === undefined ? undefined : sqlDataTypeOf(typeClass), typeClass)?.family === 'character string'
     }
     /**
      * A part of the ISO 8601 text of a duration, with the function of the library tsq_duration_part: 'M' the months

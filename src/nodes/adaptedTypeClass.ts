@@ -2,6 +2,8 @@ import type { CharacterStringSqlDataType, SqlDataType } from '../sqlDataTypes/Sq
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { isObjectLike } from '../objects/plainObjects.js'
+import { ValueSourceNode } from './ValueSourceNode.js'
+import type { SqlPart } from './queryPart.js'
 
 /** The class a subclass that carries a type adapter extends: the class of the data type without the adapter */
 export const unadaptedClass: unique symbol = Symbol('ts-sql-query.unadaptedClass')
@@ -100,6 +102,16 @@ export function typeAdapterOfValueSource(valueSource: object): TypeAdapter | und
 export function sqlDataTypeOf(typeClass: DataTypeClass): SqlDataType | undefined {
     const adaptable = typeClass as AdaptableClass
     return adaptable[keepsSqlDataTypeKey] ? adaptable[typeAdapterOfClassKey]?.sqlDataType : undefined
+}
+
+/** The class of a part when it is a node of a value source; undefined for an operand the SQL builder wraps */
+export function classOfPart(part: SqlPart): DataTypeClass | undefined {
+    return part instanceof ValueSourceNode ? classOf(part.valueSource) : undefined
+}
+
+/** The SQL data type the class of a part says, when the part is a node of a value source (see classOfPart) */
+export function sqlDataTypeOfPart(part: SqlPart): SqlDataType | undefined {
+    return part instanceof ValueSourceNode ? sqlDataTypeOf(classOf(part.valueSource)) : undefined
 }
 
 /**

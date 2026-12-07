@@ -40,7 +40,7 @@ export function isBetterSqlite3Error(error: unknown): error is BetterSqlite3Erro
  * module would import
  */
 function isBetterSqlite3SqliteError(error: unknown): error is BetterSqlite3SqliteError {
-    return error instanceof Error && error.name === 'SqliteError' && typeof (error as { code?: unknown }).code === 'string'
+    return error instanceof Error && error.name === 'SqliteError' && 'code' in error && typeof error.code === 'string'
 }
 
 /**

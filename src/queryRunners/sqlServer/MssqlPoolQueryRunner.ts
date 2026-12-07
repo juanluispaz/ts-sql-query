@@ -16,6 +16,7 @@ import { existingParamContextOf, existingQueryContextOf } from '../QueryContextI
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import type { QueryParamContext } from '../QueryContext.js'
+import { isObjectLike } from '../../values/plainObjects.js'
 
 const { TYPES, ISOLATION_LEVEL } = mssql
 
@@ -53,7 +54,8 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
     /** pool: the pool, or a transaction begun with it, which something else commits or rolls back */
     constructor(pool: ConnectionPool | Transaction, config?: MssqlPoolQueryRunnerConfig) {
         super()
-        if (!isProcessInUtc() && (pool as any).config?.options?.useUTC === false) {
+        const options = tediousOptionsOf(pool)
+        if (!isProcessInUtc() && options && 'useUTC' in options && options.useUTC === false) {
             // With useUTC false, tedious writes and reads a date and time with the local getters, and the date and
             // time values are in UTC (a Transaction gives the configuration of its pool)
             throw new TsSqlProcessingError(
@@ -61,19 +63,21 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
                 'MssqlPoolQueryRunner requires a pool without useUTC: false (true is the default of tedious) when the process does not run in UTC: the date and time values are in UTC',
             )
         }
-        const options = (pool as { config?: { options?: { camelCaseColumns?: unknown; columnNameReplacer?: unknown; textsize?: unknown } } }).config?.options
-        if (typeof options?.textsize === 'number' && options.textsize < 2147483647) {
+        const textsize = options && 'textsize' in options ? options.textsize : undefined
+        if (typeof textsize === 'number' && textsize < 2147483647) {
             // tedious sets the TEXTSIZE of each connection: a text of a max type beyond it is cut without an error
             throw new TsSqlProcessingError(
-                { reason: 'INVALID_CONFIGURATION', name: 'textsize', value: options.textsize },
+                { reason: 'INVALID_CONFIGURATION', name: 'textsize', value: textsize },
                 'MssqlPoolQueryRunner requires a pool without a textsize below the default of tedious (2147483647): a longer text of a varchar(max), nvarchar(max) or varbinary(max) value would be cut without an error',
             )
         }
-        if (options?.camelCaseColumns === true || options?.columnNameReplacer) {
+        const camelCaseColumns = options && 'camelCaseColumns' in options ? options.camelCaseColumns : undefined
+        const columnNameReplacer = options && 'columnNameReplacer' in options ? options.columnNameReplacer : undefined
+        if (camelCaseColumns === true || columnNameReplacer) {
             // tedious renames the columns of the results, which the library reads by their name
-            const name = options.camelCaseColumns === true ? 'camelCaseColumns' : 'columnNameReplacer'
+            const name = camelCaseColumns === true ? 'camelCaseColumns' : 'columnNameReplacer'
             throw new TsSqlProcessingError(
-                { reason: 'INVALID_CONFIGURATION', name, value: options[name] },
+                { reason: 'INVALID_CONFIGURATION', name, value: camelCaseColumns === true ? camelCaseColumns : columnNameReplacer },
                 'MssqlPoolQueryRunner requires a pool without ' +
                     name +
                     ': tedious renames with it the columns of the results, and the library reads each column by its name',
@@ -239,7 +243,9 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
      * option, READ COMMITTED by default.
      */
     protected connectionIsolationLevel(): number {
-        return (this.pool as any).config?.options?.connectionIsolationLevel ?? ISOLATION_LEVEL.READ_COMMITTED
+        const options = tediousOptionsOf(this.pool)
+        const level = options && 'connectionIsolationLevel' in options ? options.connectionIsolationLevel : undefined
+        return typeof level === 'number' ? level : ISOLATION_LEVEL.READ_COMMITTED
     }
     /**
      * When the level can't be put back — the server rolled the transaction back by itself (a deadlock victim, or an
@@ -527,4 +533,11 @@ export function sqlServerTransactionAccessMode(database: DatabaseType, opts: Beg
         )
     }
     return undefined
+}
+
+/** The options of tedious in the configuration of the pool, which a Transaction gives from its pool (@types/mssql doesn't declare it) */
+function tediousOptionsOf(pool: object): object | undefined {
+    const config: unknown = 'config' in pool ? pool.config : undefined
+    const options: unknown = isObjectLike(config) && 'options' in config ? config.options : undefined
+    return isObjectLike(options) ? options : undefined
 }

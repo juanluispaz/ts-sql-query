@@ -138,33 +138,29 @@ export function durationOfReceivedValue(value: unknown, typeName: string): Tempo
         return undefined
     }
     if (value !== null && typeof value === 'object') {
-        const interval = value as {
-            years?: unknown
-            months?: unknown
-            days?: unknown
-            hours?: unknown
-            minutes?: unknown
-            seconds?: unknown
-            fseconds?: unknown
-        }
-        if (typeof interval.years === 'number' && typeof interval.months === 'number') {
-            return durationOf({ years: interval.years, months: interval.months }, typeName)
+        if ('years' in value && typeof value.years === 'number' && 'months' in value && typeof value.months === 'number') {
+            return durationOf({ years: value.years, months: value.months }, typeName)
         }
         if (
-            typeof interval.days === 'number' &&
-            typeof interval.hours === 'number' &&
-            typeof interval.minutes === 'number' &&
-            typeof interval.seconds === 'number' &&
-            typeof interval.fseconds === 'number'
+            'days' in value &&
+            typeof value.days === 'number' &&
+            'hours' in value &&
+            typeof value.hours === 'number' &&
+            'minutes' in value &&
+            typeof value.minutes === 'number' &&
+            'seconds' in value &&
+            typeof value.seconds === 'number' &&
+            'fseconds' in value &&
+            typeof value.fseconds === 'number'
         ) {
             // fseconds: the nanoseconds of the second
-            const nanoseconds = interval.fseconds
+            const nanoseconds = value.fseconds
             return durationOf(
                 {
-                    days: interval.days,
-                    hours: interval.hours,
-                    minutes: interval.minutes,
-                    seconds: interval.seconds,
+                    days: value.days,
+                    hours: value.hours,
+                    minutes: value.minutes,
+                    seconds: value.seconds,
                     milliseconds: Math.trunc(nanoseconds / 1_000_000),
                     microseconds: Math.trunc(nanoseconds / 1000) % 1000,
                     nanoseconds: nanoseconds % 1000,

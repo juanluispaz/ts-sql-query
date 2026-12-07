@@ -5,6 +5,7 @@
 // (24 hours, 1440 minutes, 86400 seconds...), up to a whole day: the instant is rounded as if it were positive, so its
 // nanoseconds since the midnight in UTC before it are rounded, as for a date and time.
 
+import { propertyOf } from '../../values/plainObjects.js'
 import { plainTemporalRoundingModeOf, type PlainTemporalRounding } from './plainTemporalRounding.js'
 
 type TimeUnit = 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond'
@@ -44,15 +45,15 @@ export function instantDifferenceOptionsOf(value: unknown, defaultLargestUnit: '
     if (value !== undefined && (value === null || typeof value !== 'object')) {
         return undefined
     }
-    const options = (value ?? {}) as { largestUnit?: unknown; smallestUnit?: unknown; roundingIncrement?: unknown; roundingMode?: unknown }
-    const smallest = timeUnitOf(options.smallestUnit)
-    const largest = options.largestUnit === 'auto' ? undefined : timeUnitOf(options.largestUnit)
+    const smallest = timeUnitOf(propertyOf(value, 'smallestUnit'))
+    const largestUnitOption = propertyOf(value, 'largestUnit')
+    const largest = largestUnitOption === 'auto' ? undefined : timeUnitOf(largestUnitOption)
     if (smallest === null || largest === null) {
         return undefined
     }
     const smallestUnit = smallest ?? 'nanosecond'
     const largestUnit = largest ?? (timeUnits[smallestUnit].order < timeUnits[defaultLargestUnit].order ? smallestUnit : defaultLargestUnit)
-    return { largestUnit, smallestUnit, roundingIncrement: options.roundingIncrement, roundingMode: options.roundingMode }
+    return { largestUnit, smallestUnit, roundingIncrement: propertyOf(value, 'roundingIncrement'), roundingMode: propertyOf(value, 'roundingMode') }
 }
 
 /**
@@ -61,24 +62,21 @@ export function instantDifferenceOptionsOf(value: unknown, defaultLargestUnit: '
  * time, an increment that doesn't divide a day, an unknown mode
  */
 export function instantRoundingOf(value: unknown): PlainTemporalRounding | undefined {
-    const options = (typeof value === 'string' ? { smallestUnit: value } : value) as {
-        smallestUnit?: unknown
-        roundingIncrement?: unknown
-        roundingMode?: unknown
-    } | null
+    const options = typeof value === 'string' ? { smallestUnit: value } : value
     if (options === null || typeof options !== 'object') {
         return undefined
     }
-    const name = timeUnitOf(options.smallestUnit)
+    const name = timeUnitOf(propertyOf(options, 'smallestUnit'))
     const unit = name ? timeUnits[name] : undefined
     if (!unit) {
         return undefined
     }
-    const mode = plainTemporalRoundingModeOf(options.roundingMode)
+    const mode = plainTemporalRoundingModeOf(propertyOf(options, 'roundingMode'))
     if (!mode) {
         return undefined
     }
-    const increment = options.roundingIncrement === undefined ? 1 : Math.trunc(Number(options.roundingIncrement))
+    const roundingIncrement = propertyOf(options, 'roundingIncrement')
+    const increment = roundingIncrement === undefined ? 1 : Math.trunc(Number(roundingIncrement))
     if (!Number.isFinite(increment) || increment < 1 || increment > unit.inADay || unit.inADay % increment !== 0) {
         return undefined
     }

@@ -39,7 +39,7 @@ function getBunSqliteEngineErrorReason(error: SQLiteError): TsSqlErrorReason {
  * its `code`.
  */
 function getBunSqliteErrorNumber(error: SQLiteError): number | undefined {
-    const errno = (error as { errno?: unknown }).errno
+    const errno = 'errno' in error ? error.errno : undefined
     if (typeof errno === 'number' && errno > 0) {
         return errno
     }

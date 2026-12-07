@@ -1444,11 +1444,10 @@ export function isMySqlMariaDBEngineError(error: unknown): error is MySqlMariaDB
     if (!(error instanceof Error)) {
         return false
     }
-    const engineError = error as MySqlMariaDBEngineError
     return (
-        (typeof engineError.errno === 'number' && engineError.errno > 0) ||
-        typeof engineError.sqlState === 'string' ||
-        isMySqlMariaDBEngineErrorCode(engineError.code)
+        ('errno' in error && typeof error.errno === 'number' && error.errno > 0) ||
+        ('sqlState' in error && typeof error.sqlState === 'string') ||
+        ('code' in error && isMySqlMariaDBEngineErrorCode(error.code))
     )
 }
 

@@ -4,6 +4,8 @@
 // that wall clock, so a value in the hour a zone repeats stays in the same one; otherwise it disambiguates the wall
 // clock, as `toZonedDateTime` does.
 
+import { propertyOf } from '../../values/plainObjects.js'
+
 /** How a wall clock is disambiguated in a zone, as Temporal's option `disambiguation` */
 export type ZonedDisambiguation = 'compatible' | 'earlier' | 'later' | 'reject'
 
@@ -55,9 +57,8 @@ export function zonedWithInterpretationOf(options: unknown, offsetField: unknown
     if (options !== undefined && (options === null || typeof options !== 'object')) {
         return undefined
     }
-    const given = (options ?? {}) as { disambiguation?: unknown; offset?: unknown }
-    const disambiguation = given.disambiguation ?? 'compatible'
-    const offset = given.offset ?? 'prefer'
+    const disambiguation = propertyOf(options, 'disambiguation') ?? 'compatible'
+    const offset = propertyOf(options, 'offset') ?? 'prefer'
     if (!isZonedDisambiguation(disambiguation) || (offset !== 'use' && offset !== 'prefer' && offset !== 'reject' && offset !== 'ignore')) {
         return undefined
     }

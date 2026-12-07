@@ -3,6 +3,7 @@
 // mode. A time since midnight is never negative, so the nine modes of Temporal are five: floor is trunc, expand is
 // ceil, halfFloor is halfTrunc and halfCeil is halfExpand.
 
+import { propertyOf } from '../../values/plainObjects.js'
 import { isPlainTemporalDifferenceMode, type PlainTemporalDifferenceMode } from './plainTemporalDifference.js'
 
 /** How the time since midnight is rounded */
@@ -59,21 +60,19 @@ export function plainTemporalRoundingModeOf(roundingMode: unknown): PlainTempora
  * doesn't divide the next unit or isn't less than it, an unknown mode
  */
 export function plainTemporalRoundingOf(value: unknown, fields: 'date' | 'time' | 'timestamp'): PlainTemporalRounding | undefined {
-    const options = (typeof value === 'string' ? { smallestUnit: value } : value) as {
-        smallestUnit?: unknown
-        roundingIncrement?: unknown
-        roundingMode?: unknown
-    } | null
-    if (fields === 'date' || options === null || typeof options !== 'object' || typeof options.smallestUnit !== 'string') {
+    const options = typeof value === 'string' ? { smallestUnit: value } : value
+    const smallestUnit = propertyOf(options, 'smallestUnit')
+    if (fields === 'date' || options === null || typeof options !== 'object' || typeof smallestUnit !== 'string') {
         return undefined
     }
-    const name = options.smallestUnit.endsWith('s') ? options.smallestUnit.slice(0, -1) : options.smallestUnit
+    const name = smallestUnit.endsWith('s') ? smallestUnit.slice(0, -1) : smallestUnit
     if (!isRoundingUnit(name) || (name === 'day' && fields !== 'timestamp')) {
         return undefined
     }
     const unit = units[name]
-    const mode = plainTemporalRoundingModeOf(options.roundingMode)
-    const increment = options.roundingIncrement === undefined ? 1 : Math.trunc(Number(options.roundingIncrement))
+    const mode = plainTemporalRoundingModeOf(propertyOf(options, 'roundingMode'))
+    const roundingIncrement = propertyOf(options, 'roundingIncrement')
+    const increment = roundingIncrement === undefined ? 1 : Math.trunc(Number(roundingIncrement))
     if (!mode || !Number.isFinite(increment) || increment < 1) {
         return undefined
     }

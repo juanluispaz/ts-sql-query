@@ -238,13 +238,13 @@ function withErrorMetadata(reason: TsSqlErrorReason, error: Error): TsSqlErrorRe
 
 /** Gives the `code` of the error when it is a non-empty text, otherwise `undefined`. */
 function getErrorStringCode(error: Error): string | undefined {
-    const code = (error as { code?: unknown }).code
+    const code = 'code' in error ? error.code : undefined
     return typeof code === 'string' && code ? code : undefined
 }
 
 /** Gives the `errno` of the error when it is a positive number, otherwise `undefined`. */
 function getErrorNumber(error: Error): number | undefined {
-    const errno = (error as { errno?: unknown }).errno
+    const errno = 'errno' in error ? error.errno : undefined
     return typeof errno === 'number' && errno > 0 ? errno : undefined
 }
 

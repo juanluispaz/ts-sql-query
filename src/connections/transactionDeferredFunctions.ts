@@ -1,7 +1,7 @@
 import { TsSqlQueryExecutionError, type QueryExecutionSource } from '../errors/TsSqlError.js'
 
 export function isPromise(value: unknown): value is PromiseLike<unknown> {
-    return value !== null && typeof value === 'object' && typeof (value as { then?: unknown }).then === 'function'
+    return value !== null && typeof value === 'object' && 'then' in value && typeof value.then === 'function'
 }
 
 export function callDeferredFunctions<T>(

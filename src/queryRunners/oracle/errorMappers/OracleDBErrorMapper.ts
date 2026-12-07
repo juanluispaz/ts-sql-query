@@ -258,8 +258,8 @@ function isOracleDbError(error: unknown): error is DBError {
     return (
         !!error &&
         error instanceof Error &&
-        typeof (error as DBError).message === 'string' &&
-        (typeof (error as DBError).code === 'string' || typeof (error as DBError).errorNum === 'number' || getOracleErrorCode(error as DBError) !== '')
+        typeof error.message === 'string' &&
+        (('code' in error && typeof error.code === 'string') || ('errorNum' in error && typeof error.errorNum === 'number') || getOracleErrorCode(error) !== '')
     )
 }
 
@@ -267,8 +267,8 @@ function isOracleDbError(error: unknown): error is DBError {
  * Gives the `code` of the error when it is a non-empty text, otherwise the Oracle error code (`NJS-`, `DPI-`, `ORA-`,
  * `OCI-`) at the start of the message, or an empty text.
  */
-function getOracleErrorCode(error: DBError): string {
-    const code = error.code
+function getOracleErrorCode(error: Error): string {
+    const code = 'code' in error ? error.code : undefined
     if (typeof code === 'string' && code) {
         return code
     }

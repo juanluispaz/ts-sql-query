@@ -116,10 +116,7 @@ export function isMariaDBError(error: unknown): error is SqlError {
     return (
         !!error &&
         error instanceof Error &&
-        (isMySqlMariaDBEngineError(error) ||
-            isMariaDBKnownDriverError(error) ||
-            isMariaDBNodeError(error) ||
-            isMariaDBDriverMessage((error as Error).message || ''))
+        (isMySqlMariaDBEngineError(error) || isMariaDBKnownDriverError(error) || isMariaDBNodeError(error) || isMariaDBDriverMessage(error.message || ''))
     )
 }
 
@@ -132,7 +129,7 @@ export function isMariaDBError(error: unknown): error is SqlError {
 function getMariaDBDriverOrEngineErrorReason(error: SqlError, database?: DatabaseType): TsSqlErrorReason {
     // The pool reports a connection it could not open as a timeout getting one;
     // the reason the connection failed (a wrong password, a refused port) is its cause
-    const cause = (error as { cause?: unknown }).cause
+    const cause = 'cause' in error ? error.cause : undefined
     if (getMariaDBStringCode(error) === 'ER_GET_CONNECTION_TIMEOUT' && cause !== error && isMariaDBError(cause)) {
         return getMariaDBDriverOrEngineErrorReason(cause, database)
     }

@@ -1,5 +1,7 @@
 // The functions of SQLite's uuid extension (see sqliteFunctions.ts)
 
+import { isObjectLike } from '../../../values/plainObjects.js'
+
 const hexDigits = '0123456789abcdef'
 
 function uuidBytesToText(bytes: Uint8Array): string {
@@ -84,10 +86,10 @@ let runtimeUuidV7: (() => string) | null | undefined
  */
 export function uuidV7(): string {
     if (runtimeUuidV7 === undefined) {
-        const bun = (globalThis as { Bun?: { randomUUIDv7?: () => string } }).Bun
-        if (typeof bun?.randomUUIDv7 === 'function') {
+        const bun: unknown = 'Bun' in globalThis ? globalThis.Bun : undefined
+        if (isObjectLike(bun) && 'randomUUIDv7' in bun && typeof bun.randomUUIDv7 === 'function') {
             const randomUUIDv7 = bun.randomUUIDv7
-            runtimeUuidV7 = () => randomUUIDv7()
+            runtimeUuidV7 = () => String(randomUUIDv7())
         } else {
             runtimeUuidV7 = null
         }

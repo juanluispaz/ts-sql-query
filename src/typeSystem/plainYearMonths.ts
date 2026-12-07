@@ -31,6 +31,7 @@ import { PlainDateType, isRejectingOverflow, plainTemporalDifference, withFields
 import { IntType } from './number.js'
 import { StringType } from './strings.js'
 import { BooleanConditionType, type BooleanType } from './logical.js'
+import { propertyOf } from '../values/plainObjects.js'
 
 /*
  * A month of a year (plainYearMonth, a Temporal.PlainYearMonth) and a day of a month (plainMonthDay, a
@@ -231,7 +232,7 @@ export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> 
         readonly day: IntOfQuery<SOURCE2, OPTIONAL_TYPE2>
     }): ValueSource<SourceOf<this> | SOURCE2, PlainDateType, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     toPlainDate(fields: unknown): unknown {
-        const day = (fields as { day?: unknown } | null)?.day
+        const day = propertyOf(fields, 'day')
         if (isValueSource(day)) {
             return operation1(this, '_withFields', withFieldsArgument({ day }, PlainDateType), PlainDateType)
         }
@@ -310,7 +311,7 @@ export abstract class PlainMonthDaysType<VALUE_TYPE, TYPE_NAME extends string> e
         readonly year: IntOfQuery<SOURCE2, OPTIONAL_TYPE2>
     }): ValueSource<SourceOf<this> | SOURCE2, PlainDateType, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     toPlainDate(fields: unknown): unknown {
-        const year = (fields as { year?: unknown } | null)?.year
+        const year = propertyOf(fields, 'year')
         if (isValueSource(year)) {
             return operation1(this, '_withFields', withFieldsArgument({ year }, PlainDateType), PlainDateType)
         }

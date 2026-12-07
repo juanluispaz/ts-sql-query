@@ -12,6 +12,7 @@ import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { existingQueryContextOf } from '../QueryContextImpl.js'
 import { isDoubleClass } from '../../typeSystem/familyQuestions.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
+import { isObjectLike } from '../../values/plainObjects.js'
 
 /** The options of MySql2QueryRunner */
 export interface MySql2QueryRunnerConfig {
@@ -200,8 +201,12 @@ function mySql2QueryOptions(sql: string, typeCast: boolean): MySql2QueryOptions 
  * values: every query of the library is given the typeCast of the library, which replaces the one of the connection
  */
 function isTypeCastAlwaysNeeded(connection: Connection): boolean {
-    const config = (connection as { config?: { typeCast?: unknown; decimalNumbers?: unknown } }).config
-    return typeof config?.typeCast === 'function' || config?.typeCast === false || config?.decimalNumbers === true
+    const config: unknown = 'config' in connection ? connection.config : undefined
+    if (!isObjectLike(config)) {
+        return false
+    }
+    const typeCast = 'typeCast' in config ? config.typeCast : undefined
+    return typeof typeCast === 'function' || typeCast === false || ('decimalNumbers' in config && config.decimalNumbers === true)
 }
 
 /**

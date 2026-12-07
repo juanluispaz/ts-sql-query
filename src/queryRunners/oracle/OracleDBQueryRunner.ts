@@ -594,7 +594,7 @@ function dbTypeCode(type: unknown): string {
         case oracleDb.DB_TYPE_BLOB:
             return 'B'
     }
-    const num: unknown = typeof type === 'object' && type !== null ? (type as { num?: unknown }).num : type
+    const num: unknown = typeof type === 'object' && type !== null ? ('num' in type ? type.num : undefined) : type
     if (typeof num === 'number' && Number.isInteger(num)) {
         return '[' + num + ']'
     }
@@ -694,7 +694,7 @@ function rowsAffectedOf(result: Result<any>): number {
 /** Whether the value is a Lob of oracledb, read with getData */
 function isLob(value: unknown): value is { getData(): Promise<unknown> } {
     // A Lob of oracledb (its class isn't in its types)
-    return typeof value === 'object' && value !== null && typeof (value as { getData?: unknown }).getData === 'function'
+    return typeof value === 'object' && value !== null && 'getData' in value && typeof value.getData === 'function'
 }
 
 /**

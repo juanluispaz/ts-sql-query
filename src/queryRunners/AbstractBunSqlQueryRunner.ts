@@ -6,6 +6,7 @@ import { ignoreReleaseFailure } from './AbstractPoolQueryRunner.js'
 import { AbstractReservingSqlQueryRunner, countOf, resultItself } from './AbstractReservingSqlQueryRunner.js'
 import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
 import type { SQL, TransactionSQL, ReservedSQL } from 'bun'
+import { isObjectLike } from '../values/plainObjects.js'
 
 /**
  * The base of the query runners of Bun SQL (`SQL` of `bun`), over a pool, a reserved connection or a transaction of
@@ -23,8 +24,10 @@ export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQuer
         // (`transform: SQL.camel`, `SQL.toCamel`, a function, or `column.from`) can't be undone per query. The names it
         // sends (`column.to`, used only by the helpers of sql``) and `undefined` don't change what the library reads.
         // Bun turns a function given as `column` into `column.from`; a function kept as it was given is refused too.
-        const column = (connection as { options?: { transform?: { column?: unknown } } }).options?.transform?.column
-        const columnFrom = typeof column === 'function' ? column : (column as { from?: unknown } | undefined)?.from
+        const options: unknown = 'options' in connection ? connection.options : undefined
+        const transform = isObjectLike(options) && 'transform' in options ? options.transform : undefined
+        const column = isObjectLike(transform) && 'column' in transform ? transform.column : undefined
+        const columnFrom = typeof column === 'function' ? column : isObjectLike(column) && 'from' in column ? column.from : undefined
         if (columnFrom) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_CONFIGURATION', name: 'transform', value: columnFrom },

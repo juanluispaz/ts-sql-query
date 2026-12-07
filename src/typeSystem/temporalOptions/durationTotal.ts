@@ -76,12 +76,12 @@ export function durationTotalOf(options: unknown): DurationTotal | undefined {
     if (options === null || typeof options !== 'object') {
         return undefined
     }
-    const name = (options as { unit?: unknown }).unit
+    const name = 'unit' in options ? options.unit : undefined
     const unit = typeof name === 'string' ? unitOf(name) : undefined
     if (unit === undefined) {
         return undefined
     }
-    const relativeTo = (options as { relativeTo?: unknown }).relativeTo
+    const relativeTo = 'relativeTo' in options ? options.relativeTo : undefined
     if (relativeTo === undefined) {
         return isCalendarTotalUnit(unit) ? undefined : { unit, relativeTo: undefined }
     }

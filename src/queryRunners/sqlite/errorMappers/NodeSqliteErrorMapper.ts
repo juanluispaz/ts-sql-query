@@ -1,5 +1,6 @@
 import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import { getSqliteEngineErrorReason, getSqliteErrorCodeName } from './SqliteErrorMapper.js'
+import { isObjectLike } from '../../../values/plainObjects.js'
 
 /**
  * An error raised through `node:sqlite`: an `Error` that may carry the Node error `code`, and the SQLite result code
@@ -229,8 +230,14 @@ function getNodeSqliteDriverErrorReason(error: NodeSqliteError): TsSqlErrorReaso
  * Tells whether the error carries the SQLite result code of the engine: a numeric `errcode` and an `ERR_SQLITE_` code.
  */
 function isNodeSqliteEngineError(error: unknown): error is NodeSqliteEngineError {
-    const sqliteError = error as NodeSqliteError
-    return !!sqliteError && typeof sqliteError.errcode === 'number' && typeof sqliteError.code === 'string' && sqliteError.code.startsWith('ERR_SQLITE_')
+    return (
+        isObjectLike(error) &&
+        'errcode' in error &&
+        typeof error.errcode === 'number' &&
+        'code' in error &&
+        typeof error.code === 'string' &&
+        error.code.startsWith('ERR_SQLITE_')
+    )
 }
 
 /** Tells whether the error has an `ERR_SQLITE_` code, with or without a SQLite result code. */

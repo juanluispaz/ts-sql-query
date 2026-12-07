@@ -17,11 +17,7 @@ export function getSqlite3WasmOO1ErrorReason(error: unknown): TsSqlErrorReason {
  * Tells whether the error comes from sqlite-wasm: an `Error` named `SQLite3Error`, or one with a numeric `resultCode`.
  */
 export function isSqlite3WasmOO1Error(error: unknown): error is Sqlite3WasmDBError {
-    return (
-        !!error &&
-        error instanceof Error &&
-        ((error as Sqlite3WasmDBError).name === 'SQLite3Error' || typeof (error as Sqlite3WasmDBError).resultCode === 'number')
-    )
+    return !!error && error instanceof Error && (error.name === 'SQLite3Error' || ('resultCode' in error && typeof error.resultCode === 'number'))
 }
 
 /** An error of sqlite-wasm, with the SQLite result code in `resultCode`. */

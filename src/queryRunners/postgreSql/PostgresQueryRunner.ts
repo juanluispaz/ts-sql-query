@@ -15,6 +15,7 @@ import { existingParamContextOf } from '../QueryContextImpl.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import type { QueryParamContext } from '../QueryContext.js'
+import { isObjectLike } from '../../values/plainObjects.js'
 
 /** The options of PostgresQueryRunner */
 export interface PostgresQueryRunnerConfig {
@@ -202,11 +203,12 @@ const transformDirections = ['column', 'value', 'row'] as const
  *   process, and the values in the database are in UTC.
  */
 function requirePostgresJsOptions(connection: unknown): void {
-    const options = (connection as { options?: { transform?: any; infer?: unknown } }).options
-    const transform = options?.transform
+    const options = isObjectLike(connection) && 'options' in connection ? connection.options : undefined
+    const transform = isObjectLike(options) && 'transform' in options ? options.transform : undefined
     for (let i = 0, length = transformDirections.length; i < length; i++) {
         const name = transformDirections[i]!
-        const from = transform?.[name]?.from
+        const direction: unknown = isObjectLike(transform) ? Reflect.get(transform, name) : undefined
+        const from = isObjectLike(direction) && 'from' in direction ? direction.from : undefined
         if (from) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_CONFIGURATION', name: 'transform', value: transform },
@@ -216,7 +218,7 @@ function requirePostgresJsOptions(connection: unknown): void {
             )
         }
     }
-    if (options?.infer === true && !isProcessInUtc()) {
+    if (isObjectLike(options) && 'infer' in options && options.infer === true && !isProcessInUtc()) {
         throw new TsSqlProcessingError(
             { reason: 'INVALID_CONFIGURATION', name: 'infer', value: true },
             'PostgresQueryRunner requires a postgres.js client without infer: true when the process does not run in UTC: with it postgres.js reads a timestamp with the zone of the process, and the date and time values are in UTC',
@@ -231,13 +233,14 @@ function requirePostgresJsOptions(connection: unknown): void {
  * that sets it; undefined when none does.
  */
 function postgresJsSessionTimeZone(connection: unknown): SessionTimeZone | undefined {
-    const connectionSettings = (connection as { options?: { connection?: unknown } }).options?.connection
+    const options = isObjectLike(connection) && 'options' in connection ? connection.options : undefined
+    const connectionSettings = isObjectLike(options) && 'connection' in options ? options.connection : undefined
     let session: SessionTimeZone | undefined
     if (connectionSettings && typeof connectionSettings === 'object') {
         const keys = Object.keys(connectionSettings)
         for (let i = 0, length = keys.length; i < length; i++) {
             const key = keys[i]!
-            const value: unknown = (connectionSettings as Record<string, unknown>)[key]
+            const value: unknown = Reflect.get(connectionSettings, key)
             const name = key.toLowerCase()
             const timeZone =
                 name === 'timezone'

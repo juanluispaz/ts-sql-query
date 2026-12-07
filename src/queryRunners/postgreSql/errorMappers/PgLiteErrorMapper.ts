@@ -61,7 +61,7 @@ function isPgLiteDatabaseError(error: unknown): error is PgLiteDatabaseError {
     if (!(error instanceof Error)) {
         return false
     }
-    const code = (error as PgLiteDatabaseError).code
+    const code = 'code' in error ? error.code : undefined
     return isPostgresSqlState(code)
 }
 

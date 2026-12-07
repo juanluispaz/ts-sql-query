@@ -4,6 +4,8 @@
 // the increment truncated to an integer from 1 to 1e9, dividing the next larger unit and less than it for a unit of
 // the time; the mode, 'trunc' by default. `since` is `until` with the mode negated (floor for ceil), negated.
 
+import { propertyOf } from '../../values/plainObjects.js'
+
 /** A unit of a difference, from the largest */
 export type PlainTemporalDifferenceUnit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond'
 
@@ -102,9 +104,9 @@ export function plainTemporalDifferenceOf(
     if (value !== undefined && (value === null || typeof value !== 'object')) {
         return undefined
     }
-    const options = (value ?? {}) as { largestUnit?: unknown; smallestUnit?: unknown; roundingIncrement?: unknown; roundingMode?: unknown }
-    const smallest = unitOf(options.smallestUnit, fields)
-    const largestGiven = options.largestUnit === 'auto' ? undefined : unitOf(options.largestUnit, fields)
+    const smallest = unitOf(propertyOf(value, 'smallestUnit'), fields)
+    const largestUnitOption = propertyOf(value, 'largestUnit')
+    const largestGiven = largestUnitOption === 'auto' ? undefined : unitOf(largestUnitOption, fields)
     if (smallest === null || largestGiven === null) {
         return undefined
     }
@@ -114,11 +116,13 @@ export function plainTemporalDifferenceOf(
     if (unitOrder[largestUnit] > unitOrder[smallestUnit]) {
         return undefined
     }
-    const modeName = options.roundingMode === undefined ? 'trunc' : String(options.roundingMode as unknown)
+    const roundingMode = propertyOf(value, 'roundingMode')
+    const modeName = roundingMode === undefined ? 'trunc' : String(roundingMode as unknown)
     if (!isPlainTemporalDifferenceMode(modeName)) {
         return undefined
     }
-    const increment = options.roundingIncrement === undefined ? 1 : Math.trunc(Number(options.roundingIncrement))
+    const roundingIncrement = propertyOf(value, 'roundingIncrement')
+    const increment = roundingIncrement === undefined ? 1 : Math.trunc(Number(roundingIncrement))
     if (!Number.isFinite(increment) || increment < 1 || increment > 1e9) {
         return undefined
     }

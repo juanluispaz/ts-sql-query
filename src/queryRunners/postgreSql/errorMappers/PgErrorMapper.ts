@@ -70,7 +70,7 @@ function getPgEngineErrorReason(error: PgDriverError): TsSqlErrorReason | undefi
  * names it `error` and gives it the length of the message
  */
 function isPgDatabaseError(error: PgDriverError): boolean {
-    return error.name === 'error' && typeof (error as { length?: unknown }).length === 'number'
+    return error.name === 'error' && 'length' in error && typeof error.length === 'number'
 }
 
 /**

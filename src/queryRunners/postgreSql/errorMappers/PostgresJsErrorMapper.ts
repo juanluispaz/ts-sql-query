@@ -38,7 +38,7 @@ export function isPostgresJsError(error: unknown): error is PostgresJsError {
         return true
     }
 
-    return !!getKnownPostgresJsDriverErrorReason(error as PostgresJsError)
+    return !!getKnownPostgresJsDriverErrorReason(error)
 }
 
 /**
@@ -252,7 +252,7 @@ function getPostgresJsDatabaseErrorNumber(error: PostgresJsError): TsSqlDatabase
         return code
     }
 
-    const errno = stringOrNumberValue((error as { errno?: unknown }).errno)
+    const errno = stringOrNumberValue('errno' in error ? error.errno : undefined)
     return errno !== code ? errno : undefined
 }
 

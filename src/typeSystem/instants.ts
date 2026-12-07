@@ -27,6 +27,7 @@ import { BigintType } from './bigint.js'
 import { PlainDateTimeType, PlainDateType, PlainTimeType } from './plainDates.js'
 import { LocalDateTimeType } from './localDates.js'
 import { ZonedDateTimeType, zonedOfInstant, type OfDatabaseWithZoneRules } from './zonedDateTimes.js'
+import { propertyOf } from '../values/plainObjects.js'
 
 /**
  * The date and time of the instant (or of the instant of a localDateTime) in the zone of the database: a plainDateTime
@@ -45,12 +46,13 @@ function inUtcOf(valueSource: AnyType | AnyValueSource): any {
  * here, as Temporal rejects it; a value source with them makes the query fail
  */
 function withDuration(valueSource: AnyType, operation: '_instantAddDuration' | '_instantSubtractDuration', duration: unknown): any {
-    const fields = duration as { years?: unknown; months?: unknown; weeks?: unknown; days?: unknown } | null
+    const fields = duration !== null && typeof duration === 'object' && !isValueSource(duration) ? duration : undefined
     if (
-        fields !== null &&
-        typeof fields === 'object' &&
-        !isValueSource(fields) &&
-        ((fields.years ?? 0) !== 0 || (fields.months ?? 0) !== 0 || (fields.weeks ?? 0) !== 0 || (fields.days ?? 0) !== 0)
+        fields &&
+        ((propertyOf(fields, 'years') ?? 0) !== 0 ||
+            (propertyOf(fields, 'months') ?? 0) !== 0 ||
+            (propertyOf(fields, 'weeks') ?? 0) !== 0 ||
+            (propertyOf(fields, 'days') ?? 0) !== 0)
     ) {
         // As Temporal: an instant has no calendar nor zone to give a day its length
         throw new TsSqlProcessingError(

@@ -124,7 +124,7 @@ export function isPostgresSqlState(code: unknown): code is string {
  * with a `syscall`), whose codes can have that shape too (`EPIPE`).
  */
 export function isPostgresSqlStateOfError(error: object, code: unknown): code is string {
-    return isPostgresSqlState(code) && typeof (error as { syscall?: unknown }).syscall !== 'string'
+    return isPostgresSqlState(code) && !('syscall' in error && typeof error.syscall === 'string')
 }
 
 /**

@@ -250,7 +250,7 @@ export function isEnumClass(typeClass: DataTypeClass): boolean {
  * class that says nothing is an error
  */
 export function valuesOfEnumClass(typeClass: DataTypeClass): readonly unknown[] | null {
-    const values = (typeClass as { readonly values?: unknown }).values
+    const values = 'values' in typeClass ? typeClass.values : undefined
     if (values === null || Array.isArray(values)) {
         return values
     }

@@ -5,11 +5,10 @@
 export type GivenSqlConnection = 'pool' | 'reserved' | 'transaction'
 
 export function getGivenSqlConnection(sql: object): GivenSqlConnection {
-    const candidate = sql as { savepoint?: unknown; release?: unknown }
-    if (typeof candidate.savepoint === 'function') {
+    if ('savepoint' in sql && typeof sql.savepoint === 'function') {
         return 'transaction'
     }
-    if (typeof candidate.release === 'function') {
+    if ('release' in sql && typeof sql.release === 'function') {
         return 'reserved'
     }
     return 'pool'

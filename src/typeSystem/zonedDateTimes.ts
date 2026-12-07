@@ -43,6 +43,7 @@ import { StringType } from './strings.js'
 import { InstantType } from './instants.js'
 import { PlainDateTimeType, PlainDateType, PlainTimeType, isRejectingOverflow } from './plainDates.js'
 import { LocalDateTimeType } from './localDates.js'
+import { propertyOf } from '../values/plainObjects.js'
 
 /*
  * An exact moment in a time zone as Temporal has it: a zoned date and time (a Temporal.ZonedDateTime), an instant with
@@ -154,7 +155,7 @@ export function zonedOfInstant(instant: AnyType, timeZone: unknown, typeClass: D
 
 /** The wall clock of the value source in the zone given, with its disambiguation (see PlainDateTimesType.toZonedDateTime) */
 export function zonedOfWallClock(wallClock: AnyType, timeZone: unknown, options: unknown): any {
-    const disambiguation = (options as { disambiguation?: unknown } | undefined)?.disambiguation ?? 'compatible'
+    const disambiguation = propertyOf(options, 'disambiguation') ?? 'compatible'
     if ((options !== undefined && (options === null || typeof options !== 'object')) || !isZonedDisambiguation(disambiguation)) {
         throw new TsSqlProcessingError(
             { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'zonedDateTime' },
@@ -366,7 +367,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
         },
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     with(fields: unknown, options?: unknown): unknown {
-        const offsetField = fields !== null && typeof fields === 'object' ? (fields as { offset?: unknown }).offset : undefined
+        const offsetField = fields !== null && typeof fields === 'object' ? propertyOf(fields, 'offset') : undefined
         const interpretation = zonedWithInterpretationOf(options, offsetField)
         if (!interpretation) {
             throw new TsSqlProcessingError(
@@ -384,7 +385,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
             ? plainDateTimeOf(referenceOf(this))
             : plainDateTimeOf(referenceOf(this)).with(
                   fields,
-                  options === null || options === undefined ? undefined : { overflow: (options as { overflow?: unknown }).overflow },
+                  options === null || options === undefined ? undefined : { overflow: propertyOf(options, 'overflow') },
               )
         return wallClockIn(wall, this, interpretation)
     }

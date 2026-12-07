@@ -2,6 +2,7 @@ import type { SqlBuildContext } from './SqlBuildContext.js'
 import type { SqlBuilder, DeleteData, InsertData, UpdateData, SelectData, QueryColumns, FlatQueryColumns } from './SqlBuilder.js'
 import { flattenQueryColumns } from '../tables/queryColumns.js'
 import type { AnyTableOrView, TableLike } from '../tables/TableOrViewLike.js'
+import type { NSource } from '../vocabulary/sourceName.js'
 import { type DBColumn, getColumnOfObject } from '../tables/Column.js'
 import { columnPathsOf } from '../tables/columnPaths.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
@@ -28,7 +29,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
     extends AbstractSelectSqlBuilder<CONFIG>
     implements SqlBuilder
 {
-    protected _appendRawFragment(rawFragment: RawFragment<any>, context: SqlBuildContext): string {
+    protected _appendRawFragment(rawFragment: RawFragment<NSource>, context: SqlBuildContext): string {
         return (rawFragment as unknown as RawFragmentImpl)[impl].toSql(this, context, false)
     }
     _appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
@@ -266,7 +267,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
      * their names, or the next values of their sequences when nextValues is true
      */
     private _appendInsertSequenceColumns(
-        table: TableLike<any>,
+        table: TableLike<NSource>,
         setColumns: { [columnName: string]: unknown } | undefined,
         nextValues: boolean,
         context: SqlBuildContext,

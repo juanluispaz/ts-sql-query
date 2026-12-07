@@ -15,6 +15,8 @@ import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { Discovery, SqlPart } from '../nodes/queryPart.js'
 import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
 import type { ValueSourceNode } from '../nodes/ValueSourceNode.js'
+import type { NSource } from '../vocabulary/sourceName.js'
+import type { HasSource } from '../vocabulary/sources.js'
 
 export type QueryColumns = { [property: string]: AnyValueSource | QueryColumns }
 export type FlatQueryColumns = { [property: string]: AnyValueSource }
@@ -49,13 +51,13 @@ export interface JoinData {
 }
 
 export interface WithQueryData {
-    withs: Array<WithViewLike<any>>
-    customization?: SelectCustomization<any> | undefined
+    withs: Array<WithViewLike<NSource>>
+    customization?: SelectCustomization<HasSource<NSource>> | undefined
     subSelectUsing?: Array<AnyTableOrView> | undefined
 }
 
 export type OrderByEntry = {
-    expression: string | AnyValueSource | RawFragment<any>
+    expression: string | AnyValueSource | RawFragment<NSource>
     order: OrderByMode | null | undefined
 }
 
@@ -103,15 +105,15 @@ export interface CompoundSelectData extends WithQueryData {
 }
 
 export interface InsertData extends WithQueryData {
-    table: TableLike<any>
+    table: TableLike<NSource>
     shape?: { [property: string]: string } | undefined
     sets: { [property: string]: any }
     multiple?: { [property: string]: any }[] | undefined
     idColumn?: DBColumn | undefined
     from?: SelectData | undefined
-    customization?: InsertCustomization<any, any> | undefined
+    customization?: InsertCustomization<HasSource<NSource>, HasSource<NSource>> | undefined
     columns?: QueryColumns | undefined
-    onConflictOnConstraint?: RawFragment<any> | undefined
+    onConflictOnConstraint?: RawFragment<NSource> | undefined
     onConflictOnColumns?: AnyValueSource[] | undefined
     onConflictOnColumnsWhere?: ValueSourceNode | undefined
     onConflictDoNothing?: boolean | undefined
@@ -123,12 +125,12 @@ export interface InsertData extends WithQueryData {
 }
 
 export interface UpdateData extends WithQueryData {
-    table: TableLike<any>
+    table: TableLike<NSource>
     shape?: { [property: string]: DBColumn | string } | undefined
     sets: { [property: string]: any }
     where?: ValueSourceNode | undefined
     allowNoWhere: boolean
-    customization?: UpdateCustomization<any, any> | undefined
+    customization?: UpdateCustomization<HasSource<NSource>, HasSource<NSource>> | undefined
     columns?: QueryColumns | undefined
     // The `oldValues()` table the update reads: never one of the other tables of its from
     oldValues?: AnyTableOrView | undefined
@@ -137,10 +139,10 @@ export interface UpdateData extends WithQueryData {
 }
 
 export interface DeleteData extends WithQueryData {
-    table: TableLike<any>
+    table: TableLike<NSource>
     where?: ValueSourceNode | undefined
     allowNoWhere: boolean
-    customization?: DeleteCustomization<any, any> | undefined
+    customization?: DeleteCustomization<HasSource<NSource>, HasSource<NSource>> | undefined
     columns?: QueryColumns | undefined
     using?: Array<AnyTableOrView> | undefined
     joins?: Array<JoinData> | undefined

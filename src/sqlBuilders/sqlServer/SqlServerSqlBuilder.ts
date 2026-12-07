@@ -12,6 +12,7 @@ import { ZonedTextInstantOperand, zonedTextInstantValue, type PlainTemporalDiffe
 import { type DBColumn, getColumnOfObject } from '../../tables/Column.js'
 import { columnPathsOf } from '../../tables/columnPaths.js'
 import type { TableLike } from '../../tables/TableOrViewLike.js'
+import type { NSource } from '../../vocabulary/sourceName.js'
 import { isSqlServerReservedWord } from './sqlServerReservedWords.js'
 import {
     isJsonDocumentSql,
@@ -487,7 +488,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     protected override _buildDeleteOutput(query: DeleteData, context: SqlBuildContext): string {
         return this._buildQueryOutput(query.columns, query.table, 'deleted', context)
     }
-    private _buildQueryOutput(queryColumns: QueryColumns | undefined, table: TableLike<any>, alias: string, context: SqlBuildContext): string {
+    private _buildQueryOutput(queryColumns: QueryColumns | undefined, table: TableLike<NSource>, alias: string, context: SqlBuildContext): string {
         if (!queryColumns) {
             return ''
         }

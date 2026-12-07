@@ -17,7 +17,8 @@ import type { RawFragment } from '../nodes/RawFragment.js'
 import { TsSqlError } from '../errors/TsSqlError.js'
 import { isJsonDocumentSql, isBooleanValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import type { AnyValueSource, AggregatedArrayColumnsObject } from '../typeSystem/valueSource.js'
-import type { LogicalValueSourceLike } from '../typeSystem/base.js'
+import type { LogicalOperand } from '../typeSystem/base.js'
+import type { NSource } from '../vocabulary/sourceName.js'
 import { classOf, unadaptedClassOf, sqlDataTypeOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { type TableOrViewImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { Discovery, SqlPart } from '../nodes/queryPart.js'
@@ -480,11 +481,11 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     }
     // The three hand the SQL builder itself to a part: written by the last link, the one that is a SqlBuilder
     // (README.md, "The chain of the base")
-    protected abstract _appendRawFragment(rawFragment: RawFragment<any>, context: SqlBuildContext): string
+    protected abstract _appendRawFragment(rawFragment: RawFragment<NSource>, context: SqlBuildContext): string
     abstract _appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
     protected abstract _appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
     /** The condition the user gave (a where, an on, a having), written as a condition */
-    protected _appendCondition(condition: LogicalValueSourceLike<any, any>, context: SqlBuildContext): string {
+    protected _appendCondition(condition: LogicalOperand, context: SqlBuildContext): string {
         return this._appendConditionSql(nodeOf(condition), context, false)
     }
     protected _appendSqlParenthesis(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {

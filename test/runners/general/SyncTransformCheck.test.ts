@@ -170,18 +170,44 @@ describe('tests:sync-transform --check', () => {
         expect(await rewritten(asynchronous)).toBe(cellFile(body('sync(conn.beginTransaction())', `expect(() => sync(${query}.executeSelectOne())).toThrow('NO_RESULT')`, 'sync(X)'), true))
     })
 
+    // What the checker doesn't see (the header of syncTransform.ts): a hook registered inside a helper, or the
+    // receiver of the commit held in a `let`, leaves the commit rewritten to sync(), which fails loudly when it runs
+    test('a-hook-registered-in-a-helper-or-a-receiver-in-a-let-is-not-seen', async () => {
+        expect(await pending(`        const register = (c: typeof ctx.conn) => { c.executeBeforeNextCommit(async () => {}) }
+        sync(ctx.conn.beginTransaction())
+        register(ctx.conn)
+        await ctx.conn.commit()`)).toBe(1)
+        expect(await pending(`        let conn = ctx.conn
+        sync(conn.beginTransaction())
+        ctx.conn.executeBeforeNextCommit(async () => {})
+        await conn.commit()`)).toBe(1)
+    })
+
+    // Two contexts of the same type share the symbol of their connection: a hook of one keeps the await of the commit
+    // of the other, one await too many, harmless
+    test('two-contexts-of-the-same-type-share-the-symbol-of-their-connection', async () => {
+        expect(await pending(`        const other: typeof ctx = { ...ctx }
+        other.conn.executeBeforeNextCommit(async () => {})
+        sync(ctx.conn.beginTransaction())
+        await ctx.conn.commit()`)).toBe(0)
+    })
+
     test('a-promise-of-the-connection-written-with-as-satisfies-non-null-or-in-a-conditional-is-rewritten', async () => {
         const body = `        const b = Math.random() > 0.5
         await (${select}.executeSelectMany() as Promise<unknown>)
         await (${select}.executeSelectMany() satisfies Promise<unknown>)
         await ${select}.executeSelectMany()!
+        await (b ? ${select}.executeSelectMany() : ${select}.executeSelectMany())
         await (b ? ${select}.executeSelectMany() : ${select}.executeSelectOne())
+        await (b ? ${select}.executeSelectMany() : undefined)
         const rows = await (b ? ${select}.executeSelectMany() : undefined)`
         expect(await rewritten(body)).toBe(cellFile(`        const b = Math.random() > 0.5
         sync(${select}.executeSelectMany() as Promise<unknown>)
         sync(${select}.executeSelectMany() satisfies Promise<unknown>)
         sync(${select}.executeSelectMany()!)
+        sync(b ? ${select}.executeSelectMany() : ${select}.executeSelectMany())
         b ? sync(${select}.executeSelectMany()) : sync(${select}.executeSelectOne())
+        b ? sync(${select}.executeSelectMany()) : undefined
         const rows = (b ? sync(${select}.executeSelectMany()) : undefined)`, true))
     })
 

@@ -14,7 +14,9 @@
 // does); `.then` / `.catch` / `.finally` of such a promise with no `async` function; a call
 // of a function of the file that isn't `async` and returns such a promise in every
 // `return`; a `const` that holds one; any of them written `(p)`, `p as T`, `p satisfies T`
-// or `p!`. `await (c ? p : q)` gives each value to sync(). Never: a call of an `async`
+// or `p!`. `await (c ? p : q)` as a statement is `sync(c ? p : q)` when each value is such a
+// promise and all have one type (sync() takes no union of promises of different types); otherwise
+// each promise goes to sync() (`c ? sync(p) : sync(q)`, `c ? sync(p) : undefined`). Never: a call of an `async`
 // function, method or IIFE of the file (its promise is one of the runtime, which sync()
 // can't unwrap: an `expect(() => sync(<it>)).toThrow()` would always pass), a helper of
 // test/lib (the `ctx.withRollback(…)` of the cells), `Promise.all` and the other functions
@@ -29,7 +31,11 @@
 // A `.rejects.<matcher>` of a promise of the connection with no synchronous form is a warning,
 // and so is an `await` of a value that holds one sync() can't take as it is written (in a
 // `let`, in `Promise.all([…])`, before a `.then` of an `async` function): `--check` counts
-// them as pending. `propagate.ts` and `mark.ts` use it on what they write to a
+// them as pending. What it doesn't see: a hook of a commit registered inside a helper, or a
+// connection held in a `let` that the hook and the commit or the rollback name apart (`let c =
+// ctx.conn`, the hook on `ctx.conn`, `c.commit()`): the commit is rewritten to sync() and fails
+// loudly when it runs; and two contexts of the same type share one symbol (`ctx.conn` of two
+// connections), which can leave one `await` too many, harmless. `propagate.ts` and `mark.ts` use it on what they write to a
 // `-sync` cell. The code is read with the API of TypeScript 7 (test/lib/tsApi.ts).
 
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -341,6 +347,16 @@ class Origins {
         return wrap.length ? wrap : undefined
     }
 
+    /** Whether the expressions have one type: each one's is assignable to the first one's, and the other way round. */
+    async haveOneType(es: readonly ts.Expression[]): Promise<boolean> {
+        const types = await this.checker.getTypeAtLocation(es)
+        const first = types[0]!
+        for (const type of types.slice(1)) {
+            if (!await this.checker.isTypeAssignableTo(type, first) || !await this.checker.isTypeAssignableTo(first, type)) return false
+        }
+        return true
+    }
+
     /** Whether `e` is the global `Promise` (`Promise.all(…)`, `Promise.resolve(…)`). */
     private async isGlobalPromise(e: ts.Expression): Promise<boolean> {
         if (!ts.isIdentifier(e) || e.text !== 'Promise') return false
@@ -433,7 +449,7 @@ interface Found { rewrites: TextEdit[][], warnings: { at: number, message: strin
 /** The rewrites of the live code of a source file of a program. */
 async function findRewrites(sf: ts.SourceFile, origins: Origins): Promise<Found> {
     // `awaited`: the value of an `await`, whose promise is a warning when it holds one of the connection sync() can't take
-    const candidates: { value: ts.Expression, awaited: boolean, edits: () => TextEdit[] | string, conditional?: (leaves: ts.Expression[]) => TextEdit[] }[] = []
+    const candidates: { value: ts.Expression, awaited: boolean, edits: () => TextEdit[] | string, conditional?: (leaves: ts.Expression[], asOne: boolean) => TextEdit[] }[] = []
     const at = (n: ts.Node): number => n.getStart(sf)
     const wrap = (value: ts.Expression, open = 'sync('): TextEdit[] =>
         [{ start: at(value), end: at(value), text: open }, { start: value.end, end: value.end, text: ')' }]
@@ -459,8 +475,10 @@ async function findRewrites(sf: ts.SourceFile, origins: Origins): Promise<Found>
                 edits: () => ts.isParenthesizedExpression(value)
                     ? [{ start: at(n), end: at(value), text: 'sync' }]
                     : [{ start: at(n), end: at(value), text: 'sync(' }, { start: value.end, end: value.end, text: ')' }],
-                // A statement that began with `(` would continue the line before it (`x = 1\n(c ? …)` calls 1)
-                conditional: leaves => [
+                // As a statement whose every value is a promise of the connection of one type, `await (c ? p : q)`
+                // is `sync(c ? p : q)` (sync() takes no union of promises of different types). Otherwise each promise goes to sync(); a statement that began with `(` would
+                // continue the line before it (`x = 1\n(c ? …)` calls 1)
+                conditional: (leaves, asOne) => asOne && ts.isExpressionStatement(n.parent) && ts.isParenthesizedExpression(value) ? [{ start: at(n), end: at(value), text: 'sync' }] : [
                     ...ts.isExpressionStatement(n.parent) && ts.isParenthesizedExpression(value)
                         ? [{ start: at(n), end: at(value.expression), text: '' }, { start: value.end - 1, end: value.end, text: '' }]
                         : [{ start: at(n), end: at(value), text: '' }],
@@ -477,7 +495,7 @@ async function findRewrites(sf: ts.SourceFile, origins: Origins): Promise<Found>
     const decided = await Promise.all(candidates.map(async (c): Promise<TextEdit[] | string | undefined> => {
         if (await origins.isConnectionPromiseValue(c.value)) return c.edits()
         const leaves = c.conditional && await origins.connectionPromisesOfAConditional(c.value)
-        if (leaves) return c.conditional!(leaves)
+        if (leaves) return c.conditional!(leaves, leaves.length === leavesOf(c.value).length && await origins.haveOneType(leaves))
         if (!c.awaited) return undefined
         const form = await origins.connectionPromiseHeldIn(c.value)
         return form === undefined ? undefined

@@ -40,7 +40,7 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
     declare protected readonly transactionOutcome: PostgresTransactionOutcome
     /** The `PGlite` database, or the `Transaction` of PGlite, the query runner was created with */
     readonly connection: PGlite
-    private config?: PgLiteQueryRunnerConfig | undefined
+    private readonly config?: PgLiteQueryRunnerConfig | undefined
 
     /** connection: the database, or the transaction of db.transaction(...), the only one that can run a statement inside it */
     constructor(connection: PGlite | Transaction, config?: PgLiteQueryRunnerConfig) {

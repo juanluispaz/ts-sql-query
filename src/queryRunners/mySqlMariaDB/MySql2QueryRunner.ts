@@ -30,7 +30,7 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
     /** The `Connection` of mysql2 the query runner was created with */
     readonly connection: Connection
 
-    private config: MySql2QueryRunnerConfig
+    private readonly config: MySql2QueryRunnerConfig
     /** Whether every query of the library is given the typeCast of the library (see mySql2QueryOptions) */
     private readonly typeCastAlways: boolean
 

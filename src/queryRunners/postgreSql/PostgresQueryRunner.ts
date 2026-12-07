@@ -36,7 +36,7 @@ export interface PostgresQueryRunnerConfig {
 export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, TransactionSql, ReservedSql> {
     database: DatabaseType
     declare protected readonly transactionOutcome: PostgresTransactionOutcome
-    private config?: PostgresQueryRunnerConfig | undefined
+    private readonly config?: PostgresQueryRunnerConfig | undefined
     /** The zone the configuration of postgres.js gives the session, checked for each query */
     private readonly sessionTimeZone: SessionTimeZone | undefined
 

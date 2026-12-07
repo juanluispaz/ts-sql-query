@@ -69,7 +69,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
     readonly database: DatabaseType
     /** The `Connection` of oracledb the query runner was created with */
     readonly connection: Connection
-    private config?: OracleDBQueryRunnerConfig | undefined
+    private readonly config?: OracleDBQueryRunnerConfig | undefined
     /** The zone oracledb gives the session (ORA_SDTZ, or the offset of the process), checked for each query */
     private readonly sessionTimeZone: SessionTimeZone | undefined
 

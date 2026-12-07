@@ -23,7 +23,7 @@ export class PgPoolQueryRunner extends AbstractPoolQueryRunner {
     readonly database: DatabaseType
     /** The `Pool` of pg the query runner was created with */
     readonly pool: Pool
-    private config?: PgPoolQueryRunnerConfig | undefined
+    private readonly config?: PgPoolQueryRunnerConfig | undefined
 
     constructor(pool: Pool, config?: PgPoolQueryRunnerConfig) {
         super()

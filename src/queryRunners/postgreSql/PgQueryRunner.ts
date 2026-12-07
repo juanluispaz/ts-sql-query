@@ -31,7 +31,7 @@ export class PgQueryRunner extends SqlTransactionQueryRunner {
     declare protected readonly transactionOutcome: PostgresTransactionOutcome
     /** The client of pg the query runner was created with */
     readonly connection: ClientBase
-    private config?: PgQueryRunnerConfig | undefined
+    private readonly config?: PgQueryRunnerConfig | undefined
     /** The parsers of the values received, given to every query of the library (see pgQueryTypes) */
     private readonly types: CustomTypesConfig
     /** The parsers of a query with a Temporal value without zone among its result columns (see pgQueryTypes) */

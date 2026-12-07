@@ -49,7 +49,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
     readonly pool: ConnectionPool
     /** The `Transaction` of mssql of the current transaction, until it ends */
     transaction?: Transaction | undefined
-    private config?: MssqlPoolQueryRunnerConfig | undefined
+    private readonly config?: MssqlPoolQueryRunnerConfig | undefined
 
     /** pool: the pool, or a transaction begun with it, which something else commits or rolls back */
     constructor(pool: ConnectionPool | Transaction, config?: MssqlPoolQueryRunnerConfig) {

@@ -22,7 +22,7 @@ export class MssqlPoolPromiseQueryRunner extends AbstractPoolQueryRunner {
     readonly database: DatabaseType
     /** The promise of the `ConnectionPool` of mssql the query runner was created with */
     readonly promisePool: Promise<ConnectionPool>
-    private config?: MssqlPoolPromiseQueryRunnerConfig | undefined
+    private readonly config?: MssqlPoolPromiseQueryRunnerConfig | undefined
     /** The query runner over the pool, created by the first query and used again outside a transaction */
     private keptQueryRunner?: MssqlPoolQueryRunner | undefined
 

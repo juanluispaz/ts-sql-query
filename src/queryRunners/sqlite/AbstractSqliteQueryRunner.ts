@@ -21,7 +21,7 @@ export abstract class AbstractSqliteQueryRunner<CONNECTION> extends SqlTransacti
     readonly database: DatabaseType
     /** The database of the driver the query runner was created with */
     readonly connection: CONNECTION
-    private config?: SqliteQueryRunnerOptions | undefined
+    private readonly config?: SqliteQueryRunnerOptions | undefined
 
     constructor(connection: CONNECTION, config: SqliteQueryRunnerOptions | undefined) {
         super()

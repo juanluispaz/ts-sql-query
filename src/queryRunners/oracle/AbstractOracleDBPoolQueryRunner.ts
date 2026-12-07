@@ -13,7 +13,7 @@ import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
  */
 export abstract class AbstractOracleDBPoolQueryRunner extends AbstractPoolQueryRunner {
     readonly database: DatabaseType
-    private config?: OracleDBQueryRunnerConfig | undefined
+    private readonly config?: OracleDBQueryRunnerConfig | undefined
 
     constructor(config: OracleDBQueryRunnerConfig | undefined) {
         super()

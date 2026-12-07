@@ -75,7 +75,7 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
     /** The `Connection` of mariadb the query runner was created with */
     readonly connection: Connection
 
-    private config: MariaDBQueryRunnerConfig
+    private readonly config: MariaDBQueryRunnerConfig
 
     constructor(connection: Connection, config: MariaDBQueryRunnerConfig = {}) {
         super()

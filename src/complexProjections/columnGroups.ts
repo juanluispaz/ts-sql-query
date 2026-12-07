@@ -7,7 +7,7 @@ import type { RemapValueSourceLikeType, RemapValueSourceLikeTypeWithOptionalType
 
 export type IsColumnsGroupCandidate<V> =
     unknown extends V ? false
-    : V extends AnyValueSource | HasSource<any> | ReadonlyArray<any> | ((...args: any[]) => any) | Date ? false
+    : V extends AnyValueSource | HasSource<any> | ReadonlyArray<unknown> | ((...args: never) => unknown) | Date ? false
     : V extends object ? true
     : false
 

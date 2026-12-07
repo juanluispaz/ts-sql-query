@@ -75,7 +75,7 @@ export interface SelectCustomization<SCOPE extends HasSource<any>> {
      * Any data for the execution of the query: a query runner reads it as
      * `context.executionMetadata`. It doesn't change the SQL
      */
-    queryExecutionMetadata?: any
+    queryExecutionMetadata?: unknown
 }
 
 /** The customization of a compound select; SCOPE is what its fragments can refer to */
@@ -97,7 +97,7 @@ export interface CompoundSelectCustomization<SCOPE extends HasSource<any>> {
      * Any data for the execution of the query: a query runner reads it as
      * `context.executionMetadata`. It doesn't change the SQL
      */
-    queryExecutionMetadata?: any
+    queryExecutionMetadata?: unknown
 }
 
 /*

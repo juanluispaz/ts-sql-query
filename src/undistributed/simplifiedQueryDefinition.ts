@@ -2192,7 +2192,7 @@ interface InsertExpression {
         beforeQuery?: RawFragment
         afterQuery?: RawFragment
         queryExecutionName?: string
-        queryExecutionMetadata?: any
+        queryExecutionMetadata?: unknown
     }): this
 }
 
@@ -2450,7 +2450,7 @@ interface UpdateExpression {
         beforeQuery?: RawFragment
         afterQuery?: RawFragment
         queryExecutionName?: string
-        queryExecutionMetadata?: any
+        queryExecutionMetadata?: unknown
     }): this
 }
 
@@ -2540,7 +2540,7 @@ interface DeleteExpression {
         beforeQuery?: RawFragment
         afterQuery?: RawFragment
         queryExecutionName?: string
-        queryExecutionMetadata?: any
+        queryExecutionMetadata?: unknown
     }): this
 }
 
@@ -2742,7 +2742,7 @@ interface SelectExpression {
         beforeWithQuery?: RawFragment
         afterWithQuery?: RawFragment
         queryExecutionName?: string
-        queryExecutionMetadata?: any
+        queryExecutionMetadata?: unknown
     }): this
 }
 

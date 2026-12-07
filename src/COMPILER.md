@@ -235,6 +235,12 @@ ColumnsForCompound<any, C>[K] }`, not as the alias `ColumnsForCompound<any, C>`:
 compared by variance and took an arm with an extra column as compatible. The mapped type forces the comparison of the
 properties, which costs more and is right ([expressions/README.md](./expressions/README.md)).
 
+**The top of a function parameter is `never`.** A type that accepts any function, whatever its parameters, writes them
+`never`: `(rule: never) => R`, `(...args: never) => unknown`. A parameter is contravariant, so a function of any
+parameters is assignable to one that takes `never`, while `unknown` accepts only a function that takes anything, and
+`any` accepts it by not comparing. `DynamicConditionRule<never>` (the rules of an extension of a dynamic condition) and
+the function of `IsColumnsGroupCandidate` are written so; measured, they cost nothing more than `any`.
+
 **No `in`/`out` annotations.** An annotation makes TypeScript take the declared variance of a parameter instead of
 measuring it, so a wrong one changes which instantiations are assignable to each other; the compound select above shows
 how easily a comparison by variance accepts what it shouldn't. Annotations were ruled out for that risk, without a

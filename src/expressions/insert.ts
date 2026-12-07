@@ -62,7 +62,7 @@ export interface InsertCustomization<_TABLE extends HasSource<any>, USING extend
      * Any data for the execution of the query: a query runner reads it as
      * `context.executionMetadata`. It doesn't change the SQL
      */
-    queryExecutionMetadata?: any
+    queryExecutionMetadata?: unknown
 }
 
 export interface InsertExpressionBase<TABLE extends HasSource<any>, USING extends HasSource<any>> {

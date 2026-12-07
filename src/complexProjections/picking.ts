@@ -1,7 +1,7 @@
 import type { Expand, RequiredKeys, UsableKeyOf } from '../vocabulary/objectTypes.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 
-type ExtractFirstPropertyInPath<PATH extends string> = PATH extends `${infer FIRST}.${any}` ? FIRST : never
+type ExtractFirstPropertyInPath<PATH extends string> = PATH extends `${infer FIRST}.${string}` ? FIRST : never
 type UnprefixPath<NAME extends string, PREFIX extends string> = NAME extends `${PREFIX}.${infer R}` ? R : never
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

@@ -55,9 +55,16 @@
                 "ts-sql-query/no-array-callback": "error",
                 "ts-sql-query/indexed-loops": "error",
                 "ts-sql-query/no-temporary-spread": "error",
-                // Functions of the library that only build a value from their arguments (read each body before adding one:
-                // the rule doesn't read it)
-                "ts-sql-query/module-without-side-effects": ["error", { "allowCalls": ["reservedWordsOf", "facadeConstructorOf", "exposeFilterOperations", "createUnambiguousErrorCodeNumbers", "createUnambiguousErrorNumberCodes", "reversedMap"] }],
+                // Functions of the library that only build a value from their arguments, by the module that declares
+                // them and their name (read each body before adding one: the rule doesn't read it)
+                "ts-sql-query/module-without-side-effects": ["error", { "allowCalls": [
+                    "src/sqlBuilders/reservedWords.ts#reservedWordsOf",
+                    "src/queryBuilders/AbstractQueryBuilder.ts#facadeConstructorOf",
+                    "src/typeSystem/filterOperations.ts#exposeFilterOperations",
+                    "src/queryRunners/mySqlMariaDB/errorMappers/MySqlMariaDBErrorCodes.ts#createUnambiguousErrorCodeNumbers",
+                    "src/queryRunners/mySqlMariaDB/errorMappers/MySqlMariaDBErrorCodes.ts#createUnambiguousErrorNumberCodes",
+                    "src/queryRunners/errorMappers/errorReasonUtils.ts#reversedMap"
+                ] }],
                 "ts-sql-query/no-field-initializer": "error",
                 "ts-sql-query/no-hash-private": "error",
                 "ts-sql-query/no-dunder-names": "error",

@@ -257,8 +257,9 @@ const CONSTRUCTORS_OF_VALUES = ['Map', 'Set', 'Array', 'RegExp', 'Error', 'TypeE
 
 interface ModuleCheck {
     readonly context: RuleContext
-    // Functions that only build a value from their arguments, named in the options of the rule: a call to any other
-    // function, of this module too, may do anything (its body isn't read)
+    // Functions that only build a value from their arguments, named in the options of the rule by the module that
+    // declares them and their name (`src/x/y.ts#name`): a call to any other function, of this module too, may do
+    // anything (its body isn't read), and so may one of the same name declared in another module
     readonly allowCalls: readonly string[]
 }
 
@@ -302,12 +303,70 @@ function isOwnClass(check: ModuleCheck, node: Node | null | undefined): boolean 
     return root.type === 'ThisExpression' || (root.type === 'Identifier' && isOfThisModule(check.context, root, 'class'))
 }
 
+/** The path of a file, with `.` and `..` resolved and `/` as separator */
+function normalizedPath(path: string): string {
+    const parts = path.split('\\').join('/').split('/')
+    const result: string[] = []
+    for (let i = 0, length = parts.length; i < length; i++) {
+        const part = parts[i]!
+        if (part === '..') {
+            result.pop()
+        } else if (part !== '.' && !(part === '' && i > 0)) {
+            result.push(part)
+        }
+    }
+    return result.join('/')
+}
+
+/**
+ * `<path of the module>#<name>` of the function a name refers to: declared in the file linted, or imported from a
+ * relative path (`.js` read as `.ts`); undefined for anything else
+ */
+function declarationOf(context: RuleContext, identifier: Node): string | undefined {
+    const variable = variableOf(context, identifier)
+    if (!variable) {
+        return undefined
+    }
+    const filename = normalizedPath(context.filename)
+    for (let i = 0, length = variable.defs.length; i < length; i++) {
+        const definition = variable.defs[i]!
+        if (definition.type === 'FunctionName') {
+            return filename + '#' + identifier.name
+        }
+        const declaration = definition.node.parent as (Node & { source?: Node }) | null | undefined
+        if (definition.type === 'ImportBinding' && definition.node.type === 'ImportSpecifier' && declaration && declaration.source) {
+            const specifier = String(declaration.source.value)
+            if (!specifier.startsWith('.')) {
+                return undefined
+            }
+            const imported = (definition.node as { imported?: Node }).imported
+            const name = imported ? imported.name ?? String(imported.value) : identifier.name
+            const folder = filename.slice(0, filename.lastIndexOf('/'))
+            return normalizedPath(folder + '/' + specifier.replace(/\.js$/, '.ts')) + '#' + name
+        }
+    }
+    return undefined
+}
+
+function isAllowedCall(check: ModuleCheck, callee: Node): boolean {
+    const declaration = declarationOf(check.context, callee)
+    if (declaration === undefined) {
+        return false
+    }
+    for (let i = 0, length = check.allowCalls.length; i < length; i++) {
+        if (declaration.endsWith('/' + check.allowCalls[i]!) || declaration === check.allowCalls[i]) {
+            return true
+        }
+    }
+    return false
+}
+
 function isCallAllowed(check: ModuleCheck, call: Node): boolean {
     const callee = unwrap(call.callee!)
     const args = call.arguments!
     if (callee.type === 'Identifier') {
         return (callee.name === 'Symbol' && !variableOf(check.context, callee))
-            || check.allowCalls.includes(callee.name!)
+            || isAllowedCall(check, callee)
     }
     const method = memberName(callee)
     return isCallOf(call, 'Array', ['from', 'of'])
@@ -488,7 +547,7 @@ const moduleWithoutSideEffects: Rule = {
                 for (let i = 0, length = statements.length; i < length; i++) {
                     const effect = effectOfStatement(check, statements[i]!)
                     if (effect) {
-                        context.report({ node: effect, message: 'A module does nothing when it is loaded: `sideEffects` of package.json lets a bundler drop a module whose exports aren\'t used. At the top level only declare and create values of its own (constants, `Symbol(…)`, `new Map(…)`, classes and what they define on themselves, functions, calls to the functions of the `allowCalls` of this rule, which only build a value from their arguments: a call to another function, of this module too, is reported, since what it does is not read); patch, register, configure or read the environment in a function, at call time. The one exception is src/typeSystem/registerDataTypes.ts (CLAUDE.md, "A module does nothing when it is loaded").' })
+                        context.report({ node: effect, message: 'A module does nothing when it is loaded: `sideEffects` of package.json lets a bundler drop a module whose exports aren\'t used. At the top level only declare and create values of its own (constants, `Symbol(…)`, `new Map(…)`, classes and what they define on themselves, functions, calls to the functions of the `allowCalls` of this rule, named by their module and name (`src/x/y.ts#name`), which only build a value from their arguments: a call to another function, of this module too, is reported, since what it does is not read); patch, register, configure or read the environment in a function, at call time. The one exception is src/typeSystem/registerDataTypes.ts (CLAUDE.md, "A module does nothing when it is loaded").' })
                     }
                 }
             },
@@ -566,8 +625,16 @@ const noDunderNames: Rule = {
 
 // [impl] is written in a constructor
 
-function isImplKey(names: readonly string[], node: Node | undefined): boolean {
-    return !!node && unwrap(node).type === 'Identifier' && names.includes(unwrap(node).name!)
+/** `impl` under one of the names it is imported with, or read from a namespace imported (`symbols.impl`) */
+function isImplKey(names: readonly string[], namespaces: readonly string[], node: Node | undefined): boolean {
+    if (!node) {
+        return false
+    }
+    const key = unwrap(node)
+    if (key.type === 'Identifier') {
+        return names.includes(key.name!)
+    }
+    return memberName(key) === 'impl' && unwrap(key.object!).type === 'Identifier' && namespaces.includes(unwrap(key.object!).name!)
 }
 
 // In a constructor: of a class, or a function written as one (`function QueryOf(this: …, data) { this[impl] = data }`,
@@ -598,7 +665,15 @@ const implWrittenInConstructor: Rule = {
         const message = '`[impl]` is written once, in the constructor of the root class, on the object it creates (`this`), and never changes: an object whose `[impl]` changes isn\'t the object the user holds anymore. Assign it in the constructor (`this[impl] = node`), or with `Object.defineProperty(this, impl, { value })` for the objects created once (src/CONVENTIONS.md §2.2).'
         // `impl`, and the names it is imported with (`import { impl as i }`)
         const names = ['impl']
+        // The namespaces imported (`import * as symbols`), read as `symbols.impl`
+        const namespaces: string[] = []
         return {
+            ImportNamespaceSpecifier(node) {
+                const local = (node as { local?: Node }).local
+                if (local) {
+                    namespaces.push(local.name!)
+                }
+            },
             ImportSpecifier(node) {
                 const imported = (node as { imported?: Node }).imported
                 const local = (node as { local?: Node }).local
@@ -608,12 +683,12 @@ const implWrittenInConstructor: Rule = {
             },
             AssignmentExpression(node) {
                 const target = unwrap(node.left!)
-                if (target.type === 'MemberExpression' && target.computed && isImplKey(names, target.property) && !isWrittenByItsConstructor(target.object, node)) {
+                if (target.type === 'MemberExpression' && target.computed && isImplKey(names, namespaces, target.property) && !isWrittenByItsConstructor(target.object, node)) {
                     context.report({ node, message })
                 }
             },
             CallExpression(node) {
-                if ((isCallOf(node, 'Object', ['defineProperty']) || isCallOf(node, 'Reflect', ['defineProperty'])) && isImplKey(names, node.arguments![1]) && !isWrittenByItsConstructor(node.arguments![0], node)) {
+                if ((isCallOf(node, 'Object', ['defineProperty']) || isCallOf(node, 'Reflect', ['defineProperty'])) && isImplKey(names, namespaces, node.arguments![1]) && !isWrittenByItsConstructor(node.arguments![0], node)) {
                     context.report({ node, message })
                 }
             },
@@ -730,10 +805,17 @@ const sqlLiteralInRunner: Rule = {
             TemplateLiteral(node) {
                 const quasis = node.quasis!
                 let text = ''
+                // A template that starts with an expression (`${prefix}select …`): the SQL may start after it, so the
+                // text from there is checked too
+                let afterTheFirstExpression = ''
                 for (let i = 0, length = quasis.length; i < length; i++) {
-                    text += (i > 0 ? ' x ' : '') + String((quasis[i]!.value as { cooked?: string } | undefined)?.cooked ?? '')
+                    const piece = String((quasis[i]!.value as { cooked?: string } | undefined)?.cooked ?? '')
+                    text += (i > 0 ? ' x ' : '') + piece
+                    if (i > 0) {
+                        afterTheFirstExpression += (i > 1 ? ' x ' : '') + piece
+                    }
                 }
-                check(node, text)
+                check(node, quasis.length > 1 && text.startsWith(' x ') ? afterTheFirstExpression : text)
             },
         }
     },

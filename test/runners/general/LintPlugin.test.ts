@@ -2,7 +2,7 @@
 // The cases run through the oxlint of the repository, one run for each rule: its RuleTester doesn't run on Bun.
 
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, normalize } from 'node:path'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
@@ -44,6 +44,9 @@ function reportsOf(rule: string, cases: readonly Case[]): number[] {
         const folder = join(work, rule, String(group++))
         const files = indexes.map(index => {
             const file = join(folder, cases[index]!.filename ?? `case${index}.ts`)
+            if (existsSync(file)) {
+                throw new Error(`Two cases with the same options write ${file}: give one another filename`)
+            }
             mkdirSync(dirname(file), { recursive: true })
             writeFileSync(file, cases[index]!.code)
             return file
@@ -175,9 +178,10 @@ run('module-without-side-effects', {
          void function (_a: number) {}
          export type T = number
          declare const mark: unique symbol`,
-        { code: `const words = reservedWordsOf({ select: true })`, options: [{ allowCalls: ['reservedWordsOf'] }] },
-        { code: `function build(a: number) { return new Map([[a, 1]]) }\nconst built = build(1)`, options: [{ allowCalls: ['build'] }] },
-        { code: `import { mixin } from './m.js'\nclass C extends mixin(Base) {}`, options: [{ allowCalls: ['mixin'] }] },
+        { code: `import { reservedWordsOf } from '../reservedWords.js'\nconst words = reservedWordsOf({ select: true })`, filename: 'src/sqlBuilders/postgreSql/words.ts', options: [{ allowCalls: ['src/sqlBuilders/reservedWords.ts#reservedWordsOf'] }] },
+        { code: `import { reversedMap as reversed } from '../../errorMappers/errorReasonUtils.js'\nconst numbers = reversed(new Map([['a', 1]]))`, filename: 'src/queryRunners/sqlite/errorMappers/codes.ts', options: [{ allowCalls: ['src/queryRunners/errorMappers/errorReasonUtils.ts#reversedMap'] }] },
+        { code: `function build(a: number) { return new Map([[a, 1]]) }\nconst built = build(1)`, filename: 'src/x/build.ts', options: [{ allowCalls: ['src/x/build.ts#build'] }] },
+        { code: `import { mixin } from './m.js'\nclass C extends mixin(Base) {}`, filename: 'src/x/c.ts', options: [{ allowCalls: ['src/x/m.ts#mixin'] }] },
     ],
     invalid: [
         { code: `register('a')`, errors: 1 },
@@ -197,6 +201,10 @@ run('module-without-side-effects', {
         { code: `import { mixin } from './m.js'\nclass C extends mixin(Base) {}`, errors: 1 },
         { code: `import { mixin } from './m.js'\nexport const C = class extends mixin(Base) {}`, errors: 1 },
         { code: `import { Base } from './b.js'\nclass C extends Base.configure() {}`, errors: 1 },
+        { code: `import { reversedMap } from './other.js'\nconst numbers = reversedMap(new Map([['a', 1]]))`, filename: 'src/x/codes.ts', options: [{ allowCalls: ['src/queryRunners/errorMappers/errorReasonUtils.ts#reversedMap'] }], errors: 1 },
+        { code: `function reversedMap(m: Map<string, number>) { register(m); return m }\nconst numbers = reversedMap(new Map([['a', 1]]))`, filename: 'src/x/localCodes.ts', options: [{ allowCalls: ['src/queryRunners/errorMappers/errorReasonUtils.ts#reversedMap'] }], errors: 1 },
+        { code: `const words = reservedWordsOf({ select: true })`, filename: 'src/x/words.ts', options: [{ allowCalls: ['src/sqlBuilders/reservedWords.ts#reservedWordsOf'] }], errors: 1 },
+        { code: `import { build } from 'some-package'\nconst built = build(1)`, filename: 'src/x/built.ts', options: [{ allowCalls: ['src/x/build.ts#build'] }], errors: 1 },
     ],
 })
 
@@ -251,6 +259,8 @@ run('impl-written-in-constructor', {
         `const QueryOf = function QueryOf(this: Q, data: D) { this[impl] = data }`,
         `const x = this[impl]`,
         `import { impl as i } from './utils/symbols.js'\nclass C { constructor(node: N) { this[i] = node } }`,
+        `import * as symbols from './utils/symbols.js'\nclass C { constructor(node: N) { this[symbols.impl] = node } }`,
+        `import * as symbols from './utils/symbols.js'\nconst x = this[symbols.impl]`,
     ],
     invalid: [
         { code: `class C { set(node: N) { this[impl] = node } }`, errors: 1 },
@@ -262,6 +272,9 @@ run('impl-written-in-constructor', {
         { code: `const QueryOf = function QueryOf(this: Q, other: Q, data: D) { other[impl] = data }`, errors: 1 },
         { code: `import { impl as i } from './utils/symbols.js'\nfunction f(o: O, node: N) { o[i] = node }`, errors: 1 },
         { code: `import { impl as i } from './utils/symbols.js'\nclass C { set(node: N) { Object.defineProperty(this, i, { value: node }) } }`, errors: 1 },
+        { code: `import * as symbols from './utils/symbols.js'\nfunction f(o: O, node: N) { o[symbols.impl] = node }`, errors: 1 },
+        { code: `import * as symbols from './utils/symbols.js'\nclass C { set(node: N) { this[symbols.impl] = node } }`, errors: 1 },
+        { code: `import * as symbols from './utils/symbols.js'\nclass C { constructor(other: C) { Object.defineProperty(other, symbols.impl, { value: 1 }) } }`, errors: 1 },
     ],
 })
 
@@ -293,6 +306,8 @@ run('sql-literal-in-runner', {
         `runner.execute('set transaction isolation level ' + level + '; start transaction')`,
         `runner.execute('BEGIN; COMMIT')`,
         `const text = \`\${queryType} of the table\``,
+        `const text = \`\${name} with index \${index}\``,
+        `runner.execute(\`\${level}commit\`)`,
     ],
     invalid: [
         { code: `runner.execute('select @@in_transaction')`, errors: 1 },
@@ -307,6 +322,9 @@ run('sql-literal-in-runner', {
         { code: `runner.execute('\\n    select changes()')`, errors: 1 },
         { code: `runner.execute('begin; select @@in_transaction')`, errors: 1 },
         { code: `runner.execute('commit;\\nselect 1')`, errors: 1 },
+        { code: `runner.execute(\`\${prefix}select changes()\`)`, errors: 1 },
+        { code: `runner.execute(\`\${comment}\\n    select @@in_transaction\`)`, errors: 1 },
+        { code: `runner.execute(\`\${level}begin; select \${column}\`)`, errors: 1 },
     ],
 })
 

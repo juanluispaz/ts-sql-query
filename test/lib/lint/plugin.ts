@@ -936,7 +936,7 @@ const marksInVocabulary: Rule = {
 
 // One spelling for each question
 
-const PLAIN_OBJECTS_MODULE = 'src/values/plainObjects.ts'
+const PLAIN_OBJECTS_MODULE = 'src/objects/plainObjects.ts'
 
 function sourceTextOf(node: Node): string | undefined {
     const current = unwrap(node)
@@ -1012,7 +1012,7 @@ const oneSpelling: Rule = {
                     context.report({
                         node,
                         message:
-                            "`typeof x === 'object' && x !== null`: an object that can have properties is asked with the one helper, `isObjectLike` (src/values/plainObjects.ts), which also counts a function as JavaScript does (src/CONVENTIONS.md §5, one spelling per question).",
+                            "`typeof x === 'object' && x !== null`: an object that can have properties is asked with the one helper, `isObjectLike` (src/objects/plainObjects.ts), which also counts a function as JavaScript does (src/CONVENTIONS.md §5, one spelling per question).",
                     })
                 }
             },
@@ -1024,7 +1024,7 @@ const oneSpelling: Rule = {
                     context.report({
                         node,
                         message:
-                            'A comparison with `Object.prototype`: a plain object is asked with the one helper, `isPlainObject` (src/values/plainObjects.ts), which also accepts `Object.create(null)` (src/CONVENTIONS.md §5, one spelling per question).',
+                            'A comparison with `Object.prototype`: a plain object is asked with the one helper, `isPlainObject` (src/objects/plainObjects.ts), which also accepts `Object.create(null)` (src/CONVENTIONS.md §5, one spelling per question).',
                     })
                     return
                 }

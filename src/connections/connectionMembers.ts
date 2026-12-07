@@ -69,7 +69,7 @@ function isolationLevelOf<DB extends NDB>(opts: BeginTransactionOpts): Transacti
 
 /** The isolation level of a connection as the options of the transaction statements it is at run time */
 export function beginTransactionOptsOfLevel(level: TransactionIsolationLevel | undefined): BeginTransactionOpts {
-    if (level === undefined) {
+    if (!level) {
         return []
     }
     return level as unknown as BeginTransactionOpts

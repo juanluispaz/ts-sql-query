@@ -40,7 +40,7 @@ export abstract class AbstractQueryBuilder<DATA extends QueryData = QueryData> e
     /** A query of this class over the data given, for a method shared by several classes of query */
     protected abstract facadeOf(data: DATA): AbstractQueryBuilder<DATA>
 
-    projectingOptionalValuesAsNullable(): any {
+    projectingOptionalValuesAsNullable(): AbstractQueryBuilder<DATA> {
         const result = this[impl].derive()
         result.projectOptionalValuesAsNullable = true
         return this.facadeOf(result)

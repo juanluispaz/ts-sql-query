@@ -2,41 +2,10 @@ import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SelectData } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns, getValuesForInsertOfColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
 import type { AnyTableOrView, TableLike, WithViewLike } from '../tables/TableOrViewLike.js'
-import type {
-    InsertCustomization,
-    InsertExpression,
-    ExecutableInsert,
-    ExecutableInsertReturning,
-    CustomizableExecutableMultipleInsert,
-    CustomizableExecutableInsertFromSelect,
-    CustomizableExecutableInsertReturningLastInsertedId,
-    CustomizableExecutableSimpleInsert,
-    ComposableCustomizableExecutableInsert,
-    ExecutableInsertReturningLastInsertedId,
-    CustomizableExecutableInsert,
-    OnConflictDoMultipleInsert,
-    InsertOnConflictSetsExpression,
-    OnConflictOnColumnWhere,
-    CustomizableExecutableInsertFromSelectOnConflict,
-    CustomizableExecutableSimpleInsertOnConflict,
-    CustomizableExecutableInsertDefaultValues,
-    OnConflictDoSimpleInsert,
-    CustomizableExecutableMultipleInsertOnConflict,
-    CustomizableExecutableInsertFromSelectOnConflictOptional,
-    CustomizableExecutableSimpleInsertOnConflictOptional,
-    CustomizableExecutableMultipleInsertOnConflictOptional,
-    ShapedInsertOnConflictSetsExpression,
-    ComposableCustomizableExecutableInsertProjectableAsNullable,
-    ComposableCustomizableExecutableInsertOptionalProjectableAsNullable,
-    OnConflictDoInsertFromSelect,
-    InsertValuesExpression,
-    InsertRowsExpression,
-    OnConflictDoUpdateWhere,
-} from '../expressions/insert.js'
+import type { InsertCustomization } from '../expressions/insert.js'
 import { type DBColumn, getColumnOfObject } from '../tables/Column.js'
 import { columnPathsOf, expandColumnNames, flattenSets, flattenShape, tableWithColumnPaths } from '../tables/columnPaths.js'
 import { TsSqlError, TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
-import type { from, resultType, source, queryState, using } from '../vocabulary/marks.js'
 import {
     type QueryCopyConstructor,
     executionParamsOf,
@@ -542,49 +511,13 @@ export class InsertData extends MutationData {
     }
 }
 
-export class InsertQueryBuilder
-    extends AbstractSetsQueryBuilder<InsertData>
-    implements
-        InsertExpression<any, any, any, any>,
-        ExecutableInsertReturningLastInsertedId<any, any, any>,
-        ExecutableInsert<any, any>,
-        CustomizableExecutableMultipleInsert<any, any, any>,
-        CustomizableExecutableInsertFromSelect<any, any, any>,
-        CustomizableExecutableInsertReturningLastInsertedId<any, any, any>,
-        CustomizableExecutableSimpleInsert<any, any, any>,
-        ComposableCustomizableExecutableInsert<any, any, any, any>,
-        ExecutableInsertReturning<any, any, any, any>,
-        CustomizableExecutableInsert<any, any>,
-        OnConflictDoMultipleInsert<any, any, any>,
-        InsertOnConflictSetsExpression<any, any, any, any>,
-        ShapedInsertOnConflictSetsExpression<any, any, any, any, any>,
-        OnConflictOnColumnWhere<any, any, any>,
-        CustomizableExecutableInsertFromSelectOnConflict<any, any>,
-        CustomizableExecutableSimpleInsertOnConflict<any, any>,
-        CustomizableExecutableInsertDefaultValues<any, any>,
-        OnConflictDoSimpleInsert<any, any, any>,
-        CustomizableExecutableMultipleInsertOnConflict<any, any>,
-        CustomizableExecutableInsertFromSelectOnConflictOptional<any, any>,
-        CustomizableExecutableSimpleInsertOnConflictOptional<any, any>,
-        CustomizableExecutableMultipleInsertOnConflictOptional<any, any>,
-        ComposableCustomizableExecutableInsertProjectableAsNullable<any, any, any>,
-        ComposableCustomizableExecutableInsertOptionalProjectableAsNullable<any, any, any>,
-        OnConflictDoInsertFromSelect<any, any, any>,
-        InsertValuesExpression<any, any, any, any, any>,
-        InsertRowsExpression<any, any, any, any, any>,
-        OnConflictDoUpdateWhere<any, any, any>
-{
-    declare [source]: any
-    declare [from]: any
-    declare [using]: any
-    declare [queryState]: any
-    declare [resultType]: any
-
-    protected facadeOf(data: InsertData): this {
-        return new InsertQueryBuilderOf(data) as this
+/** The insert: it serves every state of the interfaces of `expressions/insert.ts` (README.md, "A statement and its states") */
+export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> {
+    protected facadeOf(data: InsertData): InsertQueryBuilder {
+        return new InsertQueryBuilderOf(data)
     }
 
-    executeInsert(min?: number, max?: number): Promise<any> {
+    executeInsert(min?: number, max?: number): Promise<unknown> {
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
@@ -693,7 +626,7 @@ export class InsertQueryBuilder
             return rejectExecution(this[impl], source, e)
         }
     }
-    executeInsertNoneOrOne(): Promise<any> {
+    executeInsertNoneOrOne(): Promise<unknown> {
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
@@ -713,7 +646,7 @@ export class InsertQueryBuilder
             return rejectExecution(this[impl], source, e)
         }
     }
-    executeInsertOne(): Promise<any> {
+    executeInsertOne(): Promise<unknown> {
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
@@ -736,7 +669,7 @@ export class InsertQueryBuilder
             return rejectExecution(this[impl], source, e)
         }
     }
-    executeInsertMany(min?: number, max?: number): Promise<any> {
+    executeInsertMany(min?: number, max?: number): Promise<unknown[]> {
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
@@ -772,21 +705,21 @@ export class InsertQueryBuilder
             return rejectExecution(this[impl], source, e)
         }
     }
-    shapedAs(shape: any): any {
+    shapedAs(shape: object): InsertQueryBuilder {
         const result = this[impl].derive()
         result.shape = flattenShape(shape)
         return new InsertQueryBuilderOf(result)
     }
-    extendShape(extendShape: any): any {
+    extendShape(shape: object): InsertQueryBuilder {
         const result = this[impl].derive()
-        extendShape = flattenShape(extendShape)
-        let shape
+        const extendShape: { [property: string]: string } = flattenShape(shape)
+        let currentShape
         if (result.onConflictUpdateSets) {
-            shape = result.onConflictUpdateShape
+            currentShape = result.onConflictUpdateShape
         } else {
-            shape = result.shape
+            currentShape = result.shape
         }
-        if (!shape) {
+        if (!currentShape) {
             if (result.onConflictUpdateSets) {
                 result.onConflictUpdateShape = extendShape
             } else {
@@ -800,7 +733,7 @@ export class InsertQueryBuilder
             const value = extendShape[property]
             // It will review only the properties that can be used as shape, skipping the other one to allow more complex usages
             if (typeof value === 'string' || isColumn(value)) {
-                const currentShapeValue = shape[property]
+                const currentShapeValue = currentShape[property]
                 if (typeof currentShapeValue === 'string' || isColumn(currentShapeValue)) {
                     throw new TsSqlProcessingError(
                         { reason: 'INVALID_SHAPE_OVERRIDE', property },
@@ -809,113 +742,113 @@ export class InsertQueryBuilder
                 }
             }
         }
-        shape = { ...shape, ...extendShape }
+        currentShape = { ...currentShape, ...extendShape }
         if (result.onConflictUpdateSets) {
-            result.onConflictUpdateShape = shape
+            result.onConflictUpdateShape = currentShape
         } else {
-            result.shape = shape
+            result.shape = currentShape
         }
         return new InsertQueryBuilderOf(result)
     }
-    dynamicSet(columns?: any): any {
+    dynamicSet(columns?: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumns(columns, 0))
     }
-    override set(columns: any): any {
+    override set(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumns(columns, 0))
     }
-    override setIfValue(columns: any): any {
+    override setIfValue(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_VALUE))
     }
-    override setIfSet(columns: any): any {
+    override setIfSet(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_SET))
     }
-    override setIfSetIfValue(columns: any): any {
+    override setIfSetIfValue(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_SET | IF_VALUE))
     }
-    override setIfNotSet(columns: any): any {
+    override setIfNotSet(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_NOT_SET))
     }
-    override setIfNotSetIfValue(columns: any): any {
+    override setIfNotSetIfValue(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_NOT_SET | IF_VALUE))
     }
-    override ignoreIfSet(...columns: any[]): any {
+    override ignoreIfSet(...columns: string[]): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].ignoreColumns(columns, 0))
     }
-    override keepOnly(...columns: any[]): any {
+    override keepOnly(...columns: string[]): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].keepOnlyColumns(columns, 0))
     }
 
-    override setIfHasValue(columns: any): any {
+    override setIfHasValue(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_HAS_VALUE))
     }
-    override setIfHasValueIfValue(columns: any): any {
+    override setIfHasValueIfValue(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_HAS_VALUE | IF_VALUE))
     }
-    override setIfHasNoValue(columns: any): any {
+    override setIfHasNoValue(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_HAS_NO_VALUE))
     }
-    override setIfHasNoValueIfValue(columns: any): any {
+    override setIfHasNoValueIfValue(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_HAS_NO_VALUE | IF_VALUE))
     }
-    override ignoreIfHasValue(...columns: any[]): any {
+    override ignoreIfHasValue(...columns: string[]): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].ignoreColumns(columns, IF_HAS_VALUE))
     }
-    override ignoreIfHasNoValue(...columns: any[]): any {
+    override ignoreIfHasNoValue(...columns: string[]): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].ignoreColumns(columns, IF_HAS_NO_VALUE))
     }
-    override ignoreAnySetWithNoValue(): any {
+    override ignoreAnySetWithNoValue(): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].keepOnlyColumns(undefined, IF_HAS_NO_VALUE))
     }
 
-    setForAll(columns: any): any {
+    setForAll(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, 0))
     }
-    setForAllIfValue(columns: any): any {
+    setForAllIfValue(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_VALUE))
     }
-    setForAllIfSet(columns: any): any {
+    setForAllIfSet(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_SET))
     }
-    setForAllIfSetIfValue(columns: any): any {
+    setForAllIfSetIfValue(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_SET | IF_VALUE))
     }
-    setForAllIfNotSet(columns: any): any {
+    setForAllIfNotSet(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_NOT_SET))
     }
-    setForAllIfNotSetIfValue(columns: any): any {
+    setForAllIfNotSetIfValue(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_NOT_SET | IF_VALUE))
     }
 
-    setForAllIfHasValue(columns: any): any {
+    setForAllIfHasValue(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_HAS_VALUE))
     }
-    setForAllIfHasValueIfValue(columns: any): any {
+    setForAllIfHasValueIfValue(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_HAS_VALUE | IF_VALUE))
     }
-    setForAllIfHasNoValue(columns: any): any {
+    setForAllIfHasNoValue(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_HAS_NO_VALUE))
     }
-    setForAllIfHasNoValueIfValue(columns: any): any {
+    setForAllIfHasNoValueIfValue(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_HAS_NO_VALUE | IF_VALUE))
     }
 
-    override disallowIfSet(error: string | Error, ...columns: any[]): any {
+    override disallowIfSet(error: string | Error, ...columns: string[]): InsertQueryBuilder {
         this[impl].disallowColumns(error, columns, IF_SET)
         return this
     }
-    override disallowIfNotSet(error: string | Error, ...columns: any[]): any {
+    override disallowIfNotSet(error: string | Error, ...columns: string[]): InsertQueryBuilder {
         this[impl].disallowColumns(error, columns, IF_NOT_SET)
         return this
     }
-    override disallowIfValue(error: string | Error, ...columns: any[]): any {
+    override disallowIfValue(error: string | Error, ...columns: string[]): InsertQueryBuilder {
         this[impl].disallowColumns(error, columns, IF_HAS_VALUE)
         return this
     }
-    override disallowIfNoValue(error: string | Error, ...columns: any[]): any {
+    override disallowIfNoValue(error: string | Error, ...columns: string[]): InsertQueryBuilder {
         this[impl].disallowColumns(error, columns, IF_HAS_NO_VALUE)
         return this
     }
-    override disallowAnyOtherSet(error: string | Error, ...columns: any[]): any {
+    override disallowAnyOtherSet(error: string | Error, ...columns: string[]): InsertQueryBuilder {
         const allowed = listedColumns(this[impl].expandColumns(columns))
         const multiple = this[impl].multiple
         if (this[impl].onConflictUpdateSets) {
@@ -937,69 +870,69 @@ export class InsertQueryBuilder
         return this
     }
 
-    setForAllWhen(when: boolean, columns: any): any {
+    setForAllWhen(when: boolean, columns: object): InsertQueryBuilder {
         if (when) {
             return this.setForAll(columns)
         }
         return this
     }
-    setForAllIfValueWhen(when: boolean, columns: any): any {
+    setForAllIfValueWhen(when: boolean, columns: object): InsertQueryBuilder {
         if (when) {
             return this.setForAllIfValue(columns)
         }
         return this
     }
-    setForAllIfSetWhen(when: boolean, columns: any): any {
+    setForAllIfSetWhen(when: boolean, columns: object): InsertQueryBuilder {
         if (when) {
             return this.setForAllIfSet(columns)
         }
         return this
     }
-    setForAllIfSetIfValueWhen(when: boolean, columns: any): any {
+    setForAllIfSetIfValueWhen(when: boolean, columns: object): InsertQueryBuilder {
         if (when) {
             return this.setForAllIfSetIfValue(columns)
         }
         return this
     }
-    setForAllIfNotSetWhen(when: boolean, columns: any): any {
+    setForAllIfNotSetWhen(when: boolean, columns: object): InsertQueryBuilder {
         if (when) {
             return this.setForAllIfNotSet(columns)
         }
         return this
     }
-    setForAllIfNotSetIfValueWhen(when: boolean, columns: any): any {
+    setForAllIfNotSetIfValueWhen(when: boolean, columns: object): InsertQueryBuilder {
         if (when) {
             return this.setForAllIfNotSetIfValue(columns)
         }
         return this
     }
 
-    setForAllIfHasValueWhen(when: boolean, columns: any): any {
+    setForAllIfHasValueWhen(when: boolean, columns: object): InsertQueryBuilder {
         if (when) {
             return this.setForAllIfHasValue(columns)
         }
         return this
     }
-    setForAllIfHasValueIfValueWhen(when: boolean, columns: any): any {
+    setForAllIfHasValueIfValueWhen(when: boolean, columns: object): InsertQueryBuilder {
         if (when) {
             return this.setForAllIfHasValueIfValue(columns)
         }
         return this
     }
-    setForAllIfHasNoValueWhen(when: boolean, columns: any): any {
+    setForAllIfHasNoValueWhen(when: boolean, columns: object): InsertQueryBuilder {
         if (when) {
             return this.setForAllIfHasNoValue(columns)
         }
         return this
     }
-    setForAllIfHasNoValueIfValueWhen(when: boolean, columns: any): any {
+    setForAllIfHasNoValueIfValueWhen(when: boolean, columns: object): InsertQueryBuilder {
         if (when) {
             return this.setForAllIfHasNoValueIfValue(columns)
         }
         return this
     }
 
-    values(columns: any): any {
+    values(columns: object): InsertQueryBuilder {
         if (!Array.isArray(columns)) {
             return new InsertQueryBuilderOf(this[impl].setColumns(columns, 0))
         }
@@ -1018,22 +951,22 @@ export class InsertQueryBuilder
         result.multiple = multiple
         return new InsertQueryBuilderOf(result)
     }
-    dynamicValues(columns: any): any {
+    dynamicValues(columns: object): InsertQueryBuilder {
         return this.values(columns)
     }
-    from(select: ExecutableSelectQueryLike<any, any, any>): any {
+    from(select: ExecutableSelectQueryLike<any, any, any>): InsertQueryBuilder {
         const result = this[impl].derive()
         result.from = (select as unknown as HasImpl<SelectData>)[impl]
         return new InsertQueryBuilderOf(result)
     }
 
-    defaultValues(): any {
+    defaultValues(): InsertQueryBuilder {
         const result = this[impl].derive()
         result.sets = DEFAULT_VALUES
         return new InsertQueryBuilderOf(result)
     }
 
-    returningLastInsertedId(): any {
+    returningLastInsertedId(): InsertQueryBuilder {
         const result = this[impl].derive()
         const table = result.table
         const columnNames = columnPathsOf(table)
@@ -1064,21 +997,21 @@ export class InsertQueryBuilder
         return new InsertQueryBuilderOf(result)
     }
 
-    onConflictDoNothing(): any {
+    onConflictDoNothing(): InsertQueryBuilder {
         const result = this[impl].derive()
         result.onConflictDoNothing = true
         return new InsertQueryBuilderOf(result)
     }
-    onConflictDoUpdateDynamicSet(columns?: any): any {
+    onConflictDoUpdateDynamicSet(columns?: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].doUpdateDynamicSet(columns))
     }
-    onConflictDoUpdateSet(columns: any): any {
+    onConflictDoUpdateSet(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].doUpdateSet(columns, 0))
     }
-    onConflictDoUpdateSetIfValue(columns: any): any {
+    onConflictDoUpdateSetIfValue(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].doUpdateSet(columns, IF_VALUE))
     }
-    onConflictOn(...columns: AnyValueSource[]): any {
+    onConflictOn(...columns: AnyValueSource[]): InsertQueryBuilder {
         const result = this[impl].derive()
         if (result.onConflictOnColumns) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
@@ -1086,7 +1019,7 @@ export class InsertQueryBuilder
         result.onConflictOnColumns = columns
         return new InsertQueryBuilderOf(result)
     }
-    onConflictOnConstraint(constraint: RawFragment<any>): any {
+    onConflictOnConstraint(constraint: RawFragment<any>): InsertQueryBuilder {
         const result = this[impl].derive()
         if (result.onConflictOnConstraint) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
@@ -1095,22 +1028,22 @@ export class InsertQueryBuilder
         return new InsertQueryBuilderOf(result)
     }
 
-    doNothing(): any {
+    doNothing(): InsertQueryBuilder {
         const result = this[impl].derive()
         result.onConflictDoNothing = true
         return new InsertQueryBuilderOf(result)
     }
-    doUpdateDynamicSet(columns?: any): any {
+    doUpdateDynamicSet(columns?: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].doUpdateDynamicSet(columns))
     }
-    doUpdateSet(columns: any): any {
+    doUpdateSet(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].doUpdateSet(columns, 0))
     }
-    doUpdateSetIfValue(columns: any): any {
+    doUpdateSetIfValue(columns: object): InsertQueryBuilder {
         return new InsertQueryBuilderOf(this[impl].doUpdateSet(columns, IF_VALUE))
     }
 
-    where(condition: LogicalValueSourceLike<any, any>): any {
+    where(condition: LogicalValueSourceLike<any, any>): InsertQueryBuilder {
         const result = this[impl].derive()
         if (result.onConflictUpdateSets) {
             const where = andConditionNode(undefined, condition)!

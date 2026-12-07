@@ -16,7 +16,7 @@ import {
     executeOneRow,
     rejectExecution,
 } from './AbstractQueryBuilder.js'
-import { AbstractSetsQueryBuilder, MutationData } from './AbstractMutationQueryBuilder.js'
+import { type AbstractMutationQueryBuilder, AbstractSetsQueryBuilder, MutationData } from './AbstractMutationQueryBuilder.js'
 import { addJoin, addOnToLastJoin, addWithsOfJoins, joinsAreAllowed, joinsHaveAggregation } from './joins.js'
 import {
     applySets,
@@ -519,13 +519,13 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> {
         return new UpdateQueryBuilderOf(addOnToLastJoin(this[impl], condition))
     }
 
-    override returning(columns: UpdateReturningColumns<any>): UpdateQueryBuilder {
+    override returning(columns: UpdateReturningColumns<any>): AbstractMutationQueryBuilder<UpdateData> {
         const result = super.returning(columns)
         result[impl].oldValues = getOldValueOfColumns(this[impl].sqlBuilder.discovery, columns as QueryColumns)
         return result
     }
 
-    override returningOneColumn(column: AnyValueSource): UpdateQueryBuilder {
+    override returningOneColumn(column: AnyValueSource): AbstractMutationQueryBuilder<UpdateData> {
         const result = super.returningOneColumn(column)
         result[impl].oldValues = asNodeValueSource(column)[impl].getOldValues(this[impl].sqlBuilder.discovery)
         return result

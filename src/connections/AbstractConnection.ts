@@ -419,7 +419,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
 
     /** Starts an insert into the table. Each method of the query returns a new query */
     insertInto<T extends TableLike<any>>(table: T & SameDB<DB>): InsertExpression<T, NoTableOrViewRequired<DB> | T> {
-        return new InsertQueryBuilderOf(new InsertData(connectionImplOf(this).sqlBuilder, table)) as any
+        return startedIn(new InsertQueryBuilderOf(new InsertData(connectionImplOf(this).sqlBuilder, table)))
     }
     /**
      * Starts an update of the table. It needs a `where`: without one it doesn't compile, and a `where` that ends up

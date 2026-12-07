@@ -64,3 +64,34 @@ export type {
 } from '../../expressions/update.js'
 export type { CompoundSelectQueryBuilder, SelectQueryBuilder } from '../../queryBuilders/SelectQueryBuilder.js'
 export type { CompoundSelectExpression, ConnectByExpression, SelectExpression, SubSelectExpression } from '../../expressions/select.js'
+export type { InsertQueryBuilder } from '../../queryBuilders/InsertQueryBuilder.js'
+export type {
+    ComposableCustomizableExecutableInsert,
+    ComposableCustomizableExecutableInsertOptionalProjectableAsNullable,
+    ComposableCustomizableExecutableInsertProjectableAsNullable,
+    CustomizableExecutableInsert,
+    CustomizableExecutableInsertDefaultValues,
+    CustomizableExecutableInsertFromSelect,
+    CustomizableExecutableInsertFromSelectOnConflict,
+    CustomizableExecutableInsertFromSelectOnConflictOptional,
+    CustomizableExecutableInsertReturningLastInsertedId,
+    CustomizableExecutableMultipleInsert,
+    CustomizableExecutableMultipleInsertOnConflict,
+    CustomizableExecutableMultipleInsertOnConflictOptional,
+    CustomizableExecutableSimpleInsert,
+    CustomizableExecutableSimpleInsertOnConflict,
+    CustomizableExecutableSimpleInsertOnConflictOptional,
+    ExecutableInsert,
+    ExecutableInsertReturning,
+    ExecutableInsertReturningLastInsertedId,
+    InsertExpression,
+    InsertOnConflictSetsExpression,
+    InsertRowsExpression,
+    InsertValuesExpression,
+    OnConflictDoInsertFromSelect,
+    OnConflictDoMultipleInsert,
+    OnConflictDoSimpleInsert,
+    OnConflictDoUpdateWhere,
+    OnConflictOnColumnWhere,
+    ShapedInsertOnConflictSetsExpression,
+} from '../../expressions/insert.js'

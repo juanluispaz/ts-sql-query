@@ -137,7 +137,6 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 return ''
             }
         } else {
-            withs = withData.withs
             context.withGenerated = true
         }
 

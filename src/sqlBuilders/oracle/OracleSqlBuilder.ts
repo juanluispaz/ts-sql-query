@@ -1947,7 +1947,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         // The interval of its parts the column keeps; the query fails, as the value would be rejected, when it has others,
         // or, for a duration of fields of the query, when they have different signs, as Temporal throws
         const fields = durationFieldsOf(valueSource)
-        let condition = ''
+        let condition: string
         let interval: string
         if (this._isYearToMonthDuration(column)) {
             condition = this._durationPartsCondition(context, valueSource, 'D', 'S', 'N')

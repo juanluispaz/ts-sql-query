@@ -945,7 +945,7 @@ export class PlainSelectData extends AbstractSelectData {
             registerTableOrViewOf(customization.afterWithQuery, this.sqlBuilder.discovery, requiredTableOrView)
         }
 
-        let registeredCount = requiredTableOrView.size
+        let registeredCount: number
         let updatedCount = requiredTableOrView.size
 
         let whileIterationCount = 0

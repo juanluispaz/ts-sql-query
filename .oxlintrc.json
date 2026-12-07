@@ -138,6 +138,7 @@
                 // A private field that nothing assigns after the constructor says so
                 "typescript/prefer-readonly": "error",
                 "prefer-const": "error",
+                "no-useless-assignment": "error",
                 // A spread in a map creates an object per element: no intermediate objects in the library (CLAUDE.md)
                 "oxc/no-map-spread": "error",
                 // A rule with types of the category correctness not chosen for the library: `void x` reads a parameter

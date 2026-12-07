@@ -71,7 +71,7 @@ config or to a member offered for override is a change of the public surface.
 | [`QueryContext.ts`](./QueryContext.ts) | The public types `QueryContext` and `QueryParamContext`, and `createQueryContext` (the empty context of SQL written by hand): what a runner receives besides the SQL and the params |
 | [`QueryContextImpl.ts`](./QueryContextImpl.ts) | `QueryContextImpl` and `QueryParamContextImpl`, their implementation, and `libraryQueryContextOf`, the context of the library behind a `QueryContext` (see [The context of the query](#the-context-of-the-query)) |
 | [`queryRunnerParams.ts`](./queryRunnerParams.ts) | `ParamBinding`, the `addParam` of each runner (`queryRunnerParamBindings`), the databases of each one (`queryRunnerDatabases`), the binding of a database without a driver (`databaseParamBinding`), `oracleOutParam`, and whether a parameter is a value of a data type of the user without a conversion (`isUnconvertedValueOfUser`, which decides what MySQL, MariaDB and Oracle send as its JSON or inside a bind descriptor) |
-| [`queryRunnerResultColumns.ts`](./queryRunnerResultColumns.ts) | `addResultColumnOf`, the `addResultColumn` of every runner of the library: the column of SQL written by hand in the context, and its alias quoted (see [The columns of SQL written by hand](#the-columns-of-sql-written-by-hand)) |
+| [`queryRunnerResultColumns.ts`](./queryRunnerResultColumns.ts) | `addResultColumnOf`, the `addResultColumn` of every runner of the library: the name of a column of the result in the context, and its alias (see [The columns of the result](#the-columns-of-the-result)) |
 | [`plainTemporalValues.ts`](./plainTemporalValues.ts) | The text of a Temporal value without zone (`plainTemporalText`), whether a value or a data type class is one, and the result columns a runner reads as text; the connections and the SQL builders use it too |
 | [`processTimeZone.ts`](./processTimeZone.ts) | Whether the process runs in UTC (`isProcessInUtc`), whether a zone is UTC (`isUtcTimeZoneName`, `isUtcSessionTimeZone`, `isDatabaseTimeZoneOutsideUtc`), and the check that the session of a connection is in the zone of the database (`rejectSessionNotInDatabaseZone`) |
 | [`givenSqlConnection.ts`](./givenSqlConnection.ts) | Whether the `Sql` a postgres.js or Bun SQL runner received is a pool, a reserved connection or a transaction |
@@ -302,8 +302,8 @@ parameters of each database are where it is implemented.
 ## The context of the query
 
 `QueryContextImpl` implements `QueryContext`, what a query runner receives besides the SQL and the params: the last
-argument of `executeQuery`, of the statements of a transaction, of `addParam` and `addOutParam`, and of the functions of
-an interceptor, a logger and a mock. It is never sent, and a copy of the params (to log them, to redact a value) changes
+argument of `executeQuery`, of the statements of a transaction, of `addParam`, `addOutParam` and `addResultColumn`, and of
+the functions of an interceptor, a logger and a mock. It is never sent, and a copy of the params (to log them, to redact a value) changes
 nothing of what the runner reads.
 
 - **Built with the query.** The constructor of `SqlBuildContext` creates one, which `addParam` receives, and the data of
@@ -312,15 +312,16 @@ nothing of what the runner reads.
   time it is asked: the original type, the requested one, the SQL data types, `forceTypeCast`, `isValueForColumn`, the
   metadata of the type adapters) and of the query: whether it has a returning clause (`containsInsertReturningClause`,
   `containsMutationReturningClause`), the affected row count the runner must give (`forcedAffectedRowCount`), the
-  metadata the type adapters keep for the query, and the configuration of the connection (`_typeAdapterContextOf`,
-  which the binding of a parameter reads). A parameter added by hand to SQL the user writes gets its context from its
+  metadata the type adapters keep for the query, the configuration of the connection (`_typeAdapterContextOf`,
+  which the binding of a parameter reads), and the columns of the result (below). A parameter added by hand to SQL the user writes gets its context from its
   binding in [`queryRunnerParams.ts`](./queryRunnerParams.ts), with the type given, if any, in the context of
   `createQueryContext()`; a `QueryContext` the user implemented is only read, so its parameters go without one.
 - **One for each execution.** `executionContextOf` of the query builders creates it from the context of the
   construction: a context that shares what the construction wrote (the returning flags, the forced count, the metadata
-  of the query and the contexts of the parameters, the same objects) and then receives what is only of this execution
-  (where it was executed, its name and metadata, the result columns, the configuration of the connection, whether it is
-  the count of a page). The params aren't copied: every execution shares them and only reads them. A query executed
+  of the query, the contexts of the parameters and the columns of the result, the same objects) and then receives what
+  is only of this execution (where it was executed, its name and metadata, the configuration of the connection, whether
+  it is the count of a page, and the column without an alias of the count of a page, the value of a function or the id
+  of an inserted row). The params aren't copied: every execution shares them and only reads them. A query executed
   again before an execution ends doesn't change what the first one reads.
 - **A query the library didn't build** has the context the caller gives, for SQL written by hand: the one of
   `createQueryContext()` of the connection, with its configuration (`connectionConfiguration`, after the check of
@@ -330,27 +331,40 @@ nothing of what the runner reads.
   of parameters read also the fields the public type doesn't have, through `libraryQueryContextOf(context)`, which gives
   `undefined` for a context the user implemented.
 
-### The columns of SQL written by hand
+### The columns of the result
 
-`addResultColumn(name, type, context)` is the `addParam` of the result: it adds the column to the `resultColumns` of the
-context (`addResultColumn` of `QueryContextImpl`, a new array each time, so an array the library built is never
-changed), with the type given as its original and requested type, and returns its alias quoted, so the key of the column
-in the row is the name given. A name the database wouldn't keep as that key throws `UNSUPPORTED_RESULT_COLUMN_NAME`: the
-rule of each database is in its folder (`fitsInPostgreSqlIdentifier` of
-[`postgreSqlIdentifiers.ts`](./postgreSql/postgreSqlIdentifiers.ts), which the SQL builder of PostgreSQL uses to shorten
-its own aliases, and `keptByMySqlMariaDBAsAlias` of [`mySqlMariaDBIdentifiers.ts`](./mySqlMariaDB/mySqlMariaDBIdentifiers.ts)).
-The runners then read the column as one of a query the library builds.
+`addResultColumn(name, type, context)` is the `addParam` of the result, the one way a column of the result reaches the
+context, for a query of the library and for SQL written by hand:
+
+- **A query of the library** declares its columns once, when it is built (`_declareResultColumns` of the SQL builder,
+  called by each query builder before it writes the SQL): for each column, in the order of the select list,
+  `resultColumnAt(index, path, originalType)` creates its `QueryResultColumnImpl` and the SQL builder writes in it the
+  type and the SQL data type its `transformProjection` requests; then `addResultColumn` of the runner, with the key of
+  the row, gives it its name (`addResultColumn` of `QueryContextImpl`, which names the next column) and returns its
+  alias, which the build context keeps (`resultColumnAliases` of `SqlBuildContext`) and `_appendColumnAlias` writes
+  wherever the SQL names that column. Each execution shares the columns of its construction. The columns without an
+  alias (the count of a page, the value of a function, the id of an inserted row) are given to the execution as before
+  (`unnamedResultColumn`).
+- **SQL written by hand** gets a new column with the type given as its original and requested type and the name as its
+  path; without a type, only the alias.
+- **The alias** is the one of the library when the context knows the connection: the contexts the library builds and
+  `createQueryContext()` of the connection carry its SQL builder (`resultColumnAliasWriter`, a contract of this layer
+  that the SQL builder implements with `_resultColumnAlias`, so the runner never imports the layer above). Without it
+  (the loose `createQueryContext()`, a context the user implemented) the name is always quoted the way every SQL builder
+  quotes a name that must keep its case: `"` on Oracle, PostgreSQL and SQLite, a backtick on MariaDB and MySQL, `[` and
+  `]` on SQL Server, with the closing one doubled inside the name. Either way the key of the column in the row is the
+  name given.
+- **A name the database wouldn't keep as that key** throws `UNSUPPORTED_RESULT_COLUMN_NAME`: the rule of each database
+  is in its folder (`fitsInPostgreSqlIdentifier` of [`postgreSqlIdentifiers.ts`](./postgreSql/postgreSqlIdentifiers.ts),
+  which the SQL builder of PostgreSQL uses to shorten its own aliases, and `keptByMySqlMariaDBAsAlias` of
+  [`mySqlMariaDBIdentifiers.ts`](./mySqlMariaDB/mySqlMariaDBIdentifiers.ts)).
+
 Every runner of the library gives the same answer for a database, so it lives in `AbstractQueryRunner` over its
 `database` ([`queryRunnerResultColumns.ts`](./queryRunnerResultColumns.ts)), and `ChainedQueryRunner` passes it on.
 
-The quotes are written here, not taken from the SQL builder of the database (`_forceAsIdentifier`): the runners are below
-the SQL builders and can't reach them, and a context of the loose `createQueryContext()` has no connection to ask. The
-quotes are the ones every SQL builder writes for a name that must keep its case: `"` on Oracle, PostgreSQL and SQLite, a
-backtick on MariaDB and MySQL, `[` and `]` on SQL Server, with the closing one doubled inside the name.
-
 `QueryParamContextImpl` is also used where a type must be resolved without a parameter: as the state of a
 `TypeAdapterContextImpl` that points at no parameter, and to compute the type of each result column
-(`resultColumnsOf` of the query builders).
+(`_declareResultColumns` of the SQL builder, `unnamedResultColumn` of the query builders).
 
 ## Transactions
 

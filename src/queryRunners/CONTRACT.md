@@ -569,10 +569,18 @@ written by hand: its context is the one of `createQueryContext()` of the connect
 loose `createQueryContext()`, empty; either has only the type of each parameter added with one and the columns declared
 with `addResultColumn`. Or one the user implemented, which the library only reads.
 
-`addResultColumn(name, type, context)` is the `addParam` of the result, for SQL written by hand: the runner adds the
-column, with the type given as its original and requested type and `name` as its `path`, to the context, and returns
-its alias quoted the way its database quotes a name, its closing quote doubled inside, so the key of the column in the
-row is `name`. A name the database wouldn't keep as that key is rejected with `UNSUPPORTED_RESULT_COLUMN_NAME` before
+`addResultColumn(name, type, context)` is the `addParam` of the result. The library declares through it each column of
+the result of a query it builds, once when the query is built, in the order of the select list: it keeps in the context
+what it knows of the column (its path, its original type, the type and the SQL data type its `transformProjection`
+requests) and calls `addResultColumn` with the key of the row (on PostgreSQL an alias longer than 63 bytes is shortened
+with a hash) and the requested type; the runner gives the column its name and returns its alias, which the SQL builder
+writes wherever the SQL names that column (the arms of a compound select, the order by, the selects that wrap the query,
+a returning). For SQL written by hand, the runner adds the column, with the type given as its original and requested
+type and `name` as its `path`. The alias has one rule: when the context knows the connection (a context the library
+builds, or `createQueryContext()` of the connection), the one of the library, quoted only where it must be (a reserved
+word, a name the database wouldn't keep as it is, a name PostgreSQL or Oracle would write in another case); otherwise
+the name always quoted the way its database quotes a name, its closing quote doubled inside. Either way the key of the
+column in the row is `name`. A name the database wouldn't keep as that key is rejected with `UNSUPPORTED_RESULT_COLUMN_NAME` before
 anything is sent: on PostgreSQL one longer than 63 bytes (PostgreSQL keeps the first 63 without an error), on MariaDB
 and MySQL one that starts with a space (they remove it with a warning; measured on MySQL 26.10 and MariaDB 13). Oracle
 doesn't accept a `"` inside a quoted name: the database rejects the statement, which the runner doesn't anticipate.
@@ -593,7 +601,7 @@ database outside UTC, a `localDateTime`, `localTime` or `instant` is sent with i
 | each parameter | `isValueForColumn` | the library before `addParam`, inside an insert's values or an update's set | the column gives the type: no decimal cast on MySQL/MariaDB and SQL Server; on Oracle with a database outside UTC, a bare placeholder (§7.3) |
 | each parameter | `getMetadata(key)`: a key of a type adapter or of the library | `transformValueToDB` of the type adapter and of the connection (`setMetadata`), before `addParam`, also for a `null`; for a parameter added by hand with the context of the connection, `addParam`, with the rule of the connection for a database outside UTC | `OracleDateAsTimestampTypeAdapter` marks its `localDateTime`/`localTime` parameters, which the Oracle runners bind as a `DATE` when of whole seconds, and as a `DATE` when `null` (§2.4); the connection marks the temporal values of a database outside UTC (§7.3) |
 | the query | `getMetadata(key)`: a key of a type adapter | `setQueryMetadata` in the context of `transformValueToDB`, `transformPlaceholder` and `transformProjection` of a type adapter or of the connection, while the query is built (a value only looked at, or a projection called only to learn what it says, writes nothing) | what an adapter knows of the whole query, for the query runner |
-| the query | `resultColumns`, `getResultColumn(name)` | the library; `addResultColumn` for SQL written by hand | the expected type of each result column (`name` = key in the row, `path`, the original and the requested type, the original and the requested SQL data type when its adapter says one; `aggregatedArray` for an aggregated array): Oracle fetches decimals and bigints as text. `[]` when the query returns no columns, `undefined` for a query the library didn't build without columns declared with `addResultColumn` |
+| the query | `resultColumns`, `getResultColumn(name)` | the library when it builds the query, through `addResultColumn` (each execution shares them); `addResultColumn` for SQL written by hand; the library at execution for a column without an alias (the count of a page, the value of a function, the id of an inserted row) | the expected type of each result column (`name` = key in the row, `path`, the original and the requested type, the original and the requested SQL data type when its adapter says one; an aggregated array has `aggregatedArray` as the `type` of its original type): Oracle fetches decimals and bigints as text. `[]` when the query returns no columns, `undefined` for a query the library didn't build without columns declared with `addResultColumn` |
 | the query | `connectionConfiguration` | the library; `createQueryContext()` of the connection for SQL written by hand | the connection's settings (`ConnectionConfiguration`: `allowEmptyString`, `compatibilityVersion`, `uuidStrategy`, `decimalStrategy`, `databaseTimeZone`, `booleanStorage`, the SQLite date formats, …), read live from the connection |
 | each execution | `executionSource`, `executionStack`, `functionExecutingQuery`, `executionName`, `executionMetadata` | the library | logging and errors |
 | each execution | `isSelectPageCount` | `executeSelectPage` | tells the count query apart |

@@ -115,6 +115,7 @@ the data of the query keeps for its executions.
 | `params` | The values of the query, in placeholder order | `_appendParam` pushes through `queryRunner.addParam`; never removed |
 | `queryContext` | The context of the query built with `params` (`QueryContextImpl`), the one `addParam` receives: per parameter, its requested type and `isValueForColumn`; for the query, `containsInsertReturningClause`, `containsMutationReturningClause`, `forcedAffectedRowCount`, `connectionConfiguration` | Per parameter: `_transformParamToDB` and `_appendParam` (through the type adapter context), `_addOutParam`. For the query: the `_set…` methods at the top of `AbstractSqlBuilderCore`, and `_typeAdapterContextOf` (`connectionConfiguration`). What it means is in [CONTRACT.md § 4](../queryRunners/CONTRACT.md#4-the-context-of-the-query) |
 | `typeAdapterContext` | The context the type adapters receive while this query is written, created on first use | `_typeAdapterContextOf` |
+| `resultColumns`, `resultColumnAliases` | The columns of the result of the outermost query and the alias `addResultColumn` of the query runner gave each one, which `_appendColumnAlias` writes wherever the SQL names that column (`resultColumnAliasOf(path)`) | `_declareResultColumns`, called by each query builder before it writes the SQL; never restored |
 | `rootQuery` | The outermost query | `_ensureRootQuery` (only when unset) at the start of `_buildSelect`, `_buildInsert*`, `_buildUpdate`, `_buildDelete`; `_resetRootQuery` at their end |
 | `safeTableOrView` | The table whose columns are written without its name: the only table of a from without joins, the table of an insert, of an update or a delete without from/using/joins | Each `_build…` sets it through `_setSafeTableOrView` and restores the previous one; a compound select, every order by and the on conflict set it to none. A dialect may refuse one (MySQL before 8.0: a `with`, written inline) |
 | `orderBySafeTableOrView` | The safe table of the select clause, kept while the order by is written: a term that wraps a column of the select in an expression writes it as the select list does | `_buildSelectWithColumnsInfo`, around `_buildSelectOrderBy` |
@@ -405,6 +406,18 @@ Two hooks of the base handle the rest:
 MariaDB and MySQL ignore the order by of a derived table without a limit too: inside the wrapper of an aggregated
 array they write `limit 2147483647`. SQL Server also adds `order by <position of the primary key, or 1>` to a select
 with a limit or an offset and no order by.
+
+### The aliases of the result columns
+
+The columns of the result of the outermost query are declared before the query is written (`_declareResultColumns`):
+each one goes through `addResultColumn` of the query runner, which gives its alias (see
+[queryRunners, "The columns of the result"](../queryRunners/README.md#the-columns-of-the-result)). `_appendColumnAlias`
+writes that alias wherever it writes a name of a column of the result after the `with`s and outside the wrapper of an
+aggregated array (the select list, the arms of a compound select, the order by, the selects that wrap the query, a
+returning), so a query runner that writes another alias gets it in every reference. Anywhere else, and for a name that
+isn't a column of the result (a column of a `with`, of a subquery, the inner alias `<name>_tsq_raw` of the conversion
+wrapper), the SQL builder writes the alias by its own rule, which is also the one of `_resultColumnAlias`, the alias the
+runners of the library return: a query of the library writes the same SQL whoever writes its aliases.
 
 ### The conversion of the result columns
 

@@ -65,8 +65,10 @@ only through the `__UNSUPPORTED__/*` path.
    [typeSystem/README.md](./typeSystem/README.md#a-value-source-is-its-data-type-plus-where-it-is) and
    [nodes/README.md](./nodes/README.md#the-node-is-the-state-of-a-value-source). Its types (optionality, source, projection) are checked
    by the compiler; the type of the result is computed by [`complexProjections/`](./complexProjections/README.md).
-4. **The SQL is written.** `execute*` calls `buildQuery()` of the data of the query, which calls
-   `_buildSelect(this.asSelectData(), new SqlBuildContext(this.params = []))`: the data of the select is the
+4. **The SQL is written.** `execute*` calls `buildQuery()` of the data of the query, which declares the columns of its
+   result (`_declareResultColumns`: what the library knows of each one in the context of the query, and the alias
+   `addResultColumn` of the query runner gives it, [queryRunners, "The columns of the result"](./queryRunners/README.md#the-columns-of-the-result))
+   and calls `_buildSelect(this.asSelectData(), new SqlBuildContext(this.params = []))`: the data of the select is the
    `SelectData` the SQL builder reads. Each value source writes itself through its node, which calls back the method of the
    SQL builder for its operation. The state of the construction is in `SqlBuildContext`:
    [queryBuilders, "Building the SQL"](./queryBuilders/README.md#building-the-sql),
@@ -80,7 +82,7 @@ only through the `__UNSUPPORTED__/*` path.
    [CONTRACT §1 "Sending"](./queryRunners/CONTRACT.md#sending),
    [queryRunners, "A parameter, from `addParam` to the driver"](./queryRunners/README.md#a-parameter-from-addparam-to-the-driver).
 6. **The context of the execution.** `executionContextOf` makes the context of this execution from the one of the
-   construction (where it was executed, the result columns, the configuration of the connection); the runner receives
+   construction, whose result columns it shares (where it was executed, the configuration of the connection); the runner receives
    it as the last argument of `executeQuery`, next to the params of the query, shared by its executions:
    [CONTRACT §4](./queryRunners/CONTRACT.md#4-the-context-of-the-query).
 7. **The runner executes.** `executeQuery(queryType, sql, params, context)` passes through the wrappers and the pool, picks the

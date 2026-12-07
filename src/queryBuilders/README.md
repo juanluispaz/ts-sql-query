@@ -37,7 +37,7 @@ its own (`union`, the recursive select).
 
 | File | What it has |
 |---|---|
-| [`AbstractQueryBuilder.ts`](./AbstractQueryBuilder.ts) | The base of every query the user holds, a facade over its data (`QueryData` of [`../nodes/QueryData.ts`](../nodes/QueryData.ts)); `facadeConstructorOf`, the only way a query is created; over the data, the execution of a query that returns rows, the reading of the result, the check of the count of rows and `parseJsonPreservingNumbers`; the context of an execution (`executionContextOf`, `resultColumnsOf`) |
+| [`AbstractQueryBuilder.ts`](./AbstractQueryBuilder.ts) | The base of every query the user holds, a facade over its data (`QueryData` of [`../nodes/QueryData.ts`](../nodes/QueryData.ts)); `facadeConstructorOf`, the only way a query is created; over the data, the execution of a query that returns rows, the reading of the result, the check of the count of rows and `parseJsonPreservingNumbers`; the context of an execution (`executionContextOf`, and `unnamedResultColumn` for a column without an alias) |
 | [`AbstractMutationQueryBuilder.ts`](./AbstractMutationQueryBuilder.ts) | What the insert, the update and the delete share (`returning`, `customizeQuery`, `params`), and `AbstractSetsQueryBuilder`, the `*When` forms of the methods about the values to set |
 | [`SelectQueryBuilder.ts`](./SelectQueryBuilder.ts) | `SelectQueryBuilder` (a plain select, also recursive) and `CompoundSelectQueryBuilder` (`union`, `intersect`, ...), with what they share in `AbstractSelect` |
 | [`InsertQueryBuilder.ts`](./InsertQueryBuilder.ts) | The insert: of one row, of several, from a select, of the default values, with on conflict, returning |
@@ -258,13 +258,15 @@ Each `execute*` method follows the same steps:
    the way of a query that succeeds. Its first line is the standard one of an `Error`:
    `QueryExecutionSource: Query executed at`.
 2. `this.query()`.
-3. `executionContextOf(source, this.queryContext, sqlBuilder, resultColumns, this.customization)`: the context of this
+3. `executionContextOf(source, this.queryContext, sqlBuilder, undefined, this.customization)`: the context of this
    execution, made from the one the construction of the SQL wrote (`queryContext`, kept with `params`): where it was
-   executed, the columns of the result, the configuration of the connection, the name and the metadata of the
-   customization. The params of the query aren't copied: every execution shares them, and only reads them. See [§4 of the contract](../queryRunners/CONTRACT.md#4-the-context-of-the-query). The columns of
-   the result come from `resultColumnsOf(columns, sqlBuilder)`: the projection flattened in the order the SQL builder
-   writes it, each column under the key it is read from (`_resultColumnKey`), with its original type and the one its
-   `transformProjection` requests.
+   executed, the configuration of the connection, the name and the metadata of the customization. The params of the
+   query and the columns of its result aren't copied: every execution shares them, and only reads them. See [§4 of the contract](../queryRunners/CONTRACT.md#4-the-context-of-the-query). The columns of
+   the result were declared when the query was built (`buildQuery` calls `_declareResultColumns` of the SQL builder with
+   the projection: each column, in the order the SQL builder writes it, under the key it is read from
+   (`_resultColumnKey`), with its original type and the one its `transformProjection` requests, through `addResultColumn`
+   of the query runner). The count of a page, the value of a function and the id of an inserted row give their column
+   without an alias to the execution (`unnamedResultColumn`).
 4. The query runner's `executeQuery(<type of query>, this.query, this.params, executionContext)`, through `executeOneRow`,
    `executeManyRows` or directly (the counts of the insert, the update and the delete, the ids of an insert).
 5. The reading of the result (below), and the check of the count of rows when `min` or `max` is given.

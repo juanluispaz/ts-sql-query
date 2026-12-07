@@ -310,7 +310,7 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {
 | `this.arg(type, 'required' \| 'optional', adapter?)` | A value, a column or an expression | A parameter for a value, the SQL of the rest |
 | `this.valueArg(type, 'required' \| 'optional', adapter?)` | Only a value | A parameter |
 
-A `'required'` argument doesn't accept `null` or `undefined`, nor an optional column or expression. It accepts a required column of a table reached with a left join, which is null only in the rows where the join finds nothing: there the result is null too, and the property is optional in the result, as with an operation of the library like `add`. A type of yours goes by its class, as in `fragmentWithType`.
+A `'required'` argument doesn't accept `null` or `undefined`, nor an optional column or expression. It accepts a required column of a table reached with a left join, which is null in the rows where the join finds nothing, and a value required inside an optional object (`asRequiredInOptionalObject()`). The result then has the optionality an operation of the library like `add` gives with that value: with the column of the left join, the property is optional in the result. The library doesn't read your SQL, so the property is optional even when the fragment gives a value for a null: `${left} << ${right}` is null there, but a `coalesce(${value}, 0)` isn't. A value typed `any` in a `'required'` argument makes the result optional too. A type of yours goes by its class, as in `fragmentWithType`.
 
 You use the function as a regular database function:
 
@@ -528,7 +528,7 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {
 ```
 
 
-`bitwiseShiftLeft` receives two `int`, which can be values, columns or expressions. Its result is optional if an argument is an optional column or expression, or a value that is `null` or `undefined`, and required otherwise. So with `tCompany.id` and a number, as here, it's required.
+`bitwiseShiftLeft` receives two `int`, which can be values, columns or expressions. Its result is optional if an argument is an optional column or expression, or a value that is `null` or `undefined`. A required column of a table reached with a left join makes the property optional in the result, as it does in an operation of the library like `add`. Otherwise the result is required: with `tCompany.id` and a number, as here.
 
 !!! warning
 
@@ -630,7 +630,9 @@ An **aggregate function** collapses many rows into a single value, like `COUNT`,
 - `buildAggregateFragmentWithArgsIfValue` is the aggregate version of `buildFragmentWithArgsIfValue`.
 - `buildAggregateFragmentWithMaybeOptionalArgs` is the aggregate version of `buildFragmentWithMaybeOptionalArgs`.
 
-They behave like their non-aggregate versions, and their value is **marked as an aggregate**. As with the built-in aggregate functions (`count`, `sum`, `avg`...), the compiler rejects it in `where`, `and`, `or`, `groupBy` and the `on` of a join, and accepts it in `having`, `select` and `orderBy`. A misplaced aggregate is then a compilation error instead of an error of the database.
+They take the same arguments as their non-aggregate versions, and their value is **marked as an aggregate**. As with the built-in aggregate functions (`count`, `sum`, `avg`...), the compiler rejects it in `where`, `and`, `or`, `groupBy` and the `on` of a join, and accepts it in `having`, `select` and `orderBy`. A misplaced aggregate is then a compilation error instead of an error of the database.
+
+The result of `buildAggregateFragmentWithArgs` and `buildAggregateFragmentWithArgsIfValue` has the optionality you declare, whatever the arguments are: an aggregate doesn't follow the null of one row. As `count` of a required column of a table reached with a left join is required, so is a `count(${value})` of yours with that column. `buildAggregateFragmentWithMaybeOptionalArgs` gives the optionality of its arguments, as `buildFragmentWithMaybeOptionalArgs` does.
 
 ```ts
 import { PostgreSqlConnection } from "ts-sql-query/postgresql";

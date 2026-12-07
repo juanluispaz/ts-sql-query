@@ -404,7 +404,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         )
     }
     // An empty text is null: a text of the query that is empty can't be told from a null one
-    protected override _emptyTextCondition(_context: SqlBuildContext, _value: any, _typeClass: DataTypeClass): string | undefined {
+    protected override _emptyTextCondition(_context: SqlBuildContext, _value: unknown, _typeClass: DataTypeClass): string | undefined {
         return undefined
     }
     override _isReservedKeyword(word: string): boolean {

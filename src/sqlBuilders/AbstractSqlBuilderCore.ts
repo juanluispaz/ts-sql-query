@@ -570,7 +570,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * the context of a construction, the value is the next parameter: the context of the type adapter points at it,
      * with forceTypeCast, and what the adapter writes applies to it; without one, the value is only looked at
      */
-    protected _transformParamToDB(value: unknown, typeClass: DataTypeClass, context?: SqlBuildContext, forceTypeCast: boolean = false): any {
+    protected _transformParamToDB(value: unknown, typeClass: DataTypeClass, context?: SqlBuildContext, forceTypeCast: boolean = false): unknown {
         const adapterContext = this._typeAdapterContextOf(context)
         if (context) {
             const index = context.params.length

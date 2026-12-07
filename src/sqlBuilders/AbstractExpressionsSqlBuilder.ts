@@ -902,7 +902,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * telling them apart asks here instead of guessing from the emitted string. **When the
      * kind is `unknown` the caller must take the safe branch**, which is always to cast.
      */
-    protected _numericKindOf(operand: any): 'approximate' | 'exact' | 'unknown' {
+    protected _numericKindOf(operand: unknown): 'approximate' | 'exact' | 'unknown' {
         if (!(operand instanceof ValueSourceNode)) {
             return 'unknown'
         }
@@ -1542,7 +1542,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * means "all but the last character"). A literal count is clamped here, at build time.
      * A value-source count keeps its own value: see LIMITATIONS.md.
      */
-    protected _clampSubstrCount(count: any): any {
+    protected _clampSubstrCount(count: unknown): unknown {
         if (typeof count === 'number' && count < 0) {
             return 0
         }

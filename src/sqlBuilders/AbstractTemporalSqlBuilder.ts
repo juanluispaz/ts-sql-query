@@ -365,7 +365,7 @@ export abstract class AbstractTemporalSqlBuilder<
         }
         return this._zonedDateTimeUnsupported()
     }
-    _instantToZoned(_context: SqlBuildContext, _valueSource: SqlPart, _value: any, _typeClass: DataTypeClass): string {
+    _instantToZoned(_context: SqlBuildContext, _valueSource: SqlPart, _value: unknown, _typeClass: DataTypeClass): string {
         return this._zonedDateTimeUnsupported()
     }
     _zonedInUtc(_context: SqlBuildContext, _valueSource: SqlPart): string {
@@ -507,7 +507,7 @@ export abstract class AbstractTemporalSqlBuilder<
         return this._shiftDays(context, value, '(' + this._validDayOrError(context, '2001', '2', day) + ' - 28)', 'timestamp')
     }
     /** A wall clock in a zone, with Temporal's disambiguation */
-    _plainDateTimeToZoned(_context: SqlBuildContext, _valueSource: SqlPart, _value: any, _value2: any, _typeClass: DataTypeClass): string {
+    _plainDateTimeToZoned(_context: SqlBuildContext, _valueSource: SqlPart, _value: unknown, _value2: unknown, _typeClass: DataTypeClass): string {
         return this._zonedDateTimeUnsupported()
     }
     /**

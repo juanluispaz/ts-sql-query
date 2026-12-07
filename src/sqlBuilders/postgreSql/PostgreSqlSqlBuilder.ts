@@ -252,7 +252,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return false
     }
-    private _isTypedOperand(operand: any): boolean {
+    private _isTypedOperand(operand: unknown): boolean {
         if (Array.isArray(operand)) {
             for (let i = 0, length = operand.length; i < length; i++) {
                 if (this._isTypedOperand(operand[i])) {
@@ -1234,7 +1234,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         )
     }
     /** The instant in a zone: the instant itself, a timestamptz; the zone is the one of the query (see _pgZoneOf) */
-    override _instantToZoned(context: SqlBuildContext, valueSource: SqlPart, _value: any, _typeClass: DataTypeClass): string {
+    override _instantToZoned(context: SqlBuildContext, valueSource: SqlPart, _value: unknown, _typeClass: DataTypeClass): string {
         const sql = this._appendSql(valueSource, context, this._isConstOperand(valueSource))
         // A parameter with its type, and the instant of a zoned date and time, are already a timestamptz
         if (/^\$\d+::timestamptz$/.test(sql) || (valueSource instanceof ValueSourceNode && valueSource.operationName() === '_zonedToInstant')) {

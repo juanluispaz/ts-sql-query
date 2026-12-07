@@ -102,11 +102,13 @@ to return `any`. So:
   the one named bridge to the state its factory declares, inferred from its return type. Comparing the class with the
   state, directly or by variance, would cost the compiler in `src` and in every cell, and doesn't compile for the
   select, whose first state has `CLAUSES = never`;
-- `test/runners/general/StatementConformance.test.ts` checks what an `implements` would check, and more: that the class
-  has every member each interface offers, in its instantiation with `any` and in the states a query goes through taken
-  from the public API, with parameters that accept at least what the state accepts. It doesn't see a parameter the
-  class makes required where the state has it optional (TypeScript doesn't compare it). A new member of an interface,
-  or a new state, goes there too.
+- [`undistributed/statementConformance.ts`](../undistributed/statementConformance.ts), checked by the compiler with
+  `src/` (`bun run validate`) and never run, checks what an `implements` would check, and more: that the class has
+  every member each interface offers, in its instantiation with `any` and in the states a query goes through taken from
+  the public API, and that each overload of a member passes its arguments to the method of the class, the parameters
+  compared one way (a method compared with a method is bivariant, which would let a narrower parameter pass). It
+  doesn't see a parameter the class makes required where the state has it optional (TypeScript doesn't compare it). A
+  new member of an interface, or a new state, goes there too.
 
 The execution and the reading of the rows are functions of [`AbstractQueryBuilder.ts`](./AbstractQueryBuilder.ts) over
 the data (`executeOneRow(data, ...)`): `QueryData` lives in the layer of the nodes, which asks whether a value is a

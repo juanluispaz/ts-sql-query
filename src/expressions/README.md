@@ -26,14 +26,15 @@ the dynamic queries over a model in [`dynamic/`](../dynamic/README.md).
 
 ## A statement as interfaces
 
-**The class serves the interfaces; a test checks it.** `SelectQueryBuilder`, `InsertQueryBuilder` and the others
-don't implement the interfaces: `StatementConformance.test.ts` checks that each class serves every interface in its
-instantiation with `any` and in the concrete states a query goes through
+**The class serves the interfaces; the compiler checks it.** `SelectQueryBuilder`, `InsertQueryBuilder` and the
+others don't implement the interfaces: [`undistributed/statementConformance.ts`](../undistributed/statementConformance.ts)
+checks that each class serves every interface in its instantiation with `any` and in the concrete states a query goes
+through
 ([queryBuilders, "A statement and its states"](../queryBuilders/README.md#a-statement-and-its-states)). TypeScript
 checks the user's code against the interfaces, never against the classes. So every conditional type that decides a
 member must give the member when its state is `any`: `Gate` of `select.ts` asks `IsAny<CLAUSES>`, and
 `CompileErrorInThisState` of [`vocabulary/compileErrors.ts`](../vocabulary/compileErrors.ts) asks `0 extends (1 & T)`.
-Without that branch the test no longer finds the member in the instantiation with `any`. `IsAny` is written
+Without that branch the check no longer finds the member in the instantiation with `any`. `IsAny` is written
 `boolean extends (CLAUSES extends never ? true : false)` because `1 & CLAUSES` is `never` for a type constrained to
 strings.
 

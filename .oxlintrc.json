@@ -451,6 +451,11 @@
             }
         },
         {
+            // Never run, only checked by the compiler: its tables are declared as a user declares them
+            "files": ["src/undistributed/statementConformance.ts"],
+            "rules": { "ts-sql-query/no-field-initializer": "off" }
+        },
+        {
             // The tooling, the query-runner tests and the environment tests: async/await, callbacks and for…of are
             // right here (CLAUDE.md: "The tests and the tooling under test/ aren't bound by this")
             "files": ["test/**/*.ts", "scripts/**/*.ts"],

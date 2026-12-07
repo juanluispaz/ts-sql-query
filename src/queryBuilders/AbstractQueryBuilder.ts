@@ -50,7 +50,7 @@ export abstract class AbstractQueryBuilder<DATA extends QueryData = QueryData> e
 /**
  * A new query as the interface of the state its factory declares (the state is inferred from the return type of the
  * factory). The class serves every state of its interfaces, which a state can't show (the members the state doesn't
- * allow are compile errors): StatementConformance.test.ts checks that it does (README.md, "A statement and its states")
+ * allow are compile errors): undistributed/statementConformance.ts checks that it does (README.md, "A statement and its states")
  */
 export function startedIn<STATE>(query: AbstractQueryBuilder): STATE {
     return query as unknown as STATE

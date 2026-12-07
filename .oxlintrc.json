@@ -409,7 +409,13 @@
                 "src/queryRunners/sqlite/BunSqlSqliteQueryRunner.ts",
                 "src/queryRunners/sqlite/BunSqliteQueryRunner.ts"
             ],
-            "rules": { "no-restricted-imports": "off" }
+            // Each begins with a reference to bun-types, kept in its declaration: without it, a user with bun-types
+            // and without @types/bun has no module bun, and under skipLibCheck its types are any without an error
+            // (src/queryRunners/README.md, "The types of Bun")
+            "rules": {
+                "no-restricted-imports": "off",
+                "typescript/triple-slash-reference": ["error", { "lib": "never", "path": "never", "types": "always" }]
+            }
         },
         {
             "files": ["src/queryRunners/**/*.ts"],

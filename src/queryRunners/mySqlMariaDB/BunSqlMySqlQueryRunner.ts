@@ -1,3 +1,4 @@
+/// <reference types="bun-types" preserve="true" />
 import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'

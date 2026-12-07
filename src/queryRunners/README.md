@@ -654,7 +654,11 @@ The query runners of Bun take and give the types of their driver, as every runne
 or `bun:sqlite` (`no-restricted-imports`, with an exception for them in `.oxlintrc.json`). Those types declare the
 globals of Bun (`Bun` and others) for the whole program that loads them, so a module of the library could use a global
 that Node doesn't have and still compile: `bun run validate` compiles also the program of `src/` without them and their
-public paths (`tsconfig.withoutBun.json`), which loads no type of Bun. Inside a runner, what the types of Bun give
+public paths (`tsconfig.withoutBun.json`), which loads no type of Bun. Each of them begins with
+`/// <reference types="bun-types" preserve="true" />`, which the compiler keeps in its declaration (without `preserve`
+it drops it): a user who installed only `bun-types`, without `@types/bun` and without listing it in `types`, has no
+module `bun` to resolve the import from, and with `skipLibCheck` the types of the runner would be `any` without an
+error; the reference loads `bun-types`, which declares the modules `bun` and `bun:sqlite`. Inside a runner, what the types of Bun give
 through a conditional type (the result of `begin`, the functions `registerSqliteFunctions` registers) is read through a
 local interface of what it calls, which a `SQL` or a `Database` of Bun is, instead of a cast. The error mappers recognise
 an error by the class of Bun read when the error is mapped (`Bun.SQL.PostgresError`, the `SQLiteError` of

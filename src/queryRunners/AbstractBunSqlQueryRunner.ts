@@ -1,3 +1,4 @@
+/// <reference types="bun-types" preserve="true" />
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { assertDatabase } from './AbstractQueryRunner.js'
 import { ignoreReleaseFailure } from './AbstractPoolQueryRunner.js'

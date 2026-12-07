@@ -1,3 +1,4 @@
+/// <reference types="bun-types" preserve="true" />
 import type { DatabaseType } from '../QueryRunner.js'
 import type { Database } from 'bun:sqlite'
 import { AbstractSqliteStatementQueryRunner, type SqliteQueryRunnerOptions, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'

@@ -10,9 +10,10 @@ Three things meet here:
 
 - **The types the user sees** are the interfaces of [`src/expressions/`](../expressions/) (`SelectExpression`,
   `InsertExpression`, `ExecutableUpdate`, `DynamicConditionExpression`, ...): what each state of the query offers and
-  what it returns. The class of a statement `implements` the interfaces of its states with `any` type arguments, and
-  its methods take and return `any`. The connection returns it typed as the interface (most of the time through
-  `as any`), so TypeScript checks the user's code against the interfaces, never against these classes.
+  what it returns. The class of a statement serves every state of those interfaces without implementing them (see
+  [A statement and its states](#a-statement-and-its-states)). The connection returns it typed as the interface of the
+  state it starts in, through `startedIn`, so TypeScript checks the user's code against the interfaces, never against
+  these classes.
 - **The SQL builder** ([`src/sqlBuilders/`](../sqlBuilders/README.md)) writes the SQL. A query builder is also the data
   the SQL builder reads: the classes implement the data interfaces of
   [`SqlBuilder.ts`](../sqlBuilders/SqlBuilder.ts) (`PlainSelectData`, `CompoundSelectData`, `InsertData`,
@@ -72,7 +73,7 @@ is the query or its data.
 A method of the query derives the data, changes the copy and returns a new query over it:
 
 ```ts
-where(condition: LogicalValueSourceLike<any, any>): any {
+where(condition: LogicalValueSourceLike<any, any>): SelectQueryBuilder {
     const result = this[impl].derive()
     result.where = ...
     return new SelectQueryBuilderOf(result)
@@ -84,6 +85,28 @@ A query is created only with the constructor `facadeConstructorOf` gives each cl
 constructors of the classes it extends, which have nothing to do and cost time and memory on each method. A method
 shared by several classes (`projectingOptionalValuesAsNullable`, `customizeQuery`, `returning`, `orderBy`, ...) creates
 its query with `facadeOf` of its class. A method that changes nothing may return the same query.
+
+## A statement and its states
+
+The interfaces of a statement in [`src/expressions/`](../expressions/README.md) describe each of its states: what the
+state offers, and a compile error (`CompileError`, `NotOnThisDatabase`) where a member isn't available. One class per
+statement serves them all (`SelectQueryBuilder` and `CompoundSelectQueryBuilder`, `InsertQueryBuilder`,
+`UpdateQueryBuilder`, `DeleteQueryBuilder`), and it doesn't `implements` them: a state can't be implemented (its
+members that are compile errors aren't methods), and the instantiation with `any` would force every method of the class
+to return `any`. So:
+
+- its methods return the class (a method of a base, the base class: `facadeOf` is narrowed in each base), take their
+  real parameters (the light shapes, an object for the sets, the names of the columns), and its executions return what
+  they give at run time (`Promise<number>`, `Promise<unknown>`, `Promise<unknown[]>`);
+- the connection starts a query through `startedIn<STATE>(query)` of [`AbstractQueryBuilder.ts`](./AbstractQueryBuilder.ts),
+  the one named bridge to the state its factory declares, inferred from its return type. Comparing the class with the
+  state, directly or by variance, would cost the compiler in `src` and in every cell, and doesn't compile for the
+  select, whose first state has `CLAUSES = never`;
+- `test/runners/general/StatementConformance.test.ts` checks what an `implements` would check, and more: that the class
+  has every member each interface offers, in its instantiation with `any` and in the states a query goes through taken
+  from the public API, with parameters that accept at least what the state accepts. It doesn't see a parameter the
+  class makes required where the state has it optional (TypeScript doesn't compare it). A new member of an interface,
+  or a new state, goes there too.
 
 The execution and the reading of the rows are functions of [`AbstractQueryBuilder.ts`](./AbstractQueryBuilder.ts) over
 the data (`executeOneRow(data, ...)`): `QueryData` lives in the layer of the nodes, which asks whether a value is a

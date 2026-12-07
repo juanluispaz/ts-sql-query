@@ -26,13 +26,16 @@ the dynamic queries over a model in [`dynamic/`](../dynamic/README.md).
 
 ## A statement as interfaces
 
-**The class implements the interfaces with `any`.** `SelectQueryBuilder` implements `SelectExpression<any, any, any,
-any, any>`, `InsertQueryBuilder` the insert interfaces with `any`, and so on. TypeScript checks the user's code against
-the interfaces, never against the classes. So every conditional type that decides a member must give `any` when its
-state is `any`: `Gate` of `select.ts` asks `IsAny<CLAUSES>`, and `CompileErrorInThisState` of
-[`vocabulary/compileErrors.ts`](../vocabulary/compileErrors.ts) asks `0 extends (1 & T)`. Without that branch the class no
-longer implements the interface. `IsAny` is written `boolean extends (CLAUSES extends never ? true : false)` because
-`1 & CLAUSES` is `never` for a type constrained to strings.
+**The class serves the interfaces; a test checks it.** `SelectQueryBuilder`, `InsertQueryBuilder` and the others
+don't implement the interfaces: `StatementConformance.test.ts` checks that each class serves every interface in its
+instantiation with `any` and in the concrete states a query goes through
+([queryBuilders, "A statement and its states"](../queryBuilders/README.md#a-statement-and-its-states)). TypeScript
+checks the user's code against the interfaces, never against the classes. So every conditional type that decides a
+member must give the member when its state is `any`: `Gate` of `select.ts` asks `IsAny<CLAUSES>`, and
+`CompileErrorInThisState` of [`vocabulary/compileErrors.ts`](../vocabulary/compileErrors.ts) asks `0 extends (1 & T)`.
+Without that branch the test no longer finds the member in the instantiation with `any`. `IsAny` is written
+`boolean extends (CLAUSES extends never ? true : false)` because `1 & CLAUSES` is `never` for a type constrained to
+strings.
 
 **A member that can't be called now is a compile error, not a missing member.** Its type is `CompileError<MESSAGE>`
 (an object whose only key is the message): the member stays in the autocompletion, and calling it shows why it isn't
@@ -313,7 +316,7 @@ Two kinds of names changed, and both keep working:
 ## Invariants and traps
 
 - **Every conditional that decides a member keeps its `any` branch** (`Gate`, `CompileErrorInThisState`), or the
-  class no longer implements the interface.
+  test of conformance no longer sees the member in the instantiation with `any`.
 - **Not available is a message, not an absent member.** Removing a member for a database or a state loses the message
   the user reads; use `CompileError` or `NotOnThisDatabase`.
 - **The group by check goes on the `this` or on the argument**, never as the type of the member: with a generic table

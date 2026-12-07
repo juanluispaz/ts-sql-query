@@ -912,7 +912,8 @@ const marksInVocabulary: Rule = {
                 }
             },
             ImportDeclaration(node) {
-                const from = String((node as { source?: Node }).source?.value ?? '')
+                const source = (node as { source?: Node }).source?.value
+                const from = typeof source === 'string' ? source : ''
                 if (!from.endsWith('/vocabulary/marks.js') || (node as { importKind?: string }).importKind === 'type') {
                     return
                 }

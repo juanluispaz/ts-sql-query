@@ -16,7 +16,7 @@ reports, run through the oxlint of the repository (its `RuleTester` doesn't run 
 What needs several files (a graph) is a test next to `FolderLayers.test.ts`, with the same parser
 ([`test/runners/lib/srcModules.ts`](../../runners/lib/srcModules.ts)): `DriversOfThePublicPaths` (a public path that
 isn't of a driver loads no driver), `SideEffects` (`sideEffects` of `package.json` and who imports the registry of the
-data types) and `RecursiveTypes` (no type alias refers to itself, and none that walks a structure does through an interface, but the listed exceptions).
+data types) and `RecursiveTypes` (no type alias refers to itself, and none that walks a structure does through an interface, but the listed exceptions; its fixture, `test/runners/general/recursiveTypes/`, holds a case of each kind it must find and the fluent pair it must not).
 
 ## The profiles
 

@@ -32,7 +32,7 @@ function isKnownType(typeClass: unknown): boolean {
 // the value.
 function checkParamTypes(query: string, params: unknown[]): void {
     for (let index = 0; index < params.length; index++) {
-        const param = getQueryContext(query, params as any[]).getParam(index)
+        const param = getQueryContext(query, params).getParam(index)
         if (!param || !isKnownType(param.originalType) || !isKnownType(param.requestedType) || typeof param.forceTypeCast !== 'boolean') {
             throw new Error(
                 'The parameter ' +
@@ -81,7 +81,7 @@ const ROWS_QUERY_TYPES = new Set<QueryType>([
 // result and the configuration of the connection: a query without them, a column without its type, or a number of
 // columns that doesn't fit the query, is a place where the library lost what the query runner may read.
 function checkResultColumns(queryType: QueryType, query: string, params: unknown[]): void {
-    const queryContext = getQueryContext(query, params as any[])
+    const queryContext = getQueryContext(query, params)
     if (!queryContext.executionSource) {
         // A query the library didn't build (a raw query of a test through the runner)
         return
@@ -112,7 +112,7 @@ function checkResultColumns(queryType: QueryType, query: string, params: unknown
 // the row is a column the query runner would look up under the wrong key. The row can have more keys: a
 // `customizeQuery({ beforeColumns })` fragment can add columns of its own.
 function checkResultColumnNames(queryType: QueryType, query: string, params: unknown[], result: unknown): void {
-    const queryContext = getQueryContext(query, params as any[])
+    const queryContext = getQueryContext(query, params)
     if (!ROWS_QUERY_TYPES.has(queryType) || !queryContext.executionSource) {
         return
     }

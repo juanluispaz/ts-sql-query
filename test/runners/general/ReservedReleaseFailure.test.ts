@@ -26,4 +26,8 @@ describe.skipIf(typeof globalThis.Bun === 'undefined')('ReservedReleaseFailure',
     test('BunSqlPostgresQueryRunner/a-commit-whose-connection-release-rejects-ends-the-transaction', () => {
         expect(resultOf('commit')).toEqual({ value: false, unhandled: [] })
     }, 60_000)
+
+    test('BunSqlMySqlQueryRunner/a-transaction-with-an-isolation-level-whose-connection-release-rejects-keeps-its-result', () => {
+        expect(resultOf('isolation-level')).toEqual({ value: 'done', unhandled: [] })
+    }, 60_000)
 })

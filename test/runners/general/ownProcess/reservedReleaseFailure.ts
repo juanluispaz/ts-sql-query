@@ -3,6 +3,7 @@
 // gave and the rejections nobody handled.
 
 import type { SQL } from 'bun'
+import { BunSqlMySqlQueryRunner } from '#ts-sql-query/mysql/bun-sql'
 import { BunSqlPostgresQueryRunner } from '#ts-sql-query/postgresql/bun-sql'
 import { printResult } from '../../../lib/ownProcess.js'
 
@@ -12,14 +13,15 @@ const releaseFailure = new Error('the connection could not be given back')
 function reservedConnection(): object {
     return {
         unsafe: (query: string) => Promise.resolve(Object.assign([{ value: 1 }], { count: 1, command: query.startsWith('commit') ? 'COMMIT' : 'SELECT' })),
+        begin: (callback: (transaction: object) => Promise<unknown>) => callback(reservedConnection()),
         release: () => Promise.reject(releaseFailure),
     }
 }
 
-/** A pool of Bun SQL whose reserved connections reject their release */
-function pool(): SQL {
+/** A pool of Bun SQL of the adapter given whose reserved connections reject their release */
+function pool(adapter: 'postgres' | 'mysql' = 'postgres'): SQL {
     return {
-        options: { adapter: 'postgres' },
+        options: { adapter, foundRows: true },
         unsafe: () => Promise.resolve(Object.assign([{ value: 1 }], { count: 1, command: 'SELECT' })),
         reserve: () => Promise.resolve(reservedConnection()),
     } as unknown as SQL
@@ -51,5 +53,12 @@ await committed.executeBeginTransaction()
 await committed.executeCommit()
 await settled()
 result['commit'] = { value: committed.isTransactionActive(), unhandled }
+
+// A transaction with an isolation level on MySQL sets the level and begins on a connection it reserves itself
+unhandled = []
+const isolated = new BunSqlMySqlQueryRunner(pool('mysql'))
+const inTransaction = await isolated.executeInTransaction(() => Promise.resolve('done'), isolated, ['serializable'])
+await settled()
+result['isolation-level'] = { value: inTransaction, unhandled }
 
 printResult(result)

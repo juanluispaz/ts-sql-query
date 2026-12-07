@@ -99,6 +99,8 @@ run('no-array-callback', {
         `a.map(toText)`,
         `promise.then(value => value)`,
         `a.sort((x, y) => x - y)`,
+        `Array.from(m)`,
+        `Array.from(m, toEntry)`,
     ],
     invalid: [
         { code: `a.map(x => x + 1)`, errors: 1 },
@@ -111,6 +113,8 @@ run('no-array-callback', {
         { code: `a.forEach(x => f(x))`, errors: 1 },
         { code: `a.flatMap(x => [x])`, errors: 1 },
         { code: `a.filter(x => x).map(x => x)`, errors: 2 },
+        { code: `new Map(Array.from(m, ([k, v]) => [v, k]))`, errors: 1 },
+        { code: `Array.from({ length: 3 }, function (_, i) { return i })`, errors: 1 },
     ],
 })
 

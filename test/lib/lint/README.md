@@ -31,7 +31,7 @@ data types) and `RecursiveTypes` (no type alias refers to itself, but the listed
 | Rule | What it reports | Source |
 |---|---|---|
 | `oxc/no-async-await` | `async` | CLAUDE.md: the code of `src/` chains promises, so it runs with the synchronous promises of the `-sync` runners |
-| `unicorn/no-array-for-each`, `ts-sql-query/no-array-callback` | `forEach`, and `map`, `filter`, `some`, `every`, `find`, `findIndex`, `findLast`, `findLastIndex`, `reduce`, `reduceRight` and `flatMap` with a function written in place | CLAUDE.md: a loop replaces a callback, which is garbage on each call |
+| `unicorn/no-array-for-each`, `ts-sql-query/no-array-callback` | `forEach`, and `map`, `filter`, `some`, `every`, `find`, `findIndex`, `findLast`, `findLastIndex`, `reduce`, `reduceRight`, `flatMap` and `Array.from(items, …)` with a function written in place. A function passed by its name (`map(toText)`) isn't reported: it creates no function on each call, but still runs a call per element where a loop would not | CLAUDE.md: a loop replaces a callback, which is garbage on each call |
 | `ts-sql-query/indexed-loops` | `for…of` over an array: an array literal, `Object.keys`/`values`/`entries`, `Array.from`, or a name declared as an array | CLAUDE.md: indexed loops; `for…of` stays for a `Map`, a `Set`, an iterator and the code points of a string. Without types it can't know the type of other expressions: a `for…of` over a member (`this.items`) or a call is not reported |
 | `ts-sql-query/no-temporary-spread` | a spread of an object or array written in place (`...(c ? { x } : {})`) | CLAUDE.md: no intermediate objects |
 | `no-restricted-globals` | `WeakMap`, `WeakSet`, `WeakRef`, `FinalizationRegistry` | CLAUDE.md: no `WeakMap` as a cache |

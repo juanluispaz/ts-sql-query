@@ -138,10 +138,12 @@ const noArrayCallback: Rule = {
         return {
             CallExpression(node) {
                 const name = memberName(unwrap(node.callee!))
-                if (name === undefined || !ARRAY_CALLBACK_METHODS.includes(name) || !isFunction(node.arguments![0])) {
+                // Array.from(items, (item) => …) maps with a callback too
+                const isArrayFromWithCallback = isCallOf(node, 'Array', ['from']) && isFunction(node.arguments![1])
+                if (!isArrayFromWithCallback && (name === undefined || !ARRAY_CALLBACK_METHODS.includes(name) || !isFunction(node.arguments![0]))) {
                     return
                 }
-                context.report({ node, message: `\`.${name}(…)\` with a callback creates a function on each call, garbage on the code the library runs on each query: write an indexed \`for\` loop (\`for (let i = 0, length = a.length; i < length; i++)\`) (CLAUDE.md, "The code of src/ has no async nor await").` })
+                context.report({ node, message: `\`${isArrayFromWithCallback ? 'Array.from' : '.' + name}(…)\` with a callback creates a function on each call, garbage on the code the library runs on each query: write an indexed \`for\` loop (\`for (let i = 0, length = a.length; i < length; i++)\`) (CLAUDE.md, "The code of src/ has no async nor await").` })
             },
         }
     },

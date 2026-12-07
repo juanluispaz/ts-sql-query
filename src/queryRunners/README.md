@@ -341,8 +341,8 @@ context, for a query of the library and for SQL written by hand:
   `resultColumnAt(index, path, originalType)` creates its `QueryResultColumnImpl` and the SQL builder writes in it the
   type and the SQL data type its `transformProjection` requests; then `addResultColumn` of the runner, with the key of
   the row, gives it its name (`addResultColumn` of `QueryContextImpl`, which names the next column) and returns its
-  alias, which the build context keeps (`resultColumnAliases` of `SqlBuildContext`) and `_appendColumnAlias` writes
-  wherever the SQL names that column. Each execution shares the columns of its construction. The columns without an
+  alias, which the build context keeps (`resultColumnAliases` of `SqlBuildContext`) and the SQL builder writes where
+  the outermost query names that column ([sqlBuilders, "The aliases of the result columns"](../sqlBuilders/README.md#the-aliases-of-the-result-columns)). Each execution shares the columns of its construction. The columns without an
   alias (the count of a page, the value of a function, the id of an inserted row) are given to the execution as before
   (`unnamedResultColumn`).
 - **SQL written by hand** gets a new column with the type given as its original and requested type and the name as its

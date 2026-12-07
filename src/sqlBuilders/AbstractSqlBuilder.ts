@@ -474,6 +474,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
 
         let requireComma = false
         let result = ''
+        let index = 0
         for (const property in columns) {
             if (requireComma) {
                 result += ', '
@@ -481,8 +482,9 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
             const columnSql = this._appendColumnValue(columns[property]!, context, isOutermostQuery)
             result += isOutermostQuery ? this._appendResultColumnProjection(columns[property]!, columnSql, context) : columnSql
             if (property) {
-                result += ' as ' + this._appendColumnAlias(property, context)
+                result += ' as ' + (isOutermostQuery ? this._appendResultColumnAlias(index, property, context) : this._appendColumnAlias(property, context))
             }
+            index++
             requireComma = true
         }
         if (isOutermostQuery) {

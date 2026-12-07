@@ -772,11 +772,13 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                     selectQuery += columnSql
                 }
                 if (property) {
-                    const alias =
-                        innerAliases && !columnForInsert && this._isConvertedResultColumn(columns[property]!, context)
-                            ? this._resultConversionInnerAlias(property)
-                            : property
-                    selectQuery += ' as ' + this._appendColumnAlias(alias, context)
+                    if (innerAliases && !columnForInsert && this._isConvertedResultColumn(columns[property]!, context)) {
+                        selectQuery += ' as ' + this._appendColumnAlias(this._resultConversionInnerAlias(property), context)
+                    } else if (isOutermostQuery) {
+                        selectQuery += ' as ' + this._appendResultColumnAlias(position - 1, property, context)
+                    } else {
+                        selectQuery += ' as ' + this._appendColumnAlias(property, context)
+                    }
                 }
                 requireComma = true
             }
@@ -869,7 +871,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 }
             }
             if (property) {
-                aggregate += ' as ' + this._appendColumnAlias(property, context)
+                aggregate += ' as ' + (isOutermostQuery ? this._appendResultColumnAliasOf(property, context) : this._appendColumnAlias(property, context))
             }
             selectQuery =
                 selectQuery.substring(0, selectStart) +
@@ -1177,7 +1179,9 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             return (
                 wrapperAlias +
                 '.' +
-                this._appendColumnAlias(context.resultConversionWithAllColumns ? this._resultConversionInnerAlias(expression) : expression, context)
+                (context.resultConversionWithAllColumns
+                    ? this._appendColumnAlias(this._resultConversionInnerAlias(expression), context)
+                    : this._appendResultColumnAliasOf(expression, context))
             )
         }
         if (!wrapperAlias && this._isOrderByAliasNeedingTheValue(entry, query, context)) {
@@ -1201,7 +1205,9 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                     'Column ' + valueForMessage(expression) + ' included in the order by not found in the select clause',
                 )
             }
-            return this._appendColumnAlias(expression, context)
+            return this._isCurrentRootQuery(query, context)
+                ? this._appendResultColumnAliasOf(expression, context)
+                : this._appendColumnAlias(expression, context)
         } else if (isValueSource(expression)) {
             const result = this._appendSql(nodeOf(expression), context, false)
             return result

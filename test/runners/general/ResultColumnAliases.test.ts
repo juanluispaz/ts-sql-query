@@ -1,6 +1,6 @@
 // The alias of each column of the result of a query of the library is the one addResultColumn of its query runner
 // gives, written wherever the SQL names that column (the arms of a compound select, its order by, the returning of an
-// insert). SQL written by hand with the context of the connection gets the alias the library writes; with the loose
+// insert), and only there: a select inside the query keeps the aliases of the library. SQL written by hand with the context of the connection gets the alias the library writes; with the loose
 // context, the name always quoted.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
@@ -53,6 +53,23 @@ describe('ResultColumnAliases', () => {
         ])
         // Declared once for each construction, in the order of the columns of the result
         expect(runner.declared).toEqual(['id', 'name', 'id'])
+    })
+
+    test('a-select-that-isnt-the-outermost-query-keeps-the-aliases-of-the-library', async () => {
+        const queries: string[] = []
+        const conn = new DBConnection(
+            new UpperCaseAliasRunner((type, query) => {
+                queries.push(query)
+                return type === 'insertReturningManyRows' ? [] : undefined
+            }),
+        )
+        // The returning has a column with the path of a column of the select of the insert: only the returning is the result
+        await conn
+            .insertInto(tCustomer)
+            .from(conn.selectFrom(tCustomer).select({ id: tCustomer.id, firstName: tCustomer.firstName }))
+            .returning({ id: tCustomer.id })
+            .executeInsertMany()
+        expect(queries).toEqual(['insert into customer (id, first_name) select id as id, first_name as "firstName" from customer returning id as "ID"'])
     })
 
     test('sql-written-by-hand-gets-the-alias-the-library-writes-with-the-context-of-the-connection', () => {

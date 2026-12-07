@@ -853,15 +853,11 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         const firstAlias = 'c_' + context.generateUnique() + '_'
         let selectColumns = ''
         let groupBy = ''
+        let index = 0
         for (const property in columns) {
-            selectColumns +=
-                (selectColumns ? ', ' : '') +
-                firstAlias +
-                '.' +
-                this._appendColumnAlias(property, context) +
-                ' as ' +
-                this._appendColumnAlias(property, context)
-            groupBy += (groupBy ? ', ' : '') + this._compoundRowKey(columns, property, firstAlias, context)
+            const alias = isOutermostQuery ? this._appendResultColumnAlias(index++, property, context) : this._appendColumnAlias(property, context)
+            selectColumns += (selectColumns ? ', ' : '') + firstAlias + '.' + alias + ' as ' + alias
+            groupBy += (groupBy ? ', ' : '') + this._compoundRowKey(columns, property, firstAlias + '.' + alias)
         }
         if (this._hasCustomizedColumns(query)) {
             // A customization adds columns of its own: every column is passed on; the rows are compared by the columns of
@@ -889,12 +885,14 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         const first = this._buildSelectWithColumnsInfo(query.firstQuery, context, columnsForInsert, isOutermostQuery)
         const second = this._buildSelectWithColumnsInfo(query.secondQuery, context, columnsForInsert, isOutermostQuery)
         let sameRow = ''
+        index = 0
         for (const property in columns) {
+            const alias = isOutermostQuery ? this._appendResultColumnAlias(index++, property, context) : this._appendColumnAlias(property, context)
             sameRow +=
                 (sameRow ? ' and ' : '') +
-                this._compoundRowKey(columns, property, firstAlias, context) +
+                this._compoundRowKey(columns, property, firstAlias + '.' + alias) +
                 ' is ' +
-                this._compoundRowKey(columns, property, secondAlias, context)
+                this._compoundRowKey(columns, property, secondAlias + '.' + alias)
         }
         return (
             'select ' +
@@ -927,9 +925,8 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         }
         return false
     }
-    /** The value of a column of the compound, in the alias given, by which two rows are the same */
-    private _compoundRowKey(columns: FlatQueryColumns, property: string, alias: string, context: SqlBuildContext): string {
-        const column = alias + '.' + this._appendColumnAlias(property, context)
+    /** The value of a column of the compound (column, qualified by the alias of its query), by which two rows are the same */
+    private _compoundRowKey(columns: FlatQueryColumns, property: string, column: string): string {
         return this._isCustomDecimalValueSource(columns[property]) ? this._decimalGroupingKeySql(undefined, column) : column
     }
     /**

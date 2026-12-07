@@ -687,12 +687,6 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     }
     protected _appendColumnAlias(name: string, context: SqlBuildContext): string {
         if (!this._quoteColumnAliasToKeepItsCase()) {
-            if (context.withGeneratedFinished && !context.aggregateArrayWrapped) {
-                const declared = context.resultColumnAliasOf(name)
-                if (declared !== undefined) {
-                    return declared
-                }
-            }
             return this._escape(name, true)
         }
         if (this._isQuotedIdentifier(name)) {
@@ -703,11 +697,24 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             // Not quoted in the with clause, nor in the query that wraps an aggregated array
             return this._escape(name, true)
         }
-        const declared = context.resultColumnAliasOf(name)
-        if (declared !== undefined) {
-            return declared
-        }
         return this._appendColumnAliasKeepingItsCase(name)
+    }
+    /**
+     * The alias of a column of the select list (or the returning) of the outermost query, at that index: the one
+     * addResultColumn gave it (see README.md, "The aliases of the result columns")
+     */
+    protected _appendResultColumnAlias(index: number, name: string, context: SqlBuildContext): string {
+        const declared = this._writesTheDeclaredAlias(name, context) ? context.resultColumnAliasAt(index, name) : undefined
+        return declared ?? this._appendColumnAlias(name, context)
+    }
+    /** The alias of a column of the result of the outermost query referred to by its name, like in its order by */
+    protected _appendResultColumnAliasOf(name: string, context: SqlBuildContext): string {
+        const declared = this._writesTheDeclaredAlias(name, context) ? context.resultColumnAliasOf(name) : undefined
+        return declared ?? this._appendColumnAlias(name, context)
+    }
+    /** Not in a with clause, nor in the query that wraps an aggregated array, nor a name the user already quoted */
+    private _writesTheDeclaredAlias(name: string, context: SqlBuildContext): boolean {
+        return context.withGeneratedFinished && !context.aggregateArrayWrapped && !(this._quoteColumnAliasToKeepItsCase() && this._isQuotedIdentifier(name))
     }
     _resultColumnAlias(name: string): string {
         if (!this._quoteColumnAliasToKeepItsCase()) {
@@ -1010,8 +1017,9 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         flattenQueryColumns(query.columns, columns, '')
         const withAllColumns = context.resultConversionWithAllColumns
         let result = ''
+        let index = 0
         for (const property in columns) {
-            const alias = this._appendColumnAlias(property, context)
+            const alias = this._appendResultColumnAlias(index++, property, context)
             if (withAllColumns) {
                 if (this._isConvertedResultColumn(columns[property]!, context)) {
                     result +=

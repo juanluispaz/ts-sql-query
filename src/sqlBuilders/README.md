@@ -115,7 +115,7 @@ the data of the query keeps for its executions.
 | `params` | The values of the query, in placeholder order | `_appendParam` pushes through `queryRunner.addParam`; never removed |
 | `queryContext` | The context of the query built with `params` (`QueryContextImpl`), the one `addParam` receives: per parameter, its requested type and `isValueForColumn`; for the query, `containsInsertReturningClause`, `containsMutationReturningClause`, `forcedAffectedRowCount`, `connectionConfiguration` | Per parameter: `_transformParamToDB` and `_appendParam` (through the type adapter context), `_addOutParam`. For the query: the `_set…` methods at the top of `AbstractSqlBuilderCore`, and `_typeAdapterContextOf` (`connectionConfiguration`). What it means is in [CONTRACT.md § 4](../queryRunners/CONTRACT.md#4-the-context-of-the-query) |
 | `typeAdapterContext` | The context the type adapters receive while this query is written, created on first use | `_typeAdapterContextOf` |
-| `resultColumns`, `resultColumnAliases` | The columns of the result of the outermost query and the alias `addResultColumn` of the query runner gave each one, which `_appendColumnAlias` writes wherever the SQL names that column (`resultColumnAliasOf(path)`) | `_declareResultColumns`, called by each query builder before it writes the SQL; never restored |
+| `resultColumns`, `resultColumnAliases` | The columns of the result of the outermost query and the alias `addResultColumn` of the query runner gave each one, which `_appendResultColumnAlias` writes in the lists of columns of the outermost query by index (`resultColumnAliasAt`) and `_appendResultColumnAliasOf` in a reference to one by its name (`resultColumnAliasOf(path)`) | `_declareResultColumns`, called by each query builder before it writes the SQL; never restored |
 | `rootQuery` | The outermost query | `_ensureRootQuery` (only when unset) at the start of `_buildSelect`, `_buildInsert*`, `_buildUpdate`, `_buildDelete`; `_resetRootQuery` at their end |
 | `safeTableOrView` | The table whose columns are written without its name: the only table of a from without joins, the table of an insert, of an update or a delete without from/using/joins | Each `_build…` sets it through `_setSafeTableOrView` and restores the previous one; a compound select, every order by and the on conflict set it to none. A dialect may refuse one (MySQL before 8.0: a `with`, written inline) |
 | `orderBySafeTableOrView` | The safe table of the select clause, kept while the order by is written: a term that wraps a column of the select in an expression writes it as the select list does | `_buildSelectWithColumnsInfo`, around `_buildSelectOrderBy` |
@@ -414,13 +414,20 @@ with a limit or an offset and no order by.
 
 The columns of the result of the outermost query are declared before the query is written (`_declareResultColumns`):
 each one goes through `addResultColumn` of the query runner, which gives its alias (see
-[queryRunners, "The columns of the result"](../queryRunners/README.md#the-columns-of-the-result)). `_appendColumnAlias`
-writes that alias wherever it writes a name of a column of the result after the `with`s and outside the wrapper of an
-aggregated array (the select list, the arms of a compound select, the order by, the selects that wrap the query, a
-returning), so a query runner that writes another alias gets it in every reference. Anywhere else, and for a name that
-isn't a column of the result (a column of a `with`, of a subquery, the inner alias `<name>_tsq_raw` of the conversion
-wrapper), the SQL builder writes the alias by its own rule, which is also the one of `_resultColumnAlias`, the alias the
-runners of the library return: a query of the library writes the same SQL whoever writes its aliases.
+[queryRunners, "The columns of the result"](../queryRunners/README.md#the-columns-of-the-result)). That alias is written
+only where the outermost query names a column of its result, after the `with`s and outside the wrapper of an
+aggregated array: the lists of columns of the outermost query, written in the order of the declaration, take it by
+index (`_appendResultColumnAlias(index, name)`, `resultColumnAliasAt`: the select list and the arms of a compound select
+that is the outermost query, a returning or an output clause, the select that wraps the query to convert its columns,
+SQLite's wrapper of a compound with exact decimals), and the few references by name to a column of the outermost query
+look it up (`_appendResultColumnAliasOf(name)`, `resultColumnAliasOf`: its order by, the column of the distinct values
+of an aggregated array). Every other alias, a select inside the query too (a subquery, the select of an
+`insert … select`, a `with`, the inner alias `<name>_tsq_raw` of the conversion wrapper), is written by
+`_appendColumnAlias` with the rule of the SQL builder, which is also the one of `_resultColumnAlias`, the alias the
+runners of the library return: a query of the library writes the same SQL whoever writes its aliases, and a query
+runner that keeps its contract (the key of the row stays the name) gives an alias that names the same column as the
+rule of the library, so a reference written with that rule (the having of MySQL and MariaDB) finds it
+([`ResultColumnAliases.test.ts`](../../test/runners/general/ResultColumnAliases.test.ts)).
 
 ### The conversion of the result columns
 

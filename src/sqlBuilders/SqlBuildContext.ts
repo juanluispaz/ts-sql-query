@@ -86,7 +86,21 @@ export class SqlBuildContext {
         this.resultColumnAliases = undefined
     }
 
-    /** The alias of the column of the result of the outermost query with that path, as addResultColumn gave it */
+    /**
+     * The alias addResultColumn gave the column of the result at that index (its place in the select list of the
+     * outermost query), when it has that path
+     */
+    resultColumnAliasAt(index: number, path: string): string | undefined {
+        const column = this.resultColumns?.[index]
+        if (column === undefined || column.path !== path) {
+            return undefined
+        }
+        return this.resultColumnAliases?.[index]
+    }
+    /**
+     * The alias of the column of the result of the outermost query with that path, as addResultColumn gave it, for a
+     * reference to it by its name (an order by)
+     */
     resultColumnAliasOf(path: string): string | undefined {
         const columns = this.resultColumns
         const aliases = this.resultColumnAliases

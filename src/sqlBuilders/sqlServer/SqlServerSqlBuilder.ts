@@ -504,14 +504,16 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
 
         let requireComma = false
         let result = ''
+        let index = 0
         for (const property in columns) {
             if (requireComma) {
                 result += ', '
             }
             result += this._appendResultColumnProjection(columns[property]!, this._appendSql(nodeOf(columns[property]!), context, false), context)
             if (property) {
-                result += ' as ' + this._appendColumnAlias(property, context)
+                result += ' as ' + this._appendResultColumnAlias(index, property, context)
             }
+            index++
             requireComma = true
         }
 

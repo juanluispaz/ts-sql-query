@@ -137,12 +137,14 @@ An object of the library is anything the library made and the user holds: a valu
    ```
 
    One exception, measured: the context of the type adapters (`TypeAdapterContextImpl`), created on each construction
-   of a query, initialises a field whose initial value is a constant in its declaration (`param = undefined`), and the
-   others in the constructor. It is created faster so (writing every field in the constructor made
+   of a query, initialises its fields in their declaration, the constants (`param = undefined`,
+   `output = 'resultColumn'`) and two that aren't (`own = new QueryParamContextImpl()`, `state = this.own`); the
+   constructor writes only what it receives. It is created faster so (writing every field in the constructor made
    `build.select-joins` 5 to 8 % slower), and a `declare` field written in the constructor is slower still
    ([`README.md`](./README.md)). The nodes and the other objects of a construction (`SqlBuildContext`, the contexts of a
    query, the data of a query) write every field in the constructor. The lint rule `ts-sql-query/no-field-initializer`
-   checks it, with that exception in `.oxlintrc.json`.
+   checks it; `.oxlintrc.json` turns it off for the whole file of `TypeAdapterContextImpl`, which is what was
+   measured.
 
 4. **Inside an internal object (an impl, a node, the data of a query, a context, the SQL builder) there are no
    prefixes.** `private`/`protected` say what is private; `src/exports/` says what is public (section 3). The impl

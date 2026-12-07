@@ -132,7 +132,8 @@ column in its node and the one of a table and its alias in the `[impl]` of the t
 ([sqlBuilders, invariants](./sqlBuilders/README.md#invariants-and-traps), [`CONVENTIONS.md` §2](./CONVENTIONS.md#2-internal-state));
 a value source is its class and a node with its fields written in its constructor, one shape per class of node
 ([nodes, "Rules"](./nodes/README.md#rules)); the context of the type adapters of a construction
-(`TypeAdapterContextImpl`) keeps the constant initial value of a field in its declaration, the one exception: measured,
+(`TypeAdapterContextImpl`) initialises its fields in their declaration (the constants, and `own = new
+QueryParamContextImpl()` and `state = this.own`), the one exception, with the lint rule off for its whole file: measured,
 writing every field in its constructor made `build.select-joins` 5 to 8 % slower (the other objects of a construction,
 `SqlBuildContext`, the contexts of a query and the data of a query, write them in the constructor at no cost); the handlers of a runner's promises are created once
 ([queryRunners, invariants](./queryRunners/README.md#invariants-and-traps)); what a construction keeps lives in its

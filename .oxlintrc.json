@@ -104,8 +104,8 @@
             "rules": { "ts-sql-query/no-field-initializer": ["error", { "allowProtected": true }] }
         },
         {
-            // Measured: the context of the type adapters, created on each construction of a query, initialises a field
-            // whose initial value is a constant in its declaration; it is created faster so (src/CONVENTIONS.md §2.3)
+            // Measured: the context of the type adapters, created on each construction of a query, initialises its fields
+            // in their declaration (the constants, own and state); it is created faster so (src/CONVENTIONS.md §2.3)
             "files": ["src/sqlBuilders/TypeAdapterContextImpl.ts"],
             "rules": { "ts-sql-query/no-field-initializer": "off" }
         },

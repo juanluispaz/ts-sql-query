@@ -572,15 +572,26 @@ with `addResultColumn`. Or one the user implemented, which the library only read
 `addResultColumn(name, type, context)` is the `addParam` of the result, for SQL written by hand: the runner adds the
 column, with the type given as its original and requested type and `name` as its `path`, to the context, and returns
 its alias quoted the way its database quotes a name, its closing quote doubled inside, so the key of the column in the
-row is `name` on every database. With an undefined type, or a context the user implemented, it only returns the alias.
-The runner then reads the column as one of that type of a query the library builds.
+row is `name`. A name the database wouldn't keep as that key is rejected with `UNSUPPORTED_RESULT_COLUMN_NAME` before
+anything is sent: on PostgreSQL one longer than 63 bytes (PostgreSQL keeps the first 63 without an error), on MariaDB
+and MySQL one that starts with a space (they remove it with a warning; measured on MySQL 26.10 and MariaDB 13). Oracle
+doesn't accept a `"` inside a quoted name: the database rejects the statement, which the runner doesn't anticipate.
+With an undefined type, or a context the user implemented, it only returns the alias. The runner then reads the column
+as one of that type of a query the library builds: Oracle a decimal or a bigint as text, pg, PGlite and postgres.js a
+`plain…`, `duration` or `instant` as text, mssql a `plain…` or `instant` as text, mysql2 a double from its text. Bun SQL
+(PostgreSQL and MySQL) reads nothing of it: it can't give a value as its text for one query
+(`test/runners/postgres/BunSqlPostgresQueryRunner.test.ts`).
+
+A parameter added by hand with the context of the connection gets what the connection marks for its type: with a
+database outside UTC, a `localDateTime`, `localTime` or `instant` is sent with its zone, as in a query of the library
+(§7.3). The conversion of the value (`transformValueToDB`) isn't applied: the value is sent as the user gives it.
 
 | Of | Field | Written by | What it is for |
 |---|---|---|---|
 | each parameter | `originalType`, `requestedType` (the class of each type, with its `type` and `sqlDataType`), `forceTypeCast` | the library before `addParam` / `addOutParam`; the requested type, by the type adapter (`setRequestedType`) | the type of each param at execution: the UTC text of a `Date` (PostgreSQL, MySQL/MariaDB), OIDs (postgres.js, PGlite), mssql types, Oracle bind types, what `driverTypeOf` receives. A param added without a type is sent as the driver infers it |
 | each parameter | `originalSqlDataType`, `requestedSqlDataType` | the type adapter the parameter is converted with (`withSqlDataType`), the one of the column for a value compared with it; the requested one, by the adapter (`setRequestedSqlDataType`) (§2.6) | the type of the column in the database, for the bind type or the buffer of the driver |
 | each parameter | `isValueForColumn` | the library before `addParam`, inside an insert's values or an update's set | the column gives the type: no decimal cast on MySQL/MariaDB and SQL Server; on Oracle with a database outside UTC, a bare placeholder (§7.3) |
-| each parameter | `getMetadata(key)`: a key of a type adapter or of the library | `transformValueToDB` of the type adapter and of the connection (`setMetadata`), before `addParam`, also for a `null` | `OracleDateAsTimestampTypeAdapter` marks its `localDateTime`/`localTime` parameters, which the Oracle runners bind as a `DATE` when of whole seconds, and as a `DATE` when `null` (§2.4); the connection marks the temporal values of a database outside UTC (§7.3) |
+| each parameter | `getMetadata(key)`: a key of a type adapter or of the library | `transformValueToDB` of the type adapter and of the connection (`setMetadata`), before `addParam`, also for a `null`; for a parameter added by hand with the context of the connection, `addParam`, with the rule of the connection for a database outside UTC | `OracleDateAsTimestampTypeAdapter` marks its `localDateTime`/`localTime` parameters, which the Oracle runners bind as a `DATE` when of whole seconds, and as a `DATE` when `null` (§2.4); the connection marks the temporal values of a database outside UTC (§7.3) |
 | the query | `getMetadata(key)`: a key of a type adapter | `setQueryMetadata` in the context of `transformValueToDB`, `transformPlaceholder` and `transformProjection` of a type adapter or of the connection, while the query is built (a value only looked at, or a projection called only to learn what it says, writes nothing) | what an adapter knows of the whole query, for the query runner |
 | the query | `resultColumns`, `getResultColumn(name)` | the library; `addResultColumn` for SQL written by hand | the expected type of each result column (`name` = key in the row, `path`, the original and the requested type, the original and the requested SQL data type when its adapter says one; `aggregatedArray` for an aggregated array): Oracle fetches decimals and bigints as text. `[]` when the query returns no columns, `undefined` for a query the library didn't build without columns declared with `addResultColumn` |
 | the query | `connectionConfiguration` | the library; `createQueryContext()` of the connection for SQL written by hand | the connection's settings (`ConnectionConfiguration`: `allowEmptyString`, `compatibilityVersion`, `uuidStrategy`, `decimalStrategy`, `databaseTimeZone`, `booleanStorage`, the SQLite date formats, …), read live from the connection |
@@ -893,7 +904,9 @@ arithmetic. With UTC the SQL doesn't change.
   `'today'`, `current_date`), and the connection keeps that day in the `Date` it reads. A wall clock the zone skips is
   moved forward by PostgreSQL, one it repeats is taken in winter time. A `timetz` is read as its instant, and its
   `getHours` gives the hour in UTC. An `instant` is sent and read as a `localDateTime`, as its text with every digit:
-  `$1::timestamptz` in every position, and a column read as `<sql>::timestamptz`. `test/environments/postgres/DatabaseOutsideUtc.test.ts`: pg, the pg pool,
+  `$1::timestamptz` in every position, and a column read as `<sql>::timestamptz`. A parameter of SQL written by hand
+  with the context of the connection is sent the same way (`test/runners/postgres/DriverConfiguration.test.ts`, pg and
+  postgres.js). `test/environments/postgres/DatabaseOutsideUtc.test.ts`: pg, the pg pool,
   postgres.js and Bun SQL with the session in Madrid, on every version, and PGlite created in Madrid, each with the
   process in Madrid, UTC and Tokyo; and, on the newest version, the sessions rejected or not detected.
 - **Oracle** (supported): each `localDateTime` and `localTime` parameter is sent as a `TIMESTAMP WITH LOCAL TIME ZONE`
@@ -922,8 +935,10 @@ arithmetic. With UTC the SQL doesn't change.
   one of a database). An `instant` is sent as the text of its wall clock in UTC, converted to the wall clock of
   the session in every position, `cast(from_tz(to_timestamp(:0, …), '+00:00') at local as timestamp)`, and read, in UTC
   or not, as the text of its instant, `to_char(sys_extract_utc(cast(<sql> as timestamp(9) with time zone)), …)`, with
-  every digit. `test/environments/oracle/DatabaseOutsideUtc.test.ts`: the three runners, `ORA_SDTZ` in
-  Madrid, the process in Madrid, UTC and Tokyo, on every version; and, on the newest version, the sessions rejected.
+  every digit. A parameter of SQL written by hand with the context of the connection is sent the same way, cast where
+  it isn't the value of a column (it never is: the library doesn't know the position).
+  `test/environments/oracle/DatabaseOutsideUtc.test.ts`: the three runners, `ORA_SDTZ` in Madrid, the process in
+  Madrid, UTC and Tokyo, on every version; and, on the newest version, the sessions rejected and SQL written by hand.
 - **Rejected** at the first query, as limits of the database (`test/runners/general/DatabaseTimeZone.test.ts`): MariaDB
   and MySQL (`convert_tz` leaves a value before 1970 unconverted, silently; measured on MySQL 26.10 and MariaDB 13), SQL
   Server (`AT TIME ZONE` takes only the 141 zones of Windows, groups without their history: `Romance Standard Time`

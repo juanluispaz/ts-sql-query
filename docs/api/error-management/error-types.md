@@ -105,6 +105,7 @@ try {
 | `FORBIDDEN_CONCURRENT_USAGE` | optional database metadata |
 | `UNSUPPORTED_DATABASE` | `database` |
 | `UNSUPPORTED_QUERY` | none |
+| `UNSUPPORTED_RESULT_COLUMN_NAME` | `name` |
 | `DYNAMIC_CONDITION_INVALID_FILTER` | `value`, `path` |
 | `DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE` | `processedValue`, `returnedValue`, optional `returnedTypeName`, `path`, `extensionName` |
 | `DYNAMIC_CONDITION_INVALID_OPERATION_RETURN_TYPE` | `processedValue`, optional `returnedTypeName`, `path`, `name` |

@@ -10,6 +10,7 @@ import { isDurationValue } from '../../values/temporal/durationValues.js'
 import { instantUtcDateTime, isInstantValue, isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
 import { temporalIfAvailable } from '../../values/temporal/temporal.js'
 import type { TemporalPlainDateTime, TemporalPlainTime } from '../../vocabulary/temporalTypes.js'
+import { isObjectLike } from '../../values/plainObjects.js'
 
 /**
  * Checks a parameter on Oracle, for every query runner of it: the number of the database keeps 38 significant
@@ -131,7 +132,7 @@ export function isOracleOutBindParam(params: any[], index: number): boolean {
         return true
     }
     const value = params[index]
-    return value !== null && typeof value === 'object' && value.dir === 3003 /*oracledb.BIND_OUT*/ && !isUnconvertedValueOfUser(params, index)
+    return isObjectLike(value) && value.dir === 3003 /*oracledb.BIND_OUT*/ && !isUnconvertedValueOfUser(params, index)
 }
 
 /**
@@ -141,7 +142,7 @@ export function isOracleOutBindParam(params: any[], index: number): boolean {
  * `type`) as a descriptor. Any other object goes as it is, as oracledb reads it
  */
 export function isOracleObjectValueParam(params: any[], index: number, value: unknown): boolean {
-    return value !== null && typeof value === 'object' && !(value instanceof Date) && !(value instanceof Uint8Array) && isUnconvertedValueOfUser(params, index)
+    return isObjectLike(value) && !(value instanceof Date) && !(value instanceof Uint8Array) && isUnconvertedValueOfUser(params, index)
 }
 
 /** Whether the parameter at that index is a localDateTime or a localTime of a database outside UTC (oracleZonedParam) */
@@ -235,7 +236,7 @@ export function oraclePlainTemporalForm(
     timeDate: string = '1972-01-01',
 ): { text: string; conversion: 'to_date' | 'to_timestamp'; format: string } | undefined {
     const temporal = temporalIfAvailable()
-    if (!temporal || value === null || typeof value !== 'object') {
+    if (!temporal || !isObjectLike(value)) {
         return undefined
     }
     if (value instanceof temporal.ZonedDateTime) {

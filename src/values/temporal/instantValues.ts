@@ -3,10 +3,11 @@
 
 import { temporalIfAvailable } from './temporal.js'
 import type { TemporalPlainDateTime, TemporalZonedDateTime } from '../../vocabulary/temporalTypes.js'
+import { isObjectLike } from '../plainObjects.js'
 
 /** Whether the value is a Temporal.Instant */
 export function isInstantValue(value: unknown): boolean {
-    if (value === null || typeof value !== 'object') {
+    if (!isObjectLike(value)) {
         return false
     }
     const temporal = temporalIfAvailable()

@@ -3,10 +3,11 @@
 
 import { temporalFor, temporalIfAvailable } from './temporal.js'
 import type { TemporalDuration } from '../../vocabulary/temporalTypes.js'
+import { isObjectLike } from '../plainObjects.js'
 
 /** Whether the value is a Temporal.Duration */
 export function isDurationValue(value: unknown): value is TemporalDuration {
-    const temporal = value !== null && typeof value === 'object' ? temporalIfAvailable() : undefined
+    const temporal = isObjectLike(value) ? temporalIfAvailable() : undefined
     return !!temporal && value instanceof temporal.Duration
 }
 
@@ -137,7 +138,7 @@ export function durationOfReceivedValue(value: unknown, typeName: string): Tempo
         }
         return undefined
     }
-    if (value !== null && typeof value === 'object') {
+    if (isObjectLike(value)) {
         if ('years' in value && typeof value.years === 'number' && 'months' in value && typeof value.months === 'number') {
             return durationOf({ years: value.years, months: value.months }, typeName)
         }
@@ -285,7 +286,7 @@ export function durationOfArgument(value: unknown, typeName: string): TemporalDu
     if (isDurationValue(value)) {
         return value
     }
-    if (value === null || typeof value !== 'object') {
+    if (!isObjectLike(value)) {
         return undefined
     }
     try {

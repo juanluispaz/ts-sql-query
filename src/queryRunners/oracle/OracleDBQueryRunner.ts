@@ -28,6 +28,7 @@ import { oracleDateParam } from './oracleParamMetadata.js'
 import { getQueryContext, type QueryContext, type QueryParamContext } from '../QueryContext.js'
 import { existingParamContextOf, existingQueryContextOf } from '../QueryContextImpl.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
+import { isObjectLike } from '../../values/plainObjects.js'
 
 /** The options of OracleDBQueryRunner */
 export interface OracleDBQueryRunnerConfig {
@@ -317,7 +318,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
             }
             // An object of a JSON column (its SQL data type, withSqlDataType) is bound as a JSON: without a type oracledb
             // rejects an object (NJS-044)
-            if (value !== null && typeof value === 'object' && !(value instanceof Date) && !(value instanceof Uint8Array) && isJsonSqlDataTypeOf(param)) {
+            if (isObjectLike(value) && !(value instanceof Date) && !(value instanceof Uint8Array) && isJsonSqlDataTypeOf(param)) {
                 result[i] = { val: value, type: oracleDb.DB_TYPE_JSON }
                 continue
             }
@@ -522,7 +523,7 @@ function repeated(code: string, times: number): string {
  * of SQL written by hand
  */
 function bindCode(bind: any): string {
-    if (bind === null || typeof bind !== 'object' || bind instanceof Date || bind instanceof Uint8Array || !('val' in bind || 'dir' in bind)) {
+    if (!isObjectLike(bind) || bind instanceof Date || bind instanceof Uint8Array || !('val' in bind || 'dir' in bind)) {
         return valueCode(bind)
     }
     if (bind.dir === oracleDb.BIND_OUT) {
@@ -594,7 +595,7 @@ function dbTypeCode(type: unknown): string {
         case oracleDb.DB_TYPE_BLOB:
             return 'B'
     }
-    const num: unknown = typeof type === 'object' && type !== null ? ('num' in type ? type.num : undefined) : type
+    const num: unknown = isObjectLike(type) ? ('num' in type ? type.num : undefined) : type
     if (typeof num === 'number' && Number.isInteger(num)) {
         return '[' + num + ']'
     }
@@ -621,7 +622,7 @@ function textHash(text: string): string {
 
 /** Whether what driverTypeOf gives is a DbType with a maxSize, and not a DbType alone */
 function isOracleDBBindType(value: DbType | OracleDBBindType | undefined): value is OracleDBBindType {
-    return typeof value === 'object' && value !== null && 'type' in value && !('num' in value)
+    return isObjectLike(value) && 'type' in value && !('num' in value)
 }
 
 /** Whether an OUT bind, or a value of an OUT bind of several rows, is a Lob that must be read */
@@ -694,7 +695,7 @@ function rowsAffectedOf(result: Result<any>): number {
 /** Whether the value is a Lob of oracledb, read with getData */
 function isLob(value: unknown): value is { getData(): Promise<unknown> } {
     // A Lob of oracledb (its class isn't in its types)
-    return typeof value === 'object' && value !== null && 'getData' in value && typeof value.getData === 'function'
+    return isObjectLike(value) && 'getData' in value && typeof value.getData === 'function'
 }
 
 /**

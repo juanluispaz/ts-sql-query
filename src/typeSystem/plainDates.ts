@@ -40,7 +40,7 @@ import { BooleanConditionType, type BooleanType } from './logical.js'
 import { PlainMonthDayType, PlainYearMonthType } from './plainYearMonths.js'
 import { computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { wallClockClassOf } from '../nodes/adaptedTypeClass.js'
-import { propertyOf, valueForMessage } from '../values/plainObjects.js'
+import { isObjectLike, propertyOf, valueForMessage } from '../values/plainObjects.js'
 
 /** The value plus or minus a duration, of the same data type */
 function withDuration(valueSource: AnyType, operation: '_addDuration' | '_subtractDuration', duration: unknown, options: unknown): any {
@@ -79,7 +79,7 @@ function withFields(valueSource: AnyType, fields: unknown, options: unknown): an
  * operand that reaches each of them (see durationOfFields), of the class given
  */
 export function withFieldsArgument(fields: unknown, typeClass: DataTypeClass): unknown {
-    if (fields === null || typeof fields !== 'object' || isValueSource(fields) || !hasWithFieldOfTheQuery(fields)) {
+    if (!isObjectLike(fields) || isValueSource(fields) || !hasWithFieldOfTheQuery(fields)) {
         return fields
     }
     return newWithFieldsValueSource(fields, typeClass)

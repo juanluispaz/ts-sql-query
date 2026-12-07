@@ -1,5 +1,6 @@
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { TemporalObject } from '../../vocabulary/temporalTypes.js'
+import { isObjectLike } from '../plainObjects.js'
 
 /*
  * Temporal at run time: it is read from the global object when a value is converted, never when a module is loaded: a
@@ -31,7 +32,7 @@ export function temporalIfAvailable(): TemporalObject | undefined {
  * date and time, a duration); false when the runtime has no Temporal
  */
 export function isTemporalValue(value: unknown): boolean {
-    if (value === null || typeof value !== 'object') {
+    if (!isObjectLike(value)) {
         return false
     }
     const temporal = temporalIfAvailable()

@@ -4,7 +4,7 @@
 // the increment truncated to an integer from 1 to 1e9, dividing the next larger unit and less than it for a unit of
 // the time; the mode, 'trunc' by default. `since` is `until` with the mode negated (floor for ceil), negated.
 
-import { propertyOf } from '../../values/plainObjects.js'
+import { isObjectLike, propertyOf } from '../../values/plainObjects.js'
 
 /** A unit of a difference, from the largest */
 export type PlainTemporalDifferenceUnit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond'
@@ -101,7 +101,7 @@ export function plainTemporalDifferenceOf(
     since: boolean,
     defaultLargestUnit?: 'hour',
 ): PlainTemporalDifference | undefined {
-    if (value !== undefined && (value === null || typeof value !== 'object')) {
+    if (value !== undefined && !isObjectLike(value)) {
         return undefined
     }
     const smallest = unitOf(propertyOf(value, 'smallestUnit'), fields)

@@ -1,6 +1,7 @@
 import type { CharacterStringSqlDataType, SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
+import { isObjectLike } from '../values/plainObjects.js'
 
 /** The class a subclass that carries a type adapter extends: the class of the data type without the adapter */
 export const unadaptedClass: unique symbol = Symbol('ts-sql-query.unadaptedClass')
@@ -196,7 +197,7 @@ class ComputedTextAdapter implements TypeAdapter {
 }
 
 function textSqlDataTypeOf(value: unknown): CharacterStringSqlDataType | undefined {
-    if (typeof value !== 'object' || value === null) {
+    if (!isObjectLike(value)) {
         return undefined
     }
     const sqlDataType = sqlDataTypeOf(classOf(value))

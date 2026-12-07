@@ -3,7 +3,7 @@
 // mode. A time since midnight is never negative, so the nine modes of Temporal are five: floor is trunc, expand is
 // ceil, halfFloor is halfTrunc and halfCeil is halfExpand.
 
-import { propertyOf } from '../../values/plainObjects.js'
+import { isObjectLike, propertyOf } from '../../values/plainObjects.js'
 import { isPlainTemporalDifferenceMode, type PlainTemporalDifferenceMode } from './plainTemporalDifference.js'
 
 /** How the time since midnight is rounded */
@@ -62,7 +62,7 @@ export function plainTemporalRoundingModeOf(roundingMode: unknown): PlainTempora
 export function plainTemporalRoundingOf(value: unknown, fields: 'date' | 'time' | 'timestamp'): PlainTemporalRounding | undefined {
     const options = typeof value === 'string' ? { smallestUnit: value } : value
     const smallestUnit = propertyOf(options, 'smallestUnit')
-    if (fields === 'date' || options === null || typeof options !== 'object' || typeof smallestUnit !== 'string') {
+    if (fields === 'date' || !isObjectLike(options) || typeof smallestUnit !== 'string') {
         return undefined
     }
     const name = smallestUnit.endsWith('s') ? smallestUnit.slice(0, -1) : smallestUnit

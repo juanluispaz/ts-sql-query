@@ -6,6 +6,7 @@ import { temporalIfAvailable } from '../../values/temporal/temporal.js'
 import type { TemporalPlainDateTime, TemporalPlainTime } from '../../vocabulary/temporalTypes.js'
 import { utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
 import { instantUtcDateTime } from '../../values/temporal/instantValues.js'
+import { isObjectLike } from '../../values/plainObjects.js'
 
 /**
  * The placeholder of a parameter on SQL Server, for every query runner of it. An exact number sent as its text (a
@@ -49,7 +50,7 @@ export function sqlServerPlaceholder(placeholder: string, params: any[], index: 
  */
 export function sqlServerTemporalDate(value: unknown): Date | undefined {
     const temporal = temporalIfAvailable()
-    if (!temporal || value === null || typeof value !== 'object') {
+    if (!temporal || !isObjectLike(value)) {
         return undefined
     }
     const result: any = new Date(0)

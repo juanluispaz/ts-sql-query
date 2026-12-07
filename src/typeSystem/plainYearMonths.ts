@@ -31,7 +31,7 @@ import { PlainDateType, isRejectingOverflow, plainTemporalDifference, withFields
 import { IntType } from './number.js'
 import { StringType } from './strings.js'
 import { BooleanConditionType, type BooleanType } from './logical.js'
-import { propertyOf } from '../values/plainObjects.js'
+import { isObjectLike, propertyOf } from '../values/plainObjects.js'
 
 /*
  * A month of a year (plainYearMonth, a Temporal.PlainYearMonth) and a day of a month (plainMonthDay, a
@@ -69,7 +69,7 @@ function yearMonthWithDuration(valueSource: AnyType, operation: '_addDuration' |
         // A duration of the query: the query fails when it has smaller units, as Temporal throws
         return operation1(valueSource, operation, duration, computedTypeClassOf(valueSource))
     }
-    if (fields === null || typeof fields !== 'object' || hasUnitsSmallerThanMonths(fields)) {
+    if (!isObjectLike(fields) || hasUnitsSmallerThanMonths(fields)) {
         throw invalid('duration', duration, 'A month of a year adds a duration of years and months, given as a Temporal.Duration or its fields')
     }
     return operation1(valueSource, operation, duration, computedTypeClassOf(valueSource))

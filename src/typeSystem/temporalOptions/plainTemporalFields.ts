@@ -4,6 +4,7 @@
 // for a month it computes), and a field of a time out of its range to the nearest value it can have.
 
 import { daysInMonth } from '../../values/calendar.js'
+import { isObjectLike } from '../../values/plainObjects.js'
 
 /**
  * A field of the query given to with (an int, like a column): its value is only known by the database, which takes it
@@ -30,7 +31,7 @@ export interface PlainTemporalFields {
 
 /** Whether a field given to with is of the query */
 export function isFieldOfTheQuery(field: unknown): field is PlainTemporalFieldOfQuery {
-    return typeof field === 'object' && field !== null
+    return isObjectLike(field)
 }
 
 /** Whether a field of the fields given to with is of the query */
@@ -97,7 +98,7 @@ export function plainTemporalFieldsOf(
     reject: boolean = false,
     inYear?: number,
 ): PlainTemporalFields | undefined {
-    if (value === null || typeof value !== 'object') {
+    if (!isObjectLike(value)) {
         return undefined
     }
     const given = value as Record<string, unknown>

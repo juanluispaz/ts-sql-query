@@ -9,6 +9,7 @@ import { classOf } from '../../nodes/adaptedTypeClass.js'
 import { isPlainDateClass, isPlainDateTimeClass } from '../familyQuestions.js'
 import { temporalIfAvailable } from '../../values/temporal/temporal.js'
 import type { TemporalPlainDate } from '../../vocabulary/temporalTypes.js'
+import { isObjectLike } from '../../values/plainObjects.js'
 
 /** A unit of a total, from the largest */
 export type DurationTotalUnit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond'
@@ -73,7 +74,7 @@ export function durationTotalOf(options: unknown): DurationTotal | undefined {
         const unit = unitOf(options)
         return unit === undefined || isCalendarTotalUnit(unit) ? undefined : { unit, relativeTo: undefined }
     }
-    if (options === null || typeof options !== 'object') {
+    if (!isObjectLike(options)) {
         return undefined
     }
     const name = 'unit' in options ? options.unit : undefined
@@ -89,7 +90,7 @@ export function durationTotalOf(options: unknown): DurationTotal | undefined {
         const typeClass = classOf(asNodeValueSource(relativeTo))
         return isPlainDateClass(typeClass) || isPlainDateTimeClass(typeClass) ? { unit, relativeTo } : undefined
     }
-    const temporal = relativeTo !== null && typeof relativeTo === 'object' ? temporalIfAvailable() : undefined
+    const temporal = isObjectLike(relativeTo) ? temporalIfAvailable() : undefined
     if (!temporal || !(relativeTo instanceof temporal.PlainDate || relativeTo instanceof temporal.PlainDateTime)) {
         return undefined
     }

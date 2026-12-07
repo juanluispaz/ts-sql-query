@@ -5,7 +5,7 @@
 // (24 hours, 1440 minutes, 86400 seconds...), up to a whole day: the instant is rounded as if it were positive, so its
 // nanoseconds since the midnight in UTC before it are rounded, as for a date and time.
 
-import { propertyOf } from '../../values/plainObjects.js'
+import { isObjectLike, propertyOf } from '../../values/plainObjects.js'
 import { plainTemporalRoundingModeOf, type PlainTemporalRounding } from './plainTemporalRounding.js'
 
 type TimeUnit = 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond'
@@ -42,7 +42,7 @@ function timeUnitOf(name: unknown): TimeUnit | undefined | null {
  * smallest unit when it is larger). Undefined when Temporal rejects a unit; the rest is checked as for a date and time
  */
 export function instantDifferenceOptionsOf(value: unknown, defaultLargestUnit: 'second' | 'hour' = 'second'): object | undefined {
-    if (value !== undefined && (value === null || typeof value !== 'object')) {
+    if (value !== undefined && !isObjectLike(value)) {
         return undefined
     }
     const smallest = timeUnitOf(propertyOf(value, 'smallestUnit'))
@@ -63,7 +63,7 @@ export function instantDifferenceOptionsOf(value: unknown, defaultLargestUnit: '
  */
 export function instantRoundingOf(value: unknown): PlainTemporalRounding | undefined {
     const options = typeof value === 'string' ? { smallestUnit: value } : value
-    if (options === null || typeof options !== 'object') {
+    if (!isObjectLike(options)) {
         return undefined
     }
     const name = timeUnitOf(propertyOf(options, 'smallestUnit'))

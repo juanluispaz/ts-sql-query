@@ -17,6 +17,7 @@ import {
 import { temporalIfAvailable } from '../values/temporal/temporal.js'
 import type { TemporalPlainDateTime } from '../vocabulary/temporalTypes.js'
 import { plainDateText, plainTimeText } from '../values/temporal/plainDateTimeText.js'
+import { isObjectLike } from '../values/plainObjects.js'
 
 /**
  * The text of a Temporal value without zone, as the databases read it: `YYYY-MM-DD`, `HH:MM:SS[.fffffffff]` and
@@ -25,7 +26,7 @@ import { plainDateText, plainTimeText } from '../values/temporal/plainDateTimeTe
  * Undefined for any other value.
  */
 export function plainTemporalText(value: unknown, withEra: boolean = false): string | undefined {
-    if (value === null || typeof value !== 'object') {
+    if (!isObjectLike(value)) {
         return undefined
     }
     const temporal = temporalIfAvailable()
@@ -49,7 +50,7 @@ export function plainTemporalText(value: unknown, withEra: boolean = false): str
 
 /** Whether the value is a Temporal value without zone: a PlainDate, a PlainTime or a PlainDateTime */
 export function isPlainTemporalValue(value: unknown): boolean {
-    if (value === null || typeof value !== 'object') {
+    if (!isObjectLike(value)) {
         return false
     }
     const temporal = temporalIfAvailable()

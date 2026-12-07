@@ -1,5 +1,5 @@
 /** Whether the value is an object or a function, which can have properties: what a driver or the user gives */
-export function isObjectLike(value: unknown): value is object {
+export function isObjectLike<T>(value: T): value is T & object {
     return (typeof value === 'object' && value !== null) || typeof value === 'function'
 }
 
@@ -17,7 +17,7 @@ export function propertyOf(value: unknown, name: string): unknown {
  * one of its properties
  */
 export function isPlainObject(value: unknown): value is object {
-    if (value === null || typeof value !== 'object') {
+    if (!isObjectLike(value)) {
         return false
     }
     const prototype: unknown = Object.getPrototypeOf(value)
@@ -36,7 +36,7 @@ export function valueForMessage(value: unknown): string {
     if (typeof value === 'function') {
         return 'function ' + (value.name || '(anonymous)')
     }
-    if (typeof value !== 'object' || value === null) {
+    if (!isObjectLike(value)) {
         return String(value)
     }
     if (Array.isArray(value) || isPlainObject(value)) {

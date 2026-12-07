@@ -14,7 +14,7 @@ import type {
 import type { DataTypeOf, AnyType, OperandOfType, OptionalityOf, SourceOf, ValueSource, DataTypeOfClass } from './base.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import { newSqlOperation2ValueSource, operation0, operation1 } from '../nodes/operations.js'
-import { valueForMessage } from '../values/plainObjects.js'
+import { isObjectLike, valueForMessage } from '../values/plainObjects.js'
 import { DoubleType, IntType } from './number.js'
 import { getOptionalType2 } from '../nodes/operands.js'
 import { durationTotalOf } from './temporalOptions/durationTotal.js'
@@ -55,7 +55,7 @@ export const yearMonthDurationFieldNames: readonly DurationFieldName[] = ['years
  * (integers of one sign), and its fields are among the ones given (allowed)
  */
 export function durationArgument(duration: unknown, allowed: readonly DurationFieldName[]): unknown {
-    if (duration === null || typeof duration !== 'object' || isValueSource(duration) || !hasDurationFieldOfTheQuery(duration as DurationFieldsGiven)) {
+    if (!isObjectLike(duration) || isValueSource(duration) || !hasDurationFieldOfTheQuery(duration as DurationFieldsGiven)) {
         return duration
     }
     const fields = duration as DurationFieldsGiven

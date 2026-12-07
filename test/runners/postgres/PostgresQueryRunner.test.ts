@@ -116,3 +116,24 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('P
         }
     }, 30_000)
 })
+
+describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('PostgresQueryRunner: a column of SQL written by hand', () => {
+    test('a-date-declared-as-a-plain-date-comes-as-its-text', async () => {
+        // Without a type it comes as the Date postgres.js gives; declared with addResultColumn as a plainDate, as the
+        // library reads that column in a query it builds: its text
+        const db = await acquireRunnerTestDatabase()
+        const sql = postgres(db.uri, { max: 1 })
+        try {
+            const runner = new PostgresQueryRunner(sql)
+            expect(await runner.executeQuery('selectOneRow', `select '2024-01-14'::date as "Day"`, [], createQueryContext())).toEqual({
+                Day: new Date(Date.UTC(2024, 0, 14)),
+            })
+            const context = createQueryContext()
+            const day = runner.addResultColumn('Day', 'plainDate', context)
+            expect(await runner.executeQuery('selectOneRow', `select '2024-01-14'::date as ${day}`, [], context)).toEqual({ Day: '2024-01-14' })
+        } finally {
+            await sql.end()
+            await db.release()
+        }
+    })
+})

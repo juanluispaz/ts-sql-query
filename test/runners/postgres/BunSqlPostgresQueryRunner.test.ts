@@ -4,6 +4,8 @@ import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 import { postgresDialect } from '../lib/dialects.js'
 import { describeRunnerContract } from '../lib/runnerContract.js'
+import { describe, expect, test } from '../../lib/testRunner.js'
+import { createQueryContext } from '#ts-sql-query'
 
 const isBun = typeof globalThis.Bun !== 'undefined'
 
@@ -54,3 +56,29 @@ describeRunnerContract({
         }
     },
 })
+
+// Bun SQL has no option to deliver a value as its text for one query, and its raw values are binary for some types when
+// the query has parameters: the type given to addResultColumn changes nothing of what the runner delivers, a date comes
+// as the Date Bun SQL gives (a limit of the driver; the library reads that Date as a plainDate in a query it builds)
+describe.skipIf(!(isBun && isRealDbEnabled('postgres', 'docker', 'newest', 'bun_sql_postgres')))(
+    'BunSqlPostgresQueryRunner: a column of SQL written by hand',
+    () => {
+        test('a-date-declared-as-a-plain-date-comes-as-the-date-bun-sql-gives', async () => {
+            const { BunSqlPostgresQueryRunner } = await import('#ts-sql-query/postgresql/bun-sql')
+            const db = await acquireRunnerTestDatabase()
+            const { SQL } = await import('bun')
+            const sql = new SQL(db.uri, { max: 1 })
+            try {
+                const runner = new BunSqlPostgresQueryRunner(sql)
+                const context = createQueryContext()
+                const day = runner.addResultColumn('Day', 'plainDate', context)
+                expect(await runner.executeQuery('selectOneRow', `select '2024-01-14'::date as ${day}`, [], context)).toEqual({
+                    Day: new Date(Date.UTC(2024, 0, 14)),
+                })
+            } finally {
+                await sql.close()
+                await db.release()
+            }
+        })
+    },
+)

@@ -31,3 +31,28 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
         expect(row).toEqual({ i8: '9007199254740993', i4: 7, dec: 1.5, b: true, dto: new Date('2024-01-14T09:15:30.123Z') })
     })
 })
+
+describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('MssqlPoolQueryRunner: a column of SQL written by hand', () => {
+    let db: Awaited<ReturnType<typeof acquireRunnerTestDatabase>> | undefined
+    let pool: import('mssql').ConnectionPool | undefined
+    beforeAll(async () => {
+        db = await acquireRunnerTestDatabase()
+        pool = await new db.mssql.ConnectionPool({ ...db.config, pool: { max: 2, min: 0 } }).connect()
+    }, 300_000)
+    afterAll(async () => {
+        await pool?.close()
+        await db?.release()
+    }, 300_000)
+
+    test('a-datetime2-declared-as-a-plain-date-time-comes-as-its-text-with-every-digit', async () => {
+        // Without a type it comes as the Date tedious gives, without the digits below the millisecond; declared with
+        // addResultColumn as a plainDateTime, as the library reads that column in a query it builds: its text
+        const runner = new MssqlPoolQueryRunner(pool!)
+        const sql = (alias: string) => `select cast('2024-01-14T10:30:15.1234567' as datetime2(7)) as ${alias}`
+        expect(await runner.executeQuery('selectOneRow', sql('[At]'), [], createQueryContext())).toEqual({ At: new Date('2024-01-14T10:30:15.123Z') })
+        const context = createQueryContext()
+        const at = runner.addResultColumn('At', 'plainDateTime', context)
+        expect(at).toBe('[At]')
+        expect(await runner.executeQuery('selectOneRow', sql(at), [], context)).toEqual({ At: '2024-01-14T10:30:15.1234567' })
+    })
+})

@@ -190,6 +190,12 @@ instantiations** (e3f6a56c9, `postgres/newest/pg` 7 528 751 → 7 489 580).
 **A position asks only for what it compares.** The rule of the light shapes, applied inside a type too: a gate
 compares the NType, not the payload; a constraint compares a mark, not the methods.
 
+**`any` as the return of a signature matched only for its parameters.** A conditional that infers the parameters of
+a method by matching its signatures (`METHOD extends { (value: infer A1): any; … }`, `METHOD extends () => any`, in
+`FilterOf` of `dynamic/condition.ts`) keeps `any` as their return: with `unknown`, the compiler relates the return of
+every method it matches to it, and `any` it doesn't. Measured +0.24 % types and +0.32 % instantiations in every
+`newest` cell with `unknown` (ff4ab9902), for the same filters.
+
 ## Less branching
 
 Each level of a walk is one mapped type that goes to the next level, not an intersection of several mapped types each

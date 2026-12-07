@@ -1,15 +1,15 @@
 // Run by DatabaseOutsideUtc.test.ts in a process of its own, started with TZ and ORA_SDTZ set (the zone of a process
 // and the zone oracledb gives the session are set when they start). Mode `scenario` runs the queries of a database in
 // Europe/Madrid declared in the connection, through the runner it is told, and prints what was stored and read; mode `firstQuery` builds the runner it
-// is told and prints the outcome of its first query.
+// is told and prints the outcome of its first query; mode `byHand` runs SQL written by hand through the runner it is told.
 
 import { OracleConnection, OracleDateAsTimestampTypeAdapter } from '#ts-sql-query/oracle'
-import { Table, withSqlDataType, type QueryRunner } from '#ts-sql-query'
+import { Table, createQueryContext, withSqlDataType, type QueryRunner } from '#ts-sql-query'
 import { printResult, probeConfig } from '../../lib/localTemporalValuesProbe.js'
 import { reasonOf } from '../../../runners/lib/runnerContract.js'
 
 interface Config {
-    mode: 'scenario' | 'firstQuery'
+    mode: 'scenario' | 'firstQuery' | 'byHand'
     runner: string
     options: { table?: string; compatibilityVersion?: number }
     connection: { user: string; password: string; connectString: string }
@@ -451,4 +451,23 @@ async function firstQuery(): Promise<string> {
     }
 }
 
-printResult(config.mode === 'scenario' ? await scenario() : await firstQuery())
+/**
+ * SQL written by hand, the zone of its session as a column: with the context of the connection, which carries its zone,
+ * and with an empty one, checked against a database in UTC
+ */
+async function byHand(): Promise<{ connectionContext: unknown; emptyContext: string }> {
+    const { runner, close } = await createRunner()
+    try {
+        const conn = new MadridConnection(runner)
+        const context = conn.createQueryContext()
+        const zone = runner.addResultColumn('zone', 'string', context)
+        return {
+            connectionContext: await runner.executeQuery('selectOneRow', `select sessiontimezone as ${zone} from dual`, [], context),
+            emptyContext: await outcomeOf(() => runner.executeQuery('selectOneRow', 'select sessiontimezone as "zone" from dual', [], createQueryContext())),
+        }
+    } finally {
+        await close()
+    }
+}
+
+printResult(config.mode === 'scenario' ? await scenario() : config.mode === 'byHand' ? await byHand() : await firstQuery())

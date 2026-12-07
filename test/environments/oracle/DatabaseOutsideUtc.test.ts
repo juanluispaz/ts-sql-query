@@ -250,6 +250,20 @@ for (const { version, compatibilityVersion, label } of await environmentVersions
                 },
                 { title: 'with-ora-sdtz-local-is-rejected', zone: 'Europe/Madrid', env: { ORA_SDTZ: 'LOCAL' }, expected: /^rejected: INVALID_CONFIGURATION/ },
             ]
+            // SQL written by hand with the context of the connection is checked against the zone the connection declares;
+            // with an empty context, against a database in UTC
+            for (const runner of version === 'newest' ? runners : []) {
+                test(
+                    `${runner}-sql-written-by-hand-with-the-context-of-the-connection-runs-in-its-zone`,
+                    async () => {
+                        expect(await runProbe(probe, 'byHand', { runner, zone: 'Asia/Tokyo', env: { ORA_SDTZ: 'Europe/Madrid' } }, connection())).toEqual({
+                            connectionContext: { zone: 'Europe/Madrid' },
+                            emptyContext: expect.stringMatching(/^rejected: INVALID_CONFIGURATION: .*databaseTimeZone of the connection \('UTC'\)/),
+                        })
+                    },
+                    TIMEOUT,
+                )
+            }
             for (const runner of version === 'newest' ? runners : []) {
                 for (const session of sessions) {
                     test(

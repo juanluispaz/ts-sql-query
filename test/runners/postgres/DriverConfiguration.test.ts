@@ -205,8 +205,8 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('pg: the
     })
 
     test('sql-written-by-hand-of-a-session-in-the-zone-of-the-database', async () => {
-        // The same session, accepted for a query the library builds; SQL written by hand runs with the context of
-        // createQueryContext(), which carries no configuration of the connection
+        // The same session, accepted for a query the library builds and for SQL written by hand with the context of the
+        // connection, which carries its zone; an empty context, without the connection, is checked against a database in UTC
         const uri = db!.uri + (db!.uri.includes('?') ? '&' : '?') + 'options=' + encodeURIComponent('-c TimeZone=Europe/Madrid')
         const pool = new pg.Pool({ connectionString: uri, max: 1 })
         class MadridConnection extends PostgreSqlConnection<'MadridConnection'> {
@@ -220,9 +220,9 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('pg: the
                     .select({ one: connection.const(1, 'int') })
                     .executeSelectOne(),
             ).toEqual({ one: 1 })
-            const byHand = connection.queryRunner.executeQuery('selectOneRow', "select current_setting('TimeZone') as tz", [], createQueryContext())
-            // TODO[BUG]: SQL written by hand is checked against a database in UTC, the default of a context without the configuration of the connection; it should give { tz: 'Europe/Madrid' }
-            const error = await rejectionOf(byHand)
+            const sql = "select current_setting('TimeZone') as tz"
+            expect(await connection.queryRunner.executeQuery('selectOneRow', sql, [], connection.createQueryContext())).toEqual({ tz: 'Europe/Madrid' })
+            const error = await rejectionOf(connection.queryRunner.executeQuery('selectOneRow', sql, [], createQueryContext()))
             expect(error instanceof TsSqlProcessingError && error.errorReason).toEqual({
                 reason: 'INVALID_CONFIGURATION',
                 name: 'options',
@@ -242,6 +242,25 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('p
     afterAll(async () => {
         await db?.release()
     }, 300_000)
+
+    test('sql-written-by-hand-of-a-session-in-the-zone-of-the-database', async () => {
+        // A session in the zone the connection declares: SQL written by hand with the context of the connection is
+        // accepted; an empty context, without the connection, is checked against a database in UTC
+        const sql = postgres(db!.uri, { connection: { TimeZone: 'Europe/Madrid' }, max: 1 })
+        class MadridConnection extends PostgreSqlConnection<'MadridConnection'> {
+            protected override databaseTimeZone = 'Europe/Madrid'
+        }
+        try {
+            const connection = new MadridConnection(new PostgresQueryRunner(sql))
+            const query = "select current_setting('TimeZone') as tz"
+            expect(await connection.queryRunner.executeQuery('selectOneRow', query, [], connection.createQueryContext())).toEqual({ tz: 'Europe/Madrid' })
+            expect(reasonOf(await rejectionOf(connection.queryRunner.executeQuery('selectOneRow', query, [], createQueryContext())))).toBe(
+                'INVALID_CONFIGURATION',
+            )
+        } finally {
+            await sql.end()
+        }
+    })
 
     test('a-setting-postgres-js-does-not-send-leaves-the-session-in-the-zone-of-the-database', async () => {
         // postgres.js sends a setting of the session only when its value isn't falsy: an empty zone leaves

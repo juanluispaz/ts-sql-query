@@ -87,6 +87,20 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
         expect(row).toEqual({ amount: 12345678901234567000, price: -0.25, plain: 1.5 })
     })
 
+    test('a-decimal-of-sql-written-by-hand-declared-with-add-result-column-is-fetched-as-text', async () => {
+        // The alias addResultColumn gives is quoted, so the key is the name given, not upper-cased as a plain alias
+        const context = createQueryContext()
+        const amount = runner!.addResultColumn('amount', 'stringDecimal', context)
+        const row = await runner!.executeQuery(
+            'selectOneRow',
+            `select cast(12345678901234567890.1234567891 as number(38, 10)) as ${amount}, 1.5 as plain from dual`,
+            [],
+            context,
+        )
+        expect(amount).toBe('"amount"')
+        expect(row).toEqual({ amount: '12345678901234567890.1234567891', PLAIN: 1.5 })
+    })
+
     test('the-only-column-without-a-name', async () => {
         const params = paramsExpecting([{ name: '', path: '', originalType: AmountType, requestedType: AmountType }])
         expect(

@@ -43,4 +43,16 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('PgQuery
             c: '2',
         })
     })
+    test('a-date-of-sql-written-by-hand-declared-as-a-plain-date-comes-as-its-text', async () => {
+        // A date of SQL written by hand comes as the Date the runner parses; declared with addResultColumn as a plainDate,
+        // the runner reads it as the library reads that column in a query it builds, as its text
+        const runner = new PgQueryRunner(client!)
+        expect(await runner.executeQuery('selectOneRow', `select '2024-01-14'::date as "Day"`, [], createQueryContext())).toEqual({
+            Day: new Date(Date.UTC(2024, 0, 14)),
+        })
+        const context = createQueryContext()
+        const day = runner.addResultColumn('Day', 'plainDate', context)
+        expect(day).toBe('"Day"')
+        expect(await runner.executeQuery('selectOneRow', `select '2024-01-14'::date as ${day}`, [], context)).toEqual({ Day: '2024-01-14' })
+    })
 })

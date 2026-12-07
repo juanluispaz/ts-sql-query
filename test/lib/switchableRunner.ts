@@ -106,6 +106,9 @@ export class SwitchableQueryRunner implements QueryRunner {
     addOutParam(params: unknown[], name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
         return this.target.addOutParam(params, name, type, context)
     }
+    addResultColumn(name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return this.target.addResultColumn(name, type, context)
+    }
     createResolvedPromise<RESULT>(result: RESULT | PromiseLike<RESULT>): Promise<RESULT> {
         return this.target.createResolvedPromise(result)
     }

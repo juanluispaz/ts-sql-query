@@ -305,6 +305,38 @@ describe('MockQueryRunner', () => {
         expect(reasonOf(error)).toBe('OUT_PARAMS_NOT_SUPPORTED')
     })
 
+    test('result-columns', () => {
+        // The alias, quoted as each database quotes a name, with its closing quote doubled inside; the column, with the
+        // type given as its original and requested type, only when it has a type
+        const expected: { [database in DatabaseType]: string } = {
+            mariaDB: '`My ``Col``]"`',
+            mySql: '`My ``Col``]"`',
+            oracle: '"My `Col`]"""',
+            postgreSql: '"My `Col`]"""',
+            sqlite: '"My `Col`]"""',
+            sqlServer: '[My `Col`]]"]',
+        }
+        for (const database of Object.keys(expected) as DatabaseType[]) {
+            const runner = new MockQueryRunner(() => undefined, { database })
+            const context = createQueryContext()
+            expect({ database, alias: runner.addResultColumn('My `Col`]"', 'localDate', context) }).toEqual({ database, alias: expected[database] })
+            expect(runner.addResultColumn('n', undefined, context)).toBe(
+                database === 'sqlServer' ? '[n]' : database === 'mySql' || database === 'mariaDB' ? '`n`' : '"n"',
+            )
+            expect(context.resultColumns?.map((column) => [column.name, column.path, column.originalType.type, column.requestedType.type])).toEqual([
+                ['My `Col`]"', 'My `Col`]"', 'localDate', 'localDate'],
+            ])
+            expect(context.getResultColumn('My `Col`]"')).toBe(context.resultColumns?.[0])
+        }
+        let error: unknown
+        try {
+            new MockQueryRunner(() => undefined).addResultColumn('n', 'int', createQueryContext())
+        } catch (e) {
+            error = e
+        }
+        expect(reasonOf(error)).toBe('INVALID_CONFIGURATION')
+    })
+
     test('without-a-function-it-answers-as-a-database-without-rows', async () => {
         const runner = new MockQueryRunner({ database: 'postgreSql' })
         expect(runner.database).toBe('postgreSql')

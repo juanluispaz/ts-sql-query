@@ -248,6 +248,24 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             expect(reasonOf(error)).toBe('ONLY_ONE_COLUMN_EXPECTED')
         })
 
+        test('result-column-alias-keeps-its-name', async () => {
+            // The alias addResultColumn gives keeps the case, the spaces and the closing quote of the database inside
+            // the name (Oracle doesn't accept a double quote inside a quoted name); a column declared with a type is
+            // added to the context, one without a type isn't
+            const close = { mariaDB: '`', mySql: '`', oracle: undefined, postgreSql: '"', sqlite: '"', sqlServer: ']' }[dialect.database]
+            const names = ['Mixed Case', ...(close ? ['a' + close + 'b'] : [])]
+            const context = createQueryContext()
+            const aliases = names.map((name, i) => r().addResultColumn(name, i === 0 ? 'string' : undefined, context))
+            const row = await r().executeQuery(
+                'selectOneRow',
+                `select ${aliases.map((alias, i) => `'v${i}' as ${alias}`).join(', ')}${dialect.fromNoTable}`,
+                [],
+                context,
+            )
+            expect(row).toEqual(Object.fromEntries(names.map((name, i) => [name, 'v' + i])))
+            expect(context.resultColumns?.map((column) => column.name)).toEqual(['Mixed Case'])
+        })
+
         test('select-null-value', async () => {
             const p: any[] = []
             const value = await r().executeQuery(

@@ -614,7 +614,7 @@ async function yourBusinessLogic() {
 
 Compared with a view:
 
-- It has no constructor: create it always with `Values.create`, which receives the class, the name and the rows. With an empty list of rows, `Values.create` throws the error `CONSTANT_VALUES_VIEW_CANNOT_BE_EMPTY`.
+- It has no constructor: create it always with `Values.create`, which receives the class, the name and the rows. With an empty list of rows, `Values.create` throws the error `CONSTANT_VALUES_VIEW_CANNOT_BE_EMPTY`. A row that isn't an object, like a `null` in rows read from JSON, makes it throw `INVALID_VALUE_TO_SEND_TO_DATABASE`, with the position of the row in `rowIndex`.
 - Its columns don't receive a name: they are created with `column`, `optionalColumn`, `virtualColumnFromFragment` and `optionalVirtualColumnFromFragment`.
 
 Every database can use it in a select. What changes between them:

@@ -12,15 +12,34 @@ import { EnumType, type TypeAdapter } from '#ts-sql-query'
 import { ComparableType, EqualableType, IntegersType, LocalDateTimesType, LocalDatesType, LocalTimesType, RealsType, UuidsType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class WorklogActivityType extends EnumType<WorklogActivity, 'WorklogActivity'> { static override readonly type = 'WorklogActivity'; static override readonly values = ['coding', 'review', 'meeting'] as const }
-abstract class ReleaseChannelType extends EqualableType<ReleaseChannel, 'ReleaseChannel'> { static override readonly type = 'ReleaseChannel' }
-abstract class SigningKeyType extends UuidsType<string, 'SigningKey'> { static override readonly type = 'SigningKey' }
-abstract class ReleaseDayType extends LocalDatesType<Date, 'ReleaseDay'> { static override readonly type = 'ReleaseDay' }
-abstract class CutoffClockType extends LocalTimesType<Date, 'CutoffClock'> { static override readonly type = 'CutoffClock' }
-abstract class SignOffStampType extends LocalDateTimesType<Date, 'SignOffStamp'> { static override readonly type = 'SignOffStamp' }
-abstract class CentsType extends IntegersType<number, 'Cents'> { static override readonly type = 'Cents' }
-abstract class MoneyType extends RealsType<number, 'Money'> { static override readonly type = 'Money' }
-abstract class SemverType extends ComparableType<string, 'Semver'> { static override readonly type = 'Semver' }
+abstract class WorklogActivityType extends EnumType<WorklogActivity, 'WorklogActivity'> {
+    static override readonly type = 'WorklogActivity'
+    static override readonly values = ['coding', 'review', 'meeting'] as const
+}
+abstract class ReleaseChannelType extends EqualableType<ReleaseChannel, 'ReleaseChannel'> {
+    static override readonly type = 'ReleaseChannel'
+}
+abstract class SigningKeyType extends UuidsType<string, 'SigningKey'> {
+    static override readonly type = 'SigningKey'
+}
+abstract class ReleaseDayType extends LocalDatesType<Date, 'ReleaseDay'> {
+    static override readonly type = 'ReleaseDay'
+}
+abstract class CutoffClockType extends LocalTimesType<Date, 'CutoffClock'> {
+    static override readonly type = 'CutoffClock'
+}
+abstract class SignOffStampType extends LocalDateTimesType<Date, 'SignOffStamp'> {
+    static override readonly type = 'SignOffStamp'
+}
+abstract class CentsType extends IntegersType<number, 'Cents'> {
+    static override readonly type = 'Cents'
+}
+abstract class MoneyType extends RealsType<number, 'Money'> {
+    static override readonly type = 'Money'
+}
+abstract class SemverType extends ComparableType<string, 'Semver'> {
+    static override readonly type = 'Semver'
+}
 
 // A non-identity TypeAdapter: brackets any string read from the DB so the
 // adapter's effect is observable in the result value. Used to prove the
@@ -66,7 +85,9 @@ const negateBoolAdapter: TypeAdapter = {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('fragment-with-type-date-time-and-enum-arms', async () => {
         // The `localDate` / `localTime` / `localDateTime` / `enum` return arms
@@ -74,17 +95,18 @@ describe(ctx.label, () => {
         // 09:15, activity 'coding'; the localDateTime arm reads release 1's
         // signed_off_at 2024-01-14 12:30 (a deterministic timestamp).
         const expected = {
-            wd:  new Date(Date.UTC(2024, 2, 4, 10, 0, 0)),
-            st:  new Date(Date.UTC(1970, 0, 1, 9, 15, 0)),
+            wd: new Date(Date.UTC(2024, 2, 4, 10, 0, 0)),
+            st: new Date(Date.UTC(1970, 0, 1, 9, 15, 0)),
             act: 'coding' as WorklogActivity,
         }
         ctx.mockNext([expected])
         const c = ctx.conn
-        const rows = await c.selectFrom(tIssueWorklog)
+        const rows = await c
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
-                wd:  c.fragmentWithType('localDate', 'required').sql`${tIssueWorklog.workDate}`,
-                st:  c.fragmentWithType('localTime', 'required').sql`${tIssueWorklog.startedAt}`,
+                wd: c.fragmentWithType('localDate', 'required').sql`${tIssueWorklog.workDate}`,
+                st: c.fragmentWithType('localTime', 'required').sql`${tIssueWorklog.startedAt}`,
                 act: c.fragmentWithType(WorklogActivityType, 'required').sql`${tIssueWorklog.activity}`,
             })
             .executeSelectMany()
@@ -106,36 +128,49 @@ describe(ctx.label, () => {
         // signed off 2024-01-14 12:30, signing key the seeded uuid).
         const REF1 = '0a8f9c1e-1111-4222-8333-444455556666'
         const expected = {
-            avg:  1.5,
-            ch:   'stable' as ReleaseChannel,
-            key:  REF1,
-            rOn:  new Date(Date.UTC(2024, 0, 15, 10, 0, 0)),
-            cut:  new Date(Date.UTC(1970, 0, 1, 17, 0, 0)),
+            avg: 1.5,
+            ch: 'stable' as ReleaseChannel,
+            key: REF1,
+            rOn: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)),
+            cut: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)),
             soff: new Date(Date.UTC(2024, 0, 14, 12, 30, 0)),
         }
         ctx.mockNext([expected])
         const c = ctx.conn
-        const rows = await c.selectFrom(tProjectRelease)
+        const rows = await c
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({
-                avg:  c.fragmentWithType('double', 'required').sql`1.5`,
-                ch:   c.fragmentWithType(ReleaseChannelType, 'required').sql`${tProjectRelease.channel}`,
-                key:  c.fragmentWithType(SigningKeyType, 'required').sql`${tProjectRelease.signingKey}`,
-                rOn:  c.fragmentWithType(ReleaseDayType, 'required').sql`${tProjectRelease.releasedOn}`,
-                cut:  c.fragmentWithType(CutoffClockType, 'required').sql`${tProjectRelease.cutoffTime}`,
+                avg: c.fragmentWithType('double', 'required').sql`1.5`,
+                ch: c.fragmentWithType(ReleaseChannelType, 'required').sql`${tProjectRelease.channel}`,
+                key: c.fragmentWithType(SigningKeyType, 'required').sql`${tProjectRelease.signingKey}`,
+                rOn: c.fragmentWithType(ReleaseDayType, 'required').sql`${tProjectRelease.releasedOn}`,
+                cut: c.fragmentWithType(CutoffClockType, 'required').sql`${tProjectRelease.cutoffTime}`,
                 soff: c.fragmentWithType(SignOffStampType, 'required').sql`${tProjectRelease.signedOffAt}`,
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select 1.5 as avg, channel as ch, bin_to_uuid(signing_key) as \`key\`, released_on as rOn, cutoff_time as cut, signed_off_at as soff from project_release where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select 1.5 as avg, channel as ch, bin_to_uuid(signing_key) as \`key\`, released_on as rOn, cutoff_time as cut, signed_off_at as soff from project_release where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            avg: number; ch: ReleaseChannel; key: string; rOn: Date; cut: Date; soff: Date
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    avg: number
+                    ch: ReleaseChannel
+                    key: string
+                    rOn: Date
+                    cut: Date
+                    soff: Date
+                }>
+            >
+        >()
         expect(rows).toEqual([expected])
     })
 
@@ -145,32 +180,43 @@ describe(ctx.label, () => {
         // `?: T`. string / double / uuid / custom over release 1.
         const REF1 = '0a8f9c1e-1111-4222-8333-444455556666'
         const expected = {
-            v:   '1.2.0',
+            v: '1.2.0',
             avg: 1.5,
             key: REF1,
-            ch:  'stable' as ReleaseChannel,
+            ch: 'stable' as ReleaseChannel,
         }
         ctx.mockNext([expected])
         const c = ctx.conn
-        const rows = await c.selectFrom(tProjectRelease)
+        const rows = await c
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({
-                v:   c.fragmentWithType('string', 'optional').sql`${tProjectRelease.version}`,
+                v: c.fragmentWithType('string', 'optional').sql`${tProjectRelease.version}`,
                 avg: c.fragmentWithType('double', 'optional').sql`1.5`,
                 key: c.fragmentWithType('uuid', 'optional').sql`${tProjectRelease.signingKey}`,
-                ch:  c.fragmentWithType(ReleaseChannelType, 'optional').sql`${tProjectRelease.channel}`,
+                ch: c.fragmentWithType(ReleaseChannelType, 'optional').sql`${tProjectRelease.channel}`,
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as v, 1.5 as avg, bin_to_uuid(signing_key) as \`key\`, channel as ch from project_release where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as v, 1.5 as avg, bin_to_uuid(signing_key) as \`key\`, channel as ch from project_release where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            v?: string; avg?: number; key?: string; ch?: ReleaseChannel
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    v?: string
+                    avg?: number
+                    key?: string
+                    ch?: ReleaseChannel
+                }>
+            >
+        >()
         expect(rows).toEqual([expected])
     })
 
@@ -181,26 +227,37 @@ describe(ctx.label, () => {
         // 2.0; max title is the lexicographically-greatest; an issue exists -> true.
         const expected = {
             maxTitle: 'Update hero copy',
-            avgPrio:  2,
-            any:      true,
-            maxView:  0n,
+            avgPrio: 2,
+            any: true,
+            maxView: 0n,
         }
         ctx.mockNext(expected)
         const c = ctx.conn
-        const result = await c.selectFrom(tIssue)
+        const result = await c
+            .selectFrom(tIssue)
             .select({
                 maxTitle: c.aggregateFragmentWithType('string', 'required').sql`max(${tIssue.title})`,
-                avgPrio:  c.aggregateFragmentWithType('double', 'required').sql`avg(${tIssue.priority})`,
-                any:      c.aggregateFragmentWithType('boolean', 'required').sql`count(*) > 0`,
-                maxView:  c.aggregateFragmentWithType('bigint', 'optional').sql`max(${tIssue.viewCount})`,
+                avgPrio: c.aggregateFragmentWithType('double', 'required').sql`avg(${tIssue.priority})`,
+                any: c.aggregateFragmentWithType('boolean', 'required').sql`count(*) > 0`,
+                maxView: c.aggregateFragmentWithType('bigint', 'optional').sql`max(${tIssue.viewCount})`,
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(title) as maxTitle, avg(priority) as avgPrio, count(*) > 0 as any, max(view_count) as maxView from issue"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select max(title) as maxTitle, avg(priority) as avgPrio, count(*) > 0 as any, max(view_count) as maxView from issue"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof result, {
-            maxTitle: string; avgPrio: number; any: boolean; maxView?: bigint
-        }>>()
+        assertType<
+            Exact<
+                typeof result,
+                {
+                    maxTitle: string
+                    avgPrio: number
+                    any: boolean
+                    maxView?: bigint
+                }
+            >
+        >()
         expect(result).toEqual(expected)
     })
 
@@ -214,7 +271,8 @@ describe(ctx.label, () => {
         const expected = {}
         ctx.mockNext({ mi: null, md: null, ms: null, mb: null })
         const c = ctx.conn
-        const result = await c.selectFrom(tIssue)
+        const result = await c
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(-1))
             .select({
                 mi: c.aggregateFragmentWithType('int', 'optional').sql`max(${tIssue.priority})`,
@@ -223,7 +281,9 @@ describe(ctx.label, () => {
                 mb: c.aggregateFragmentWithType('boolean', 'optional').sql`max(${tIssue.priority}) > 5`,
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(priority) as mi, avg(priority) as md, max(title) as ms, max(priority) > 5 as mb from issue where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select max(priority) as mi, avg(priority) as md, max(title) as ms, max(priority) > 5 as mb from issue where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             -1,
@@ -240,7 +300,8 @@ describe(ctx.label, () => {
         // NULL — the optional Date leaf's absent inhabitant.
         const c = ctx.conn
         ctx.mockNext({ mld: null, mlt: null })
-        const plain = await c.selectFrom(tIssueWorklog)
+        const plain = await c
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(-1))
             .select({
                 mld: c.aggregateFragmentWithType('localDate', 'optional').sql`max(${tIssueWorklog.workDate})`,
@@ -252,7 +313,8 @@ describe(ctx.label, () => {
         expect(plain).toEqual({})
 
         ctx.mockNext({ mldt: null })
-        const dt = await c.selectFrom(tIssue)
+        const dt = await c
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(-1))
             .select({ mldt: c.aggregateFragmentWithType('localDateTime', 'optional').sql`max(${tIssue.createdAt})` })
             .executeSelectOne()
@@ -261,15 +323,18 @@ describe(ctx.label, () => {
         expect(dt).toEqual({})
 
         ctx.mockNext({ mcld: null, mclt: null, mcldt: null })
-        const custom = await c.selectFrom(tProjectRelease)
+        const custom = await c
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(-1))
             .select({
-                mcld:  c.aggregateFragmentWithType(ReleaseDayType, 'optional').sql`max(${tProjectRelease.releasedOn})`,
-                mclt:  c.aggregateFragmentWithType(CutoffClockType, 'optional').sql`max(${tProjectRelease.cutoffTime})`,
+                mcld: c.aggregateFragmentWithType(ReleaseDayType, 'optional').sql`max(${tProjectRelease.releasedOn})`,
+                mclt: c.aggregateFragmentWithType(CutoffClockType, 'optional').sql`max(${tProjectRelease.cutoffTime})`,
                 mcldt: c.aggregateFragmentWithType(SignOffStampType, 'optional').sql`max(${tProjectRelease.signedOffAt})`,
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(released_on) as mcld, max(cutoff_time) as mclt, max(signed_off_at) as mcldt from project_release where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select max(released_on) as mcld, max(cutoff_time) as mclt, max(signed_off_at) as mcldt from project_release where id = ?"`,
+        )
         assertType<Exact<typeof custom, { mcld?: Date; mclt?: Date; mcldt?: Date }>>()
         expect(custom).toEqual({})
     })
@@ -281,7 +346,8 @@ describe(ctx.label, () => {
         // EMPTY group -> NULL -> the optional branded leaf's absent inhabitant.
         const c = ctx.conn
         ctx.mockNext({ mci: null, mcd: null, men: null })
-        const wl = await c.selectFrom(tIssueWorklog)
+        const wl = await c
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(-1))
             .select({
                 mci: c.aggregateFragmentWithType(CentsType, 'optional').sql`max(${tIssueWorklog.costCents})`,
@@ -289,16 +355,19 @@ describe(ctx.label, () => {
                 men: c.aggregateFragmentWithType(WorklogActivityType, 'optional').sql`max(${tIssueWorklog.activity})`,
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(cost_cents) as mci, max(billed_amount) as mcd, max(activity) as men from issue_worklog where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select max(cost_cents) as mci, max(billed_amount) as mcd, max(activity) as men from issue_worklog where id = ?"`,
+        )
         assertType<Exact<typeof wl, { mci?: number; mcd?: number; men?: WorklogActivity }>>()
         expect(wl).toEqual({})
 
         ctx.mockNext({ mcc: null, mc: null })
-        const rel = await c.selectFrom(tProjectRelease)
+        const rel = await c
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(-1))
             .select({
                 mcc: c.aggregateFragmentWithType(SemverType, 'optional').sql`max(${tProjectRelease.version})`,
-                mc:  c.aggregateFragmentWithType(ReleaseChannelType, 'optional').sql`max(${tProjectRelease.channel})`,
+                mc: c.aggregateFragmentWithType(ReleaseChannelType, 'optional').sql`max(${tProjectRelease.channel})`,
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(version) as mcc, max(channel) as mc from project_release where id = ?"`)
@@ -314,7 +383,8 @@ describe(ctx.label, () => {
         const expectedAct = { maxActivity: 'meeting' as WorklogActivity }
         ctx.mockNext(expectedAct)
         const c = ctx.conn
-        const actRow = await c.selectFrom(tIssueWorklog)
+        const actRow = await c
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.issueId.equals(1))
             .select({
                 maxActivity: c.aggregateFragmentWithType(WorklogActivityType, 'required').sql`max(${tIssueWorklog.activity})`,
@@ -331,7 +401,8 @@ describe(ctx.label, () => {
 
         const expectedCh = { maxChannel: 'stable' as ReleaseChannel }
         ctx.mockNext(expectedCh)
-        const chRow = await c.selectFrom(tProjectRelease)
+        const chRow = await c
+            .selectFrom(tProjectRelease)
             .select({
                 maxChannel: c.aggregateFragmentWithType(ReleaseChannelType, 'required').sql`max(${tProjectRelease.channel})`,
             })
@@ -351,7 +422,8 @@ describe(ctx.label, () => {
         const c = ctx.conn
         const expectedAmt = { amt: 200 }
         ctx.mockNext(expectedAmt)
-        const amtRow = await c.selectFrom(tIssueWorklog)
+        const amtRow = await c
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 amt: c.fragmentWithType(MoneyType, 'required').sql`${tIssueWorklog.billedAmount}`,
@@ -368,7 +440,8 @@ describe(ctx.label, () => {
 
         const expectedSoff = { soff: new Date(Date.UTC(2024, 0, 14, 12, 30, 0)) }
         ctx.mockNext(expectedSoff)
-        const soffRow = await c.selectFrom(tProjectRelease)
+        const soffRow = await c
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({
                 soff: c.fragmentWithType('localDateTime', 'required').sql`${tProjectRelease.signedOffAt}`,
@@ -392,7 +465,8 @@ describe(ctx.label, () => {
         // way out. Worklog 1: upper(activity) = 'CODING' -> '[CODING]'.
         ctx.mockNext({ tagged: 'CODING' })
         const expected = { tagged: '[CODING]' }
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 tagged: ctx.conn.fragmentWithType('string', 'required', bracketAdapter).sql`upper(${tIssueWorklog.activity})`,
@@ -416,7 +490,8 @@ describe(ctx.label, () => {
         // max(upper(activity)) = 'MEETING' -> '[MEETING]'.
         ctx.mockNext({ tagged: 'MEETING' })
         const expected = { tagged: '[MEETING]' }
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.issueId.equals(1))
             .select({
                 tagged: ctx.conn.aggregateFragmentWithType('string', 'required', bracketAdapter).sql`max(upper(${tIssueWorklog.activity}))`,
@@ -439,7 +514,8 @@ describe(ctx.label, () => {
         // value; the adapter brackets it on the way out.
         ctx.mockNext({ v: '1.2.0' })
         const expected = { v: '[1.2.0]' }
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({
                 v: ctx.conn.fragmentWithType(SemverType, 'required', bracketAdapter).sql`${tProjectRelease.version}`,
@@ -463,7 +539,8 @@ describe(ctx.label, () => {
         // '1.3.0-beta.1' -> '[1.3.0-beta.1]'.
         ctx.mockNext({ v: '1.3.0-beta.1' })
         const expected = { v: '[1.3.0-beta.1]' }
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .select({
                 v: ctx.conn.aggregateFragmentWithType(SemverType, 'required', bracketAdapter).sql`max(${tProjectRelease.version})`,
             })
@@ -482,7 +559,8 @@ describe(ctx.label, () => {
         // +1h -> 11:30.
         ctx.mockNext({ mlt: new Date(Date.UTC(1970, 0, 1, 10, 30, 0)) })
         const expected = { mlt: new Date(Date.UTC(1970, 0, 1, 11, 30, 0)) }
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.issueId.equals(1))
             .select({
                 mlt: ctx.conn.aggregateFragmentWithType('localTime', 'required', shiftHourAdapter).sql`max(${tIssueWorklog.startedAt})`,
@@ -504,7 +582,8 @@ describe(ctx.label, () => {
         // 2024-02-28 09:00} -> max = 2024-02-28 09:00 -> +1h -> 10:00.
         ctx.mockNext({ mldt: new Date(Date.UTC(2024, 1, 28, 9, 0, 0)) })
         const expected = { mldt: new Date(Date.UTC(2024, 1, 28, 10, 0, 0)) }
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .select({
                 mldt: ctx.conn.aggregateFragmentWithType('localDateTime', 'required', shiftHourAdapter).sql`max(${tProjectRelease.signedOffAt})`,
             })
@@ -521,7 +600,8 @@ describe(ctx.label, () => {
         // cutoff_time {17:00, 18:30, 16:00} -> max = 18:30 -> +1h -> 19:30.
         ctx.mockNext({ mct: new Date(Date.UTC(1970, 0, 1, 18, 30, 0)) })
         const expected = { mct: new Date(Date.UTC(1970, 0, 1, 19, 30, 0)) }
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .select({
                 mct: ctx.conn.aggregateFragmentWithType(CutoffClockType, 'required', shiftHourAdapter).sql`max(${tProjectRelease.cutoffTime})`,
             })
@@ -538,7 +618,8 @@ describe(ctx.label, () => {
         // 09:00 -> +1h -> 10:00.
         ctx.mockNext({ mcdt: new Date(Date.UTC(2024, 1, 28, 9, 0, 0)) })
         const expected = { mcdt: new Date(Date.UTC(2024, 1, 28, 10, 0, 0)) }
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .select({
                 mcdt: ctx.conn.aggregateFragmentWithType(SignOffStampType, 'required', shiftHourAdapter).sql`max(${tProjectRelease.signedOffAt})`,
             })
@@ -559,7 +640,8 @@ describe(ctx.label, () => {
         // it at 11:00.
         ctx.mockNext({ mld: new Date(Date.UTC(2024, 2, 6, 0, 0, 0)) })
         const expected = { mld: new Date(Date.UTC(2024, 2, 6, 11, 0, 0)) }
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .select({
                 mld: ctx.conn.aggregateFragmentWithType('localDate', 'required', shiftHourAdapter).sql`max(${tIssueWorklog.workDate})`,
             })
@@ -583,7 +665,8 @@ describe(ctx.label, () => {
         // +1h adapter lands it at 11:00.
         ctx.mockNext({ mcd: new Date(Date.UTC(2024, 2, 1, 0, 0, 0)) })
         const expected = { mcd: new Date(Date.UTC(2024, 2, 1, 11, 0, 0)) }
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .select({
                 mcd: ctx.conn.aggregateFragmentWithType(ReleaseDayType, 'required', shiftHourAdapter).sql`max(${tProjectRelease.releasedOn})`,
             })
@@ -607,36 +690,48 @@ describe(ctx.label, () => {
         // activity 'coding'. Every column is present, so each value round-trips.
         const expected = {
             bill: true,
-            wd:   new Date(Date.UTC(2024, 2, 4, 10, 0, 0)),
-            st:   new Date(Date.UTC(1970, 0, 1, 9, 15, 0)),
+            wd: new Date(Date.UTC(2024, 2, 4, 10, 0, 0)),
+            st: new Date(Date.UTC(1970, 0, 1, 9, 15, 0)),
             cost: 100,
-            amt:  200,
-            act:  'coding' as WorklogActivity,
+            amt: 200,
+            act: 'coding' as WorklogActivity,
         }
         ctx.mockNext([expected])
         const c = ctx.conn
-        const rows = await c.selectFrom(tIssueWorklog)
+        const rows = await c
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 bill: c.fragmentWithType('boolean', 'optional').sql`${tIssueWorklog.billable}`,
-                wd:   c.fragmentWithType('localDate', 'optional').sql`${tIssueWorklog.workDate}`,
-                st:   c.fragmentWithType('localTime', 'optional').sql`${tIssueWorklog.startedAt}`,
+                wd: c.fragmentWithType('localDate', 'optional').sql`${tIssueWorklog.workDate}`,
+                st: c.fragmentWithType('localTime', 'optional').sql`${tIssueWorklog.startedAt}`,
                 cost: c.fragmentWithType(CentsType, 'optional').sql`${tIssueWorklog.costCents}`,
-                amt:  c.fragmentWithType(MoneyType, 'optional').sql`${tIssueWorklog.billedAmount}`,
-                act:  c.fragmentWithType(WorklogActivityType, 'optional').sql`${tIssueWorklog.activity}`,
+                amt: c.fragmentWithType(MoneyType, 'optional').sql`${tIssueWorklog.billedAmount}`,
+                act: c.fragmentWithType(WorklogActivityType, 'optional').sql`${tIssueWorklog.activity}`,
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select billable as bill, work_date as wd, started_at as st, cost_cents as cost, billed_amount as amt, activity as act from issue_worklog where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select billable as bill, work_date as wd, started_at as st, cost_cents as cost, billed_amount as amt, activity as act from issue_worklog where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            bill?: boolean; wd?: Date; st?: Date;
-            cost?: number; amt?: number; act?: WorklogActivity
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    bill?: boolean
+                    wd?: Date
+                    st?: Date
+                    cost?: number
+                    amt?: number
+                    act?: WorklogActivity
+                }>
+            >
+        >()
         expect(rows).toEqual([expected])
     })
 
@@ -649,35 +744,46 @@ describe(ctx.label, () => {
         // version 1.2.0. Every column is present, so each value round-trips.
         const REF1 = '0a8f9c1e-1111-4222-8333-444455556666'
         const expected = {
-            key:  REF1,
-            rOn:  new Date(Date.UTC(2024, 0, 15, 10, 0, 0)),
-            cut:  new Date(Date.UTC(1970, 0, 1, 17, 0, 0)),
+            key: REF1,
+            rOn: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)),
+            cut: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)),
             soff: new Date(Date.UTC(2024, 0, 14, 12, 30, 0)),
-            v:    '1.2.0',
+            v: '1.2.0',
         }
         ctx.mockNext([expected])
         const c = ctx.conn
-        const rows = await c.selectFrom(tProjectRelease)
+        const rows = await c
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({
-                key:  c.fragmentWithType(SigningKeyType, 'optional').sql`${tProjectRelease.signingKey}`,
-                rOn:  c.fragmentWithType(ReleaseDayType, 'optional').sql`${tProjectRelease.releasedOn}`,
-                cut:  c.fragmentWithType(CutoffClockType, 'optional').sql`${tProjectRelease.cutoffTime}`,
+                key: c.fragmentWithType(SigningKeyType, 'optional').sql`${tProjectRelease.signingKey}`,
+                rOn: c.fragmentWithType(ReleaseDayType, 'optional').sql`${tProjectRelease.releasedOn}`,
+                cut: c.fragmentWithType(CutoffClockType, 'optional').sql`${tProjectRelease.cutoffTime}`,
                 soff: c.fragmentWithType(SignOffStampType, 'optional').sql`${tProjectRelease.signedOffAt}`,
-                v:    c.fragmentWithType(SemverType, 'optional').sql`${tProjectRelease.version}`,
+                v: c.fragmentWithType(SemverType, 'optional').sql`${tProjectRelease.version}`,
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select bin_to_uuid(signing_key) as \`key\`, released_on as rOn, cutoff_time as cut, signed_off_at as soff, version as v from project_release where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select bin_to_uuid(signing_key) as \`key\`, released_on as rOn, cutoff_time as cut, signed_off_at as soff, version as v from project_release where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            key?: string; rOn?: Date; cut?: Date;
-            soff?: Date; v?: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    key?: string
+                    rOn?: Date
+                    cut?: Date
+                    soff?: Date
+                    v?: string
+                }>
+            >
+        >()
         expect(rows).toEqual([expected])
     })
 
@@ -692,7 +798,8 @@ describe(ctx.label, () => {
         }
         ctx.mockNext([expected])
         const c = ctx.conn
-        const rows = await c.selectFrom(tOrganization)
+        const rows = await c
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
                 ca: c.fragmentWithType('localDateTime', 'optional').sql`${tOrganization.createdAt}`,
@@ -718,7 +825,8 @@ describe(ctx.label, () => {
         ctx.mockNext({ req: true, opt: true })
         const expected = { req: false, opt: false }
         const c = ctx.conn
-        const row = await c.selectFrom(tIssueWorklog)
+        const row = await c
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 req: c.fragmentWithType('boolean', 'required', negateBoolAdapter).sql`${tIssueWorklog.billable}`,
@@ -744,7 +852,8 @@ describe(ctx.label, () => {
         // boolean aggregate arm.
         ctx.mockNext({ any: true })
         const c = ctx.conn
-        const row = await c.selectFrom(tIssue)
+        const row = await c
+            .selectFrom(tIssue)
             .select({
                 any: c.aggregateFragmentWithType('boolean', 'required', negateBoolAdapter).sql`count(*) > 0`,
             })
@@ -763,7 +872,8 @@ describe(ctx.label, () => {
         // does not fabricate a value out of the missing one.
         ctx.mockNext({ any: null })
         const c = ctx.conn
-        const row = await c.selectFrom(tIssue)
+        const row = await c
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(-1))
             .select({
                 any: c.aggregateFragmentWithType('boolean', 'optional', negateBoolAdapter).sql`max(${tIssue.priority}) > 5`,
@@ -786,7 +896,8 @@ describe(ctx.label, () => {
         // (the date-only echo) -> +1h -> 11:00 UTC.
         ctx.mockNext({ wd: new Date(Date.UTC(2024, 2, 4, 10, 0, 0)) })
         const expected = { wd: new Date(Date.UTC(2024, 2, 4, 11, 0, 0)) }
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 wd: ctx.conn.fragmentWithType('localDate', 'required', shiftHourAdapter).sql`${tIssueWorklog.workDate}`,
@@ -809,7 +920,8 @@ describe(ctx.label, () => {
         // released_on 2024-01-15 reads back at 10:00 UTC -> +1h -> 11:00 UTC.
         ctx.mockNext({ rOn: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)) })
         const expected = { rOn: new Date(Date.UTC(2024, 0, 15, 11, 0, 0)) }
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({
                 rOn: ctx.conn.fragmentWithType(ReleaseDayType, 'required', shiftHourAdapter).sql`${tProjectRelease.releasedOn}`,
@@ -824,5 +936,4 @@ describe(ctx.label, () => {
         assertType<Exact<typeof row, { rOn: Date }>>()
         expect(row).toEqual(expected)
     })
-
 })

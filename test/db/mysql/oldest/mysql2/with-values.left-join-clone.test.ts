@@ -19,7 +19,7 @@ import { DBConnection, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 class VProjectPatch extends Values<DBConnection, 'projectPatch'> {
-    id   = this.column('int')
+    id = this.column('int')
     name = this.column('string')
 }
 
@@ -27,24 +27,26 @@ class VProjectPatch extends Values<DBConnection, 'projectPatch'> {
 // `column(...)` members. The virtual column is NOT a VALUES tuple member;
 // reading it inlines the fragment SQL, and the clone re-walk skips it.
 class VProjectPatchVirtual extends Values<DBConnection, 'projectPatchV'> {
-    id    = this.column('int')
-    name  = this.column('string')
-    label = this.virtualColumnFromFragment('string', fragment => fragment.sql`'PATCH'`)
+    id = this.column('int')
+    name = this.column('string')
+    label = this.virtualColumnFromFragment('string', (fragment) => fragment.sql`'PATCH'`)
 }
 
 // A Values whose virtual column references a SIBLING column (`this.id`) rather
 // than a bare literal, so cloning it must re-qualify that reference under the
 // new alias.
 class VProjectPatchDoubled extends Values<DBConnection, 'projectPatchD'> {
-    id      = this.column('int')
-    name    = this.column('string')
-    doubled = this.virtualColumnFromFragment('int', fragment => fragment.sql`${this.id} * 2`)
+    id = this.column('int')
+    name = this.column('string')
+    doubled = this.virtualColumnFromFragment('int', (fragment) => fragment.sql`${this.id} * 2`)
 }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the VALUES table constructor requires MySQL 8.0.19+; below it the library refuses to emit it (UNSUPPORTED_QUERY), and MySQL 5.7 has no VALUES row source.
     /*
@@ -246,5 +248,11 @@ describe(ctx.label, () => {
 
 // Tests referencing these are commented out above with NOT-SUPPORTED
 // markers; keep the bindings referenced so noUnusedLocals stays green.
-void VProjectPatch; void VProjectPatchDoubled; void VProjectPatchVirtual; void assertType; void expect; void tProject; void test
+void VProjectPatch
+void VProjectPatchDoubled
+void VProjectPatchVirtual
+void assertType
+void expect
+void tProject
+void test
 void function (_exact: Exact<unknown, unknown>) {}

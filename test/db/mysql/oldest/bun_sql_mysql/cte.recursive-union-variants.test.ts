@@ -20,7 +20,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — recursive queries require MySQL 8.0.1+ (recursive WITH); below it the library refuses to emit them (UNSUPPORTED_QUERY), and MySQL 5.7 has no recursive CTE.
     /*
@@ -154,164 +156,164 @@ describe(ctx.label, () => {
     */
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — recursive queries require MySQL 8.0.1+ (recursive WITH); below it the library refuses to emit them (UNSUPPORTED_QUERY), and MySQL 5.7 has no recursive CTE.
-//     test('recursive-union-all-customize-query-after-wraps-whole-recursive-query', async () => {
-//         // `customizeQuery(...)` chained AFTER `.recursiveUnionAll(...)`
-//         // customizes the whole recursive statement, not the anchor
-//         // member: `beforeQuery`/`afterQuery` bracket the entire
-//         // `with recursive ...` query, and `beforeWithQuery`/`afterWithQuery`
-//         // wrap the generated recursive CTE body - the same placement a
-//         // plain `.forUseInQueryAs(...)` CTE gets.
-//         const expected = [
-//             { id: 1, title: 'Update hero copy', depth: 0 },
-//             { id: 2, title: 'Redesign navbar',  depth: 1 },
-//         ]
-//         ctx.mockNext(expected)
-//         const connection = ctx.conn
-//
-//         const result = await connection.selectFrom(tIssue)
-//             .where(tIssue.id.equals(1))
-//             .select({
-//                 id:    tIssue.id,
-//                 title: tIssue.title,
-//                 depth: connection.const(0, 'int'),
-//             })
-//             .recursiveUnionAll((parent) => {
-//                 return connection.selectFrom(tIssue)
-//                     .join(parent).on(tIssue.parentId.equals(parent.id))
-//                     .select({
-//                         id:    tIssue.id,
-//                         title: tIssue.title,
-//                         depth: parent.depth.add(1),
-//                     })
-//             })
-//             .customizeQuery({
-//                 beforeQuery:     connection.rawFragment`/* head */ `,
-//                 afterQuery:      connection.rawFragment` /* tail */`,
-//                 beforeWithQuery: connection.rawFragment`/* warmup */`,
-//                 afterWithQuery:  connection.rawFragment`/* end-of-with */`,
-//             })
-//             .executeSelectMany()
-//
-//         expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  with recursive recursive_select_1 as /* warmup */ (select id as id, title as title, ? as depth from issue where id = ? union all select issue.id as id, issue.title as title, recursive_select_1.depth + ? as depth from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) /* end-of-with */ select id as id, title as title, depth as depth from recursive_select_1  /* tail */"`)
-//         expect(ctx.lastParams).toMatchInlineSnapshot(`
-//           [
-//             0,
-//             1,
-//             1,
-//           ]
-//         `)
-//         assertType<Exact<typeof result, Array<{
-//             id:    number
-//             title: string
-//             depth: number
-//         }>>>()
-//     })
+    //     test('recursive-union-all-customize-query-after-wraps-whole-recursive-query', async () => {
+    //         // `customizeQuery(...)` chained AFTER `.recursiveUnionAll(...)`
+    //         // customizes the whole recursive statement, not the anchor
+    //         // member: `beforeQuery`/`afterQuery` bracket the entire
+    //         // `with recursive ...` query, and `beforeWithQuery`/`afterWithQuery`
+    //         // wrap the generated recursive CTE body - the same placement a
+    //         // plain `.forUseInQueryAs(...)` CTE gets.
+    //         const expected = [
+    //             { id: 1, title: 'Update hero copy', depth: 0 },
+    //             { id: 2, title: 'Redesign navbar',  depth: 1 },
+    //         ]
+    //         ctx.mockNext(expected)
+    //         const connection = ctx.conn
+    //
+    //         const result = await connection.selectFrom(tIssue)
+    //             .where(tIssue.id.equals(1))
+    //             .select({
+    //                 id:    tIssue.id,
+    //                 title: tIssue.title,
+    //                 depth: connection.const(0, 'int'),
+    //             })
+    //             .recursiveUnionAll((parent) => {
+    //                 return connection.selectFrom(tIssue)
+    //                     .join(parent).on(tIssue.parentId.equals(parent.id))
+    //                     .select({
+    //                         id:    tIssue.id,
+    //                         title: tIssue.title,
+    //                         depth: parent.depth.add(1),
+    //                     })
+    //             })
+    //             .customizeQuery({
+    //                 beforeQuery:     connection.rawFragment`/* head */ `,
+    //                 afterQuery:      connection.rawFragment` /* tail */`,
+    //                 beforeWithQuery: connection.rawFragment`/* warmup */`,
+    //                 afterWithQuery:  connection.rawFragment`/* end-of-with */`,
+    //             })
+    //             .executeSelectMany()
+    //
+    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  with recursive recursive_select_1 as /* warmup */ (select id as id, title as title, ? as depth from issue where id = ? union all select issue.id as id, issue.title as title, recursive_select_1.depth + ? as depth from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) /* end-of-with */ select id as id, title as title, depth as depth from recursive_select_1  /* tail */"`)
+    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
+    //           [
+    //             0,
+    //             1,
+    //             1,
+    //           ]
+    //         `)
+    //         assertType<Exact<typeof result, Array<{
+    //             id:    number
+    //             title: string
+    //             depth: number
+    //         }>>>()
+    //     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — recursive queries require MySQL 8.0.1+ (recursive WITH); below it the library refuses to emit them (UNSUPPORTED_QUERY), and MySQL 5.7 has no recursive CTE.
-//     test('recursive-union-all-customize-query-before-wraps-cte', async () => {
-//         // `customizeQuery(...)` chained BEFORE `.recursiveUnionAll(...)`
-//         // still targets the generated recursive query rather than the
-//         // anchor member: `beforeWithQuery`/`afterWithQuery` wrap the
-//         // recursive CTE body instead of being silently dropped.
-//         const expected = [
-//             { id: 1, title: 'Update hero copy', depth: 0 },
-//         ]
-//         ctx.mockNext(expected)
-//         const connection = ctx.conn
-//
-//         const result = await connection.selectFrom(tIssue)
-//             .where(tIssue.id.equals(1))
-//             .select({
-//                 id:    tIssue.id,
-//                 title: tIssue.title,
-//                 depth: connection.const(0, 'int'),
-//             })
-//             .customizeQuery({
-//                 beforeWithQuery: connection.rawFragment`/* warmup */`,
-//                 afterWithQuery:  connection.rawFragment`/* end-of-with */`,
-//             })
-//             .recursiveUnionAll((parent) => {
-//                 return connection.selectFrom(tIssue)
-//                     .join(parent).on(tIssue.parentId.equals(parent.id))
-//                     .select({
-//                         id:    tIssue.id,
-//                         title: tIssue.title,
-//                         depth: parent.depth.add(1),
-//                     })
-//             })
-//             .executeSelectMany()
-//
-//         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as /* warmup */ (select id as id, title as title, ? as depth from issue where id = ? union all select issue.id as id, issue.title as title, recursive_select_1.depth + ? as depth from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) /* end-of-with */ select id as id, title as title, depth as depth from recursive_select_1"`)
-//         expect(ctx.lastParams).toMatchInlineSnapshot(`
-//           [
-//             0,
-//             1,
-//             1,
-//           ]
-//         `)
-//         assertType<Exact<typeof result, Array<{
-//             id:    number
-//             title: string
-//             depth: number
-//         }>>>()
-//     })
+    //     test('recursive-union-all-customize-query-before-wraps-cte', async () => {
+    //         // `customizeQuery(...)` chained BEFORE `.recursiveUnionAll(...)`
+    //         // still targets the generated recursive query rather than the
+    //         // anchor member: `beforeWithQuery`/`afterWithQuery` wrap the
+    //         // recursive CTE body instead of being silently dropped.
+    //         const expected = [
+    //             { id: 1, title: 'Update hero copy', depth: 0 },
+    //         ]
+    //         ctx.mockNext(expected)
+    //         const connection = ctx.conn
+    //
+    //         const result = await connection.selectFrom(tIssue)
+    //             .where(tIssue.id.equals(1))
+    //             .select({
+    //                 id:    tIssue.id,
+    //                 title: tIssue.title,
+    //                 depth: connection.const(0, 'int'),
+    //             })
+    //             .customizeQuery({
+    //                 beforeWithQuery: connection.rawFragment`/* warmup */`,
+    //                 afterWithQuery:  connection.rawFragment`/* end-of-with */`,
+    //             })
+    //             .recursiveUnionAll((parent) => {
+    //                 return connection.selectFrom(tIssue)
+    //                     .join(parent).on(tIssue.parentId.equals(parent.id))
+    //                     .select({
+    //                         id:    tIssue.id,
+    //                         title: tIssue.title,
+    //                         depth: parent.depth.add(1),
+    //                     })
+    //             })
+    //             .executeSelectMany()
+    //
+    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as /* warmup */ (select id as id, title as title, ? as depth from issue where id = ? union all select issue.id as id, issue.title as title, recursive_select_1.depth + ? as depth from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) /* end-of-with */ select id as id, title as title, depth as depth from recursive_select_1"`)
+    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
+    //           [
+    //             0,
+    //             1,
+    //             1,
+    //           ]
+    //         `)
+    //         assertType<Exact<typeof result, Array<{
+    //             id:    number
+    //             title: string
+    //             depth: number
+    //         }>>>()
+    //     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — recursive queries require MySQL 8.0.1+ (recursive WITH); below it the library refuses to emit them (UNSUPPORTED_QUERY), and MySQL 5.7 has no recursive CTE.
-//     test('recursive-union-all-customize-query-outer-select-hooks', async () => {
-//         // The customizeQuery hooks that DON'T bracket the whole statement or
-//         // the CTE body (beforeQuery/afterQuery/beforeWithQuery/afterWithQuery,
-//         // covered by the two tests above) instead route to the OUTER
-//         // `select ... from recursive_select_1`: afterSelectKeyword,
-//         // beforeColumns, customWindow, beforeOrderByItems and afterOrderByItems
-//         // land on the outer query, around its own column list and ORDER BY.
-//         // Three distinct columns across the three ORDER BY slots
-//         // (title / depth / id) so no dialect trips its "column specified more
-//         // than once in the order by list" check. Every seeded issue has a NULL
-//         // parent_id, so the traversal from issue 1 returns exactly that one row.
-//         const expected = [{ id: 1, title: 'Update hero copy', depth: 0 }]
-//         ctx.mockNext(expected)
-//         const connection = ctx.conn
-//
-//         const result = await connection.selectFrom(tIssue)
-//             .where(tIssue.id.equals(1))
-//             .select({
-//                 id:    tIssue.id,
-//                 title: tIssue.title,
-//                 depth: connection.const(0, 'int'),
-//             })
-//             .recursiveUnionAll((parent) => {
-//                 return connection.selectFrom(tIssue)
-//                     .join(parent).on(tIssue.parentId.equals(parent.id))
-//                     .select({
-//                         id:    tIssue.id,
-//                         title: tIssue.title,
-//                         depth: parent.depth.add(1),
-//                     })
-//             })
-//             .customizeQuery({
-//                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-//                 beforeColumns:      connection.rawFragment`/* cols */ `,
-//                 customWindow:       connection.rawFragment`w1 as (partition by depth)`,
-//                 beforeOrderByItems: connection.rawFragment`title asc`,
-//                 afterOrderByItems:  connection.rawFragment`id asc`,
-//             })
-//             .executeSelectMany()
-//
-//         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (select id as id, title as title, ? as depth from issue where id = ? union all select issue.id as id, issue.title as title, recursive_select_1.depth + ? as depth from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select /* hint */ /* cols */  id as id, title as title, depth as depth from recursive_select_1 window w1 as (partition by depth) order by title asc, id asc"`)
-//         expect(ctx.lastParams).toMatchInlineSnapshot(`
-//           [
-//             0,
-//             1,
-//             1,
-//           ]
-//         `)
-//         assertType<Exact<typeof result, Array<{
-//             id:    number
-//             title: string
-//             depth: number
-//         }>>>()
-//         expect(result).toEqual(expected)
-//     })
+    //     test('recursive-union-all-customize-query-outer-select-hooks', async () => {
+    //         // The customizeQuery hooks that DON'T bracket the whole statement or
+    //         // the CTE body (beforeQuery/afterQuery/beforeWithQuery/afterWithQuery,
+    //         // covered by the two tests above) instead route to the OUTER
+    //         // `select ... from recursive_select_1`: afterSelectKeyword,
+    //         // beforeColumns, customWindow, beforeOrderByItems and afterOrderByItems
+    //         // land on the outer query, around its own column list and ORDER BY.
+    //         // Three distinct columns across the three ORDER BY slots
+    //         // (title / depth / id) so no dialect trips its "column specified more
+    //         // than once in the order by list" check. Every seeded issue has a NULL
+    //         // parent_id, so the traversal from issue 1 returns exactly that one row.
+    //         const expected = [{ id: 1, title: 'Update hero copy', depth: 0 }]
+    //         ctx.mockNext(expected)
+    //         const connection = ctx.conn
+    //
+    //         const result = await connection.selectFrom(tIssue)
+    //             .where(tIssue.id.equals(1))
+    //             .select({
+    //                 id:    tIssue.id,
+    //                 title: tIssue.title,
+    //                 depth: connection.const(0, 'int'),
+    //             })
+    //             .recursiveUnionAll((parent) => {
+    //                 return connection.selectFrom(tIssue)
+    //                     .join(parent).on(tIssue.parentId.equals(parent.id))
+    //                     .select({
+    //                         id:    tIssue.id,
+    //                         title: tIssue.title,
+    //                         depth: parent.depth.add(1),
+    //                     })
+    //             })
+    //             .customizeQuery({
+    //                 afterSelectKeyword: connection.rawFragment`/* hint */`,
+    //                 beforeColumns:      connection.rawFragment`/* cols */ `,
+    //                 customWindow:       connection.rawFragment`w1 as (partition by depth)`,
+    //                 beforeOrderByItems: connection.rawFragment`title asc`,
+    //                 afterOrderByItems:  connection.rawFragment`id asc`,
+    //             })
+    //             .executeSelectMany()
+    //
+    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (select id as id, title as title, ? as depth from issue where id = ? union all select issue.id as id, issue.title as title, recursive_select_1.depth + ? as depth from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select /* hint */ /* cols */  id as id, title as title, depth as depth from recursive_select_1 window w1 as (partition by depth) order by title asc, id asc"`)
+    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
+    //           [
+    //             0,
+    //             1,
+    //             1,
+    //           ]
+    //         `)
+    //         assertType<Exact<typeof result, Array<{
+    //             id:    number
+    //             title: string
+    //             depth: number
+    //         }>>>()
+    //         expect(result).toEqual(expected)
+    //     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — recursive queries require MySQL 8.0.1+ (recursive WITH); below it the library refuses to emit them (UNSUPPORTED_QUERY), and MySQL 5.7 has no recursive CTE.
     /*
@@ -711,11 +713,11 @@ describe(ctx.label, () => {
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — recursive queries require MySQL 8.0.1+ (recursive WITH); below it the library refuses to emit them (UNSUPPORTED_QUERY), and MySQL 5.7 has no recursive CTE.
     /*
-    */
+     */
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — recursive queries require MySQL 8.0.1+ (recursive WITH); below it the library refuses to emit them (UNSUPPORTED_QUERY), and MySQL 5.7 has no recursive CTE.
     /*
-    */
+     */
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — recursive queries require MySQL 8.0.1+ (recursive WITH); below it the library refuses to emit them (UNSUPPORTED_QUERY), and MySQL 5.7 has no recursive CTE.
     /*
@@ -1096,53 +1098,53 @@ describe(ctx.label, () => {
     */
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — recursive queries require MySQL 8.0.1+ (recursive WITH); below it the library refuses to emit them (UNSUPPORTED_QUERY), and MySQL 5.7 has no recursive CTE.
-//     test('recursive-customize-dual-rehoming-then-for-use-in-query-as', async () => {
-//         // Dual re-homing when a customized recursive result with ordering+paging is
-//         // consumed via `forUseInQueryAs('tree')`: `beforeQuery`/`afterQuery` bracket
-//         // the inner recursive body (the `recursive_select_1` member), while
-//         // `beforeOrderByItems`, `orderBy('id')` and `.limit(2)` all belong to the
-//         // recursive RESULT and render on the WRAPPING CTE's select. The two ends of
-//         // one customize call re-home to different render sites. Anchor selects
-//         // issues 1, 2, 3; the recursion adds nothing; the wrapping `order by title
-//         // asc, id limit 2` keeps the two lowest-titled rows (issues 3, 2), and the
-//         // consuming query's `orderBy('id')` returns them 2, 3.
-//         const expected = [
-//             { id: 2, title: 'Redesign navbar' },
-//             { id: 3, title: 'Migrate to ESM' },
-//         ]
-//         ctx.mockNext(expected)
-//         const connection = ctx.conn
-//
-//         const tree = connection.selectFrom(tIssue)
-//             .where(tIssue.id.in([1, 2, 3]))
-//             .select({ id: tIssue.id, title: tIssue.title })
-//             .recursiveUnionAllOn((child) => tIssue.parentId.equals(child.id))
-//             .orderBy('id')
-//             .limit(2)
-//             .customizeQuery({
-//                 beforeQuery:        connection.rawFragment`/* head */ `,
-//                 afterQuery:         connection.rawFragment` /* tail */`,
-//                 beforeOrderByItems: connection.rawFragment`title asc`,
-//             })
-//             .forUseInQueryAs('tree')
-//
-//         const result = await connection.selectFrom(tree)
-//             .select({ id: tree.id, title: tree.title })
-//             .orderBy('id')
-//             .executeSelectMany()
-//
-//         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (/* head */  select id as id, title as title from issue where id in (?, ?, ?) union all select issue.id as id, issue.title as title from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id  /* tail */), tree as (select id as id, title as title from recursive_select_1 order by title asc, id limit ?) select id as id, title as title from tree order by id"`)
-//         expect(ctx.lastParams).toMatchInlineSnapshot(`
-//           [
-//             1,
-//             2,
-//             3,
-//             2,
-//           ]
-//         `)
-//         assertType<Exact<typeof result, Array<{ id: number, title: string }>>>()
-//         expect(result).toEqual(expected)
-//     })
+    //     test('recursive-customize-dual-rehoming-then-for-use-in-query-as', async () => {
+    //         // Dual re-homing when a customized recursive result with ordering+paging is
+    //         // consumed via `forUseInQueryAs('tree')`: `beforeQuery`/`afterQuery` bracket
+    //         // the inner recursive body (the `recursive_select_1` member), while
+    //         // `beforeOrderByItems`, `orderBy('id')` and `.limit(2)` all belong to the
+    //         // recursive RESULT and render on the WRAPPING CTE's select. The two ends of
+    //         // one customize call re-home to different render sites. Anchor selects
+    //         // issues 1, 2, 3; the recursion adds nothing; the wrapping `order by title
+    //         // asc, id limit 2` keeps the two lowest-titled rows (issues 3, 2), and the
+    //         // consuming query's `orderBy('id')` returns them 2, 3.
+    //         const expected = [
+    //             { id: 2, title: 'Redesign navbar' },
+    //             { id: 3, title: 'Migrate to ESM' },
+    //         ]
+    //         ctx.mockNext(expected)
+    //         const connection = ctx.conn
+    //
+    //         const tree = connection.selectFrom(tIssue)
+    //             .where(tIssue.id.in([1, 2, 3]))
+    //             .select({ id: tIssue.id, title: tIssue.title })
+    //             .recursiveUnionAllOn((child) => tIssue.parentId.equals(child.id))
+    //             .orderBy('id')
+    //             .limit(2)
+    //             .customizeQuery({
+    //                 beforeQuery:        connection.rawFragment`/* head */ `,
+    //                 afterQuery:         connection.rawFragment` /* tail */`,
+    //                 beforeOrderByItems: connection.rawFragment`title asc`,
+    //             })
+    //             .forUseInQueryAs('tree')
+    //
+    //         const result = await connection.selectFrom(tree)
+    //             .select({ id: tree.id, title: tree.title })
+    //             .orderBy('id')
+    //             .executeSelectMany()
+    //
+    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (/* head */  select id as id, title as title from issue where id in (?, ?, ?) union all select issue.id as id, issue.title as title from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id  /* tail */), tree as (select id as id, title as title from recursive_select_1 order by title asc, id limit ?) select id as id, title as title from tree order by id"`)
+    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
+    //           [
+    //             1,
+    //             2,
+    //             3,
+    //             2,
+    //           ]
+    //         `)
+    //         assertType<Exact<typeof result, Array<{ id: number, title: string }>>>()
+    //         expect(result).toEqual(expected)
+    //     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — recursive queries require MySQL 8.0.1+ (recursive WITH); below it the library refuses to emit them (UNSUPPORTED_QUERY), and MySQL 5.7 has no recursive CTE.
     /*
@@ -1307,113 +1309,113 @@ describe(ctx.label, () => {
     */
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — recursive queries require MySQL 8.0.1+ (recursive WITH); below it the library refuses to emit them (UNSUPPORTED_QUERY), and MySQL 5.7 has no recursive CTE.
-//     test('recursive-result-execute-select-page-with-whole-statement-customize', async () => {
-//         // `customizeQuery({ beforeQuery, afterQuery })` on a recursive
-//         // `executeSelectPage`. The data query brackets the whole `with recursive ...`
-//         // statement; the count query wraps the recursive result in a nested
-//         // `result_for_count as (...)` CTE, so the hooks still bracket its inner select.
-//         // Anchor selects issues 1, 2, 3; the recursion adds nothing → page returns the
-//         // first 2 ordered rows and total count 3.
-//         const dataRows = [
-//             { id: 1, title: 'Update hero copy' },
-//             { id: 2, title: 'Redesign navbar' },
-//         ]
-//         ctx.mockNext(dataRows)
-//         ctx.mockNext(3)
-//         const connection = ctx.conn
-//         const page = await connection.selectFrom(tIssue)
-//             .where(tIssue.id.in([1, 2, 3]))
-//             .select({ id: tIssue.id, title: tIssue.title })
-//             .recursiveUnionAll((parent) => connection.selectFrom(tIssue)
-//                 .join(parent).on(tIssue.parentId.equals(parent.id))
-//                 .select({ id: tIssue.id, title: tIssue.title }))
-//             .orderBy('id')
-//             .limit(2)
-//             .customizeQuery({
-//                 beforeQuery: connection.rawFragment`/* head */ `,
-//                 afterQuery:  connection.rawFragment` /* tail */`,
-//             })
-//             .executeSelectPage()
-//
-//         expect(ctx.history.length).toBe(2)
-//         expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"/* head */  with recursive recursive_select_1 as (select id as id, title as title from issue where id in (?, ?, ?) union all select issue.id as id, issue.title as title from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as id, title as title from recursive_select_1 order by id limit ?  /* tail */"`)
-//         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
-//           [
-//             1,
-//             2,
-//             3,
-//             2,
-//           ]
-//         `)
-//         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (select id as id, title as title from issue where id in (?, ?, ?) union all select issue.id as id, issue.title as title from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id), result_for_count as (/* head */  select id as id, title as title from recursive_select_1  /* tail */) select count(*) from result_for_count"`)
-//         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
-//           [
-//             1,
-//             2,
-//             3,
-//           ]
-//         `)
-//         assertType<Exact<typeof page, {
-//             data:  Array<{ id: number, title: string }>
-//             count: number
-//         }>>()
-//         expect(page.count).toBe(3)
-//         expect(page.data).toEqual(dataRows)
-//     })
+    //     test('recursive-result-execute-select-page-with-whole-statement-customize', async () => {
+    //         // `customizeQuery({ beforeQuery, afterQuery })` on a recursive
+    //         // `executeSelectPage`. The data query brackets the whole `with recursive ...`
+    //         // statement; the count query wraps the recursive result in a nested
+    //         // `result_for_count as (...)` CTE, so the hooks still bracket its inner select.
+    //         // Anchor selects issues 1, 2, 3; the recursion adds nothing → page returns the
+    //         // first 2 ordered rows and total count 3.
+    //         const dataRows = [
+    //             { id: 1, title: 'Update hero copy' },
+    //             { id: 2, title: 'Redesign navbar' },
+    //         ]
+    //         ctx.mockNext(dataRows)
+    //         ctx.mockNext(3)
+    //         const connection = ctx.conn
+    //         const page = await connection.selectFrom(tIssue)
+    //             .where(tIssue.id.in([1, 2, 3]))
+    //             .select({ id: tIssue.id, title: tIssue.title })
+    //             .recursiveUnionAll((parent) => connection.selectFrom(tIssue)
+    //                 .join(parent).on(tIssue.parentId.equals(parent.id))
+    //                 .select({ id: tIssue.id, title: tIssue.title }))
+    //             .orderBy('id')
+    //             .limit(2)
+    //             .customizeQuery({
+    //                 beforeQuery: connection.rawFragment`/* head */ `,
+    //                 afterQuery:  connection.rawFragment` /* tail */`,
+    //             })
+    //             .executeSelectPage()
+    //
+    //         expect(ctx.history.length).toBe(2)
+    //         expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"/* head */  with recursive recursive_select_1 as (select id as id, title as title from issue where id in (?, ?, ?) union all select issue.id as id, issue.title as title from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as id, title as title from recursive_select_1 order by id limit ?  /* tail */"`)
+    //         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
+    //           [
+    //             1,
+    //             2,
+    //             3,
+    //             2,
+    //           ]
+    //         `)
+    //         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (select id as id, title as title from issue where id in (?, ?, ?) union all select issue.id as id, issue.title as title from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id), result_for_count as (/* head */  select id as id, title as title from recursive_select_1  /* tail */) select count(*) from result_for_count"`)
+    //         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
+    //           [
+    //             1,
+    //             2,
+    //             3,
+    //           ]
+    //         `)
+    //         assertType<Exact<typeof page, {
+    //             data:  Array<{ id: number, title: string }>
+    //             count: number
+    //         }>>()
+    //         expect(page.count).toBe(3)
+    //         expect(page.data).toEqual(dataRows)
+    //     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — recursive queries require MySQL 8.0.1+ (recursive WITH); below it the library refuses to emit them (UNSUPPORTED_QUERY), and MySQL 5.7 has no recursive CTE.
-//     test('recursive-result-execute-select-page-with-outer-projection-customize', async () => {
-//         // `customizeQuery({ afterSelectKeyword, beforeColumns })` on a recursive
-//         // `executeSelectPage`. These hooks render around the column list of the outer
-//         // select in the data query, and around the inner select of the `result_for_count`
-//         // wrap in the count query. Anchor selects issues 1, 2, 3; the recursion adds
-//         // nothing → page returns the first 2 ordered rows and total count 3.
-//         const dataRows = [
-//             { id: 1, title: 'Update hero copy' },
-//             { id: 2, title: 'Redesign navbar' },
-//         ]
-//         ctx.mockNext(dataRows)
-//         ctx.mockNext(3)
-//         const connection = ctx.conn
-//         const page = await connection.selectFrom(tIssue)
-//             .where(tIssue.id.in([1, 2, 3]))
-//             .select({ id: tIssue.id, title: tIssue.title })
-//             .recursiveUnionAll((parent) => connection.selectFrom(tIssue)
-//                 .join(parent).on(tIssue.parentId.equals(parent.id))
-//                 .select({ id: tIssue.id, title: tIssue.title }))
-//             .orderBy('id')
-//             .limit(2)
-//             .customizeQuery({
-//                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-//                 beforeColumns:      connection.rawFragment`/* cols */ `,
-//             })
-//             .executeSelectPage()
-//
-//         expect(ctx.history.length).toBe(2)
-//         expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (select id as id, title as title from issue where id in (?, ?, ?) union all select issue.id as id, issue.title as title from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select /* hint */ /* cols */  id as id, title as title from recursive_select_1 order by id limit ?"`)
-//         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
-//           [
-//             1,
-//             2,
-//             3,
-//             2,
-//           ]
-//         `)
-//         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (select id as id, title as title from issue where id in (?, ?, ?) union all select issue.id as id, issue.title as title from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id), result_for_count as (select /* hint */ /* cols */  id as id, title as title from recursive_select_1) select count(*) from result_for_count"`)
-//         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
-//           [
-//             1,
-//             2,
-//             3,
-//           ]
-//         `)
-//         assertType<Exact<typeof page, {
-//             data:  Array<{ id: number, title: string }>
-//             count: number
-//         }>>()
-//         expect(page.count).toBe(3)
-//         expect(page.data).toEqual(dataRows)
-//     })
+    //     test('recursive-result-execute-select-page-with-outer-projection-customize', async () => {
+    //         // `customizeQuery({ afterSelectKeyword, beforeColumns })` on a recursive
+    //         // `executeSelectPage`. These hooks render around the column list of the outer
+    //         // select in the data query, and around the inner select of the `result_for_count`
+    //         // wrap in the count query. Anchor selects issues 1, 2, 3; the recursion adds
+    //         // nothing → page returns the first 2 ordered rows and total count 3.
+    //         const dataRows = [
+    //             { id: 1, title: 'Update hero copy' },
+    //             { id: 2, title: 'Redesign navbar' },
+    //         ]
+    //         ctx.mockNext(dataRows)
+    //         ctx.mockNext(3)
+    //         const connection = ctx.conn
+    //         const page = await connection.selectFrom(tIssue)
+    //             .where(tIssue.id.in([1, 2, 3]))
+    //             .select({ id: tIssue.id, title: tIssue.title })
+    //             .recursiveUnionAll((parent) => connection.selectFrom(tIssue)
+    //                 .join(parent).on(tIssue.parentId.equals(parent.id))
+    //                 .select({ id: tIssue.id, title: tIssue.title }))
+    //             .orderBy('id')
+    //             .limit(2)
+    //             .customizeQuery({
+    //                 afterSelectKeyword: connection.rawFragment`/* hint */`,
+    //                 beforeColumns:      connection.rawFragment`/* cols */ `,
+    //             })
+    //             .executeSelectPage()
+    //
+    //         expect(ctx.history.length).toBe(2)
+    //         expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (select id as id, title as title from issue where id in (?, ?, ?) union all select issue.id as id, issue.title as title from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select /* hint */ /* cols */  id as id, title as title from recursive_select_1 order by id limit ?"`)
+    //         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
+    //           [
+    //             1,
+    //             2,
+    //             3,
+    //             2,
+    //           ]
+    //         `)
+    //         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (select id as id, title as title from issue where id in (?, ?, ?) union all select issue.id as id, issue.title as title from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id), result_for_count as (select /* hint */ /* cols */  id as id, title as title from recursive_select_1) select count(*) from result_for_count"`)
+    //         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
+    //           [
+    //             1,
+    //             2,
+    //             3,
+    //           ]
+    //         `)
+    //         assertType<Exact<typeof page, {
+    //             data:  Array<{ id: number, title: string }>
+    //             count: number
+    //         }>>()
+    //         expect(page.count).toBe(3)
+    //         expect(page.data).toEqual(dataRows)
+    //     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — recursive queries require MySQL 8.0.1+ (recursive WITH); below it the library refuses to emit them (UNSUPPORTED_QUERY), and MySQL 5.7 has no recursive CTE.
     /*
@@ -1662,7 +1664,6 @@ describe(ctx.label, () => {
         expect(result[0]!.tree[0]!.parentId).toBe(null)
     })
     */
-
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — recursive queries require MySQL 8.0.1+ (recursive WITH); below it the library refuses to emit them (UNSUPPORTED_QUERY), and MySQL 5.7 has no recursive CTE.
     /*
@@ -2002,5 +2003,12 @@ describe(ctx.label, () => {
 
 // Tests referencing these are commented out above with NOT-SUPPORTED
 // markers; keep the bindings referenced so noUnusedLocals stays green.
-void assertType; void expect; void tIssue; void tProject; void tProjectReview; void test; void getQueryContext; void TsSqlError
+void assertType
+void expect
+void tIssue
+void tProject
+void tProjectReview
+void test
+void getQueryContext
+void TsSqlError
 void function (_exact: Exact<unknown, unknown>) {}

@@ -39,16 +39,16 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('execute-insert-with-min-max-passes-for-single-row', async () => {
         // Single-row plain insert: count = engine's reported rowCount
         // (1 here), in range for `executeInsert(1, 5)`.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
-                .values({ name: 'Hooli', plan: 'free' })
-                .executeInsert(1, 5)
+            const inserted = await ctx.conn.insertInto(tOrganization).values({ name: 'Hooli', plan: 'free' }).executeInsert(1, 5)
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?, ?)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -70,9 +70,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tOrganization)
-                    .values({ name: 'Pied Piper', plan: 'pro' })
-                    .executeInsert(2)
+                await ctx.conn.insertInto(tOrganization).values({ name: 'Pied Piper', plan: 'pro' }).executeInsert(2)
             } catch (e) {
                 caught = e
             }
@@ -403,13 +401,14 @@ describe(ctx.label, () => {
         // rollback.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const count = await ctx.conn.insertInto(tIssue)
+            const count = await ctx.conn
+                .insertInto(tIssue)
                 .values({
                     projectId: 1,
-                    number:    999,
-                    title:     ctx.conn.fragmentWithType('string', 'required').sql`upper(${ctx.conn.const('hello', 'string')})`,
-                    status:    'open',
-                    priority:  ctx.conn.const(3, 'int'),
+                    number: 999,
+                    title: ctx.conn.fragmentWithType('string', 'required').sql`upper(${ctx.conn.const('hello', 'string')})`,
+                    status: 'open',
+                    priority: ctx.conn.const(3, 'int'),
                 })
                 .executeInsert()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?, ?, upper(?), ?, ?)"`)
@@ -433,9 +432,7 @@ describe(ctx.label, () => {
         // its value. Inserting a fresh code inside a rollback.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const count = await ctx.conn.insertInto(tCountry)
-                .values({ code: 'DE', name: 'Germany', region: 'Europe' })
-                .executeInsert()
+            const count = await ctx.conn.insertInto(tCountry).values({ code: 'DE', name: 'Germany', region: 'Europe' }).executeInsert()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into country (code, name, region) values (?, ?, ?)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -455,10 +452,7 @@ describe(ctx.label, () => {
         // `executeInsert(1, 1)` and the id resolves.
         ctx.mockNext(88)
         await ctx.withRollback(async () => {
-            const id = await ctx.conn.insertInto(tOrganization)
-                .values({ name: 'Cyberdyne', plan: 'pro' })
-                .returningLastInsertedId()
-                .executeInsert(1, 1)
+            const id = await ctx.conn.insertInto(tOrganization).values({ name: 'Cyberdyne', plan: 'pro' }).returningLastInsertedId().executeInsert(1, 1)
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?, ?)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -480,10 +474,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tOrganization)
-                    .values({ name: 'Tyrell', plan: 'pro' })
-                    .returningLastInsertedId()
-                    .executeInsert(2)
+                await ctx.conn.insertInto(tOrganization).values({ name: 'Tyrell', plan: 'pro' }).returningLastInsertedId().executeInsert(2)
             } catch (e) {
                 caught = e
             }
@@ -498,10 +489,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tOrganization)
-                    .values({ name: 'Soylent', plan: 'free' })
-                    .returningLastInsertedId()
-                    .executeInsert(0, 0)
+                await ctx.conn.insertInto(tOrganization).values({ name: 'Soylent', plan: 'free' }).returningLastInsertedId().executeInsert(0, 0)
             } catch (e) {
                 caught = e
             }
@@ -795,7 +783,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // The two result-value guards on the one-column (`returningOneColumn`) branch
     // of `executeInsertOne()` — the INSERT twins of the UPDATE/DELETE gates in

@@ -10,16 +10,19 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('set-if-value-drops-null-fields', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const newTitle: string | null = 'Updated title'
             const newPriority: number | null = null
-            const affected = await ctx.conn.update(tIssue)
+            const affected = await ctx.conn
+                .update(tIssue)
                 .set({})
-                .setIfValue({ title:    newTitle })
+                .setIfValue({ title: newTitle })
                 .setIfValue({ priority: newPriority })
                 .where(tIssue.id.equals(1))
                 .executeUpdate()
@@ -40,7 +43,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             // `set` already defines `title`; `setIfNotSet` does NOT override
             // it because title is already set. So title stays "Forced".
-            const affected = await ctx.conn.update(tIssue)
+            const affected = await ctx.conn
+                .update(tIssue)
                 .set({ title: 'Forced' })
                 .setIfNotSet({ title: 'Default (ignored)' })
                 .where(tIssue.id.equals(1))
@@ -60,7 +64,8 @@ describe(ctx.label, () => {
     test('ignore-if-set-removes-prior', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tIssue)
+            const affected = await ctx.conn
+                .update(tIssue)
                 .set({ title: 'Would have changed' })
                 .ignoreIfSet('title')
                 .setIfNotSet({ title: 'Restored to default' })
@@ -84,7 +89,8 @@ describe(ctx.label, () => {
         // parent_id=NULL, so the SET evaluates to NULL (poisoned), which we read back.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tIssue)
+            const affected = await ctx.conn
+                .update(tIssue)
                 .set({ assigneeId: tIssue.assigneeId.maxValue(tIssue.parentId) })
                 .where(tIssue.id.equals(1))
                 .executeUpdate()
@@ -98,10 +104,7 @@ describe(ctx.label, () => {
             expect(affected).toBe(1)
 
             ctx.mockNext({ id: 1 })
-            const row = await ctx.conn.selectFrom(tIssue)
-                .where(tIssue.id.equals(1))
-                .select({ id: tIssue.id, assigneeId: tIssue.assigneeId })
-                .executeSelectOne()
+            const row = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id, assigneeId: tIssue.assigneeId }).executeSelectOne()
             expect(row).toEqual({ id: 1 })
             expect('assigneeId' in row).toBe(false)
         })
@@ -115,7 +118,8 @@ describe(ctx.label, () => {
         // code-point collation on the email match; only user 1 matches.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tAppUser)
+            const affected = await ctx.conn
+                .update(tAppUser)
                 .set({ fullName: tAppUser.fullName.replaceAllInsensitive('Love', 'X') })
                 .where(tAppUser.email.collate('utf8mb4_bin').equals('ada@acme.test'))
                 .executeUpdate()
@@ -132,7 +136,8 @@ describe(ctx.label, () => {
             expect(affected).toBe(1)
 
             ctx.mockNext({ id: 1, fullName: 'Ada Xlace' })
-            const row = await ctx.conn.selectFrom(tAppUser)
+            const row = await ctx.conn
+                .selectFrom(tAppUser)
                 .where(tAppUser.id.equals(1))
                 .select({ id: tAppUser.id, fullName: tAppUser.fullName })
                 .executeSelectOne()
@@ -148,7 +153,8 @@ describe(ctx.label, () => {
         // title 'Redesign navbar' → the concatenation; read back.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tIssue)
+            const affected = await ctx.conn
+                .update(tIssue)
                 .set({ body: tIssue.title.concat(tIssue.body) })
                 .where(tIssue.id.equals(2))
                 .executeUpdate()
@@ -162,10 +168,7 @@ describe(ctx.label, () => {
             expect(affected).toBe(1)
 
             ctx.mockNext({ id: 2, body: 'Redesign navbarUse new tokens' })
-            const row = await ctx.conn.selectFrom(tIssue)
-                .where(tIssue.id.equals(2))
-                .select({ id: tIssue.id, body: tIssue.body })
-                .executeSelectOne()
+            const row = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ id: tIssue.id, body: tIssue.body }).executeSelectOne()
             expect(row).toEqual({ id: 2, body: 'Redesign navbarUse new tokens' })
         })
     })

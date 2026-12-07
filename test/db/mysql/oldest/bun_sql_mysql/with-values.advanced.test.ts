@@ -37,44 +37,53 @@ import { EnumType, Values, TsSqlProcessingError } from '#ts-sql-query'
 import { IntegersType, RealsType, UuidsType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class IssueIdType extends IntegersType<IssueId, 'IssueId'> { static override readonly type = 'IssueId' }
-abstract class MoneyType extends RealsType<Money, 'Money'> { static override readonly type = 'Money' }
-abstract class OrderStateType extends EnumType<OrderState, 'OrderState'> { static override readonly type = 'OrderState'; static override readonly values = ['open', 'paid', 'void'] as const }
-abstract class BillingRefType extends UuidsType<string, 'BillingRef'> { static override readonly type = 'BillingRef' }
+abstract class IssueIdType extends IntegersType<IssueId, 'IssueId'> {
+    static override readonly type = 'IssueId'
+}
+abstract class MoneyType extends RealsType<Money, 'Money'> {
+    static override readonly type = 'Money'
+}
+abstract class OrderStateType extends EnumType<OrderState, 'OrderState'> {
+    static override readonly type = 'OrderState'
+    static override readonly values = ['open', 'paid', 'void'] as const
+}
+abstract class BillingRefType extends UuidsType<string, 'BillingRef'> {
+    static override readonly type = 'BillingRef'
+}
 
 class VProjectPatch extends Values<DBConnection, 'projectPatch'> {
-    id   = this.column('int')
+    id = this.column('int')
     name = this.column('string')
 }
 
 class VProjectPatchOptional extends Values<DBConnection, 'projectPatchOpt'> {
-    id        = this.column('int')
-    newName   = this.optionalColumn('string')
+    id = this.column('int')
+    newName = this.optionalColumn('string')
 }
 
 // Branded-type ergonomics that production apps commonly want at the
 // edges of typed SQL: an `IssueId` newtype + a `Money` newtype.
 // The values view models a batch upload of issue financial summaries
 // from an external system.
-type IssueId    = number & { readonly __brand: 'IssueId' }
-type Money      = number & { readonly __brand: 'Money' }
+type IssueId = number & { readonly __brand: 'IssueId' }
+type Money = number & { readonly __brand: 'Money' }
 type OrderState = 'open' | 'paid' | 'void'
 
 class VIssueBilling extends Values<DBConnection, 'issueBilling'> {
     // `column(IssueIdType)` reaches — the
     // `typeof adapter === 'string'` branch of the column impl.
-    issueId  = this.column(IssueIdType)
+    issueId = this.column(IssueIdType)
     // `optionalColumn(MoneyType)` reaches —
     // the optional sibling of the same branch.
-    amount   = this.optionalColumn(MoneyType)
+    amount = this.optionalColumn(MoneyType)
     // `virtualColumnFromFragment` / `optionalVirtualColumnFromFragment`
     // declare computed columns over the values row. They are NOT emitted
     // as VALUES tuple members; reading the field inlines the fragment SQL
     // wherever it's selected. The fragments are bare literals (no `${…}`
     // interpolation) — the canonical shape now that the overload
     // resolution accepts a no-table-required fragment source.
-    state     = this.virtualColumnFromFragment(OrderStateType, fragment => fragment.sql`'open'`)
-    billingRef = this.optionalVirtualColumnFromFragment(BillingRefType, fragment => fragment.sql`null`)
+    state = this.virtualColumnFromFragment(OrderStateType, (fragment) => fragment.sql`'open'`)
+    billingRef = this.optionalVirtualColumnFromFragment(BillingRefType, (fragment) => fragment.sql`null`)
 }
 
 // the BASE-TYPE (non-custom) `optionalVirtualColumnFromFragment`
@@ -84,23 +93,25 @@ class VIssueBilling extends Values<DBConnection, 'issueBilling'> {
 // member: only the real `column(...)` fields appear in the `name(cols)`
 // list, while reading a virtual field inlines its fragment SQL.
 class VBatchRow extends Values<DBConnection, 'batchRow'> {
-    id    = this.column('int')
+    id = this.column('int')
     label = this.column('string')
-    rank  = this.optionalVirtualColumnFromFragment('int', fragment => fragment.sql`null`)
-    note  = this.optionalVirtualColumnFromFragment('string', fragment => fragment.sql`null`)
+    rank = this.optionalVirtualColumnFromFragment('int', (fragment) => fragment.sql`null`)
+    note = this.optionalVirtualColumnFromFragment('string', (fragment) => fragment.sql`null`)
 }
 
 // A Values whose `virtualColumnFromFragment` interpolates a SIBLING Values
 // column (`this.id`) rather than a bare literal.
 class VDoubling extends Values<DBConnection, 'vdouble'> {
-    id      = this.column('int')
-    doubled = this.virtualColumnFromFragment('int', fragment => fragment.sql`${this.id} * 2`)
+    id = this.column('int')
+    doubled = this.virtualColumnFromFragment('int', (fragment) => fragment.sql`${this.id} * 2`)
 }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the VALUES table constructor requires MySQL 8.0.19+; below it the library refuses to emit it (UNSUPPORTED_QUERY), and MySQL 5.7 has no VALUES row source.
     /*
@@ -359,8 +370,7 @@ describe(ctx.label, () => {
             thrown = e
         }
         expect(thrown).toBeInstanceOf(TsSqlProcessingError)
-        expect((thrown as TsSqlProcessingError).errorReason.reason)
-            .toBe('CONSTANT_VALUES_VIEW_CANNOT_BE_EMPTY')
+        expect((thrown as TsSqlProcessingError).errorReason.reason).toBe('CONSTANT_VALUES_VIEW_CANNOT_BE_EMPTY')
     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the VALUES table constructor requires MySQL 8.0.19+; below it the library refuses to emit it (UNSUPPORTED_QUERY), and MySQL 5.7 has no VALUES row source.
@@ -518,5 +528,10 @@ describe(ctx.label, () => {
 
 // Tests referencing these are commented out above with NOT-SUPPORTED
 // markers; keep the bindings referenced so noUnusedLocals stays green.
-void VBatchRow; void VDoubling; void VIssueBilling; void VProjectPatchOptional; void assertType; void tProject
+void VBatchRow
+void VDoubling
+void VIssueBilling
+void VProjectPatchOptional
+void assertType
+void tProject
 void function (_exact: Exact<unknown, unknown>) {}

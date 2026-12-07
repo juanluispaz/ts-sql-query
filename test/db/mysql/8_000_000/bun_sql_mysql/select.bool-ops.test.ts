@@ -10,12 +10,15 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('and', async () => {
-        const expected = [{ id: 1 }]  // status=open AND priority=2 → issue 1
+        const expected = [{ id: 1 }] // status=open AND priority=2 → issue 1
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('open').and(tIssue.priority.equals(2)))
             .select({ id: tIssue.id })
             .executeSelectMany()
@@ -31,9 +34,10 @@ describe(ctx.label, () => {
     })
 
     test('or', async () => {
-        const expected = [{ id: 2 }, { id: 4 }]  // priority=1 OR status=closed
+        const expected = [{ id: 2 }, { id: 4 }] // priority=1 OR status=closed
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.priority.equals(1).or(tIssue.status.equals('closed')))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -52,7 +56,8 @@ describe(ctx.label, () => {
         // NOT (status = 'open') → 2 (in_progress) + 4 (closed)
         const expected = [{ id: 2 }, { id: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('open').negate())
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -70,12 +75,9 @@ describe(ctx.label, () => {
         // (priority<=2 AND status='open') OR status='closed'
         const expected = [{ id: 1 }, { id: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .where(
-                tIssue.priority.lessOrEqual(2)
-                    .and(tIssue.status.equals('open'))
-                    .or(tIssue.status.equals('closed')),
-            )
+        const result = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.priority.lessOrEqual(2).and(tIssue.status.equals('open')).or(tIssue.status.equals('closed')))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
@@ -103,7 +105,8 @@ describe(ctx.label, () => {
         // (FALSE) matches; 1 (TRUE) fails; 3 (NULL → NOT NULL = NULL) is excluded.
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.billable.negate())
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -119,7 +122,8 @@ describe(ctx.label, () => {
         // 1 (TRUE, id > 0) matches.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.billable.and(tIssueWorklog.id.greaterThan(0)))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -139,7 +143,8 @@ describe(ctx.label, () => {
         // second; worklog 2 (FALSE or 2 > 2 = FALSE) stays out.
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.billable.or(tIssueWorklog.id.greaterThan(2)))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -158,7 +163,8 @@ describe(ctx.label, () => {
         // matches.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.billable.onlyWhen(true))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -173,7 +179,8 @@ describe(ctx.label, () => {
         // onlyWhen). Worklog 1 (TRUE) matches.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.billable.ignoreWhen(false))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -195,7 +202,8 @@ describe(ctx.label, () => {
         // (NULL) are excluded.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.billable.and(true))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -216,7 +224,8 @@ describe(ctx.label, () => {
         // (NULL or false = NULL) are excluded.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.billable.or(false))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -243,7 +252,8 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, matches: true }]
 
         ctx.mockNext(expected)
-        await ctx.conn.selectFrom(tIssue)
+        await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
@@ -254,7 +264,8 @@ describe(ctx.label, () => {
         const refParams = ctx.lastParams
 
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,

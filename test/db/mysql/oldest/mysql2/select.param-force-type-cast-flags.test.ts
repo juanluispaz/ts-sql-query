@@ -17,7 +17,7 @@ import { DBConnection, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 class VAmount extends Values<DBConnection, 'vAmount'> {
-    id     = this.column('int')
+    id = this.column('int')
     amount = this.optionalColumn('int')
 }
 
@@ -29,18 +29,21 @@ function forceTypeCasts(): Array<boolean | undefined> {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('typed-params/constants-selected-alone', async () => {
         const expected = { i: 7, b: 9999999999n, t: 'abc', f: true, d: 1.5 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
-                i:   ctx.conn.const(7, 'int'),
-                b:   ctx.conn.const(9999999999n, 'bigint'),
-                t:   ctx.conn.const('abc', 'string'),
-                f:   ctx.conn.const(true, 'boolean'),
-                d:   ctx.conn.const(1.5, 'double'),
+                i: ctx.conn.const(7, 'int'),
+                b: ctx.conn.const(9999999999n, 'bigint'),
+                t: ctx.conn.const('abc', 'string'),
+                f: ctx.conn.const(true, 'boolean'),
+                d: ctx.conn.const(1.5, 'double'),
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as i, ? as b, ? as t, ? as f, ? as d"`)
@@ -113,9 +116,7 @@ describe(ctx.label, () => {
         const day = ctx.conn.const(new Date(Date.UTC(2024, 0, 15)), 'localDate')
         const expected = { year: 2024, dayOfWeek: 1 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFromNoTable()
-            .select({ year: day.getFullYear(), dayOfWeek: day.getDay() })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFromNoTable().select({ year: day.getFullYear(), dayOfWeek: day.getDay() }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select year(?) as year, dayofweek(?) - 1 as dayOfWeek"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -137,7 +138,8 @@ describe(ctx.label, () => {
         // onlyWhenOrNull(false) renders a null for an int: a null parameter that
         // carries its type, or a null literal where the database needs no type
         ctx.mockNext([{ id: 1, none: null }])
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id, none: tProject.id.onlyWhenOrNull(false) })
             .executeSelectMany()
@@ -159,10 +161,7 @@ describe(ctx.label, () => {
     test('typed-params/a-value-compared-with-a-column-goes-untyped', async () => {
         // project 1 is 'Marketing site'
         ctx.mockNext('Marketing site')
-        const name = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .selectOneColumn(tProject.name)
-            .executeSelectOne()
+        const name = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).selectOneColumn(tProject.name).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as result from project where id = ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

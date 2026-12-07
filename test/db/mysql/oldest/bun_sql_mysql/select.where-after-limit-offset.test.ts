@@ -12,7 +12,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('where-after-limit', async () => {
         // `.limit(2).where(...)` — WHERE appended after LIMIT on the
@@ -20,12 +22,7 @@ describe(ctx.label, () => {
         // predicate keeps only project 1's issues (id 1, 2).
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .limit(2)
-            .where(tIssue.projectId.equals(1))
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id').limit(2).where(tIssue.projectId.equals(1)).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where project_id = ? order by id limit ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -43,10 +40,12 @@ describe(ctx.label, () => {
         // Project 1's issues ordered by id are (1, 2); offset 1 drops id 1.
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .select({ id: tIssue.id })
             .orderBy('id')
-            .limit(5).offset(1)
+            .limit(5)
+            .offset(1)
             .where(tIssue.projectId.equals(1))
             .executeSelectMany()
 
@@ -65,10 +64,7 @@ describe(ctx.label, () => {
     test('select-refined-from-the-same-query-gives-independent-queries', () => {
         // Each method returns a new query: two refinements of the same starting query give two queries, each with the
         // clauses of the start and its own; the starting query keeps only its clauses.
-        const base = ctx.conn.selectFrom(tIssue)
-            .where(tIssue.projectId.equals(1))
-            .select({ id: tIssue.id })
-            .orderBy('id')
+        const base = ctx.conn.selectFrom(tIssue).where(tIssue.projectId.equals(1)).select({ id: tIssue.id }).orderBy('id')
         const first = base.where(tIssue.priority.equals(2)).limit(1)
         const second = base.where(tIssue.priority.equals(1)).offset(1)
         expect(base.query()).toMatchInlineSnapshot(`"select id as id from issue where project_id = ? order by id"`)

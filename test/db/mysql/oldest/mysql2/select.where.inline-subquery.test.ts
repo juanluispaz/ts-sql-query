@@ -10,26 +10,26 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('boolean-inline-subquery-as-condition', async () => {
         // The subquery yields project 1's published flag (true), so the
         // condition is constant true → every project is returned.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
-            .where(
-                ctx.conn.selectFrom(tProject)
-                    .where(tProject.id.equals(1))
-                    .selectOneColumn(tProject.published)
-                    .forUseAsInlineQueryValue()
-            )
+        const result = await ctx.conn
+            .selectFrom(tProject)
+            .where(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).selectOneColumn(tProject.published).forUseAsInlineQueryValue())
             .select({ id: tProject.id })
             .orderBy('id')
             .executeSelectMany()
         assertType<Exact<typeof result, Array<{ id: number }>>>()
         expect(result).toEqual(expected)
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project where (select (published = 't') as result from project where id = ?) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from project where (select (published = 't') as result from project where id = ?) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -43,20 +43,17 @@ describe(ctx.label, () => {
         // no rows.
         const expected: Array<{ id: number }> = []
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
-            .where(
-                ctx.conn.selectFrom(tProject)
-                    .where(tProject.id.equals(1))
-                    .selectOneColumn(tProject.published)
-                    .forUseAsInlineQueryValue()
-                    .negate()
-            )
+        const result = await ctx.conn
+            .selectFrom(tProject)
+            .where(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).selectOneColumn(tProject.published).forUseAsInlineQueryValue().negate())
             .select({ id: tProject.id })
             .orderBy('id')
             .executeSelectMany()
         assertType<Exact<typeof result, Array<{ id: number }>>>()
         expect(result).toEqual(expected)
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project where not (select (published = 't') as result from project where id = ?) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from project where not (select (published = 't') as result from project where id = ?) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

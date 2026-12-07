@@ -16,20 +16,23 @@ function reasonOf(e: unknown): string | undefined {
 }
 
 class VIssuePriority extends Values<DBConnection, 'issuePriority'> {
-    id       = this.column('int')
+    id = this.column('int')
     priority = this.column('int')
 }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('recursive select throws UNSUPPORTED_QUERY', async () => {
         // Walking the parent chain of issue 1 needs a recursive CTE.
         let caught: unknown
         try {
-            await ctx.conn.selectFrom(tIssue)
+            await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .select({ id: tIssue.id, parentId: tIssue.parentId })
                 .recursiveUnionAllOn((child) => tIssue.id.equals(child.parentId))
@@ -49,9 +52,7 @@ describe(ctx.label, () => {
         ])
         let caught: unknown
         try {
-            await ctx.conn.selectFrom(priorities)
-                .select({ id: priorities.id, priority: priorities.priority })
-                .executeSelectMany()
+            await ctx.conn.selectFrom(priorities).select({ id: priorities.id, priority: priorities.priority }).executeSelectMany()
         } catch (e) {
             caught = e
         }

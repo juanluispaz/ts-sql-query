@@ -2,12 +2,25 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { type DynamicCondition, type DynamicConditionForModel, dynamicPickPaths, expandTypeFromDynamicPickPaths, type DynamicPickPaths, type PickValuesPath, type OrderByForModel, type DeepPick, type DeepPickPaths, fromRef, type TableOrViewLeftJoinOf } from '#ts-sql-query'
+import {
+    type DynamicCondition,
+    type DynamicConditionForModel,
+    dynamicPickPaths,
+    expandTypeFromDynamicPickPaths,
+    type DynamicPickPaths,
+    type PickValuesPath,
+    type OrderByForModel,
+    type DeepPick,
+    type DeepPickPaths,
+    fromRef,
+    type TableOrViewLeftJoinOf,
+} from '#ts-sql-query'
 import { tAppUser, tIssue, type DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 function insertChildIssue(assigneeId: number) {
-    return ctx.conn.insertInto(tIssue)
+    return ctx.conn
+        .insertInto(tIssue)
         .set({ projectId: 1, number: 50, title: 'Child issue', status: 'open', priority: 1, parentId: 1, assigneeId })
         .returningLastInsertedId()
         .executeInsert()
@@ -16,10 +29,10 @@ function insertChildIssue(assigneeId: number) {
 function buildIssueAvailableFields<ASSIGNEE extends TableOrViewLeftJoinOf<typeof tAppUser, 'assignee'>>(_connection: DBConnection, assigneeRef: ASSIGNEE) {
     const assignee = fromRef(tAppUser, assigneeRef)
     return {
-        id:    tIssue.id,
+        id: tIssue.id,
         title: tIssue.title,
         assignee: {
-            id:   assignee.id,
+            id: assignee.id,
             name: assignee.fullName.concat(' ').concat(assignee.email),
         },
     }
@@ -36,14 +49,16 @@ function buildIssueConditionExtension<ASSIGNEE extends TableOrViewLeftJoinOf<typ
         users: (rules: UserRules) => {
             let result = connection.dynamicBooleanExpressionUsing(tIssue)
             if (rules.anyUserNameContains) {
-                const query = connection.subSelectUsing(tIssue)
+                const query = connection
+                    .subSelectUsing(tIssue)
                     .from(tAppUser)
                     .where(tAppUser.fullName.concat(' ').concat(tAppUser.email).containsInsensitive(rules.anyUserNameContains))
                     .selectOneColumn(tAppUser.id)
                 result = result.and(connection.exists(query))
             }
             if (rules.anyUserCreatedAt) {
-                const query = connection.subSelectUsing(tIssue)
+                const query = connection
+                    .subSelectUsing(tIssue)
                     .from(tAppUser)
                     .where(tAppUser.createdAt.equals(rules.anyUserCreatedAt))
                     .selectOneColumn(tAppUser.id)
@@ -53,9 +68,7 @@ function buildIssueConditionExtension<ASSIGNEE extends TableOrViewLeftJoinOf<typ
         },
         assignee: {
             isInAnotherIssueWithTitle: (title: string) => {
-                const query = connection.selectFrom(tIssue)
-                    .where(tIssue.title.containsInsensitive(title))
-                    .selectOneColumn(tIssue.assigneeId)
+                const query = connection.selectFrom(tIssue).where(tIssue.title.containsInsensitive(title)).selectOneColumn(tIssue.assigneeId)
                 return assignee.id.in(query)
             },
         },
@@ -68,7 +81,13 @@ type IssueDynamicCondition = DynamicCondition<ReturnType<typeof buildIssueAvaila
 
 type IssueInformation<FIELDS extends IssueFields> = PickValuesPath<ReturnType<typeof buildIssueAvailableFields>, FIELDS | 'id'>
 
-async function getSubissues<FIELDS extends IssueFields>(connection: DBConnection, parentIssueId: number, fields: FIELDS[], condition: IssueDynamicCondition, orderBy?: OrderByForModel<IssueInformation<IssueFields>>[]): Promise<IssueInformation<FIELDS>[]> {
+async function getSubissues<FIELDS extends IssueFields>(
+    connection: DBConnection,
+    parentIssueId: number,
+    fields: FIELDS[],
+    condition: IssueDynamicCondition,
+    orderBy?: OrderByForModel<IssueInformation<IssueFields>>[],
+): Promise<IssueInformation<FIELDS>[]> {
     const assignee = tAppUser.forUseInLeftJoinAs('assignee')
     const availableFields = buildIssueAvailableFields(connection, assignee)
     const conditionExtension = buildIssueConditionExtension(connection, assignee)
@@ -76,7 +95,8 @@ async function getSubissues<FIELDS extends IssueFields>(connection: DBConnection
     const selectedFields = dynamicPickPaths(availableFields, fields, ['id'])
     const issues = await connection
         .selectFrom(tIssue)
-        .optionalLeftOuterJoin(assignee).on(tIssue.assigneeId.equals(assignee.id))
+        .optionalLeftOuterJoin(assignee)
+        .on(tIssue.assigneeId.equals(assignee.id))
         .where(dynamicCondition)
         .where(tIssue.parentId.equals(parentIssueId))
         .select(selectedFields)
@@ -94,13 +114,19 @@ interface IssueInformationModel {
     }
 }
 
-async function getSubissuesFromModel<FIELDS extends DeepPickPaths<IssueInformationModel>>(connection: DBConnection, parentIssueId: number, fields: FIELDS[], condition: DynamicConditionForModel<IssueInformationModel>, orderBy?: OrderByForModel<IssueInformationModel>[]): Promise<DeepPick<IssueInformationModel, FIELDS | 'id'>[]> {
+async function getSubissuesFromModel<FIELDS extends DeepPickPaths<IssueInformationModel>>(
+    connection: DBConnection,
+    parentIssueId: number,
+    fields: FIELDS[],
+    condition: DynamicConditionForModel<IssueInformationModel>,
+    orderBy?: OrderByForModel<IssueInformationModel>[],
+): Promise<DeepPick<IssueInformationModel, FIELDS | 'id'>[]> {
     const assignee = tAppUser.forUseInLeftJoinAs('assignee')
     const availableFields = {
-        id:    tIssue.id,
+        id: tIssue.id,
         title: tIssue.title,
         assignee: {
-            id:   assignee.id,
+            id: assignee.id,
             name: assignee.fullName.concat(' ').concat(assignee.email),
         },
     }
@@ -108,7 +134,8 @@ async function getSubissuesFromModel<FIELDS extends DeepPickPaths<IssueInformati
     const selectedFields = dynamicPickPaths(availableFields, fields, ['id'])
     const issues = await connection
         .selectFrom(tIssue)
-        .optionalLeftOuterJoin(assignee).on(tIssue.assigneeId.equals(assignee.id))
+        .optionalLeftOuterJoin(assignee)
+        .on(tIssue.assigneeId.equals(assignee.id))
         .where(dynamicCondition)
         .where(tIssue.parentId.equals(parentIssueId))
         .select(selectedFields)
@@ -120,7 +147,9 @@ async function getSubissuesFromModel<FIELDS extends DeepPickPaths<IssueInformati
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:dynamic-select-functions/full-dynamic-from-database-1', async () => {
         ctx.mockNext(50)
@@ -136,24 +165,31 @@ describe(ctx.label, () => {
             })
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue where lower(title) like concat('%', lower(?), '%') and parent_id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, title as title from issue where lower(title) like concat('%', lower(?), '%') and parent_id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "CHILD",
                 1,
               ]
             `)
-            assertType<Exact<typeof result, Array<{
-                id:    number
-                title: string
-            }>>>()
+            assertType<
+                Exact<
+                    typeof result,
+                    Array<{
+                        id: number
+                        title: string
+                    }>
+                >
+            >()
             expect(result).toEqual([{ id: childId, title: 'Child issue' }])
         })
     })
 
     test('docs:dynamic-select-functions/full-dynamic-from-database-2', async () => {
         ctx.mockNext(50)
-        ctx.mockNext([{ 'id': 50, 'title': 'Child issue', 'assignee.name': 'Grace Hopper grace@acme.test' }])
+        ctx.mockNext([{ id: 50, title: 'Child issue', 'assignee.name': 'Grace Hopper grace@acme.test' }])
 
         await ctx.withRollback(async () => {
             const childId = await insertChildIssue(2)
@@ -165,7 +201,9 @@ describe(ctx.label, () => {
             })
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, issue.title as title, concat(assignee.full_name, ?, assignee.email) as \`assignee.name\` from issue left outer join app_user as assignee on issue.assignee_id = assignee.id where exists(select id as result from app_user where lower(concat(full_name, ?, email)) like concat('%', lower(?), '%')) and issue.parent_id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select issue.id as id, issue.title as title, concat(assignee.full_name, ?, assignee.email) as \`assignee.name\` from issue left outer join app_user as assignee on issue.assignee_id = assignee.id where exists(select id as result from app_user where lower(concat(full_name, ?, email)) like concat('%', lower(?), '%')) and issue.parent_id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 " ",
@@ -174,18 +212,25 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof result, Array<{
-                id:    number
-                title: string
-                assignee?: {
-                    name: string
-                }
-            }>>>()
-            expect(result).toEqual([{
-                id:       childId,
-                title:    'Child issue',
-                assignee: { name: 'Grace Hopper grace@acme.test' },
-            }])
+            assertType<
+                Exact<
+                    typeof result,
+                    Array<{
+                        id: number
+                        title: string
+                        assignee?: {
+                            name: string
+                        }
+                    }>
+                >
+            >()
+            expect(result).toEqual([
+                {
+                    id: childId,
+                    title: 'Child issue',
+                    assignee: { name: 'Grace Hopper grace@acme.test' },
+                },
+            ])
         })
     })
 
@@ -204,17 +249,24 @@ describe(ctx.label, () => {
             })
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, issue.title as title from issue left outer join app_user as assignee on issue.assignee_id = assignee.id where assignee.id in (select assignee_id as result from issue where lower(title) like concat('%', lower(?), '%')) and issue.parent_id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select issue.id as id, issue.title as title from issue left outer join app_user as assignee on issue.assignee_id = assignee.id where assignee.id in (select assignee_id as result from issue where lower(title) like concat('%', lower(?), '%')) and issue.parent_id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Update hero",
                 1,
               ]
             `)
-            assertType<Exact<typeof result, Array<{
-                id:    number
-                title: string
-            }>>>()
+            assertType<
+                Exact<
+                    typeof result,
+                    Array<{
+                        id: number
+                        title: string
+                    }>
+                >
+            >()
             expect(result).toEqual([{ id: childId, title: 'Child issue' }])
         })
     })
@@ -229,14 +281,13 @@ describe(ctx.label, () => {
             // doc-start
             const issueId = 1
             const result = await getSubissues(ctx.conn, issueId, ['title'], {
-                or: [
-                    { users: { anyUserNameContains: 'Ada' } },
-                    { users: { anyUserCreatedAt: new Date('2000-03-01') } },
-                ],
+                or: [{ users: { anyUserNameContains: 'Ada' } }, { users: { anyUserCreatedAt: new Date('2000-03-01') } }],
             })
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue where (exists(select id as result from app_user where lower(concat(full_name, ?, email)) like concat('%', lower(?), '%')) or exists(select id as result from app_user where created_at = ?)) and parent_id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, title as title from issue where (exists(select id as result from app_user where lower(concat(full_name, ?, email)) like concat('%', lower(?), '%')) or exists(select id as result from app_user where created_at = ?)) and parent_id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 " ",
@@ -245,28 +296,36 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof result, Array<{
-                id:    number
-                title: string
-            }>>>()
+            assertType<
+                Exact<
+                    typeof result,
+                    Array<{
+                        id: number
+                        title: string
+                    }>
+                >
+            >()
             expect(result).toEqual([{ id: childId, title: 'Child issue' }])
         })
     })
 
     test('docs:dynamic-select-functions/full-dynamic-from-model', async () => {
         ctx.mockNext(50)
-        ctx.mockNext([{ 'id': 50, 'title': 'Child issue', 'assignee.name': 'Grace Hopper grace@acme.test' }])
+        ctx.mockNext([{ id: 50, title: 'Child issue', 'assignee.name': 'Grace Hopper grace@acme.test' }])
 
         await ctx.withRollback(async () => {
             const childId = await insertChildIssue(2)
 
             // doc-start
-            const result = await getSubissuesFromModel(ctx.conn, 1, ['title', 'assignee.name'],
-                { title: { containsInsensitive: 'CHILD' } },
-                ['assignee.name asc nulls last', 'title desc'])
+            const result = await getSubissuesFromModel(ctx.conn, 1, ['title', 'assignee.name'], { title: { containsInsensitive: 'CHILD' } }, [
+                'assignee.name asc nulls last',
+                'title desc',
+            ])
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, issue.title as title, concat(assignee.full_name, ?, assignee.email) as \`assignee.name\` from issue left outer join app_user as assignee on issue.assignee_id = assignee.id where lower(issue.title) like concat('%', lower(?), '%') and issue.parent_id = ? order by concat(assignee.full_name, ?, assignee.email) is null, \`assignee.name\` asc, title desc"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select issue.id as id, issue.title as title, concat(assignee.full_name, ?, assignee.email) as \`assignee.name\` from issue left outer join app_user as assignee on issue.assignee_id = assignee.id where lower(issue.title) like concat('%', lower(?), '%') and issue.parent_id = ? order by concat(assignee.full_name, ?, assignee.email) is null, \`assignee.name\` asc, title desc"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 " ",
@@ -275,18 +334,25 @@ describe(ctx.label, () => {
                 " ",
               ]
             `)
-            assertType<Exact<typeof result, Array<{
-                id:    number
-                title: string
-                assignee?: {
-                    name: string
-                }
-            }>>>()
-            expect(result).toEqual([{
-                id:       childId,
-                title:    'Child issue',
-                assignee: { name: 'Grace Hopper grace@acme.test' },
-            }])
+            assertType<
+                Exact<
+                    typeof result,
+                    Array<{
+                        id: number
+                        title: string
+                        assignee?: {
+                            name: string
+                        }
+                    }>
+                >
+            >()
+            expect(result).toEqual([
+                {
+                    id: childId,
+                    title: 'Child issue',
+                    assignee: { name: 'Grace Hopper grace@acme.test' },
+                },
+            ])
         })
     })
 })

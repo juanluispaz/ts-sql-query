@@ -10,22 +10,53 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection, type ReleaseChannel, type ReleaseTag, type WorklogActivity } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { EnumType, Values, CustomBooleanTypeAdapter, type TypeAdapter, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext, Table } from '#ts-sql-query'
+import {
+    EnumType,
+    Values,
+    CustomBooleanTypeAdapter,
+    type TypeAdapter,
+    type TypeAdapterValueFromDBContext,
+    type TypeAdapterValueToDBContext,
+    Table,
+} from '#ts-sql-query'
 import { ComparableType, EqualableType, IntegersType, LocalDateTimesType, LocalDatesType, LocalTimesType, RealsType, UuidsType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class SemverType extends ComparableType<string, 'Semver'> { static override readonly type = 'Semver' }
-abstract class ReleaseChannelType extends EqualableType<ReleaseChannel, 'ReleaseChannel'> { static override readonly type = 'ReleaseChannel' }
-abstract class WorklogActivityType extends EnumType<WorklogActivity, 'WorklogActivity'> { static override readonly type = 'WorklogActivity'; static override readonly values = ['coding', 'review', 'meeting'] as const }
-abstract class NumericIdType extends ComparableType<string, 'NumericId'> { static override readonly type = 'NumericId' }
+abstract class SemverType extends ComparableType<string, 'Semver'> {
+    static override readonly type = 'Semver'
+}
+abstract class ReleaseChannelType extends EqualableType<ReleaseChannel, 'ReleaseChannel'> {
+    static override readonly type = 'ReleaseChannel'
+}
+abstract class WorklogActivityType extends EnumType<WorklogActivity, 'WorklogActivity'> {
+    static override readonly type = 'WorklogActivity'
+    static override readonly values = ['coding', 'review', 'meeting'] as const
+}
+abstract class NumericIdType extends ComparableType<string, 'NumericId'> {
+    static override readonly type = 'NumericId'
+}
 
-abstract class ReleaseTagType extends IntegersType<ReleaseTag, 'ReleaseTag'> { static override readonly type = 'ReleaseTag' }
-abstract class SigningKeyType extends UuidsType<string, 'SigningKey'> { static override readonly type = 'SigningKey' }
-abstract class ReleaseDayType extends LocalDatesType<Date, 'ReleaseDay'> { static override readonly type = 'ReleaseDay' }
-abstract class CutoffClockType extends LocalTimesType<Date, 'CutoffClock'> { static override readonly type = 'CutoffClock' }
-abstract class SignOffStampType extends LocalDateTimesType<Date, 'SignOffStamp'> { static override readonly type = 'SignOffStamp' }
-abstract class CentsType extends IntegersType<number, 'Cents'> { static override readonly type = 'Cents' }
-abstract class MoneyType extends RealsType<number, 'Money'> { static override readonly type = 'Money' }
+abstract class ReleaseTagType extends IntegersType<ReleaseTag, 'ReleaseTag'> {
+    static override readonly type = 'ReleaseTag'
+}
+abstract class SigningKeyType extends UuidsType<string, 'SigningKey'> {
+    static override readonly type = 'SigningKey'
+}
+abstract class ReleaseDayType extends LocalDatesType<Date, 'ReleaseDay'> {
+    static override readonly type = 'ReleaseDay'
+}
+abstract class CutoffClockType extends LocalTimesType<Date, 'CutoffClock'> {
+    static override readonly type = 'CutoffClock'
+}
+abstract class SignOffStampType extends LocalDateTimesType<Date, 'SignOffStamp'> {
+    static override readonly type = 'SignOffStamp'
+}
+abstract class CentsType extends IntegersType<number, 'Cents'> {
+    static override readonly type = 'Cents'
+}
+abstract class MoneyType extends RealsType<number, 'Money'> {
+    static override readonly type = 'Money'
+}
 
 // ReleaseTagType, SigningKeyType, ReleaseDayType, CutoffClockType, SignOffStampType, CentsType and MoneyType are
 // referenced by the commented-out tests below; the cells where they are uncommented use them for real.
@@ -38,9 +69,9 @@ void CentsType
 void MoneyType
 
 class VKindSampler extends Values<DBConnection, 'kindSampler'> {
-    n    = this.column('int')
-    big  = this.column('bigint')
-    dbl  = this.column('double')
+    n = this.column('int')
+    big = this.column('bigint')
+    dbl = this.column('double')
     flag = this.column('boolean')
 }
 
@@ -86,9 +117,9 @@ const plusOffsetAdapter: TypeAdapter = {
 // ('Semver'), custom ('ReleaseChannel') and enum ('WorklogActivity'). All
 // collapse to text, so they round-trip on every dialect.
 class VBrandedSampler extends Values<DBConnection, 'brandedSampler'> {
-    ver  = this.column(SemverType)
+    ver = this.column(SemverType)
     chan = this.column(ReleaseChannelType)
-    act  = this.column(WorklogActivityType)
+    act = this.column(WorklogActivityType)
 }
 
 // A read-bracketing TypeAdapter (read wraps a string value in [...], write
@@ -129,21 +160,25 @@ class NumericIdConnection extends DBConnection {
 }
 
 // The domain organization table with its integer id declared as 'NumericId'.
-const tNumericIdOrganization = new class TNumericIdOrganization extends Table<DBConnection, 'TNumericIdOrganization'> {
-    id   = this.autogeneratedPrimaryKey('id', NumericIdType)
+const tNumericIdOrganization = new (class TNumericIdOrganization extends Table<DBConnection, 'TNumericIdOrganization'> {
+    id = this.autogeneratedPrimaryKey('id', NumericIdType)
     name = this.column('name', 'string')
-    constructor() { super('organization') }
-}()
+    constructor() {
+        super('organization')
+    }
+})()
 
 class VOrganizationRename extends Values<DBConnection, 'organizationRename'> {
-    id      = this.column(NumericIdType)
+    id = this.column(NumericIdType)
     newName = this.column('string')
 }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the VALUES table constructor requires MySQL 8.0.19+; below it the library refuses to emit it (UNSUPPORTED_QUERY), and MySQL 5.7 has no VALUES row source.
     /*
@@ -1230,7 +1265,16 @@ describe(ctx.label, () => {
 
     // Tests referencing these are commented out above with NOT-SUPPORTED
     // markers; keep the bindings referenced so noUnusedLocals stays green.
-    void VBoolAdapterSampler; void VBrandedSampler; void VKindSampler; void VScaledSampler; void assertType; void bracketAdapter; void expect; void passthroughAdapter; void plusOffsetAdapter; void test
+    void VBoolAdapterSampler
+    void VBrandedSampler
+    void VKindSampler
+    void VScaledSampler
+    void assertType
+    void bracketAdapter
+    void expect
+    void passthroughAdapter
+    void plusOffsetAdapter
+    void test
 })
 
 void function (_exact: Exact<unknown, unknown>, _releaseTag: ReleaseTag) {}

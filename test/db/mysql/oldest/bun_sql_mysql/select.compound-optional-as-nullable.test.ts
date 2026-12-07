@@ -16,7 +16,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('compound-optional-flat-leaf-as-nullable-surfaces-null', async () => {
         // Two union arms project a flat optional `body`. Under
@@ -28,19 +30,18 @@ describe(ctx.label, () => {
             { iid: 2, body: 'Use new tokens' },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ iid: tIssue.id, body: tIssue.body })
-            .union(
-                ctx.conn.selectFrom(tIssue)
-                    .where(tIssue.id.equals(2))
-                    .select({ iid: tIssue.id, body: tIssue.body }),
-            )
+            .union(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }))
             .projectingOptionalValuesAsNullable()
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -68,13 +69,17 @@ describe(ctx.label, () => {
             { iid: 3, 'assignee.id': null, 'assignee.name': null },
         ])
         const tAssignee = tAppUser.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .leftJoin(tAssignee).on(tAssignee.id.equals(tIssue.assigneeId))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(tAssignee)
+            .on(tAssignee.id.equals(tIssue.assigneeId))
             .where(tIssue.id.equals(1))
             .select({ iid: tIssue.id, assignee: { id: tAssignee.id, name: tAssignee.fullName } })
             .union(
-                ctx.conn.selectFrom(tIssue)
-                    .leftJoin(tAssignee).on(tAssignee.id.equals(tIssue.assigneeId))
+                ctx.conn
+                    .selectFrom(tIssue)
+                    .leftJoin(tAssignee)
+                    .on(tAssignee.id.equals(tIssue.assigneeId))
                     .where(tIssue.id.equals(3))
                     .select({ iid: tIssue.id, assignee: { id: tAssignee.id, name: tAssignee.fullName } }),
             )
@@ -82,17 +87,24 @@ describe(ctx.label, () => {
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as iid, app_user.id as \`assignee.id\`, app_user.full_name as \`assignee.name\` from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ? union select issue.id as iid, app_user.id as \`assignee.id\`, app_user.full_name as \`assignee.name\` from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as iid, app_user.id as \`assignee.id\`, app_user.full_name as \`assignee.name\` from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ? union select issue.id as iid, app_user.id as \`assignee.id\`, app_user.full_name as \`assignee.name\` from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
             3,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            iid:      number
-            assignee: { id: number; name: string } | null
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    iid: number
+                    assignee: { id: number; name: string } | null
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
         // Arm 2 (issue 3) has no assignee, so the object is PRESENT-NULL (not absent).
         expect('assignee' in rows[1]!).toBe(true)
@@ -110,20 +122,18 @@ describe(ctx.label, () => {
             { iid: 2, body: 'Use new tokens' },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ iid: tIssue.id, body: tIssue.body })
             .projectingOptionalValuesAsNullable()
-            .union(
-                ctx.conn.selectFrom(tIssue)
-                    .where(tIssue.id.equals(2))
-                    .select({ iid: tIssue.id, body: tIssue.body })
-                    .projectingOptionalValuesAsNullable(),
-            )
+            .union(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -150,13 +160,19 @@ describe(ctx.label, () => {
             { iid: 4, body: 'See ADR-014' },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({ iid: tIssue.id, body: tIssue.body })
+            .projectingOptionalValuesAsNullable()
             .union(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .union(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(4)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -176,18 +192,26 @@ describe(ctx.label, () => {
         // array: the optional `body` leaf surfaces present-as-null in each element,
         // so the nullable projection survives both unions and the inline-aggregate
         // consumption. Arms = issues 1 (body NULL), 2, 4.
-        ctx.mockNext({ arr: JSON.stringify([
-            { iid: 1, body: null },
-            { iid: 2, body: 'Use new tokens' },
-            { iid: 4, body: 'See ADR-014' },
-        ]) })
-        const arr = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
+        ctx.mockNext({
+            arr: JSON.stringify([
+                { iid: 1, body: null },
+                { iid: 2, body: 'Use new tokens' },
+                { iid: 4, body: 'See ADR-014' },
+            ]),
+        })
+        const arr = ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({ iid: tIssue.id, body: tIssue.body })
+            .projectingOptionalValuesAsNullable()
             .union(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .union(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(4)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .forUseAsInlineAggregatedArrayValue()
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast((select json_arrayagg(json_object('iid', a_1_.iid, 'body', a_1_.body)) from (select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ?) as a_1_) as char) as arr"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select cast((select json_arrayagg(json_object('iid', a_1_.iid, 'body', a_1_.body)) from (select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ?) as a_1_) as char) as arr"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -196,12 +220,14 @@ describe(ctx.label, () => {
           ]
         `)
         assertType<Exact<typeof row, { arr: Array<{ iid: number; body: string | null }> }>>()
-        expect({ arr: [...row.arr].sort((a, b) => a.iid - b.iid) }).toEqual({ arr: [
-            { iid: 1, body: null },
-            { iid: 2, body: 'Use new tokens' },
-            { iid: 4, body: 'See ADR-014' },
-        ] })
-        const nullRow = row.arr.find(r => r.iid === 1)!
+        expect({ arr: [...row.arr].sort((a, b) => a.iid - b.iid) }).toEqual({
+            arr: [
+                { iid: 1, body: null },
+                { iid: 2, body: 'Use new tokens' },
+                { iid: 4, body: 'See ADR-014' },
+            ],
+        })
+        const nullRow = row.arr.find((r) => r.iid === 1)!
         expect('body' in nullRow).toBe(true)
         expect(nullRow.body).toBe(null)
     })
@@ -215,12 +241,18 @@ describe(ctx.label, () => {
             { iid: 2, body: 'Use new tokens' },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({ iid: tIssue.id, body: tIssue.body })
+            .projectingOptionalValuesAsNullable()
             .unionAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, body as body from issue where id = ? union all select id as iid, body as body from issue where id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, body as body from issue where id = ? union all select id as iid, body as body from issue where id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -238,16 +270,24 @@ describe(ctx.label, () => {
         // Same `union all` compound with the before-op nullable flag, consumed as an inline
         // aggregated array: the optional `body` leaf surfaces present-as-null in the
         // aggregated element.
-        ctx.mockNext({ arr: JSON.stringify([
-            { iid: 1, body: null },
-            { iid: 2, body: 'Use new tokens' },
-        ]) })
-        const arr = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
+        ctx.mockNext({
+            arr: JSON.stringify([
+                { iid: 1, body: null },
+                { iid: 2, body: 'Use new tokens' },
+            ]),
+        })
+        const arr = ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({ iid: tIssue.id, body: tIssue.body })
+            .projectingOptionalValuesAsNullable()
             .unionAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .forUseAsInlineAggregatedArrayValue()
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast((select json_arrayagg(json_object('iid', a_1_.iid, 'body', a_1_.body)) from (select id as iid, body as body from issue where id = ? union all select id as iid, body as body from issue where id = ?) as a_1_) as char) as arr"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select cast((select json_arrayagg(json_object('iid', a_1_.iid, 'body', a_1_.body)) from (select id as iid, body as body from issue where id = ? union all select id as iid, body as body from issue where id = ?) as a_1_) as char) as arr"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -255,11 +295,13 @@ describe(ctx.label, () => {
           ]
         `)
         assertType<Exact<typeof row, { arr: Array<{ iid: number; body: string | null }> }>>()
-        expect({ arr: [...row.arr].sort((a, b) => a.iid - b.iid) }).toEqual({ arr: [
-            { iid: 1, body: null },
-            { iid: 2, body: 'Use new tokens' },
-        ] })
-        const nullRow = row.arr.find(r => r.iid === 1)!
+        expect({ arr: [...row.arr].sort((a, b) => a.iid - b.iid) }).toEqual({
+            arr: [
+                { iid: 1, body: null },
+                { iid: 2, body: 'Use new tokens' },
+            ],
+        })
+        const nullRow = row.arr.find((r) => r.iid === 1)!
         expect('body' in nullRow).toBe(true)
         expect(nullRow.body).toBe(null)
     })
@@ -657,13 +699,18 @@ describe(ctx.label, () => {
             { iid: 2, body: 'Use new tokens' },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id, body: tIssue.body })
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({ iid: tIssue.id, body: tIssue.body })
             .unionAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }))
             .projectingOptionalValuesAsNullable()
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, body as body from issue where id = ? union all select id as iid, body as body from issue where id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, body as body from issue where id = ? union all select id as iid, body as body from issue where id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -879,34 +926,41 @@ describe(ctx.label, () => {
         // optional leaf. Both leaves are optional in the (all-optional) element; a null
         // `ref`/`assigneeId` is ABSENT under the default projector. Arm 1 = issue 1 (body
         // NULL → ref absent, assignee 1); arm 2 = issue 2 (body present, assignee 2).
-        ctx.mockNext({ arr: JSON.stringify([
-            { ref: null, assigneeId: 1 },
-            { ref: 'Use new tokens', assigneeId: 2 },
-        ]) })
-        const arr = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1))
+        ctx.mockNext({
+            arr: JSON.stringify([
+                { ref: null, assigneeId: 1 },
+                { ref: 'Use new tokens', assigneeId: 2 },
+            ]),
+        })
+        const arr = ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
             .select({ ref: tIssue.body.asRequiredInOptionalObject(), assigneeId: tIssue.assigneeId })
             .union(
-                ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2))
-                    .select({ ref: tIssue.body.asRequiredInOptionalObject(), assigneeId: tIssue.assigneeId }),
+                ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ ref: tIssue.body.asRequiredInOptionalObject(), assigneeId: tIssue.assigneeId }),
             )
             .forUseAsInlineAggregatedArrayValue()
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast((select json_arrayagg(json_object('ref', a_1_.ref, 'assigneeId', a_1_.assigneeId)) from (select body as ref, assignee_id as assigneeId from issue where id = ? union select body as ref, assignee_id as assigneeId from issue where id = ?) as a_1_) as char) as arr"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select cast((select json_arrayagg(json_object('ref', a_1_.ref, 'assigneeId', a_1_.assigneeId)) from (select body as ref, assignee_id as assigneeId from issue where id = ? union select body as ref, assignee_id as assigneeId from issue where id = ?) as a_1_) as char) as arr"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
             2,
           ]
         `)
-        assertType<Exact<typeof row, {
-            arr: Array<{ ref?: string; assigneeId?: number }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    arr: Array<{ ref?: string; assigneeId?: number }>
+                }
+            >
+        >()
         const sorted = [...row.arr].sort((a, b) => a.assigneeId! - b.assigneeId!)
-        expect(sorted).toEqual([
-            { assigneeId: 1 },
-            { ref: 'Use new tokens', assigneeId: 2 },
-        ])
+        expect(sorted).toEqual([{ assigneeId: 1 }, { ref: 'Use new tokens', assigneeId: 2 }])
         // Arm 1's null gate `ref` is ABSENT (dropped) under the default projector.
         expect('ref' in sorted[0]!).toBe(false)
     })
@@ -917,39 +971,46 @@ describe(ctx.label, () => {
         // miss the non-dropping inline runtime keeps the element and OMITS `name` under
         // the default projector. Arm 1 = issue 1 (assignee 1 → name present); arm 2 =
         // issue 3 (assignee NULL → name dropped, element kept as `{}`).
-        ctx.mockNext({ arr: JSON.stringify([
-            { name: 'Ada Lovelace' },
-            { name: null },
-        ]) })
+        ctx.mockNext({ arr: JSON.stringify([{ name: 'Ada Lovelace' }, { name: null }]) })
         const tAssignee = tAppUser.forUseInLeftJoin()
-        const arr = ctx.conn.selectFrom(tIssue)
-            .leftJoin(tAssignee).on(tAssignee.id.equals(tIssue.assigneeId))
+        const arr = ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(tAssignee)
+            .on(tAssignee.id.equals(tIssue.assigneeId))
             .where(tIssue.id.equals(1))
             .select({ name: tAssignee.fullName })
             .union(
-                ctx.conn.selectFrom(tIssue)
-                    .leftJoin(tAssignee).on(tAssignee.id.equals(tIssue.assigneeId))
+                ctx.conn
+                    .selectFrom(tIssue)
+                    .leftJoin(tAssignee)
+                    .on(tAssignee.id.equals(tIssue.assigneeId))
                     .where(tIssue.id.equals(3))
                     .select({ name: tAssignee.fullName }),
             )
             .forUseAsInlineAggregatedArrayValue()
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast((select json_arrayagg(json_object('name', a_1_.name)) from (select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ? union select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ?) as a_1_) as char) as arr"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select cast((select json_arrayagg(json_object('name', a_1_.name)) from (select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ? union select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ?) as a_1_) as char) as arr"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
             3,
           ]
         `)
-        assertType<Exact<typeof row, {
-            arr: Array<{ name?: string }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    arr: Array<{ name?: string }>
+                }
+            >
+        >()
         // The join-miss element is KEPT as `{}` with `name` ABSENT under default.
         const sorted = [...row.arr].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))
         expect(sorted).toEqual([{}, { name: 'Ada Lovelace' }])
-        const missElement = row.arr.find(e => !('name' in e))!
+        const missElement = row.arr.find((e) => !('name' in e))!
         expect('name' in missElement).toBe(false)
     })
-
 })

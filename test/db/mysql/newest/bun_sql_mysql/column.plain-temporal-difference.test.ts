@@ -13,20 +13,27 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('in-days-by-default-and-in-hours-for-a-time', async () => {
         ctx.mockNext({ days: 'P59D', daysBefore: '-P59D', dateTime: 'P58DT22H', time: '-PT1H30M', timeSince: 'PT1H30M' })
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
                 days: ctx.conn.const(Temporal.PlainDate.from('2024-01-31'), 'plainDate').until(Temporal.PlainDate.from('2024-03-30')),
                 daysBefore: ctx.conn.const(Temporal.PlainDate.from('2024-01-31'), 'plainDate').since(Temporal.PlainDate.from('2024-03-30')),
-                dateTime: ctx.conn.const(Temporal.PlainDateTime.from('2024-01-31T10:00'), 'plainDateTime').until(Temporal.PlainDateTime.from('2024-03-30T08:00')),
+                dateTime: ctx.conn
+                    .const(Temporal.PlainDateTime.from('2024-01-31T10:00'), 'plainDateTime')
+                    .until(Temporal.PlainDateTime.from('2024-03-30T08:00')),
                 time: ctx.conn.const(Temporal.PlainTime.from('10:00'), 'plainTime').until(Temporal.PlainTime.from('08:30')),
                 timeSince: ctx.conn.const(Temporal.PlainTime.from('10:00'), 'plainTime').since(Temporal.PlainTime.from('08:30')),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select tsq_duration_text(0, 0, 0, datediff(?, ?), 0, 0, 0, 'day') as days, tsq_duration_text(0, 0, 0, -datediff(?, ?), 0, 0, 0, 'day') as daysBefore, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(timestampdiff(microsecond, ?, ?) as decimal(65)) * 1000, 'day') as dateTime, tsq_duration_text(0, 0, 0, 0, 0, 0, ((floor(time_to_sec(?)) * 1000000 + microsecond(?)) - (floor(time_to_sec(?)) * 1000000 + microsecond(?))) * 1000, 'hour') as time, tsq_duration_text(0, 0, 0, 0, 0, 0, -((floor(time_to_sec(?)) * 1000000 + microsecond(?)) - (floor(time_to_sec(?)) * 1000000 + microsecond(?))) * 1000, 'hour') as timeSince"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select tsq_duration_text(0, 0, 0, datediff(?, ?), 0, 0, 0, 'day') as days, tsq_duration_text(0, 0, 0, -datediff(?, ?), 0, 0, 0, 'day') as daysBefore, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(timestampdiff(microsecond, ?, ?) as decimal(65)) * 1000, 'day') as dateTime, tsq_duration_text(0, 0, 0, 0, 0, 0, ((floor(time_to_sec(?)) * 1000000 + microsecond(?)) - (floor(time_to_sec(?)) * 1000000 + microsecond(?))) * 1000, 'hour') as time, tsq_duration_text(0, 0, 0, 0, 0, 0, -((floor(time_to_sec(?)) * 1000000 + microsecond(?)) - (floor(time_to_sec(?)) * 1000000 + microsecond(?))) * 1000, 'hour') as timeSince"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "2024-03-30",
@@ -45,25 +52,43 @@ describe(ctx.label, () => {
             "10:00:00",
           ]
         `)
-        assertType<Exact<typeof row, { days: Temporal.Duration; daysBefore: Temporal.Duration; dateTime: Temporal.Duration; time: Temporal.Duration; timeSince: Temporal.Duration }>>()
-        expect([row.days.toString(), row.daysBefore.toString(), row.dateTime.toString(), row.time.toString(), row.timeSince.toString()]).toEqual(['P59D', '-P59D', 'P58DT22H', '-PT1H30M', 'PT1H30M'])
+        assertType<
+            Exact<
+                typeof row,
+                { days: Temporal.Duration; daysBefore: Temporal.Duration; dateTime: Temporal.Duration; time: Temporal.Duration; timeSince: Temporal.Duration }
+            >
+        >()
+        expect([row.days.toString(), row.daysBefore.toString(), row.dateTime.toString(), row.time.toString(), row.timeSince.toString()]).toEqual([
+            'P59D',
+            '-P59D',
+            'P58DT22H',
+            '-PT1H30M',
+            'PT1H30M',
+        ])
     })
 
     test('whole-months-that-do-not-pass-the-other-date', async () => {
         // The day of the first date isn't kept in the month when counting: Jan 31 plus a month would be Feb 31, past Feb 29
         ctx.mockNext({ february: 'P29D', march1: 'P1M1D', march30: 'P1M30D', back: '-P1M', leapYear: 'P11M30D', nextYear: 'P1Y1D' })
         const january31 = ctx.conn.const(Temporal.PlainDate.from('2024-01-31'), 'plainDate')
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
                 february: january31.until(Temporal.PlainDate.from('2024-02-29'), { largestUnit: 'month' }),
                 march1: january31.until(Temporal.PlainDate.from('2024-03-01'), { largestUnit: 'months' }),
                 march30: january31.until(Temporal.PlainDate.from('2024-03-30'), { largestUnit: 'month' }),
                 back: ctx.conn.const(Temporal.PlainDate.from('2024-03-31'), 'plainDate').until(Temporal.PlainDate.from('2024-02-29'), { largestUnit: 'month' }),
-                leapYear: ctx.conn.const(Temporal.PlainDate.from('2024-02-29'), 'plainDate').until(Temporal.PlainDate.from('2025-02-28'), { largestUnit: 'year' }),
-                nextYear: ctx.conn.const(Temporal.PlainDate.from('2024-02-29'), 'plainDate').until(Temporal.PlainDate.from('2025-03-01'), { largestUnit: 'year' }),
+                leapYear: ctx.conn
+                    .const(Temporal.PlainDate.from('2024-02-29'), 'plainDate')
+                    .until(Temporal.PlainDate.from('2025-02-28'), { largestUnit: 'year' }),
+                nextYear: ctx.conn
+                    .const(Temporal.PlainDate.from('2024-02-29'), 'plainDate')
+                    .until(Temporal.PlainDate.from('2025-03-01'), { largestUnit: 'year' }),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'day', 1, 'trunc', 1) as february, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'day', 1, 'trunc', 1) as march1, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'day', 1, 'trunc', 1) as march30, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'day', 1, 'trunc', 1) as back, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'year', 'day', 1, 'trunc', 1) as leapYear, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'year', 'day', 1, 'trunc', 1) as nextYear"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'day', 1, 'trunc', 1) as february, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'day', 1, 'trunc', 1) as march1, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'day', 1, 'trunc', 1) as march30, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'day', 1, 'trunc', 1) as back, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'year', 'day', 1, 'trunc', 1) as leapYear, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'year', 'day', 1, 'trunc', 1) as nextYear"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "2024",
@@ -104,20 +129,34 @@ describe(ctx.label, () => {
             "1",
           ]
         `)
-        expect([row.february.toString(), row.march1.toString(), row.march30.toString(), row.back.toString(), row.leapYear.toString(), row.nextYear.toString()]).toEqual(['P29D', 'P1M1D', 'P1M30D', '-P1M', 'P11M30D', 'P1Y1D'])
+        expect([
+            row.february.toString(),
+            row.march1.toString(),
+            row.march30.toString(),
+            row.back.toString(),
+            row.leapYear.toString(),
+            row.nextYear.toString(),
+        ]).toEqual(['P29D', 'P1M1D', 'P1M30D', '-P1M', 'P11M30D', 'P1Y1D'])
     })
 
     test('since-counts-from-the-value-as-until-does', async () => {
         // since is until negated: Jan 31 since Mar 30 counts from Jan 31 (-P1M30D), not from Mar 30 (Mar 30 until Jan 31 is -P1M29D)
         ctx.mockNext({ since: '-P1M30D', untilBack: '-P1M29D', weeks: 'P10W4D' })
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
-                since: ctx.conn.const(Temporal.PlainDate.from('2024-01-31'), 'plainDate').since(Temporal.PlainDate.from('2024-03-30'), { largestUnit: 'month' }),
-                untilBack: ctx.conn.const(Temporal.PlainDate.from('2024-03-30'), 'plainDate').until(Temporal.PlainDate.from('2024-01-31'), { largestUnit: 'month' }),
+                since: ctx.conn
+                    .const(Temporal.PlainDate.from('2024-01-31'), 'plainDate')
+                    .since(Temporal.PlainDate.from('2024-03-30'), { largestUnit: 'month' }),
+                untilBack: ctx.conn
+                    .const(Temporal.PlainDate.from('2024-03-30'), 'plainDate')
+                    .until(Temporal.PlainDate.from('2024-01-31'), { largestUnit: 'month' }),
                 weeks: ctx.conn.const(Temporal.PlainDate.from('2024-01-01'), 'plainDate').until(Temporal.PlainDate.from('2024-03-15'), { largestUnit: 'week' }),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'day', 1, 'trunc', -1) as since, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'day', 1, 'trunc', 1) as untilBack, tsq_duration_text(0, 0, 0, datediff(?, ?), 0, 0, 0, 'week') as weeks"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'day', 1, 'trunc', -1) as since, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'day', 1, 'trunc', 1) as untilBack, tsq_duration_text(0, 0, 0, datediff(?, ?), 0, 0, 0, 'week') as weeks"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "2024",
@@ -142,14 +181,23 @@ describe(ctx.label, () => {
     test('a-date-and-time-counts-a-day-only-when-its-time-is-reached', async () => {
         // From 23:00 to 01:00 of the next day there is no whole day
         ctx.mockNext({ overnight: 'PT2H', inMinutes: 'PT120M', months: 'P28DT23H' })
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
-                overnight: ctx.conn.const(Temporal.PlainDateTime.from('2024-01-01T23:00'), 'plainDateTime').until(Temporal.PlainDateTime.from('2024-01-02T01:00')),
-                inMinutes: ctx.conn.const(Temporal.PlainDateTime.from('2024-01-01T23:00'), 'plainDateTime').until(Temporal.PlainDateTime.from('2024-01-02T01:00'), { largestUnit: 'minute' }),
-                months: ctx.conn.const(Temporal.PlainDateTime.from('2024-01-31T10:00'), 'plainDateTime').until(Temporal.PlainDateTime.from('2024-02-29T09:00'), { largestUnit: 'month' }),
+                overnight: ctx.conn
+                    .const(Temporal.PlainDateTime.from('2024-01-01T23:00'), 'plainDateTime')
+                    .until(Temporal.PlainDateTime.from('2024-01-02T01:00')),
+                inMinutes: ctx.conn
+                    .const(Temporal.PlainDateTime.from('2024-01-01T23:00'), 'plainDateTime')
+                    .until(Temporal.PlainDateTime.from('2024-01-02T01:00'), { largestUnit: 'minute' }),
+                months: ctx.conn
+                    .const(Temporal.PlainDateTime.from('2024-01-31T10:00'), 'plainDateTime')
+                    .until(Temporal.PlainDateTime.from('2024-02-29T09:00'), { largestUnit: 'month' }),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select tsq_duration_text(0, 0, 0, 0, 0, 0, cast(timestampdiff(microsecond, ?, ?) as decimal(65)) * 1000, 'day') as overnight, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(timestampdiff(microsecond, ?, ?) as decimal(65)) * 1000, 'minute') as inMinutes, tsq_duration_round(?, ?, ?, ?, ?, ?, ?, ?, 'month', 'nanosecond', 1, 'trunc', 1) as months"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select tsq_duration_text(0, 0, 0, 0, 0, 0, cast(timestampdiff(microsecond, ?, ?) as decimal(65)) * 1000, 'day') as overnight, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(timestampdiff(microsecond, ?, ?) as decimal(65)) * 1000, 'minute') as inMinutes, tsq_duration_round(?, ?, ?, ?, ?, ?, ?, ?, 'month', 'nanosecond', 1, 'trunc', 1) as months"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "2024-01-01T23:00:00",
@@ -172,15 +220,24 @@ describe(ctx.label, () => {
     test('rounded-to-a-unit-of-the-time', async () => {
         // -1:29:59.5 to the second: floor gives -1:30:00, trunc (the default) -1:29:59
         ctx.mockNext({ floor: '-PT1H30M', trunc: '-PT1H29M59S', quarter: 'PT2H15M', hour: 'P2DT3H' })
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
-                floor: ctx.conn.const(Temporal.PlainTime.from('10:00'), 'plainTime').until(Temporal.PlainTime.from('08:30:00.5'), { smallestUnit: 'second', roundingMode: 'floor' }),
+                floor: ctx.conn
+                    .const(Temporal.PlainTime.from('10:00'), 'plainTime')
+                    .until(Temporal.PlainTime.from('08:30:00.5'), { smallestUnit: 'second', roundingMode: 'floor' }),
                 trunc: ctx.conn.const(Temporal.PlainTime.from('10:00'), 'plainTime').until(Temporal.PlainTime.from('08:30:00.5'), { smallestUnit: 'second' }),
-                quarter: ctx.conn.const(Temporal.PlainTime.from('08:00'), 'plainTime').until(Temporal.PlainTime.from('10:08'), { smallestUnit: 'minute', roundingIncrement: 15, roundingMode: 'halfExpand' }),
-                hour: ctx.conn.const(Temporal.PlainDateTime.from('2024-03-01T08:00'), 'plainDateTime').until(Temporal.PlainDateTime.from('2024-03-03T10:40'), { smallestUnit: 'hour', roundingMode: 'halfExpand' }),
+                quarter: ctx.conn
+                    .const(Temporal.PlainTime.from('08:00'), 'plainTime')
+                    .until(Temporal.PlainTime.from('10:08'), { smallestUnit: 'minute', roundingIncrement: 15, roundingMode: 'halfExpand' }),
+                hour: ctx.conn
+                    .const(Temporal.PlainDateTime.from('2024-03-01T08:00'), 'plainDateTime')
+                    .until(Temporal.PlainDateTime.from('2024-03-03T10:40'), { smallestUnit: 'hour', roundingMode: 'halfExpand' }),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select tsq_duration_text(0, 0, 0, 0, 0, 0, ((((floor(time_to_sec(?)) * 1000000 + microsecond(?)) - (floor(time_to_sec(?)) * 1000000 + microsecond(?))) - case when ((floor(time_to_sec(?)) * 1000000 + microsecond(?)) - (floor(time_to_sec(?)) * 1000000 + microsecond(?))) < 0 then 999999 else 0 end) div 1000000 * 1000000) * 1000, 'hour') as floor, tsq_duration_text(0, 0, 0, 0, 0, 0, (((floor(time_to_sec(?)) * 1000000 + microsecond(?)) - (floor(time_to_sec(?)) * 1000000 + microsecond(?))) div 1000000 * 1000000) * 1000, 'hour') as trunc, tsq_duration_text(0, 0, 0, 0, 0, 0, ((2 * ((floor(time_to_sec(?)) * 1000000 + microsecond(?)) - (floor(time_to_sec(?)) * 1000000 + microsecond(?))) + case when ((floor(time_to_sec(?)) * 1000000 + microsecond(?)) - (floor(time_to_sec(?)) * 1000000 + microsecond(?))) < 0 then -900000000 else 900000000 end) div 1800000000 * 900000000) * 1000, 'hour') as quarter, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(((2 * timestampdiff(microsecond, ?, ?) + case when timestampdiff(microsecond, ?, ?) < 0 then -3600000000 else 3600000000 end) div 7200000000 * 3600000000) as decimal(65)) * 1000, 'day') as hour"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select tsq_duration_text(0, 0, 0, 0, 0, 0, ((((floor(time_to_sec(?)) * 1000000 + microsecond(?)) - (floor(time_to_sec(?)) * 1000000 + microsecond(?))) - case when ((floor(time_to_sec(?)) * 1000000 + microsecond(?)) - (floor(time_to_sec(?)) * 1000000 + microsecond(?))) < 0 then 999999 else 0 end) div 1000000 * 1000000) * 1000, 'hour') as floor, tsq_duration_text(0, 0, 0, 0, 0, 0, (((floor(time_to_sec(?)) * 1000000 + microsecond(?)) - (floor(time_to_sec(?)) * 1000000 + microsecond(?))) div 1000000 * 1000000) * 1000, 'hour') as trunc, tsq_duration_text(0, 0, 0, 0, 0, 0, ((2 * ((floor(time_to_sec(?)) * 1000000 + microsecond(?)) - (floor(time_to_sec(?)) * 1000000 + microsecond(?))) + case when ((floor(time_to_sec(?)) * 1000000 + microsecond(?)) - (floor(time_to_sec(?)) * 1000000 + microsecond(?))) < 0 then -900000000 else 900000000 end) div 1800000000 * 900000000) * 1000, 'hour') as quarter, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(((2 * timestampdiff(microsecond, ?, ?) + case when timestampdiff(microsecond, ?, ?) < 0 then -3600000000 else 3600000000 end) div 7200000000 * 3600000000) as decimal(65)) * 1000, 'day') as hour"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "08:30:00.5",
@@ -209,7 +266,12 @@ describe(ctx.label, () => {
             "2024-03-03T10:40:00",
           ]
         `)
-        expect([row.floor.toString(), row.trunc.toString(), row.quarter.toString(), row.hour.toString()]).toEqual(['-PT1H30M', '-PT1H29M59S', 'PT2H15M', 'P2DT3H'])
+        expect([row.floor.toString(), row.trunc.toString(), row.quarter.toString(), row.hour.toString()]).toEqual([
+            '-PT1H30M',
+            '-PT1H29M59S',
+            'PT2H15M',
+            'P2DT3H',
+        ])
     })
 
     test('rounded-to-a-calendar-unit', async () => {
@@ -217,7 +279,8 @@ describe(ctx.label, () => {
         // 19 months half up to the year P2Y; since with ceil rounds toward the future: -P2M14D to -P2M
         ctx.mockNext({ month: 'P2M', week: 'P2M2W', halfUp: 'P3M', year: 'P2Y', sinceCeil: '-P2M' })
         const january1 = ctx.conn.const(Temporal.PlainDate.from('2024-01-01'), 'plainDate')
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
                 month: january1.until(Temporal.PlainDate.from('2024-03-15'), { smallestUnit: 'month' }),
                 week: january1.until(Temporal.PlainDate.from('2024-03-15'), { largestUnit: 'month', smallestUnit: 'week' }),
@@ -226,7 +289,9 @@ describe(ctx.label, () => {
                 sinceCeil: january1.since(Temporal.PlainDate.from('2024-03-15'), { smallestUnit: 'month', roundingMode: 'ceil' }),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'month', 1, 'trunc', 1) as month, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'week', 1, 'trunc', 1) as week, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'month', 1, 'halfExpand', 1) as halfUp, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'year', 'year', 1, 'halfExpand', 1) as year, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'month', 1, 'floor', -1) as sinceCeil"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'month', 1, 'trunc', 1) as month, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'week', 1, 'trunc', 1) as week, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'month', 1, 'halfExpand', 1) as halfUp, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'year', 'year', 1, 'halfExpand', 1) as year, tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'month', 1, 'floor', -1) as sinceCeil"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "2024",
@@ -261,15 +326,24 @@ describe(ctx.label, () => {
             "15",
           ]
         `)
-        expect([row.month.toString(), row.week.toString(), row.halfUp.toString(), row.year.toString(), row.sinceCeil.toString()]).toEqual(['P2M', 'P2M2W', 'P3M', 'P2Y', '-P2M'])
+        expect([row.month.toString(), row.week.toString(), row.halfUp.toString(), row.year.toString(), row.sinceCeil.toString()]).toEqual([
+            'P2M',
+            'P2M2W',
+            'P3M',
+            'P2Y',
+            '-P2M',
+        ])
     })
 
     test('days-rounded-up-to-the-next-month', async () => {
         // Jan 1 to Jan 31 is P30D: rounded up to 7 days it is 35 days, past Feb 1: Temporal gives a month
         ctx.mockNext({ rounded: 'P1M' })
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
-                rounded: ctx.conn.const(Temporal.PlainDate.from('2024-01-01'), 'plainDate').until(Temporal.PlainDate.from('2024-01-31'), { largestUnit: 'month', smallestUnit: 'day', roundingIncrement: 7, roundingMode: 'ceil' }),
+                rounded: ctx.conn
+                    .const(Temporal.PlainDate.from('2024-01-01'), 'plainDate')
+                    .until(Temporal.PlainDate.from('2024-01-31'), { largestUnit: 'month', smallestUnit: 'day', roundingIncrement: 7, roundingMode: 'ceil' }),
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select tsq_duration_round(?, ?, ?, 0, ?, ?, ?, 0, 'month', 'day', 7, 'ceil', 1) as rounded"`)
@@ -292,7 +366,8 @@ describe(ctx.label, () => {
             { id: 2, toPublication: 'P1D', sinceRelease: 'PT34H', cutoffToPublication: '-PT8H30M' },
             { id: 3, toPublication: 'P1D', sinceRelease: 'PT35H', cutoffToPublication: '-PT5H' },
         ])
-        const rows = await ctx.conn.selectFrom(tRelease)
+        const rows = await ctx.conn
+            .selectFrom(tRelease)
             .select({
                 id: tRelease.id,
                 toPublication: tRelease.releasedOn.until(tRelease.publishedAt.toPlainDate()),
@@ -301,10 +376,14 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, tsq_duration_text(0, 0, 0, datediff(date(published_at), released_on), 0, 0, 0, 'day') as toPublication, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(-timestampdiff(microsecond, published_at, timestamp(released_on)) as decimal(65)) * 1000, 'hour') as sinceRelease, tsq_duration_text(0, 0, 0, 0, 0, 0, ((floor(time_to_sec(time(published_at))) * 1000000 + microsecond(time(published_at))) - (floor(time_to_sec(cutoff_time)) * 1000000 + microsecond(cutoff_time))) * 1000, 'hour') as cutoffToPublication from project_release order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, tsq_duration_text(0, 0, 0, datediff(date(published_at), released_on), 0, 0, 0, 'day') as toPublication, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(-timestampdiff(microsecond, published_at, timestamp(released_on)) as decimal(65)) * 1000, 'hour') as sinceRelease, tsq_duration_text(0, 0, 0, 0, 0, 0, ((floor(time_to_sec(time(published_at))) * 1000000 + microsecond(time(published_at))) - (floor(time_to_sec(cutoff_time)) * 1000000 + microsecond(cutoff_time))) * 1000, 'hour') as cutoffToPublication from project_release order by id"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof rows, Array<{ id: number; toPublication: Temporal.Duration; sinceRelease: Temporal.Duration; cutoffToPublication: Temporal.Duration }>>>()
-        expect(rows.map(row => [row.id, row.toPublication.toString(), row.sinceRelease.toString(), row.cutoffToPublication.toString()])).toEqual([
+        assertType<
+            Exact<typeof rows, Array<{ id: number; toPublication: Temporal.Duration; sinceRelease: Temporal.Duration; cutoffToPublication: Temporal.Duration }>>
+        >()
+        expect(rows.map((row) => [row.id, row.toPublication.toString(), row.sinceRelease.toString(), row.cutoffToPublication.toString()])).toEqual([
             [1, 'P1D', 'PT33H', '-PT8H'],
             [2, 'P1D', 'PT34H', '-PT8H30M'],
             [3, 'P1D', 'PT35H', '-PT5H'],
@@ -319,16 +398,23 @@ describe(ctx.label, () => {
             { id: 2, publication: '2024-02-21' },
             { id: 3, publication: '2024-03-02' },
         ])
-        const rows = await ctx.conn.selectFrom(tRelease)
+        const rows = await ctx.conn
+            .selectFrom(tRelease)
             .select({
                 id: tRelease.id,
                 publication: tRelease.releasedOn.add(tRelease.releasedOn.until(tRelease.publishedAt.toPlainDate(), { largestUnit: 'month' })),
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, date_add(date_add(released_on, interval tsq_duration_part(tsq_duration_round(cast(year(released_on) as signed), cast(month(released_on) as signed), cast(dayofmonth(released_on) as signed), 0, cast(year(date(published_at)) as signed), cast(month(date(published_at)) as signed), cast(dayofmonth(date(published_at)) as signed), 0, 'month', 'day', 1, 'trunc', 1), 'M') month), interval (tsq_duration_part(tsq_duration_round(cast(year(released_on) as signed), cast(month(released_on) as signed), cast(dayofmonth(released_on) as signed), 0, cast(year(date(published_at)) as signed), cast(month(date(published_at)) as signed), cast(dayofmonth(date(published_at)) as signed), 0, 'month', 'day', 1, 'trunc', 1), 'D') + tsq_duration_part(tsq_duration_round(cast(year(released_on) as signed), cast(month(released_on) as signed), cast(dayofmonth(released_on) as signed), 0, cast(year(date(published_at)) as signed), cast(month(date(published_at)) as signed), cast(dayofmonth(date(published_at)) as signed), 0, 'month', 'day', 1, 'trunc', 1), 'S') div 86400) day) as publication from project_release order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, date_add(date_add(released_on, interval tsq_duration_part(tsq_duration_round(cast(year(released_on) as signed), cast(month(released_on) as signed), cast(dayofmonth(released_on) as signed), 0, cast(year(date(published_at)) as signed), cast(month(date(published_at)) as signed), cast(dayofmonth(date(published_at)) as signed), 0, 'month', 'day', 1, 'trunc', 1), 'M') month), interval (tsq_duration_part(tsq_duration_round(cast(year(released_on) as signed), cast(month(released_on) as signed), cast(dayofmonth(released_on) as signed), 0, cast(year(date(published_at)) as signed), cast(month(date(published_at)) as signed), cast(dayofmonth(date(published_at)) as signed), 0, 'month', 'day', 1, 'trunc', 1), 'D') + tsq_duration_part(tsq_duration_round(cast(year(released_on) as signed), cast(month(released_on) as signed), cast(dayofmonth(released_on) as signed), 0, cast(year(date(published_at)) as signed), cast(month(date(published_at)) as signed), cast(dayofmonth(date(published_at)) as signed), 0, 'month', 'day', 1, 'trunc', 1), 'S') div 86400) day) as publication from project_release order by id"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`[]`)
-        expect(rows.map(row => [row.id, row.publication.toString()])).toEqual([[1, '2024-01-16'], [2, '2024-02-21'], [3, '2024-03-02']])
+        expect(rows.map((row) => [row.id, row.publication.toString()])).toEqual([
+            [1, '2024-01-16'],
+            [2, '2024-02-21'],
+            [3, '2024-03-02'],
+        ])
     })
 
     test('options-temporal-rejects-are-rejected', async () => {

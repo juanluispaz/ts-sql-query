@@ -8,7 +8,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: MySQL has no RETURNING
     /*
@@ -48,8 +50,10 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const insertedCount = await connection.insertInto(tAppUser).set({
-                    email:    'ada@acme.test',
+            const insertedCount = await connection
+                .insertInto(tAppUser)
+                .set({
+                    email: 'ada@acme.test',
                     fullName: 'Ada King',
                 })
                 .onConflictDoNothing()
@@ -356,20 +360,24 @@ describe(ctx.label, () => {
             const newArchivedAt: Date | null = null
             const newSlug: string | null = null
 
-            const affectedCount = await connection.insertInto(tProject).set({
+            const affectedCount = await connection
+                .insertInto(tProject)
+                .set({
                     organizationId: 1,
-                    slug:           'mktg-site',
-                    name:           'Marketing web',
+                    slug: 'mktg-site',
+                    name: 'Marketing web',
                 })
                 .onConflictDoUpdateSetIfValue({
-                    name:       'Marketing web',
+                    name: 'Marketing web',
                     archivedAt: newArchivedAt, // no value: not updated
-                    slug:       newSlug,       // no value: not updated, even if the column is required
+                    slug: newSlug, // no value: not updated, even if the column is required
                 })
                 .executeInsert()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -393,8 +401,10 @@ describe(ctx.label, () => {
             // doc-start
             const updateTheVerified = true
 
-            const affectedCount = await connection.insertInto(tAppUser).set({
-                    email:    'ada@acme.test',
+            const affectedCount = await connection
+                .insertInto(tAppUser)
+                .set({
+                    email: 'ada@acme.test',
                     fullName: 'Ada Lovelace',
                 })
                 .onConflictDoUpdateDynamicSet({
@@ -404,7 +414,9 @@ describe(ctx.label, () => {
                 .executeInsert()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values (?, ?) as _new_ on duplicate key update app_user.full_name = ?, app_user.verified = case when ? then 'Y' else 'N' end"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into app_user (email, full_name) values (?, ?) as _new_ on duplicate key update app_user.full_name = ?, app_user.verified = case when ? then 'Y' else 'N' end"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "ada@acme.test",

@@ -30,13 +30,15 @@ import { ctx } from './setup.js'
 // required (inner-join) side and as a nested inline-query-value source.
 class VProjectCode extends Values<DBConnection, 'projectCode'> {
     projectId = this.column('int')
-    code      = this.column('string')
+    code = this.column('string')
 }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('inner-join-view-keeps-columns-required', async () => {
         // INNER join a base table to a VIEW. Inner join keeps the view's
@@ -49,17 +51,21 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
 
-        const rows = await ctx.conn.selectFrom(tProject)
-            .innerJoin(vReleaseOverview).on(vReleaseOverview.projectId.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .innerJoin(vReleaseOverview)
+            .on(vReleaseOverview.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
                 projectName: tProject.name,
-                version:     vReleaseOverview.version,
+                version: vReleaseOverview.version,
             })
             .orderBy('version')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.name as projectName, release_overview.version as version from project inner join release_overview on release_overview.project_id = project.id where project.id = ? order by version"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.name as projectName, release_overview.version as version from project inner join release_overview on release_overview.project_id = project.id where project.id = ? order by version"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -149,14 +155,13 @@ describe(ctx.label, () => {
         const expected = [{ firstVersion: '1.2.0' }]
         ctx.mockNext(expected)
 
-        const firstVersion = ctx.conn.selectFrom(vReleaseOverview)
+        const firstVersion = ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .selectOneColumn(vReleaseOverview.version)
             .forUseAsInlineQueryValue()
 
-        const rows = await ctx.conn.selectFromNoTable()
-            .select({ firstVersion })
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFromNoTable().select({ firstVersion }).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select (select version as result from release_overview where id = ?) as firstVersion"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -220,23 +225,27 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
 
-        const sub = ctx.conn.selectFrom(vReleaseOverview)
+        const sub = ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.projectId.equals(1))
             .select({
                 projectName: vReleaseOverview.projectName,
-                version:     vReleaseOverview.version,
+                version: vReleaseOverview.version,
             })
             .forUseInQueryAs('sub')
 
-        const rows = await ctx.conn.selectFrom(sub)
+        const rows = await ctx.conn
+            .selectFrom(sub)
             .select({
                 projectName: sub.projectName,
-                version:     sub.version,
+                version: sub.version,
             })
             .orderBy('version')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select sub.projectName as projectName, sub.version as version from (select project_name as projectName, version as version from release_overview where project_id = ?) as sub order by version"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select sub.projectName as projectName, sub.version as version from (select project_name as projectName, version as version from release_overview where project_id = ?) as sub order by version"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -255,7 +264,8 @@ describe(ctx.label, () => {
         const expected = [{ x: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)) }]
         ctx.mockNext(expected)
 
-        const rows = await ctx.conn.selectFrom(vReleaseOverview)
+        const rows = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ x: vReleaseOverview.publishStampPlain })
             .executeSelectMany()
@@ -278,7 +288,8 @@ describe(ctx.label, () => {
         const expected = [{ x: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)) }]
         ctx.mockNext(expected)
 
-        const rows = await ctx.conn.selectFrom(vReleaseOverview)
+        const rows = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ x: vReleaseOverview.publishStamp })
             .executeSelectMany()

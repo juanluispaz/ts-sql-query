@@ -17,7 +17,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: MySQL has no RETURNING. Canonical body kept as line comments below — it contains `*/`, so a /* … */ wrap is impossible.
 
@@ -72,7 +74,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const closedIssue = connection.selectFrom(tIssue)
+        const closedIssue = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('closed'))
             .select({
                 id: tIssue.id,
@@ -83,23 +86,25 @@ describe(ctx.label, () => {
             })
             .forUseInQueryAs('closed_issue')
 
-        const purgeClosed = connection.deleteFrom(tIssue)
-            .where(tIssue.id.in(connection.selectFrom(closedIssue).selectOneColumn(closedIssue.id)))
+        const purgeClosed = connection.deleteFrom(tIssue).where(tIssue.id.in(connection.selectFrom(closedIssue).selectOneColumn(closedIssue.id)))
 
-        const reopenClosed = connection.update(tIssue)
+        const reopenClosed = connection
+            .update(tIssue)
             .set({ status: 'open' })
             .where(tIssue.id.in(connection.selectFrom(closedIssue).selectOneColumn(closedIssue.id)))
 
-        const copyClosed = connection.insertInto(tIssue)
-            .from(connection.selectFrom(closedIssue).select({
+        const copyClosed = connection.insertInto(tIssue).from(
+            connection.selectFrom(closedIssue).select({
                 projectId: closedIssue.projectId,
                 number: closedIssue.number.add(100),
                 title: closedIssue.title,
                 status: connection.const('open', 'string'),
                 priority: closedIssue.priority,
-            }))
+            }),
+        )
 
-        const row = await connection.selectFrom(tProject)
+        const row = await connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(3))
             .select({ id: tProject.id })
             .customizeQuery({
@@ -107,7 +112,9 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select /* audit: delete from issue where id in (select closed_issue.id as result from (select id as id, project_id as projectId, number as number, title as title, priority as priority from issue where status = ?) as closed_issue) | update issue set status = ? where id in (select closed_issue.id as result from (select id as id, project_id as projectId, number as number, title as title, priority as priority from issue where status = ?) as closed_issue) | insert into issue (project_id, number, title, status, priority) select closed_issue.projectId as projectId, closed_issue.number + ? as number, closed_issue.title as title, ? as status, closed_issue.priority as priority from (select id as id, project_id as projectId, number as number, title as title, priority as priority from issue where status = ?) as closed_issue */ id as id from project where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select /* audit: delete from issue where id in (select closed_issue.id as result from (select id as id, project_id as projectId, number as number, title as title, priority as priority from issue where status = ?) as closed_issue) | update issue set status = ? where id in (select closed_issue.id as result from (select id as id, project_id as projectId, number as number, title as title, priority as priority from issue where status = ?) as closed_issue) | insert into issue (project_id, number, title, status, priority) select closed_issue.projectId as projectId, closed_issue.number + ? as number, closed_issue.title as title, ? as status, closed_issue.priority as priority from (select id as id, project_id as projectId, number as number, title as title, priority as priority from issue where status = ?) as closed_issue */ id as id from project where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "closed",

@@ -4,7 +4,14 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { type DynamicCondition, type OrderByForModel, dynamicPickPaths, expandTypeFromDynamicPickPaths, type DynamicPickPaths, type PickValuesPath } from '#ts-sql-query'
+import {
+    type DynamicCondition,
+    type OrderByForModel,
+    dynamicPickPaths,
+    expandTypeFromDynamicPickPaths,
+    type DynamicPickPaths,
+    type PickValuesPath,
+} from '#ts-sql-query'
 import { tOrganization, tProject } from '../../domain/connection.js'
 import type { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
@@ -12,14 +19,16 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:from-database-types/filter', async () => {
         // doc-start
         const availableFields = {
             id: tProject.id,
             name: tProject.name,
-            archivedAt: tProject.archivedAt
+            archivedAt: tProject.archivedAt,
         }
 
         // the filter type derived from the columns
@@ -28,21 +37,20 @@ describe(ctx.label, () => {
         async function filterProjects(connection: DBConnection, filter: ProjectFilter) {
             const dynamicWhere = connection.dynamicConditionFor(availableFields).withValues(filter)
 
-            return connection.selectFrom(tProject)
-                .where(dynamicWhere)
-                .select(availableFields)
-                .executeSelectMany()
+            return connection.selectFrom(tProject).where(dynamicWhere).select(availableFields).executeSelectMany()
         }
 
         ctx.mockNext([{ id: 4, name: 'Legacy app', archivedAt: new Date('2024-02-01T00:00:00.000Z') }])
 
         const result = await filterProjects(ctx.conn, {
             name: { containsInsensitive: 'LEGACY' },
-            archivedAt: { greaterThan: new Date('1990-01-01T00:00:00Z') }
+            archivedAt: { greaterThan: new Date('1990-01-01T00:00:00Z') },
         })
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, archived_at as archivedAt from project where lower(name) like concat('%', lower(?), '%') and archived_at > ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name, archived_at as archivedAt from project where lower(name) like concat('%', lower(?), '%') and archived_at > ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "LEGACY",
@@ -62,8 +70,8 @@ describe(ctx.label, () => {
             name: tProject.name,
             company: {
                 id: company.id,
-                name: company.name
-            }
+                name: company.name,
+            },
         }
 
         // the pickable paths (id is always included) and the result type for a selection
@@ -74,8 +82,10 @@ describe(ctx.label, () => {
             // always include id; the optional left join is pruned when no company field is picked
             const selectedFields = dynamicPickPaths(availableFields, fields, ['id'])
 
-            const projects = await connection.selectFrom(tProject)
-                .optionalLeftOuterJoin(company).on(company.id.equals(tProject.organizationId))
+            const projects = await connection
+                .selectFrom(tProject)
+                .optionalLeftOuterJoin(company)
+                .on(company.id.equals(tProject.organizationId))
                 .where(tProject.id.equals(1))
                 .select(selectedFields)
                 .executeSelectMany()
@@ -88,7 +98,9 @@ describe(ctx.label, () => {
         const result = await pickProjectColumns(ctx.conn, ['name', 'company.name'])
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as id, project.name as name, company.name as \`company.name\` from project left outer join organization as company on company.id = project.organization_id where project.id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as id, project.name as name, company.name as \`company.name\` from project left outer join organization as company on company.id = project.organization_id where project.id = ?"`,
+        )
         assertType<Exact<ProjectFields, 'name' | 'company' | 'company.id' | 'company.name'>>()
         assertType<Exact<typeof result, Array<{ id: number; name: string; company?: { name: string } }>>>()
         expect(result).toEqual([{ id: 1, name: 'Marketing site', company: { name: 'Acme Corp' } }])
@@ -106,17 +118,14 @@ describe(ctx.label, () => {
         const availableFields = {
             id: tProject.id,
             name: tProject.name,
-            archivedAt: tProject.archivedAt
+            archivedAt: tProject.archivedAt,
         }
 
         // the full result row, used to constrain the order-by to the orderable columns
         type ProjectRow = PickValuesPath<typeof availableFields, DynamicPickPaths<typeof availableFields>>
 
         async function sortProjects(connection: DBConnection, orderBy: OrderByForModel<ProjectRow>[]) {
-            return connection.selectFrom(tProject)
-                .select(availableFields)
-                .orderByFromStringIfValue(orderBy?.join(', '))
-                .executeSelectMany()
+            return connection.selectFrom(tProject).select(availableFields).orderByFromStringIfValue(orderBy?.join(', ')).executeSelectMany()
         }
 
         ctx.mockNext([
@@ -146,8 +155,8 @@ describe(ctx.label, () => {
             archivedAt: tProject.archivedAt,
             company: {
                 id: company.id,
-                name: company.name
-            }
+                name: company.name,
+            },
         }
 
         type ProjectFields = DynamicPickPaths<typeof availableFields, 'id'>
@@ -158,13 +167,15 @@ describe(ctx.label, () => {
             connection: DBConnection,
             fields: FIELDS[],
             filter: ProjectFilter,
-            orderBy?: OrderByForModel<ProjectInfo<ProjectFields>>[]
+            orderBy?: OrderByForModel<ProjectInfo<ProjectFields>>[],
         ): Promise<ProjectInfo<FIELDS>[]> {
             const dynamicWhere = connection.dynamicConditionFor(availableFields).withValues(filter)
             const selectedFields = dynamicPickPaths(availableFields, fields, ['id'])
 
-            const projects = await connection.selectFrom(tProject)
-                .optionalLeftOuterJoin(company).on(company.id.equals(tProject.organizationId))
+            const projects = await connection
+                .selectFrom(tProject)
+                .optionalLeftOuterJoin(company)
+                .on(company.id.equals(tProject.organizationId))
                 .where(dynamicWhere)
                 .select(selectedFields)
                 .orderByFromStringIfValue(orderBy?.join(', '))
@@ -178,12 +189,17 @@ describe(ctx.label, () => {
             { id: 2, name: 'Internal tools', 'company.name': 'Acme Corp' },
         ])
 
-        const result = await listProjectDirectory(ctx.conn, ['name', 'company.name'],
+        const result = await listProjectDirectory(
+            ctx.conn,
+            ['name', 'company.name'],
             { name: { containsInsensitive: 'T' }, company: { name: { equals: 'Acme Corp' } } },
-            ['company.name asc nulls last', 'name desc'])
+            ['company.name asc nulls last', 'name desc'],
+        )
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as id, project.name as name, company.name as \`company.name\` from project left outer join organization as company on company.id = project.organization_id where lower(project.name) like concat('%', lower(?), '%') and company.name = ? order by company.name is null, \`company.name\` asc, name desc"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as id, project.name as name, company.name as \`company.name\` from project left outer join organization as company on company.id = project.organization_id where lower(project.name) like concat('%', lower(?), '%') and company.name = ? order by company.name is null, \`company.name\` asc, name desc"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "T",
@@ -204,20 +220,26 @@ describe(ctx.label, () => {
             name: tProject.name,
             company: {
                 id: company.id,
-                name: company.name
-            }
+                name: company.name,
+            },
         }
 
         ctx.mockNext([{ id: 1, 'company.id': 1, 'company.name': 'Acme Corp' }])
 
-        const projects = await ctx.conn.selectFrom(tProject)
-            .optionalLeftOuterJoin(company).on(company.id.equals(tProject.organizationId))
+        const projects = await ctx.conn
+            .selectFrom(tProject)
+            .optionalLeftOuterJoin(company)
+            .on(company.id.equals(tProject.organizationId))
             .where(tProject.id.equals(1))
             .select(dynamicPickPaths(availableFields, ['company'], ['id']))
             .executeSelectMany()
-        const result: PickValuesPath<typeof availableFields, 'company' | 'id'>[] = expandTypeFromDynamicPickPaths(availableFields, ['company'], projects, ['id'])
+        const result: PickValuesPath<typeof availableFields, 'company' | 'id'>[] = expandTypeFromDynamicPickPaths(availableFields, ['company'], projects, [
+            'id',
+        ])
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as id, company.id as \`company.id\`, company.name as \`company.name\` from project left outer join organization as company on company.id = project.organization_id where project.id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as id, company.id as \`company.id\`, company.name as \`company.name\` from project left outer join organization as company on company.id = project.organization_id where project.id = ?"`,
+        )
         assertType<Exact<typeof result, Array<{ id: number; company?: { id: number; name: string } }>>>()
         expect(result).toEqual([{ id: 1, company: { id: 1, name: 'Acme Corp' } }])
     })
@@ -225,7 +247,8 @@ describe(ctx.label, () => {
     test('docs-extra:from-database-types/no-order-array-adds-no-order', async () => {
         ctx.mockNext([{ id: 1 }])
 
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id })
             .orderByFromStringIfValue(undefined)
@@ -242,17 +265,20 @@ describe(ctx.label, () => {
             name: tProject.name,
             company: {
                 id: company.id,
-                name: company.name
-            }
+                name: company.name,
+            },
         }
         type ProjectFields = DynamicPickPaths<typeof availableFields, 'id'>
         type ProjectInfo<FIELDS extends ProjectFields> = PickValuesPath<typeof availableFields, FIELDS | 'id'>
         const orderBy: OrderByForModel<ProjectInfo<ProjectFields>>[] = ['company.name asc']
 
-        expect(() => ctx.conn.selectFrom(tProject)
-            .optionalLeftOuterJoin(company).on(company.id.equals(tProject.organizationId))
-            .select(dynamicPickPaths(availableFields, ['name'], ['id']))
-            .orderByFromStringIfValue(orderBy?.join(', '))
+        expect(() =>
+            ctx.conn
+                .selectFrom(tProject)
+                .optionalLeftOuterJoin(company)
+                .on(company.id.equals(tProject.organizationId))
+                .select(dynamicPickPaths(availableFields, ['name'], ['id']))
+                .orderByFromStringIfValue(orderBy?.join(', ')),
         ).toThrow('ORDER_BY_COLUMN_NOT_IN_SELECT')
     })
 })

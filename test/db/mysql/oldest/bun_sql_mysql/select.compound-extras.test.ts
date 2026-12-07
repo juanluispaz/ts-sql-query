@@ -11,7 +11,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the EXCEPT / INTERSECT compound operators (incl. the ALL variants) require MySQL 8.0.31+; MySQL 5.7 rejects them with ER_PARSE_ERROR (1064).
     /*
@@ -317,7 +319,9 @@ describe(ctx.label, () => {
         const b = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ status: tIssue.status })
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(4)).select({ status: tIssue.status })
         const result = await a.union(b.union(c)).orderBy('status').executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status from issue where id = ? union select * from (select status as status from issue where id = ? union select status as status from issue where id = ?) as _t_1_ order by status"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as status from issue where id = ? union select * from (select status as status from issue where id = ? union select status as status from issue where id = ?) as _t_1_ order by status"`,
+        )
         expect(result).toEqual(expected)
     })
 })

@@ -23,7 +23,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: MySQL uses the bare onConflictDoUpdateSet form (`.onConflictOn(...)` / `.onConflictOnConstraint(...)` are not typed on `MySqlConnection`; the `ON DUPLICATE KEY UPDATE` grammar takes no column list, no named-constraint target and no WHERE clause).
     /*
@@ -291,21 +293,24 @@ describe(ctx.label, () => {
         // update-set. The conflict fires (org 1, 'mktg-site' exists) → 1 affected.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                 })
                 .set({
-                    orgId:       1,
+                    orgId: 1,
                     projectName: 'ignored',
                     projectSlug: 'mktg-site',
                 })
                 .onConflictDoUpdateSet({ projectName: 'Renamed via shape' })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -327,25 +332,28 @@ describe(ctx.label, () => {
         // survives and maps back to `name`.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    archived:    'archivedAt',
+                    archived: 'archivedAt',
                 })
                 .set({
-                    orgId:       1,
+                    orgId: 1,
                     projectName: 'ignored',
                     projectSlug: 'mktg-site',
                 })
                 .onConflictDoUpdateSetIfValue({
                     projectName: 'Renamed via shape',
-                    archived:    undefined,
+                    archived: undefined,
                 })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -369,14 +377,15 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const tProjectForInsert = tProject.valuesForInsert()
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                 })
                 .set({
-                    orgId:       1,
+                    orgId: 1,
                     projectName: 'New name',
                     projectSlug: 'mktg-site',
                 })
@@ -385,7 +394,9 @@ describe(ctx.label, () => {
                 })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = concat(project.name, ?, _new_.name)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = concat(project.name, ?, _new_.name)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -397,10 +408,7 @@ describe(ctx.label, () => {
             assertType<Exact<typeof affected, number>>()
             if (ctx.realDbEnabled) {
                 expect(typeof affected).toBe('number')
-                const name = await ctx.conn.selectFrom(tProject)
-                    .where(tProject.id.equals(1))
-                    .selectOneColumn(tProject.name)
-                    .executeSelectOne()
+                const name = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).selectOneColumn(tProject.name).executeSelectOne()
                 expect(name).toBe('Marketing site / New name')
             } else {
                 expect(affected).toBe(1)
@@ -415,14 +423,15 @@ describe(ctx.label, () => {
         // needs no conflict-inference target (only bare `onConflictDoUpdateSet` does).
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                 })
                 .set({
-                    orgId:       1,
+                    orgId: 1,
                     projectName: 'Dup A',
                     projectSlug: 'mktg-site',
                 })
@@ -450,9 +459,10 @@ describe(ctx.label, () => {
         // 'tools') already exist → 0 inserted.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                 })
@@ -527,7 +537,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: MySQL uses the bare onConflictDoUpdateSet form (`.onConflictOn(...)` / `.onConflictOnConstraint(...)` are not typed on `MySqlConnection`; the `ON DUPLICATE KEY UPDATE` grammar takes no column list, no named-constraint target and no WHERE clause).
     /*
     test('shaped-on-conflict-do-update-set-skips-payload-keys-outside-the-shape', async () => {
@@ -558,7 +567,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: MySQL uses the bare onConflictDoUpdateSet form (`.onConflictOn(...)` / `.onConflictOnConstraint(...)` are not typed on `MySqlConnection`; the `ON DUPLICATE KEY UPDATE` grammar takes no column list, no named-constraint target and no WHERE clause).
     /*
     test('shaped-on-conflict-do-update-set-if-value-skips-payload-keys-outside-the-shape', async () => {
@@ -586,7 +594,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-APPLICABLE: MySQL uses the bare onConflictDoUpdateSet form (`.onConflictOn(...)` / `.onConflictOnConstraint(...)` are not typed on `MySqlConnection`; the `ON DUPLICATE KEY UPDATE` grammar takes no column list, no named-constraint target and no WHERE clause).
     /*
@@ -630,13 +637,16 @@ describe(ctx.label, () => {
         }
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug' })
                 .set({ orgId: 1, projectName: 'Shape filter fresh', projectSlug: 'shape-filter-fresh' })
                 .onConflictDoUpdateSet(conflictPayload)
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -661,13 +671,16 @@ describe(ctx.label, () => {
         }
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug' })
                 .set({ orgId: 1, projectName: 'Shape filter fresh', projectSlug: 'shape-filter-fresh-if-value' })
                 .onConflictDoUpdateSetIfValue(conflictPayload)
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,

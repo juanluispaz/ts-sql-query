@@ -11,18 +11,22 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:aggregate-as-object-array/aggregate-as-array', async () => {
         const expected = {
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projects: [
                 { id: 1, name: 'Marketing site' },
                 { id: 2, name: 'Internal tools' },
             ],
         }
         ctx.mockNext({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projects: JSON.stringify([
                 { id: 1, name: 'Marketing site' },
                 { id: 2, name: 'Internal tools' },
@@ -32,72 +36,94 @@ describe(ctx.label, () => {
 
         // doc-start
         const tProjectLeftJoin = tProject.forUseInLeftJoin()
-        const row = await connection.selectFrom(tOrganization)
-            .leftJoin(tProjectLeftJoin).on(tProjectLeftJoin.organizationId.equals(tOrganization.id))
+        const row = await connection
+            .selectFrom(tOrganization)
+            .leftJoin(tProjectLeftJoin)
+            .on(tProjectLeftJoin.organizationId.equals(tOrganization.id))
             .where(tOrganization.id.equals(1))
             .select({
-                id:   tOrganization.id,
+                id: tOrganization.id,
                 name: tOrganization.name,
-                projects: connection.aggregateAsArray({
-                    id:   tProjectLeftJoin.id,
-                    name: tProjectLeftJoin.name,
-                }).asOptionalNonEmptyArray(),
+                projects: connection
+                    .aggregateAsArray({
+                        id: tProjectLeftJoin.id,
+                        name: tProjectLeftJoin.name,
+                    })
+                    .asOptionalNonEmptyArray(),
             })
             .groupBy('id', 'name')
             .executeSelectOne()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select organization.id as id, organization.name as name, cast(json_arrayagg(json_object('id', project.id, 'name', project.name)) as char) as projects from organization left join project on project.organization_id = organization.id where organization.id = ? group by organization.id, organization.name"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select organization.id as id, organization.name as name, cast(json_arrayagg(json_object('id', project.id, 'name', project.name)) as char) as projects from organization left join project on project.organization_id = organization.id where organization.id = ? group by organization.id, organization.name"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id:   number
-            name: string
-            projects?: Array<{ id: number; name: string }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    name: string
+                    projects?: Array<{ id: number; name: string }>
+                }
+            >
+        >()
         expect(row).toEqual(expected)
     })
 
     test('docs:aggregate-as-object-array/aggregate-as-array-of-one-column', async () => {
         const expected = {
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projectNames: ['Marketing site mktg-site', 'Internal tools tools'],
         }
         ctx.mockNext({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projectNames: JSON.stringify(['Marketing site mktg-site', 'Internal tools tools']),
         })
         const connection = ctx.conn
 
         // doc-start
         const tProjectLeftJoin = tProject.forUseInLeftJoin()
-        const row = await connection.selectFrom(tOrganization)
-            .leftJoin(tProjectLeftJoin).on(tProjectLeftJoin.organizationId.equals(tOrganization.id))
+        const row = await connection
+            .selectFrom(tOrganization)
+            .leftJoin(tProjectLeftJoin)
+            .on(tProjectLeftJoin.organizationId.equals(tOrganization.id))
             .where(tOrganization.id.equals(1))
             .select({
-                id:           tOrganization.id,
-                name:         tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 projectNames: connection.aggregateAsArrayOfOneColumn(tProjectLeftJoin.name.concat(' ').concat(tProjectLeftJoin.slug)),
             })
             .groupBy('id', 'name')
             .executeSelectOne()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select organization.id as id, organization.name as name, cast(json_arrayagg(concat(project.name, ?, project.slug)) as char) as projectNames from organization left join project on project.organization_id = organization.id where organization.id = ? group by organization.id, organization.name"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select organization.id as id, organization.name as name, cast(json_arrayagg(concat(project.name, ?, project.slug)) as char) as projectNames from organization left join project on project.organization_id = organization.id where organization.id = ? group by organization.id, organization.name"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             " ",
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id:           number
-            name:         string
-            projectNames: string[]
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    name: string
+                    projectNames: string[]
+                }
+            >
+        >()
         expect(row).toEqual(expected)
     })
 
@@ -549,7 +575,6 @@ describe(ctx.label, () => {
         ])
     })
     */
-
 })
 
 // Tests referencing these are commented out above with NOT-SUPPORTED

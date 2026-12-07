@@ -13,7 +13,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('customize-delete-before-query-emits-leading-comment', async () => {
         // `beforeQuery` lands ahead of the DELETE keyword. Useful as
@@ -21,7 +23,8 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = await connection.deleteFrom(tProject)
+            const affected = await connection
+                .deleteFrom(tProject)
                 .where(tProject.id.equals(9999))
                 .customizeQuery({
                     beforeQuery: connection.rawFragment`/* op=purge */ `,
@@ -44,7 +47,8 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = await connection.deleteFrom(tIssue)
+            const affected = await connection
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(99999))
                 .customizeQuery({
                     afterQuery: connection.rawFragment` /* keyed-by ${tIssue.projectId} */`,
@@ -67,12 +71,13 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = await connection.deleteFrom(tProject)
+            const affected = await connection
+                .deleteFrom(tProject)
                 .where(tProject.id.equals(9999))
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterDeleteKeyword: connection.rawFragment`/*+ hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
                 .executeDelete()
 
@@ -142,18 +147,21 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = await connection.deleteFrom(tIssue)
+            const affected = await connection
+                .deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tProject.id.equals(99999))
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterDeleteKeyword: connection.rawFragment`/*+ hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
                 .executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  delete /*+ hint */ from issue using issue, project where issue.project_id = project.id and project.id = ?  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  delete /*+ hint */ from issue using issue, project where issue.project_id = project.id and project.id = ?  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 99999,

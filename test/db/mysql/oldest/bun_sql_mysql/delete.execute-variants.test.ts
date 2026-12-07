@@ -22,7 +22,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('execute-delete-with-min-max-passes-when-count-in-range', async () => {
         // `executeDelete(2, 5)` accepts any count in [2, 5]. The
@@ -31,9 +33,7 @@ describe(ctx.label, () => {
         // to leave the seed intact.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.priority.greaterOrEqual(1))
-                .executeDelete(2, 5)
+            const affected = await ctx.conn.deleteFrom(tIssue).where(tIssue.priority.greaterOrEqual(1)).executeDelete(2, 5)
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where priority >= ?"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -52,9 +52,7 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         let caught: unknown
         try {
-            await ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.priority.equals(99))
-                .executeDelete(1)
+            await ctx.conn.deleteFrom(tIssue).where(tIssue.priority.equals(99)).executeDelete(1)
         } catch (e) {
             caught = e
         }
@@ -70,9 +68,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.deleteFrom(tIssue)
-                    .where(tIssue.priority.greaterOrEqual(1))
-                    .executeDelete(0, 1)
+                await ctx.conn.deleteFrom(tIssue).where(tIssue.priority.greaterOrEqual(1)).executeDelete(0, 1)
             } catch (e) {
                 caught = e
             }
@@ -454,7 +450,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: MySQL has no DELETE … RETURNING; the fluent API narrows
     // `returningOneColumn` / `returning` to `never` on MySqlConnection.
     /*
@@ -487,8 +482,7 @@ describe(ctx.label, () => {
         //
         // Nothing is executed — no row is deleted and no rollback is needed, which
         // is why seeded ids are safe to name here.
-        const built = ctx.conn.deleteFrom(tIssue)
-            .where(tIssue.id.in([1, 2]))
+        const built = ctx.conn.deleteFrom(tIssue).where(tIssue.id.in([1, 2]))
 
         const first = built.query()
         const second = built.query()
@@ -509,8 +503,7 @@ describe(ctx.label, () => {
         // triggers the build rather than handing back the empty array the builder
         // starts life with. A later `query()` finds the cache warm and renders the
         // statement those params belong to. Build-only, so the seed is untouched.
-        const built = ctx.conn.deleteFrom(tIssue)
-            .where(tIssue.id.equals(2))
+        const built = ctx.conn.deleteFrom(tIssue).where(tIssue.id.equals(2))
 
         expect(built.params()).toMatchInlineSnapshot(`
           [

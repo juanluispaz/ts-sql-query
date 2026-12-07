@@ -25,7 +25,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: MySQL uses the bare onConflictDoUpdateSet form (`onConflictOn(...)` is not typed on MySqlConnection; the `ON DUPLICATE KEY UPDATE` grammar takes no column list).
     /*

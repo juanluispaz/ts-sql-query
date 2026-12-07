@@ -12,7 +12,9 @@ void tProject
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:delete/delete-by-id', async () => {
         ctx.mockNext(1)
@@ -21,9 +23,7 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const affected = await connection.deleteFrom(tIssue)
-                .where(tIssue.id.equals(4))
-                .executeDelete()
+            const affected = await connection.deleteFrom(tIssue).where(tIssue.id.equals(4)).executeDelete()
             // doc-end
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where id = ?"`)
@@ -104,14 +104,17 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const deletePublicApiIssues = await connection.deleteFrom(tIssue)
+            const deletePublicApiIssues = await connection
+                .deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tProject.name.containsInsensitive('PUBLIC'))
                 .executeDelete()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue, project where issue.project_id = project.id and lower(project.name) like concat('%', lower(?), '%')"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue using issue, project where issue.project_id = project.id and lower(project.name) like concat('%', lower(?), '%')"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "PUBLIC",
@@ -164,8 +167,7 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const deletedCount = await connection.deleteAllowingNoWhereFrom(tIssue)
-                .executeDelete()
+            const deletedCount = await connection.deleteAllowingNoWhereFrom(tIssue).executeDelete()
             // doc-end
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue"`)
@@ -183,9 +185,7 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const deletedCount = await connection.deleteFrom(tIssue)
-                .where(tIssue.id.equals(4))
-                .executeDelete(1, 1)
+            const deletedCount = await connection.deleteFrom(tIssue).where(tIssue.id.equals(4)).executeDelete(1, 1)
             // doc-end
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where id = ?"`)
@@ -207,16 +207,15 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const deletedCount = await connection.deleteFrom(tIssue)
-                .where(tIssue.projectId.in(
-                    connection.selectFrom(tProject)
-                        .where(tProject.name.containsInsensitive('Public'))
-                        .selectOneColumn(tProject.id)
-                ))
+            const deletedCount = await connection
+                .deleteFrom(tIssue)
+                .where(tIssue.projectId.in(connection.selectFrom(tProject).where(tProject.name.containsInsensitive('Public')).selectOneColumn(tProject.id)))
                 .executeDelete()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where project_id in (select id as result from project where lower(name) like concat('%', lower(?), '%'))"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue where project_id in (select id as result from project where lower(name) like concat('%', lower(?), '%'))"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Public",
@@ -235,13 +234,17 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const deletedCount = await connection.deleteFrom(tIssue)
-                .innerJoin(tProject).on(tIssue.projectId.equals(tProject.id))
+            const deletedCount = await connection
+                .deleteFrom(tIssue)
+                .innerJoin(tProject)
+                .on(tIssue.projectId.equals(tProject.id))
                 .where(tProject.name.containsInsensitive('Public'))
                 .executeDelete()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue inner join project on issue.project_id = project.id where lower(project.name) like concat('%', lower(?), '%')"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue using issue inner join project on issue.project_id = project.id where lower(project.name) like concat('%', lower(?), '%')"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Public",

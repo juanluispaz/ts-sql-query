@@ -23,7 +23,7 @@ import { ctx } from './setup.js'
 // A values row set with a required `id` and an OPTIONAL `note`, so a null
 // `note` cell exercises the nullable-projector null flip.
 class VOptNoteSampler extends Values<DBConnection, 'optNoteSampler'> {
-    id   = this.column('int')
+    id = this.column('int')
     note = this.optionalColumn('string')
 }
 
@@ -31,7 +31,7 @@ class VOptNoteSampler extends Values<DBConnection, 'optNoteSampler'> {
 // PK `yearValue` + required `label`), used as an INSERT ... FROM SELECT source.
 class VNewYears extends Values<DBConnection, 'newYears'> {
     yearValue = this.column('int')
-    label     = this.column('string')
+    label = this.column('string')
 }
 
 // A values row set of country codes, used as a DELETE ... USING source.
@@ -42,7 +42,9 @@ class VCountryCodes extends Values<DBConnection, 'countryCodes'> {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the VALUES table constructor requires MySQL 8.0.19+; below it the library refuses to emit it (UNSUPPORTED_QUERY), and MySQL 5.7 has no VALUES row source.
     /*
@@ -178,5 +180,12 @@ describe(ctx.label, () => {
 
 // Tests referencing these are commented out above with NOT-SUPPORTED
 // markers; keep the bindings referenced so noUnusedLocals stays green.
-void VCountryCodes; void VNewYears; void VOptNoteSampler; void assertType; void expect; void tCalendarYear; void tCountry; void test
+void VCountryCodes
+void VNewYears
+void VOptNoteSampler
+void assertType
+void expect
+void tCalendarYear
+void tCountry
+void test
 void function (_exact: Exact<unknown, unknown>) {}

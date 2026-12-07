@@ -11,13 +11,25 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { tIssue, tIssueWorklog, tProject, tProjectRelease, tProjectReview, vReleaseOverview, type ReleaseTag, tWebhookEvent, type WebhookEventType } from '../../domain/connection.js'
+import {
+    tIssue,
+    tIssueWorklog,
+    tProject,
+    tProjectRelease,
+    tProjectReview,
+    vReleaseOverview,
+    type ReleaseTag,
+    tWebhookEvent,
+    type WebhookEventType,
+} from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('aggregate-of-boolean-column-as-array', async () => {
         // `aggregateAsArrayOfOneColumn(tProjectLeftJoin.published)` —
@@ -27,17 +39,21 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 1, published: [true, true] }])
 
         const tProjectLeftJoin = tProject.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .leftJoin(tProjectLeftJoin).on(tProjectLeftJoin.id.equals(tIssue.projectId))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(tProjectLeftJoin)
+            .on(tProjectLeftJoin.id.equals(tIssue.projectId))
             .where(tIssue.id.equals(1))
             .select({
-                id:        tIssue.id,
+                id: tIssue.id,
                 published: ctx.conn.aggregateAsArrayOfOneColumn(tProjectLeftJoin.published),
             })
             .groupBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, cast(json_arrayagg((project.published = 't')) as char) as published from issue left join project on project.id = issue.project_id where issue.id = ? group by issue.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id, cast(json_arrayagg((project.published = 't')) as char) as published from issue left join project on project.id = issue.project_id where issue.id = ? group by issue.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -58,20 +74,21 @@ describe(ctx.label, () => {
         // aggregate. On dialects with a per-type JSON switch this is the
         // path that formats the timestamp for ISO 8601; the exact form
         // is pinned by the snapshot below.
-        ctx.mockNext([
-            { projectId: 1, createdAts: [new Date('2024-01-01T00:00:00Z'), new Date('2024-01-02T00:00:00Z')] },
-        ])
+        ctx.mockNext([{ projectId: 1, createdAts: [new Date('2024-01-01T00:00:00Z'), new Date('2024-01-02T00:00:00Z')] }])
 
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
             .select({
-                projectId:  tIssue.projectId,
+                projectId: tIssue.projectId,
                 createdAts: ctx.conn.aggregateAsArrayOfOneColumn(tIssue.createdAt),
             })
             .groupBy('projectId')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, cast(json_arrayagg(created_at) as char) as createdAts from issue where project_id = ? group by project_id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, cast(json_arrayagg(created_at) as char) as createdAts from issue where project_id = ? group by project_id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -94,16 +111,19 @@ describe(ctx.label, () => {
         // Invalid Date and threw). `tIssueWorklog.workDate` is `localDate`; worklogs 1 and 3 both
         // belong to issue 1 (2024-03-04 and 2024-03-06).
         ctx.mockNext([{ issueId: 1, dates: [new Date('2024-03-04T00:00:00Z'), new Date('2024-03-06T00:00:00Z')] }])
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.issueId.equals(1))
             .select({
                 issueId: tIssueWorklog.issueId,
-                dates:   ctx.conn.aggregateAsArrayOfOneColumn(tIssueWorklog.workDate),
+                dates: ctx.conn.aggregateAsArrayOfOneColumn(tIssueWorklog.workDate),
             })
             .groupBy('issueId')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue_id as issueId, cast(json_arrayagg(work_date) as char) as dates from issue_worklog where issue_id = ? group by issue_id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue_id as issueId, cast(json_arrayagg(work_date) as char) as dates from issue_worklog where issue_id = ? group by issue_id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -113,7 +133,7 @@ describe(ctx.label, () => {
         expect(rows.length).toBe(1)
         expect(Array.isArray(rows[0]!.dates)).toBe(true)
         const sorted = [...rows[0]!.dates].sort((a, b) => a.getTime() - b.getTime())
-        expect(sorted.map(d => d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate())).toEqual(['2024-3-4', '2024-3-6'])
+        expect(sorted.map((d) => d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate())).toEqual(['2024-3-4', '2024-3-6'])
     })
 
     test('aggregate-of-optional-local-date-time-column-as-array', async () => {
@@ -122,22 +142,24 @@ describe(ctx.label, () => {
         // preserve NULLs; the exact form is pinned by the snapshot below.
         // The seed has project 4 archived and projects 1–3 not — at
         // least one NULL is present in the aggregate.
-        ctx.mockNext([
-            { id: 1, archivedAts: [null] },
-        ])
+        ctx.mockNext([{ id: 1, archivedAts: [null] }])
 
         const tProjectLeftJoin = tProject.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .leftJoin(tProjectLeftJoin).on(tProjectLeftJoin.id.equals(tIssue.projectId))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(tProjectLeftJoin)
+            .on(tProjectLeftJoin.id.equals(tIssue.projectId))
             .where(tIssue.id.equals(1))
             .select({
-                id:          tIssue.id,
+                id: tIssue.id,
                 archivedAts: ctx.conn.aggregateAsArrayOfOneColumn(tProjectLeftJoin.archivedAt),
             })
             .groupBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, cast(json_arrayagg(project.archived_at) as char) as archivedAts from issue left join project on project.id = issue.project_id where issue.id = ? group by issue.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id, cast(json_arrayagg(project.archived_at) as char) as archivedAts from issue left join project on project.id = issue.project_id where issue.id = ? group by issue.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -177,23 +199,26 @@ describe(ctx.label, () => {
             await ctx.conn.update(tIssue).set({ viewCount: 9007199254740995n }).where(tIssue.id.equals(2)).executeUpdate()
 
             ctx.mockNext([{ projectId: 1, views: [9007199254740993n, 9007199254740995n] }])
-            const rows = await ctx.conn.selectFrom(tIssue)
+            const rows = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.projectId.equals(1))
                 .select({
                     projectId: tIssue.projectId,
-                    views:     ctx.conn.aggregateAsArrayOfOneColumn(tIssue.viewCount),
+                    views: ctx.conn.aggregateAsArrayOfOneColumn(tIssue.viewCount),
                 })
                 .groupBy('projectId')
                 .executeSelectMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, cast(json_arrayagg(view_count) as char) as views from issue where project_id = ? group by project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select project_id as projectId, cast(json_arrayagg(view_count) as char) as views from issue where project_id = ? group by project_id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
               ]
             `)
             assertType<Exact<typeof rows, Array<{ projectId: number; views: bigint[] }>>>()
-            const sorted = rows.map(r => ({ ...r, views: [...r.views].sort((a, b) => Number(a - b)) }))
+            const sorted = rows.map((r) => ({ ...r, views: [...r.views].sort((a, b) => Number(a - b)) }))
             expect(sorted).toEqual([{ projectId: 1, views: [9007199254740993n, 9007199254740995n] }])
         })
     })
@@ -220,23 +245,26 @@ describe(ctx.label, () => {
             await ctx.conn.update(tIssue).set({ estimatedHours: 12.0 }).where(tIssue.id.equals(2)).executeUpdate()
 
             ctx.mockNext([{ projectId: 1, hours: [4.5, 12.0] }])
-            const rows = await ctx.conn.selectFrom(tIssue)
+            const rows = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.projectId.equals(1))
                 .select({
                     projectId: tIssue.projectId,
-                    hours:     ctx.conn.aggregateAsArrayOfOneColumn(tIssue.estimatedHours),
+                    hours: ctx.conn.aggregateAsArrayOfOneColumn(tIssue.estimatedHours),
                 })
                 .groupBy('projectId')
                 .executeSelectMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, cast(json_arrayagg(estimated_hours) as char) as hours from issue where project_id = ? group by project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select project_id as projectId, cast(json_arrayagg(estimated_hours) as char) as hours from issue where project_id = ? group by project_id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
               ]
             `)
             assertType<Exact<typeof rows, Array<{ projectId: number; hours: number[] }>>>()
-            const sorted = rows.map(r => ({ ...r, hours: [...r.hours].sort((a, b) => a - b) }))
+            const sorted = rows.map((r) => ({ ...r, hours: [...r.hours].sort((a, b) => a - b) }))
             expect(sorted).toEqual([{ projectId: 1, hours: [4.5, 12.0] }])
         })
     })
@@ -251,17 +279,18 @@ describe(ctx.label, () => {
             await ctx.conn.update(tIssue).set({ estimatedHours: 2.5e-10 }).where(tIssue.id.equals(2)).executeUpdate()
 
             ctx.mockNext([{ projectId: 1, hours: [1.5e-8, 2.5e-10] }])
-            const rows = await ctx.conn.selectFrom(tIssue)
+            const rows = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.projectId.equals(1))
                 .select({
                     projectId: tIssue.projectId,
-                    hours:     ctx.conn.aggregateAsArrayOfOneColumn(tIssue.estimatedHours),
+                    hours: ctx.conn.aggregateAsArrayOfOneColumn(tIssue.estimatedHours),
                 })
                 .groupBy('projectId')
                 .executeSelectMany()
 
             assertType<Exact<typeof rows, Array<{ projectId: number; hours: number[] }>>>()
-            const sorted = rows.map(r => ({ ...r, hours: [...r.hours].sort((a, b) => a - b) }))
+            const sorted = rows.map((r) => ({ ...r, hours: [...r.hours].sort((a, b) => a - b) }))
             expect(sorted).toEqual([{ projectId: 1, hours: [2.5e-10, 1.5e-8] }])
         })
     })
@@ -276,23 +305,26 @@ describe(ctx.label, () => {
             await ctx.conn.update(tIssue).set({ estimatedHours: 1.2345678901234568e20 }).where(tIssue.id.equals(2)).executeUpdate()
 
             ctx.mockNext([{ projectId: 1, hours: [0.30000000000000004, 1.2345678901234568e20] }])
-            const rows = await ctx.conn.selectFrom(tIssue)
+            const rows = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.projectId.equals(1))
                 .select({
                     projectId: tIssue.projectId,
-                    hours:     ctx.conn.aggregateAsArrayOfOneColumn(tIssue.estimatedHours),
+                    hours: ctx.conn.aggregateAsArrayOfOneColumn(tIssue.estimatedHours),
                 })
                 .groupBy('projectId')
                 .executeSelectMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, cast(json_arrayagg(estimated_hours) as char) as hours from issue where project_id = ? group by project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select project_id as projectId, cast(json_arrayagg(estimated_hours) as char) as hours from issue where project_id = ? group by project_id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
               ]
             `)
             assertType<Exact<typeof rows, Array<{ projectId: number; hours: number[] }>>>()
-            const sorted = rows.map(r => ({ ...r, hours: [...r.hours].sort((a, b) => a - b) }))
+            const sorted = rows.map((r) => ({ ...r, hours: [...r.hours].sort((a, b) => a - b) }))
             expect(sorted).toEqual([{ projectId: 1, hours: [0.30000000000000004, 1.2345678901234568e20] }])
         })
     })
@@ -306,18 +338,25 @@ describe(ctx.label, () => {
             ctx.mockNext(1)
             await ctx.conn.update(tIssue).set({ estimatedHours: 1.2345678901234568e20 }).where(tIssue.id.equals(2)).executeUpdate()
 
-            const issues = ctx.conn.subSelectUsing(tProject).from(tIssue)
+            const issues = ctx.conn
+                .subSelectUsing(tProject)
+                .from(tIssue)
                 .where(tIssue.projectId.equals(tProject.id))
                 .select({ id: tIssue.id, hours: tIssue.estimatedHours })
                 .forUseAsInlineAggregatedArrayValue()
 
-            ctx.mockNext({ id: 1, issues: [{ id: 1, hours: 0.30000000000000004 }, { id: 2, hours: 1.2345678901234568e20 }] })
-            const row = await ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ id: tProject.id, issues })
-                .executeSelectOne()
+            ctx.mockNext({
+                id: 1,
+                issues: [
+                    { id: 1, hours: 0.30000000000000004 },
+                    { id: 2, hours: 1.2345678901234568e20 },
+                ],
+            })
+            const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, issues }).executeSelectOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(json_object('id', id, 'hours', estimated_hours)) from issue where project_id = project.id) as char) as issues from project where id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, cast((select json_arrayagg(json_object('id', id, 'hours', estimated_hours)) from issue where project_id = project.id) as char) as issues from project where id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -325,7 +364,13 @@ describe(ctx.label, () => {
             `)
             assertType<Exact<typeof row, { id: number; issues: Array<{ id: number; hours?: number }> }>>()
             const sorted = { ...row, issues: [...row.issues].sort((a, b) => a.id - b.id) }
-            expect(sorted).toEqual({ id: 1, issues: [{ id: 1, hours: 0.30000000000000004 }, { id: 2, hours: 1.2345678901234568e20 }] })
+            expect(sorted).toEqual({
+                id: 1,
+                issues: [
+                    { id: 1, hours: 0.30000000000000004 },
+                    { id: 2, hours: 1.2345678901234568e20 },
+                ],
+            })
         })
     })
 
@@ -340,26 +385,41 @@ describe(ctx.label, () => {
             ctx.mockNext(1)
             await ctx.conn.update(tIssue).set({ estimatedHours: 2 }).where(tIssue.id.equals(3)).executeUpdate()
 
-            const issues = ctx.conn.subSelectUsing(tProject).from(tIssue)
+            const issues = ctx.conn
+                .subSelectUsing(tProject)
+                .from(tIssue)
                 .where(tIssue.projectId.lessOrEqual(tProject.id))
                 .select({ id: tIssue.id, hours: tIssue.estimatedHours })
                 .orderBy('hours')
                 .forUseAsInlineAggregatedArrayValue()
 
-            ctx.mockNext({ id: 2, issues: [{ id: 2, hours: 0.00001 }, { id: 3, hours: 2 }, { id: 1, hours: 10 }] })
-            const row = await ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(2))
-                .select({ id: tProject.id, issues })
-                .executeSelectOne()
+            ctx.mockNext({
+                id: 2,
+                issues: [
+                    { id: 2, hours: 0.00001 },
+                    { id: 3, hours: 2 },
+                    { id: 1, hours: 10 },
+                ],
+            })
+            const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(2)).select({ id: tProject.id, issues }).executeSelectOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(json_object('id', a_1_.id, 'hours', a_1_.hours)) from (select id as id, estimated_hours as hours from issue where project_id <= project.id order by hours limit 2147483647) as a_1_) as char) as issues from project where id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, cast((select json_arrayagg(json_object('id', a_1_.id, 'hours', a_1_.hours)) from (select id as id, estimated_hours as hours from issue where project_id <= project.id order by hours limit 2147483647) as a_1_) as char) as issues from project where id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
               ]
             `)
             assertType<Exact<typeof row, { id: number; issues: Array<{ id: number; hours?: number }> }>>()
-            expect(row).toEqual({ id: 2, issues: [{ id: 2, hours: 0.00001 }, { id: 3, hours: 2 }, { id: 1, hours: 10 }] })
+            expect(row).toEqual({
+                id: 2,
+                issues: [
+                    { id: 2, hours: 0.00001 },
+                    { id: 3, hours: 2 },
+                    { id: 1, hours: 10 },
+                ],
+            })
         })
     })
 
@@ -458,47 +518,42 @@ describe(ctx.label, () => {
         // inside `withRollback` to make the assertion non-trivial.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.update(tIssue)
-                .set({ externalRef: 'c733575e-b5ba-400c-8803-3d3d4bbcd52f' })
-                .where(tIssue.id.equals(1))
-                .executeUpdate()
+            await ctx.conn.update(tIssue).set({ externalRef: 'c733575e-b5ba-400c-8803-3d3d4bbcd52f' }).where(tIssue.id.equals(1)).executeUpdate()
             ctx.mockNext(1)
-            await ctx.conn.update(tIssue)
-                .set({ externalRef: 'c995d12f-ced4-4e94-a341-c2da118fe64b' })
-                .where(tIssue.id.equals(2))
-                .executeUpdate()
+            await ctx.conn.update(tIssue).set({ externalRef: 'c995d12f-ced4-4e94-a341-c2da118fe64b' }).where(tIssue.id.equals(2)).executeUpdate()
 
-            ctx.mockNext([{
-                projectId: 1,
-                refs:      [
-                    'c733575e-b5ba-400c-8803-3d3d4bbcd52f',
-                    'c995d12f-ced4-4e94-a341-c2da118fe64b',
-                ],
-            }])
-            const rows = await ctx.conn.selectFrom(tIssue)
+            ctx.mockNext([
+                {
+                    projectId: 1,
+                    refs: ['c733575e-b5ba-400c-8803-3d3d4bbcd52f', 'c995d12f-ced4-4e94-a341-c2da118fe64b'],
+                },
+            ])
+            const rows = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.projectId.equals(1))
                 .select({
                     projectId: tIssue.projectId,
-                    refs:      ctx.conn.aggregateAsArrayOfOneColumn(tIssue.externalRef),
+                    refs: ctx.conn.aggregateAsArrayOfOneColumn(tIssue.externalRef),
                 })
                 .groupBy('projectId')
                 .executeSelectMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, cast(json_arrayagg(bin_to_uuid(external_ref)) as char) as refs from issue where project_id = ? group by project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select project_id as projectId, cast(json_arrayagg(bin_to_uuid(external_ref)) as char) as refs from issue where project_id = ? group by project_id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
               ]
             `)
             assertType<Exact<typeof rows, Array<{ projectId: number; refs: string[] }>>>()
-            const sorted = rows.map(r => ({ ...r, refs: [...r.refs].sort() }))
-            expect(sorted).toEqual([{
-                projectId: 1,
-                refs:      [
-                    'c733575e-b5ba-400c-8803-3d3d4bbcd52f',
-                    'c995d12f-ced4-4e94-a341-c2da118fe64b',
-                ],
-            }])
+            const sorted = rows.map((r) => ({ ...r, refs: [...r.refs].sort() }))
+            expect(sorted).toEqual([
+                {
+                    projectId: 1,
+                    refs: ['c733575e-b5ba-400c-8803-3d3d4bbcd52f', 'c995d12f-ced4-4e94-a341-c2da118fe64b'],
+                },
+            ])
         })
     })
 
@@ -516,69 +571,83 @@ describe(ctx.label, () => {
         // so we sort by `views` in JS before comparing.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.update(tIssue)
+            await ctx.conn
+                .update(tIssue)
                 .set({
-                    viewCount:      100n,
-                    externalRef:    'c733575e-b5ba-400c-8803-3d3d4bbcd52f',
+                    viewCount: 100n,
+                    externalRef: 'c733575e-b5ba-400c-8803-3d3d4bbcd52f',
                     estimatedHours: 4.5,
                 })
                 .where(tIssue.id.equals(1))
                 .executeUpdate()
             ctx.mockNext(1)
-            await ctx.conn.update(tIssue)
+            await ctx.conn
+                .update(tIssue)
                 .set({
-                    viewCount:      200n,
-                    externalRef:    'c995d12f-ced4-4e94-a341-c2da118fe64b',
+                    viewCount: 200n,
+                    externalRef: 'c995d12f-ced4-4e94-a341-c2da118fe64b',
                     estimatedHours: 8.5,
                 })
                 .where(tIssue.id.equals(2))
                 .executeUpdate()
 
-            ctx.mockNext([{
-                projectId: 1,
-                issues:    [
-                    { views: 100n, externalRef: 'c733575e-b5ba-400c-8803-3d3d4bbcd52f', estimatedHours: 4.5 },
-                    { views: 200n, externalRef: 'c995d12f-ced4-4e94-a341-c2da118fe64b', estimatedHours: 8.5 },
-                ],
-            }])
-            const rows = await ctx.conn.selectFrom(tIssue)
+            ctx.mockNext([
+                {
+                    projectId: 1,
+                    issues: [
+                        { views: 100n, externalRef: 'c733575e-b5ba-400c-8803-3d3d4bbcd52f', estimatedHours: 4.5 },
+                        { views: 200n, externalRef: 'c995d12f-ced4-4e94-a341-c2da118fe64b', estimatedHours: 8.5 },
+                    ],
+                },
+            ])
+            const rows = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.projectId.equals(1))
                 .select({
                     projectId: tIssue.projectId,
-                    issues:    ctx.conn.aggregateAsArray({
-                        views:          tIssue.viewCount,
-                        externalRef:    tIssue.externalRef,
+                    issues: ctx.conn.aggregateAsArray({
+                        views: tIssue.viewCount,
+                        externalRef: tIssue.externalRef,
                         estimatedHours: tIssue.estimatedHours,
                     }),
                 })
                 .groupBy('projectId')
                 .executeSelectMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, cast(json_arrayagg(json_object('views', view_count, 'externalRef', bin_to_uuid(external_ref), 'estimatedHours', estimated_hours)) as char) as issues from issue where project_id = ? group by project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select project_id as projectId, cast(json_arrayagg(json_object('views', view_count, 'externalRef', bin_to_uuid(external_ref), 'estimatedHours', estimated_hours)) as char) as issues from issue where project_id = ? group by project_id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
               ]
             `)
-            assertType<Exact<typeof rows, Array<{
-                projectId: number
-                issues:    Array<{
-                    views:          bigint
-                    externalRef?:   string
-                    estimatedHours?: number
-                }>
-            }>>>()
-            const sorted = rows.map(r => ({
+            assertType<
+                Exact<
+                    typeof rows,
+                    Array<{
+                        projectId: number
+                        issues: Array<{
+                            views: bigint
+                            externalRef?: string
+                            estimatedHours?: number
+                        }>
+                    }>
+                >
+            >()
+            const sorted = rows.map((r) => ({
                 ...r,
                 issues: [...r.issues].sort((a, b) => Number(a.views - b.views)),
             }))
-            expect(sorted).toEqual([{
-                projectId: 1,
-                issues:    [
-                    { views: 100n, externalRef: 'c733575e-b5ba-400c-8803-3d3d4bbcd52f', estimatedHours: 4.5 },
-                    { views: 200n, externalRef: 'c995d12f-ced4-4e94-a341-c2da118fe64b', estimatedHours: 8.5 },
-                ],
-            }])
+            expect(sorted).toEqual([
+                {
+                    projectId: 1,
+                    issues: [
+                        { views: 100n, externalRef: 'c733575e-b5ba-400c-8803-3d3d4bbcd52f', estimatedHours: 4.5 },
+                        { views: 200n, externalRef: 'c995d12f-ced4-4e94-a341-c2da118fe64b', estimatedHours: 8.5 },
+                    ],
+                },
+            ])
         })
     })
 
@@ -589,19 +658,19 @@ describe(ctx.label, () => {
         // switch over `boolean` and `localDateTime` cases
         ctx.mockNext([
             {
-                id:       1,
-                projects: [
-                    { published: true, createdAt: new Date('2024-01-01T00:00:00Z') },
-                ],
+                id: 1,
+                projects: [{ published: true, createdAt: new Date('2024-01-01T00:00:00Z') }],
             },
         ])
 
         const tProjectLeftJoin = tProject.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .leftJoin(tProjectLeftJoin).on(tProjectLeftJoin.id.equals(tIssue.projectId))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(tProjectLeftJoin)
+            .on(tProjectLeftJoin.id.equals(tIssue.projectId))
             .where(tIssue.id.equals(1))
             .select({
-                id:       tIssue.id,
+                id: tIssue.id,
                 projects: ctx.conn.aggregateAsArray({
                     published: tProjectLeftJoin.published,
                     createdAt: tProjectLeftJoin.createdAt,
@@ -610,16 +679,23 @@ describe(ctx.label, () => {
             .groupBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, cast(json_arrayagg(json_object('published', (project.published = 't'), 'createdAt', project.created_at)) as char) as projects from issue left join project on project.id = issue.project_id where issue.id = ? group by issue.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id, cast(json_arrayagg(json_object('published', (project.published = 't'), 'createdAt', project.created_at)) as char) as projects from issue left join project on project.id = issue.project_id where issue.id = ? group by issue.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:       number
-            projects: Array<{ published: boolean; createdAt: Date }>
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    projects: Array<{ published: boolean; createdAt: Date }>
+                }>
+            >
+        >()
         if (!ctx.realDbEnabled) {
             expect(rows.length).toBe(1)
             expect(rows[0]!.projects.length).toBe(1)
@@ -639,31 +715,38 @@ describe(ctx.label, () => {
         // '[R-7A2]'). Project 1 has a single review, so the one-element array
         // is deterministic.
         ctx.mockNext([{ projectId: 1, reviews: [{ score: 850, reviewer: 'R-7A2' }] }])
-        const rows = await ctx.conn.selectFrom(tProjectReview)
+        const rows = await ctx.conn
+            .selectFrom(tProjectReview)
             .where(tProjectReview.projectId.equals(1))
             .select({
                 projectId: tProjectReview.projectId,
-                reviews:   ctx.conn.aggregateAsArray({
-                    score:    tProjectReview.score,
+                reviews: ctx.conn.aggregateAsArray({
+                    score: tProjectReview.score,
                     reviewer: tProjectReview.reviewerCode,
                 }),
             })
             .groupBy('projectId')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, cast(json_arrayagg(json_object('score', score, 'reviewer', reviewer_code)) as char) as reviews from project_review where project_id = ? group by project_id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, cast(json_arrayagg(json_object('score', score, 'reviewer', reviewer_code)) as char) as reviews from project_review where project_id = ? group by project_id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            projectId: number
-            reviews:   Array<{ score: number; reviewer: string }>
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    projectId: number
+                    reviews: Array<{ score: number; reviewer: string }>
+                }>
+            >
+        >()
         expect(rows).toEqual([{ projectId: 1, reviews: [{ score: 85, reviewer: '[R-7A2]' }] }])
     })
-
 
     test('aggregate-of-one-column-optional-strips-null-elements', async () => {
         // `aggregateAsArrayOfOneColumn(<optional column>)` types the result as `number[]`
@@ -676,16 +759,19 @@ describe(ctx.label, () => {
             await ctx.conn.update(tIssue).set({ estimatedHours: 4.5 }).where(tIssue.id.equals(1)).executeUpdate()
 
             ctx.mockNext([{ projectId: 1, hours: [4.5, null] }])
-            const rows = await ctx.conn.selectFrom(tIssue)
+            const rows = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.projectId.equals(1))
                 .select({
                     projectId: tIssue.projectId,
-                    hours:     ctx.conn.aggregateAsArrayOfOneColumn(tIssue.estimatedHours),
+                    hours: ctx.conn.aggregateAsArrayOfOneColumn(tIssue.estimatedHours),
                 })
                 .groupBy('projectId')
                 .executeSelectMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, cast(json_arrayagg(estimated_hours) as char) as hours from issue where project_id = ? group by project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select project_id as projectId, cast(json_arrayagg(estimated_hours) as char) as hours from issue where project_id = ? group by project_id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -703,16 +789,19 @@ describe(ctx.label, () => {
         // (download NULL → ordinal NULL), so the raw `[1, null]` becomes `[1001]` after the adapter
         // and the null strip.
         ctx.mockNext([{ projectId: 1, ords: [1, null] }])
-        const rows = await ctx.conn.selectFrom(vReleaseOverview)
+        const rows = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.projectId.equals(1))
             .select({
                 projectId: vReleaseOverview.projectId,
-                ords:      ctx.conn.aggregateAsArrayOfOneColumn(vReleaseOverview.optionalReleaseOrdinal),
+                ords: ctx.conn.aggregateAsArrayOfOneColumn(vReleaseOverview.optionalReleaseOrdinal),
             })
             .groupBy('projectId')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, cast(json_arrayagg(optional_release_ordinal) as char) as ords from release_overview where project_id = ? group by project_id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, cast(json_arrayagg(optional_release_ordinal) as char) as ords from release_overview where project_id = ? group by project_id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -740,19 +829,20 @@ describe(ctx.label, () => {
             ctx.mockNext(1)
             await ctx.conn.update(tIssue).set({ estimatedHours: 12.0 }).where(tIssue.id.equals(2)).executeUpdate()
 
-            const hours = ctx.conn.subSelectUsing(tProject).from(tIssue)
+            const hours = ctx.conn
+                .subSelectUsing(tProject)
+                .from(tIssue)
                 .where(tIssue.projectId.equals(tProject.id))
                 .selectOneColumn(tIssue.estimatedHours)
                 .orderBy('result')
                 .forUseAsInlineAggregatedArrayValue()
 
             ctx.mockNext({ id: 1, hours: '[4.5, 12]' })
-            const row = await ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ id: tProject.id, hours })
-                .executeSelectOne()
+            const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, hours }).executeSelectOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(a_1_.result) from (select estimated_hours as result from issue where project_id = project.id order by result limit 2147483647) as a_1_) as char) as hours from project where id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, cast((select json_arrayagg(a_1_.result) from (select estimated_hours as result from issue where project_id = project.id order by result limit 2147483647) as a_1_) as char) as hours from project where id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -776,19 +866,20 @@ describe(ctx.label, () => {
             ctx.mockNext(1)
             await ctx.conn.update(tIssue).set({ viewCount: 200n }).where(tIssue.id.equals(2)).executeUpdate()
 
-            const views = ctx.conn.subSelectUsing(tProject).from(tIssue)
+            const views = ctx.conn
+                .subSelectUsing(tProject)
+                .from(tIssue)
                 .where(tIssue.projectId.equals(tProject.id))
                 .selectOneColumn(tIssue.viewCount)
                 .orderBy('result')
                 .forUseAsInlineAggregatedArrayValue()
 
             ctx.mockNext({ id: 1, views: '[100, 200]' })
-            const row = await ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ id: tProject.id, views })
-                .executeSelectOne()
+            const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, views }).executeSelectOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(a_1_.result) from (select view_count as result from issue where project_id = project.id order by result limit 2147483647) as a_1_) as char) as views from project where id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, cast((select json_arrayagg(a_1_.result) from (select view_count as result from issue where project_id = project.id order by result limit 2147483647) as a_1_) as char) as views from project where id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -812,19 +903,20 @@ describe(ctx.label, () => {
             ctx.mockNext(1)
             await ctx.conn.update(tIssue).set({ externalRef: 'c995d12f-ced4-4e94-a341-c2da118fe64b' }).where(tIssue.id.equals(2)).executeUpdate()
 
-            const refs = ctx.conn.subSelectUsing(tProject).from(tIssue)
+            const refs = ctx.conn
+                .subSelectUsing(tProject)
+                .from(tIssue)
                 .where(tIssue.projectId.equals(tProject.id))
                 .selectOneColumn(tIssue.externalRef)
                 .orderBy('result')
                 .forUseAsInlineAggregatedArrayValue()
 
             ctx.mockNext({ id: 1, refs: '["c733575e-b5ba-400c-8803-3d3d4bbcd52f", "c995d12f-ced4-4e94-a341-c2da118fe64b"]' })
-            const row = await ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ id: tProject.id, refs })
-                .executeSelectOne()
+            const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, refs }).executeSelectOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(bin_to_uuid(a_1_.result)) from (select external_ref as result from issue where project_id = project.id order by result limit 2147483647) as a_1_) as char) as refs from project where id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, cast((select json_arrayagg(bin_to_uuid(a_1_.result)) from (select external_ref as result from issue where project_id = project.id order by result limit 2147483647) as a_1_) as char) as refs from project where id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -844,23 +936,32 @@ describe(ctx.label, () => {
         // Tests force TZ=UTC, so the ISO strings round-trip without offset.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.update(tIssue).set({ createdAt: new Date('2024-01-01T00:00:00Z') }).where(tIssue.id.equals(1)).executeUpdate()
+            await ctx.conn
+                .update(tIssue)
+                .set({ createdAt: new Date('2024-01-01T00:00:00Z') })
+                .where(tIssue.id.equals(1))
+                .executeUpdate()
             ctx.mockNext(1)
-            await ctx.conn.update(tIssue).set({ createdAt: new Date('2024-01-02T00:00:00Z') }).where(tIssue.id.equals(2)).executeUpdate()
+            await ctx.conn
+                .update(tIssue)
+                .set({ createdAt: new Date('2024-01-02T00:00:00Z') })
+                .where(tIssue.id.equals(2))
+                .executeUpdate()
 
-            const stamps = ctx.conn.subSelectUsing(tProject).from(tIssue)
+            const stamps = ctx.conn
+                .subSelectUsing(tProject)
+                .from(tIssue)
                 .where(tIssue.projectId.equals(tProject.id))
                 .selectOneColumn(tIssue.createdAt)
                 .orderBy('result')
                 .forUseAsInlineAggregatedArrayValue()
 
             ctx.mockNext({ id: 1, stamps: '["2024-01-01T00:00:00", "2024-01-02T00:00:00"]' })
-            const row = await ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ id: tProject.id, stamps })
-                .executeSelectOne()
+            const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, stamps }).executeSelectOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(a_1_.result) from (select created_at as result from issue where project_id = project.id order by result limit 2147483647) as a_1_) as char) as stamps from project where id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, cast((select json_arrayagg(a_1_.result) from (select created_at as result from issue where project_id = project.id order by result limit 2147483647) as a_1_) as char) as stamps from project where id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -868,7 +969,7 @@ describe(ctx.label, () => {
             `)
             assertType<Exact<typeof row, { id: number; stamps: Date[] }>>()
             const sorted = [...row.stamps].sort((a, b) => a.getTime() - b.getTime())
-            expect(sorted.map(d => d.toISOString())).toEqual(['2024-01-01T00:00:00.000Z', '2024-01-02T00:00:00.000Z'])
+            expect(sorted.map((d) => d.toISOString())).toEqual(['2024-01-01T00:00:00.000Z', '2024-01-02T00:00:00.000Z'])
         })
     })
 
@@ -883,19 +984,20 @@ describe(ctx.label, () => {
             ctx.mockNext(1)
             await ctx.conn.update(tIssueWorklog).set({ billable: false }).where(tIssueWorklog.id.equals(3)).executeUpdate()
 
-            const flags = ctx.conn.subSelectUsing(tIssue).from(tIssueWorklog)
+            const flags = ctx.conn
+                .subSelectUsing(tIssue)
+                .from(tIssueWorklog)
                 .where(tIssueWorklog.issueId.equals(tIssue.id))
                 .selectOneColumn(tIssueWorklog.billable)
                 .orderBy('result')
                 .forUseAsInlineAggregatedArrayValue()
 
             ctx.mockNext({ id: 1, flags: '[false, true]' })
-            const row = await ctx.conn.selectFrom(tIssue)
-                .where(tIssue.id.equals(1))
-                .select({ id: tIssue.id, flags })
-                .executeSelectOne()
+            const row = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id, flags }).executeSelectOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(a_1_.result) from (select billable as result from issue_worklog where issue_id = issue.id order by result limit 2147483647) as a_1_) as char) as flags from issue where id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, cast((select json_arrayagg(a_1_.result) from (select billable as result from issue_worklog where issue_id = issue.id order by result limit 2147483647) as a_1_) as char) as flags from issue where id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -913,18 +1015,19 @@ describe(ctx.label, () => {
         // `convert(nvarchar, …, 127)`; other dialects native). Correlated over issue
         // 1's worklogs (1 and 3), whose seeded `work_date` is 2024-03-04 / 2024-03-06.
         ctx.mockNext({ id: 1, dates: '["2024-03-04", "2024-03-06"]' })
-        const dates = ctx.conn.subSelectUsing(tIssue).from(tIssueWorklog)
+        const dates = ctx.conn
+            .subSelectUsing(tIssue)
+            .from(tIssueWorklog)
             .where(tIssueWorklog.issueId.equals(tIssue.id))
             .selectOneColumn(tIssueWorklog.workDate)
             .orderBy('result')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({ id: tIssue.id, dates })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id, dates }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(a_1_.result) from (select work_date as result from issue_worklog where issue_id = issue.id order by result limit 2147483647) as a_1_) as char) as dates from issue where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast((select json_arrayagg(a_1_.result) from (select work_date as result from issue_worklog where issue_id = issue.id order by result limit 2147483647) as a_1_) as char) as dates from issue where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -932,7 +1035,7 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof row, { id: number; dates: Date[] }>>()
         const sorted = [...row.dates].sort((a, b) => a.getTime() - b.getTime())
-        expect(sorted.map(d => d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate())).toEqual(['2024-3-4', '2024-3-6'])
+        expect(sorted.map((d) => d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate())).toEqual(['2024-3-4', '2024-3-6'])
     })
 
     test('aggregate-of-own-double-column-as-wrapped-array', async () => {
@@ -940,19 +1043,20 @@ describe(ctx.label, () => {
         // column — pins the `RealsType` wrapped JSON-leaf case (quoted, lossless
         // style-3 convert). `tIssueWorklog.ownDoubleVirtual` is `billed_amount`
         // branded Money; issue 1's worklogs 1 and 3 both have billed_amount 200.
-        const amounts = ctx.conn.subSelectUsing(tIssue).from(tIssueWorklog)
+        const amounts = ctx.conn
+            .subSelectUsing(tIssue)
+            .from(tIssueWorklog)
             .where(tIssueWorklog.issueId.equals(tIssue.id))
             .selectOneColumn(tIssueWorklog.ownDoubleVirtual)
             .orderBy('result')
             .forUseAsInlineAggregatedArrayValue()
 
         ctx.mockNext({ id: 1, amounts: '[200, 200]' })
-        const row = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({ id: tIssue.id, amounts })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id, amounts }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(a_1_.result) from (select billed_amount as result from issue_worklog where issue_id = issue.id order by result limit 2147483647) as a_1_) as char) as amounts from issue where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast((select json_arrayagg(a_1_.result) from (select billed_amount as result from issue_worklog where issue_id = issue.id order by result limit 2147483647) as a_1_) as char) as amounts from issue where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -966,7 +1070,8 @@ describe(ctx.label, () => {
         // NON-wrapped aggregate of the same `RealsType` column — pins the
         // non-wrapped `RealsType` JSON-leaf case. Issue 1's worklogs 1 and 3.
         ctx.mockNext([{ issueId: 1, amounts: [200, 200] }])
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.issueId.equals(1))
             .select({
                 issueId: tIssueWorklog.issueId,
@@ -975,7 +1080,9 @@ describe(ctx.label, () => {
             .groupBy('issueId')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue_id as issueId, cast(json_arrayagg(billed_amount) as char) as amounts from issue_worklog where issue_id = ? group by issue_id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue_id as issueId, cast(json_arrayagg(billed_amount) as char) as amounts from issue_worklog where issue_id = ? group by issue_id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -990,19 +1097,20 @@ describe(ctx.label, () => {
         // `localTime` wrapped JSON-leaf case. `tIssueWorklog.startedAt` is optional
         // localTime; issue 1's worklogs 1 and 3 seed 09:15:00 and 10:30:00. Tests
         // force TZ=UTC, so the clock components read back stably.
-        const clocks = ctx.conn.subSelectUsing(tIssue).from(tIssueWorklog)
+        const clocks = ctx.conn
+            .subSelectUsing(tIssue)
+            .from(tIssueWorklog)
             .where(tIssueWorklog.issueId.equals(tIssue.id))
             .selectOneColumn(tIssueWorklog.startedAt)
             .orderBy('result')
             .forUseAsInlineAggregatedArrayValue()
 
         ctx.mockNext({ id: 1, clocks: '["09:15:00", "10:30:00"]' })
-        const row = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({ id: tIssue.id, clocks })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id, clocks }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(a_1_.result) from (select started_at as result from issue_worklog where issue_id = issue.id order by result limit 2147483647) as a_1_) as char) as clocks from issue where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast((select json_arrayagg(a_1_.result) from (select started_at as result from issue_worklog where issue_id = issue.id order by result limit 2147483647) as a_1_) as char) as clocks from issue where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1010,7 +1118,7 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof row, { id: number; clocks: Date[] }>>()
         const sorted = [...row.clocks].sort((a, b) => a.getTime() - b.getTime())
-        expect(sorted.map(d => d.getUTCHours() + ':' + String(d.getUTCMinutes()).padStart(2, '0'))).toEqual(['9:15', '10:30'])
+        expect(sorted.map((d) => d.getUTCHours() + ':' + String(d.getUTCMinutes()).padStart(2, '0'))).toEqual(['9:15', '10:30'])
     })
 
     test('aggregate-of-own-uuid-column-as-wrapped-array', async () => {
@@ -1018,19 +1126,20 @@ describe(ctx.label, () => {
         // `UuidsType` wrapped JSON-leaf case (nvarchar(36) convert). Project 1 owns
         // releases 1 and 2; release 1's `signing_key` is a uuid, release 2's is NULL,
         // and the optional aggregate strips the null — one element remains.
-        const keys = ctx.conn.subSelectUsing(tProject).from(tProjectRelease)
+        const keys = ctx.conn
+            .subSelectUsing(tProject)
+            .from(tProjectRelease)
             .where(tProjectRelease.projectId.equals(tProject.id))
             .selectOneColumn(tProjectRelease.signingKey)
             .orderBy('result')
             .forUseAsInlineAggregatedArrayValue()
 
         ctx.mockNext({ id: 1, keys: '["0a8f9c1e-1111-4222-8333-444455556666", null]' })
-        const row = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, keys })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, keys }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(bin_to_uuid(a_1_.result)) from (select signing_key as result from project_release where project_id = project.id order by result limit 2147483647) as a_1_) as char) as \`keys\` from project where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast((select json_arrayagg(bin_to_uuid(a_1_.result)) from (select signing_key as result from project_release where project_id = project.id order by result limit 2147483647) as a_1_) as char) as \`keys\` from project where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1044,19 +1153,20 @@ describe(ctx.label, () => {
         // WRAPPED single-column aggregate of a `LocalDatesType` column — pins the
         // `LocalDatesType` wrapped JSON-leaf case. Project 1's releases 1 and 2 seed
         // `released_on` 2024-01-15 and 2024-02-20.
-        const days = ctx.conn.subSelectUsing(tProject).from(tProjectRelease)
+        const days = ctx.conn
+            .subSelectUsing(tProject)
+            .from(tProjectRelease)
             .where(tProjectRelease.projectId.equals(tProject.id))
             .selectOneColumn(tProjectRelease.releasedOn)
             .orderBy('result')
             .forUseAsInlineAggregatedArrayValue()
 
         ctx.mockNext({ id: 1, days: '["2024-01-15", "2024-02-20"]' })
-        const row = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, days })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, days }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(a_1_.result) from (select released_on as result from project_release where project_id = project.id order by result limit 2147483647) as a_1_) as char) as days from project where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast((select json_arrayagg(a_1_.result) from (select released_on as result from project_release where project_id = project.id order by result limit 2147483647) as a_1_) as char) as days from project where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1064,26 +1174,27 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof row, { id: number; days: Date[] }>>()
         const sorted = [...row.days].sort((a, b) => a.getTime() - b.getTime())
-        expect(sorted.map(d => d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate())).toEqual(['2024-1-15', '2024-2-20'])
+        expect(sorted.map((d) => d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate())).toEqual(['2024-1-15', '2024-2-20'])
     })
 
     test('aggregate-of-own-local-time-column-as-wrapped-array', async () => {
         // WRAPPED single-column aggregate of a `LocalTimesType` column — pins the
         // `LocalTimesType` wrapped JSON-leaf case. Project 1's releases 1 and 2 seed
         // `cutoff_time` 17:00:00 and 18:30:00.
-        const cutoffs = ctx.conn.subSelectUsing(tProject).from(tProjectRelease)
+        const cutoffs = ctx.conn
+            .subSelectUsing(tProject)
+            .from(tProjectRelease)
             .where(tProjectRelease.projectId.equals(tProject.id))
             .selectOneColumn(tProjectRelease.cutoffTime)
             .orderBy('result')
             .forUseAsInlineAggregatedArrayValue()
 
         ctx.mockNext({ id: 1, cutoffs: '["17:00:00", "18:30:00"]' })
-        const row = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, cutoffs })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, cutoffs }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(a_1_.result) from (select cutoff_time as result from project_release where project_id = project.id order by result limit 2147483647) as a_1_) as char) as cutoffs from project where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast((select json_arrayagg(a_1_.result) from (select cutoff_time as result from project_release where project_id = project.id order by result limit 2147483647) as a_1_) as char) as cutoffs from project where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1091,7 +1202,7 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof row, { id: number; cutoffs: Date[] }>>()
         const sorted = [...row.cutoffs].sort((a, b) => a.getTime() - b.getTime())
-        expect(sorted.map(d => d.getUTCHours() + ':' + String(d.getUTCMinutes()).padStart(2, '0'))).toEqual(['17:00', '18:30'])
+        expect(sorted.map((d) => d.getUTCHours() + ':' + String(d.getUTCMinutes()).padStart(2, '0'))).toEqual(['17:00', '18:30'])
     })
 
     test('aggregate-of-own-local-date-time-column-as-wrapped-array', async () => {
@@ -1099,26 +1210,27 @@ describe(ctx.label, () => {
         // the `LocalDateTimesType` wrapped JSON-leaf case. Project 1's releases 1 and
         // 2: `signed_off_at` is 2024-01-14 12:30:00 for release 1 and NULL for release
         // 2, and the optional aggregate strips the null — one element remains.
-        const signoffs = ctx.conn.subSelectUsing(tProject).from(tProjectRelease)
+        const signoffs = ctx.conn
+            .subSelectUsing(tProject)
+            .from(tProjectRelease)
             .where(tProjectRelease.projectId.equals(tProject.id))
             .selectOneColumn(tProjectRelease.signedOffAt)
             .orderBy('result')
             .forUseAsInlineAggregatedArrayValue()
 
         ctx.mockNext({ id: 1, signoffs: '["2024-01-14T12:30:00", null]' })
-        const row = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, signoffs })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, signoffs }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(a_1_.result) from (select signed_off_at as result from project_release where project_id = project.id order by result limit 2147483647) as a_1_) as char) as signoffs from project where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast((select json_arrayagg(a_1_.result) from (select signed_off_at as result from project_release where project_id = project.id order by result limit 2147483647) as a_1_) as char) as signoffs from project where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
         assertType<Exact<typeof row, { id: number; signoffs: Date[] }>>()
-        expect(row.signoffs.map(d => d.toISOString())).toEqual(['2024-01-14T12:30:00.000Z'])
+        expect(row.signoffs.map((d) => d.toISOString())).toEqual(['2024-01-14T12:30:00.000Z'])
     })
 
     test('aggregate-of-wrapped-object-with-uuid-column', async () => {
@@ -1136,19 +1248,20 @@ describe(ctx.label, () => {
             ctx.mockNext(1)
             await ctx.conn.update(tIssue).set({ externalRef: 'c995d12f-ced4-4e94-a341-c2da118fe64b' }).where(tIssue.id.equals(2)).executeUpdate()
 
-            const refs = ctx.conn.subSelectUsing(tProject).from(tIssue)
+            const refs = ctx.conn
+                .subSelectUsing(tProject)
+                .from(tIssue)
                 .where(tIssue.projectId.equals(tProject.id))
                 .select({ ref: tIssue.externalRef, cnt: ctx.conn.count(tIssue.id) })
                 .groupBy('ref')
                 .forUseAsInlineAggregatedArrayValue()
 
             ctx.mockNext({ id: 1, refs: '[{"ref":"c733575e-b5ba-400c-8803-3d3d4bbcd52f","cnt":1},{"ref":"c995d12f-ced4-4e94-a341-c2da118fe64b","cnt":1}]' })
-            const row = await ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ id: tProject.id, refs })
-                .executeSelectOne()
+            const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, refs }).executeSelectOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(json_object('ref', bin_to_uuid(a_1_.ref), 'cnt', a_1_.cnt)) from (select external_ref as ref, count(id) as cnt from issue where project_id = project.id group by external_ref) as a_1_) as char) as refs from project where id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, cast((select json_arrayagg(json_object('ref', bin_to_uuid(a_1_.ref), 'cnt', a_1_.cnt)) from (select external_ref as ref, count(id) as cnt from issue where project_id = project.id group by external_ref) as a_1_) as char) as refs from project where id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1156,10 +1269,13 @@ describe(ctx.label, () => {
             `)
             assertType<Exact<typeof row, { id: number; refs: Array<{ ref?: string; cnt: number }> }>>()
             const sorted = { ...row, refs: [...row.refs].sort((a, b) => (a.ref ?? '').localeCompare(b.ref ?? '')) }
-            expect(sorted).toEqual({ id: 1, refs: [
-                { ref: 'c733575e-b5ba-400c-8803-3d3d4bbcd52f', cnt: 1 },
-                { ref: 'c995d12f-ced4-4e94-a341-c2da118fe64b', cnt: 1 },
-            ] })
+            expect(sorted).toEqual({
+                id: 1,
+                refs: [
+                    { ref: 'c733575e-b5ba-400c-8803-3d3d4bbcd52f', cnt: 1 },
+                    { ref: 'c995d12f-ced4-4e94-a341-c2da118fe64b', cnt: 1 },
+                ],
+            })
         })
     })
 
@@ -1168,17 +1284,21 @@ describe(ctx.label, () => {
         // Issue 1 has one webhook event, 'created'.
         const expected = [{ id: 1, events: ['created' as WebhookEventType] }]
         ctx.mockNext([{ id: 1, events: '["created"]' }])
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .innerJoin(tWebhookEvent).on(tWebhookEvent.issueId.equals(tIssue.id))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .innerJoin(tWebhookEvent)
+            .on(tWebhookEvent.issueId.equals(tIssue.id))
             .where(tIssue.id.equals(1))
             .select({
-                id:     tIssue.id,
+                id: tIssue.id,
                 events: ctx.conn.aggregateAsArrayOfOneColumn(tWebhookEvent.eventType),
             })
             .groupBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, cast(json_arrayagg(webhook_event.event_type) as char) as events from issue inner join webhook_event on webhook_event.issue_id = issue.id where issue.id = ? group by issue.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id, cast(json_arrayagg(webhook_event.event_type) as char) as events from issue inner join webhook_event on webhook_event.issue_id = issue.id where issue.id = ? group by issue.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1191,19 +1311,20 @@ describe(ctx.label, () => {
     test('aggregate-of-enum-column-as-wrapped-array', async () => {
         // WRAPPED single-column aggregate of an `enum` column: the ordered inner
         // select forces the wrapper. Issue 2 has one webhook event, 'updated'.
-        const events = ctx.conn.subSelectUsing(tIssue).from(tWebhookEvent)
+        const events = ctx.conn
+            .subSelectUsing(tIssue)
+            .from(tWebhookEvent)
             .where(tWebhookEvent.issueId.equals(tIssue.id))
             .selectOneColumn(tWebhookEvent.eventType)
             .orderBy('result')
             .forUseAsInlineAggregatedArrayValue()
 
         ctx.mockNext({ id: 2, events: '["updated"]' })
-        const row = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(2))
-            .select({ id: tIssue.id, events })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ id: tIssue.id, events }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(a_1_.result) from (select event_type as result from webhook_event where issue_id = issue.id order by result limit 2147483647) as a_1_) as char) as events from issue where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast((select json_arrayagg(a_1_.result) from (select event_type as result from webhook_event where issue_id = issue.id order by result limit 2147483647) as a_1_) as char) as events from issue where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -1224,56 +1345,66 @@ describe(ctx.label, () => {
         // approved NULL, invoiced 1. So row 3's `ands` (NULL and NULL and true) is
         // NULL, while its `ors` is true. The aggregate has no order here, so the
         // elements are sorted by id before comparing.
-        const flagsCte = ctx.conn.selectFrom(tIssueWorklog)
+        const flagsCte = ctx.conn
+            .selectFrom(tIssueWorklog)
             .select({
-                id:       tIssueWorklog.id,
+                id: tIssueWorklog.id,
                 approved: tIssueWorklog.approved,
                 invoiced: tIssueWorklog.invoiced,
-                ands:     tIssueWorklog.approved.and(tIssueWorklog.invoiced),
+                ands: tIssueWorklog.approved.and(tIssueWorklog.invoiced),
             })
             .forUseInQueryAs('flagsCte')
 
         ctx.mockNext({
             data: JSON.stringify([
-                { id: 1, billable: true,  approved: true,  invoiced: true,  ands: true,  ors: true,  cteApproved: true,  cteInvoiced: true,  cteAnds: true },
+                { id: 1, billable: true, approved: true, invoiced: true, ands: true, ors: true, cteApproved: true, cteInvoiced: true, cteAnds: true },
                 { id: 2, billable: false, approved: false, invoiced: false, ands: false, ors: false, cteApproved: false, cteInvoiced: false, cteAnds: false },
-                { id: 3, billable: null,  approved: null,  invoiced: true,  ands: null,  ors: true,  cteApproved: null,  cteInvoiced: true,  cteAnds: null },
+                { id: 3, billable: null, approved: null, invoiced: true, ands: null, ors: true, cteApproved: null, cteInvoiced: true, cteAnds: null },
             ]),
         })
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
-            .innerJoin(flagsCte).on(flagsCte.id.equals(tIssueWorklog.id))
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
+            .innerJoin(flagsCte)
+            .on(flagsCte.id.equals(tIssueWorklog.id))
             .select({
                 data: ctx.conn.aggregateAsArray({
-                    id:          tIssueWorklog.id,
-                    billable:    tIssueWorklog.billable,
-                    approved:    tIssueWorklog.approved,
-                    invoiced:    tIssueWorklog.invoiced,
-                    ands:        tIssueWorklog.approved.and(tIssueWorklog.billable).and(tIssueWorklog.invoiced),
-                    ors:         tIssueWorklog.approved.or(tIssueWorklog.billable).or(tIssueWorklog.invoiced),
+                    id: tIssueWorklog.id,
+                    billable: tIssueWorklog.billable,
+                    approved: tIssueWorklog.approved,
+                    invoiced: tIssueWorklog.invoiced,
+                    ands: tIssueWorklog.approved.and(tIssueWorklog.billable).and(tIssueWorklog.invoiced),
+                    ors: tIssueWorklog.approved.or(tIssueWorklog.billable).or(tIssueWorklog.invoiced),
                     cteApproved: flagsCte.approved,
                     cteInvoiced: flagsCte.invoiced,
-                    cteAnds:     flagsCte.ands,
+                    cteAnds: flagsCte.ands,
                 }),
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with flagsCte as (select id as id, (approved = 'A') as approved, (invoiced = 1) as invoiced, approved = 'A' and invoiced = 1 as ands from issue_worklog) select cast(json_arrayagg(json_object('id', issue_worklog.id, 'billable', issue_worklog.billable, 'approved', (issue_worklog.approved = 'A'), 'invoiced', (issue_worklog.invoiced = 1), 'ands', issue_worklog.approved = 'A' and issue_worklog.billable and issue_worklog.invoiced = 1, 'ors', issue_worklog.approved = 'A' or issue_worklog.billable or issue_worklog.invoiced = 1, 'cteApproved', flagsCte.approved, 'cteInvoiced', flagsCte.invoiced, 'cteAnds', flagsCte.ands)) as char) as data from issue_worklog inner join flagsCte on flagsCte.id = issue_worklog.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with flagsCte as (select id as id, (approved = 'A') as approved, (invoiced = 1) as invoiced, approved = 'A' and invoiced = 1 as ands from issue_worklog) select cast(json_arrayagg(json_object('id', issue_worklog.id, 'billable', issue_worklog.billable, 'approved', (issue_worklog.approved = 'A'), 'invoiced', (issue_worklog.invoiced = 1), 'ands', issue_worklog.approved = 'A' and issue_worklog.billable and issue_worklog.invoiced = 1, 'ors', issue_worklog.approved = 'A' or issue_worklog.billable or issue_worklog.invoiced = 1, 'cteApproved', flagsCte.approved, 'cteInvoiced', flagsCte.invoiced, 'cteAnds', flagsCte.ands)) as char) as data from issue_worklog inner join flagsCte on flagsCte.id = issue_worklog.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof row, {
-            data: Array<{
-                id:           number
-                billable?:    boolean
-                approved?:    boolean
-                invoiced:     boolean
-                ands?:        boolean
-                ors?:         boolean
-                cteApproved?: boolean
-                cteInvoiced:  boolean
-                cteAnds?:     boolean
-            }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    data: Array<{
+                        id: number
+                        billable?: boolean
+                        approved?: boolean
+                        invoiced: boolean
+                        ands?: boolean
+                        ors?: boolean
+                        cteApproved?: boolean
+                        cteInvoiced: boolean
+                        cteAnds?: boolean
+                    }>
+                }
+            >
+        >()
         expect([...row.data].sort((a, b) => a.id - b.id)).toEqual([
-            { id: 1, billable: true,  approved: true,  invoiced: true,  ands: true,  ors: true,  cteApproved: true,  cteInvoiced: true,  cteAnds: true },
+            { id: 1, billable: true, approved: true, invoiced: true, ands: true, ors: true, cteApproved: true, cteInvoiced: true, cteAnds: true },
             { id: 2, billable: false, approved: false, invoiced: false, ands: false, ors: false, cteApproved: false, cteInvoiced: false, cteAnds: false },
             { id: 3, invoiced: true, ors: true, cteInvoiced: true },
         ])
@@ -1293,20 +1424,25 @@ describe(ctx.label, () => {
 
         ctx.mockNext({
             data: JSON.stringify([
-                { id: 1, approved: true,  invoiced: true },
+                { id: 1, approved: true, invoiced: true },
                 { id: 2, approved: false, invoiced: false },
-                { id: 3, approved: null,  invoiced: true },
+                { id: 3, approved: null, invoiced: true },
             ]),
         })
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .select({
                 data: ctx.conn.aggregateAsArray({
-                    id:       tIssueWorklog.id,
-                    approved: ctx.conn.subSelectUsing(tIssueWorklog).from(otherWorklog)
+                    id: tIssueWorklog.id,
+                    approved: ctx.conn
+                        .subSelectUsing(tIssueWorklog)
+                        .from(otherWorklog)
                         .where(otherWorklog.id.equals(tIssueWorklog.id))
                         .selectOneColumn(otherWorklog.approved)
                         .forUseAsInlineQueryValue(),
-                    invoiced: ctx.conn.subSelectUsing(tIssueWorklog).from(otherWorklog)
+                    invoiced: ctx.conn
+                        .subSelectUsing(tIssueWorklog)
+                        .from(otherWorklog)
                         .where(otherWorklog.id.equals(tIssueWorklog.id))
                         .selectOneColumn(otherWorklog.invoiced)
                         .forUseAsInlineQueryValue(),
@@ -1314,17 +1450,24 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast(json_arrayagg(json_object('id', id, 'approved', (select (otherWorklog.approved = 'A') as result from issue_worklog as otherWorklog where otherWorklog.id = issue_worklog.id), 'invoiced', (select (otherWorklog.invoiced = 1) as result from issue_worklog as otherWorklog where otherWorklog.id = issue_worklog.id))) as char) as data from issue_worklog"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select cast(json_arrayagg(json_object('id', id, 'approved', (select (otherWorklog.approved = 'A') as result from issue_worklog as otherWorklog where otherWorklog.id = issue_worklog.id), 'invoiced', (select (otherWorklog.invoiced = 1) as result from issue_worklog as otherWorklog where otherWorklog.id = issue_worklog.id))) as char) as data from issue_worklog"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof row, {
-            data: Array<{
-                id:        number
-                approved?: boolean
-                invoiced?: boolean
-            }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    data: Array<{
+                        id: number
+                        approved?: boolean
+                        invoiced?: boolean
+                    }>
+                }
+            >
+        >()
         expect([...row.data].sort((a, b) => a.id - b.id)).toEqual([
-            { id: 1, approved: true,  invoiced: true },
+            { id: 1, approved: true, invoiced: true },
             { id: 2, approved: false, invoiced: false },
             { id: 3, invoiced: true },
         ])
@@ -1339,33 +1482,40 @@ describe(ctx.label, () => {
         // Seeded worklogs: 1 = billable true, approved 'A', invoiced 1;
         // 2 = billable false, approved 'R', invoiced 0; 3 = billable NULL,
         // approved NULL, invoiced 1. Row 3's NULL values leave their keys absent.
-        const flagsCte = ctx.conn.selectFrom(tIssueWorklog)
+        const flagsCte = ctx.conn
+            .selectFrom(tIssueWorklog)
             .select({
-                id:       tIssueWorklog.id,
+                id: tIssueWorklog.id,
                 approved: tIssueWorklog.approved,
                 invoiced: tIssueWorklog.invoiced,
-                ands:     tIssueWorklog.approved.and(tIssueWorklog.invoiced),
+                ands: tIssueWorklog.approved.and(tIssueWorklog.invoiced),
             })
             .forUseInQueryAs('flagsCte')
         const otherWorklog = tIssueWorklog.as('otherWorklog')
 
-        const flags = ctx.conn.selectFrom(tIssueWorklog)
-            .innerJoin(flagsCte).on(flagsCte.id.equals(tIssueWorklog.id))
+        const flags = ctx.conn
+            .selectFrom(tIssueWorklog)
+            .innerJoin(flagsCte)
+            .on(flagsCte.id.equals(tIssueWorklog.id))
             .select({
-                id:             tIssueWorklog.id,
-                billable:       tIssueWorklog.billable,
-                approved:       tIssueWorklog.approved,
-                invoiced:       tIssueWorklog.invoiced,
-                ands:           tIssueWorklog.approved.and(tIssueWorklog.billable).and(tIssueWorklog.invoiced),
-                ors:            tIssueWorklog.approved.or(tIssueWorklog.billable).or(tIssueWorklog.invoiced),
-                cteApproved:    flagsCte.approved,
-                cteInvoiced:    flagsCte.invoiced,
-                cteAnds:        flagsCte.ands,
-                inlineApproved: ctx.conn.subSelectUsing(tIssueWorklog).from(otherWorklog)
+                id: tIssueWorklog.id,
+                billable: tIssueWorklog.billable,
+                approved: tIssueWorklog.approved,
+                invoiced: tIssueWorklog.invoiced,
+                ands: tIssueWorklog.approved.and(tIssueWorklog.billable).and(tIssueWorklog.invoiced),
+                ors: tIssueWorklog.approved.or(tIssueWorklog.billable).or(tIssueWorklog.invoiced),
+                cteApproved: flagsCte.approved,
+                cteInvoiced: flagsCte.invoiced,
+                cteAnds: flagsCte.ands,
+                inlineApproved: ctx.conn
+                    .subSelectUsing(tIssueWorklog)
+                    .from(otherWorklog)
                     .where(otherWorklog.id.equals(tIssueWorklog.id))
                     .selectOneColumn(otherWorklog.approved)
                     .forUseAsInlineQueryValue(),
-                inlineInvoiced: ctx.conn.subSelectUsing(tIssueWorklog).from(otherWorklog)
+                inlineInvoiced: ctx.conn
+                    .subSelectUsing(tIssueWorklog)
+                    .from(otherWorklog)
                     .where(otherWorklog.id.equals(tIssueWorklog.id))
                     .selectOneColumn(otherWorklog.invoiced)
                     .forUseAsInlineQueryValue(),
@@ -1375,36 +1525,101 @@ describe(ctx.label, () => {
 
         ctx.mockNext({
             data: JSON.stringify([
-                { id: 1, billable: true,  approved: true,  invoiced: true,  ands: true,  ors: true,  cteApproved: true,  cteInvoiced: true,  cteAnds: true,  inlineApproved: true,  inlineInvoiced: true },
-                { id: 2, billable: false, approved: false, invoiced: false, ands: false, ors: false, cteApproved: false, cteInvoiced: false, cteAnds: false, inlineApproved: false, inlineInvoiced: false },
-                { id: 3, billable: null,  approved: null,  invoiced: true,  ands: null,  ors: true,  cteApproved: null,  cteInvoiced: true,  cteAnds: null,  inlineApproved: null,  inlineInvoiced: true },
+                {
+                    id: 1,
+                    billable: true,
+                    approved: true,
+                    invoiced: true,
+                    ands: true,
+                    ors: true,
+                    cteApproved: true,
+                    cteInvoiced: true,
+                    cteAnds: true,
+                    inlineApproved: true,
+                    inlineInvoiced: true,
+                },
+                {
+                    id: 2,
+                    billable: false,
+                    approved: false,
+                    invoiced: false,
+                    ands: false,
+                    ors: false,
+                    cteApproved: false,
+                    cteInvoiced: false,
+                    cteAnds: false,
+                    inlineApproved: false,
+                    inlineInvoiced: false,
+                },
+                {
+                    id: 3,
+                    billable: null,
+                    approved: null,
+                    invoiced: true,
+                    ands: null,
+                    ors: true,
+                    cteApproved: null,
+                    cteInvoiced: true,
+                    cteAnds: null,
+                    inlineApproved: null,
+                    inlineInvoiced: true,
+                },
             ]),
         })
-        const row = await ctx.conn.selectFromNoTable()
-            .select({ data: flags })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFromNoTable().select({ data: flags }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with flagsCte as (select id as id, (approved = 'A') as approved, (invoiced = 1) as invoiced, approved = 'A' and invoiced = 1 as ands from issue_worklog) select cast((select json_arrayagg(json_object('id', a_1_.id, 'billable', a_1_.billable, 'approved', a_1_.approved, 'invoiced', a_1_.invoiced, 'ands', a_1_.ands, 'ors', a_1_.ors, 'cteApproved', a_1_.cteApproved, 'cteInvoiced', a_1_.cteInvoiced, 'cteAnds', a_1_.cteAnds, 'inlineApproved', a_1_.inlineApproved, 'inlineInvoiced', a_1_.inlineInvoiced)) from (select issue_worklog.id as id, issue_worklog.billable as billable, (issue_worklog.approved = 'A') as approved, (issue_worklog.invoiced = 1) as invoiced, issue_worklog.approved = 'A' and issue_worklog.billable and issue_worklog.invoiced = 1 as ands, issue_worklog.approved = 'A' or issue_worklog.billable or issue_worklog.invoiced = 1 as ors, flagsCte.approved as cteApproved, flagsCte.invoiced as cteInvoiced, flagsCte.ands as cteAnds, (select (otherWorklog.approved = 'A') as result from issue_worklog as otherWorklog where otherWorklog.id = issue_worklog.id) as inlineApproved, (select (otherWorklog.invoiced = 1) as result from issue_worklog as otherWorklog where otherWorklog.id = issue_worklog.id) as inlineInvoiced from issue_worklog inner join flagsCte on flagsCte.id = issue_worklog.id order by id limit 2147483647) as a_1_) as char) as data"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with flagsCte as (select id as id, (approved = 'A') as approved, (invoiced = 1) as invoiced, approved = 'A' and invoiced = 1 as ands from issue_worklog) select cast((select json_arrayagg(json_object('id', a_1_.id, 'billable', a_1_.billable, 'approved', a_1_.approved, 'invoiced', a_1_.invoiced, 'ands', a_1_.ands, 'ors', a_1_.ors, 'cteApproved', a_1_.cteApproved, 'cteInvoiced', a_1_.cteInvoiced, 'cteAnds', a_1_.cteAnds, 'inlineApproved', a_1_.inlineApproved, 'inlineInvoiced', a_1_.inlineInvoiced)) from (select issue_worklog.id as id, issue_worklog.billable as billable, (issue_worklog.approved = 'A') as approved, (issue_worklog.invoiced = 1) as invoiced, issue_worklog.approved = 'A' and issue_worklog.billable and issue_worklog.invoiced = 1 as ands, issue_worklog.approved = 'A' or issue_worklog.billable or issue_worklog.invoiced = 1 as ors, flagsCte.approved as cteApproved, flagsCte.invoiced as cteInvoiced, flagsCte.ands as cteAnds, (select (otherWorklog.approved = 'A') as result from issue_worklog as otherWorklog where otherWorklog.id = issue_worklog.id) as inlineApproved, (select (otherWorklog.invoiced = 1) as result from issue_worklog as otherWorklog where otherWorklog.id = issue_worklog.id) as inlineInvoiced from issue_worklog inner join flagsCte on flagsCte.id = issue_worklog.id order by id limit 2147483647) as a_1_) as char) as data"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof row, {
-            data: Array<{
-                id:              number
-                billable?:       boolean
-                approved?:       boolean
-                invoiced:        boolean
-                ands?:           boolean
-                ors?:            boolean
-                cteApproved?:    boolean
-                cteInvoiced:     boolean
-                cteAnds?:        boolean
-                inlineApproved?: boolean
-                inlineInvoiced?: boolean
-            }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    data: Array<{
+                        id: number
+                        billable?: boolean
+                        approved?: boolean
+                        invoiced: boolean
+                        ands?: boolean
+                        ors?: boolean
+                        cteApproved?: boolean
+                        cteInvoiced: boolean
+                        cteAnds?: boolean
+                        inlineApproved?: boolean
+                        inlineInvoiced?: boolean
+                    }>
+                }
+            >
+        >()
         expect(row).toEqual({
             data: [
-                { id: 1, billable: true,  approved: true,  invoiced: true,  ands: true,  ors: true,  cteApproved: true,  cteInvoiced: true,  cteAnds: true,  inlineApproved: true,  inlineInvoiced: true },
-                { id: 2, billable: false, approved: false, invoiced: false, ands: false, ors: false, cteApproved: false, cteInvoiced: false, cteAnds: false, inlineApproved: false, inlineInvoiced: false },
+                {
+                    id: 1,
+                    billable: true,
+                    approved: true,
+                    invoiced: true,
+                    ands: true,
+                    ors: true,
+                    cteApproved: true,
+                    cteInvoiced: true,
+                    cteAnds: true,
+                    inlineApproved: true,
+                    inlineInvoiced: true,
+                },
+                {
+                    id: 2,
+                    billable: false,
+                    approved: false,
+                    invoiced: false,
+                    ands: false,
+                    ors: false,
+                    cteApproved: false,
+                    cteInvoiced: false,
+                    cteAnds: false,
+                    inlineApproved: false,
+                    inlineInvoiced: false,
+                },
                 { id: 3, invoiced: true, ors: true, cteInvoiced: true, inlineInvoiced: true },
             ],
         })

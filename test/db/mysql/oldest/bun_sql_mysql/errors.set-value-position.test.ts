@@ -20,7 +20,12 @@ async function rejectionOf(run: () => Promise<unknown>) {
 
 function positionOf(e: unknown) {
     if (e instanceof TsSqlQueryExecutionError && e.errorReason.reason === 'INVALID_VALUE_TO_SEND_TO_DATABASE') {
-        return { columnPath: e.errorReason.columnPath, rowIndex: e.errorReason.rowIndex, tableName: e.errorReason.tableName, paramIndex: e.errorReason.paramIndex }
+        return {
+            columnPath: e.errorReason.columnPath,
+            rowIndex: e.errorReason.rowIndex,
+            tableName: e.errorReason.tableName,
+            paramIndex: e.errorReason.paramIndex,
+        }
     }
     return undefined
 }
@@ -28,14 +33,19 @@ function positionOf(e: unknown) {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     const validIssue = { projectId: 1, number: 1, title: 'x', status: 'open', priority: 1 }
 
     test('insert-set-tells-the-property', async () => {
-        const caught = await rejectionOf(() => ctx.conn.insertInto(tIssue)
-            .set({ ...validIssue, title: 5 as any })
-            .executeInsert())
+        const caught = await rejectionOf(() =>
+            ctx.conn
+                .insertInto(tIssue)
+                .set({ ...validIssue, title: 5 as any })
+                .executeInsert(),
+        )
         expect(positionOf(caught)).toMatchInlineSnapshot(`
           {
             "columnPath": "title",
@@ -47,9 +57,12 @@ describe(ctx.label, () => {
     })
 
     test('insert-values-tells-the-property', async () => {
-        const caught = await rejectionOf(() => ctx.conn.insertInto(tIssue)
-            .values({ ...validIssue, title: 5 as any })
-            .executeInsert())
+        const caught = await rejectionOf(() =>
+            ctx.conn
+                .insertInto(tIssue)
+                .values({ ...validIssue, title: 5 as any })
+                .executeInsert(),
+        )
         expect(positionOf(caught)).toMatchInlineSnapshot(`
           {
             "columnPath": "title",
@@ -62,10 +75,13 @@ describe(ctx.label, () => {
 
     test('insert-shaped-tells-the-property-of-the-shape', async () => {
         const notAString: string = 5 as any
-        const caught = await rejectionOf(() => ctx.conn.insertInto(tProject)
-            .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug' })
-            .values({ orgId: 1, projectName: notAString, projectSlug: 'shaped' })
-            .executeInsert())
+        const caught = await rejectionOf(() =>
+            ctx.conn
+                .insertInto(tProject)
+                .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug' })
+                .values({ orgId: 1, projectName: notAString, projectSlug: 'shaped' })
+                .executeInsert(),
+        )
         expect(positionOf(caught)).toMatchInlineSnapshot(`
           {
             "columnPath": "projectName",
@@ -77,9 +93,12 @@ describe(ctx.label, () => {
     })
 
     test('insert-of-several-rows-tells-the-row-and-the-property', async () => {
-        const caught = await rejectionOf(() => ctx.conn.insertInto(tIssue)
-            .values([validIssue, { ...validIssue, number: 2, title: 5 as any }])
-            .executeInsert())
+        const caught = await rejectionOf(() =>
+            ctx.conn
+                .insertInto(tIssue)
+                .values([validIssue, { ...validIssue, number: 2, title: 5 as any }])
+                .executeInsert(),
+        )
         expect(positionOf(caught)).toMatchInlineSnapshot(`
           {
             "columnPath": "title",
@@ -92,13 +111,16 @@ describe(ctx.label, () => {
 
     test('insert-of-several-rows-shaped-tells-the-row-and-the-property-of-the-shape', async () => {
         const notAString: string = 5 as any
-        const caught = await rejectionOf(() => ctx.conn.insertInto(tProject)
-            .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug' })
-            .values([
-                { orgId: 1, projectName: 'x', projectSlug: 'shaped-1' },
-                { orgId: 1, projectName: notAString, projectSlug: 'shaped-2' },
-            ])
-            .executeInsert())
+        const caught = await rejectionOf(() =>
+            ctx.conn
+                .insertInto(tProject)
+                .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug' })
+                .values([
+                    { orgId: 1, projectName: 'x', projectSlug: 'shaped-1' },
+                    { orgId: 1, projectName: notAString, projectSlug: 'shaped-2' },
+                ])
+                .executeInsert(),
+        )
         expect(positionOf(caught)).toMatchInlineSnapshot(`
           {
             "columnPath": "projectName",
@@ -110,10 +132,13 @@ describe(ctx.label, () => {
     })
 
     test('update-set-tells-the-property', async () => {
-        const caught = await rejectionOf(() => ctx.conn.update(tIssue)
-            .set({ title: 5 as any })
-            .where(tIssue.id.equals(1))
-            .executeUpdate())
+        const caught = await rejectionOf(() =>
+            ctx.conn
+                .update(tIssue)
+                .set({ title: 5 as any })
+                .where(tIssue.id.equals(1))
+                .executeUpdate(),
+        )
         expect(positionOf(caught)).toMatchInlineSnapshot(`
           {
             "columnPath": "title",
@@ -125,11 +150,14 @@ describe(ctx.label, () => {
     })
 
     test('update-shaped-tells-the-property-of-the-shape', async () => {
-        const caught = await rejectionOf(() => ctx.conn.update(tIssue)
-            .shapedAs({ name: 'title' })
-            .set({ name: 5 as any })
-            .where(tIssue.id.equals(1))
-            .executeUpdate())
+        const caught = await rejectionOf(() =>
+            ctx.conn
+                .update(tIssue)
+                .shapedAs({ name: 'title' })
+                .set({ name: 5 as any })
+                .where(tIssue.id.equals(1))
+                .executeUpdate(),
+        )
         expect(positionOf(caught)).toMatchInlineSnapshot(`
           {
             "columnPath": "name",
@@ -141,10 +169,13 @@ describe(ctx.label, () => {
     })
 
     test('update-of-a-conflict-tells-the-property', async () => {
-        const caught = await rejectionOf(() => ctx.conn.insertInto(tIssue)
-            .set(validIssue)
-            .onConflictDoUpdateSet({ title: 5 as any })
-            .executeInsert())
+        const caught = await rejectionOf(() =>
+            ctx.conn
+                .insertInto(tIssue)
+                .set(validIssue)
+                .onConflictDoUpdateSet({ title: 5 as any })
+                .executeInsert(),
+        )
         expect(positionOf(caught)).toMatchInlineSnapshot(`
           {
             "columnPath": "title",
@@ -156,11 +187,14 @@ describe(ctx.label, () => {
     })
 
     test('a-value-outside-of-a-set-tells-the-position-of-its-parameter', async () => {
-        const caught = await rejectionOf(() => ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .where(tIssue.title.equals(5 as any))
-            .select({ id: tIssue.id })
-            .executeSelectMany())
+        const caught = await rejectionOf(() =>
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .where(tIssue.title.equals(5 as any))
+                .select({ id: tIssue.id })
+                .executeSelectMany(),
+        )
         expect(positionOf(caught)).toMatchInlineSnapshot(`
           {
             "columnPath": undefined,

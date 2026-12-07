@@ -11,7 +11,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: MySQL uses the bare onConflictDoUpdateSet form (`.onConflictOn(...)` is not typed on `MySqlConnection`; the `ON DUPLICATE KEY UPDATE` grammar takes no column list and no WHERE clause).
     /*
@@ -141,7 +143,7 @@ describe(ctx.label, () => {
         })
     })
     */
-// NOT-APPLICABLE: MySQL uses the bare onConflictDoUpdateSet form (`.onConflictOn(...)` is not typed on `MySqlConnection`; the `ON DUPLICATE KEY UPDATE` grammar takes no column list and no WHERE clause).
+    // NOT-APPLICABLE: MySQL uses the bare onConflictDoUpdateSet form (`.onConflictOn(...)` is not typed on `MySqlConnection`; the `ON DUPLICATE KEY UPDATE` grammar takes no column list and no WHERE clause).
     /*
     test('do-update-set-where-continuation-carries-returning-one-column', async () => {
         // The DO UPDATE WHERE-continuation node still exposes the RETURNING
@@ -176,7 +178,7 @@ describe(ctx.label, () => {
     })
     */
 
-// NOT-APPLICABLE: MySQL uses the bare onConflictDoUpdateSet form (`.onConflictOn(...)` is not typed on `MySqlConnection`; the `ON DUPLICATE KEY UPDATE` grammar takes no column list and no WHERE clause).
+    // NOT-APPLICABLE: MySQL uses the bare onConflictDoUpdateSet form (`.onConflictOn(...)` is not typed on `MySqlConnection`; the `ON DUPLICATE KEY UPDATE` grammar takes no column list and no WHERE clause).
     /*
     test('do-update-set-compound-where-then-returning-object', async () => {
         // The compound DO UPDATE predicate `.where(c1.and(c2).or(c3))` followed
@@ -202,7 +204,7 @@ describe(ctx.label, () => {
     })
     */
 
-// NOT-APPLICABLE: MySQL uses the bare onConflictDoUpdateSet form (`.onConflictOn(...)` is not typed on `MySqlConnection`; the `ON DUPLICATE KEY UPDATE` grammar takes no column list and no WHERE clause).
+    // NOT-APPLICABLE: MySQL uses the bare onConflictDoUpdateSet form (`.onConflictOn(...)` is not typed on `MySqlConnection`; the `ON DUPLICATE KEY UPDATE` grammar takes no column list and no WHERE clause).
     /*
     test('multi-row-do-update-set-where-returning-object', async () => {
         // Multi-row VALUES + targeted on-conflict + a partial-update WHERE +
@@ -282,7 +284,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: MySQL uses the bare onConflictDoUpdateSet form (`.onConflictOn(...)` is not typed on `MySqlConnection`; the `ON DUPLICATE KEY UPDATE` grammar takes no column list and no WHERE clause).
     /*
     test('do-update-set-where-condition-built-in-variable-starting-with-or', async () => {
@@ -321,7 +322,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-APPLICABLE: MySQL uses the bare onConflictDoUpdateSet form (`.onConflictOn(...)` is not typed on `MySqlConnection`; the `ON DUPLICATE KEY UPDATE` grammar takes no column list and no WHERE clause).
     /*

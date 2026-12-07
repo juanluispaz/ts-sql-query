@@ -38,7 +38,9 @@ void failureOf
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: Bun SQL delivers a timestamp or a datetime as a Date, without the digits below the millisecond, and has no option to read its text
     /*
@@ -147,13 +149,16 @@ describe(ctx.label, () => {
     */
 
     test('the-duration-between-two-instants', async () => {
-        ctx.mockNext([deployed, landed].map((instant, i) => ({
-            id: i + 1,
-            seconds: instant.until(later).toString(),
-            hours: instant.until(later, { largestUnit: 'hour' }).toString(),
-            minutes: instant.since(later, { smallestUnit: 'minute', roundingMode: 'floor' }).toString(),
-        })))
-        const rows = await ctx.conn.selectFrom(tInstantValue)
+        ctx.mockNext(
+            [deployed, landed].map((instant, i) => ({
+                id: i + 1,
+                seconds: instant.until(later).toString(),
+                hours: instant.until(later, { largestUnit: 'hour' }).toString(),
+                minutes: instant.since(later, { smallestUnit: 'minute', roundingMode: 'floor' }).toString(),
+            })),
+        )
+        const rows = await ctx.conn
+            .selectFrom(tInstantValue)
             .select({
                 id: tInstantValue.id,
                 seconds: tInstantValue.instantAt.until(later),
@@ -162,7 +167,9 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(timestampdiff(microsecond, instant_at, ?) as decimal(65)) * 1000, 'second') as seconds, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(timestampdiff(microsecond, instant_at, ?) as decimal(65)) * 1000, 'hour') as hours, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(-((timestampdiff(microsecond, instant_at, ?) + case when timestampdiff(microsecond, instant_at, ?) > 0 then 59999999 else 0 end) div 60000000 * 60000000) as decimal(65)) * 1000, 'minute') as minutes from instant_value order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(timestampdiff(microsecond, instant_at, ?) as decimal(65)) * 1000, 'second') as seconds, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(timestampdiff(microsecond, instant_at, ?) as decimal(65)) * 1000, 'hour') as hours, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(-((timestampdiff(microsecond, instant_at, ?) + case when timestampdiff(microsecond, instant_at, ?) > 0 then 59999999 else 0 end) div 60000000 * 60000000) as decimal(65)) * 1000, 'minute') as minutes from instant_value order by id"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "2124-03-15T10:00:00.123Z",
@@ -175,7 +182,11 @@ describe(ctx.label, () => {
         const differences: string[] = []
         for (const row of rows) {
             const instant = row.id === 1 ? deployed : landed
-            const expected = [instant.until(later), instant.until(later, { largestUnit: 'hour' }), instant.since(later, { smallestUnit: 'minute', roundingMode: 'floor' })]
+            const expected = [
+                instant.until(later),
+                instant.until(later, { largestUnit: 'hour' }),
+                instant.since(later, { smallestUnit: 'minute', roundingMode: 'floor' }),
+            ]
             const got = [row.seconds, row.hours, row.minutes]
             expected.forEach((duration, i) => {
                 if (Temporal.Duration.compare(duration, got[i]!) !== 0) {
@@ -214,8 +225,12 @@ describe(ctx.label, () => {
     */
 
     test('an-instant-rounded', async () => {
-        ctx.mockNext([{ id: 1, hour: '2024-01-14 09:00:00+00', ninety: '2024-01-14 09:00:00+00', floor: '2024-01-14 09:15:30+00' }, { id: 2, hour: '1969-07-20 20:00:00+00', ninety: '1969-07-20 21:00:00+00', floor: '1969-07-20 20:17:40+00' }])
-        const rows = await ctx.conn.selectFrom(tInstantValue)
+        ctx.mockNext([
+            { id: 1, hour: '2024-01-14 09:00:00+00', ninety: '2024-01-14 09:00:00+00', floor: '2024-01-14 09:15:30+00' },
+            { id: 2, hour: '1969-07-20 20:00:00+00', ninety: '1969-07-20 21:00:00+00', floor: '1969-07-20 20:17:40+00' },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tInstantValue)
             .select({
                 id: tInstantValue.id,
                 hour: tInstantValue.instantAt.round('hour'),
@@ -224,12 +239,19 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, date_add(date(instant_at), interval (2 * (floor(time_to_sec(instant_at)) * 1000000 + microsecond(instant_at)) + 3600000000) div 7200000000 * 3600000000 microsecond) as hour, date_add(date(instant_at), interval (2 * (floor(time_to_sec(instant_at)) * 1000000 + microsecond(instant_at)) + 5400000000) div 10800000000 * 5400000000 microsecond) as ninety, date_add(date(instant_at), interval (floor(time_to_sec(instant_at)) * 1000000 + microsecond(instant_at)) div 1000000 * 1000000 microsecond) as floor from instant_value order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, date_add(date(instant_at), interval (2 * (floor(time_to_sec(instant_at)) * 1000000 + microsecond(instant_at)) + 3600000000) div 7200000000 * 3600000000 microsecond) as hour, date_add(date(instant_at), interval (2 * (floor(time_to_sec(instant_at)) * 1000000 + microsecond(instant_at)) + 5400000000) div 10800000000 * 5400000000 microsecond) as ninety, date_add(date(instant_at), interval (floor(time_to_sec(instant_at)) * 1000000 + microsecond(instant_at)) div 1000000 * 1000000 microsecond) as floor from instant_value order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; hour: Temporal.Instant; ninety: Temporal.Instant; floor: Temporal.Instant }>>>()
-        expect(rows.map(row => [row.id, row.hour.toString(), row.ninety.toString(), row.floor.toString()])).toEqual([deployed, landed].map((instant, i) => [
-            i + 1, instant.round('hour').toString(), instant.round({ smallestUnit: 'minute', roundingIncrement: 90 }).toString(), instant.round({ smallestUnit: 'second', roundingMode: 'floor' }).toString(),
-        ]))
+        expect(rows.map((row) => [row.id, row.hour.toString(), row.ninety.toString(), row.floor.toString()])).toEqual(
+            [deployed, landed].map((instant, i) => [
+                i + 1,
+                instant.round('hour').toString(),
+                instant.round({ smallestUnit: 'minute', roundingIncrement: 90 }).toString(),
+                instant.round({ smallestUnit: 'second', roundingMode: 'floor' }).toString(),
+            ]),
+        )
     })
 
     // NOT-SUPPORTED: Bun SQL delivers a timestamp or a datetime as a Date, without the digits below the millisecond, and has no option to read its text
@@ -264,14 +286,17 @@ describe(ctx.label, () => {
         // Temporal rounds an instant as if it were positive: before 1970 trunc is floor too
         const instant = Temporal.Instant.from('1969-12-31T23:59:30.5Z')
         ctx.mockNext({ trunc: '1969-12-31 23:59:00+00', ceil: '1970-01-01 00:00:00+00', day: '1970-01-01 00:00:00+00' })
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
                 trunc: ctx.conn.const(instant, 'instant').round({ smallestUnit: 'minute', roundingMode: 'trunc' }),
                 ceil: ctx.conn.const(instant, 'instant').round({ smallestUnit: 'minute', roundingMode: 'ceil' }),
                 day: ctx.conn.const(instant, 'instant').round({ smallestUnit: 'hour', roundingIncrement: 24 }),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select date_add(date(?), interval (floor(time_to_sec(?)) * 1000000 + microsecond(?)) div 60000000 * 60000000 microsecond) as trunc, date_add(date(?), interval ((floor(time_to_sec(?)) * 1000000 + microsecond(?)) + 59999999) div 60000000 * 60000000 microsecond) as ceil, date_add(date(?), interval (2 * (floor(time_to_sec(?)) * 1000000 + microsecond(?)) + 86400000000) div 172800000000 * 86400000000 microsecond) as day"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select date_add(date(?), interval (floor(time_to_sec(?)) * 1000000 + microsecond(?)) div 60000000 * 60000000 microsecond) as trunc, date_add(date(?), interval ((floor(time_to_sec(?)) * 1000000 + microsecond(?)) + 59999999) div 60000000 * 60000000 microsecond) as ceil, date_add(date(?), interval (2 * (floor(time_to_sec(?)) * 1000000 + microsecond(?)) + 86400000000) div 172800000000 * 86400000000 microsecond) as day"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "1969-12-31T23:59:30.5Z",

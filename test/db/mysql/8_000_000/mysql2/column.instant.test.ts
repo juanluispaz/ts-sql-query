@@ -10,14 +10,17 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('instant-columns-are-read-as-instants', async () => {
         ctx.mockNext([
             { id: 1, instantAt: '2024-01-14 09:15:30.123456', wallAt: '2024-01-14 09:15:30.123456', sessionAt: '2024-01-14 09:15:30.123456' },
             { id: 2, instantAt: '1969-07-20 20:17:40', wallAt: '1969-07-20 20:17:40', sessionAt: null },
         ])
-        const rows = await ctx.conn.selectFrom(tInstantValue)
+        const rows = await ctx.conn
+            .selectFrom(tInstantValue)
             .select({
                 id: tInstantValue.id,
                 instantAt: tInstantValue.instantAt,
@@ -26,10 +29,12 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, instant_at as instantAt, wall_at as wallAt, session_at as sessionAt from instant_value order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, instant_at as instantAt, wall_at as wallAt, session_at as sessionAt from instant_value order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; instantAt: Temporal.Instant; wallAt?: Temporal.Instant; sessionAt?: Temporal.Instant }>>>()
-        expect(rows.map(row => [row.id, row.instantAt.toString(), row.wallAt?.toString(), row.sessionAt?.toString()])).toEqual([
+        expect(rows.map((row) => [row.id, row.instantAt.toString(), row.wallAt?.toString(), row.sessionAt?.toString()])).toEqual([
             [1, '2024-01-14T09:15:30.123456Z', '2024-01-14T09:15:30.123456Z', '2024-01-14T09:15:30.123456Z'],
             [2, '1969-07-20T20:17:40Z', '1969-07-20T20:17:40Z', undefined],
         ])
@@ -40,9 +45,7 @@ describe(ctx.label, () => {
         // The columns keep microseconds: MySQL rounds the nanoseconds of the value
         const instant = Temporal.Instant.from('2024-02-29T23:59:58.123456789Z')
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tInstantValue)
-                .values({ id: 3, instantAt: instant, wallAt: instant, sessionAt: instant })
-                .executeInsert()
+            await ctx.conn.insertInto(tInstantValue).values({ id: 3, instantAt: instant, wallAt: instant, sessionAt: instant }).executeInsert()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into instant_value (id, instant_at, wall_at, session_at) values (?, ?, ?, ?)"`)
             expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
               [
@@ -53,11 +56,12 @@ describe(ctx.label, () => {
               ]
             `)
             ctx.mockNext([{ instantAt: '2024-02-29 23:59:58.123457', wallAt: '2024-02-29 23:59:58.123457', sessionAt: '2024-02-29 23:59:58.123457' }])
-            const rows = await ctx.conn.selectFrom(tInstantValue)
+            const rows = await ctx.conn
+                .selectFrom(tInstantValue)
                 .where(tInstantValue.id.equals(3))
                 .select({ instantAt: tInstantValue.instantAt, wallAt: tInstantValue.wallAt, sessionAt: tInstantValue.sessionAt })
                 .executeSelectMany()
-            expect(rows.map(row => [row.instantAt.toString(), row.wallAt?.toString(), row.sessionAt?.toString()])).toEqual([
+            expect(rows.map((row) => [row.instantAt.toString(), row.wallAt?.toString(), row.sessionAt?.toString()])).toEqual([
                 ['2024-02-29T23:59:58.123457Z', '2024-02-29T23:59:58.123457Z', '2024-02-29T23:59:58.123457Z'],
             ])
         })
@@ -66,7 +70,8 @@ describe(ctx.label, () => {
     test('instants-are-compared-as-parameters', async () => {
         const instant = Temporal.Instant.from('2024-01-14T09:15:30.123456Z')
         ctx.mockNext([{ id: 1 }])
-        const rows = await ctx.conn.selectFrom(tInstantValue)
+        const rows = await ctx.conn
+            .selectFrom(tInstantValue)
             .where(tInstantValue.instantAt.equals(instant))
             .where(tInstantValue.wallAt.equals(instant))
             .where(tInstantValue.sessionAt.equals(instant))
@@ -85,7 +90,8 @@ describe(ctx.label, () => {
 
     test('instants-are-ordered-by-their-moment', async () => {
         ctx.mockNext([{ id: 2 }])
-        const rows = await ctx.conn.selectFrom(tInstantValue)
+        const rows = await ctx.conn
+            .selectFrom(tInstantValue)
             .where(tInstantValue.instantAt.lessThan(Temporal.Instant.from('2000-01-01T00:00:00Z')))
             .where(tInstantValue.wallAt.lessThan(Temporal.Instant.from('2000-01-01T00:00:00Z')))
             .select({ id: tInstantValue.id })
@@ -100,10 +106,7 @@ describe(ctx.label, () => {
         `)
         expect(rows).toEqual([{ id: 2 }])
         ctx.mockNext([{ id: 1 }, { id: 2 }])
-        const ordered = await ctx.conn.selectFrom(tInstantValue)
-            .select({ id: tInstantValue.id })
-            .orderBy(tInstantValue.instantAt, 'desc')
-            .executeSelectMany()
+        const ordered = await ctx.conn.selectFrom(tInstantValue).select({ id: tInstantValue.id }).orderBy(tInstantValue.instantAt, 'desc').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from instant_value order by instant_value.instant_at desc"`)
         expect(ordered).toEqual([{ id: 1 }, { id: 2 }])
     })
@@ -132,7 +135,8 @@ describe(ctx.label, () => {
     test('an-instant-selected-as-a-constant', async () => {
         // A constant comes back as the text sent, with all its digits
         ctx.mockNext({ moment: '2024-01-14 09:15:30.123456789' })
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({ moment: ctx.conn.const(Temporal.Instant.from('2024-01-14T18:15:30.123456789+09:00'), 'instant') })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as moment"`)
@@ -148,7 +152,8 @@ describe(ctx.label, () => {
     test('an-instant-before-the-year-1', async () => {
         // The year -43 is 44 BC: there is no year 0
         ctx.mockNext({ old: '-0043-03-15 09:15:30' })
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({ old: ctx.conn.const(Temporal.Instant.from('-000043-03-15T09:15:30Z'), 'instant') })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as old"`)
@@ -162,7 +167,8 @@ describe(ctx.label, () => {
 
     test('instants-inside-an-aggregated-array', async () => {
         ctx.mockNext([{ values: [{ instantAt: '2024-01-14T09:15:30.123456', wallAt: '2024-01-14T09:15:30.123456' }] }])
-        const rows = await ctx.conn.selectFrom(tInstantValue)
+        const rows = await ctx.conn
+            .selectFrom(tInstantValue)
             .where(tInstantValue.id.equals(1))
             .select({
                 values: ctx.conn.aggregateAsArray({
@@ -171,20 +177,22 @@ describe(ctx.label, () => {
                 }),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast(json_arrayagg(json_object('instantAt', instant_at, 'wallAt', wall_at)) as char) as \`values\` from instant_value where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select cast(json_arrayagg(json_object('instantAt', instant_at, 'wallAt', wall_at)) as char) as \`values\` from instant_value where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        expect(rows.map(row => row.values.map(value => [value.instantAt.toString(), value.wallAt?.toString()]))).toEqual([[['2024-01-14T09:15:30.123456Z', '2024-01-14T09:15:30.123456Z']]])
+        expect(rows.map((row) => row.values.map((value) => [value.instantAt.toString(), value.wallAt?.toString()]))).toEqual([
+            [['2024-01-14T09:15:30.123456Z', '2024-01-14T09:15:30.123456Z']],
+        ])
     })
 
     test('the-current-instant', async () => {
         ctx.mockNext({ now: '2024-05-06 10:11:12.345678' })
-        const row = await ctx.conn.selectFromNoTable()
-            .select({ now: ctx.conn.currentInstant() })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFromNoTable().select({ now: ctx.conn.currentInstant() }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select utc_timestamp(6) as \`now\`"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof row, { now: Temporal.Instant }>>()

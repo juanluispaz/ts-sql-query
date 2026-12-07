@@ -9,14 +9,16 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:order-and-page/order-by-from-string', async () => {
         // Section "Order by from a string".
         const expected = [
-            { id: 3, name: 'Public API',     slug: 'public-api' },
+            { id: 3, name: 'Public API', slug: 'public-api' },
             { id: 1, name: 'Marketing site', slug: 'mktg-site' },
-            { id: 4, name: 'Legacy app',     slug: 'legacy' },
+            { id: 4, name: 'Legacy app', slug: 'legacy' },
             { id: 2, name: 'Internal tools', slug: 'tools' },
         ]
         ctx.mockNext(expected)
@@ -25,9 +27,10 @@ describe(ctx.label, () => {
         // doc-start
         const orderBy = 'name desc, slug insensitive'
 
-        const projects = await connection.selectFrom(tProject)
+        const projects = await connection
+            .selectFrom(tProject)
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
                 slug: tProject.slug,
             })
@@ -37,11 +40,16 @@ describe(ctx.label, () => {
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, slug as slug from project order by name desc, lower(slug)"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof projects, Array<{
-            id:   number
-            name: string
-            slug: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof projects,
+                Array<{
+                    id: number
+                    name: string
+                    slug: string
+                }>
+            >
+        >()
         expect(projects).toEqual(expected)
     })
 
@@ -54,9 +62,10 @@ describe(ctx.label, () => {
         const orderBy: string = 'name sideways'
 
         try {
-            await connection.selectFrom(tProject)
+            await connection
+                .selectFrom(tProject)
                 .select({
-                    id:   tProject.id,
+                    id: tProject.id,
                     name: tProject.name,
                 })
                 .orderByFromString(orderBy)
@@ -76,19 +85,18 @@ describe(ctx.label, () => {
 
     test('docs:order-and-page/limit-and-offset-if-value', async () => {
         // Section "Optional limit and offset". Seed: only the issue 3 has ESM in the title.
-        const expected = [
-            { id: 3, title: 'Migrate to ESM' },
-        ]
+        const expected = [{ id: 3, title: 'Migrate to ESM' }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
         // doc-start
-        const request: { title?: string, orderBy?: string, limit?: number, offset?: number } = { title: 'ESM', limit: 10 }
+        const request: { title?: string; orderBy?: string; limit?: number; offset?: number } = { title: 'ESM', limit: 10 }
 
-        const issues = await connection.selectFrom(tIssue)
+        const issues = await connection
+            .selectFrom(tIssue)
             .where(tIssue.title.containsIfValue(request.title))
             .select({
-                id:    tIssue.id,
+                id: tIssue.id,
                 title: tIssue.title,
             })
             .orderByFromStringIfValue(request.orderBy)
@@ -104,10 +112,15 @@ describe(ctx.label, () => {
             10,
           ]
         `)
-        assertType<Exact<typeof issues, Array<{
-            id:    number
-            title: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    title: string
+                }>
+            >
+        >()
         expect(issues).toEqual(expected)
     })
 })

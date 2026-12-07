@@ -36,19 +36,21 @@ function reasonOf(e: unknown): string | undefined {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     const baseSet = { organizationId: 1, name: 'Ops', slug: 'ops' }
 
     test('insert-guards/where-without-on-conflict-throws-internal', () => {
         let caught: unknown
         try {
-            (ctx.conn.insertInto(tProject).set(baseSet) as any).where(tProject.id.equals(1))
-        } catch (e) { caught = e }
+            ;(ctx.conn.insertInto(tProject).set(baseSet) as any).where(tProject.id.equals(1))
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('INTERNAL')
     })
-
-
 
     test('insert-guards/double-on-conflict-do-update-set-throws-internal', () => {
         // Reaching the duplicate-clause guard requires misusing the
@@ -57,7 +59,9 @@ describe(ctx.label, () => {
         try {
             const b = ctx.conn.insertInto(tProject).set(baseSet) as any
             b.onConflictDoUpdateSet({ name: 'a' }).onConflictDoUpdateSet({ name: 'b' })
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('INTERNAL')
     })
 
@@ -66,7 +70,9 @@ describe(ctx.label, () => {
         try {
             const b = ctx.conn.insertInto(tProject).set(baseSet) as any
             b.onConflictOn(tProject.id).onConflictOn(tProject.slug)
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('INTERNAL')
     })
 
@@ -75,10 +81,11 @@ describe(ctx.label, () => {
         try {
             // `as any`: the override guard is reached by misusing the
             // post-`set` builder past its type guard.
-            const builder = ctx.conn.insertInto(tProject)
-                .shapedAs({ name: 'name' }).set({ name: 'x' }) as any
+            const builder = ctx.conn.insertInto(tProject).shapedAs({ name: 'name' }).set({ name: 'x' }) as any
             builder.extendShape({ name: 'slug' })
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('INVALID_SHAPE_OVERRIDE')
     })
 
@@ -131,8 +138,6 @@ describe(ctx.label, () => {
     })
     */
 
-
-
     // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) is a compile error.
     /*
     test('insert-guards/empty-values-returning-one-column-none-or-one-resolves-null', async () => {
@@ -179,7 +184,9 @@ describe(ctx.label, () => {
         let caught: unknown
         try {
             await ctx.conn.insertInto(tProject).values([]).executeInsert(1)
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('MINIMUM_ROWS_NOT_REACHED')
     })
 
@@ -225,11 +232,10 @@ describe(ctx.label, () => {
         ctx.mockNext(null)
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tOrganization)
-                .values({ name: 'Ghost', plan: 'free' })
-                .returningLastInsertedId()
-                .executeInsert()
-        } catch (e) { caught = e }
+            await ctx.conn.insertInto(tOrganization).values({ name: 'Ghost', plan: 'free' }).returningLastInsertedId().executeInsert()
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE')
     })
 
@@ -303,11 +309,10 @@ describe(ctx.label, () => {
         ctx.mockNext(1.5)
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tOrganization)
-                .values({ name: 'Ghost', plan: 'free' })
-                .returningLastInsertedId()
-                .executeInsert()
-        } catch (e) { caught = e }
+            await ctx.conn.insertInto(tOrganization).values({ name: 'Ghost', plan: 'free' }).returningLastInsertedId().executeInsert()
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('INVALID_VALUE_RECEIVED_FROM_DATABASE')
     })
 

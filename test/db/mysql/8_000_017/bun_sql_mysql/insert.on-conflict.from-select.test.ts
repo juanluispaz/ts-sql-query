@@ -22,11 +22,12 @@ import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
-
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: MySQL has no targeted INSERT…ON CONFLICT (onConflictOn is not typed; the ON DUPLICATE KEY UPDATE grammar takes no conflict target)
     /*
@@ -225,7 +226,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: MySQL has no targeted INSERT…ON CONFLICT (onConflictOnConstraint is not typed; the ON DUPLICATE KEY UPDATE grammar takes no conflict target)
     /*
     test('from-select-on-conflict-on-constraint-do-update-set', async () => {
@@ -265,7 +265,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // ── Empty-on-conflict degrade on the from-select upsert ──────────────────
     test('from-select-empty-on-conflict-update-set-degrades-to-conflict-noop', async () => {
         // On the from-select upsert, the bare no-target
@@ -276,21 +275,22 @@ describe(ctx.label, () => {
         // so the conflict fires and nothing is inserted or updated.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const source = ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({
-                    organizationId: tProject.organizationId,
-                    slug:           tProject.slug,
-                    name:           tProject.name,
-                })
+            const source = ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({
+                organizationId: tProject.organizationId,
+                slug: tProject.slug,
+                name: tProject.name,
+            })
 
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .from(source)
                 .onConflictDoUpdateDynamicSet({ archivedAt: null })
                 .ignoreAnySetWithNoValue()
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert ignore into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert ignore into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,

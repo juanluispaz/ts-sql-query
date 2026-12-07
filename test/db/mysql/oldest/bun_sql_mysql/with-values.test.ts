@@ -12,14 +12,16 @@ import { DBConnection, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 class VProjectPatch extends Values<DBConnection, 'projectPatch'> {
-    id   = this.column('int')
+    id = this.column('int')
     name = this.column('string')
 }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the VALUES table constructor requires MySQL 8.0.19+; below it the library refuses to emit it (UNSUPPORTED_QUERY), and MySQL 5.7 has no VALUES row source.
     /*
@@ -132,20 +134,20 @@ describe(ctx.label, () => {
     }
     // An int + group-tag list, grouped by its tag column.
     class VGroupRows extends Values<DBConnection, 'groupRows'> {
-        n   = this.column('int')
+        n = this.column('int')
         grp = this.column('string')
     }
     // A project-id + tag list, feeding a scalar inline-query-value operand.
     class VProjectPick extends Values<DBConnection, 'projectPick'> {
         projectId = this.column('int')
-        tag       = this.column('string')
+        tag = this.column('string')
     }
     // A tree-node list (id + parent pointer + name), self-joined to its own
     // `.as(alias)` clone to resolve each node's parent name.
     class VTreeNode extends Values<DBConnection, 'treeNode'> {
-        id       = this.column('int')
+        id = this.column('int')
         parentId = this.column('int')
-        name     = this.column('string')
+        name = this.column('string')
     }
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the VALUES table constructor requires MySQL 8.0.19+; below it the library refuses to emit it (UNSUPPORTED_QUERY), and MySQL 5.7 has no VALUES row source.
@@ -625,7 +627,15 @@ describe(ctx.label, () => {
     */
     // Tests referencing these are commented out above with NOT-SUPPORTED
     // markers; keep the bindings referenced so noUnusedLocals stays green.
-    void VGroupRows; void VIdList; void VProjectPatch; void VProjectPick; void VTreeNode; void assertType; void expect; void tProject; void test
+    void VGroupRows
+    void VIdList
+    void VProjectPatch
+    void VProjectPick
+    void VTreeNode
+    void assertType
+    void expect
+    void tProject
+    void test
 })
 
 void function (_exact: Exact<unknown, unknown>) {}

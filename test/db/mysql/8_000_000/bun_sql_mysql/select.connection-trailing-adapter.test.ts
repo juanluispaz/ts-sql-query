@@ -32,14 +32,31 @@ import { EnumType, type TypeAdapter } from '#ts-sql-query'
 import { ComparableType, EqualableType, IntegersType, LocalDateTimesType, LocalTimesType, RealsType, UuidsType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class MoneyType extends RealsType<number, 'Money'> { static override readonly type = 'Money' }
-abstract class CentsType extends IntegersType<number, 'Cents'> { static override readonly type = 'Cents' }
-abstract class SigningKeyType extends UuidsType<string, 'SigningKey'> { static override readonly type = 'SigningKey' }
-abstract class WorklogActivityType extends EnumType<WorklogActivity, 'WorklogActivity'> { static override readonly type = 'WorklogActivity'; static override readonly values = ['coding', 'review', 'meeting'] as const }
-abstract class SemverType extends ComparableType<string, 'Semver'> { static override readonly type = 'Semver' }
-abstract class ReleaseChannelType extends EqualableType<ReleaseChannel, 'ReleaseChannel'> { static override readonly type = 'ReleaseChannel' }
-abstract class CutoffClockType extends LocalTimesType<Date, 'CutoffClock'> { static override readonly type = 'CutoffClock' }
-abstract class SignOffStampType extends LocalDateTimesType<Date, 'SignOffStamp'> { static override readonly type = 'SignOffStamp' }
+abstract class MoneyType extends RealsType<number, 'Money'> {
+    static override readonly type = 'Money'
+}
+abstract class CentsType extends IntegersType<number, 'Cents'> {
+    static override readonly type = 'Cents'
+}
+abstract class SigningKeyType extends UuidsType<string, 'SigningKey'> {
+    static override readonly type = 'SigningKey'
+}
+abstract class WorklogActivityType extends EnumType<WorklogActivity, 'WorklogActivity'> {
+    static override readonly type = 'WorklogActivity'
+    static override readonly values = ['coding', 'review', 'meeting'] as const
+}
+abstract class SemverType extends ComparableType<string, 'Semver'> {
+    static override readonly type = 'Semver'
+}
+abstract class ReleaseChannelType extends EqualableType<ReleaseChannel, 'ReleaseChannel'> {
+    static override readonly type = 'ReleaseChannel'
+}
+abstract class CutoffClockType extends LocalTimesType<Date, 'CutoffClock'> {
+    static override readonly type = 'CutoffClock'
+}
+abstract class SignOffStampType extends LocalDateTimesType<Date, 'SignOffStamp'> {
+    static override readonly type = 'SignOffStamp'
+}
 
 const UUID_LOWER = '0a8f9c1e-1111-4222-8333-444455556666'
 
@@ -139,7 +156,9 @@ const stringBracket: TypeAdapter = {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // ── const(value, kind, adapter) — non-string kinds ──────────────────
 
@@ -147,7 +166,8 @@ describe(ctx.label, () => {
         // `const(5, 'int', intTimesTen)`. The const 5 is sent verbatim; the
         // value read back (raw 5) is multiplied to 50 by the adapter.
         ctx.mockNext(5)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.const(5, 'int', intTimesTen))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -163,7 +183,8 @@ describe(ctx.label, () => {
     test('const/double-adapter-transforms-read-value', async () => {
         // `const(1.5, 'double', doubleTimesTen)`. Raw 1.5 read back as 15.
         ctx.mockNext(1.5)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.const(1.5, 'double', doubleTimesTen))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -179,7 +200,8 @@ describe(ctx.label, () => {
     test('const/bigint-adapter-transforms-read-value', async () => {
         // `const(9n, 'bigint', bigintTimesTen)`. Raw 9n read back as 90n.
         ctx.mockNext(9n)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.const(9n, 'bigint', bigintTimesTen))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -196,7 +218,8 @@ describe(ctx.label, () => {
         // `const(UUID_LOWER, 'uuid', uuidBracket)`. The uuid is sent verbatim;
         // the value read back is lowercased and bracketed by the adapter.
         ctx.mockNext(UUID_LOWER)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.const(UUID_LOWER, 'uuid', uuidBracket))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select bin_to_uuid(uuid_to_bin(?)) as result"`)
@@ -215,7 +238,8 @@ describe(ctx.label, () => {
         // `optionalConst(5, 'int', intTimesTen)` — same transform, the
         // `optional` overload widens the leaf to `number | null`.
         ctx.mockNext(5)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.optionalConst(5, 'int', intTimesTen))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -230,7 +254,8 @@ describe(ctx.label, () => {
 
     test('optional-const/double-adapter-transforms-read-value', async () => {
         ctx.mockNext(1.5)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.optionalConst(1.5, 'double', doubleTimesTen))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -245,7 +270,8 @@ describe(ctx.label, () => {
 
     test('optional-const/bigint-adapter-transforms-read-value', async () => {
         ctx.mockNext(9n)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.optionalConst(9n, 'bigint', bigintTimesTen))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -260,7 +286,8 @@ describe(ctx.label, () => {
 
     test('optional-const/uuid-adapter-transforms-read-value', async () => {
         ctx.mockNext(UUID_LOWER)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.optionalConst(UUID_LOWER, 'uuid', uuidBracket))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select bin_to_uuid(uuid_to_bin(?)) as result"`)
@@ -278,7 +305,8 @@ describe(ctx.label, () => {
         // `* 10` branch is skipped and a null const reads back as null — the
         // adapter is on the hot path but does not fabricate a value.
         ctx.mockNext(null)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.optionalConst(null, 'int', intTimesTen))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -298,11 +326,9 @@ describe(ctx.label, () => {
         // interpolates an `int` const (5) so the projected value is
         // deterministic and table-free; raw 5 reads back as 50.
         ctx.mockNext(5)
-        const v = await ctx.conn.selectFromNoTable()
-            .selectOneColumn(
-                ctx.conn.fragmentWithType('int', 'required', intTimesTen)
-                    .sql`${ctx.conn.const(5, 'int')}`,
-            )
+        const v = await ctx.conn
+            .selectFromNoTable()
+            .selectOneColumn(ctx.conn.fragmentWithType('int', 'required', intTimesTen).sql`${ctx.conn.const(5, 'int')}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -316,11 +342,9 @@ describe(ctx.label, () => {
 
     test('fragment-with-type/double-adapter-transforms-read-value', async () => {
         ctx.mockNext(1.5)
-        const v = await ctx.conn.selectFromNoTable()
-            .selectOneColumn(
-                ctx.conn.fragmentWithType('double', 'required', doubleTimesTen)
-                    .sql`${ctx.conn.const(1.5, 'double')}`,
-            )
+        const v = await ctx.conn
+            .selectFromNoTable()
+            .selectOneColumn(ctx.conn.fragmentWithType('double', 'required', doubleTimesTen).sql`${ctx.conn.const(1.5, 'double')}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -334,11 +358,9 @@ describe(ctx.label, () => {
 
     test('fragment-with-type/bigint-adapter-transforms-read-value', async () => {
         ctx.mockNext(9n)
-        const v = await ctx.conn.selectFromNoTable()
-            .selectOneColumn(
-                ctx.conn.fragmentWithType('bigint', 'required', bigintTimesTen)
-                    .sql`${ctx.conn.const(9n, 'bigint')}`,
-            )
+        const v = await ctx.conn
+            .selectFromNoTable()
+            .selectOneColumn(ctx.conn.fragmentWithType('bigint', 'required', bigintTimesTen).sql`${ctx.conn.const(9n, 'bigint')}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -352,11 +374,9 @@ describe(ctx.label, () => {
 
     test('fragment-with-type/uuid-adapter-transforms-read-value', async () => {
         ctx.mockNext(UUID_LOWER)
-        const v = await ctx.conn.selectFromNoTable()
-            .selectOneColumn(
-                ctx.conn.fragmentWithType('uuid', 'required', uuidBracket)
-                    .sql`${ctx.conn.const(UUID_LOWER, 'uuid')}`,
-            )
+        const v = await ctx.conn
+            .selectFromNoTable()
+            .selectOneColumn(ctx.conn.fragmentWithType('uuid', 'required', uuidBracket).sql`${ctx.conn.const(UUID_LOWER, 'uuid')}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select bin_to_uuid(uuid_to_bin(?)) as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -372,11 +392,9 @@ describe(ctx.label, () => {
         // The `optional` arm of `fragmentWithType` with the same adapter —
         // same emitted SQL, the optional flag only widens the leaf type.
         ctx.mockNext(5)
-        const v = await ctx.conn.selectFromNoTable()
-            .selectOneColumn(
-                ctx.conn.fragmentWithType('int', 'optional', intTimesTen)
-                    .sql`${ctx.conn.const(5, 'int')}`,
-            )
+        const v = await ctx.conn
+            .selectFromNoTable()
+            .selectOneColumn(ctx.conn.fragmentWithType('int', 'optional', intTimesTen).sql`${ctx.conn.const(5, 'int')}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -396,11 +414,9 @@ describe(ctx.label, () => {
         // `sum(priority)` over the seed (2+1+3+2 = 8) as a typed `int`
         // aggregate carrying `intTimesTen`; raw 8 reads back as 80.
         ctx.mockNext(8)
-        const v = await ctx.conn.selectFrom(tIssue)
-            .selectOneColumn(
-                ctx.conn.aggregateFragmentWithType('int', 'required', intTimesTen)
-                    .sql`sum(${tIssue.priority})`,
-            )
+        const v = await ctx.conn
+            .selectFrom(tIssue)
+            .selectOneColumn(ctx.conn.aggregateFragmentWithType('int', 'required', intTimesTen).sql`sum(${tIssue.priority})`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(priority) as result from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -412,11 +428,9 @@ describe(ctx.label, () => {
         // The `optional` arm — `max(priority)` (3) as an optional int
         // aggregate carrying `intTimesTen`; raw 3 reads back as 30.
         ctx.mockNext(3)
-        const v = await ctx.conn.selectFrom(tIssue)
-            .selectOneColumn(
-                ctx.conn.aggregateFragmentWithType('int', 'optional', intTimesTen)
-                    .sql`max(${tIssue.priority})`,
-            )
+        const v = await ctx.conn
+            .selectFrom(tIssue)
+            .selectOneColumn(ctx.conn.aggregateFragmentWithType('int', 'optional', intTimesTen).sql`max(${tIssue.priority})`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(priority) as result from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -429,11 +443,9 @@ describe(ctx.label, () => {
         // carrying `bigintTimesTen`. The bigint marshaller coerces the raw
         // count (queued as 4) to 4n; the adapter reads it back as 40n.
         ctx.mockNext(4)
-        const v = await ctx.conn.selectFrom(tIssue)
-            .selectOneColumn(
-                ctx.conn.aggregateFragmentWithType('bigint', 'required', bigintTimesTen)
-                    .sql`count(${tIssue.id})`,
-            )
+        const v = await ctx.conn
+            .selectFrom(tIssue)
+            .selectOneColumn(ctx.conn.aggregateFragmentWithType('bigint', 'required', bigintTimesTen).sql`count(${tIssue.id})`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(id) as result from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -452,7 +464,8 @@ describe(ctx.label, () => {
         // `const(2.5, MoneyType, doubleTimesTen)`. Raw 2.5 read
         // back as 25 through the adapter parked in the `adapter2` slot.
         ctx.mockNext(2.5)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.const(2.5, MoneyType, doubleTimesTen))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -470,7 +483,8 @@ describe(ctx.label, () => {
         // transform through the `adapter2` slot; the optional overload widens
         // the leaf to `number | null`.
         ctx.mockNext(2.5)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.optionalConst(2.5, MoneyType, doubleTimesTen))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -488,7 +502,8 @@ describe(ctx.label, () => {
         // back as null (the `* 10` branch is skipped) — the `adapter2` slot is
         // on the hot path but does not fabricate a value.
         ctx.mockNext(null)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.optionalConst(null, MoneyType, doubleTimesTen))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -507,7 +522,8 @@ describe(ctx.label, () => {
 
     test('const/boolean-adapter-transforms-read-value', async () => {
         ctx.mockNext(true)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.const(true, 'boolean', boolNegate))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -524,7 +540,8 @@ describe(ctx.label, () => {
         // Same transform through the `optional` overload; the flag only widens
         // the leaf to `boolean | null`.
         ctx.mockNext(true)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.optionalConst(true, 'boolean', boolNegate))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -540,7 +557,8 @@ describe(ctx.label, () => {
     test('const/local-time-adapter-transforms-read-value', async () => {
         const lt = new Date(Date.UTC(1970, 0, 1, 17, 0, 0))
         ctx.mockNext(lt)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.const(lt, 'localTime', shiftHourFromDb))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -556,7 +574,8 @@ describe(ctx.label, () => {
     test('const/local-date-time-adapter-transforms-read-value', async () => {
         const ldt = new Date(Date.UTC(2024, 0, 14, 12, 30, 0))
         ctx.mockNext(ldt)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.const(ldt, 'localDateTime', shiftHourFromDb))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -574,7 +593,8 @@ describe(ctx.label, () => {
         // the leaf to `Date | null`.
         const lt = new Date(Date.UTC(1970, 0, 1, 17, 0, 0))
         ctx.mockNext(lt)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.optionalConst(lt, 'localTime', shiftHourFromDb))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -590,7 +610,8 @@ describe(ctx.label, () => {
     test('optional-const/local-date-time-adapter-transforms-read-value', async () => {
         const ldt = new Date(Date.UTC(2024, 0, 14, 12, 30, 0))
         ctx.mockNext(ldt)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.optionalConst(ldt, 'localDateTime', shiftHourFromDb))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -621,7 +642,8 @@ describe(ctx.label, () => {
 
     test('const/own-int-adapter-transforms-read-value', async () => {
         ctx.mockNext(5)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.const(5, CentsType, intTimesTen))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -636,7 +658,8 @@ describe(ctx.label, () => {
 
     test('optional-const/own-int-adapter-transforms-read-value', async () => {
         ctx.mockNext(5)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.optionalConst(5, CentsType, intTimesTen))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -651,7 +674,8 @@ describe(ctx.label, () => {
 
     test('const/own-uuid-adapter-transforms-read-value', async () => {
         ctx.mockNext(UUID_LOWER)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.const(UUID_LOWER, SigningKeyType, uuidBracket))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select bin_to_uuid(uuid_to_bin(?)) as result"`)
@@ -666,7 +690,8 @@ describe(ctx.label, () => {
 
     test('optional-const/own-uuid-adapter-transforms-read-value', async () => {
         ctx.mockNext(UUID_LOWER)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.optionalConst(UUID_LOWER, SigningKeyType, uuidBracket))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select bin_to_uuid(uuid_to_bin(?)) as result"`)
@@ -686,7 +711,8 @@ describe(ctx.label, () => {
 
     test('fragment-with-type/string-adapter-transforms-read-value', async () => {
         ctx.mockNext('hi')
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType('string', 'required', stringBracket).sql`${ctx.conn.const('hi', 'string')}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -701,7 +727,8 @@ describe(ctx.label, () => {
 
     test('fragment-with-type/string-optional-adapter-transforms-read-value', async () => {
         ctx.mockNext('hi')
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType('string', 'optional', stringBracket).sql`${ctx.conn.const('hi', 'string')}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -717,7 +744,8 @@ describe(ctx.label, () => {
     test('fragment-with-type/local-time-adapter-transforms-read-value', async () => {
         const lt = new Date(Date.UTC(1970, 0, 1, 17, 0, 0))
         ctx.mockNext(lt)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType('localTime', 'required', shiftHourFromDb).sql`${ctx.conn.const(lt, 'localTime')}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -733,7 +761,8 @@ describe(ctx.label, () => {
     test('fragment-with-type/local-time-optional-adapter-transforms-read-value', async () => {
         const lt = new Date(Date.UTC(1970, 0, 1, 17, 0, 0))
         ctx.mockNext(lt)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType('localTime', 'optional', shiftHourFromDb).sql`${ctx.conn.const(lt, 'localTime')}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -749,7 +778,8 @@ describe(ctx.label, () => {
     test('fragment-with-type/local-date-time-adapter-transforms-read-value', async () => {
         const ldt = new Date(Date.UTC(2024, 0, 14, 12, 30, 0))
         ctx.mockNext(ldt)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType('localDateTime', 'required', shiftHourFromDb).sql`${ctx.conn.const(ldt, 'localDateTime')}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -765,7 +795,8 @@ describe(ctx.label, () => {
     test('fragment-with-type/local-date-time-optional-adapter-transforms-read-value', async () => {
         const ldt = new Date(Date.UTC(2024, 0, 14, 12, 30, 0))
         ctx.mockNext(ldt)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType('localDateTime', 'optional', shiftHourFromDb).sql`${ctx.conn.const(ldt, 'localDateTime')}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -780,7 +811,8 @@ describe(ctx.label, () => {
 
     test('fragment-with-type/enum-adapter-transforms-read-value', async () => {
         ctx.mockNext('coding')
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType(WorklogActivityType, 'required', stringBracket).sql`${ctx.conn.const('coding', WorklogActivityType)}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -795,7 +827,8 @@ describe(ctx.label, () => {
 
     test('fragment-with-type/enum-optional-adapter-transforms-read-value', async () => {
         ctx.mockNext('coding')
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType(WorklogActivityType, 'optional', stringBracket).sql`${ctx.conn.const('coding', WorklogActivityType)}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -810,7 +843,8 @@ describe(ctx.label, () => {
 
     test('fragment-with-type/own-int-adapter-transforms-read-value', async () => {
         ctx.mockNext(5)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType(CentsType, 'required', intTimesTen).sql`${ctx.conn.const(5, CentsType)}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -825,7 +859,8 @@ describe(ctx.label, () => {
 
     test('fragment-with-type/own-int-optional-adapter-transforms-read-value', async () => {
         ctx.mockNext(5)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType(CentsType, 'optional', intTimesTen).sql`${ctx.conn.const(5, CentsType)}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -840,7 +875,8 @@ describe(ctx.label, () => {
 
     test('fragment-with-type/own-double-adapter-transforms-read-value', async () => {
         ctx.mockNext(2.5)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType(MoneyType, 'required', doubleTimesTen).sql`${ctx.conn.const(2.5, MoneyType)}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -855,7 +891,8 @@ describe(ctx.label, () => {
 
     test('fragment-with-type/own-double-optional-adapter-transforms-read-value', async () => {
         ctx.mockNext(2.5)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType(MoneyType, 'optional', doubleTimesTen).sql`${ctx.conn.const(2.5, MoneyType)}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -870,7 +907,8 @@ describe(ctx.label, () => {
 
     test('fragment-with-type/own-comparable-adapter-transforms-read-value', async () => {
         ctx.mockNext('1.0.0')
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType(SemverType, 'required', stringBracket).sql`${ctx.conn.const('1.0.0', SemverType)}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -885,7 +923,8 @@ describe(ctx.label, () => {
 
     test('fragment-with-type/own-comparable-optional-adapter-transforms-read-value', async () => {
         ctx.mockNext('1.0.0')
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType(SemverType, 'optional', stringBracket).sql`${ctx.conn.const('1.0.0', SemverType)}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -900,7 +939,8 @@ describe(ctx.label, () => {
 
     test('fragment-with-type/own-adapter-transforms-read-value', async () => {
         ctx.mockNext('stable')
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType(ReleaseChannelType, 'required', stringBracket).sql`${ctx.conn.const('stable', ReleaseChannelType)}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -915,7 +955,8 @@ describe(ctx.label, () => {
 
     test('fragment-with-type/own-optional-adapter-transforms-read-value', async () => {
         ctx.mockNext('stable')
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType(ReleaseChannelType, 'optional', stringBracket).sql`${ctx.conn.const('stable', ReleaseChannelType)}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -930,7 +971,8 @@ describe(ctx.label, () => {
 
     test('fragment-with-type/own-uuid-adapter-transforms-read-value', async () => {
         ctx.mockNext(UUID_LOWER)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType(SigningKeyType, 'required', uuidBracket).sql`${ctx.conn.const(UUID_LOWER, SigningKeyType)}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select bin_to_uuid(uuid_to_bin(?)) as result"`)
@@ -945,7 +987,8 @@ describe(ctx.label, () => {
 
     test('fragment-with-type/own-uuid-optional-adapter-transforms-read-value', async () => {
         ctx.mockNext(UUID_LOWER)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType(SigningKeyType, 'optional', uuidBracket).sql`${ctx.conn.const(UUID_LOWER, SigningKeyType)}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select bin_to_uuid(uuid_to_bin(?)) as result"`)
@@ -961,7 +1004,8 @@ describe(ctx.label, () => {
     test('fragment-with-type/own-local-time-adapter-transforms-read-value', async () => {
         const lt = new Date(Date.UTC(1970, 0, 1, 17, 0, 0))
         ctx.mockNext(lt)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType(CutoffClockType, 'required', shiftHourFromDb).sql`${ctx.conn.const(lt, CutoffClockType)}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -977,7 +1021,8 @@ describe(ctx.label, () => {
     test('fragment-with-type/own-local-time-optional-adapter-transforms-read-value', async () => {
         const lt = new Date(Date.UTC(1970, 0, 1, 17, 0, 0))
         ctx.mockNext(lt)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType(CutoffClockType, 'optional', shiftHourFromDb).sql`${ctx.conn.const(lt, CutoffClockType)}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -993,7 +1038,8 @@ describe(ctx.label, () => {
     test('fragment-with-type/own-local-date-time-adapter-transforms-read-value', async () => {
         const ldt = new Date(Date.UTC(2024, 0, 14, 12, 30, 0))
         ctx.mockNext(ldt)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType(SignOffStampType, 'required', shiftHourFromDb).sql`${ctx.conn.const(ldt, SignOffStampType)}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -1009,7 +1055,8 @@ describe(ctx.label, () => {
     test('fragment-with-type/own-local-date-time-optional-adapter-transforms-read-value', async () => {
         const ldt = new Date(Date.UTC(2024, 0, 14, 12, 30, 0))
         ctx.mockNext(ldt)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.fragmentWithType(SignOffStampType, 'optional', shiftHourFromDb).sql`${ctx.conn.const(ldt, SignOffStampType)}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -1034,7 +1081,8 @@ describe(ctx.label, () => {
 
     test('aggregate-fragment-with-type/double-adapter-transforms-read-value', async () => {
         ctx.mockNext(3)
-        const v = await ctx.conn.selectFrom(tIssue)
+        const v = await ctx.conn
+            .selectFrom(tIssue)
             .selectOneColumn(ctx.conn.aggregateFragmentWithType('double', 'required', doubleTimesTen).sql`max(${tIssue.priority})`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(priority) as result from issue"`)
@@ -1045,7 +1093,8 @@ describe(ctx.label, () => {
 
     test('aggregate-fragment-with-type/own-int-adapter-transforms-read-value', async () => {
         ctx.mockNext(3)
-        const v = await ctx.conn.selectFrom(tIssue)
+        const v = await ctx.conn
+            .selectFrom(tIssue)
             .selectOneColumn(ctx.conn.aggregateFragmentWithType(CentsType, 'required', intTimesTen).sql`max(${tIssue.priority})`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(priority) as result from issue"`)
@@ -1056,7 +1105,8 @@ describe(ctx.label, () => {
 
     test('aggregate-fragment-with-type/own-double-adapter-transforms-read-value', async () => {
         ctx.mockNext(3)
-        const v = await ctx.conn.selectFrom(tIssue)
+        const v = await ctx.conn
+            .selectFrom(tIssue)
             .selectOneColumn(ctx.conn.aggregateFragmentWithType(MoneyType, 'required', doubleTimesTen).sql`max(${tIssue.priority})`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(priority) as result from issue"`)
@@ -1067,7 +1117,8 @@ describe(ctx.label, () => {
 
     test('aggregate-fragment-with-type/string-adapter-transforms-read-value', async () => {
         ctx.mockNext('zzz')
-        const v = await ctx.conn.selectFrom(tIssue)
+        const v = await ctx.conn
+            .selectFrom(tIssue)
             .selectOneColumn(ctx.conn.aggregateFragmentWithType('string', 'required', stringBracket).sql`max(${tIssue.title})`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(title) as result from issue"`)
@@ -1079,7 +1130,8 @@ describe(ctx.label, () => {
 
     test('aggregate-fragment-with-type/enum-adapter-transforms-read-value', async () => {
         ctx.mockNext('review')
-        const v = await ctx.conn.selectFrom(tIssueWorklog)
+        const v = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .selectOneColumn(ctx.conn.aggregateFragmentWithType(WorklogActivityType, 'required', stringBracket).sql`max(${tIssueWorklog.activity})`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(activity) as result from issue_worklog"`)
@@ -1090,7 +1142,8 @@ describe(ctx.label, () => {
 
     test('aggregate-fragment-with-type/own-adapter-transforms-read-value', async () => {
         ctx.mockNext('stable')
-        const v = await ctx.conn.selectFrom(tIssue)
+        const v = await ctx.conn
+            .selectFrom(tIssue)
             .selectOneColumn(ctx.conn.aggregateFragmentWithType(ReleaseChannelType, 'required', stringBracket).sql`max(${tIssue.title})`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(title) as result from issue"`)
@@ -1102,7 +1155,8 @@ describe(ctx.label, () => {
 
     test('aggregate-fragment-with-type/own-comparable-adapter-transforms-read-value', async () => {
         ctx.mockNext('1.0.0')
-        const v = await ctx.conn.selectFrom(tIssue)
+        const v = await ctx.conn
+            .selectFrom(tIssue)
             .selectOneColumn(ctx.conn.aggregateFragmentWithType(SemverType, 'required', stringBracket).sql`max(${tIssue.title})`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(title) as result from issue"`)
@@ -1120,7 +1174,8 @@ describe(ctx.label, () => {
 
     test('const/enum-adapter-transforms-read-value', async () => {
         ctx.mockNext('coding')
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.const('coding', WorklogActivityType, stringBracket))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -1135,7 +1190,8 @@ describe(ctx.label, () => {
 
     test('const/own-adapter-transforms-read-value', async () => {
         ctx.mockNext('stable')
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.const('stable', ReleaseChannelType, stringBracket))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -1150,7 +1206,8 @@ describe(ctx.label, () => {
 
     test('const/own-comparable-adapter-transforms-read-value', async () => {
         ctx.mockNext('1.2.0')
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.const('1.2.0', SemverType, stringBracket))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -1165,7 +1222,8 @@ describe(ctx.label, () => {
 
     test('optional-const/enum-adapter-transforms-read-value', async () => {
         ctx.mockNext('review')
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.optionalConst('review', WorklogActivityType, stringBracket))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -1187,7 +1245,8 @@ describe(ctx.label, () => {
     test('const/own-local-time-adapter-transforms-read-value', async () => {
         const lt = new Date(Date.UTC(1970, 0, 1, 17, 0, 0))
         ctx.mockNext(lt)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.const(lt, CutoffClockType, shiftHourFromDb))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -1208,7 +1267,8 @@ describe(ctx.label, () => {
     test('const/own-local-date-time-adapter-transforms-read-value', async () => {
         const ldt = new Date(Date.UTC(2024, 0, 14, 12, 30, 0))
         ctx.mockNext(ldt)
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.const(ldt, SignOffStampType, shiftHourFromDb))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
@@ -1221,5 +1281,4 @@ describe(ctx.label, () => {
         if (!ctx.realDbEnabled) expect(v).toEqual(new Date(Date.UTC(2024, 0, 14, 13, 30, 0)))
         else expect(v instanceof Date).toBe(true)
     })
-
 })

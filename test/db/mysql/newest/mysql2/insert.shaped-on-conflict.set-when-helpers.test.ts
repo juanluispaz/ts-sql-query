@@ -24,7 +24,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('set-when-false-is-noop-true-overrides', async () => {
         // setWhen(false) returns `this` so the staged `projectName` ('Reactivated')
@@ -33,7 +35,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -42,7 +45,8 @@ describe(ctx.label, () => {
             const falseSql = ctx.lastSql
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -51,8 +55,12 @@ describe(ctx.label, () => {
             const trueSql = ctx.lastSql
             const trueParams = ctx.lastParams
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
             expect(falseSql).toBe(trueSql) // same column list — only the param value differs
             expect(falseParams).toMatchInlineSnapshot(`
               [
@@ -80,7 +88,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -89,7 +98,8 @@ describe(ctx.label, () => {
             const falseSql = ctx.lastSql
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -98,8 +108,12 @@ describe(ctx.label, () => {
             const trueSql = ctx.lastSql
             const trueParams = ctx.lastParams
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
             expect(falseSql).toBe(trueSql) // same column list — only the param value differs
             expect(falseParams).toMatchInlineSnapshot(`
               [
@@ -127,7 +141,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -135,7 +150,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -169,7 +185,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -177,7 +194,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -211,7 +229,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -219,7 +238,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -227,8 +247,12 @@ describe(ctx.label, () => {
                 .executeInsert()
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.slug = ?"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.slug = ?"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -240,7 +264,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -248,7 +273,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -256,8 +282,12 @@ describe(ctx.label, () => {
                 .executeInsert()
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.slug = ?"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.slug = ?"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -269,7 +299,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated', projectSlug: 'mktg-site-v2' })
@@ -277,7 +308,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated', projectSlug: 'mktg-site-v2' })
@@ -285,8 +317,12 @@ describe(ctx.label, () => {
                 .executeInsert()
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.slug = ?"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.slug = ?"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -298,7 +334,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated', projectSlug: 'mktg-site-v2' })
@@ -306,7 +343,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated', projectSlug: 'mktg-site-v2' })
@@ -314,8 +352,12 @@ describe(ctx.label, () => {
                 .executeInsert()
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.slug = ?"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.slug = ?"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -327,7 +369,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -335,7 +378,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -369,7 +413,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -377,7 +422,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -411,7 +457,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -419,7 +466,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -427,8 +475,12 @@ describe(ctx.label, () => {
                 .executeInsert()
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.slug = ?"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.slug = ?"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -440,7 +492,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -448,7 +501,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -456,8 +510,12 @@ describe(ctx.label, () => {
                 .executeInsert()
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.slug = ?"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.slug = ?"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -469,7 +527,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated', projectSlug: 'mktg-site-v2' })
@@ -477,7 +536,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated', projectSlug: 'mktg-site-v2' })
@@ -485,8 +545,12 @@ describe(ctx.label, () => {
                 .executeInsert()
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.slug = ?"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.slug = ?"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -498,7 +562,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated', archived: null })
@@ -506,7 +571,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated', archived: null })
@@ -514,8 +580,12 @@ describe(ctx.label, () => {
                 .executeInsert()
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.archived_at = ?"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.archived_at = ?"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -528,7 +598,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated', archived: null })
@@ -536,7 +607,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated', archived: null })
@@ -544,8 +616,12 @@ describe(ctx.label, () => {
                 .executeInsert()
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.archived_at = ?"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?, project.archived_at = ?"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?, ?, ?) as _new_ on duplicate key update project.name = ?"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -555,7 +631,8 @@ describe(ctx.label, () => {
         // because the renamed `projectSlug` is staged. The false arm is silent.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated', projectSlug: 'mktg-site-v2' })
@@ -564,7 +641,8 @@ describe(ctx.label, () => {
 
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tProject)
+                await ctx.conn
+                    .insertInto(tProject)
                     .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                     .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                     .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated', projectSlug: 'mktg-site-v2' })
@@ -583,7 +661,8 @@ describe(ctx.label, () => {
         // is silent.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -592,7 +671,8 @@ describe(ctx.label, () => {
 
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tProject)
+                await ctx.conn
+                    .insertInto(tProject)
                     .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                     .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                     .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -611,7 +691,8 @@ describe(ctx.label, () => {
         // arm is silent.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -620,7 +701,8 @@ describe(ctx.label, () => {
 
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tProject)
+                await ctx.conn
+                    .insertInto(tProject)
                     .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                     .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                     .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated' })
@@ -639,7 +721,8 @@ describe(ctx.label, () => {
         // value). The false arm is silent.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated', archived: null })
@@ -648,7 +731,8 @@ describe(ctx.label, () => {
 
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tProject)
+                await ctx.conn
+                    .insertInto(tProject)
                     .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                     .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                     .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated', archived: null })
@@ -667,7 +751,8 @@ describe(ctx.label, () => {
         // (`projectSlug`) is outside the allow-list. The false arm is silent.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated', projectSlug: 'mktg-site-v2' })
@@ -676,7 +761,8 @@ describe(ctx.label, () => {
 
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tProject)
+                await ctx.conn
+                    .insertInto(tProject)
                     .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                     .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                     .onConflictDoUpdateDynamicSet({ projectName: 'Reactivated', projectSlug: 'mktg-site-v2' })

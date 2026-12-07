@@ -10,10 +10,20 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { UuidsType, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext, type TypeAdapterProjectionContext, Table } from '#ts-sql-query'
+import {
+    UuidsType,
+    type DefaultTypeAdapter,
+    type TypeAdapter,
+    type TypeAdapterValueFromDBContext,
+    type TypeAdapterValueToDBContext,
+    type TypeAdapterProjectionContext,
+    Table,
+} from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class IssueRefType extends UuidsType<IssueRef, 'IssueRef'> { static override readonly type = 'IssueRef' }
+abstract class IssueRefType extends UuidsType<IssueRef, 'IssueRef'> {
+    static override readonly type = 'IssueRef'
+}
 
 type IssueRef = string & { readonly __brand: 'IssueRef' }
 
@@ -35,18 +45,22 @@ const upperUuid: TypeAdapter = {
     },
 }
 
-const tIssueRef = new class TIssueRef extends Table<DBConnection, 'TIssueRef'> {
-    id        = this.primaryKey('id', 'int')
+const tIssueRef = new (class TIssueRef extends Table<DBConnection, 'TIssueRef'> {
+    id = this.primaryKey('id', 'int')
     projectId = this.column('project_id', 'int')
-    title     = this.column('title', 'string')
-    ref       = this.optionalColumn('external_ref', IssueRefType, upperUuid)
-    constructor() { super('issue') }
-}()
+    title = this.column('title', 'string')
+    ref = this.optionalColumn('external_ref', IssueRefType, upperUuid)
+    constructor() {
+        super('issue')
+    }
+})()
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('transform-projection-decoded/uuid: the adapter wraps the uuid read with bin_to_uuid in a column of the result', async () => {
         ctx.mockNext([
@@ -54,7 +68,8 @@ describe(ctx.label, () => {
             { id: 2, ref: '7B3E9D20-2222-4C55-9B66-DDDD00009999' },
             { id: 3, ref: null },
         ])
-        const rows = await ctx.conn.selectFrom(tIssueRef)
+        const rows = await ctx.conn
+            .selectFrom(tIssueRef)
             .where(tIssueRef.id.lessOrEqual(3))
             .select({ id: tIssueRef.id, ref: tIssueRef.ref })
             .orderBy('id')
@@ -66,38 +81,41 @@ describe(ctx.label, () => {
           ]
         `)
         assertType<Exact<typeof rows, { id: number; ref?: IssueRef }[]>>()
-        expect(rows).toEqual([
-            { id: 1, ref: '0a8f9c1e-1111-4222-8333-444455556666' },
-            { id: 2, ref: '7b3e9d20-2222-4c55-9b66-dddd00009999' },
-            { id: 3 },
-        ])
+        expect(rows).toEqual([{ id: 1, ref: '0a8f9c1e-1111-4222-8333-444455556666' }, { id: 2, ref: '7b3e9d20-2222-4c55-9b66-dddd00009999' }, { id: 3 }])
     })
 
     test('transform-projection-decoded/uuid: the adapter wraps the uuid read with bin_to_uuid inside an aggregated array', async () => {
         ctx.mockNext({
-            id:     1,
-            refs:   ['0A8F9C1E-1111-4222-8333-444455556666', '7B3E9D20-2222-4C55-9B66-DDDD00009999'],
+            id: 1,
+            refs: ['0A8F9C1E-1111-4222-8333-444455556666', '7B3E9D20-2222-4C55-9B66-DDDD00009999'],
             issues: [
                 { ref: '0A8F9C1E-1111-4222-8333-444455556666', title: 'Update hero copy' },
                 { ref: '7B3E9D20-2222-4C55-9B66-DDDD00009999', title: 'Redesign navbar' },
             ],
         })
-        const row = await ctx.conn.selectFrom(tProject)
+        const row = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
-                id:     tProject.id,
-                refs:   ctx.conn.subSelectUsing(tProject).from(tIssueRef)
+                id: tProject.id,
+                refs: ctx.conn
+                    .subSelectUsing(tProject)
+                    .from(tIssueRef)
                     .where(tIssueRef.projectId.equals(tProject.id))
                     .where(tIssueRef.ref.isNotNull())
                     .selectOneColumn(tIssueRef.ref)
                     .forUseAsInlineAggregatedArrayValue(),
-                issues: ctx.conn.subSelectUsing(tProject).from(tIssueRef)
+                issues: ctx.conn
+                    .subSelectUsing(tProject)
+                    .from(tIssueRef)
                     .where(tIssueRef.projectId.equals(tProject.id))
                     .select({ ref: tIssueRef.ref, title: tIssueRef.title })
                     .forUseAsInlineAggregatedArrayValue(),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(upper(bin_to_uuid(external_ref))) from issue where project_id = project.id and external_ref is not null) as char) as refs, cast((select json_arrayagg(json_object('ref', upper(bin_to_uuid(external_ref)), 'title', title)) from issue where project_id = project.id) as char) as issues from project where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast((select json_arrayagg(upper(bin_to_uuid(external_ref))) from issue where project_id = project.id and external_ref is not null) as char) as refs, cast((select json_arrayagg(json_object('ref', upper(bin_to_uuid(external_ref)), 'title', title)) from issue where project_id = project.id) as char) as issues from project where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -106,12 +124,12 @@ describe(ctx.label, () => {
         assertType<Exact<typeof row, { id: number; refs: IssueRef[]; issues: { ref?: IssueRef; title: string }[] }>>()
         // The aggregates carry no order by: compare them sorted by uuid
         expect({
-            id:     row.id,
-            refs:   [...row.refs].sort(),
+            id: row.id,
+            refs: [...row.refs].sort(),
             issues: [...row.issues].sort((a, b) => (a.ref ?? '').localeCompare(b.ref ?? '')),
         }).toEqual({
-            id:     1,
-            refs:   ['0a8f9c1e-1111-4222-8333-444455556666', '7b3e9d20-2222-4c55-9b66-dddd00009999'],
+            id: 1,
+            refs: ['0a8f9c1e-1111-4222-8333-444455556666', '7b3e9d20-2222-4c55-9b66-dddd00009999'],
             issues: [
                 { ref: '0a8f9c1e-1111-4222-8333-444455556666', title: 'Update hero copy' },
                 { ref: '7b3e9d20-2222-4c55-9b66-dddd00009999', title: 'Redesign navbar' },
@@ -122,31 +140,38 @@ describe(ctx.label, () => {
     test('transform-projection-decoded/uuid: the adapter wraps the uuid read with bin_to_uuid in an ordered aggregated array', async () => {
         // Ordered by title: 'Redesign navbar' (7b3e9d20-…) before 'Update hero copy' (0a8f9c1e-…)
         ctx.mockNext({
-            id:     1,
-            refs:   ['7B3E9D20-2222-4C55-9B66-DDDD00009999', '0A8F9C1E-1111-4222-8333-444455556666'],
+            id: 1,
+            refs: ['7B3E9D20-2222-4C55-9B66-DDDD00009999', '0A8F9C1E-1111-4222-8333-444455556666'],
             issues: [
                 { ref: '7B3E9D20-2222-4C55-9B66-DDDD00009999', title: 'Redesign navbar' },
                 { ref: '0A8F9C1E-1111-4222-8333-444455556666', title: 'Update hero copy' },
             ],
         })
-        const row = await ctx.conn.selectFrom(tProject)
+        const row = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
-                id:     tProject.id,
-                refs:   ctx.conn.subSelectUsing(tProject).from(tIssueRef)
+                id: tProject.id,
+                refs: ctx.conn
+                    .subSelectUsing(tProject)
+                    .from(tIssueRef)
                     .where(tIssueRef.projectId.equals(tProject.id))
                     .where(tIssueRef.ref.isNotNull())
                     .selectOneColumn(tIssueRef.ref)
                     .orderBy(tIssueRef.title)
                     .forUseAsInlineAggregatedArrayValue(),
-                issues: ctx.conn.subSelectUsing(tProject).from(tIssueRef)
+                issues: ctx.conn
+                    .subSelectUsing(tProject)
+                    .from(tIssueRef)
                     .where(tIssueRef.projectId.equals(tProject.id))
                     .select({ ref: tIssueRef.ref, title: tIssueRef.title })
                     .orderBy('title')
                     .forUseAsInlineAggregatedArrayValue(),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(upper(bin_to_uuid(a_1_.result))) from (select external_ref as result from issue where project_id = project.id and external_ref is not null order by issue.title limit 2147483647) as a_1_) as char) as refs, cast((select json_arrayagg(json_object('ref', upper(bin_to_uuid(a_2_.ref)), 'title', a_2_.title)) from (select external_ref as ref, title as title from issue where project_id = project.id order by title limit 2147483647) as a_2_) as char) as issues from project where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast((select json_arrayagg(upper(bin_to_uuid(a_1_.result))) from (select external_ref as result from issue where project_id = project.id and external_ref is not null order by issue.title limit 2147483647) as a_1_) as char) as refs, cast((select json_arrayagg(json_object('ref', upper(bin_to_uuid(a_2_.ref)), 'title', a_2_.title)) from (select external_ref as ref, title as title from issue where project_id = project.id order by title limit 2147483647) as a_2_) as char) as issues from project where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -154,8 +179,8 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof row, { id: number; refs: IssueRef[]; issues: { ref?: IssueRef; title: string }[] }>>()
         expect(row).toEqual({
-            id:     1,
-            refs:   ['7b3e9d20-2222-4c55-9b66-dddd00009999', '0a8f9c1e-1111-4222-8333-444455556666'],
+            id: 1,
+            refs: ['7b3e9d20-2222-4c55-9b66-dddd00009999', '0a8f9c1e-1111-4222-8333-444455556666'],
             issues: [
                 { ref: '7b3e9d20-2222-4c55-9b66-dddd00009999', title: 'Redesign navbar' },
                 { ref: '0a8f9c1e-1111-4222-8333-444455556666', title: 'Update hero copy' },

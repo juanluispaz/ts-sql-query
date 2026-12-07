@@ -30,7 +30,6 @@ import { closestImage, imageForCell, newestImage } from '../../lib/dockerImages.
 import { createTestContext, type TestContext } from '../../lib/testContext.js'
 import { DBConnection } from './domain/connection.js'
 
-
 /**
  * `TestContext<DBConnection>` extended with MySql-specific connection
  * factories. Each `withXxx(...)` returns a `DBConnection` (subclass)
@@ -167,10 +166,7 @@ const containers = createContainerRegistry<StartedContainer>(async (image) => {
 })
 
 async function validateOrResetForReuse(host: string, port: number): Promise<void> {
-    const [schemaSql, seedSql] = await Promise.all([
-        readFile(SCHEMA_PATH, 'utf8'),
-        readFile(SEED_PATH, 'utf8'),
-    ])
+    const [schemaSql, seedSql] = await Promise.all([readFile(SCHEMA_PATH, 'utf8'), readFile(SEED_PATH, 'utf8')])
     const currentHash = await hashSqlFiles(schemaSql, seedSql)
 
     // Connect without a default DB so we can drop and recreate
@@ -178,13 +174,13 @@ async function validateOrResetForReuse(host: string, port: number): Promise<void
     // connection for the whole validate-and-maybe-reset sequence.
     const mysql2 = await import('mysql2/promise')
     const conn = await connectWithRetry(mysql2, {
-        host, port,
-        user: 'root', password: ROOT_PASSWORD,
+        host,
+        port,
+        user: 'root',
+        password: ROOT_PASSWORD,
     })
     try {
-        const [lockRows] = await conn.query<Array<{ got: number }> & import('mysql2').RowDataPacket[]>(
-            'SELECT GET_LOCK(?, 60) AS got', [VALIDATE_LOCK_NAME],
-        )
+        const [lockRows] = await conn.query<Array<{ got: number }> & import('mysql2').RowDataPacket[]>('SELECT GET_LOCK(?, 60) AS got', [VALIDATE_LOCK_NAME])
         if (lockRows[0]?.got !== 1) {
             throw new Error(`mysql validator: failed to acquire GET_LOCK('${VALIDATE_LOCK_NAME}')`)
         }
@@ -215,13 +211,8 @@ async function validateOrResetForReuse(host: string, port: number): Promise<void
             }
             await conn.query(`DROP DATABASE IF EXISTS \`${META_DB_NAME}\``)
             await conn.query(`CREATE DATABASE \`${META_DB_NAME}\``)
-            await conn.query(
-                `CREATE TABLE \`${META_DB_NAME}\`.${SCHEMA_HASH_META_TABLE} (hash VARCHAR(64) NOT NULL)`,
-            )
-            await conn.query(
-                `INSERT INTO \`${META_DB_NAME}\`.${SCHEMA_HASH_META_TABLE} (hash) VALUES (?)`,
-                [currentHash],
-            )
+            await conn.query(`CREATE TABLE \`${META_DB_NAME}\`.${SCHEMA_HASH_META_TABLE} (hash VARCHAR(64) NOT NULL)`)
+            await conn.query(`INSERT INTO \`${META_DB_NAME}\`.${SCHEMA_HASH_META_TABLE} (hash) VALUES (?)`, [currentHash])
         } finally {
             await conn.query('SELECT RELEASE_LOCK(?)', [VALIDATE_LOCK_NAME])
         }
@@ -253,10 +244,7 @@ function splitStatements(sql: string): string[] {
 let workerDbEnsured = false
 
 async function applySchemaAndSeedOnConnection(conn: import('mysql2/promise').Connection | import('mysql2/promise').PoolConnection): Promise<void> {
-    const [schemaSql, seedSql] = await Promise.all([
-        readFile(SCHEMA_PATH, 'utf8'),
-        readFile(SEED_PATH, 'utf8'),
-    ])
+    const [schemaSql, seedSql] = await Promise.all([readFile(SCHEMA_PATH, 'utf8'), readFile(SEED_PATH, 'utf8')])
     for (const stmt of splitStatements(schemaSql)) await conn.query(stmt)
     for (const stmt of splitStatements(seedSql)) await conn.query(stmt)
 }
@@ -266,10 +254,7 @@ async function applySchemaAndSeedOnConnection(conn: import('mysql2/promise').Con
 // same seed. Leaves the exact post-bootstrap state without the DROP+CREATE
 // catalog churn.
 async function applyResetAndSeedOnConnection(conn: import('mysql2/promise').Connection | import('mysql2/promise').PoolConnection): Promise<void> {
-    const [resetSql, seedSql] = await Promise.all([
-        readFile(RESET_PATH, 'utf8'),
-        readFile(SEED_PATH, 'utf8'),
-    ])
+    const [resetSql, seedSql] = await Promise.all([readFile(RESET_PATH, 'utf8'), readFile(SEED_PATH, 'utf8')])
     for (const stmt of splitStatements(resetSql)) await conn.query(stmt)
     for (const stmt of splitStatements(seedSql)) await conn.query(stmt)
 }
@@ -320,8 +305,10 @@ async function bootstrapWorkerDbSchemaAndSeed(host: string, port: number, needsU
         // `--docker-version closest`) still defaults to latin1, which makes
         // the library's forced `collate utf8mb4_*` invalid.
         const adminConn = await connectWithRetry(mysql2, {
-            host, port,
-            user: 'root', password: ROOT_PASSWORD,
+            host,
+            port,
+            user: 'root',
+            password: ROOT_PASSWORD,
         })
         try {
             await adminConn.query(`CREATE DATABASE IF NOT EXISTS \`${workerDb}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci`)
@@ -332,8 +319,10 @@ async function bootstrapWorkerDbSchemaAndSeed(host: string, port: number, needsU
     }
 
     const conn = await connectWithRetry(mysql2, {
-        host, port,
-        user: 'root', password: ROOT_PASSWORD,
+        host,
+        port,
+        user: 'root',
+        password: ROOT_PASSWORD,
         database: workerDb,
         multipleStatements: true,
     })
@@ -379,7 +368,7 @@ async function connectWithRetry(mysql2: typeof import('mysql2/promise'), config:
             return await mysql2.createConnection(config)
         } catch (err) {
             lastError = err
-            await new Promise(r => setTimeout(r, 500))
+            await new Promise((r) => setTimeout(r, 500))
         }
     }
     throw lastError
@@ -409,8 +398,10 @@ export function createMySql2PoolTestContext(spec: MySqlTestSpec): MySqlTestConte
         const mysql2 = await import('mysql2')
         const { MySql2PoolQueryRunner } = await import('#ts-sql-query/mysql/mysql2')
         const pool = mysql2.createPool({
-            host: params.host, port: params.port,
-            user: 'root', password: ROOT_PASSWORD,
+            host: params.host,
+            port: params.port,
+            user: 'root',
+            password: ROOT_PASSWORD,
             database: params.workerDb,
             // MySQL 5.7's utf8mb4 default collation is `utf8mb4_general_ci`, which
             // the worker DB and the emulated BIN_TO_UUID (whose CHAR result inherits
@@ -432,46 +423,50 @@ export function createMySql2PoolTestContext(spec: MySqlTestSpec): MySqlTestConte
         })
         return {
             runner: new MySql2PoolQueryRunner(pool),
-            shutdown: async () => { await pool.end() },
+            shutdown: async () => {
+                await pool.end()
+            },
         }
     })
 
-    return decorateMySqlContext(createTestContext<DBConnection>({
-        label: spec.label,
-        mockQueryRunner: 'MySql2PoolQueryRunner',
-        canonicalForDocs: spec.canonicalForDocs,
-        compatibilityVersion: spec.compatibilityVersion,
-        database: 'mySql',
-        realDbEnabled,
-        async createRealRunner(forceNew = false) {
-            const container = await containers.getFor(image).acquire()
-            const host = container.getHost()
-            const port = container.getMappedPort(3306)
-            const workerDb = await bootstrapWorkerDbSchemaAndSeed(host, port, isMysql5)
-            // `forceNew` rebuilds a fresh runner (clean transaction state) when
-            // the harness discards a connection poisoned by a failed commit.
-            return await buildRunner({ host, port, workerDb }, forceNew)
-        },
-        async onReseed(runner) {
-            // Reuse the runner's existing mysql2 pool. The runner uses the
-            // callback-style pool; `.promise()` exposes the promise wrapper
-            // so the async borrow flow stays clean. Borrowing avoids the
-            // auth handshake on every reseed.
-            const pool = runner.getNativeRunner() as import('mysql2').Pool
-            const conn = await pool.promise().getConnection()
-            try {
-                await applyResetAndSeedOnConnection(conn)
-            } finally {
-                conn.release()  // returns to pool synchronously
-            }
-        },
-        async onDown() {
-            await containers.getFor(image).release()
-        },
-        buildConnection(interceptor, compatibilityVersion) {
-            return new DBConnection(interceptor, compatibilityVersion)
-        },
-    }))
+    return decorateMySqlContext(
+        createTestContext<DBConnection>({
+            label: spec.label,
+            mockQueryRunner: 'MySql2PoolQueryRunner',
+            canonicalForDocs: spec.canonicalForDocs,
+            compatibilityVersion: spec.compatibilityVersion,
+            database: 'mySql',
+            realDbEnabled,
+            async createRealRunner(forceNew = false) {
+                const container = await containers.getFor(image).acquire()
+                const host = container.getHost()
+                const port = container.getMappedPort(3306)
+                const workerDb = await bootstrapWorkerDbSchemaAndSeed(host, port, isMysql5)
+                // `forceNew` rebuilds a fresh runner (clean transaction state) when
+                // the harness discards a connection poisoned by a failed commit.
+                return await buildRunner({ host, port, workerDb }, forceNew)
+            },
+            async onReseed(runner) {
+                // Reuse the runner's existing mysql2 pool. The runner uses the
+                // callback-style pool; `.promise()` exposes the promise wrapper
+                // so the async borrow flow stays clean. Borrowing avoids the
+                // auth handshake on every reseed.
+                const pool = runner.getNativeRunner() as import('mysql2').Pool
+                const conn = await pool.promise().getConnection()
+                try {
+                    await applyResetAndSeedOnConnection(conn)
+                } finally {
+                    conn.release() // returns to pool synchronously
+                }
+            },
+            async onDown() {
+                await containers.getFor(image).release()
+            },
+            buildConnection(interceptor, compatibilityVersion) {
+                return new DBConnection(interceptor, compatibilityVersion)
+            },
+        }),
+    )
 }
 
 // ---- bun:sql for mysql (docker-backed, bun-only) ------------------------
@@ -497,8 +492,10 @@ export function createBunSqlMySqlTestContext(spec: MySqlTestSpec): MySqlTestCont
         const { BunSqlMySqlQueryRunner } = await import('#ts-sql-query/mysql/bun-sql')
         const sql = new SQL({
             adapter: 'mysql',
-            hostname: params.host, port: params.port,
-            username: 'root', password: ROOT_PASSWORD,
+            hostname: params.host,
+            port: params.port,
+            username: 'root',
+            password: ROOT_PASSWORD,
             database: params.workerDb,
             // Required by BunSqlMySqlQueryRunner: count the rows an UPDATE matched.
             foundRows: true,
@@ -510,49 +507,50 @@ export function createBunSqlMySqlTestContext(spec: MySqlTestSpec): MySqlTestCont
         })
         return {
             runner: new BunSqlMySqlQueryRunner(sql),
-            shutdown: async () => { await sql.close() },
+            shutdown: async () => {
+                await sql.close()
+            },
         }
     })
 
-    return decorateMySqlContext(createTestContext<DBConnection>({
-        label: spec.label,
-        mockQueryRunner: 'BunSqlMySqlQueryRunner',
-        canonicalForDocs: spec.canonicalForDocs,
-        compatibilityVersion: spec.compatibilityVersion,
-        database: 'mySql',
-        realDbEnabled,
-        async createRealRunner(forceNew = false) {
-            const container = await containers.getFor(image).acquire()
-            const host = container.getHost()
-            const port = container.getMappedPort(3306)
-            const workerDb = await bootstrapWorkerDbSchemaAndSeed(host, port, isMysql5)
-            // `forceNew` rebuilds a fresh runner (clean transaction state) when
-            // the harness discards a connection poisoned by a failed commit.
-            return await buildRunner({ host, port, workerDb }, forceNew)
-        },
-        async onReseed(runner) {
-            // reset.sql disables foreign-key checks for its session, so the whole
-            // reset + seed runs on one reserved connection of the runner's pool.
-            const sql = runner.getNativeRunner() as import('bun').SQL
-            const reserved = await sql.reserve()
-            try {
-                const [resetSql, seedSql] = await Promise.all([
-                    readFile(RESET_PATH, 'utf8'),
-                    readFile(SEED_PATH, 'utf8'),
-                ])
-                for (const stmt of splitStatements(resetSql)) await reserved.unsafe(stmt)
-                for (const stmt of splitStatements(seedSql)) await reserved.unsafe(stmt)
-            } finally {
-                reserved.release()
-            }
-        },
-        async onDown() {
-            await containers.getFor(image).release()
-        },
-        buildConnection(interceptor, compatibilityVersion) {
-            return new DBConnection(interceptor, compatibilityVersion)
-        },
-    }))
+    return decorateMySqlContext(
+        createTestContext<DBConnection>({
+            label: spec.label,
+            mockQueryRunner: 'BunSqlMySqlQueryRunner',
+            canonicalForDocs: spec.canonicalForDocs,
+            compatibilityVersion: spec.compatibilityVersion,
+            database: 'mySql',
+            realDbEnabled,
+            async createRealRunner(forceNew = false) {
+                const container = await containers.getFor(image).acquire()
+                const host = container.getHost()
+                const port = container.getMappedPort(3306)
+                const workerDb = await bootstrapWorkerDbSchemaAndSeed(host, port, isMysql5)
+                // `forceNew` rebuilds a fresh runner (clean transaction state) when
+                // the harness discards a connection poisoned by a failed commit.
+                return await buildRunner({ host, port, workerDb }, forceNew)
+            },
+            async onReseed(runner) {
+                // reset.sql disables foreign-key checks for its session, so the whole
+                // reset + seed runs on one reserved connection of the runner's pool.
+                const sql = runner.getNativeRunner() as import('bun').SQL
+                const reserved = await sql.reserve()
+                try {
+                    const [resetSql, seedSql] = await Promise.all([readFile(RESET_PATH, 'utf8'), readFile(SEED_PATH, 'utf8')])
+                    for (const stmt of splitStatements(resetSql)) await reserved.unsafe(stmt)
+                    for (const stmt of splitStatements(seedSql)) await reserved.unsafe(stmt)
+                } finally {
+                    reserved.release()
+                }
+            },
+            async onDown() {
+                await containers.getFor(image).release()
+            },
+            buildConnection(interceptor, compatibilityVersion) {
+                return new DBConnection(interceptor, compatibilityVersion)
+            },
+        }),
+    )
 }
 
 // ---- Direct query-runner tests (test/runners/) --------------------------
@@ -561,7 +559,10 @@ export function createBunSqlMySqlTestContext(spec: MySqlTestSpec): MySqlTestCont
 // connect their own driver to: the newest image, with the worker database
 // bootstrapped exactly as the cells get it. With a `failure`, the parameters
 // of a connection that fails that way (nothing is held: release() is a no-op).
-export async function acquireRunnerTestDatabase(failure?: RunnerConnectionFailure, version: string = 'newest'): Promise<{ host: string, port: number, user: string, password: string, database: string, release(): Promise<void> }> {
+export async function acquireRunnerTestDatabase(
+    failure?: RunnerConnectionFailure,
+    version: string = 'newest',
+): Promise<{ host: string; port: number; user: string; password: string; database: string; release(): Promise<void> }> {
     const image = version === 'newest' ? newestImage(DATABASE) : closestImage(DATABASE, version)
     const container = await containers.getFor(image).acquire()
     const host = container.getHost()

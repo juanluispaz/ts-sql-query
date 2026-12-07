@@ -19,7 +19,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('rawfragment-hook-embeds-select-in-before-columns-as-extra-projection', async () => {
         // `beforeColumns` splices the fragment right before the
@@ -27,13 +29,15 @@ describe(ctx.label, () => {
         // an extra projection. The snapshot pins the inlined
         // sub-query's shape AND param ordering: the inner WHERE
         // placeholder lands first (before the outer columns).
-        ctx.mockNext([{ openCount: 3, id: 1 }, { openCount: 1, id: 2 }])
+        ctx.mockNext([
+            { openCount: 3, id: 1 },
+            { openCount: 1, id: 2 },
+        ])
         const connection = ctx.conn
-        const openCount = connection.selectFrom(tIssue)
-            .where(tIssue.status.equals('open'))
-            .selectOneColumn(connection.count(tIssue.id))
+        const openCount = connection.selectFrom(tIssue).where(tIssue.status.equals('open')).selectOneColumn(connection.count(tIssue.id))
 
-        const result = await connection.selectFrom(tProject)
+        const result = await connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
             .customizeQuery({
                 beforeColumns: connection.rawFragment`(${openCount}) as "openCount", `,
@@ -57,11 +61,10 @@ describe(ctx.label, () => {
         // counts.
         ctx.mockNext([{ id: 1 }, { id: 2 }])
         const connection = ctx.conn
-        const openCount = connection.selectFrom(tIssue)
-            .where(tIssue.status.equals('open'))
-            .selectOneColumn(connection.count(tIssue.id))
+        const openCount = connection.selectFrom(tIssue).where(tIssue.status.equals('open')).selectOneColumn(connection.count(tIssue.id))
 
-        const result = await connection.selectFrom(tProject)
+        const result = await connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
             .orderBy('id')
             .customizeQuery({
@@ -84,14 +87,11 @@ describe(ctx.label, () => {
         // emitted param order (inner sub-query #1 first, then #2).
         ctx.mockNext([{ openCount: 3, closedCount: 1, id: 1 }])
         const connection = ctx.conn
-        const openCount = connection.selectFrom(tIssue)
-            .where(tIssue.status.equals('open'))
-            .selectOneColumn(connection.count(tIssue.id))
-        const closedCount = connection.selectFrom(tIssue)
-            .where(tIssue.status.equals('closed'))
-            .selectOneColumn(connection.count(tIssue.id))
+        const openCount = connection.selectFrom(tIssue).where(tIssue.status.equals('open')).selectOneColumn(connection.count(tIssue.id))
+        const closedCount = connection.selectFrom(tIssue).where(tIssue.status.equals('closed')).selectOneColumn(connection.count(tIssue.id))
 
-        const result = await connection.selectFrom(tProject)
+        const result = await connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id })
             .customizeQuery({
@@ -99,7 +99,9 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (select count(id) as result from issue where status = ?) as "openCount", (select count(id) as result from issue where status = ?) as "closedCount",  id as id from project where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select count(id) as result from issue where status = ?) as "openCount", (select count(id) as result from issue where status = ?) as "closedCount",  id as id from project where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -158,7 +160,8 @@ describe(ctx.label, () => {
         const c2 = connection.selectFrom(tIssue).where(tIssue.status.equals('closed')).selectOneColumn(connection.count(tIssue.id))
         const c3 = connection.selectFrom(tIssue).where(tIssue.status.equals('in_progress')).selectOneColumn(connection.count(tIssue.id))
 
-        const result = await connection.selectFrom(tProject)
+        const result = await connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id })
             .customizeQuery({
@@ -166,7 +169,9 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (select count(id) as result from issue where status = ?) as "x1", (select count(id) as result from issue where status = ?) as "x2", (select count(id) as result from issue where status = ?) as "x3",  id as id from project where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select count(id) as result from issue where status = ?) as "x1", (select count(id) as result from issue where status = ?) as "x2", (select count(id) as result from issue where status = ?) as "x3",  id as id from project where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -188,7 +193,8 @@ describe(ctx.label, () => {
         const c3 = connection.selectFrom(tIssue).where(tIssue.status.equals('in_progress')).selectOneColumn(connection.count(tIssue.id))
         const c4 = connection.selectFrom(tIssue).where(tIssue.priority.equals(1)).selectOneColumn(connection.count(tIssue.id))
 
-        const result = await connection.selectFrom(tProject)
+        const result = await connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id })
             .customizeQuery({
@@ -196,7 +202,9 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (select count(id) as result from issue where status = ?) as "x1", (select count(id) as result from issue where status = ?) as "x2", (select count(id) as result from issue where status = ?) as "x3", (select count(id) as result from issue where priority = ?) as "x4",  id as id from project where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select count(id) as result from issue where status = ?) as "x1", (select count(id) as result from issue where status = ?) as "x2", (select count(id) as result from issue where status = ?) as "x3", (select count(id) as result from issue where priority = ?) as "x4",  id as id from project where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -220,7 +228,8 @@ describe(ctx.label, () => {
         const c4 = connection.selectFrom(tIssue).where(tIssue.priority.equals(1)).selectOneColumn(connection.count(tIssue.id))
         const c5 = connection.selectFrom(tIssue).where(tIssue.priority.equals(2)).selectOneColumn(connection.count(tIssue.id))
 
-        const result = await connection.selectFrom(tProject)
+        const result = await connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id })
             .customizeQuery({
@@ -228,7 +237,9 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (select count(id) as result from issue where status = ?) as "x1", (select count(id) as result from issue where status = ?) as "x2", (select count(id) as result from issue where status = ?) as "x3", (select count(id) as result from issue where priority = ?) as "x4", (select count(id) as result from issue where priority = ?) as "x5",  id as id from project where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select count(id) as result from issue where status = ?) as "x1", (select count(id) as result from issue where status = ?) as "x2", (select count(id) as result from issue where status = ?) as "x3", (select count(id) as result from issue where priority = ?) as "x4", (select count(id) as result from issue where priority = ?) as "x5",  id as id from project where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -254,7 +265,8 @@ describe(ctx.label, () => {
         const c5 = connection.selectFrom(tIssue).where(tIssue.priority.equals(2)).selectOneColumn(connection.count(tIssue.id))
         const c6 = connection.selectFrom(tIssue).where(tIssue.priority.equals(3)).selectOneColumn(connection.count(tIssue.id))
 
-        const result = await connection.selectFrom(tProject)
+        const result = await connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id })
             .customizeQuery({
@@ -262,7 +274,9 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (select count(id) as result from issue where status = ?) as "x1", (select count(id) as result from issue where status = ?) as "x2", (select count(id) as result from issue where status = ?) as "x3", (select count(id) as result from issue where priority = ?) as "x4", (select count(id) as result from issue where priority = ?) as "x5", (select count(id) as result from issue where priority = ?) as "x6",  id as id from project where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select count(id) as result from issue where status = ?) as "x1", (select count(id) as result from issue where status = ?) as "x2", (select count(id) as result from issue where status = ?) as "x3", (select count(id) as result from issue where priority = ?) as "x4", (select count(id) as result from issue where priority = ?) as "x5", (select count(id) as result from issue where priority = ?) as "x6",  id as id from project where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -291,7 +305,8 @@ describe(ctx.label, () => {
         const c6 = connection.selectFrom(tIssue).where(tIssue.priority.equals(3)).selectOneColumn(connection.count(tIssue.id))
         const c7 = connection.selectFrom(tIssue).where(tIssue.number.equals(1)).selectOneColumn(connection.count(tIssue.id))
 
-        const result = await connection.selectFrom(tProject)
+        const result = await connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id })
             .customizeQuery({
@@ -299,7 +314,9 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (select count(id) as result from issue where status = ?) as "x1", (select count(id) as result from issue where status = ?) as "x2", (select count(id) as result from issue where status = ?) as "x3", (select count(id) as result from issue where priority = ?) as "x4", (select count(id) as result from issue where priority = ?) as "x5", (select count(id) as result from issue where priority = ?) as "x6", (select count(id) as result from issue where number = ?) as "x7",  id as id from project where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select count(id) as result from issue where status = ?) as "x1", (select count(id) as result from issue where status = ?) as "x2", (select count(id) as result from issue where status = ?) as "x3", (select count(id) as result from issue where priority = ?) as "x4", (select count(id) as result from issue where priority = ?) as "x5", (select count(id) as result from issue where priority = ?) as "x6", (select count(id) as result from issue where number = ?) as "x7",  id as id from project where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -325,7 +342,8 @@ describe(ctx.label, () => {
     test('rawfragment-plain-const-interpolation-arity-1', async () => {
         ctx.mockNext([{ id: 1 }])
         const connection = ctx.conn
-        const result = await connection.selectFrom(tProject)
+        const result = await connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id })
             .customizeQuery({
@@ -346,7 +364,8 @@ describe(ctx.label, () => {
     test('rawfragment-plain-const-interpolation-arity-2', async () => {
         ctx.mockNext([{ id: 1 }])
         const connection = ctx.conn
-        const result = await connection.selectFrom(tProject)
+        const result = await connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id })
             .customizeQuery({
@@ -368,7 +387,8 @@ describe(ctx.label, () => {
     test('rawfragment-plain-const-interpolation-arity-3', async () => {
         ctx.mockNext([{ id: 1 }])
         const connection = ctx.conn
-        const result = await connection.selectFrom(tProject)
+        const result = await connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id })
             .customizeQuery({
@@ -391,7 +411,8 @@ describe(ctx.label, () => {
     test('rawfragment-plain-const-interpolation-arity-4', async () => {
         ctx.mockNext([{ id: 1 }])
         const connection = ctx.conn
-        const result = await connection.selectFrom(tProject)
+        const result = await connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id })
             .customizeQuery({
@@ -415,14 +436,17 @@ describe(ctx.label, () => {
     test('rawfragment-plain-const-interpolation-arity-6', async () => {
         ctx.mockNext([{ id: 1 }])
         const connection = ctx.conn
-        const result = await connection.selectFrom(tProject)
+        const result = await connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id })
             .customizeQuery({
                 beforeColumns: connection.rawFragment`(${connection.const(10, 'int')}) as "a1", (${connection.const(20, 'int')}) as "a2", (${connection.const(30, 'int')}) as "a3", (${connection.const(40, 'int')}) as "a4", (${connection.const(50, 'int')}) as "a5", (${connection.const(60, 'int')}) as "a6", `,
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (?) as "a1", (?) as "a2", (?) as "a3", (?) as "a4", (?) as "a5", (?) as "a6",  id as id from project where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (?) as "a1", (?) as "a2", (?) as "a3", (?) as "a4", (?) as "a5", (?) as "a6",  id as id from project where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             10,

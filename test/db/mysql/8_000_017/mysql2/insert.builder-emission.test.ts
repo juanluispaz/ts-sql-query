@@ -30,14 +30,15 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('query-called-twice-returns-the-cached-sql-without-re-binding-params', () => {
         // `query()` memoises. The second call must hand back the identical string
         // AND leave `params()` untouched: nothing was mutated in between, so a
         // second rendering — which would re-bind all five values — must not happen.
-        const built = ctx.conn.insertInto(tIssue)
-            .values({ projectId: 1, number: 9450, title: 'Cached', status: 'open', priority: 1 })
+        const built = ctx.conn.insertInto(tIssue).values({ projectId: 1, number: 9450, title: 'Cached', status: 'open', priority: 1 })
 
         const first = built.query()
         const second = built.query()
@@ -60,8 +61,7 @@ describe(ctx.label, () => {
         // yet it triggers the build itself rather than handing back the empty array
         // the builder starts life with. A later `query()` then finds the cache warm
         // and renders the statement those params belong to.
-        const built = ctx.conn.insertInto(tIssue)
-            .values({ projectId: 1, number: 9451, title: 'Params first', status: 'open', priority: 1 })
+        const built = ctx.conn.insertInto(tIssue).values({ projectId: 1, number: 9451, title: 'Params first', status: 'open', priority: 1 })
 
         const params = built.params()
         expect(params).toMatchInlineSnapshot(`
@@ -81,9 +81,7 @@ describe(ctx.label, () => {
         // The counterpart of the memoisation above: a query that was already rendered caches its SQL and the params
         // its rendering filled. A method returns a new query, which renders from scratch: it doesn't continue the
         // params of the one it comes from (that would shift every placeholder), and that one keeps its values.
-        const built = ctx.conn.insertInto(tIssue)
-            .dynamicSet()
-            .set({ projectId: 1, number: 9452, title: 'Before', status: 'open', priority: 1 })
+        const built = ctx.conn.insertInto(tIssue).dynamicSet().set({ projectId: 1, number: 9452, title: 'Before', status: 'open', priority: 1 })
 
         expect(built.query()).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?, ?, ?, ?, ?)"`)
 
@@ -121,37 +119,36 @@ describe(ctx.label, () => {
         // collected params with it.
         const connection = ctx.conn
 
-        const fromSelect = connection.insertInto(tIssue)
-            .from(connection.selectFrom(tIssue)
-                .where(tIssue.status.equals('open'))
-                .select({
-                    projectId: tIssue.projectId,
-                    number: tIssue.number,
-                    title: tIssue.title,
-                    status: tIssue.status,
-                    priority: tIssue.priority,
-                }))
+        const fromSelect = connection.insertInto(tIssue).from(
+            connection.selectFrom(tIssue).where(tIssue.status.equals('open')).select({
+                projectId: tIssue.projectId,
+                number: tIssue.number,
+                title: tIssue.title,
+                status: tIssue.status,
+                priority: tIssue.priority,
+            }),
+        )
 
-        const multiRow = connection.insertInto(tIssue)
-            .values([
-                { projectId: 1, number: 9440, title: 'Batch A', status: 'open', priority: 1 },
-                { projectId: 1, number: 9441, title: 'Batch B', status: 'open', priority: 1 },
-            ])
+        const multiRow = connection.insertInto(tIssue).values([
+            { projectId: 1, number: 9440, title: 'Batch A', status: 'open', priority: 1 },
+            { projectId: 1, number: 9441, title: 'Batch B', status: 'open', priority: 1 },
+        ])
 
-        const defaultValues = connection.insertInto(tLedgerEntry)
-            .defaultValues()
+        const defaultValues = connection.insertInto(tLedgerEntry).defaultValues()
 
-        const plain = connection.insertInto(tIssue)
-            .values({ projectId: 1, number: 9442, title: 'Single', status: 'open', priority: 1 })
+        const plain = connection.insertInto(tIssue).values({ projectId: 1, number: 9442, title: 'Single', status: 'open', priority: 1 })
 
-        const built = connection.selectFrom(tProject)
+        const built = connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id })
             .customizeQuery({
                 afterSelectKeyword: connection.rawFragment`/* audit: ${fromSelect} | ${multiRow} | ${defaultValues} | ${plain} */`,
             })
 
-        expect(built.query()).toMatchInlineSnapshot(`"select /* audit: insert into issue (project_id, number, title, status, priority) select project_id as projectId, number as number, title as title, status as status, priority as priority from issue where status = ? | insert into issue (project_id, number, title, status, priority) values (?, ?, ?, ?, ?), (?, ?, ?, ?, ?) | insert into ledger_entry () values () | insert into issue (project_id, number, title, status, priority) values (?, ?, ?, ?, ?) */ id as id from project where id = ?"`)
+        expect(built.query()).toMatchInlineSnapshot(
+            `"select /* audit: insert into issue (project_id, number, title, status, priority) select project_id as projectId, number as number, title as title, status as status, priority as priority from issue where status = ? | insert into issue (project_id, number, title, status, priority) values (?, ?, ?, ?, ?), (?, ?, ?, ?, ?) | insert into ledger_entry () values () | insert into issue (project_id, number, title, status, priority) values (?, ?, ?, ?, ?) */ id as id from project where id = ?"`,
+        )
         expect(built.params()).toMatchInlineSnapshot(`
           [
             "open",

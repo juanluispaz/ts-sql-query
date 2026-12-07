@@ -14,9 +14,15 @@ import { ctx } from './setup.js'
 import { LocalDatesType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class ReleaseDayType extends LocalDatesType<ReleaseDay, 'ReleaseDay'> { static override readonly type = 'ReleaseDay' }
-abstract class LocalDateTimeType extends LocalDatesType<ReleaseDay, 'localDateTime'> { static override readonly type = 'localDateTime' }
-abstract class ReleaseDayLocalDatesType extends LocalDatesType<ReturnType<typeof dayOf>, 'ReleaseDay'> { static override readonly type = 'ReleaseDay' }
+abstract class ReleaseDayType extends LocalDatesType<ReleaseDay, 'ReleaseDay'> {
+    static override readonly type = 'ReleaseDay'
+}
+abstract class LocalDateTimeType extends LocalDatesType<ReleaseDay, 'localDateTime'> {
+    static override readonly type = 'localDateTime'
+}
+abstract class ReleaseDayLocalDatesType extends LocalDatesType<ReturnType<typeof dayOf>, 'ReleaseDay'> {
+    static override readonly type = 'ReleaseDay'
+}
 
 type ReleaseDay = Date & { readonly __brand: 'ReleaseDay' }
 
@@ -56,19 +62,23 @@ const dayMonthYear: TypeAdapter = {
     },
 }
 
-const tReleaseDayAsText = new class TReleaseDayAsText extends Table<DBConnection, 'TReleaseDayAsText'> {
-    id         = this.primaryKey('id', 'int')
+const tReleaseDayAsText = new (class TReleaseDayAsText extends Table<DBConnection, 'TReleaseDayAsText'> {
+    id = this.primaryKey('id', 'int')
     releasedOn = this.column('released_on', ReleaseDayType, dayMonthYear)
-    constructor() { super('project_release') }
-}()
+    constructor() {
+        super('project_release')
+    }
+})()
 
 // A type of the user decides how its value is converted, whatever its name: a LocalDatesType named 'localDateTime' is a
 // localDate
-const tReleaseDayNamedLikeABuiltIn = new class TReleaseDayNamedLikeABuiltIn extends Table<DBConnection, 'TReleaseDayNamedLikeABuiltIn'> {
-    id         = this.primaryKey('id', 'int')
+const tReleaseDayNamedLikeABuiltIn = new (class TReleaseDayNamedLikeABuiltIn extends Table<DBConnection, 'TReleaseDayNamedLikeABuiltIn'> {
+    id = this.primaryKey('id', 'int')
     releasedOn = this.column('released_on', LocalDateTimeType)
-    constructor() { super('project_release') }
-}()
+    constructor() {
+        super('project_release')
+    }
+})()
 
 // The same adapter, requesting the string by the class of its data type
 const dayMonthYearByClass: TypeAdapter = {
@@ -89,21 +99,26 @@ const dayMonthYearByClass: TypeAdapter = {
     },
 }
 
-const tReleaseDayAsTextByClass = new class TReleaseDayAsTextByClass extends Table<DBConnection, 'TReleaseDayAsTextByClass'> {
-    id         = this.primaryKey('id', 'int')
+const tReleaseDayAsTextByClass = new (class TReleaseDayAsTextByClass extends Table<DBConnection, 'TReleaseDayAsTextByClass'> {
+    id = this.primaryKey('id', 'int')
     releasedOn = this.column('released_on', ReleaseDayType, dayMonthYearByClass)
-    constructor() { super('project_release') }
-}()
+    constructor() {
+        super('project_release')
+    }
+})()
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('requested-type/a-value-sent-as-the-type-the-adapter-requests', async () => {
         seenByThePlaceholder.length = 0
         ctx.mockNext([{ id: 1 }])
-        const rows = await ctx.conn.selectFrom(tReleaseDayAsText)
+        const rows = await ctx.conn
+            .selectFrom(tReleaseDayAsText)
             .where(tReleaseDayAsText.releasedOn.equals(dayOf(2024, 1, 15)))
             .select({ id: tReleaseDayAsText.id })
             .executeSelectMany()
@@ -126,7 +141,8 @@ describe(ctx.label, () => {
         // types of the parameter and rows as the test above
         seenByThePlaceholder.length = 0
         ctx.mockNext([{ id: 1 }])
-        const rows = await ctx.conn.selectFrom(tReleaseDayAsTextByClass)
+        const rows = await ctx.conn
+            .selectFrom(tReleaseDayAsTextByClass)
             .where(tReleaseDayAsTextByClass.releasedOn.equals(dayOf(2024, 1, 15)))
             .select({ id: tReleaseDayAsTextByClass.id })
             .executeSelectMany()
@@ -145,7 +161,8 @@ describe(ctx.label, () => {
 
     test('requested-type/a-value-sent-as-the-type-the-adapter-requests-where-the-database-receives-its-type', async () => {
         ctx.mockNext([{ id: 1, day: '2024-01-15' }])
-        const rows = await ctx.conn.selectFrom(tReleaseDayAsText)
+        const rows = await ctx.conn
+            .selectFrom(tReleaseDayAsText)
             .where(tReleaseDayAsText.id.equals(1))
             .select({
                 id: tReleaseDayAsText.id,
@@ -159,13 +176,14 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{ id: number, day: ReleaseDay }>>>()
+        assertType<Exact<typeof rows, Array<{ id: number; day: ReleaseDay }>>>()
         expect(rows).toEqual([{ id: 1, day: dayOf(2024, 1, 15) }])
     })
 
     test('requested-type/a-own-type-decides-whatever-its-name', async () => {
         ctx.mockNext([{ id: 1, releasedOn: '2024-01-15' }])
-        const rows = await ctx.conn.selectFrom(tReleaseDayNamedLikeABuiltIn)
+        const rows = await ctx.conn
+            .selectFrom(tReleaseDayNamedLikeABuiltIn)
             .where(tReleaseDayNamedLikeABuiltIn.releasedOn.equals(dayOf(2024, 1, 15)))
             .select({
                 id: tReleaseDayNamedLikeABuiltIn.id,
@@ -178,7 +196,7 @@ describe(ctx.label, () => {
             2024-01-15T10:00:00.000Z,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{ id: number, releasedOn: ReleaseDay }>>>()
+        assertType<Exact<typeof rows, Array<{ id: number; releasedOn: ReleaseDay }>>>()
         // Read as a localDate: 10:00 UTC of its day
         expect(rows).toEqual([{ id: 1, releasedOn: dayOf(2024, 1, 15) }])
     })

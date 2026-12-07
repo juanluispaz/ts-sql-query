@@ -40,8 +40,12 @@ import { ctx } from './setup.js'
 import { IntegersType, RealsType, type TypeAdapter, Values } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class CentsType extends IntegersType<number, 'Cents'> { static override readonly type = 'Cents' }
-abstract class MoneyType extends RealsType<number, 'Money'> { static override readonly type = 'Money' }
+abstract class CentsType extends IntegersType<number, 'Cents'> {
+    static override readonly type = 'Cents'
+}
+abstract class MoneyType extends RealsType<number, 'Money'> {
+    static override readonly type = 'Money'
+}
 
 // The same conditional adapter the shared fixtures carry, declared here for the
 // `Values` views below (a `Values` subclass is declared where it is used).
@@ -81,7 +85,9 @@ void VDerivedBillingOptional
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // -- column ---------------------------------------------------------------
 
@@ -89,9 +95,7 @@ describe(ctx.label, () => {
         // 42 cents plus 9 `Cents`: the operand binds scaled (900) and the sum 942
         // reads back as 9.42.
         ctx.mockNext(942)
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(tDerivedColumn.cents.add(9))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.cents.add(9)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int + ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -106,9 +110,7 @@ describe(ctx.label, () => {
         // abs of 42 cents: no bound operand, and the answer 42 reads back as 0.42
         // only while the expression still carries `Cents`.
         ctx.mockNext(42)
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(tDerivedColumn.cents.abs())
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.cents.abs()).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select abs(m_int) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof v, number>>()
@@ -119,9 +121,7 @@ describe(ctx.label, () => {
         // 3.5 money plus 1 `Money`: the operand binds scaled (100) and the sum
         // 103.5 reads back as 1.035.
         ctx.mockNext(103.5)
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(tDerivedColumn.money.add(1))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.money.add(1)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double + ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -137,9 +137,7 @@ describe(ctx.label, () => {
         // remainder 3.5 reads back as 0.035, and the emitted modulo takes the
         // floating-point form the dialect needs for a fractional operand.
         ctx.mockNext(3.5)
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(tDerivedColumn.money.modulo(1))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.money.modulo(1)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -156,7 +154,8 @@ describe(ctx.label, () => {
         // 42 cents plus 9 `Cents`: the operand binds scaled (900) and the sum 942
         // reads back as 9.42.
         ctx.mockNext({ derived: 942 })
-        const row = await ctx.conn.selectFrom(tDerivedOptional)
+        const row = await ctx.conn
+            .selectFrom(tDerivedOptional)
             .select({ derived: tDerivedOptional.cents.add(9) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int + ? as derived from col_matrix"`)
@@ -173,9 +172,7 @@ describe(ctx.label, () => {
         // abs of 42 cents: no bound operand, and the answer 42 reads back as 0.42
         // only while the expression still carries `Cents`.
         ctx.mockNext({ derived: 42 })
-        const row = await ctx.conn.selectFrom(tDerivedOptional)
-            .select({ derived: tDerivedOptional.cents.abs() })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tDerivedOptional).select({ derived: tDerivedOptional.cents.abs() }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select abs(m_int) as derived from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof row, { derived?: number }>>()
@@ -186,7 +183,8 @@ describe(ctx.label, () => {
         // 3.5 money plus 1 `Money`: the operand binds scaled (100) and the sum
         // 103.5 reads back as 1.035.
         ctx.mockNext({ derived: 103.5 })
-        const row = await ctx.conn.selectFrom(tDerivedOptional)
+        const row = await ctx.conn
+            .selectFrom(tDerivedOptional)
             .select({ derived: tDerivedOptional.money.add(1) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double + ? as derived from col_matrix"`)
@@ -204,7 +202,8 @@ describe(ctx.label, () => {
         // remainder 3.5 reads back as 0.035, and the emitted modulo takes the
         // floating-point form the dialect needs for a fractional operand.
         ctx.mockNext({ derived: 3.5 })
-        const row = await ctx.conn.selectFrom(tDerivedOptional)
+        const row = await ctx.conn
+            .selectFrom(tDerivedOptional)
             .select({ derived: tDerivedOptional.money.modulo(1) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ? as derived from col_matrix"`)
@@ -223,9 +222,7 @@ describe(ctx.label, () => {
         // 42 cents plus 9 `Cents`: the operand binds scaled (900) and the sum 942
         // reads back as 9.42.
         ctx.mockNext(942)
-        const v = await ctx.conn.selectFrom(tDerivedDefault)
-            .selectOneColumn(tDerivedDefault.cents.add(9))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedDefault).selectOneColumn(tDerivedDefault.cents.add(9)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int + ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -240,9 +237,7 @@ describe(ctx.label, () => {
         // abs of 42 cents: no bound operand, and the answer 42 reads back as 0.42
         // only while the expression still carries `Cents`.
         ctx.mockNext(42)
-        const v = await ctx.conn.selectFrom(tDerivedDefault)
-            .selectOneColumn(tDerivedDefault.cents.abs())
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedDefault).selectOneColumn(tDerivedDefault.cents.abs()).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select abs(m_int) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof v, number>>()
@@ -253,9 +248,7 @@ describe(ctx.label, () => {
         // 3.5 money plus 1 `Money`: the operand binds scaled (100) and the sum
         // 103.5 reads back as 1.035.
         ctx.mockNext(103.5)
-        const v = await ctx.conn.selectFrom(tDerivedDefault)
-            .selectOneColumn(tDerivedDefault.money.add(1))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedDefault).selectOneColumn(tDerivedDefault.money.add(1)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double + ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -271,9 +264,7 @@ describe(ctx.label, () => {
         // remainder 3.5 reads back as 0.035, and the emitted modulo takes the
         // floating-point form the dialect needs for a fractional operand.
         ctx.mockNext(3.5)
-        const v = await ctx.conn.selectFrom(tDerivedDefault)
-            .selectOneColumn(tDerivedDefault.money.modulo(1))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedDefault).selectOneColumn(tDerivedDefault.money.modulo(1)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -290,7 +281,8 @@ describe(ctx.label, () => {
         // 42 cents plus 9 `Cents`: the operand binds scaled (900) and the sum 942
         // reads back as 9.42.
         ctx.mockNext({ derived: 942 })
-        const row = await ctx.conn.selectFrom(tDerivedOptionalDefault)
+        const row = await ctx.conn
+            .selectFrom(tDerivedOptionalDefault)
             .select({ derived: tDerivedOptionalDefault.cents.add(9) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int + ? as derived from col_matrix"`)
@@ -307,9 +299,7 @@ describe(ctx.label, () => {
         // abs of 42 cents: no bound operand, and the answer 42 reads back as 0.42
         // only while the expression still carries `Cents`.
         ctx.mockNext({ derived: 42 })
-        const row = await ctx.conn.selectFrom(tDerivedOptionalDefault)
-            .select({ derived: tDerivedOptionalDefault.cents.abs() })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tDerivedOptionalDefault).select({ derived: tDerivedOptionalDefault.cents.abs() }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select abs(m_int) as derived from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof row, { derived?: number }>>()
@@ -320,7 +310,8 @@ describe(ctx.label, () => {
         // 3.5 money plus 1 `Money`: the operand binds scaled (100) and the sum
         // 103.5 reads back as 1.035.
         ctx.mockNext({ derived: 103.5 })
-        const row = await ctx.conn.selectFrom(tDerivedOptionalDefault)
+        const row = await ctx.conn
+            .selectFrom(tDerivedOptionalDefault)
             .select({ derived: tDerivedOptionalDefault.money.add(1) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double + ? as derived from col_matrix"`)
@@ -338,7 +329,8 @@ describe(ctx.label, () => {
         // remainder 3.5 reads back as 0.035, and the emitted modulo takes the
         // floating-point form the dialect needs for a fractional operand.
         ctx.mockNext({ derived: 3.5 })
-        const row = await ctx.conn.selectFrom(tDerivedOptionalDefault)
+        const row = await ctx.conn
+            .selectFrom(tDerivedOptionalDefault)
             .select({ derived: tDerivedOptionalDefault.money.modulo(1) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ? as derived from col_matrix"`)
@@ -357,9 +349,7 @@ describe(ctx.label, () => {
         // 42 cents plus 9 `Cents`: the operand binds scaled (900) and the sum 942
         // reads back as 9.42.
         ctx.mockNext(942)
-        const v = await ctx.conn.selectFrom(tDerivedComputed)
-            .selectOneColumn(tDerivedComputed.cents.add(9))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedComputed).selectOneColumn(tDerivedComputed.cents.add(9)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int + ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -374,9 +364,7 @@ describe(ctx.label, () => {
         // abs of 42 cents: no bound operand, and the answer 42 reads back as 0.42
         // only while the expression still carries `Cents`.
         ctx.mockNext(42)
-        const v = await ctx.conn.selectFrom(tDerivedComputed)
-            .selectOneColumn(tDerivedComputed.cents.abs())
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedComputed).selectOneColumn(tDerivedComputed.cents.abs()).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select abs(m_int) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof v, number>>()
@@ -387,9 +375,7 @@ describe(ctx.label, () => {
         // 3.5 money plus 1 `Money`: the operand binds scaled (100) and the sum
         // 103.5 reads back as 1.035.
         ctx.mockNext(103.5)
-        const v = await ctx.conn.selectFrom(tDerivedComputed)
-            .selectOneColumn(tDerivedComputed.money.add(1))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedComputed).selectOneColumn(tDerivedComputed.money.add(1)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double + ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -405,9 +391,7 @@ describe(ctx.label, () => {
         // remainder 3.5 reads back as 0.035, and the emitted modulo takes the
         // floating-point form the dialect needs for a fractional operand.
         ctx.mockNext(3.5)
-        const v = await ctx.conn.selectFrom(tDerivedComputed)
-            .selectOneColumn(tDerivedComputed.money.modulo(1))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedComputed).selectOneColumn(tDerivedComputed.money.modulo(1)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -424,7 +408,8 @@ describe(ctx.label, () => {
         // 42 cents plus 9 `Cents`: the operand binds scaled (900) and the sum 942
         // reads back as 9.42.
         ctx.mockNext({ derived: 942 })
-        const row = await ctx.conn.selectFrom(tDerivedOptionalComputed)
+        const row = await ctx.conn
+            .selectFrom(tDerivedOptionalComputed)
             .select({ derived: tDerivedOptionalComputed.cents.add(9) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int + ? as derived from col_matrix"`)
@@ -441,9 +426,7 @@ describe(ctx.label, () => {
         // abs of 42 cents: no bound operand, and the answer 42 reads back as 0.42
         // only while the expression still carries `Cents`.
         ctx.mockNext({ derived: 42 })
-        const row = await ctx.conn.selectFrom(tDerivedOptionalComputed)
-            .select({ derived: tDerivedOptionalComputed.cents.abs() })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tDerivedOptionalComputed).select({ derived: tDerivedOptionalComputed.cents.abs() }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select abs(m_int) as derived from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof row, { derived?: number }>>()
@@ -454,7 +437,8 @@ describe(ctx.label, () => {
         // 3.5 money plus 1 `Money`: the operand binds scaled (100) and the sum
         // 103.5 reads back as 1.035.
         ctx.mockNext({ derived: 103.5 })
-        const row = await ctx.conn.selectFrom(tDerivedOptionalComputed)
+        const row = await ctx.conn
+            .selectFrom(tDerivedOptionalComputed)
             .select({ derived: tDerivedOptionalComputed.money.add(1) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double + ? as derived from col_matrix"`)
@@ -472,7 +456,8 @@ describe(ctx.label, () => {
         // remainder 3.5 reads back as 0.035, and the emitted modulo takes the
         // floating-point form the dialect needs for a fractional operand.
         ctx.mockNext({ derived: 3.5 })
-        const row = await ctx.conn.selectFrom(tDerivedOptionalComputed)
+        const row = await ctx.conn
+            .selectFrom(tDerivedOptionalComputed)
             .select({ derived: tDerivedOptionalComputed.money.modulo(1) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ? as derived from col_matrix"`)
@@ -491,9 +476,7 @@ describe(ctx.label, () => {
         // 42 cents plus 9 `Cents`: the operand binds scaled (900) and the sum 942
         // reads back as 9.42.
         ctx.mockNext(942)
-        const v = await ctx.conn.selectFrom(tDerivedPk)
-            .selectOneColumn(tDerivedPk.centsPk.add(9))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedPk).selectOneColumn(tDerivedPk.centsPk.add(9)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int + ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -508,9 +491,7 @@ describe(ctx.label, () => {
         // abs of 42 cents: no bound operand, and the answer 42 reads back as 0.42
         // only while the expression still carries `Cents`.
         ctx.mockNext(42)
-        const v = await ctx.conn.selectFrom(tDerivedPk)
-            .selectOneColumn(tDerivedPk.centsPk.abs())
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedPk).selectOneColumn(tDerivedPk.centsPk.abs()).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select abs(m_int) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof v, number>>()
@@ -523,9 +504,7 @@ describe(ctx.label, () => {
         // 42 cents plus 9 `Cents`: the operand binds scaled (900) and the sum 942
         // reads back as 9.42.
         ctx.mockNext(942)
-        const v = await ctx.conn.selectFrom(tDerivedAutogenPk)
-            .selectOneColumn(tDerivedAutogenPk.centsPk.add(9))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedAutogenPk).selectOneColumn(tDerivedAutogenPk.centsPk.add(9)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int + ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -540,9 +519,7 @@ describe(ctx.label, () => {
         // abs of 42 cents: no bound operand, and the answer 42 reads back as 0.42
         // only while the expression still carries `Cents`.
         ctx.mockNext(42)
-        const v = await ctx.conn.selectFrom(tDerivedAutogenPk)
-            .selectOneColumn(tDerivedAutogenPk.centsPk.abs())
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedAutogenPk).selectOneColumn(tDerivedAutogenPk.centsPk.abs()).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select abs(m_int) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof v, number>>()
@@ -555,9 +532,7 @@ describe(ctx.label, () => {
         // 42 cents plus 9 `Cents`: the operand binds scaled (900) and the sum 942
         // reads back as 9.42.
         ctx.mockNext(942)
-        const v = await ctx.conn.selectFrom(tDerivedVirtual)
-            .selectOneColumn(tDerivedVirtual.cents.add(9))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedVirtual).selectOneColumn(tDerivedVirtual.cents.add(9)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int + ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -572,9 +547,7 @@ describe(ctx.label, () => {
         // abs of 42 cents: no bound operand, and the answer 42 reads back as 0.42
         // only while the expression still carries `Cents`.
         ctx.mockNext(42)
-        const v = await ctx.conn.selectFrom(tDerivedVirtual)
-            .selectOneColumn(tDerivedVirtual.cents.abs())
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedVirtual).selectOneColumn(tDerivedVirtual.cents.abs()).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select abs(m_int) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof v, number>>()
@@ -585,9 +558,7 @@ describe(ctx.label, () => {
         // 3.5 money plus 1 `Money`: the operand binds scaled (100) and the sum
         // 103.5 reads back as 1.035.
         ctx.mockNext(103.5)
-        const v = await ctx.conn.selectFrom(tDerivedVirtual)
-            .selectOneColumn(tDerivedVirtual.money.add(1))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedVirtual).selectOneColumn(tDerivedVirtual.money.add(1)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double + ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -603,9 +574,7 @@ describe(ctx.label, () => {
         // remainder 3.5 reads back as 0.035, and the emitted modulo takes the
         // floating-point form the dialect needs for a fractional operand.
         ctx.mockNext(3.5)
-        const v = await ctx.conn.selectFrom(tDerivedVirtual)
-            .selectOneColumn(tDerivedVirtual.money.modulo(1))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedVirtual).selectOneColumn(tDerivedVirtual.money.modulo(1)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -622,7 +591,8 @@ describe(ctx.label, () => {
         // 42 cents plus 9 `Cents`: the operand binds scaled (900) and the sum 942
         // reads back as 9.42.
         ctx.mockNext({ derived: 942 })
-        const row = await ctx.conn.selectFrom(tDerivedVirtual)
+        const row = await ctx.conn
+            .selectFrom(tDerivedVirtual)
             .select({ derived: tDerivedVirtual.centsOptional.add(9) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int + ? as derived from col_matrix"`)
@@ -639,9 +609,7 @@ describe(ctx.label, () => {
         // abs of 42 cents: no bound operand, and the answer 42 reads back as 0.42
         // only while the expression still carries `Cents`.
         ctx.mockNext({ derived: 42 })
-        const row = await ctx.conn.selectFrom(tDerivedVirtual)
-            .select({ derived: tDerivedVirtual.centsOptional.abs() })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tDerivedVirtual).select({ derived: tDerivedVirtual.centsOptional.abs() }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select abs(m_int) as derived from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof row, { derived?: number }>>()
@@ -652,7 +620,8 @@ describe(ctx.label, () => {
         // 3.5 money plus 1 `Money`: the operand binds scaled (100) and the sum
         // 103.5 reads back as 1.035.
         ctx.mockNext({ derived: 103.5 })
-        const row = await ctx.conn.selectFrom(tDerivedVirtual)
+        const row = await ctx.conn
+            .selectFrom(tDerivedVirtual)
             .select({ derived: tDerivedVirtual.moneyOptional.add(1) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double + ? as derived from col_matrix"`)
@@ -670,7 +639,8 @@ describe(ctx.label, () => {
         // remainder 3.5 reads back as 0.035, and the emitted modulo takes the
         // floating-point form the dialect needs for a fractional operand.
         ctx.mockNext({ derived: 3.5 })
-        const row = await ctx.conn.selectFrom(tDerivedVirtual)
+        const row = await ctx.conn
+            .selectFrom(tDerivedVirtual)
             .select({ derived: tDerivedVirtual.moneyOptional.modulo(1) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ? as derived from col_matrix"`)
@@ -689,9 +659,7 @@ describe(ctx.label, () => {
         // 42 cents plus 9 `Cents`: the operand binds scaled (900) and the sum 942
         // reads back as 9.42.
         ctx.mockNext(942)
-        const v = await ctx.conn.selectFrom(vDerivedColumn)
-            .selectOneColumn(vDerivedColumn.cents.add(9))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(vDerivedColumn).selectOneColumn(vDerivedColumn.cents.add(9)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int + ? as result from col_matrix_view"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -706,9 +674,7 @@ describe(ctx.label, () => {
         // abs of 42 cents: no bound operand, and the answer 42 reads back as 0.42
         // only while the expression still carries `Cents`.
         ctx.mockNext(42)
-        const v = await ctx.conn.selectFrom(vDerivedColumn)
-            .selectOneColumn(vDerivedColumn.cents.abs())
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(vDerivedColumn).selectOneColumn(vDerivedColumn.cents.abs()).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select abs(m_int) as result from col_matrix_view"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof v, number>>()
@@ -719,9 +685,7 @@ describe(ctx.label, () => {
         // 3.5 money plus 1 `Money`: the operand binds scaled (100) and the sum
         // 103.5 reads back as 1.035.
         ctx.mockNext(103.5)
-        const v = await ctx.conn.selectFrom(vDerivedColumn)
-            .selectOneColumn(vDerivedColumn.money.add(1))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(vDerivedColumn).selectOneColumn(vDerivedColumn.money.add(1)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double + ? as result from col_matrix_view"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -737,9 +701,7 @@ describe(ctx.label, () => {
         // remainder 3.5 reads back as 0.035, and the emitted modulo takes the
         // floating-point form the dialect needs for a fractional operand.
         ctx.mockNext(3.5)
-        const v = await ctx.conn.selectFrom(vDerivedColumn)
-            .selectOneColumn(vDerivedColumn.money.modulo(1))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(vDerivedColumn).selectOneColumn(vDerivedColumn.money.modulo(1)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ? as result from col_matrix_view"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -756,7 +718,8 @@ describe(ctx.label, () => {
         // 42 cents plus 9 `Cents`: the operand binds scaled (900) and the sum 942
         // reads back as 9.42.
         ctx.mockNext({ derived: 942 })
-        const row = await ctx.conn.selectFrom(vDerivedColumn)
+        const row = await ctx.conn
+            .selectFrom(vDerivedColumn)
             .select({ derived: vDerivedColumn.centsOptional.add(9) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int + ? as derived from col_matrix_view"`)
@@ -773,9 +736,7 @@ describe(ctx.label, () => {
         // abs of 42 cents: no bound operand, and the answer 42 reads back as 0.42
         // only while the expression still carries `Cents`.
         ctx.mockNext({ derived: 42 })
-        const row = await ctx.conn.selectFrom(vDerivedColumn)
-            .select({ derived: vDerivedColumn.centsOptional.abs() })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(vDerivedColumn).select({ derived: vDerivedColumn.centsOptional.abs() }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select abs(m_int) as derived from col_matrix_view"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof row, { derived?: number }>>()
@@ -786,7 +747,8 @@ describe(ctx.label, () => {
         // 3.5 money plus 1 `Money`: the operand binds scaled (100) and the sum
         // 103.5 reads back as 1.035.
         ctx.mockNext({ derived: 103.5 })
-        const row = await ctx.conn.selectFrom(vDerivedColumn)
+        const row = await ctx.conn
+            .selectFrom(vDerivedColumn)
             .select({ derived: vDerivedColumn.moneyOptional.add(1) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double + ? as derived from col_matrix_view"`)
@@ -804,7 +766,8 @@ describe(ctx.label, () => {
         // remainder 3.5 reads back as 0.035, and the emitted modulo takes the
         // floating-point form the dialect needs for a fractional operand.
         ctx.mockNext({ derived: 3.5 })
-        const row = await ctx.conn.selectFrom(vDerivedColumn)
+        const row = await ctx.conn
+            .selectFrom(vDerivedColumn)
             .select({ derived: vDerivedColumn.moneyOptional.modulo(1) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ? as derived from col_matrix_view"`)
@@ -823,9 +786,7 @@ describe(ctx.label, () => {
         // 42 cents plus 9 `Cents`: the operand binds scaled (900) and the sum 942
         // reads back as 9.42.
         ctx.mockNext(942)
-        const v = await ctx.conn.selectFrom(vDerivedColumn)
-            .selectOneColumn(vDerivedColumn.centsVirtual.add(9))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(vDerivedColumn).selectOneColumn(vDerivedColumn.centsVirtual.add(9)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int + ? as result from col_matrix_view"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -840,9 +801,7 @@ describe(ctx.label, () => {
         // abs of 42 cents: no bound operand, and the answer 42 reads back as 0.42
         // only while the expression still carries `Cents`.
         ctx.mockNext(42)
-        const v = await ctx.conn.selectFrom(vDerivedColumn)
-            .selectOneColumn(vDerivedColumn.centsVirtual.abs())
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(vDerivedColumn).selectOneColumn(vDerivedColumn.centsVirtual.abs()).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select abs(m_int) as result from col_matrix_view"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof v, number>>()
@@ -853,9 +812,7 @@ describe(ctx.label, () => {
         // 3.5 money plus 1 `Money`: the operand binds scaled (100) and the sum
         // 103.5 reads back as 1.035.
         ctx.mockNext(103.5)
-        const v = await ctx.conn.selectFrom(vDerivedColumn)
-            .selectOneColumn(vDerivedColumn.moneyVirtual.add(1))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(vDerivedColumn).selectOneColumn(vDerivedColumn.moneyVirtual.add(1)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double + ? as result from col_matrix_view"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -871,9 +828,7 @@ describe(ctx.label, () => {
         // remainder 3.5 reads back as 0.035, and the emitted modulo takes the
         // floating-point form the dialect needs for a fractional operand.
         ctx.mockNext(3.5)
-        const v = await ctx.conn.selectFrom(vDerivedColumn)
-            .selectOneColumn(vDerivedColumn.moneyVirtual.modulo(1))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(vDerivedColumn).selectOneColumn(vDerivedColumn.moneyVirtual.modulo(1)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ? as result from col_matrix_view"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -890,7 +845,8 @@ describe(ctx.label, () => {
         // 42 cents plus 9 `Cents`: the operand binds scaled (900) and the sum 942
         // reads back as 9.42.
         ctx.mockNext({ derived: 942 })
-        const row = await ctx.conn.selectFrom(vDerivedColumn)
+        const row = await ctx.conn
+            .selectFrom(vDerivedColumn)
             .select({ derived: vDerivedColumn.centsVirtualOptional.add(9) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int + ? as derived from col_matrix_view"`)
@@ -907,9 +863,7 @@ describe(ctx.label, () => {
         // abs of 42 cents: no bound operand, and the answer 42 reads back as 0.42
         // only while the expression still carries `Cents`.
         ctx.mockNext({ derived: 42 })
-        const row = await ctx.conn.selectFrom(vDerivedColumn)
-            .select({ derived: vDerivedColumn.centsVirtualOptional.abs() })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(vDerivedColumn).select({ derived: vDerivedColumn.centsVirtualOptional.abs() }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select abs(m_int) as derived from col_matrix_view"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof row, { derived?: number }>>()
@@ -920,7 +874,8 @@ describe(ctx.label, () => {
         // 3.5 money plus 1 `Money`: the operand binds scaled (100) and the sum
         // 103.5 reads back as 1.035.
         ctx.mockNext({ derived: 103.5 })
-        const row = await ctx.conn.selectFrom(vDerivedColumn)
+        const row = await ctx.conn
+            .selectFrom(vDerivedColumn)
             .select({ derived: vDerivedColumn.moneyVirtualOptional.add(1) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double + ? as derived from col_matrix_view"`)
@@ -938,7 +893,8 @@ describe(ctx.label, () => {
         // remainder 3.5 reads back as 0.035, and the emitted modulo takes the
         // floating-point form the dialect needs for a fractional operand.
         ctx.mockNext({ derived: 3.5 })
-        const row = await ctx.conn.selectFrom(vDerivedColumn)
+        const row = await ctx.conn
+            .selectFrom(vDerivedColumn)
             .select({ derived: vDerivedColumn.moneyVirtualOptional.modulo(1) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ? as derived from col_matrix_view"`)
@@ -957,9 +913,7 @@ describe(ctx.label, () => {
         // 42 cents minus 4 `Cents`: the operand binds scaled (400) and the difference
         // -358 reads back as -3.58.
         ctx.mockNext(-358)
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(tDerivedColumn.cents.subtract(4))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.cents.subtract(4)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int - ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -974,9 +928,7 @@ describe(ctx.label, () => {
         // m_int 42 (0.42 `Cents`) times 3: the factor is a number without a unit, so
         // it is bound as it is (3), and the product 126 reads back as 1.26.
         ctx.mockNext(126)
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(tDerivedColumn.cents.multiply(3))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.cents.multiply(3)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int * ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -991,9 +943,7 @@ describe(ctx.label, () => {
         // 42 cents modulo 5 `Cents`: the divisor binds scaled (500), so the remainder
         // is the whole 42 and reads back as 0.42.
         ctx.mockNext(42)
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(tDerivedColumn.cents.modulo(5))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.cents.modulo(5)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int % ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1008,9 +958,7 @@ describe(ctx.label, () => {
         // 42 cents floored at 1 `Cents`: the bound floor is scaled (100), so the
         // greatest of the two is 100 and reads back as 1.
         ctx.mockNext(100)
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(tDerivedColumn.cents.minValue(1))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.cents.minValue(1)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select greatest(m_int, ?) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1025,9 +973,7 @@ describe(ctx.label, () => {
         // 42 cents capped at 1 `Cents`: the bound cap is scaled (100), so the least of
         // the two is the column itself and reads back as 0.42.
         ctx.mockNext(42)
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(tDerivedColumn.cents.maxValue(1))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.cents.maxValue(1)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select least(m_int, ?) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1038,15 +984,11 @@ describe(ctx.label, () => {
         expect(v).toBe(0.42)
     })
 
-
-
     test('column/own-double-subtract-keeps-the-column-data-type', async () => {
         // 3.5 money minus 1 `Money`: the operand binds scaled (100) and the difference
         // -96.5 reads back as -0.965.
         ctx.mockNext(-96.5)
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(tDerivedColumn.money.subtract(1))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.money.subtract(1)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double - ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1061,9 +1003,7 @@ describe(ctx.label, () => {
         // m_double 3.5 (0.035 `Money`) times 2: the factor is a number without a
         // unit, so it is bound as it is (2), and the product 7 reads back as 0.07.
         ctx.mockNext(7)
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(tDerivedColumn.money.multiply(2))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.money.multiply(2)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double * ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1079,9 +1019,7 @@ describe(ctx.label, () => {
         // without a unit, so it is bound as it is (0.005), and the quotient 700 reads
         // back as 7.
         ctx.mockNext(700)
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(tDerivedColumn.money.divide(0.005))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.money.divide(0.005)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double / ? as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1095,9 +1033,7 @@ describe(ctx.label, () => {
     test('column/own-double-floor-keeps-the-column-data-type', async () => {
         // floor of 3.5 money: the answer 3 reads back as 0.03.
         ctx.mockNext(3)
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(tDerivedColumn.money.floor())
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.money.floor()).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select floor(m_double) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof v, number>>()
@@ -1108,9 +1044,7 @@ describe(ctx.label, () => {
         // 3.5 money floored at 1 `Money`: the bound floor is scaled (100), so the
         // greatest of the two is 100 and reads back as 1.
         ctx.mockNext(100)
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(tDerivedColumn.money.minValue(1))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.money.minValue(1)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select greatest(m_double, ?) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1128,9 +1062,7 @@ describe(ctx.label, () => {
         // the column's own data type decides is how the dialect spells the date
         // part it extracts.
         ctx.mockNext(2024)
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(tDerivedColumn.signOff.getFullYear())
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.signOff.getFullYear()).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select year(m_datetime) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof v, number>>()
@@ -1141,9 +1073,7 @@ describe(ctx.label, () => {
         // The month of the 2024-03-04 date (0-based, so 2). Same rule as the
         // date-time getter above, on the date-only data type.
         ctx.mockNext(2)
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(tDerivedColumn.releaseDay.getMonth())
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.releaseDay.getMonth()).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select month(m_date) - 1 as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof v, number>>()
@@ -1154,9 +1084,7 @@ describe(ctx.label, () => {
         // The hour of the 09:15:00 time. Same rule as the two getters above, on
         // the time-only data type.
         ctx.mockNext(9)
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(tDerivedColumn.cutoffClock.getHours())
-            .executeSelectOne()
+        const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.cutoffClock.getHours()).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select hour(m_time) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof v, number>>()
@@ -1170,7 +1098,8 @@ describe(ctx.label, () => {
         // that mark to know it still has to render the value when it lands inside
         // arbitrary SQL.
         ctx.mockNext('0a8f9c1e-1111-4222-8333-444455556666')
-        const v = await ctx.conn.selectFrom(tDerivedColumn)
+        const v = await ctx.conn
+            .selectFrom(tDerivedColumn)
             .selectOneColumn(ctx.conn.fragmentWithType('string', 'required').sql`${tDerivedColumn.signingKey.asString()}`)
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select bin_to_uuid(m_uuid) as result from col_matrix"`)

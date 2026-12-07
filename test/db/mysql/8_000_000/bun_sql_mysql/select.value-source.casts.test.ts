@@ -21,18 +21,21 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('asDouble-on-int-emits-cast', async () => {
         // `.asDouble()` always emits an explicit cast to the dialect's
         // floating-point type (pinned by the snapshot below).
         const expected = [{ id: 1, d: 2.0 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                d:  tIssue.priority.asDouble(),
+                d: tIssue.priority.asDouble(),
             })
             .executeSelectMany()
 
@@ -52,11 +55,12 @@ describe(ctx.label, () => {
         // the SQL is identical to selecting the plain column.
         const expected = [{ id: 1, p: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                p:  tIssue.priority.asInt(),
+                p: tIssue.priority.asInt(),
             })
             .executeSelectMany()
 
@@ -75,11 +79,12 @@ describe(ctx.label, () => {
         // shifts the TS-level value type to `bigint`. The mock returns
         // a plain number; we only assert SQL shape and the TS surface.
         ctx.mockNext([{ id: 1, p: 2 }])
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                p:  tIssue.priority.asBigint(),
+                p: tIssue.priority.asBigint(),
             })
             .executeSelectMany()
 
@@ -99,15 +104,18 @@ describe(ctx.label, () => {
         // then cast back: priority(id=1)=2 / 3 = 0.666... → round → 1.
         const expected = [{ id: 1, rounded: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:      tIssue.id,
+                id: tIssue.id,
                 rounded: tIssue.priority.divide(3).asInt(),
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(round(cast((priority * 1.0e0) / ? as decimal(65, 30))) as signed) as rounded from issue where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(round(cast((priority * 1.0e0) / ? as decimal(65, 30))) as signed) as rounded from issue where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             3,
@@ -122,15 +130,18 @@ describe(ctx.label, () => {
         // Mirror of the above — same `round` operator emitted when
         // the source is a double, just with a `bigint` TS-level type.
         ctx.mockNext([{ id: 1, rounded: 1 }])
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:      tIssue.id,
+                id: tIssue.id,
                 rounded: tIssue.priority.divide(3).asBigint(),
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(round(cast((priority * 1.0e0) / ? as decimal(65, 30))) as signed) as rounded from issue where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(round(cast((priority * 1.0e0) / ? as decimal(65, 30))) as signed) as rounded from issue where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             3,
@@ -147,15 +158,18 @@ describe(ctx.label, () => {
         // because the source is now typed `double`.
         const expected = [{ id: 1, p: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                p:  tIssue.priority.asDouble().asInt(),
+                p: tIssue.priority.asDouble().asInt(),
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(round(cast((priority * 1.0e0) as decimal(65, 30))) as signed) as p from issue where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(round(cast((priority * 1.0e0) as decimal(65, 30))) as signed) as p from issue where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -170,11 +184,12 @@ describe(ctx.label, () => {
         // optional flag. The TS result type still allows the property
         // to be absent under optional-as-undefined projection.
         ctx.mockNext([{ id: 1, a: 7.0 }, { id: 3 }])
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.in([1, 3]))
             .select({
                 id: tIssue.id,
-                a:  tIssue.assigneeId.asDouble(),
+                a: tIssue.assigneeId.asDouble(),
             })
             .orderBy('id')
             .executeSelectMany()
@@ -198,16 +213,19 @@ describe(ctx.label, () => {
         // leaves.
         const expected = [{ id: 1, a: 4n, m: 0n }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                a:  tIssue.priority.asDouble().asBigint().add(2n),
-                m:  tIssue.priority.asDouble().asBigint().modulo(2n),
+                a: tIssue.priority.asDouble().asBigint().add(2n),
+                m: tIssue.priority.asDouble().asBigint().modulo(2n),
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(round(cast((priority * 1.0e0) as decimal(65, 30))) as signed) + ? as a, cast(round(cast((priority * 1.0e0) as decimal(65, 30))) as signed) % ? as m from issue where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(round(cast((priority * 1.0e0) as decimal(65, 30))) as signed) + ? as a, cast(round(cast((priority * 1.0e0) as decimal(65, 30))) as signed) % ? as m from issue where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2n,
@@ -224,7 +242,6 @@ describe(ctx.label, () => {
         }
     })
 
-
     test('asBigint-on-double-keeps-bigint-arithmetic-exact', async () => {
         // The cast `asBigint()` emits is what keeps the arithmetic exact: computed in
         // floating point, an operand beyond 2^53 loses its last digits and the result
@@ -233,15 +250,18 @@ describe(ctx.label, () => {
         // cannot represent. This connector reads a bigint beyond 2^53 exactly, as a string;
         // the mock seeds the same string.
         ctx.mockNext([{ id: 1, big: '9007199254740995' }])
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:  tIssue.id,
+                id: tIssue.id,
                 big: tIssue.priority.asDouble().asBigint().add(9007199254740993n),
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(round(cast((priority * 1.0e0) as decimal(65, 30))) as signed) + ? as big from issue where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(round(cast((priority * 1.0e0) as decimal(65, 30))) as signed) + ? as big from issue where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             9007199254740993n,
@@ -251,5 +271,4 @@ describe(ctx.label, () => {
         assertType<Exact<typeof result, Array<{ id: number; big: bigint }>>>()
         expect(result).toEqual([{ id: 1, big: 9007199254740995n }])
     })
-
 })

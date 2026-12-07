@@ -29,21 +29,26 @@ void tAppUser
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('do-update-dynamic-set-then-set-builds-incremental-update', async () => {
         // `doUpdateDynamicSet()` opens an empty update-set, then two
         // chained `.set(...)` calls dispatch into the opened set
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet()
                 .set({ name: 'Stage 1 name' })
                 .set({ slug: 'mktg-site-v2' })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ?, slug = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ?, slug = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -65,7 +70,8 @@ describe(ctx.label, () => {
         // `undefined` is no value.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet()
                 .set({ name: 'Initial dynamic' })
@@ -93,7 +99,8 @@ describe(ctx.label, () => {
         // is purely the entry point.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet({ name: 'Initial dynamic' })
                 .setIfValue({ slug: undefined })
@@ -118,16 +125,19 @@ describe(ctx.label, () => {
         // two real values survive.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateSetIfValue({
-                    name:       'kept-1',
-                    slug:       'kept-2',
+                    name: 'kept-1',
+                    slug: 'kept-2',
                     archivedAt: undefined,
                 })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ?, slug = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ?, slug = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -153,7 +163,8 @@ describe(ctx.label, () => {
         // engine semantics, verified against the real container.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet({ name: 'Reactivated', archivedAt: null })
                 .ignoreIfHasNoValue('archivedAt')
@@ -187,7 +198,8 @@ describe(ctx.label, () => {
         // overwritten; `slug` was never staged so it is skipped.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet({ name: 'Reactivated' })
                 .setIfSet({ name: 'Renamed', slug: 'mktg-site-v2' })
@@ -214,13 +226,16 @@ describe(ctx.label, () => {
         // `undefined`, so the staged 'mktg-site-keep' is kept untouched.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-keep' })
                 .setIfSetIfValue({ name: 'Renamed', slug: undefined })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ?, slug = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ?, slug = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -241,13 +256,16 @@ describe(ctx.label, () => {
         // was never staged so it is added.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet({ name: 'Reactivated' })
                 .setIfNotSet({ name: 'ignored', slug: 'mktg-site-v2' })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ?, slug = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ?, slug = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -269,13 +287,16 @@ describe(ctx.label, () => {
         // dropped before the SET clause.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet({ name: 'Reactivated' })
                 .setIfNotSetIfValue({ slug: 'mktg-site-v2', archivedAt: undefined })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ?, slug = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ?, slug = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -296,7 +317,8 @@ describe(ctx.label, () => {
         // `name` survives.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
                 .ignoreIfSet('slug')
@@ -321,7 +343,8 @@ describe(ctx.label, () => {
         // Only `name` is kept; the staged `slug` is removed.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
                 .keepOnly('name')
@@ -347,7 +370,8 @@ describe(ctx.label, () => {
         // overwritten; `slug` was never staged (no value) so it is skipped.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet({ name: 'Reactivated' })
                 .setIfHasValue({ name: 'Renamed', slug: 'mktg-site-v2' })
@@ -374,13 +398,16 @@ describe(ctx.label, () => {
         // `undefined`, so the staged 'mktg-site-keep' survives.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-keep' })
                 .setIfHasValueIfValue({ name: 'Renamed', slug: undefined })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ?, slug = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ?, slug = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -401,13 +428,16 @@ describe(ctx.label, () => {
         // unchanged; `slug` was never staged (no value) so it is filled.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet({ name: 'Reactivated' })
                 .setIfHasNoValue({ name: 'ignored', slug: 'mktg-site-v2' })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ?, slug = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ?, slug = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -429,13 +459,16 @@ describe(ctx.label, () => {
         // fails the value gate and is dropped.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet({ name: 'Reactivated' })
                 .setIfHasNoValueIfValue({ slug: 'mktg-site-v2', archivedAt: undefined })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ?, slug = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ?, slug = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -456,7 +489,8 @@ describe(ctx.label, () => {
         // `name` survives.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
                 .ignoreIfHasValue('slug')
@@ -484,7 +518,8 @@ describe(ctx.label, () => {
         // sweeps the whole set.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet({ name: 'Reactivated', archivedAt: null })
                 .ignoreAnySetWithNoValue()
@@ -513,7 +548,8 @@ describe(ctx.label, () => {
         // conflict fires and nothing is inserted or updated → 0 affected.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet({ archivedAt: null })
                 .ignoreAnySetWithNoValue()
@@ -545,7 +581,8 @@ describe(ctx.label, () => {
         // and the row is updated → 1 row.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateDynamicSet({ name: 'Reactivated' })
                 .disallowIfValue('archivedAt must stay unset', 'archivedAt')
@@ -581,14 +618,15 @@ describe(ctx.label, () => {
         // documented engine semantics.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                 })
                 .set({
-                    orgId:       1,
+                    orgId: 1,
                     projectName: 'ignored',
                     projectSlug: 'mktg-site',
                 })
@@ -610,8 +648,7 @@ describe(ctx.label, () => {
         })
     })
 
-
-// NOT-APPLICABLE: MySQL has no ON CONFLICT ON CONSTRAINT
+    // NOT-APPLICABLE: MySQL has no ON CONFLICT ON CONSTRAINT
     /*
     test('on-constraint-do-update-set-if-value-passes-real-valued-properties-through-the-gate', async () => {
         // `onConflictOnConstraint(rawFragment`name`).doUpdateSetIfValue({...})` --
@@ -642,7 +679,7 @@ describe(ctx.label, () => {
     })
     */
 
-// NOT-APPLICABLE: MySQL has no ON CONFLICT ON CONSTRAINT
+    // NOT-APPLICABLE: MySQL has no ON CONFLICT ON CONSTRAINT
     /*
     test('on-constraint-do-update-dynamic-set-then-set-builds-incremental-update', async () => {
         // `onConflictOnConstraint(rawFragment`name`).doUpdateDynamicSet()` opens an
@@ -678,7 +715,8 @@ describe(ctx.label, () => {
         // inserted or updated → 0 affected.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateSetIfValue({ archivedAt: undefined })
                 .executeInsert()
@@ -701,7 +739,7 @@ describe(ctx.label, () => {
     // pin that the trailing RETURNING / returningLastInsertedId clause and the
     // CONSTRAINT-target opener survive the degrade.
 
-// NOT-APPLICABLE: MySQL has no RETURNING
+    // NOT-APPLICABLE: MySQL has no RETURNING
     /*
     test('empty-on-conflict-update-set-degrades-to-conflict-noop-preserving-returning-id', async () => {
         // `doUpdateDynamicSet({archivedAt:null})` then `ignoreAnySetWithNoValue()`
@@ -728,7 +766,7 @@ describe(ctx.label, () => {
     })
     */
 
-// NOT-APPLICABLE: MySQL has no RETURNING
+    // NOT-APPLICABLE: MySQL has no RETURNING
     /*
     test('empty-on-conflict-update-set-degrades-to-conflict-noop-preserving-returning-object-many', async () => {
         // The one-shot `doUpdateSetIfValue({archivedAt:undefined})` empties the
@@ -755,7 +793,7 @@ describe(ctx.label, () => {
     })
     */
 
-// NOT-APPLICABLE: MySQL has no RETURNING
+    // NOT-APPLICABLE: MySQL has no RETURNING
     /*
     test('empty-on-conflict-update-set-degrades-to-conflict-noop-preserving-returning-last-inserted-id', async () => {
         // Emptying the update-set degrades to `… do nothing`, and a trailing
@@ -782,7 +820,7 @@ describe(ctx.label, () => {
     })
     */
 
-// NOT-APPLICABLE: MySQL has no ON CONFLICT ON CONSTRAINT
+    // NOT-APPLICABLE: MySQL has no ON CONFLICT ON CONSTRAINT
     /*
     test('empty-on-conflict-on-constraint-set-degrades-to-conflict-noop', async () => {
         // The CONSTRAINT-target opener also degrades when its update-set empties.
@@ -1050,5 +1088,4 @@ describe(ctx.label, () => {
         })
     })
     */
-
 })

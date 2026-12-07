@@ -1,12 +1,11 @@
-import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
-import { isUsableValue } from './queryColumns.js'
+import { isUsableValue, type ColumnsObject } from './queryColumns.js'
 import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { impl } from '../nodes/impl.js'
 
-export function setColumnsForLeftJoin(columns: QueryColumns): void {
+export function setColumnsForLeftJoin(columns: ColumnsObject): void {
     for (const prop in columns) {
-        const column = columns[prop]!
+        const column = columns[prop]
         if (!isUsableValue(column, columns)) {
             continue
         }

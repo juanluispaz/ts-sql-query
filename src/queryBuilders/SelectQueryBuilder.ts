@@ -21,6 +21,7 @@ import type {
     ConnectByExpression,
 } from '../expressions/select.js'
 import type { AnyTableOrView, ForUseInLeftJoin, WithViewLike } from '../tables/TableOrViewLike.js'
+import { tableOrViewOfLeftJoin } from '../tables/tableOrViewMembers.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { newAggregateFunctions0ValueSource } from '../nodes/aggregateFunctions.js'
 import { newAggregateSelectValueSource } from '../nodes/aggregatedArrays.js'
@@ -832,7 +833,7 @@ export class PlainSelectData extends AbstractSelectData {
         const columns = outer.columns
         const currentColumns = this.columns
         for (let columnName in currentColumns) {
-            columns[columnName] = (view as any)[columnName]
+            columns[columnName] = view[columnName] as QueryColumns[string]
         }
         outer.oneColumn = this.oneColumn
         outer.subSelectUsing = this.subSelectUsing
@@ -1282,10 +1283,10 @@ export class SelectQueryBuilder
         return new SelectQueryBuilderOf(this[impl].join('innerJoin', table, false))
     }
     leftJoin(source: ForUseInLeftJoin<any>): any {
-        return new SelectQueryBuilderOf(this[impl].join('leftJoin', source as any, false))
+        return new SelectQueryBuilderOf(this[impl].join('leftJoin', tableOrViewOfLeftJoin(source), false))
     }
     leftOuterJoin(source: ForUseInLeftJoin<any>): any {
-        return new SelectQueryBuilderOf(this[impl].join('leftOuterJoin', source as any, false))
+        return new SelectQueryBuilderOf(this[impl].join('leftOuterJoin', tableOrViewOfLeftJoin(source), false))
     }
     optionalJoin(table: AnyTableOrView): any {
         return new SelectQueryBuilderOf(this[impl].join('join', table, true))
@@ -1294,10 +1295,10 @@ export class SelectQueryBuilder
         return new SelectQueryBuilderOf(this[impl].join('innerJoin', table, true))
     }
     optionalLeftJoin(source: ForUseInLeftJoin<any>): any {
-        return new SelectQueryBuilderOf(this[impl].join('leftJoin', source as any, true))
+        return new SelectQueryBuilderOf(this[impl].join('leftJoin', tableOrViewOfLeftJoin(source), true))
     }
     optionalLeftOuterJoin(source: ForUseInLeftJoin<any>): any {
-        return new SelectQueryBuilderOf(this[impl].join('leftOuterJoin', source as any, true))
+        return new SelectQueryBuilderOf(this[impl].join('leftOuterJoin', tableOrViewOfLeftJoin(source), true))
     }
     on(condition: LogicalValueSourceLike<any, any>): any {
         return new SelectQueryBuilderOf(addOnToLastJoin(this[impl], condition))
@@ -1371,8 +1372,8 @@ export class SelectQueryBuilder
                 const columnsOutsideAggregates = new Set<DBColumn>()
                 registerRequiredColumnOf(valueSource, this[impl].sqlBuilder.discoveryOutsideAggregates, columnsOutsideAggregates, tablesOfTheQuery)
                 for (const column of columnsOutsideAggregates) {
-                    if (!groupBy.includes(column as any)) {
-                        groupBy.push(column as any)
+                    if (!groupBy.includes(column)) {
+                        groupBy.push(column)
                     }
                 }
                 continue

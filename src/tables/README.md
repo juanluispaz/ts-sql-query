@@ -52,6 +52,11 @@ public types.
   object right after creating it.
 - `isTableOrView` (`instanceof`) tells a table from a group of columns, which is any other object: the paths of the
   columns (`columnPaths.ts`) and `isUsableValue` (`queryColumns.ts`) ask it.
+- Its own properties are the columns and the groups, so `TableOrViewRoot` declares them with an index signature of
+  `unknown`: the walks over the columns (`setColumnsForLeftJoin`, the names of the columns of values,
+  `createColumnsFrom` into a `with`) take it as a `ColumnsObject` and ask what each property is. A copy made for a
+  left join is one too, although its public type (`ForUseInLeftJoin`) keeps it out of the other joins:
+  `tableOrViewOfLeftJoin` gives it to the joins as the table or view it is.
 
 **The methods of `Table`, `View` and `Values`** ([`tableOrViewMembers.ts`](./tableOrViewMembers.ts)): each class
 declares its methods, because their overloads and their types are its own, and calls these functions for the body. A

@@ -11,8 +11,7 @@ import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { connection, dontCallConstructor, tableOrView, source, sourceKind } from '../vocabulary/marks.js'
 import type { MandatoryInsertSets } from '../expressions/insert.js'
 import type { NDBWithType, NGetNameFrom, NNoTableOrViewRequiredFrom, NSourceAllowingNoTableOrViewRequired, NValues } from '../vocabulary/sourceName.js'
-import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
-import { isUsableValue } from './queryColumns.js'
+import { isUsableValue, type ColumnsObject } from './queryColumns.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { DataTypeName, DataTypeValueSourceOfName, DataTypeInputOfName, DataTypeFragmentOfName } from '../typeSystem/dataTypeNames.js'
@@ -41,14 +40,14 @@ function copyOfValues(values: ValuesRoot): ValuesRoot {
     const original = values[impl]
     const result = new (values.constructor as new (name: string, values: object[]) => ValuesRoot)(original.name, original.values)
     result[impl].source = original.source || original
-    setColumnsName(result as any, '')
+    setColumnsName(result, '')
     return result
 }
 
 /** Each column is named by its path in the values, which is how the rows give its value */
-function setColumnsName(columns: QueryColumns, prefix: string): void {
+function setColumnsName(columns: ColumnsObject, prefix: string): void {
     for (const prop in columns) {
-        const column = columns[prop]!
+        const column = columns[prop]
         if (!isUsableValue(column, columns)) {
             continue
         }
@@ -219,13 +218,14 @@ export class Values<
             throw new TsSqlProcessingError({ reason: 'CONSTANT_VALUES_VIEW_CANNOT_BE_EMPTY' }, 'Values requires at least one element in the list')
         }
         const result = new type(name, values as any)
-        setColumnsName(result as any, '')
+        const root = result as unknown as ValuesRoot
+        setColumnsName(root, '')
         // The rows, with the columns named by their path
         const rows: any[] = []
         for (let i = 0, length = values.length; i < length; i++) {
             rows.push(flattenSets(result, undefined, values[i]))
         }
-        ;(result as unknown as ValuesRoot)[impl].values = rows
+        root[impl].values = rows
         return result
     }
 }

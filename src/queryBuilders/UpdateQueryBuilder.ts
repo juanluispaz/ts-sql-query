@@ -3,6 +3,7 @@ import { getColumnOfObject, type DBColumn } from '../tables/Column.js'
 import type { JoinData, QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns, getOldValueOfColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
 import type { AnyTableOrView, ForUseInLeftJoin, TableLike, WithViewLike } from '../tables/TableOrViewLike.js'
+import { tableOrViewOfLeftJoin } from '../tables/tableOrViewMembers.js'
 import type {
     UpdateExpression,
     ExecutableUpdate,
@@ -530,10 +531,10 @@ export class UpdateQueryBuilder
         return new UpdateQueryBuilderOf(addJoin(this[impl], 'innerJoin', table))
     }
     leftJoin(source: ForUseInLeftJoin<any>): any {
-        return new UpdateQueryBuilderOf(addJoin(this[impl], 'leftJoin', source as any))
+        return new UpdateQueryBuilderOf(addJoin(this[impl], 'leftJoin', tableOrViewOfLeftJoin(source)))
     }
     leftOuterJoin(source: ForUseInLeftJoin<any>): any {
-        return new UpdateQueryBuilderOf(addJoin(this[impl], 'leftOuterJoin', source as any))
+        return new UpdateQueryBuilderOf(addJoin(this[impl], 'leftOuterJoin', tableOrViewOfLeftJoin(source)))
     }
     on(condition: LogicalValueSourceLike<any, any>): any {
         return new UpdateQueryBuilderOf(addOnToLastJoin(this[impl], condition))

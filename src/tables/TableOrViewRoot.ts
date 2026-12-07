@@ -10,7 +10,9 @@ import { TableOrViewImpl } from './TableOrViewImpl.js'
 export abstract class TableOrViewRoot extends LibraryObject {
     /** The mark of a table or view for TypeScript (AnyTableOrView); nothing at run time */
     declare readonly [tableOrView]: true
-    declare readonly [impl]: TableOrViewImpl
+    declare readonly [impl]: TableOrViewImpl;
+    /** Its columns and groups, which the library walks by name */
+    [property: string]: unknown
 
     constructor(nameOrImpl: string | TableOrViewImpl) {
         super()

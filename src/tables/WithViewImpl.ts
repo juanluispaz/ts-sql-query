@@ -18,7 +18,7 @@ export class WithViewImpl extends TableOrViewRoot implements WithViewLike<any> {
 
     constructor(sqlBuilder: SqlBuilder, name: string, selectData: SelectData & QueryPart) {
         super(new WithSelectImpl(sqlBuilder, name, selectData))
-        createColumnsFrom(sqlBuilder.discovery, selectData.columns, this as any, this, true)
+        createColumnsFrom(sqlBuilder.discovery, selectData.columns, this, this, true)
     }
 
     /** A copy of a with view under another alias; the query writes the with of the original */
@@ -41,7 +41,7 @@ export class WithViewImpl extends TableOrViewRoot implements WithViewLike<any> {
     forUseInLeftJoinAs<ALIAS extends string>(as: ALIAS): AsAliasedForUseInLeftJoin<this, ALIAS> {
         const result = WithViewImpl.copyOf(this, as)
         result[impl].forUseInLeftJoin = true
-        setColumnsForLeftJoin(result as any)
+        setColumnsForLeftJoin(result)
         return result as any
     }
 }

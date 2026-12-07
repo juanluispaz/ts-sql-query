@@ -28,14 +28,20 @@ function withColumnOptionalType(withColumn: DBColumnValueSource, optionalType: O
     withColumn[impl].optionalType = optionalType === 'required' ? 'required' : 'optional'
 }
 
-export function createColumnsFrom(discovery: Discovery, columns: QueryColumns, target: QueryColumns, table: AnyTableOrView, forWithView: boolean) {
+export function createColumnsFrom(
+    discovery: Discovery,
+    columns: QueryColumns,
+    target: { [property: string]: unknown },
+    table: AnyTableOrView,
+    forWithView: boolean,
+) {
     createColumnsOfObject(discovery, columns, target, table, '', forWithView, 0)
 }
 
 function createColumnsOfObject(
     discovery: Discovery,
     columns: QueryColumns,
-    target: QueryColumns,
+    target: { [property: string]: unknown },
     table: AnyTableOrView,
     prefix: string,
     forWithView: boolean,

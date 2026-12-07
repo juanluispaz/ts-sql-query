@@ -2,6 +2,7 @@ import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, JoinData } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
 import type { AnyTableOrView, ForUseInLeftJoin, TableLike, WithViewLike } from '../tables/TableOrViewLike.js'
+import { tableOrViewOfLeftJoin } from '../tables/tableOrViewMembers.js'
 import type {
     DeleteExpression,
     ExecutableDelete,
@@ -310,10 +311,10 @@ export class DeleteQueryBuilder
         return new DeleteQueryBuilderOf(addJoin(this[impl], 'innerJoin', table))
     }
     leftJoin(source: ForUseInLeftJoin<any>): any {
-        return new DeleteQueryBuilderOf(addJoin(this[impl], 'leftJoin', source as any))
+        return new DeleteQueryBuilderOf(addJoin(this[impl], 'leftJoin', tableOrViewOfLeftJoin(source)))
     }
     leftOuterJoin(source: ForUseInLeftJoin<any>): any {
-        return new DeleteQueryBuilderOf(addJoin(this[impl], 'leftOuterJoin', source as any))
+        return new DeleteQueryBuilderOf(addJoin(this[impl], 'leftOuterJoin', tableOrViewOfLeftJoin(source)))
     }
     on(condition: LogicalValueSourceLike<any, any>): any {
         return new DeleteQueryBuilderOf(addOnToLastJoin(this[impl], condition))

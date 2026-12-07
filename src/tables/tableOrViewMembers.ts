@@ -1,5 +1,5 @@
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
-import type { AnyTableOrView } from './TableOrViewLike.js'
+import type { AnyForUseInLeftJoin, AnyTableOrView } from './TableOrViewLike.js'
 import type { AnyTypeClass } from '../typeSystem/base.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import { impl } from '../nodes/impl.js'
@@ -20,6 +20,14 @@ export function newInstanceOf(tableOrView: object): TableOrViewRoot {
     return new (tableOrView.constructor as new () => TableOrViewRoot)()
 }
 
+/**
+ * The table or view a source of a left join is at run time: `forUseInLeftJoin` gives a copy of it, whose type keeps it
+ * out of the other joins
+ */
+export function tableOrViewOfLeftJoin(source: AnyForUseInLeftJoin): AnyTableOrView {
+    return source as unknown as AnyTableOrView
+}
+
 /** `as`: the copy, with the alias, and the customization of the table or view it was made from */
 export function aliasedCopy(tableOrView: object, copy: TableOrViewRoot, as: string): any {
     copy[impl].as = as
@@ -35,7 +43,7 @@ export function leftJoinCopy(tableOrView: object, copy: TableOrViewRoot, as: str
     const copyImpl = copy[impl]
     copyImpl.as = as
     copyImpl.forUseInLeftJoin = true
-    setColumnsForLeftJoin(copy as any)
+    setColumnsForLeftJoin(copy)
     tableOrViewImplOf(tableOrView).customizationApply?.(copy)
     return copy
 }

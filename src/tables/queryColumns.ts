@@ -123,7 +123,10 @@ export function isUsableValueSource(value: unknown): value is AnyValueSource {
     return isValueSource(value)
 }
 
-export function isUsableValue(value: any, columns: QueryColumns) {
+/** An object whose properties are columns, groups of columns or objects of a projection: a table or view, a group, a projection */
+export type ColumnsObject = { readonly [property: string]: unknown }
+
+export function isUsableValue(value: unknown, columns: object): value is AnyValueSource | ColumnsObject {
     if (!value) {
         return false
     }

@@ -105,10 +105,14 @@ to return `any`. So:
 - [`undistributed/statementConformance.ts`](../undistributed/statementConformance.ts), checked by the compiler with
   `src/` (`bun run validate`) and never run, checks what an `implements` would check, and more: that the class has
   every member each interface offers, in its instantiation with `any` and in the states a query goes through taken from
-  the public API, and that each overload of a member passes its arguments to the method of the class, the parameters
-  compared one way (a method compared with a method is bivariant, which would let a narrower parameter pass). It
-  doesn't see a parameter the class makes required where the state has it optional (TypeScript doesn't compare it). A
-  new member of an interface, or a new state, goes there too.
+  the public API, that each overload of a member (up to 8) passes its arguments to the method of the class, the
+  parameters compared one way (a method compared with a method is bivariant, which would let a narrower parameter pass),
+  that what the class returns serves what the state returns (the same type, a wider one that erases what only the state
+  knows, a class of a statement for the next state, or an object of the library with the marks of the public type it
+  hides), and that a member that isn't a method has a type the state accepts. It doesn't see a parameter the class makes
+  required where the state has it optional (TypeScript doesn't compare it), a generic parameter but by its constraint,
+  nor the return of a generic signature. A new member of an interface, or a new state, goes there too;
+  `measure:compiler conformance` measures its cost.
 
 The execution and the reading of the rows are functions of [`AbstractQueryBuilder.ts`](./AbstractQueryBuilder.ts) over
 the data (`executeOneRow(data, ...)`): `QueryData` lives in the layer of the nodes, which asks whether a value is a

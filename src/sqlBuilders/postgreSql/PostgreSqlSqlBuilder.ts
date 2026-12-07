@@ -35,6 +35,7 @@ import { impl } from '../../nodes/impl.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import type { database } from '../../vocabulary/marks.js'
 import { valueForMessage } from '../../errors/valueForMessage.js'
+import { propertyOf } from '../../objects/plainObjects.js'
 
 /** Whether the text takes at most that many bytes in UTF-8 (a lone surrogate takes 3, the U+FFFD that replaces it) */
 function utf8LengthAtMost(text: string, maxBytes: number): boolean {
@@ -305,7 +306,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
                 if (valueSql) {
                     valueSql += ', '
                 }
-                valueSql += this._appendSetValue(columnName, i, column, value[columnName], context, true)
+                valueSql += this._appendSetValue(columnName, i, column, propertyOf(value, columnName), context, true)
             }
             valuesSql += '(' + valueSql + ')'
         }

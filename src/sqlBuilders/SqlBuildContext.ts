@@ -17,7 +17,7 @@ export type SelectColumnSql = {
 
 /** The state of one construction: see src/sqlBuilders/README.md, "`SqlBuildContext`: the state of one construction" */
 export class SqlBuildContext {
-    readonly params: any[]
+    readonly params: unknown[]
 
     safeTableOrView: AnyTableOrView | undefined
     orderBySafeTableOrView: AnyTableOrView | undefined
@@ -49,7 +49,7 @@ export class SqlBuildContext {
     typeAdapterContext: TypeAdapterContextImpl | undefined
     readonly queryContext: QueryContextImpl
 
-    constructor(params: any[] = []) {
+    constructor(params: unknown[] = []) {
         this.params = params
         this.safeTableOrView = undefined
         this.orderBySafeTableOrView = undefined

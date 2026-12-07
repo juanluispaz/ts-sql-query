@@ -36,7 +36,7 @@ export interface WithSelectData {
 export interface WithValuesData {
     readonly name: string
     readonly as: string | undefined
-    readonly values: any[]
+    readonly values: object[]
     /** The values the user holds, with their columns */
     readonly tableOrView: AnyTableOrView
 }
@@ -107,8 +107,8 @@ export interface CompoundSelectData extends WithQueryData {
 export interface InsertData extends WithQueryData {
     table: TableLike<NSource>
     shape?: { [property: string]: string } | undefined
-    sets: { [property: string]: any }
-    multiple?: { [property: string]: any }[] | undefined
+    sets: { [property: string]: unknown }
+    multiple?: { [property: string]: unknown }[] | undefined
     idColumn?: DBColumn | undefined
     from?: SelectData | undefined
     customization?: InsertCustomization<HasSource<NSource>, HasSource<NSource>> | undefined
@@ -118,7 +118,7 @@ export interface InsertData extends WithQueryData {
     onConflictOnColumnsWhere?: ValueSourceNode | undefined
     onConflictDoNothing?: boolean | undefined
     onConflictUpdateShape?: { [property: string]: string } | undefined
-    onConflictUpdateSets?: { [property: string]: any } | undefined
+    onConflictUpdateSets?: { [property: string]: unknown } | undefined
     onConflictUpdateWhere?: ValueSourceNode | undefined
     // The `valuesForInsert()` table, when the on conflict reads it (see README.md, "Insert")
     valuesForInsert?: AnyTableOrView | undefined
@@ -127,7 +127,7 @@ export interface InsertData extends WithQueryData {
 export interface UpdateData extends WithQueryData {
     table: TableLike<NSource>
     shape?: { [property: string]: DBColumn | string } | undefined
-    sets: { [property: string]: any }
+    sets: { [property: string]: unknown }
     where?: ValueSourceNode | undefined
     allowNoWhere: boolean
     customization?: UpdateCustomization<HasSource<NSource>, HasSource<NSource>> | undefined

@@ -38,6 +38,7 @@ import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import { impl } from '../../nodes/impl.js'
 import { SqlPart } from '../../nodes/queryPart.js'
 import type { database } from '../../vocabulary/marks.js'
+import { propertyOf } from '../../objects/plainObjects.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$`, the `#` of a
 // temporary table (`#tmp`, `##global`) and the `@` of a variable (`@table`)
@@ -324,7 +325,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 if (valueSql) {
                     valueSql += ', '
                 }
-                valueSql += this._appendSetValue(columnName, i, column, value[columnName], context)
+                valueSql += this._appendSetValue(columnName, i, column, propertyOf(value, columnName), context)
             }
             valuesSql += '(' + valueSql + ')'
         }

@@ -48,6 +48,7 @@ import { ConstNode } from '../../nodes/constants.js'
 import type { database } from '../../vocabulary/marks.js'
 import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
 import { valueForMessage } from '../../errors/valueForMessage.js'
+import { propertyOf } from '../../objects/plainObjects.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$` and `#`
 // (`V$SESSION`, `T#1`) and the `@` of a database link (`emp@remote`)
@@ -690,7 +691,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
                 if (valueSql) {
                     valueSql += ', '
                 }
-                valueSql += this._appendSetValue(columnName, i, column, value[columnName], context)
+                valueSql += this._appendSetValue(columnName, i, column, propertyOf(value, columnName), context)
             }
             valuesSql += 'select ' + valueSql + ' from dual'
         }

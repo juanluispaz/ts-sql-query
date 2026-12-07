@@ -307,7 +307,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
      */
     protected _buildInsertColumnsAndValues(
         query: InsertData,
-        sets: { [property: string]: any },
+        sets: { [property: string]: unknown },
         rowIndex: number | undefined,
         columnsInShape: { [columnName: string]: boolean } | undefined,
         context: SqlBuildContext,

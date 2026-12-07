@@ -41,6 +41,7 @@ import { SqlPart, operandOf } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
+import { propertyOf } from '../objects/plainObjects.js'
 
 function isIntersectOperator(operator: CompoundOperator): boolean {
     return operator === 'intersect' || operator === 'intersectAll'
@@ -217,7 +218,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 if (valueSql) {
                     valueSql += ', '
                 }
-                valueSql += this._appendSetValue(columnName, i, column, value[columnName], context)
+                valueSql += this._appendSetValue(columnName, i, column, propertyOf(value, columnName), context)
             }
             valuesSql += this._withValuesRowConstructorKeyword() + '(' + valueSql + ')'
         }

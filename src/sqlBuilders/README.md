@@ -163,9 +163,9 @@ one for the values read, apart because the requested type of a value read is res
 the other.
 
 - **Where its state lives.** Pointed at a parameter, the types and `forceTypeCast` it gives and changes
-  (`setRequestedType`, `setRequestedSqlDataType`, ...) are those of the `QueryParamContextImpl` of the parameter, so
+  (`setRequestedType`, `setRequestedSqlDataType`, ...) are those of the `QueryParamImpl` of the parameter, so
   what an adapter decides is already in the context of the query the runner reads. Pointed at anything else, they are
-  in a `QueryParamContextImpl` of its own.
+  in a `QueryParamImpl` of its own.
 - **The requested type of a value read** is the one its projection requests: it is resolved only when an adapter asks
   for it (`requestedType`, `requestedSqlDataType`), through the SQL builder (`_resolveRequestedTypeOfProjection`).
 - **The metadata.** `setMetadata` writes only in a parameter being prepared, and `setQueryMetadata` only in the
@@ -196,7 +196,7 @@ and what reaches the query runner in [CONTRACT §1](../queryRunners/CONTRACT.md#
 
 - **What reads or changes a context is a method or a property of its class** (`CLAUDE.md`, "What reads or changes a
   context is a method of its class"): a new piece of metadata or a new decision point is a field or a method of
-  `QueryContextImpl`, `QueryParamContextImpl` or `TypeAdapterContextImpl` (and of its public interface when the user
+  `QueryContextImpl`, `QueryParamImpl` or `TypeAdapterContextImpl` (and of its public interface when the user
   reads it), never a loose function nor a new method of `TypeAdapter`. Nothing hangs from the params: the context
   travels apart. `libraryQueryContextOf`, the one function `QueryContextImpl.ts` exports, only gives the
   `QueryContextImpl` behind a `QueryContext`; what is read or written goes through the class (`paramAt`, `getParam`,
@@ -205,7 +205,7 @@ and what reaches the query runner in [CONTRACT §1](../queryRunners/CONTRACT.md#
 - **An execution writes only what is its own.** The contexts of the parameters and the metadata of the query are
   shared by the construction and every execution: what an execution sets goes in the fields of its own
   `QueryContextImpl`.
-- **No garbage.** The contexts of the type adapters are reused, not created per value; a `QueryParamContextImpl` is
+- **No garbage.** The contexts of the type adapters are reused, not created per value; a `QueryParamImpl` is
   created only for a parameter that gets one; the maps of metadata only when a first value is kept. This is the code
   of every query (the hot path of the [README of `src/`](../README.md#the-hot-path)).
 

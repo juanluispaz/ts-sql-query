@@ -12,7 +12,7 @@ You read it in a query runner of your own, typically an [`InterceptorQueryRunner
 | The same, as an object | `executionSource` | A `QueryExecutionSource`, or `undefined` |
 | The function that executed the query | `functionExecutingQuery` | An object with its name and position, or `undefined` |
 | Whether it's the count query of a select page | `isSelectPageCount` | A `boolean` |
-| What the library knows of a parameter | `getParam(index)` | A `QueryParamContext`, or `undefined` |
+| What the library knows of a parameter | `getParam(index)` | A `QueryParam`, or `undefined` |
 | The columns of the result, with the type of each one | `resultColumns` | An array of `QueryResultColumn`, or `undefined` |
 | One column of the result, by its name in the row | `getResultColumn(name)` | A `QueryResultColumn`, or `undefined` |
 | What a type adapter kept of the query, under its key | `getMetadata(key)` | What it kept, or `undefined` |
@@ -344,7 +344,7 @@ class MetadataLoggingQueryRunner extends InterceptorQueryRunner<void> {
 
 ## Get the type of each parameter
 
-`getParam(index)` gives what the library knows of the parameter at that index of the parameters, a `QueryParamContext`, or `undefined` for a parameter of a statement you run through the query runner yourself without a type (see [SQL written by hand](#sql-written-by-hand)):
+`getParam(index)` gives what the library knows of the parameter at that index of the parameters, a `QueryParam`, or `undefined` for a parameter of a statement you run through the query runner yourself without a type (see [SQL written by hand](#sql-written-by-hand)):
 
 | Property | What it is |
 |---|---|

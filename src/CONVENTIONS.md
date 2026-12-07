@@ -138,7 +138,7 @@ An object of the library is anything the library made and the user holds: a valu
 
    One exception, measured: the context of the type adapters (`TypeAdapterContextImpl`), created on each construction
    of a query, initialises its fields in their declaration, the constants (`param = undefined`,
-   `output = 'resultColumn'`) and two that aren't (`own = new QueryParamContextImpl()`, `state = this.own`); the
+   `output = 'resultColumn'`) and two that aren't (`own = new QueryParamImpl()`, `state = this.own`); the
    constructor writes only what it receives. It is created faster so (writing every field in the constructor made
    `build.select-joins` 5 to 8 % slower), and a `declare` field written in the constructor is slower still
    ([`README.md`](./README.md)). The nodes and the other objects of a construction (`SqlBuildContext`, the contexts of a

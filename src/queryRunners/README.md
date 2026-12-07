@@ -68,8 +68,8 @@ config or to a member offered for override is a change of the public surface.
 | [`NoopQueryRunner.ts`](./NoopQueryRunner.ts) | A mock that answers as a database without rows |
 | [`NoExecutionQueryRunner.ts`](./NoExecutionQueryRunner.ts) | A mock that rejects every query with `QUERY_NOT_ALLOWED` |
 | [`errorMappers/errorReasonUtils.ts`](./errorMappers/errorReasonUtils.ts) | Helpers to read a property of an error only when it has the expected type, and to add `databaseErrorNumber` to a reason (used by the mappers of PostgreSQL, MySQL and MariaDB, and the engine mapper of SQLite) |
-| [`QueryContext.ts`](./QueryContext.ts) | The public types `QueryContext` and `QueryParamContext`, and `createQueryContext` (the empty context of SQL written by hand): what a runner receives besides the SQL and the params |
-| [`QueryContextImpl.ts`](./QueryContextImpl.ts) | `QueryContextImpl` and `QueryParamContextImpl`, their implementation, and `libraryQueryContextOf`, the context of the library behind a `QueryContext` (see [The context of the query](#the-context-of-the-query)) |
+| [`QueryContext.ts`](./QueryContext.ts) | The public types `QueryContext` and `QueryParam`, and `createQueryContext` (the empty context of SQL written by hand): what a runner receives besides the SQL and the params |
+| [`QueryContextImpl.ts`](./QueryContextImpl.ts) | `QueryContextImpl` and `QueryParamImpl`, their implementation, and `libraryQueryContextOf`, the context of the library behind a `QueryContext` (see [The context of the query](#the-context-of-the-query)) |
 | [`queryRunnerParams.ts`](./queryRunnerParams.ts) | `ParamBinding`, the `addParam` of each runner (`queryRunnerParamBindings`), the databases of each one (`queryRunnerDatabases`), the binding of a database without a driver (`databaseParamBinding`), `oracleOutParam`, and whether a parameter is a value of a data type of the user without a conversion (`isUnconvertedValueOfUser`, which decides what MySQL, MariaDB and Oracle send as its JSON or inside a bind descriptor) |
 | [`queryRunnerResultColumns.ts`](./queryRunnerResultColumns.ts) | `addResultColumnOf`, the `addResultColumn` of every runner of the library: the name of a column of the result in the context, and its alias (see [The columns of the result](#the-columns-of-the-result)) |
 | [`plainTemporalValues.ts`](./plainTemporalValues.ts) | The text of a Temporal value without zone (`plainTemporalText`), whether a value or a data type class is one, and the result columns a runner reads as text; the connections and the SQL builders use it too |
@@ -308,7 +308,7 @@ nothing of what the runner reads.
 
 - **Built with the query.** The constructor of `SqlBuildContext` creates one, which `addParam` receives, and the data of
   the query keeps it with its params (`queryContext` of `QueryData`). While the query is written, the SQL builder writes
-  in it what it knows of each parameter (`paramAt(index)` creates the `QueryParamContextImpl` of a parameter the first
+  in it what it knows of each parameter (`paramAt(index)` creates the `QueryParamImpl` of a parameter the first
   time it is asked: the original type, the requested one, the SQL data types, `forceTypeCast`, `isValueForColumn`, the
   metadata of the type adapters) and of the query: whether it has a returning clause (`containsInsertReturningClause`,
   `containsMutationReturningClause`), the affected row count the runner must give (`forcedAffectedRowCount`), the
@@ -362,7 +362,7 @@ context, for a query of the library and for SQL written by hand:
 Every runner of the library gives the same answer for a database, so it lives in `AbstractQueryRunner` over its
 `database` ([`queryRunnerResultColumns.ts`](./queryRunnerResultColumns.ts)), and `ChainedQueryRunner` passes it on.
 
-`QueryParamContextImpl` is also used where a type must be resolved without a parameter: as the state of a
+`QueryParamImpl` is also used where a type must be resolved without a parameter: as the state of a
 `TypeAdapterContextImpl` that points at no parameter, and to compute the type of each result column
 (`_declareResultColumns` of the SQL builder, `unnamedResultColumn` of the query builders).
 

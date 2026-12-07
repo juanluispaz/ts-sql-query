@@ -2,6 +2,7 @@
 
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { assertDatabase } from './AbstractQueryRunner.js'
+import { ignoreReleaseFailure } from './AbstractPoolQueryRunner.js'
 import { AbstractReservingSqlQueryRunner, countOf, resultItself } from './AbstractReservingSqlQueryRunner.js'
 import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
 import type { SQL, TransactionSQL, ReservedSQL } from 'bun'
@@ -52,6 +53,9 @@ export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQuer
     }
     protected driverName(): string {
         return 'Bun SQL'
+    }
+    protected releaseReservedConnection(reserved: ReservedSQL): void {
+        reserved.release().catch(ignoreReleaseFailure)
     }
     protected beginNativeTransaction<T>(_opts: BeginTransactionOpts, options: string | undefined, callback: (transaction: TransactionSQL) => Promise<T>): Promise<T> {
         if (options) {

@@ -144,6 +144,9 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, Tr
     protected driverName(): string {
         return 'postgres.js'
     }
+    protected releaseReservedConnection(reserved: ReservedSql): void {
+        reserved.release()
+    }
     /** The name in the messages of executeInTransaction is always PostgresQueryRunner, also in a subclass */
     protected override nameInTransactionErrors(): string {
         return 'PostgresQueryRunner'

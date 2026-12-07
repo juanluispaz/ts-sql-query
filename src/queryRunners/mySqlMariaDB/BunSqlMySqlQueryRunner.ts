@@ -4,7 +4,6 @@ import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
 import { AbstractBunSqlQueryRunner } from '../AbstractBunSqlQueryRunner.js'
-import { releaseIgnoringFailure } from '../AbstractReservingSqlQueryRunner.js'
 import type { BeginTransactionOpts, DatabaseType } from '../QueryRunner.js'
 import type { SQL, TransactionSQL } from 'bun'
 import { getBunSqlMySqlErrorReason, isBunSqlMySqlAnyError } from './errorMappers/BunSqlMySqlErrorMapper.js'
@@ -82,7 +81,7 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
             return reserved.unsafe('set transaction isolation level ' + level).then(() => {
                 return (options ? reserved.begin(options, callback) : reserved.begin(callback)) as Promise<T>
             }).finally(() => {
-                releaseIgnoringFailure(reserved)
+                this.releaseReservedConnection(reserved)
             })
         })
     }

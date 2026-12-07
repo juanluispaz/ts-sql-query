@@ -1,6 +1,5 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
-import { ignoreReleaseFailure } from './AbstractPoolQueryRunner.js'
 import { getGivenSqlConnection, type GivenSqlConnection } from './givenSqlConnection.js'
 import type { BeginTransactionOpts, QueryRunner } from './QueryRunner.js'
 
@@ -9,13 +8,8 @@ export interface UnsafeSql {
     unsafe(query: string, params?: any[]): Promise<any>
 }
 
-/** What the query runner uses of a connection reserved from the pool: it gives it back with release */
-export interface ReservedUnsafeSql extends UnsafeSql {
-    release(): unknown
-}
-
 /** What the query runner uses of the `Sql` it was created with: it reserves a connection of the pool */
-export interface ReservingUnsafeSql<RESERVED extends ReservedUnsafeSql> extends UnsafeSql {
+export interface ReservingUnsafeSql<RESERVED extends UnsafeSql> extends UnsafeSql {
     reserve(): Promise<RESERVED>
 }
 
@@ -30,7 +24,7 @@ export interface ReservingUnsafeSql<RESERVED extends ReservedUnsafeSql> extends 
  * declare again connection, transaction or lowLevelTransaction: a field declared in a subclass is set to undefined
  * after the constructor of the base.
  */
-export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends ReservingUnsafeSql<RESERVED>, TRANSACTION extends UnsafeSql, RESERVED extends ReservedUnsafeSql> extends SqlTransactionQueryRunner {
+export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends ReservingUnsafeSql<RESERVED>, TRANSACTION extends UnsafeSql, RESERVED extends UnsafeSql> extends SqlTransactionQueryRunner {
     /** The `Sql` of the driver the query runner was created with: a pool, a reserved connection or a transaction */
     readonly connection: CONNECTION
     /** The transaction of the driver that executeInTransaction runs in, while it runs */
@@ -62,8 +56,15 @@ export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends Reservi
             return fn(this.connection)
         }
         // Outside a transaction, a connection reserved for fn alone
-        return this.connection.reserve().then(reserved => fn(reserved).finally(() => releaseIgnoringFailure(reserved)))
+        return this.connection.reserve().then(reserved => fn(reserved).finally(() => {
+            this.releaseReservedConnection(reserved)
+        }))
     }
+    /**
+     * Gives a connection the query runner reserved back to the pool. When the driver does it with a promise, its failure
+     * is ignored (see ignoreReleaseFailure)
+     */
+    protected abstract releaseReservedConnection(reserved: RESERVED): void
     /** The name of the driver, in the messages of the errors */
     protected abstract driverName(): string
     /** The name of the query runner in the messages of the errors executeInTransaction gives */
@@ -154,7 +155,7 @@ export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends Reservi
     private releaseReserved(reserved: RESERVED): void {
         // A connection the caller reserved is theirs to release
         if (reserved !== (this.connection as unknown)) {
-            releaseIgnoringFailure(reserved)
+            this.releaseReservedConnection(reserved)
         }
     }
     override isTransactionActive(): boolean {
@@ -214,23 +215,6 @@ export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends Reservi
      * some
      */
     protected abstract beginNativeTransaction<T>(opts: BeginTransactionOpts, options: string | undefined, callback: (transaction: TRANSACTION) => Promise<T>): Promise<T>
-}
-
-/**
- * Gives a reserved connection back to its pool. The release of Bun SQL returns a promise, the one of postgres.js
- * nothing; its failure, thrown or as a rejection of any thenable, is ignored (see ignoreReleaseFailure)
- */
-export function releaseIgnoringFailure(reserved: ReservedUnsafeSql): unknown {
-    let released: unknown
-    try {
-        released = reserved.release()
-    } catch {
-        return undefined
-    }
-    if (released !== null && typeof released === 'object' && typeof (released as { then?: unknown }).then === 'function') {
-        return Promise.resolve(released).then(undefined, ignoreReleaseFailure)
-    }
-    return released
 }
 
 function transactionInsideGivenTransactionError(queryRunnerName: string, driverName: string): TsSqlProcessingError {

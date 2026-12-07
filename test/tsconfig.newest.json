@@ -15,7 +15,9 @@
     // full `validate:tests` (per-connector split) stays the pre-push / CI gate.
     //
     // The newest set is expressed by INCLUDE, so a newly added version-tier folder
-    // is auto-excluded here with no edit.
+    // is auto-excluded here with no edit. src/undistributed/statementConformance.ts
+    // stays out, as in every slice of scripts/_slice-configs.sh: no test imports it,
+    // and `bun run validate` checks it with src.
     "extends": "./tsconfig.json",
     "include": [
         "lib/**/*.ts",
@@ -25,5 +27,6 @@
         "db/*/types.negative/**/*.ts",
         "db/*/runners.ts",
         "../src/**/*.ts"
-    ]
+    ],
+    "exclude": ["../src/undistributed/statementConformance.ts"]
 }

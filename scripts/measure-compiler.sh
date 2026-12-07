@@ -34,12 +34,16 @@ measure:compiler — the cost of the compiler (types, instantiations, memory, ti
   errors (the first 3 error lines below the line, when there are errors).
 
   Without coords it measures:
-    src                          the root tsconfig.json (the library alone)
+    src                          the library alone: the root tsconfig.json without
+                                 src/undistributed/statementConformance.ts
+    conformance                  that file and what it imports: the cost of the
+                                 types of the statements, which it instantiates in
+                                 every state (a canary of their changes)
     postgres/newest/pg  mysql/newest/mysql2  mariadb/newest/mariadb
     sqlite/newest/bun_sqlite  sqlserver/newest/mssql  oracle/newest/oracledb
     postgres/types.negative      the shared files of postgres, no cell
 
-  <coord> = src | runners | <db>[/<version>[/<connector>[/<file>]]]
+  <coord> = src | conformance | runners | <db>[/<version>[/<connector>[/<file>]]]
     Same vocabulary as validate:tests (glob and brace expansion, quoted or
     not); each cell (database, version, connector) is one program, built like
     the slice validate:tests checks for that cell.
@@ -116,13 +120,13 @@ trap 'rm -f test/tsconfig.measure.*.generated.json; rm -rf "$WORK"' EXIT
 if [ -n "$TRACE" ]; then
     COORDS=("$TRACE")
 elif [ "${#COORDS[@]}" -eq 0 ]; then
-    COORDS=(src postgres/newest/pg mysql/newest/mysql2 mariadb/newest/mariadb sqlite/newest/bun_sqlite
+    COORDS=(src conformance postgres/newest/pg mysql/newest/mysql2 mariadb/newest/mariadb sqlite/newest/bun_sqlite
         sqlserver/newest/mssql oracle/newest/oracledb postgres/types.negative)
 fi
 
 # ---- programs: one per (database, connector), as in scripts/validate-tests.sh
-# Each program is a name and a list of includes (relative to test/); `src` uses
-# the root tsconfig.json. Parallel indexed arrays: bash 3.2 has no `declare -A`.
+# Each program is a name and a list of includes (relative to test/); `src` and
+# `conformance` extend the root tsconfig.json (write_config). Parallel indexed arrays: bash 3.2 has no `declare -A`.
 prog_names=()
 prog_includes=()
 
@@ -162,7 +166,7 @@ add_path() {
 }
 
 for coord in "${COORDS[@]}"; do
-    if [ "$coord" = "src" ]; then add_program src ""; continue; fi
+    if [ "$coord" = "src" ] || [ "$coord" = "conformance" ]; then add_program "$coord" ""; continue; fi
     if [ "$coord" = "runners" ] || [ "$coord" = "environments" ]; then add_program runners ""; continue; fi
     case "$coord" in
         *[*?[{]*)
@@ -194,13 +198,32 @@ fi
 # shellcheck source=scripts/_slice-configs.sh
 . scripts/_slice-configs.sh
 
+# write_library_config <cfg> <members>: a program of the library alone, with
+# the options of the root tsconfig.json and the members given (include, exclude…).
+write_library_config() {
+    cat > "$1" <<EOF
+{
+    "extends": "../tsconfig.json",
+    $2
+}
+EOF
+}
+
 # Writes the config of a program and prints its path: the same config as the
 # slice of scripts/validate-tests.sh for that coordinate.
 write_config() {
     local name="$1" includes="$2" cfg line
     local extra=()
     cfg="test/tsconfig.measure.$(echo "$name" | tr '/' '.').generated.json"
-    if [ "$name" = "runners" ]; then
+    if [ "$name" = "src" ]; then
+        write_library_config "$cfg" '"include": ["../src/**/*"],
+    '"$CONFORMANCE_EXCLUDE"
+    elif [ "$name" = "conformance" ]; then
+        # The bun-types that the Bun query runners of src reference, which the
+        # modules this file imports use without referencing them (TextEncoder)
+        write_library_config "$cfg" '"compilerOptions": { "types": ["bun-types"] },
+    "include": ["../src/undistributed/statementConformance.ts"]'
+    elif [ "$name" = "runners" ]; then
         write_runners_slice_config "$cfg"
     else
         while IFS= read -r line; do
@@ -251,13 +274,9 @@ for i in "${!prog_names[@]}"; do
         rm -rf "$MEASURE_DIR/trace"
         args+=(--generateTrace "$MEASURE_DIR/trace")
     fi
-    if [ "$name" = "src" ]; then
-        "$TSC" "${args[@]}" > "$log" 2>&1 || true
-    else
-        cfg=$(write_config "$name" "${prog_includes[$i]}")
-        "$TSC" -p "$cfg" "${args[@]}" > "$log" 2>&1 || true
-        rm -f "$cfg"
-    fi
+    cfg=$(write_config "$name" "${prog_includes[$i]}")
+    "$TSC" -p "$cfg" "${args[@]}" > "$log" 2>&1 || true
+    rm -f "$cfg"
     types=$(value "$log" Types)
     insts=$(value "$log" Instantiations)
     mem=$(value "$log" "Memory used")

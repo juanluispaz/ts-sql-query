@@ -4,12 +4,16 @@
 # the same coordinate. The includes are relative to test/, where
 # `extends: ./tsconfig.json` resolves.
 
+# Every program of the test/ scope leaves out
+# src/undistributed/statementConformance.ts (CONFORMANCE_EXCLUDE), which no test
+# imports: `bun run validate` checks it with src, `measure:compiler` measures it
+# as its own program (`conformance`), and in each slice it would cost the
+# compiler its comparisons again. test/tsconfig.newest.json leaves it out too.
+CONFORMANCE_EXCLUDE='"exclude": ["../src/undistributed/statementConformance.ts"]'
+
 # write_cell_slice_config <cfg> <db> [<include>…]: a slice of the cells of one
 # database: the shared infrastructure, that database's runners.ts,
-# types.negative and domain, the given cell includes, and src. Without
-# src/undistributed/statementConformance.ts, which no test imports: `bun run
-# validate` checks it with src, and in every slice it would cost the compiler
-# its comparisons again.
+# types.negative and domain, the given cell includes, and src.
 write_cell_slice_config() {
     local cfg="$1" db="$2" includes="" path
     shift 2
@@ -29,7 +33,7 @@ write_cell_slice_config() {
         "db/$db/domain/**/*.ts",
 $includes        "../src/**/*.ts"
     ],
-    "exclude": ["../src/undistributed/statementConformance.ts"]
+    $CONFORMANCE_EXCLUDE
 }
 EOF
 }
@@ -50,7 +54,8 @@ write_runners_slice_config() {
         "db/*/runners.ts",
         "db/*/domain/**/*.ts",
         "../src/**/*.ts"
-    ]
+    ],
+    $CONFORMANCE_EXCLUDE
 }
 EOF
 }

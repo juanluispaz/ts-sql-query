@@ -982,16 +982,20 @@ Run it alone ([One heavy job at a time](#one-heavy-job-at-a-time)), and never
 next to anything that takes CPU, or the times mean nothing.
 
 **What it measures.** Without coords: `src` (the root `tsconfig.json`, the
-library alone), one `newest` cell per database (`postgres/newest/pg`,
+library alone, without `src/undistributed/statementConformance.ts`),
+`conformance` (that file and what it imports: the cost of the types of the
+statements, which it instantiates in every state, a canary of a change to them),
+one `newest` cell per database (`postgres/newest/pg`,
 `mysql/newest/mysql2`, `mariadb/newest/mariadb`, `sqlite/newest/bun_sqlite`,
 `sqlserver/newest/mssql`, `oracle/newest/oracledb`) and
-`postgres/types.negative`. With coords, only those: `src`, `runners`, or the
+`postgres/types.negative`. With coords, only those: `src`, `conformance`,
+`runners`, or the
 coordinates of `validate:tests` (`<db>[/<version>[/<connector>[/<file>]]]`,
 globs and braces). Each cell is one program built like the slice
 `validate:tests` checks for it, with the same shared files (`test/lib`,
 `test/templates`, `test/db/general`, the database's `runners.ts`,
-`types.negative` and `domain`, and `src/`); `<db>/types.negative` is that
-slice without a cell.
+`types.negative` and `domain`, and `src/` without the conformance, which no
+test imports); `<db>/types.negative` is that slice without a cell.
 
 **One checker.** With several checkers the number of types depends on how the
 files fall among them, and adding files, even empty ones, changes it by tens of

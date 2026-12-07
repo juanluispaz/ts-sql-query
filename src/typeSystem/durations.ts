@@ -29,9 +29,10 @@ import {
     type DurationFieldName,
     type DurationFieldsGiven,
 } from '../nodes/durationOfFields.js'
+import type { SqlOperationOptions } from '../sqlBuilders/SqlBuilder.js'
 
 /** A field of a duration: an int */
-function fieldOf(valueSource: AnyType, field: string): any {
+function fieldOf(valueSource: AnyType, field: SqlOperationOptions['_durationField']): any {
     return operation1(valueSource, '_durationField', field, IntType)
 }
 

@@ -5,8 +5,8 @@ import type { SelectData, WithValuesData } from '../SqlBuilder.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { AbstractSqlBuilder } from '../AbstractSqlBuilder.js'
 import { endOfQuotedNamePart } from '../AbstractSqlBuilderCore.js'
-import { secondsOfNanosecondsText, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from '../temporalSql.js'
-import type { ZonedDisambiguation, ZonedInterpretation } from '../../typeSystem/temporalOptions/zonedOptions.js'
+import { operationOptionOf, secondsOfNanosecondsText, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from '../temporalSql.js'
+import type { ZonedDisambiguation } from '../../typeSystem/temporalOptions/zonedOptions.js'
 import { expectPlainTemporalRoundingMode, plainTemporalRoundingOf, type PlainTemporalRounding } from '../../typeSystem/temporalOptions/plainTemporalRounding.js'
 import { instantRoundingOf } from '../../typeSystem/temporalOptions/instantOptions.js'
 import { type DBColumn, getColumnOfObject } from '../../tables/Column.js'
@@ -903,10 +903,17 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     override _plainDateTimeToZoned(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
         const wall = this._appendSqlParenthesis(valueSource, context, this._isConstOperand(valueSource))
         const zone = this._isComputedZonedOperand(value) ? 'tsq_z.z' : this._zonedTimeZoneSql(context, value)
-        return this._zonedComputedOnce(context, this._pgInstantOfWall(wall, zone, value2 as ZonedDisambiguation, undefined), undefined, 'w', value, 'z')
+        return this._zonedComputedOnce(
+            context,
+            this._pgInstantOfWall(wall, zone, operationOptionOf('_plainDateTimeToZoned', value2), undefined),
+            undefined,
+            'w',
+            value,
+            'z',
+        )
     }
     override _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string {
-        const interpretation = value2 as ZonedInterpretation
+        const interpretation = operationOptionOf('_zonedOfWallClockIn', value2)
         if (interpretation.offset === 'use' || interpretation.offset === 'reject') {
             // The wall clock with the offset, without a disambiguation
             return super._zonedOfWallClockIn(context, valueSource, value, value2, typeClass)

@@ -4,7 +4,6 @@ import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { isUtcTimeZoneName } from '../queryRunners/processTimeZone.js'
 import { durationSqlDataTypeOf, temporalFieldsOf } from '../typeSystem/sqlFamilyQuestions.js'
-import type { DurationTotalDate, DurationTotalUnit } from '../typeSystem/temporalOptions/durationTotal.js'
 import { SqlOperationOfPart2Node } from '../nodes/operations.js'
 import { temporalIfAvailable } from '../values/temporal/temporal.js'
 import { dateOfCalendarPart } from '../nodes/dateOfCalendarValue.js'
@@ -27,7 +26,6 @@ import {
 } from '../typeSystem/temporalOptions/plainTemporalFields.js'
 import { dateOfStoredTimesOf, dayOfStoredYearMonthsOf, yearOfStoredMonthDaysOf } from '../values/temporal/temporalReference.js'
 import { plainTemporalRoundingOf, type PlainTemporalRounding } from '../typeSystem/temporalOptions/plainTemporalRounding.js'
-import type { ZonedInterpretation } from '../typeSystem/temporalOptions/zonedOptions.js'
 import { plainTemporalDifferenceOf } from '../typeSystem/temporalOptions/plainTemporalDifference.js'
 import { reusedConstOf } from '../nodes/constants.js'
 import { classOf, classOfPart, sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
@@ -52,6 +50,8 @@ import {
     timeOfDurationFieldsIsOfTheQuery,
     unitIndex,
     constOperandOf,
+    operationOptionOf,
+    operationValueOf,
     type DurationField,
     type PlainTemporalDifferenceSql,
     type ZonedDurationPartsSql,
@@ -539,7 +539,7 @@ export abstract class AbstractTemporalSqlBuilder<
      * value once
      */
     _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, _typeClass: DataTypeClass): string {
-        const interpretation = value2 as ZonedInterpretation
+        const interpretation = operationOptionOf('_zonedOfWallClockIn', value2)
         if (!this._supportZonedDateTimes() || (interpretation.offset !== 'use' && interpretation.offset !== 'reject')) {
             return this._zonedDateTimeUnsupported()
         }
@@ -2453,7 +2453,7 @@ export abstract class AbstractTemporalSqlBuilder<
      */
     _durationField(context: SqlBuildContext, operand: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
         const valueSource = this._temporalOperand(operand)
-        const field = value as DurationField
+        const field = operationOptionOf('_durationField', value)
         if (!this._isDurationKeptAsText(valueSource)) {
             return this._intervalField(context, valueSource, field)
         }
@@ -2542,17 +2542,15 @@ export abstract class AbstractTemporalSqlBuilder<
      * for a duration with years, months or weeks, as Temporal
      */
     _durationTotal(context: SqlBuildContext, operand: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
-        const total = { unit: value2 as DurationTotalUnit, relativeTo: value as DurationTotalDate | SqlPart | undefined }
         const duration = this._temporalOperand(operand)
         let result =
             this._libraryFunctionsInstalled() && !this._differenceGivingItsFields(duration)
                 ? this._durationTotalOfFunctionName() + '(' + this._durationOperandForFunction(context, duration) + ', '
                 : this._durationTotalFunctionName() + '(' + this._durationPartsForTotal(context, duration) + ', '
-        const relativeTo = total.relativeTo
-        if (relativeTo === undefined) {
+        if (value === undefined) {
             result += '0, 0, 0'
-        } else if (relativeTo instanceof ValueSourceNode) {
-            const date = this._temporalOperand(relativeTo)
+        } else if (value instanceof ValueSourceNode) {
+            const date = this._temporalOperand(value)
             result +=
                 this._integerPart(this._year(context, date)) +
                 ', ' +
@@ -2561,10 +2559,10 @@ export abstract class AbstractTemporalSqlBuilder<
                 this._integerPart(this._day(context, date))
         } else {
             // The parts of a Temporal value, integers
-            const date = relativeTo as DurationTotalDate
+            const date = operationValueOf('_durationTotal', value)
             result += String(date.year) + ', ' + String(date.month) + ', ' + String(date.day)
         }
-        return result + ", '" + total.unit + "')"
+        return result + ", '" + operationOptionOf('_durationTotal', value2) + "')"
     }
     /**
      * The months, the weeks, the days, the whole seconds and the nanoseconds of a duration, as the arguments of

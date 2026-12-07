@@ -9,9 +9,22 @@ import type {
     PlainTemporalDifferenceUnit,
 } from '../typeSystem/temporalOptions/plainTemporalDifference.js'
 import type { PlainTemporalFields } from '../typeSystem/temporalOptions/plainTemporalFields.js'
-import type { SqlBuilder } from './SqlBuilder.js'
+import type { SqlBuilder, SqlOperation, SqlOperationOptions, SqlOperationValues } from './SqlBuilder.js'
 import { SqlPart } from '../nodes/queryPart.js'
 import { ValueSourceNode } from '../nodes/ValueSourceNode.js'
+
+/**
+ * The option an operation reached by its name was created with, by the same name its factory writes it with (see
+ * SqlOperationOptions): the node keeps it as unknown
+ */
+export function operationOptionOf<OP extends keyof SqlOperation & keyof SqlOperationOptions>(_operation: OP, option: unknown): SqlOperationOptions[OP] {
+    return option as SqlOperationOptions[OP]
+}
+
+/** The first operand an operation reached by its name was created with, when it is given and isn't a part (see SqlOperationValues) */
+export function operationValueOf<OP extends keyof SqlOperation & keyof SqlOperationValues>(_operation: OP, value: unknown): SqlOperationValues[OP] {
+    return value as SqlOperationValues[OP]
+}
 
 /** The node of an operand when it is a const (a value of the query); undefined otherwise */
 export function constOperandOf(operand: SqlPart): ValueSourceNode | undefined {
@@ -177,7 +190,7 @@ export function isDurationSum(valueSource: SqlPart): boolean {
     if (!(valueSource instanceof ValueSourceNode)) {
         return false
     }
-    const operation = valueSource.operationName() as string | undefined
+    const operation = valueSource.operationName()
     return operation === '_durationAdd' || operation === '_durationSubtract'
 }
 

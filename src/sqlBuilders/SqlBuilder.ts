@@ -17,6 +17,25 @@ import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
 import type { ValueSourceNode } from '../nodes/ValueSourceNode.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { HasSource } from '../vocabulary/sources.js'
+import type { ZonedDisambiguation, ZonedInterpretation } from '../typeSystem/temporalOptions/zonedOptions.js'
+import type { DurationTotalDate, DurationTotalUnit } from '../typeSystem/temporalOptions/durationTotal.js'
+import type { DurationField } from './temporalSql.js'
+
+/**
+ * The option an operation reached by its name receives as its last operand, by the name of the operation: its factory
+ * writes it with this type, and the SQL builder reads it with operationOptionOf (temporalSql.ts)
+ */
+export interface SqlOperationOptions {
+    _zonedOfWallClockIn: ZonedInterpretation
+    _plainDateTimeToZoned: ZonedDisambiguation
+    _durationField: DurationField
+    _durationTotal: DurationTotalUnit
+}
+
+/** The first operand of an operation reached by its name when it is given and isn't a part (see SqlOperationOptions) */
+export interface SqlOperationValues {
+    _durationTotal: DurationTotalDate
+}
 
 export type QueryColumns = { [property: string]: AnyValueSource | QueryColumns }
 export type FlatQueryColumns = { [property: string]: AnyValueSource }

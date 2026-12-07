@@ -45,6 +45,7 @@ import { PlainDateTimeType, PlainDateType, PlainTimeType, isRejectingOverflow } 
 import { LocalDateTimeType } from './localDates.js'
 import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
+import type { SqlOperationOptions } from '../sqlBuilders/SqlBuilder.js'
 
 /*
  * An exact moment in a time zone as Temporal has it: a zoned date and time (a Temporal.ZonedDateTime), an instant with
@@ -80,7 +81,7 @@ function referenceOf(zoned: AnyType): any {
  * A wall clock (a plainDateTime value source computed from the reference of the zoned date and time, see referenceOf)
  * in the zone of the zoned date and time, as Temporal interprets it
  */
-function wallClockIn(wallClock: AnyType, zoned: AnyType, interpretation: unknown): any {
+function wallClockIn(wallClock: AnyType, zoned: AnyType, interpretation: SqlOperationOptions['_zonedOfWallClockIn']): any {
     return newSqlOperationOfPart2ValueSource(
         '_zonedOfWallClockIn',
         wallClock,

@@ -1,4 +1,4 @@
-import type { ForUseInLeftJoin, TableOrViewLike, ResolvedShape } from '../tables/TableOrViewLike.js'
+import type { AnyResolvedShape, ForUseInLeftJoin, TableOrViewLike } from '../tables/TableOrViewLike.js'
 import type { HasSource, OfDB, OfSameDB } from '../vocabulary/sources.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { from, source, using, queryState, resultType } from '../vocabulary/marks.js'
@@ -107,7 +107,7 @@ export interface UpdateExpression<
      * that manipulate them use the names of the shape, and a property outside the shape is ignored. Given once, before
      * the values
      */
-    shapedAs: SHAPE extends ResolvedShape<any>
+    shapedAs: SHAPE extends AnyResolvedShape
         ? CompileError<'shapedAs gives the shape once: add to it with extendShape(...)'>
         : SETS extends 'sets'
           ? CompileError<'shapedAs goes before the values: call it before set(...)'>
@@ -119,7 +119,7 @@ export interface UpdateExpression<
      * error with the reason `INVALID_SHAPE_OVERRIDE`. A `set` called before it left out the properties the shape didn't
      * have yet
      */
-    extendShape: SHAPE extends ResolvedShape<any>
+    extendShape: SHAPE extends AnyResolvedShape
         ? <EXTEND_SHAPE extends UpdateShape<TABLE, USING>>(
               shape: EXTEND_SHAPE,
           ) => UpdateExpression<TABLE, USING, SHAPE & ResolveShape<TABLE, EXTEND_SHAPE>, WHERE, SETS, CloseJoin<FROM>>
@@ -440,8 +440,7 @@ export interface UpdateExpression<
     returningOneColumn: Ready<TABLE, WHERE, SETS, 'returningOneColumn', ReturningOneColumnFnType<TABLE, USING>>
 }
 
-type UpdateColumnsForSet<TABLE extends HasSource<any>, SHAPE> =
-    SHAPE extends ResolvedShape<any> ? ColumnsForSetOfWithShape<TABLE, SHAPE> : ColumnsForSetOf<TABLE>
+type UpdateColumnsForSet<TABLE extends HasSource<any>, SHAPE> = SHAPE extends AnyResolvedShape ? ColumnsForSetOfWithShape<TABLE, SHAPE> : ColumnsForSetOf<TABLE>
 
 type Ready<TABLE extends HasSource<any>, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, WHAT extends string, FN> = [SETS, WHERE] extends [
     'sets',
@@ -524,33 +523,31 @@ type UpdateJoinNotAvailable<TABLE extends HasSource<any>> = NotOnThisDatabase<
 >
 
 export type UpdateSets<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE> = UpdateSetsContent<TABLE, USING[typeof source], SHAPE>
-export type UpdateSetsContent<CONTAINER, ALLOWING extends NSource, SHAPE> =
-    SHAPE extends ResolvedShape<any>
-        ? {
-              [P in RequiredColumnsForSetOf<SHAPE>]?: InputTypeOfColumnAllowing<SHAPE, P, ALLOWING>
-          } & {
-              [P in OptionalColumnsForSetOf<SHAPE>]?: InputTypeOfOptionalColumnAllowing<SHAPE, P, ALLOWING>
-          }
-        : {
-              [P in RequiredColumnsForSetOf<CONTAINER>]?: InputTypeOfColumnAllowing<CONTAINER, P, ALLOWING>
-          } & {
-              [P in OptionalColumnsForSetOf<CONTAINER>]?: InputTypeOfOptionalColumnAllowing<CONTAINER, P, ALLOWING>
-          }
+export type UpdateSetsContent<CONTAINER, ALLOWING extends NSource, SHAPE> = SHAPE extends AnyResolvedShape
+    ? {
+          [P in RequiredColumnsForSetOf<SHAPE>]?: InputTypeOfColumnAllowing<SHAPE, P, ALLOWING>
+      } & {
+          [P in OptionalColumnsForSetOf<SHAPE>]?: InputTypeOfOptionalColumnAllowing<SHAPE, P, ALLOWING>
+      }
+    : {
+          [P in RequiredColumnsForSetOf<CONTAINER>]?: InputTypeOfColumnAllowing<CONTAINER, P, ALLOWING>
+      } & {
+          [P in OptionalColumnsForSetOf<CONTAINER>]?: InputTypeOfOptionalColumnAllowing<CONTAINER, P, ALLOWING>
+      }
 
 type UpdateValueOf<COLUMN> = COLUMN extends AnyValueSource ? ValueSourceValueType<COLUMN> : UpdateValuesOfGroup<COLUMN>
 
-export type UpdateValues<CONTAINER, SHAPE> =
-    SHAPE extends ResolvedShape<any>
-        ? {
-              [P in RequiredColumnsForSetOf<SHAPE>]?: UpdateValueOf<SHAPE[P]>
-          } & {
-              [P in OptionalColumnsForSetOf<SHAPE>]?: UpdateValueOf<SHAPE[P]>
-          }
-        : {
-              [P in RequiredColumnsForSetOf<CONTAINER>]?: UpdateValueOf<CONTAINER[P]>
-          } & {
-              [P in OptionalColumnsForSetOf<CONTAINER>]?: UpdateValueOf<CONTAINER[P]>
-          }
+export type UpdateValues<CONTAINER, SHAPE> = SHAPE extends AnyResolvedShape
+    ? {
+          [P in RequiredColumnsForSetOf<SHAPE>]?: UpdateValueOf<SHAPE[P]>
+      } & {
+          [P in OptionalColumnsForSetOf<SHAPE>]?: UpdateValueOf<SHAPE[P]>
+      }
+    : {
+          [P in RequiredColumnsForSetOf<CONTAINER>]?: UpdateValueOf<CONTAINER[P]>
+      } & {
+          [P in OptionalColumnsForSetOf<CONTAINER>]?: UpdateValueOf<CONTAINER[P]>
+      }
 
 export type UpdateShape<TABLE extends HasSource<any>, USING extends HasSource<any>> =
     TABLE extends OfDB<'mariaDB' | 'mySql'>
@@ -562,18 +559,17 @@ export type OptionalUpdateSets<TABLE extends HasSource<any>, USING extends HasSo
     USING[typeof source],
     SHAPE
 >
-type OptionalUpdateSetsContent<TABLE, ALLOWING extends NSource, SHAPE> =
-    SHAPE extends ResolvedShape<any>
-        ? {
-              [P in RequiredColumnsForSetOf<SHAPE>]?: InputTypeOfColumnAllowing<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
-          } & {
-              [P in OptionalColumnsForSetOf<SHAPE>]?: InputTypeOfOptionalColumnAllowing<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
-          }
-        : {
-              [P in RequiredColumnsForSetOf<TABLE>]?: InputTypeOfColumnAllowing<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
-          } & {
-              [P in OptionalColumnsForSetOf<TABLE>]?: InputTypeOfOptionalColumnAllowing<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
-          }
+type OptionalUpdateSetsContent<TABLE, ALLOWING extends NSource, SHAPE> = SHAPE extends AnyResolvedShape
+    ? {
+          [P in RequiredColumnsForSetOf<SHAPE>]?: InputTypeOfColumnAllowing<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
+      } & {
+          [P in OptionalColumnsForSetOf<SHAPE>]?: InputTypeOfOptionalColumnAllowing<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
+      }
+    : {
+          [P in RequiredColumnsForSetOf<TABLE>]?: InputTypeOfColumnAllowing<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
+      } & {
+          [P in OptionalColumnsForSetOf<TABLE>]?: InputTypeOfOptionalColumnAllowing<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
+      }
 
 type InputTypeOfColumnAllowing<CONTAINER, K extends ColumnsKeyOf<CONTAINER>, ALLOWING extends NSource, MODE = 'value'> = CONTAINER[K] extends AnyValueSource
     ? InputOfColumn<CONTAINER[K], ALLOWING>

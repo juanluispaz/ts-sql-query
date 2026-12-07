@@ -149,7 +149,7 @@ run time leaves out of the array an element the rules make missing. The inline a
 `ForUseAsInlineAggregatedArrayValueFn` of [`expressions/select.ts`](../expressions/select.ts)).
 
 **The `-?` and the `| undefined` of each rule.** Each rule maps its required keys with `-?` and checks a leaf as
-`TYPE[K] extends TypedValueSource<…> | undefined`. In the queries of the test cells removing them changes no type, but
+`TYPE[K] extends ValueSourceOfOptionality<…> | undefined`. In the queries of the test cells removing them changes no type, but
 the rules answer differently without them for an object with an optional key when the user compiles without
 `strictNullChecks` (then `RequiredKeys` gives every key), and for a required key whose type includes `undefined`: they
 stay.

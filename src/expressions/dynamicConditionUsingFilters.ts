@@ -1,6 +1,6 @@
 import type { DataToProjectOf, DataToProjectOfAny, GetDataToProjectSource } from '../complexProjections/dataToProject.js'
 import type { UsableKeyOf } from '../vocabulary/objectTypes.js'
-import type { AnyValueSource, TypedValueSource } from '../typeSystem/valueSource.js'
+import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { AnyType, LogicalValueSourceLike, ValueSource } from '../typeSystem/base.js'
 import type { valueSourceType } from '../vocabulary/marks.js'
 import type { DataTypeName, DataTypeOfName, ScaledBigIntName } from '../typeSystem/dataTypeNames.js'
@@ -148,7 +148,7 @@ type ExtensionRules<EXTENSION> = {
 export type MapValueSourceToFilter<TYPE> = TYPE extends { [valueSourceType]: infer DATA_TYPE }
     ? FilterOf<DATA_TYPE>
     : // A value source without a data type: no operation
-      TYPE extends TypedValueSource<any, any, any>
+      TYPE extends AnyValueSource
       ? Record<never, never>
       : never
 

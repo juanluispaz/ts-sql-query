@@ -1,6 +1,6 @@
 import type { RequiredKeys } from '../vocabulary/objectTypes.js'
 import type { NAnyLeftJoin, NNoTableOrViewRequiredFrom } from '../vocabulary/sourceName.js'
-import type { OptionalType, ValueSourceOf, TypedValueSource } from '../typeSystem/valueSource.js'
+import type { OptionalType, ValueSourceOf, TypedValueSource, ValueSourceOfOptionality } from '../typeSystem/valueSource.js'
 
 // See README.md, "The projection rules" and "The run-time twins"
 
@@ -8,7 +8,7 @@ import type { OptionalType, ValueSourceOf, TypedValueSource } from '../typeSyste
 
 export type ContainsRequiredInOptionalObject<TYPE> = FalseWhenNever<
     { [K in RequiredKeys<TYPE>]-?: 
-        TYPE[K] extends TypedValueSource<any, any, infer OPTIONAL_TYPE> | undefined
+        TYPE[K] extends ValueSourceOfOptionality<infer OPTIONAL_TYPE> | undefined
         ? IsRequiredInOptionalObject<OPTIONAL_TYPE>
         : never
     }[RequiredKeys<TYPE>]>
@@ -29,7 +29,7 @@ export type AllFromSameLeftJoinWithOriginallyRequired<TYPE> = FalseWhenNever<
 
 export type ContainsRequired<TYPE> = FalseWhenNever<
     { [K in RequiredKeys<TYPE>]-?:
-        TYPE[K] extends TypedValueSource<any, any, infer OPTIONAL_TYPE> | undefined
+        TYPE[K] extends ValueSourceOfOptionality<infer OPTIONAL_TYPE> | undefined
         ? IsRequired<OPTIONAL_TYPE>
         : ContainsRequiredInOptionalObject<NonNullable<TYPE[K]>> extends true ? never
         : AllFromSameLeftJoinWithOriginallyRequired<NonNullable<TYPE[K]>> extends true ? never
@@ -39,7 +39,7 @@ export type ContainsRequired<TYPE> = FalseWhenNever<
 
 type ContainsRequired2<TYPE> = FalseWhenNever<
     { [K in RequiredKeys<TYPE>]-?:
-        TYPE[K] extends TypedValueSource<any, any, infer OPTIONAL_TYPE> | undefined
+        TYPE[K] extends ValueSourceOfOptionality<infer OPTIONAL_TYPE> | undefined
         ? IsRequired<OPTIONAL_TYPE>
         : ContainsRequiredInOptionalObject<NonNullable<TYPE[K]>> extends true ? never
         : AllFromSameLeftJoinWithOriginallyRequired<NonNullable<TYPE[K]>> extends true ? never
@@ -49,7 +49,7 @@ type ContainsRequired2<TYPE> = FalseWhenNever<
 
 type ContainsRequired3<TYPE> = FalseWhenNever<
     { [K in RequiredKeys<TYPE>]-?:
-        TYPE[K] extends TypedValueSource<any, any, infer OPTIONAL_TYPE> | undefined
+        TYPE[K] extends ValueSourceOfOptionality<infer OPTIONAL_TYPE> | undefined
         ? IsRequired<OPTIONAL_TYPE>
         : ContainsRequiredInOptionalObject<NonNullable<TYPE[K]>> extends true ? never
         : AllFromSameLeftJoinWithOriginallyRequired<NonNullable<TYPE[K]>> extends true ? never
@@ -59,7 +59,7 @@ type ContainsRequired3<TYPE> = FalseWhenNever<
 
 type ContainsRequired4<TYPE> = FalseWhenNever<
     { [K in RequiredKeys<TYPE>]-?:
-        TYPE[K] extends TypedValueSource<any, any, infer OPTIONAL_TYPE> | undefined
+        TYPE[K] extends ValueSourceOfOptionality<infer OPTIONAL_TYPE> | undefined
         ? IsRequired<OPTIONAL_TYPE>
         : ContainsRequiredInOptionalObject<NonNullable<TYPE[K]>> extends true ? never
         : AllFromSameLeftJoinWithOriginallyRequired<NonNullable<TYPE[K]>> extends true ? never
@@ -69,7 +69,7 @@ type ContainsRequired4<TYPE> = FalseWhenNever<
 
 type ContainsRequired5<TYPE> = FalseWhenNever<
     { [K in RequiredKeys<TYPE>]-?:
-        TYPE[K] extends TypedValueSource<any, any, infer OPTIONAL_TYPE> | undefined
+        TYPE[K] extends ValueSourceOfOptionality<infer OPTIONAL_TYPE> | undefined
         ? IsRequired<OPTIONAL_TYPE>
         : ContainsRequiredInOptionalObject<NonNullable<TYPE[K]>> extends true ? never
         : AllFromSameLeftJoinWithOriginallyRequired<NonNullable<TYPE[K]>> extends true ? never

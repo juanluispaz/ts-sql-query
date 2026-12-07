@@ -188,7 +188,13 @@ result; dropping a `null | undefined extends` branch that the next branch alread
 instantiations** (e3f6a56c9, `postgres/newest/pg` 7 528 751 → 7 489 580).
 
 **A position asks only for what it compares.** The rule of the light shapes, applied inside a type too: a gate
-compares the NType, not the payload; a constraint compares a mark, not the methods.
+compares the NType, not the payload; a constraint compares a mark, not the methods. A conditional that reads one member
+asks for a shape with that member alone: `X extends ValueSourceOfOptionality<infer O>`, not
+`X extends TypedValueSource<any, any, infer O>`, when only the optionality is read (the rules of a projection, the
+groups of columns, `asLeftJoin`, `asWithView`, `compound`); `[SHAPE] extends [AnyResolvedShape]`, the mark alone, not
+`ResolvedShape<any>`, to ask whether an insert or update has a shape. They accept and reject the same values, and
+saved 0.73 % of types and 1.05 % of instantiations in `src`, 0.13 % and 0.12 % in each `newest` cell and 0.45 % and
+0.59 % in `postgres/types.negative` (on 29505b510, one checker).
 
 **`any` as the return of a signature matched only for its parameters.** A conditional that infers the parameters of
 a method by matching its signatures (`METHOD extends { (value: infer A1): any; … }`, `METHOD extends () => any`, in

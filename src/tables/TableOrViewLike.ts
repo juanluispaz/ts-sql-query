@@ -46,9 +46,11 @@ export interface AnyForUseInLeftJoin {
 
 export interface ForUseInLeftJoin<SOURCE extends NSource> extends AnyForUseInLeftJoin, HasSource<SOURCE> {}
 
-export interface ResolvedShape<SOURCE extends NSource> extends HasSource<SOURCE> {
+export interface AnyResolvedShape {
     [sourceKind]: 'resolvedShape'
 }
+
+export interface ResolvedShape<SOURCE extends NSource> extends AnyResolvedShape, HasSource<SOURCE> {}
 
 /** What a table, a view or values reads of its connection */
 export interface ConnectionLike<DB extends NDB> {

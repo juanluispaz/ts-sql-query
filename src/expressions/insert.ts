@@ -1,5 +1,5 @@
 import type { HasSource, OfDB } from '../vocabulary/sources.js'
-import type { ResolvedShape } from '../tables/TableOrViewLike.js'
+import type { AnyResolvedShape } from '../tables/TableOrViewLike.js'
 import type { columnsType, from, source, using, queryState, resultType } from '../vocabulary/marks.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type {
@@ -634,7 +634,7 @@ export interface InsertExpression<
      */
     shapedAs: 0 extends 1 & SHAPE
         ? any
-        : [SHAPE] extends [ResolvedShape<any>]
+        : [SHAPE] extends [AnyResolvedShape]
           ? CompileError<'shapedAs gives the shape once: add to it with extendShape(...)'>
           : <NEW_SHAPE extends InsertShape<TABLE, USING>>(
                 shape: NEW_SHAPE,
@@ -649,7 +649,7 @@ export interface InsertExpression<
      * error with the reason `INVALID_SHAPE_OVERRIDE`. A `set` called before it left out the properties the shape didn't
      * have yet
      */
-    extendShape: [SHAPE] extends [ResolvedShape<any>]
+    extendShape: [SHAPE] extends [AnyResolvedShape]
         ? <EXTEND_SHAPE extends InsertShape<TABLE, USING>>(
               shape: EXTEND_SHAPE,
           ) => InsertExpression<
@@ -677,7 +677,7 @@ export interface InsertExpression<
      * Sets the values of the row to insert: an object with the value of each column, by its name, or by its name in the
      * shape after `shapedAs`. The insert can be executed once every required column is set
      */
-    set: [SHAPE] extends [ResolvedShape<any>]
+    set: [SHAPE] extends [AnyResolvedShape]
         ? <COLUMNS extends MandatoryInsertSets<TABLE, USING, SHAPE>>(
               columns: COLUMNS,
           ) => InsertValuesExpression<TABLE, USING, SHAPE, Exclude<RequiredColumnsForSetShaped<TABLE, SHAPE>, NonOptionalKeys<COLUMNS>>, MISSING_KEYS_IN_SHAPE>
@@ -686,7 +686,7 @@ export interface InsertExpression<
      * As `set`, but leaves out each value that is missing: null, undefined, an empty string (unless the connection
      * allows empty strings) or an empty array. The insert can be executed once every required column is set
      */
-    setIfValue: [SHAPE] extends [ResolvedShape<any>]
+    setIfValue: [SHAPE] extends [AnyResolvedShape]
         ? <COLUMNS extends MandatoryOptionalInsertSets<TABLE, USING, SHAPE>>(
               columns: COLUMNS,
           ) => InsertValuesExpression<TABLE, USING, SHAPE, Exclude<RequiredColumnsForSetShaped<TABLE, SHAPE>, NonOptionalKeys<COLUMNS>>, MISSING_KEYS_IN_SHAPE>
@@ -695,7 +695,7 @@ export interface InsertExpression<
      * The values to insert: an object for one row, as `set`, or an array with an object for each row, to insert several
      * rows in one query. The insert can be executed once every required column is set
      */
-    values: [SHAPE] extends [ResolvedShape<any>]
+    values: [SHAPE] extends [AnyResolvedShape]
         ? {
               /**
                * The values to insert: an object for one row, as `set`, or an array with an object for each row, to insert
@@ -750,7 +750,7 @@ export interface InsertExpression<
      */
     defaultValues: 0 extends 1 & SHAPE
         ? any
-        : [SHAPE] extends [ResolvedShape<any>]
+        : [SHAPE] extends [AnyResolvedShape]
           ? CompileError<'defaultValues inserts a row without values: it has no use for a shape'>
           : DefaultValueType<TABLE, USING>
     /**
@@ -759,7 +759,7 @@ export interface InsertExpression<
      */
     from: 0 extends 1 & SHAPE
         ? any
-        : [SHAPE] extends [ResolvedShape<any>]
+        : [SHAPE] extends [AnyResolvedShape]
           ? CompileError<'an insert from a select takes the columns of the select by their names: it has no use for a shape'>
           : <SELECT extends ExecutableSelectQueryLike<USING[typeof source], SelectForInsertColumns<TABLE, USING>, SelectForInsertResultType<TABLE, USING>>>(
                 select: SELECT & OnlyColumnsOfTheTable<SELECT, TABLE> & SelectGroupByCheck<SELECT>,
@@ -767,17 +767,17 @@ export interface InsertExpression<
 }
 
 // The helpers of the column names, with a shape or without one (SHAPE undefined)
-type ColumnsForSetShaped<TABLE, SHAPE> = [SHAPE] extends [ResolvedShape<any>] ? ColumnsForSetOfWithShape<TABLE, SHAPE> : ColumnsForSetOf<TABLE>
-type OptionalColumnsForSetShaped<TABLE, SHAPE> = [SHAPE] extends [ResolvedShape<any>]
+type ColumnsForSetShaped<TABLE, SHAPE> = [SHAPE] extends [AnyResolvedShape] ? ColumnsForSetOfWithShape<TABLE, SHAPE> : ColumnsForSetOf<TABLE>
+type OptionalColumnsForSetShaped<TABLE, SHAPE> = [SHAPE] extends [AnyResolvedShape]
     ? OptionalColumnsForSetOfWithShape<TABLE, SHAPE>
     : OptionalColumnsForSetOf<TABLE>
-type RequiredColumnsForSetShaped<TABLE, SHAPE> = [SHAPE] extends [ResolvedShape<any>]
+type RequiredColumnsForSetShaped<TABLE, SHAPE> = [SHAPE] extends [AnyResolvedShape]
     ? RequiredColumnsForSetOfWithShape<TABLE, SHAPE>
     : RequiredColumnsForSetOf<TABLE>
-type RequiredKeysOfNamesShaped<TABLE, SHAPE, NAMES> = [SHAPE] extends [ResolvedShape<any>]
+type RequiredKeysOfNamesShaped<TABLE, SHAPE, NAMES> = [SHAPE] extends [AnyResolvedShape]
     ? RequiredKeysOfNamesWithShape<TABLE, SHAPE, NAMES>
     : RequiredKeysOfNames<TABLE, NAMES>
-type RequiredKeysCoveredByNamesShaped<TABLE, SHAPE, NAMES> = [SHAPE] extends [ResolvedShape<any>]
+type RequiredKeysCoveredByNamesShaped<TABLE, SHAPE, NAMES> = [SHAPE] extends [AnyResolvedShape]
     ? RequiredKeysCoveredByNamesWithShape<TABLE, SHAPE, NAMES>
     : RequiredKeysCoveredByNames<TABLE, NAMES>
 
@@ -805,7 +805,7 @@ export interface InsertValuesExpression<
      * error with the reason `INVALID_SHAPE_OVERRIDE`. A `set` called before it left out the properties the shape didn't
      * have yet
      */
-    extendShape: [SHAPE] extends [ResolvedShape<any>]
+    extendShape: [SHAPE] extends [AnyResolvedShape]
         ? <EXTEND_SHAPE extends InsertShape<TABLE, USING>>(
               shape: EXTEND_SHAPE,
           ) => InsertValuesExpression<
@@ -1313,7 +1313,7 @@ export interface InsertRowsExpression<
      * error with the reason `INVALID_SHAPE_OVERRIDE`. A `set` called before it left out the properties the shape didn't
      * have yet
      */
-    extendShape: [SHAPE] extends [ResolvedShape<any>]
+    extendShape: [SHAPE] extends [AnyResolvedShape]
         ? <EXTEND_SHAPE extends InsertShape<TABLE, USING>>(
               shape: EXTEND_SHAPE,
           ) => InsertRowsExpression<
@@ -2685,42 +2685,42 @@ type ShapedOnConflictDoUpdateDynamicSetFn<TABLE extends HasSource<any>, USING ex
 
 type OnConflictDoUpdateDynamicSetFnType<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, NEXT, NEXT_WHERE> =
     TABLE extends OfDB<'postgreSql' | 'sqlite' | 'mariaDB' | 'mySql'>
-        ? SHAPE extends ResolvedShape<any>
+        ? SHAPE extends AnyResolvedShape
             ? ShapedOnConflictDoUpdateDynamicSetFn<TABLE, USING, SHAPE, NEXT, NEXT_WHERE>
             : OnConflictDoUpdateDynamicSetFn<TABLE, USING, NEXT, NEXT_WHERE>
         : NotOnThisDatabase<TABLE, 'onConflictDoUpdateDynamicSet', 'MariaDB, MySQL, PostgreSQL and SQLite'>
 
 type OnConflictDoUpdateDynamicSetWithoutTargetFnType<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, NEXT, NEXT_WHERE> =
     TABLE extends OfDB<'sqlite' | 'mariaDB' | 'mySql'>
-        ? SHAPE extends ResolvedShape<any>
+        ? SHAPE extends AnyResolvedShape
             ? ShapedOnConflictDoUpdateDynamicSetFn<TABLE, USING, SHAPE, NEXT, NEXT_WHERE>
             : OnConflictDoUpdateDynamicSetFn<TABLE, USING, NEXT, NEXT_WHERE>
         : OnConflictWithoutTargetNotAvailable<TABLE, 'onConflictDoUpdateDynamicSet', 'doUpdateDynamicSet'>
 
 type OnConflictDoUpdateSetFnType<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, NEXT, NEXT_WHERE> =
     TABLE extends OfDB<'postgreSql' | 'sqlite' | 'mariaDB' | 'mySql'>
-        ? SHAPE extends ResolvedShape<any>
+        ? SHAPE extends AnyResolvedShape
             ? (columns: OnConflictUpdateSets<TABLE, USING, SHAPE>) => ShapedInsertOnConflictSetsExpression<TABLE, USING, SHAPE, NEXT, NEXT_WHERE> & NEXT
             : (columns: OnConflictUpdateSets<TABLE, USING, undefined>) => InsertOnConflictSetsExpression<TABLE, USING, NEXT, NEXT_WHERE> & NEXT
         : NotOnThisDatabase<TABLE, 'onConflictDoUpdateSet', 'MariaDB, MySQL, PostgreSQL and SQLite'>
 
 type OnConflictDoUpdateSetIfValueFnType<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, NEXT, NEXT_WHERE> =
     TABLE extends OfDB<'postgreSql' | 'sqlite' | 'mariaDB' | 'mySql'>
-        ? SHAPE extends ResolvedShape<any>
+        ? SHAPE extends AnyResolvedShape
             ? (columns: OnConflictOptionalUpdateSets<TABLE, USING, SHAPE>) => ShapedInsertOnConflictSetsExpression<TABLE, USING, SHAPE, NEXT, NEXT_WHERE> & NEXT
             : (columns: OnConflictOptionalUpdateSets<TABLE, USING, undefined>) => InsertOnConflictSetsExpression<TABLE, USING, NEXT, NEXT_WHERE> & NEXT
         : NotOnThisDatabase<TABLE, 'onConflictDoUpdateSetIfValue', 'MariaDB, MySQL, PostgreSQL and SQLite'>
 
 type OnConflictDoUpdateSetWithoutTargetFnType<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, NEXT, NEXT_WHERE> =
     TABLE extends OfDB<'sqlite' | 'mariaDB' | 'mySql'>
-        ? SHAPE extends ResolvedShape<any>
+        ? SHAPE extends AnyResolvedShape
             ? (columns: OnConflictUpdateSets<TABLE, USING, SHAPE>) => ShapedInsertOnConflictSetsExpression<TABLE, USING, SHAPE, NEXT, NEXT_WHERE> & NEXT
             : (columns: OnConflictUpdateSets<TABLE, USING, undefined>) => InsertOnConflictSetsExpression<TABLE, USING, NEXT, NEXT_WHERE> & NEXT
         : OnConflictWithoutTargetNotAvailable<TABLE, 'onConflictDoUpdateSet', 'doUpdateSet'>
 
 type OnConflictDoUpdateSetIfValueWithoutTargetFnType<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, NEXT, NEXT_WHERE> =
     TABLE extends OfDB<'sqlite' | 'mariaDB' | 'mySql'>
-        ? SHAPE extends ResolvedShape<any>
+        ? SHAPE extends AnyResolvedShape
             ? (columns: OnConflictOptionalUpdateSets<TABLE, USING, SHAPE>) => ShapedInsertOnConflictSetsExpression<TABLE, USING, SHAPE, NEXT, NEXT_WHERE> & NEXT
             : (columns: OnConflictOptionalUpdateSets<TABLE, USING, undefined>) => InsertOnConflictSetsExpression<TABLE, USING, NEXT, NEXT_WHERE> & NEXT
         : OnConflictWithoutTargetNotAvailable<TABLE, 'onConflictDoUpdateSetIfValue', 'doUpdateSetIfValue'>
@@ -2784,88 +2784,83 @@ export type InsertSets<TABLE extends HasSource<any>, _USING extends HasSource<an
     NNoTableOrViewRequiredFrom<TABLE[typeof source]>,
     SHAPE
 >
-type InsertSetsContent<TABLE, ALLOWING extends NSource, SHAPE> =
-    SHAPE extends ResolvedShape<any>
-        ? {
-              [P in RequiredColumnsForSetOf<SHAPE>]?: InputTypeOfColumn<SHAPE, P, ALLOWING>
-          } & {
-              [P in OptionalColumnsForSetOf<SHAPE>]?: InputTypeOfOptionalColumn<SHAPE, P, ALLOWING>
-          }
-        : {
-              [P in RequiredColumnsForSetOf<TABLE>]?: InputTypeOfColumn<TABLE, P, ALLOWING>
-          } & {
-              [P in OptionalColumnsForSetOf<TABLE>]?: InputTypeOfOptionalColumn<TABLE, P, ALLOWING>
-          }
+type InsertSetsContent<TABLE, ALLOWING extends NSource, SHAPE> = SHAPE extends AnyResolvedShape
+    ? {
+          [P in RequiredColumnsForSetOf<SHAPE>]?: InputTypeOfColumn<SHAPE, P, ALLOWING>
+      } & {
+          [P in OptionalColumnsForSetOf<SHAPE>]?: InputTypeOfOptionalColumn<SHAPE, P, ALLOWING>
+      }
+    : {
+          [P in RequiredColumnsForSetOf<TABLE>]?: InputTypeOfColumn<TABLE, P, ALLOWING>
+      } & {
+          [P in OptionalColumnsForSetOf<TABLE>]?: InputTypeOfOptionalColumn<TABLE, P, ALLOWING>
+      }
 
 export type OptionalInsertSets<TABLE extends HasSource<any>, _USING extends HasSource<any>, SHAPE> = OptionalInsertSetsContent<
     TABLE,
     NNoTableOrViewRequiredFrom<TABLE[typeof source]>,
     SHAPE
 >
-type OptionalInsertSetsContent<TABLE, ALLOWING extends NSource, SHAPE> =
-    SHAPE extends ResolvedShape<any>
-        ? {
-              [P in RequiredColumnsForSetOf<SHAPE>]?: InputTypeOfColumn<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
-          } & {
-              [P in OptionalColumnsForSetOf<SHAPE>]?: InputTypeOfOptionalColumn<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
-          }
-        : {
-              [P in RequiredColumnsForSetOf<TABLE>]?: InputTypeOfColumn<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
-          } & {
-              [P in OptionalColumnsForSetOf<TABLE>]?: InputTypeOfOptionalColumn<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
-          }
+type OptionalInsertSetsContent<TABLE, ALLOWING extends NSource, SHAPE> = SHAPE extends AnyResolvedShape
+    ? {
+          [P in RequiredColumnsForSetOf<SHAPE>]?: InputTypeOfColumn<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
+      } & {
+          [P in OptionalColumnsForSetOf<SHAPE>]?: InputTypeOfOptionalColumn<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
+      }
+    : {
+          [P in RequiredColumnsForSetOf<TABLE>]?: InputTypeOfColumn<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
+      } & {
+          [P in OptionalColumnsForSetOf<TABLE>]?: InputTypeOfOptionalColumn<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
+      }
 
 export type MandatoryInsertSets<TABLE extends HasSource<any>, _USING extends HasSource<any>, SHAPE> = MandatoryInsertSetsContent<
     TABLE,
     NNoTableOrViewRequiredFrom<TABLE[typeof source]>,
     SHAPE
 >
-export type MandatoryInsertSetsContent<CONTAINER, ALLOWING extends NSource, SHAPE> =
-    SHAPE extends ResolvedShape<any>
-        ? {
-              [P in RequiredColumnsForSetOf<SHAPE>]: InputTypeOfColumn<SHAPE, P, ALLOWING>
-          } & {
-              [P in OptionalColumnsForSetOf<SHAPE>]?: InputTypeOfOptionalColumn<SHAPE, P, ALLOWING>
-          }
-        : {
-              [P in RequiredColumnsForSetOf<CONTAINER>]: InputTypeOfColumn<CONTAINER, P, ALLOWING>
-          } & {
-              [P in OptionalColumnsForSetOf<CONTAINER>]?: InputTypeOfOptionalColumn<CONTAINER, P, ALLOWING>
-          }
+export type MandatoryInsertSetsContent<CONTAINER, ALLOWING extends NSource, SHAPE> = SHAPE extends AnyResolvedShape
+    ? {
+          [P in RequiredColumnsForSetOf<SHAPE>]: InputTypeOfColumn<SHAPE, P, ALLOWING>
+      } & {
+          [P in OptionalColumnsForSetOf<SHAPE>]?: InputTypeOfOptionalColumn<SHAPE, P, ALLOWING>
+      }
+    : {
+          [P in RequiredColumnsForSetOf<CONTAINER>]: InputTypeOfColumn<CONTAINER, P, ALLOWING>
+      } & {
+          [P in OptionalColumnsForSetOf<CONTAINER>]?: InputTypeOfOptionalColumn<CONTAINER, P, ALLOWING>
+      }
 
 type InsertValueOf<COLUMN> = COLUMN extends AnyValueSource ? ValueSourceValueType<COLUMN> : InsertValuesOfGroup<COLUMN>
 type UpdateValueOf<COLUMN> = COLUMN extends AnyValueSource ? ValueSourceValueType<COLUMN> : UpdateValuesOfGroup<COLUMN>
 
-export type MandatoryInsertValues<CONTAINER, SHAPE> =
-    SHAPE extends ResolvedShape<any>
-        ? {
-              [P in RequiredColumnsForSetOf<SHAPE>]: InsertValueOf<SHAPE[P]>
-          } & {
-              [P in OptionalColumnsForSetOf<SHAPE>]?: InsertValueOf<SHAPE[P]>
-          }
-        : {
-              [P in RequiredColumnsForSetOf<CONTAINER>]: InsertValueOf<CONTAINER[P]>
-          } & {
-              [P in OptionalColumnsForSetOf<CONTAINER>]?: InsertValueOf<CONTAINER[P]>
-          }
+export type MandatoryInsertValues<CONTAINER, SHAPE> = SHAPE extends AnyResolvedShape
+    ? {
+          [P in RequiredColumnsForSetOf<SHAPE>]: InsertValueOf<SHAPE[P]>
+      } & {
+          [P in OptionalColumnsForSetOf<SHAPE>]?: InsertValueOf<SHAPE[P]>
+      }
+    : {
+          [P in RequiredColumnsForSetOf<CONTAINER>]: InsertValueOf<CONTAINER[P]>
+      } & {
+          [P in OptionalColumnsForSetOf<CONTAINER>]?: InsertValueOf<CONTAINER[P]>
+      }
 
 type MandatoryOptionalInsertSets<TABLE extends HasSource<any>, _USING extends HasSource<any>, SHAPE> = MandatoryOptionalInsertSetsContent<
     TABLE,
     NNoTableOrViewRequiredFrom<TABLE[typeof source]>,
     SHAPE
 >
-type MandatoryOptionalInsertSetsContent<TABLE, ALLOWING extends NSource, SHAPE> =
-    SHAPE extends ResolvedShape<any>
-        ? {
-              [P in RequiredColumnsForSetOf<SHAPE>]: InputTypeOfColumn<SHAPE, P, ALLOWING>
-          } & {
-              [P in OptionalColumnsForSetOf<SHAPE>]?: InputTypeOfOptionalColumn<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
-          }
-        : {
-              [P in RequiredColumnsForSetOf<TABLE>]: InputTypeOfColumn<TABLE, P, ALLOWING>
-          } & {
-              [P in OptionalColumnsForSetOf<TABLE>]?: InputTypeOfOptionalColumn<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
-          }
+type MandatoryOptionalInsertSetsContent<TABLE, ALLOWING extends NSource, SHAPE> = SHAPE extends AnyResolvedShape
+    ? {
+          [P in RequiredColumnsForSetOf<SHAPE>]: InputTypeOfColumn<SHAPE, P, ALLOWING>
+      } & {
+          [P in OptionalColumnsForSetOf<SHAPE>]?: InputTypeOfOptionalColumn<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
+      }
+    : {
+          [P in RequiredColumnsForSetOf<TABLE>]: InputTypeOfColumn<TABLE, P, ALLOWING>
+      } & {
+          [P in OptionalColumnsForSetOf<TABLE>]?: InputTypeOfOptionalColumn<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
+      }
 
 type InputTypeOfColumn<CONTAINER, K extends ColumnsKeyOf<CONTAINER>, ALLOWING extends NSource, MODE = 'value'> = CONTAINER[K] extends AnyValueSource
     ? InputOfColumn<CONTAINER[K], ALLOWING>
@@ -2882,49 +2877,46 @@ export type OnConflictUpdateSets<TABLE extends HasSource<any>, USING extends Has
     USING[typeof source] | NValuesForInsertFrom<TABLE[typeof source]>,
     SHAPE
 >
-export type OnConflictUpdateSetsContent<CONTAINER, ALLOWING extends NSource, SHAPE> =
-    SHAPE extends ResolvedShape<any>
-        ? {
-              [P in RequiredColumnsForSetOf<SHAPE>]?: OnConflictInputTypeOfColumn<SHAPE, P, ALLOWING>
-          } & {
-              [P in OptionalColumnsForSetOf<SHAPE>]?: OnConflictInputTypeOfOptionalColumn<SHAPE, P, ALLOWING>
-          }
-        : {
-              [P in RequiredColumnsForSetOf<CONTAINER>]?: OnConflictInputTypeOfColumn<CONTAINER, P, ALLOWING>
-          } & {
-              [P in OptionalColumnsForSetOf<CONTAINER>]?: OnConflictInputTypeOfOptionalColumn<CONTAINER, P, ALLOWING>
-          }
+export type OnConflictUpdateSetsContent<CONTAINER, ALLOWING extends NSource, SHAPE> = SHAPE extends AnyResolvedShape
+    ? {
+          [P in RequiredColumnsForSetOf<SHAPE>]?: OnConflictInputTypeOfColumn<SHAPE, P, ALLOWING>
+      } & {
+          [P in OptionalColumnsForSetOf<SHAPE>]?: OnConflictInputTypeOfOptionalColumn<SHAPE, P, ALLOWING>
+      }
+    : {
+          [P in RequiredColumnsForSetOf<CONTAINER>]?: OnConflictInputTypeOfColumn<CONTAINER, P, ALLOWING>
+      } & {
+          [P in OptionalColumnsForSetOf<CONTAINER>]?: OnConflictInputTypeOfOptionalColumn<CONTAINER, P, ALLOWING>
+      }
 
-export type OnConflictUpdateValues<CONTAINER, SHAPE> =
-    SHAPE extends ResolvedShape<any>
-        ? {
-              [P in RequiredColumnsForSetOf<SHAPE>]?: UpdateValueOf<SHAPE[P]>
-          } & {
-              [P in OptionalColumnsForSetOf<SHAPE>]?: UpdateValueOf<SHAPE[P]>
-          }
-        : {
-              [P in RequiredColumnsForSetOf<CONTAINER>]?: UpdateValueOf<CONTAINER[P]>
-          } & {
-              [P in OptionalColumnsForSetOf<CONTAINER>]?: UpdateValueOf<CONTAINER[P]>
-          }
+export type OnConflictUpdateValues<CONTAINER, SHAPE> = SHAPE extends AnyResolvedShape
+    ? {
+          [P in RequiredColumnsForSetOf<SHAPE>]?: UpdateValueOf<SHAPE[P]>
+      } & {
+          [P in OptionalColumnsForSetOf<SHAPE>]?: UpdateValueOf<SHAPE[P]>
+      }
+    : {
+          [P in RequiredColumnsForSetOf<CONTAINER>]?: UpdateValueOf<CONTAINER[P]>
+      } & {
+          [P in OptionalColumnsForSetOf<CONTAINER>]?: UpdateValueOf<CONTAINER[P]>
+      }
 
 type OnConflictOptionalUpdateSets<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE> = OnConflictOptionalUpdateSetsContent<
     TABLE,
     USING[typeof source] | NValuesForInsertFrom<TABLE[typeof source]>,
     SHAPE
 >
-type OnConflictOptionalUpdateSetsContent<TABLE, ALLOWING extends NSource, SHAPE> =
-    SHAPE extends ResolvedShape<any>
-        ? {
-              [P in RequiredColumnsForSetOf<SHAPE>]?: OnConflictInputTypeOfColumn<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
-          } & {
-              [P in OptionalColumnsForSetOf<SHAPE>]?: OnConflictInputTypeOfOptionalColumn<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
-          }
-        : {
-              [P in RequiredColumnsForSetOf<TABLE>]?: OnConflictInputTypeOfColumn<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
-          } & {
-              [P in OptionalColumnsForSetOf<TABLE>]?: OnConflictInputTypeOfOptionalColumn<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
-          }
+type OnConflictOptionalUpdateSetsContent<TABLE, ALLOWING extends NSource, SHAPE> = SHAPE extends AnyResolvedShape
+    ? {
+          [P in RequiredColumnsForSetOf<SHAPE>]?: OnConflictInputTypeOfColumn<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
+      } & {
+          [P in OptionalColumnsForSetOf<SHAPE>]?: OnConflictInputTypeOfOptionalColumn<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
+      }
+    : {
+          [P in RequiredColumnsForSetOf<TABLE>]?: OnConflictInputTypeOfColumn<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
+      } & {
+          [P in OptionalColumnsForSetOf<TABLE>]?: OnConflictInputTypeOfOptionalColumn<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
+      }
 
 type OnConflictInputTypeOfColumn<CONTAINER, K extends ColumnsKeyOf<CONTAINER>, ALLOWING extends NSource, MODE = 'value'> = CONTAINER[K] extends AnyValueSource
     ? InputOfColumn<CONTAINER[K], ALLOWING>

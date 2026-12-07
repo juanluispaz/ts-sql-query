@@ -195,6 +195,11 @@ export interface AnyValueSource {
 /** A value source of the given source, whatever its data type and optionality */
 export interface ValueSourceOf<SOURCE extends NSource> extends AnyValueSource, HasSource<SOURCE> {}
 
+/** A value source of the given optionality, whatever its source and data type: what a type that reads only the optionality compares */
+export interface ValueSourceOfOptionality<OPTIONAL_TYPE extends OptionalType> extends AnyValueSource {
+    [optionalType]: OPTIONAL_TYPE
+}
+
 /** A value source with the type of its value and its optionality, whatever its data type: what the positions that take a value source compare */
 export interface TypedValueSource<SOURCE extends NSource, TYPE, OPTIONAL_TYPE extends OptionalType> extends ValueSourceOf<SOURCE> {
     [valueType]: TYPE

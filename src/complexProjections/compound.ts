@@ -1,6 +1,6 @@
 import type { UsableKeyOf } from '../vocabulary/objectTypes.js'
 import type { NSource } from '../vocabulary/sourceName.js'
-import type { AnyValueSource, OptionalTypeRequiredOrAny, TypedValueSource } from '../typeSystem/valueSource.js'
+import type { AnyValueSource, OptionalTypeRequiredOrAny, ValueSourceOfOptionality } from '../typeSystem/valueSource.js'
 import type { RemapValueSourceLikeTypeWithOptionalType } from '../typeSystem/base.js'
 
 export type ColumnsForCompound<SOURCE extends NSource, COLUMNS> = COLUMNS extends AnyValueSource 
@@ -43,6 +43,6 @@ type ColumnsForCompound5<SOURCE extends NSource, COLUMNS> =
     }
 
 type CompoundColumnOptionalType<COLUMN> = 
-    COLUMN extends TypedValueSource<any, any, infer OPTIONAL_TYPE> 
+    COLUMN extends ValueSourceOfOptionality<infer OPTIONAL_TYPE> 
     ? OptionalTypeRequiredOrAny<OPTIONAL_TYPE>
     : never

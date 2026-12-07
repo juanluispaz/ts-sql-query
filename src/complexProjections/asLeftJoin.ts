@@ -1,7 +1,7 @@
 import type { UsableKeyOf } from '../vocabulary/objectTypes.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { WritableColumnBrandsOf } from '../tables/Column.js'
-import type { AnyValueSource, TypedValueSource } from '../typeSystem/valueSource.js'
+import type { AnyValueSource, ValueSourceOfOptionality } from '../typeSystem/valueSource.js'
 import type { RemapValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
 
 export type ColumnsForLeftJoin<SOURCE extends NSource, COLUMNS> =
@@ -40,7 +40,7 @@ type ColumnsForLeftJoin5<SOURCE extends NSource, COLUMNS> =
     }
 
 type OptionalTypeForLeftJoin<TYPE> = 
-    TYPE extends TypedValueSource<any, any, infer OPTIONAL_TYPE> ? (
+    TYPE extends ValueSourceOfOptionality<infer OPTIONAL_TYPE> ? (
         'required' extends OPTIONAL_TYPE
         ? 'originallyRequired'
         : OPTIONAL_TYPE

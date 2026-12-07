@@ -54,3 +54,11 @@ export type {
     ExecutableDeleteReturning,
     CustomizableExecutableDeleteProjectableAsNullable,
 } from '../../expressions/delete.js'
+export type { UpdateQueryBuilder } from '../../queryBuilders/UpdateQueryBuilder.js'
+export type {
+    UpdateExpression,
+    ExecutableUpdate,
+    ExecutableUpdateReturning,
+    CustomizableExecutableUpdateReturning,
+    CustomizableExecutableUpdateProjectableAsNullable,
+} from '../../expressions/update.js'

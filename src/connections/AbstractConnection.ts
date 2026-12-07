@@ -429,7 +429,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     update<T extends TableLike<any>>(
         table: T & SameDB<DB>,
     ): UpdateExpression<T, NoTableOrViewRequired<DB> | T, undefined, 'where required', 'no sets', 'no from or join'> {
-        return new UpdateQueryBuilderOf(new UpdateData(connectionImplOf(this).sqlBuilder, table, false)) as any
+        return startedIn(new UpdateQueryBuilderOf(new UpdateData(connectionImplOf(this).sqlBuilder, table, false)))
     }
     /**
      * Starts an update of the table that may have no `where`: without one, it changes every row. Each method of the
@@ -438,7 +438,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     updateAllowingNoWhere<T extends TableLike<any>>(
         table: T & SameDB<DB>,
     ): UpdateExpression<T, NoTableOrViewRequired<DB> | T, undefined, 'where optional', 'no sets', 'no from or join'> {
-        return new UpdateQueryBuilderOf(new UpdateData(connectionImplOf(this).sqlBuilder, table, true)) as any
+        return startedIn(new UpdateQueryBuilderOf(new UpdateData(connectionImplOf(this).sqlBuilder, table, true)))
     }
     /**
      * Starts a delete from the table. It needs a `where`: without one it doesn't compile, and a `where` that ends up

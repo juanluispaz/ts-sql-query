@@ -354,7 +354,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                         return sqliteDateTimeText(value, 'date', sqliteFormatFlagsOf(dateTimeFormat))
                 }
             }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDate value to send to the db: ${String(value as unknown as unknown)} (type ${typeof value})`)
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDate value to send to the db: ${String(value as unknown)} (type ${typeof value})`)
         }
         if (isLocalTimeClass(context.requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
@@ -370,7 +370,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                         return sqliteDateTimeText(value, 'time', sqliteFormatFlagsOf(dateTimeFormat))
                 }
             }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localTime value to send to the db: ${String(value as unknown as unknown)} (type ${typeof value})`)
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localTime value to send to the db: ${String(value as unknown)} (type ${typeof value})`)
         }
         if (isLocalDateTimeClass(context.requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
@@ -386,7 +386,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                         return sqliteDateTimeText(value, 'dateTime', sqliteFormatFlagsOf(dateTimeFormat))
                 }
             }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDateTime value to send to the db: ${String(value as unknown as unknown)} (type ${typeof value})`)
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDateTime value to send to the db: ${String(value as unknown)} (type ${typeof value})`)
         }
         return super.transformValueToDB(value, context)
     }

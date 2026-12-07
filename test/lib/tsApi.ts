@@ -39,13 +39,25 @@ async function tsrsBinary(): Promise<string> {
     })
 }
 
-// The parts of the client of `typescript/async` the watch of the server reads: not public, so checked
-// when the API opens (test/runners/general/TsApiServerExit.test.ts kills a server to prove it).
+// The parts of the client of `typescript/async` this module reads: not public, so checked when the API
+// opens, `connect` before the server starts and the rest once it runs (test/runners/general/TsApiServerExit.test.ts
+// kills a server to prove the watch works).
 interface ClientInternals {
     connect(): Promise<void>
     process?: ChildProcess
     connection?: { dispose(): void }
     sendRequestWithTiming(type: unknown, params: unknown): Promise<unknown>
+}
+
+const MISSING_INTERNALS = 'test/lib/tsApi.ts: the client of typescript/async no longer has the internals this module reads'
+
+/** The client of an API not yet connected, checked before it starts the server. */
+export function clientBeforeConnect(api: unknown): ClientInternals {
+    const client = (api as { client?: unknown }).client as Partial<ClientInternals> | undefined
+    if (typeof client !== 'object' || client === null || typeof client.connect !== 'function' || typeof client.sendRequestWithTiming !== 'function') {
+        throw new Error(`${MISSING_INTERNALS} (client, client.connect, client.sendRequestWithTiming); see test/lib/TS_API.md`)
+    }
+    return client as ClientInternals
 }
 
 // When the server exits before `close()`, the pipe closes without rejecting the requests in flight, and a
@@ -54,9 +66,12 @@ interface ClientInternals {
 // says what happened; the process ends with a code other than 0 even if a tool swallows that error.
 function watchServer(api: API, server: TsServer, client: ClientInternals): void {
     const child = client.process
-    if (!child || !client.connection || typeof client.sendRequestWithTiming !== 'function') {
-        throw new Error('test/lib/tsApi.ts: the client of typescript/async no longer has the internals it watches (process, connection, sendRequestWithTiming); see test/lib/TS_API.md')
+    if (!child || !client.connection) {
+        throw new Error(`${MISSING_INTERNALS} once the server runs (client.process, client.connection); see test/lib/TS_API.md`)
     }
+    // A write to the pipe of a server that has died (a request, or the close() a tool still calls) fails
+    // with EPIPE: without a listener that error would end the process before the exit below is reported.
+    child.stdin?.on('error', () => {})
     let closing = false
     let death: Error | undefined
     const send = client.sendRequestWithTiming.bind(client)
@@ -66,7 +81,6 @@ function watchServer(api: API, server: TsServer, client: ClientInternals): void 
         death = new Error(`The server of the TypeScript API (${server}, pid ${child.pid}) exited during the work (${signal ? `signal ${signal}` : `exit code ${code}`}); its pending requests are rejected`)
         process.exitCode = 1
         console.error(death.message)
-        child.stdin?.on('error', () => {})   // the close() a tool still calls writes to a pipe nobody reads
         client.connection?.dispose()
     })
     const close = api.close.bind(api)
@@ -77,9 +91,16 @@ function watchServer(api: API, server: TsServer, client: ClientInternals): void 
 export async function openTsApi(server: TsServer = DEFAULT_TS_SERVER): Promise<API> {
     const tsserverPath = server === 'tsrs' ? await tsrsBinary() : undefined
     const api = new API(tsserverPath ? { cwd: process.cwd(), tsserverPath } : { cwd: process.cwd() })
-    const client = (api as unknown as { client: ClientInternals }).client
+    const client = clientBeforeConnect(api)
     await client.connect()
-    watchServer(api, server, client)
+    try {
+        watchServer(api, server, client)
+    } catch (error) {
+        // The server runs: without this, it would keep the process alive after the error.
+        await api.close().catch(() => {})
+        if (client.process && client.process.exitCode === null && client.process.signalCode === null) client.process.kill()
+        throw error
+    }
     return api
 }
 

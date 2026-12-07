@@ -1,11 +1,13 @@
 // The server of the TypeScript API that the tools of test/ open (test/lib/tsApi.ts) dies in the middle of a
 // request: the request fails with an error that says so, and the process ends with a code other than 0, on
-// Node and on Bun, even when the tool catches the error.
+// Node and on Bun, even when the tool catches the error. And when the client of typescript/async lacks an
+// internal the module reads, opening the API fails saying which, with no server left running.
 
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, normalize } from 'node:path'
+import { clientBeforeConnect } from '../../lib/tsApi.js'
 import { afterAll, describe, expect, test } from '../../lib/testRunner.js'
 
 const ROOT = normalize(join(import.meta.dirname, '..', '..', '..'))
@@ -27,31 +29,73 @@ ${catchTheError
     return file
 }
 
+// A client whose connection is gone once the server runs: the check after `connect` fails.
+function scriptWithoutConnection(): string {
+    const file = join(work, 'no-connection.mts')
+    writeFileSync(file, `
+import { createClient } from ${JSON.stringify(join(ROOT, 'node_modules', 'typescript', 'dist', 'api', 'async', 'client.js'))}
+import { openTsApi } from ${JSON.stringify(join(ROOT, 'test', 'lib', 'tsApi.ts'))}
+const proto = Object.getPrototypeOf(createClient({}))
+const connect = proto.connect
+let pid = 0
+proto.connect = async function (this: { process: { pid: number }, connection?: unknown }) {
+    await connect.call(this)
+    pid = this.process.pid
+    delete this.connection
+}
+try { await openTsApi(); console.log('opened') } catch (error) { console.log('error: ' + (error as Error).message) }
+const isAlive = (): boolean => { try { process.kill(pid, 0); return true } catch { return false } }
+for (let i = 0; i < 50 && isAlive(); i++) await new Promise(resolve => setTimeout(resolve, 100))
+console.log('server alive: ' + isAlive())
+`)
+    return file
+}
+
 function available(command: string): boolean {
     return spawnSync(command, ['--version'], { encoding: 'utf8' }).status === 0
 }
 
-const runtimes: { name: string, command: string, args: string[] }[] = []
-if (available('bun')) runtimes.push({ name: 'bun', command: 'bun', args: [] })
-if (available('node')) runtimes.push({ name: 'node', command: 'node', args: ['--import', 'tsx'] })
+const RUNTIMES = [
+    { name: 'bun', command: 'bun', args: [] as string[] },
+    { name: 'node', command: 'node', args: ['--import', 'tsx'] },
+].map(r => ({ ...r, missing: !available(r.command) }))
 
 describe('TsApiServerExit', () => {
     test('a-runtime-to-run-the-tools-is-there', () => {
-        expect(runtimes.length).toBeGreaterThan(0)
+        expect(RUNTIMES.some(r => !r.missing)).toBe(true)
     })
 
-    for (const runtime of runtimes) {
-        test(`${runtime.name}-a-request-in-flight-when-the-server-dies-fails-saying-so`, () => {
+    test('a-client-without-the-internals-read-before-connecting-is-refused-saying-which', () => {
+        const message = /^test\/lib\/tsApi\.ts: the client of typescript\/async no longer has the internals this module reads \(client, client\.connect, client\.sendRequestWithTiming\)/
+        expect(() => clientBeforeConnect({})).toThrow(message)
+        expect(() => clientBeforeConnect({ client: { sendRequestWithTiming() {} } })).toThrow(message)
+        expect(() => clientBeforeConnect({ client: { connect() {} } })).toThrow(message)
+        const client = { connect() {}, sendRequestWithTiming() {} }
+        expect(clientBeforeConnect({ client })).toBe(client)
+    })
+
+    // A runtime that isn't installed is skipped, and its name says so.
+    for (const runtime of RUNTIMES) {
+        const name = (what: string): string => `${runtime.name}-${what}${runtime.missing ? ` (skipped: no ${runtime.command} on the PATH)` : ''}`
+
+        test.skipIf(runtime.missing)(name('a-request-in-flight-when-the-server-dies-fails-saying-so'), () => {
             const run = spawnSync(runtime.command, [...runtime.args, script(false)], { cwd: ROOT, encoding: 'utf8', timeout: 60_000 })
             expect(run.status).not.toBe(0)
             expect(run.status).not.toBeNull()
             expect(run.stderr).toMatch(/The server of the TypeScript API \(tsrs, pid \d+\) exited during the work \(signal SIGKILL\)/)
         })
 
-        test(`${runtime.name}-the-process-ends-with-an-error-code-even-when-the-tool-catches-the-error`, () => {
+        test.skipIf(runtime.missing)(name('the-process-ends-with-an-error-code-even-when-the-tool-catches-the-error'), () => {
             const run = spawnSync(runtime.command, [...runtime.args, script(true)], { cwd: ROOT, encoding: 'utf8', timeout: 60_000 })
             expect(run.stdout).toMatch(/^caught: The server of the TypeScript API \(tsrs, pid \d+\) exited during the work \(signal SIGKILL\); its pending requests are rejected$/m)
             expect(run.status).toBe(1)
+        })
+
+        test.skipIf(runtime.missing)(name('a-client-without-the-internals-read-once-the-server-runs-fails-saying-which-and-closes-the-server'), () => {
+            const run = spawnSync(runtime.command, [...runtime.args, scriptWithoutConnection()], { cwd: ROOT, encoding: 'utf8', timeout: 60_000 })
+            expect(run.stdout).toMatch(/^error: test\/lib\/tsApi\.ts: the client of typescript\/async no longer has the internals this module reads once the server runs \(client\.process, client\.connection\)/m)
+            expect(run.stdout).toMatch(/^server alive: false$/m)
+            expect(run.status).toBe(0)
         })
     }
 })

@@ -42,9 +42,12 @@ its symbols and its types live in the server and every question is a request.
   ever, on Node it may end with code 0 and its work half done. `openTsApi` starts the server at once and
   watches it: its exit rejects every pending and later request with `The server of the TypeScript API (tsrs,
   pid N) exited during the work (signal …)`, and sets the exit code of the process to 1, so a tool that
-  catches the error still fails. It reads three internals of the client (`process`, `connection`,
-  `sendRequestWithTiming`) and refuses to open if they are gone;
-  [`TsApiServerExit.test.ts`](../runners/general/TsApiServerExit.test.ts) kills a server on Bun and on Node.
+  catches the error still fails. It reads internals of the client: `client`, `connect` and
+  `sendRequestWithTiming` before it starts the server, `process` and `connection` once the server runs; when
+  one is gone it refuses to open with an error that names it, and closes the server it already started. A
+  listener on the stdin of the server keeps a write to a dead server (EPIPE) from ending the process before
+  the exit is reported. [`TsApiServerExit.test.ts`](../runners/general/TsApiServerExit.test.ts) kills a server
+  on Bun and on Node (a runtime that isn't installed is skipped, and the name of the test says so).
 
 Differences of the syntax tree of TypeScript 7 a tool meets (the 6 → 7.1 port changed these and nothing else):
 `node.forEachChild(cb)` and `node.getModifiers()` are methods; `EndOfFileToken` is `EndOfFile`; the guards

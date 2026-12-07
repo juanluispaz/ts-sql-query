@@ -305,9 +305,14 @@ export interface QueryResultColumn {
     /** The type of the value the database returns for the column, its class */
     readonly requestedType: DataTypeClass
     /** The type of the column in the database, the one its type adapter says (`withSqlDataType`), or undefined */
-    readonly originalSqlDataType?: SqlDataType | undefined
+    readonly originalSqlDataType: SqlDataType | undefined
     /** The type in the database of the value the database returns for the column: the original one, unless its transformProjection requested another */
-    readonly requestedSqlDataType?: SqlDataType | undefined
+    readonly requestedSqlDataType: SqlDataType | undefined
+    /**
+     * What the type adapter of the value kept for the column under that key, in its `transformProjection`
+     * (`setMetadata`), or undefined
+     */
+    getMetadata(key: symbol): unknown
 }
 
 /** Where the query was executed from, as the stack of the call says */

@@ -157,6 +157,16 @@ export interface TypeAdapterProjectionContext extends TypeAdapterContext {
      */
     comparison: ProjectionComparison
     /**
+     * Keeps a value for the column of the result, under a symbol of the adapter's own, so it can't collide; the query
+     * runner reads it in the context of the query (`getResultColumn(name)?.getMetadata(key)`), and `transformValueFromDB`
+     * in its context (`getMetadata(key)`). It is kept from the call that resolves the column, which the library makes
+     * with an empty `sql`, so the adapter writes the same whatever the `sql`; discarded in a call only to learn how the
+     * SQL compares, and for a value inside an aggregated array, which isn't a column of the result
+     */
+    setMetadata(key: symbol, value: unknown): void
+    /** What was kept for the column under that key, or undefined */
+    getMetadata(key: symbol): unknown
+    /**
      * Keeps a value for the query, under a symbol of the adapter's own, so it can't collide; the query runner reads it
      * in the context of the query (`getMetadata(key)`). Discarded when the library calls the transform only to look at
      * the value or at what it says
@@ -188,13 +198,17 @@ export interface TypeAdapterValueFromDBContext extends TypeAdapterContext {
     /** Requests the original type again */
     resetRequestedType(): void
     /**
-     * Requests a type of the value in the database, like the one of the type the value is converted to: the query
-     * runner receives it with the parameter (in `transformValueToDB`) or with the column of the result (in
-     * `transformProjection`); undefined requests none
+     * Requests a type of the value in the database, like the one of the type the value is converted to, for the next
+     * steps of the conversion of the value read; undefined requests none
      */
     setRequestedSqlDataType(sqlDataType: SqlDataType | undefined): void
     /** Requests the original type of the value in the database again */
     resetRequestedSqlDataType(): void
+    /**
+     * What the type adapter of the value kept for its column of the result under that key, in its
+     * `transformProjection` (`setMetadata`), or undefined; undefined for a value inside an aggregated array
+     */
+    getMetadata(key: symbol): unknown
 }
 
 /**

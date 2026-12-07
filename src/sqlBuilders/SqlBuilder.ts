@@ -9,7 +9,7 @@ import type { UpdateCustomization } from '../expressions/update.js'
 import type { DeleteCustomization } from '../expressions/delete.js'
 import type { InsertCustomization } from '../expressions/insert.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
-import type { QueryParamImpl } from '../queryRunners/QueryContextImpl.js'
+import type { QueryResultColumnImpl, QueryValueImpl } from '../queryRunners/QueryContextImpl.js'
 import type { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { Discovery, SqlPart } from '../nodes/queryPart.js'
@@ -175,12 +175,18 @@ export interface SqlBuilder extends SqlOperation {
      * Writes in `into` the type of the value the converted SQL of the value gives for output (the one its
      * transformProjection requests), or the original one when it isn't converted
      */
-    _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryParamImpl): void
+    _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryValueImpl): void
+    /**
+     * Resolves the column of the result of the value with the transformProjection of its type adapter or of the
+     * connection, pointed at the column: the type and the SQL data type it requests, and what it keeps of the column
+     * (setMetadata)
+     */
+    _resolveResultColumn(value: AnyValueSource, column: QueryResultColumnImpl): void
     /**
      * Prepares the context for the transformValueFromDB of the value, read where it leaves the database in output, or
-     * as it is without output
+     * as it is without output; read with what its column of the result, when given, already resolved
      */
-    _prepareTypeAdapterReadContext(value: AnyValueSource, output: ProjectionOutput | undefined): TypeAdapterContextImpl
+    _prepareTypeAdapterReadContext(value: AnyValueSource, output: ProjectionOutput | undefined, column?: QueryResultColumnImpl): TypeAdapterContextImpl
     queryRunner: QueryRunner
     connectionConfiguration: ConnectionConfiguration
     /** The small id of the class of the connection, the index of what is kept per class of connection */

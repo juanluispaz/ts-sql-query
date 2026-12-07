@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
 import { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
-import { QueryParamImpl } from '../queryRunners/QueryContextImpl.js'
+import type { QueryResultColumnImpl, QueryValueImpl } from '../queryRunners/QueryContextImpl.js'
 import { operationsThatNeedParenthesis, type OperationsThatNeedParenthesis } from './operationsThatNeedParenthesis.js'
 import type { DeleteData, InsertData, UpdateData, SelectData, SqlOperation, FlatQueryColumns, OrderByEntry, QueryColumns } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn } from '../tables/queryColumns.js'
@@ -629,10 +629,17 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * (its requested type is the one its transformProjection requests), or, without output, read as it is (its
      * requested type is the original one)
      */
-    _prepareTypeAdapterReadContext(value: AnyValueSource, output: ProjectionOutput | undefined): TypeAdapterContextImpl {
+    _prepareTypeAdapterReadContext(value: AnyValueSource, output: ProjectionOutput | undefined, column?: QueryResultColumnImpl): TypeAdapterContextImpl {
         const nodeValueSource = asNodeValueSource(value)
         const result = this._typeAdapterReadContextOf()
-        result.prepareRead(classOf(nodeValueSource), sqlDataTypeOf(classOf(nodeValueSource)), output ? this : undefined, value, output ?? 'resultColumn')
+        result.prepareRead(
+            classOf(nodeValueSource),
+            sqlDataTypeOf(classOf(nodeValueSource)),
+            output ? this : undefined,
+            value,
+            output ?? 'resultColumn',
+            column,
+        )
         return result
     }
     protected _appendParam(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
@@ -720,18 +727,12 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         const flat: FlatQueryColumns = {}
         flattenQueryColumns(columns, flat, '')
-        const types = new QueryParamImpl()
         const aliases: string[] = []
         let index = 0
         for (const path in flat) {
             const valueSource = flat[path]!
-            const valueClass = classOf(asNodeValueSource(valueSource))
-            const originalType = unadaptedClassOf(valueClass)
-            const column = queryContext.resultColumnAt(index, path, originalType)
-            types.setOriginalType(originalType)
-            this._resolveRequestedTypeOfProjection(valueSource, 'resultColumn', types)
-            column.requestedType = types.requestedType ?? originalType
-            column.setSqlDataTypes(sqlDataTypeOf(valueClass), types.requestedSqlDataType)
+            const column = queryContext.resultColumnAt(index, path, unadaptedClassOf(classOf(asNodeValueSource(valueSource))))
+            this._resolveResultColumn(valueSource, column)
             aliases.push(this.queryRunner.addResultColumn(this._resultColumnKey(path), column.requestedType, queryContext))
             index++
         }
@@ -823,7 +824,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * `transformProjection` requests when it converts the value, otherwise the original one; and the SQL data type it
      * requests, also when it doesn't convert the SQL
      */
-    _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryParamImpl): void {
+    _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryValueImpl): void {
         const adapterContext = this._typeAdapterContextOf(undefined)
         if (this._appendValueProjection(value, '', output) === '') {
             into.requestedType = into.originalType
@@ -831,6 +832,16 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         } else {
             adapterContext.copyRequestedTypeTo(into)
         }
+    }
+    _resolveResultColumn(value: AnyValueSource, column: QueryResultColumnImpl): void {
+        const nodeValueSource = asNodeValueSource(value)
+        const adapterContext = this._typeAdapterContextOf(undefined)
+        const sqlDataType = sqlDataTypeOf(classOf(nodeValueSource))
+        adapterContext.prepareProjection(classOf(nodeValueSource), sqlDataType, 'resultColumn', undefined, column)
+        // Not converted, the value leaves the database as its original type
+        column.requestedType = this.nextTypeAdapter.transformProjection('', adapterContext) === '' ? column.originalType : adapterContext.requestedType
+        column.setSqlDataTypes(sqlDataType, adapterContext.requestedSqlDataType)
+        adapterContext.clearParam()
     }
     /**
      * The `transformProjection` of the type adapter of the value, or of the connection, for `output`; its context then

@@ -4,32 +4,32 @@ import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { ConnectionConfiguration, FunctionExecutingQueryInformation, QueryResultColumn } from './QueryRunner.js'
 
-/** What the library knows of a parameter; what the library writes for its own query runners has a key of its own */
-export class QueryParamImpl implements QueryParam {
+/**
+ * The types of a value a type adapter converts: of a parameter, which the query runner reads, or the own state of the
+ * context of the type adapters
+ */
+export class QueryValueImpl {
     originalType: DataTypeClass | undefined
     requestedType: DataTypeClass | undefined
-    forceTypeCast: boolean | undefined
-    isValueForColumn: boolean
     originalSqlDataType: SqlDataType | undefined
     requestedSqlDataType: SqlDataType | undefined
+    /** What the type adapters kept of the value, under a symbol of their own */
     private metadata: Map<symbol, unknown> | undefined
 
     constructor() {
         this.originalType = undefined
         this.requestedType = undefined
-        this.forceTypeCast = undefined
-        this.isValueForColumn = false
         this.originalSqlDataType = undefined
         this.requestedSqlDataType = undefined
         this.metadata = undefined
     }
 
-    /** Sets the original type of the parameter, which is also the one requested until a type adapter requests another */
+    /** Sets the original type of the value, which is also the one requested until a type adapter requests another */
     setOriginalType(type: DataTypeClass): void {
         this.originalType = type
         this.requestedType = type
     }
-    /** Sets the original SQL data type of the parameter, which is also the one requested until an adapter requests another */
+    /** Sets the original SQL data type of the value, which is also the one requested until an adapter requests another */
     setOriginalSqlDataType(sqlDataType: SqlDataType | undefined): void {
         this.originalSqlDataType = sqlDataType
         this.requestedSqlDataType = sqlDataType
@@ -47,18 +47,33 @@ export class QueryParamImpl implements QueryParam {
     }
 }
 
+/** What the library knows of a parameter; what the library writes for its own query runners has a key of its own */
+export class QueryParamImpl extends QueryValueImpl implements QueryParam {
+    forceTypeCast: boolean | undefined
+    isValueForColumn: boolean
+
+    constructor() {
+        super()
+        this.forceTypeCast = undefined
+        this.isValueForColumn = false
+    }
+}
+
 /**
  * A column of the result of a query: what the library knows of it before it gives it to addResultColumn (its path, its
- * types), and its name, the key in the row, which addResultColumn gives it
+ * types, what the type adapter of its value kept of it), and its name, the key in the row, which addResultColumn gives
+ * it
  */
 export class QueryResultColumnImpl implements QueryResultColumn {
     name: string
     path: string
     originalType: DataTypeClass
     requestedType: DataTypeClass
-    // Set only when one of them is known (setSqlDataTypes)
-    declare originalSqlDataType?: SqlDataType | undefined
-    declare requestedSqlDataType?: SqlDataType | undefined
+    // Own properties only when they are known (setSqlDataTypes, setMetadata): a copy or a log of a column
+    // (`{ ...column }`) shows what is known of it
+    declare originalSqlDataType: SqlDataType | undefined
+    declare requestedSqlDataType: SqlDataType | undefined
+    declare private metadata: Map<symbol, unknown> | undefined
 
     constructor(path: string, originalType: DataTypeClass) {
         this.name = ''
@@ -74,9 +89,24 @@ export class QueryResultColumnImpl implements QueryResultColumn {
             this.requestedSqlDataType = requestedSqlDataType
         }
     }
+    getMetadata(key: symbol): unknown {
+        return this.metadata?.get(key)
+    }
+    setMetadata(key: symbol, value: unknown): void {
+        let metadata = this.metadata
+        if (!metadata) {
+            metadata = new Map()
+            this.metadata = metadata
+        }
+        metadata.set(key, value)
+    }
 }
 
+/** The column itself when the library made it; a copy of a column of a context the user implemented */
 function copyOfResultColumn(column: QueryResultColumn): QueryResultColumnImpl {
+    if (column instanceof QueryResultColumnImpl) {
+        return column
+    }
     const result = new QueryResultColumnImpl(column.path, column.originalType)
     result.name = column.name
     result.requestedType = column.requestedType
@@ -202,6 +232,10 @@ export class QueryContextImpl implements QueryContext {
         }
         return result
     }
+    /** The column of the result at that index that the library declared, or undefined */
+    declaredResultColumn(index: number): QueryResultColumnImpl | undefined {
+        return this.declaredColumns?.[index]
+    }
     /**
      * Gives its name to the next column of the result (addResultColumn of a query runner): the one the library declared
      * before, or, for SQL written by hand, a new one with the type given as its original and requested type and the
@@ -216,7 +250,7 @@ export class QueryContextImpl implements QueryContext {
                 return
             }
             if (!columns) {
-                // The columns of a context that has some it doesn't own (an execution of a query of the library) are copied
+                // The columns of a context that has some it doesn't own (an execution of a query of the library) go on its own array
                 const existing = this.resultColumns
                 columns = []
                 if (existing) {

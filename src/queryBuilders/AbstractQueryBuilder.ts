@@ -1,6 +1,6 @@
 import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { isUsableValue, isUsableValueSource } from '../tables/queryColumns.js'
-import { libraryQueryContextOf, QueryContextImpl, QueryParamImpl, QueryResultColumnImpl } from '../queryRunners/QueryContextImpl.js'
+import { libraryQueryContextOf, QueryContextImpl, QueryResultColumnImpl } from '../queryRunners/QueryContextImpl.js'
 import type { QueryContext } from '../queryRunners/QueryContext.js'
 import type { QueryResultColumn, QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
@@ -78,35 +78,15 @@ export function facadeConstructorOf<DATA extends QueryData, QUERY extends Abstra
  * of a function, not the id of an inserted row.
  */
 export function unnamedResultColumn(valueSource: AnyValueSource, projectedBy?: SqlBuilder): QueryResultColumn[] {
-    return [resultColumnOf('', '', valueSource, projectedBy, new QueryParamImpl())]
-}
-
-/**
- * A column of the result of the query: its original type, and the one the transformProjection of the value requests,
- * when the SQL builder that writes it is given (resolved in `types`)
- */
-function resultColumnOf(
-    name: string,
-    path: string,
-    valueSource: AnyValueSource,
-    projectedBy: SqlBuilder | undefined,
-    types: QueryParamImpl,
-): QueryResultColumn {
     const valueClass = classOf(asNodeValueSource(valueSource))
-    const originalType = unadaptedClassOf(valueClass)
-    const result = new QueryResultColumnImpl(path, originalType)
-    result.name = name
-    const originalSqlDataType = sqlDataTypeOf(valueClass)
+    const result = new QueryResultColumnImpl('', unadaptedClassOf(valueClass))
     if (projectedBy) {
-        types.setOriginalType(originalType)
-        projectedBy._resolveRequestedTypeOfProjection(valueSource, 'resultColumn', types)
-        // setOriginalType made the original type the requested one too, until the projection requests another
-        result.requestedType = types.requestedType ?? originalType
-        result.setSqlDataTypes(originalSqlDataType, types.requestedSqlDataType)
+        projectedBy._resolveResultColumn(valueSource, result)
     } else {
-        result.setSqlDataTypes(originalSqlDataType, originalSqlDataType)
+        const sqlDataType = sqlDataTypeOf(valueClass)
+        result.setSqlDataTypes(sqlDataType, sqlDataType)
     }
-    return result
+    return [result]
 }
 
 /**
@@ -298,6 +278,7 @@ export function transformValueFromDB(
     column: string | undefined,
     index?: number,
     count?: boolean,
+    resultColumn?: QueryResultColumnImpl,
 ) {
     const nodeValueSource = asNodeValueSource(valueSource)
     if (isUuidTextClass(classOf(valueSource)) && typeof value === 'string' && data.sqlBuilder._lowerCaseUuidTextReceived()) {
@@ -306,7 +287,7 @@ export function transformValueFromDB(
     }
     let result
     try {
-        const adapterContext = data.sqlBuilder._prepareTypeAdapterReadContext(valueSource, output)
+        const adapterContext = data.sqlBuilder._prepareTypeAdapterReadContext(valueSource, output, resultColumn)
         result = data.sqlBuilder.nextTypeAdapter.transformValueFromDB(value, adapterContext)
     } catch (e) {
         if (e instanceof TsSqlError) {
@@ -362,9 +343,28 @@ export function transformValueFromDB(
     return result
 }
 
+/**
+ * The columns of the result the construction of the query being read declared, and the index of the next one to read:
+ * a row is read synchronously, its columns in the order they were declared (the order of flattenQueryColumns), so the
+ * value of each one is read with what its column already resolved (see README.md, "Reading the result")
+ */
+let readingColumns: QueryContextImpl | undefined
+let readingColumn = 0
+
+/** The column of the result of the next value read with output `'resultColumn'`, or undefined for another output */
+function nextReadingColumn(output: ProjectionOutput): QueryResultColumnImpl | undefined {
+    if (output !== 'resultColumn') {
+        return undefined
+    }
+    return readingColumns?.declaredResultColumn(readingColumn++)
+}
+
 /** `read` is the number of the reading of the result of an execution, taken from `readNumber` when it starts */
 function transformRow(data: QueryData, row: any, read: number, index?: number): any {
     const columns = data.columns!
+    const queryContext = data.queryContext
+    readingColumns = queryContext ? libraryQueryContextOf(queryContext) : undefined
+    readingColumn = 0
     return transformRootObject(data, !!data.projectOptionalValuesAsNullable, '', columns, row, 'resultColumn', read, index)
 }
 
@@ -377,7 +377,9 @@ function transformOneColumnValue(data: QueryData, valueSource: AnyValueSource, v
     if (nodeValueSource[impl].aggregatedArray?.columns) {
         return transformAggregatedArray(data, !!nodeValueSource[impl].aggregatedArray?.projectingOptionalValuesAsNullable, '', valueSource, value, read, index)
     }
-    return transformValueFromDB(data, valueSource, value, 'resultColumn', '', undefined, index)
+    const queryContext = data.queryContext
+    const column = queryContext ? libraryQueryContextOf(queryContext)?.declaredResultColumn(0) : undefined
+    return transformValueFromDB(data, valueSource, value, 'resultColumn', '', undefined, index, undefined, column)
 }
 
 /** The object of a row, or of an element of an aggregated array (output aggregatedArrayValue) */
@@ -398,6 +400,7 @@ function transformRootObject(
         if (isUsableValueSource(valueSource)) {
             const value = prop in row ? row[prop] : row[data.sqlBuilder._resultColumnKey(prop)]
             const nodeValueSource = asNodeValueSource(valueSource)
+            const column = nextReadingColumn(output)
             if (nodeValueSource[impl].aggregatedArray?.columns) {
                 transformed = transformAggregatedArray(
                     data,
@@ -409,7 +412,7 @@ function transformRootObject(
                     index,
                 )
             } else {
-                transformed = transformValueFromDB(data, valueSource, value, output, errorPrefix, prop, index)
+                transformed = transformValueFromDB(data, valueSource, value, output, errorPrefix, prop, index, undefined, column)
             }
         } else if (isUsableValue(valueSource, columns)) {
             transformed = transformProjectedObject(data, projectOptionalValuesAsNullable, errorPrefix, prop + '.', valueSource, row, output, read, index)
@@ -619,6 +622,7 @@ function transformProjectedObject(
                 }
             }
             const nodeValueSource = asNodeValueSource(valueSource)
+            const column = nextReadingColumn(output)
             if (nodeValueSource[impl].aggregatedArray?.columns) {
                 transformed = transformAggregatedArray(
                     data,
@@ -630,7 +634,7 @@ function transformProjectedObject(
                     index,
                 )
             } else {
-                transformed = transformValueFromDB(data, valueSource, value, output, errorPrefix, propName, index)
+                transformed = transformValueFromDB(data, valueSource, value, output, errorPrefix, propName, index, undefined, column)
             }
 
             if (nodeValueSource[impl].optionalType === 'requiredInOptionalObject') {

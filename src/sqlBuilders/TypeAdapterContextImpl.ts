@@ -11,7 +11,7 @@ import type {
 } from '../typeAdapters/TypeAdapter.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
-import { QueryParamImpl, type QueryContextImpl } from '../queryRunners/QueryContextImpl.js'
+import { QueryParamImpl, type QueryContextImpl, type QueryResultColumnImpl, type QueryValueImpl } from '../queryRunners/QueryContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 import { dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
@@ -20,7 +20,7 @@ import { typeAdapterOf, unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
 /** Who gives the type a `transformProjection` requests for a value (the SQL builder) */
 interface RequestedTypeOfProjection {
     /** Writes in `into` the requested type of the value that leaves the database in `output` */
-    _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryParamImpl): void
+    _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryValueImpl): void
 }
 
 /** The context the type adapters receive, pointed at what is processed: see README.md, "The context of the type adapters" */
@@ -29,12 +29,17 @@ export class TypeAdapterContextImpl
 {
     readonly connectionConfiguration: ConnectionConfiguration
 
-    /** The types and forceTypeCast of what is processed when it isn't a parameter */
+    /** The types and forceTypeCast of what is processed when it isn't a parameter nor a column of the result */
     private readonly own: QueryParamImpl = new QueryParamImpl()
     /** Where the types and forceTypeCast of what is processed are: the parameter, or the own state */
     private state: QueryParamImpl = this.own
-    /** The parameter being prepared, or undefined when a value is transformed only to look at it */
-    private param: QueryParamImpl | undefined = undefined
+    /**
+     * Where the metadata of the type adapters goes: the parameter being prepared, the column of the result being
+     * resolved; none to discard it
+     */
+    private metadataTarget: QueryValueImpl | QueryResultColumnImpl | undefined = undefined
+    /** Where the metadata of the type adapters is read: the metadataTarget, or the column of the result of a value read */
+    private metadataSource: QueryValueImpl | QueryResultColumnImpl | undefined = undefined
     private paramIndex: number | undefined = undefined
     /** The value read whose requested type is the one its projection requests, not resolved yet */
     private pendingProjection: AnyValueSource | undefined = undefined
@@ -84,7 +89,8 @@ export class TypeAdapterContextImpl
     ): void {
         const state = param ?? this.own
         this.state = state
-        this.param = param
+        this.metadataTarget = param
+        this.metadataSource = param
         this.paramIndex = index
         this.pendingProjection = undefined
         this.valueSentToDB = undefined
@@ -97,23 +103,28 @@ export class TypeAdapterContextImpl
     /** The parameter the context points at is no longer being prepared */
     clearParam(): void {
         this.state = this.own
-        this.param = undefined
+        this.metadataTarget = undefined
+        this.metadataSource = undefined
         this.paramIndex = undefined
         this.valueSentToDB = undefined
     }
     /**
      * Prepares the context for the transformProjection of a value of that original type, for output, in the query with
-     * that context (none when the projection is only looked at)
+     * that context (none when the projection is only looked at); the metadata it keeps goes to the column of the result
+     * it resolves, if any, and is discarded otherwise
      */
     prepareProjection(
         originalType: DataTypeClass,
         sqlDataType: SqlDataType | undefined,
         output: ProjectionOutput,
         queryContext: QueryContextImpl | undefined,
+        column?: QueryResultColumnImpl,
     ): void {
         this.clearParam()
         this.pendingProjection = undefined
         this.queryContext = queryContext
+        this.metadataTarget = column
+        this.metadataSource = column
         this.own.setOriginalType(unadaptedClassOf(originalType))
         this.own.setOriginalSqlDataType(sqlDataType)
         this.startConversion(originalType)
@@ -123,7 +134,9 @@ export class TypeAdapterContextImpl
     }
     /**
      * Prepares the context for the transformValueFromDB of a value of that original type; its requested type is the one
-     * the projection of the value requests for output (resolved when it is read), or the original one without it
+     * of its column of the result, resolved when the query was built, or the one the projection of the value requests
+     * for output (resolved when it is read), or the original one without it. The metadata is the one of its column,
+     * read only
      */
     prepareRead(
         originalType: DataTypeClass,
@@ -131,14 +144,24 @@ export class TypeAdapterContextImpl
         projector: RequestedTypeOfProjection | undefined,
         value: AnyValueSource | undefined,
         output: ProjectionOutput,
+        column?: QueryResultColumnImpl,
     ): void {
         this.clearParam()
         this.queryContext = undefined
-        this.own.setOriginalType(unadaptedClassOf(originalType))
-        this.own.setOriginalSqlDataType(sqlDataType)
+        const own = this.own
+        own.setOriginalType(unadaptedClassOf(originalType))
+        own.setOriginalSqlDataType(sqlDataType)
         this.startConversion(originalType)
-        this.projector = projector
-        this.pendingProjection = projector ? value : undefined
+        if (column) {
+            own.requestedType = column.requestedType
+            own.requestedSqlDataType = column.requestedSqlDataType
+            this.metadataSource = column
+            this.projector = undefined
+            this.pendingProjection = undefined
+        } else {
+            this.projector = projector
+            this.pendingProjection = projector ? value : undefined
+        }
         this.pendingOutput = output
         this.output = output
     }
@@ -202,7 +225,7 @@ export class TypeAdapterContextImpl
         this.state.requestedSqlDataType = this.state.originalSqlDataType
     }
     /** Copies the requested type and the SQL data type of what the context processes into `into` */
-    copyRequestedTypeTo(into: QueryParamImpl): void {
+    copyRequestedTypeTo(into: QueryValueImpl): void {
         this.resolvePendingProjection()
         into.requestedType = this.state.requestedType
         into.requestedSqlDataType = this.state.requestedSqlDataType
@@ -218,10 +241,10 @@ export class TypeAdapterContextImpl
         this.state.forceTypeCast = value
     }
     setMetadata(key: symbol, value: unknown): void {
-        this.param?.setMetadata(key, value)
+        this.metadataTarget?.setMetadata(key, value)
     }
     getMetadata(key: symbol): unknown {
-        return this.param?.getMetadata(key)
+        return this.metadataSource?.getMetadata(key)
     }
     setQueryMetadata(key: symbol, value: unknown): void {
         this.queryContext?.setMetadata(key, value)

@@ -1,4 +1,5 @@
 import type { NAggregate, NConnection, NNotNestedAggregate, NSource } from '../../vocabulary/sourceName.js'
+import { asPublicValueSource } from '../../nodes/ValueSourceNode.js'
 import { argumentNumber, nativeNameFor, nativeTypeParts, withNativeName } from '../../sqlDataTypes/sqlDataTypeNames.js'
 import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { SqliteSqlBuilder } from '../../sqlBuilders/sqlite/SqliteSqlBuilder.js'
@@ -176,13 +177,13 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
         >,
         'required'
     > {
-        return aggregateAsArrayDistinctOf(columns)
+        return asPublicValueSource(aggregateAsArrayDistinctOf(columns))
     }
     /** As `aggregateAsArrayOfOneColumn`, with each different value once */
     aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(
         value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'sqlite', NAME>>,
     ): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'sqlite', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
-        return aggregateAsArrayOfOneColumnDistinctOf(value)
+        return asPublicValueSource(aggregateAsArrayOfOneColumnDistinctOf(value))
     }
     /**
      * As `stringConcat`, with each different text once, joined with the default separator `','`, in any order: SQLite
@@ -204,7 +205,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
     anyValue<TYPE extends TypedValueSource<any, any, any>>(
         value: TYPE & SameDB<NConnection<'sqlite', NAME>> & NNotNestedAggregate<TYPE[typeof source], NConnection<'sqlite', NAME>>,
     ): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'sqlite', NAME>>, TYPE, 'optional'> {
-        return anyValueOf(value)
+        return asPublicValueSource(anyValueOf(value))
     }
 
     /**

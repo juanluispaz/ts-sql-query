@@ -1,12 +1,14 @@
-import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import { asNodeValueSource, type NodeValueSource } from '../nodes/ValueSourceNode.js'
 import { newAggregateFunctions1ValueSource, newAggregateFunctions1or2ValueSource } from '../nodes/aggregateFunctions.js'
-import { newAggregateValueAsArrayValueSource } from '../nodes/aggregatedArrays.js'
+import { aggregatedArrayColumnsOf, newAggregateValueAsArrayValueSource } from '../nodes/aggregatedArrays.js'
 import { typeClassOf } from '../nodes/dataTypeClassOf.js'
 import { keptClassOf } from '../nodes/adaptedTypeClass.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { AnyType, LogicalOperand, AnyTypeClass } from '../typeSystem/base.js'
-import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
+import type { BeginTransactionOpts } from '../queryRunners/QueryRunner.js'
+import type { TransactionIsolationLevel } from './Connection.js'
+import type { NDB } from '../vocabulary/sourceName.js'
 import { dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 import { SequenceQueryBuilder } from '../queryBuilders/SequenceQueryBuilder.js'
 import { AggregatedArrayProjectableAsNullableType } from '../typeSystem/aggregatedArrays.js'
@@ -17,22 +19,28 @@ import { AggregatedArrayProjectableAsNullableType } from '../typeSystem/aggregat
  * The body of `stringConcatDistinct`: a text made of texts, so its data type is the one of the value without its type
  * adapter, as `stringConcat`
  */
-export function stringConcatDistinctOf(value: AnyValueSource | LogicalOperand | AnyType, separator: string | undefined): any {
+export function stringConcatDistinctOf(value: AnyValueSource | LogicalOperand | AnyType, separator: string | undefined): NodeValueSource {
     return newAggregateFunctions1or2ValueSource('_stringConcatDistinct', separator, value, typeClassOf(asNodeValueSource(value)), 'optional')
 }
 
 /** The body of `aggregateAsArrayDistinct`: `aggregateAsArray` with each different object once */
-export function aggregateAsArrayDistinctOf(columns: object): any {
-    return newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, columns as QueryColumns, 'InnerResultObject', 'required', true)
+export function aggregateAsArrayDistinctOf(columns: object): NodeValueSource {
+    return newAggregateValueAsArrayValueSource(
+        AggregatedArrayProjectableAsNullableType,
+        aggregatedArrayColumnsOf(columns),
+        'InnerResultObject',
+        'required',
+        true,
+    )
 }
 
 /** The body of `aggregateAsArrayOfOneColumnDistinct`: `aggregateAsArrayOfOneColumn` with each different value once */
-export function aggregateAsArrayOfOneColumnDistinctOf(value: AnyValueSource): any {
+export function aggregateAsArrayOfOneColumnDistinctOf(value: AnyValueSource): NodeValueSource {
     return newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, value, 'InnerResultObject', 'required', true)
 }
 
 /** The body of `anyValue`: one of the values of the group, so it keeps the data type of the value, as `max` */
-export function anyValueOf(value: AnyValueSource | LogicalOperand | AnyType): any {
+export function anyValueOf(value: AnyValueSource | LogicalOperand | AnyType): NodeValueSource {
     const nodeValue = asNodeValueSource(value)
     return newAggregateFunctions1ValueSource('_anyValue', value, keptClassOf(nodeValue, typeClassOf(nodeValue)), 'optional')
 }
@@ -41,17 +49,33 @@ export function anyValueOf(value: AnyValueSource | LogicalOperand | AnyType): an
  * The body of `isolationLevel`: the level and the access mode as the transaction statements read them, `[level]`,
  * `[level, accessMode]` or `[undefined, accessMode]`
  */
-export function beginTransactionOptsOf(level: string, accessMode: string | undefined): any {
+export function beginTransactionOptsOf<DB extends NDB>(
+    level: NonNullable<BeginTransactionOpts[0]> | NonNullable<BeginTransactionOpts[1]>,
+    accessMode: BeginTransactionOpts[1],
+): TransactionIsolationLevel<DB> {
     if (level === 'read write' || level === 'read only') {
-        return [undefined, level]
+        return isolationLevelOf([undefined, level])
     }
     if (accessMode) {
-        return [level, accessMode]
+        return isolationLevelOf([level, accessMode])
     }
-    return [level]
+    return isolationLevelOf([level])
+}
+
+/** The options of the transaction statements as the isolation level of a connection, a mark only for TypeScript */
+function isolationLevelOf<DB extends NDB>(opts: BeginTransactionOpts): TransactionIsolationLevel<DB> {
+    return opts as unknown as TransactionIsolationLevel<DB>
+}
+
+/** The isolation level of a connection as the options of the transaction statements it is at run time */
+export function beginTransactionOptsOfLevel(level: TransactionIsolationLevel | undefined): BeginTransactionOpts {
+    if (level === undefined) {
+        return []
+    }
+    return level as unknown as BeginTransactionOpts
 }
 
 /** The body of `sequence`: a sequence of the database with the class of the data type of its values */
-export function sequenceOf(name: string, type: string | AnyTypeClass, adapter: TypeAdapter | undefined): any {
+export function sequenceOf(name: string, type: string | AnyTypeClass, adapter: TypeAdapter | undefined): SequenceQueryBuilder {
     return new SequenceQueryBuilder(name, dataTypeClassFrom(type), adapter)
 }

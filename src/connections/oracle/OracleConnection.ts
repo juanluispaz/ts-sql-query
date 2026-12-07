@@ -1,4 +1,5 @@
 import { dateOfStoredTimesOf } from '../../values/temporal/temporalReference.js'
+import { asPublicValueSource } from '../../nodes/ValueSourceNode.js'
 import { isKeptInADateClass } from '../../queryRunners/plainTemporalValues.js'
 import type { NAggregate, NConnection, NSource, NNoTableOrViewRequired } from '../../vocabulary/sourceName.js'
 import { argumentNumber, signedArgumentNumber, integerDigits, nativeNameFor, nativeTypeParts, withNativeName } from '../../sqlDataTypes/sqlDataTypeNames.js'
@@ -255,7 +256,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
     anyValue<TYPE extends TypedValueSource<any, any, any>>(
         value: TYPE & SameDB<NConnection<'oracle', NAME>>,
     ): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'oracle', NAME>>, TYPE, 'optional'> {
-        return anyValueOf(value)
+        return asPublicValueSource(anyValueOf(value))
     }
 
     /**

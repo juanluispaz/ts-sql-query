@@ -1,5 +1,5 @@
 import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { connectionClassIdOf, keepNativeSqlDataType, keptNativeSqlDataType } from '../sqlDataTypes/sqlDataTypeNames.js'
 import type { InsertExpression } from '../expressions/insert.js'
 import type { UpdateExpression } from '../expressions/update.js'
@@ -43,7 +43,7 @@ import { InsertData, InsertQueryBuilderOf } from '../queryBuilders/InsertQueryBu
 import { UpdateData, UpdateQueryBuilderOf } from '../queryBuilders/UpdateQueryBuilder.js'
 import { DeleteData, DeleteQueryBuilderOf } from '../queryBuilders/DeleteQueryBuilder.js'
 import { newAggregateFunctions0ValueSource, newAggregateFunctions1ValueSource, newAggregateFunctions1or2ValueSource } from '../nodes/aggregateFunctions.js'
-import { newAggregateValueAsArrayValueSource } from '../nodes/aggregatedArrays.js'
+import { aggregatedArrayColumnsOf, newAggregateValueAsArrayValueSource } from '../nodes/aggregatedArrays.js'
 import {
     newSqlOperationConstValueSource,
     newSqlOperationStatic0ValueSource,
@@ -1906,7 +1906,13 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         'required'
     > {
         return asPublicValueSource(
-            newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, columns as QueryColumns, 'InnerResultObject', 'required', false),
+            newAggregateValueAsArrayValueSource(
+                AggregatedArrayProjectableAsNullableType,
+                aggregatedArrayColumnsOf(columns),
+                'InnerResultObject',
+                'required',
+                false,
+            ),
         )
     }
     /**

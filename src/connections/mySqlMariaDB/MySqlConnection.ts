@@ -1,4 +1,5 @@
 import type { NAggregate, NConnection, NNotNestedAggregate, NSource } from '../../vocabulary/sourceName.js'
+import { asPublicValueSource } from '../../nodes/ValueSourceNode.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
 import { mySqlMariaDBSqlDataTypeFrom, mySqlMariaDBNativeSqlDataTypeOf } from './mySqlMariaDBSqlDataTypes.js'
 import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
@@ -123,7 +124,7 @@ export abstract class MySqlConnection<NAME extends string> extends AbstractConne
     anyValue<TYPE extends TypedValueSource<any, any, any>>(
         value: TYPE & SameDB<NConnection<'mySql', NAME>> & NNotNestedAggregate<TYPE[typeof source], NConnection<'mySql', NAME>>,
     ): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'mySql', NAME>>, TYPE, 'optional'> {
-        return anyValueOf(value)
+        return asPublicValueSource(anyValueOf(value))
     }
 
     /**

@@ -298,6 +298,14 @@ export class AggregateValueAsArrayNode extends AggregatedArrayBaseNode {
 export type AggregateValueAsArrayValueSource = ValueSourceOf<AggregateValueAsArrayNode>
 
 /** An aggregate function of the database that gives an array, of the class of its data type */
+/**
+ * The columns given to `aggregateAsArray`, an object of value sources and groups of them, a table or a view, as the
+ * object of columns the node walks: a table or a view is walked by its properties as the object of its columns
+ */
+export function aggregatedArrayColumnsOf(columns: object): AggregatedArrayColumnsObject {
+    return columns as AggregatedArrayColumnsObject
+}
+
 export function newAggregateValueAsArrayValueSource(
     typeClass: DataTypeClass,
     aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource,

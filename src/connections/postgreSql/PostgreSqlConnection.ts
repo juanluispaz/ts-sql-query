@@ -1,4 +1,5 @@
 import type { NAggregate, NConnection, NNotNestedAggregate, NSource, NNoTableOrViewRequired } from '../../vocabulary/sourceName.js'
+import { asPublicValueSource } from '../../nodes/ValueSourceNode.js'
 import { argumentNumber, signedArgumentNumber, nativeNameFor, nativeTypeParts, withNativeName } from '../../sqlDataTypes/sqlDataTypeNames.js'
 import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { PostgreSqlSqlBuilder, postgreSqlZonedValueSql } from '../../sqlBuilders/postgreSql/PostgreSqlSqlBuilder.js'
@@ -232,13 +233,13 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
         >,
         'required'
     > {
-        return aggregateAsArrayDistinctOf(columns)
+        return asPublicValueSource(aggregateAsArrayDistinctOf(columns))
     }
     /** As `aggregateAsArrayOfOneColumn`, with each different value once */
     aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(
         value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'postgreSql', NAME>>,
     ): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'postgreSql', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
-        return aggregateAsArrayOfOneColumnDistinctOf(value)
+        return asPublicValueSource(aggregateAsArrayOfOneColumnDistinctOf(value))
     }
     /**
      * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
@@ -270,7 +271,7 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
     anyValue<TYPE extends TypedValueSource<any, any, any>>(
         value: TYPE & SameDB<NConnection<'postgreSql', NAME>> & NNotNestedAggregate<TYPE[typeof source], NConnection<'postgreSql', NAME>>,
     ): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'postgreSql', NAME>>, TYPE, 'optional'> {
-        return anyValueOf(value)
+        return asPublicValueSource(anyValueOf(value))
     }
 
     /**

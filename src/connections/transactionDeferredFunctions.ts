@@ -27,6 +27,24 @@ export function callDeferredFunctionsStoppingOnError<T>(
     return internalCallDeferredFunctions(true, name, fns, result, source, transactionError, throwError)
 }
 
+/**
+ * `callDeferredFunctions` after an error: with the error to throw, it never gives a result; it throws or rejects with
+ * that error, or with the error of one of the functions
+ */
+export function callDeferredFunctionsThenThrow(
+    name: 'before next commit' | 'after next commit' | 'after next rollback',
+    fns: Array<() => void | Promise<void>> | null | undefined,
+    source: QueryExecutionSource,
+    transactionError: unknown,
+    throwError: unknown,
+): Promise<never> {
+    const pending = internalCallDeferredFunctions(false, name, fns, undefined, source, transactionError, throwError)
+    if (pending === undefined) {
+        return rethrow(throwError)
+    }
+    return pending.then(() => rethrow(throwError))
+}
+
 function internalCallDeferredFunctions<T>(
     stopOnFirstError: boolean,
     name: 'before next commit' | 'after next commit' | 'after next rollback',
@@ -38,7 +56,7 @@ function internalCallDeferredFunctions<T>(
 ): T | Promise<T> {
     if (!fns) {
         if (throwError) {
-            throw throwError as unknown
+            rethrow(throwError)
         }
         return result
     }
@@ -86,7 +104,7 @@ function internalCallDeferredFunctions<T>(
                     throw errorContainer.error
                 }
                 if (throwError) {
-                    throw throwError as unknown
+                    rethrow(throwError)
                 }
                 return result
             })
@@ -95,9 +113,13 @@ function internalCallDeferredFunctions<T>(
         throw errorContainer.error
     }
     if (throwError) {
-        throw throwError as unknown
+        rethrow(throwError)
     }
     return result
+}
+
+function rethrow(error: unknown): never {
+    throw error
 }
 
 function callDeferredFunctionAsThen(

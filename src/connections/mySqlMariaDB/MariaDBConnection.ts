@@ -1,4 +1,5 @@
 import type { NAggregate, NConnection, NNotNestedAggregate, NSource, NNoTableOrViewRequired } from '../../vocabulary/sourceName.js'
+import { asPublicValueSource } from '../../nodes/ValueSourceNode.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
 import type { TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
 import { mySqlMariaDBSqlDataTypeFrom, mySqlMariaDBNativeSqlDataTypeOf } from './mySqlMariaDBSqlDataTypes.js'
@@ -177,13 +178,13 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractCon
         >,
         'required'
     > {
-        return aggregateAsArrayDistinctOf(columns)
+        return asPublicValueSource(aggregateAsArrayDistinctOf(columns))
     }
     /** As `aggregateAsArrayOfOneColumn`, with each different value once */
     aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(
         value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'mariaDB', NAME>>,
     ): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'mariaDB', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
-        return aggregateAsArrayOfOneColumnDistinctOf(value)
+        return asPublicValueSource(aggregateAsArrayOfOneColumnDistinctOf(value))
     }
     /**
      * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given

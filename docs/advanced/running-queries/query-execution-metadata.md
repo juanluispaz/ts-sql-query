@@ -1,8 +1,8 @@
 # The context of a query
 
-A query runner receives a query as its text and its parameters. To log or monitor it, you may want to know more: which query it is, where in your code it was executed, the type of each parameter or of each column of the result. The library keeps that for each query it builds in the **context of the query**, a `QueryContext`, which travels hidden with the parameters: it isn't sent to the database, and it doesn't show up when the parameters are listed, spread or serialised.
+A query runner receives a query as its text and its parameters. To log or monitor it, you may want to know more: which query it is, where in your code it was executed, the type of each parameter or of each column of the result. The library keeps that for each query it builds in the **context of the query**, a `QueryContext`, which the query runner receives next to the parameters, as the last argument of each of its methods: it isn't sent to the database, and a copy of the parameters, to log them or to redact a value, changes nothing of it.
 
-You read it with the function `getQueryContext(query, params)`, from `ts-sql-query`, in a query runner of your own, typically an [`InterceptorQueryRunner`](../../configuration/query-runners/general-purpose/InterceptorQueryRunner.md), or where you have no query runner, like in the function of a [`MockQueryRunner`](../../configuration/query-runners/general-purpose/MockQueryRunner.md). A statement you run through the query runner yourself has an empty context: every property is `undefined`, or `false`.
+You read it in a query runner of your own, typically an [`InterceptorQueryRunner`](../../configuration/query-runners/general-purpose/InterceptorQueryRunner.md), whose `onQuery`, `onQueryResult` and `onQueryError` receive it last; in the functions of the logger of a [`LoggingQueryRunner`](../../configuration/query-runners/general-purpose/LoggingQueryRunner.md); or in the function of a [`MockQueryRunner`](../../configuration/query-runners/general-purpose/MockQueryRunner.md), also its last argument. A statement you run through the query runner yourself has the context you give it: `createQueryContext()`, from `ts-sql-query`, gives an empty one, where every property is `undefined`, or `false`.
 
 | You want | Read | It gives |
 |---|---|---|
@@ -26,12 +26,12 @@ Each execution of a query has its own context, also when the same query is execu
 With `customizeQuery`, you can give a query a name in the property `queryExecutionName`. It doesn't change the SQL. `executionName` gives that name, or `undefined` if the query has none. Selects, inserts, updates and deletes have this option, and in a select page, both queries get the name.
 
 ```ts
-import { InterceptorQueryRunner, getQueryContext } from "ts-sql-query";
-import type { QueryType } from "ts-sql-query";
+import { InterceptorQueryRunner } from "ts-sql-query";
+import type { QueryContext, QueryType } from "ts-sql-query";
 
 class MetadataLoggingQueryRunner extends InterceptorQueryRunner<void> {
-    onQuery(queryType: QueryType, query: string, params: any[]): void {
-        const name: string | undefined = getQueryContext(query, params).executionName
+    onQuery(queryType: QueryType, _query: string, _params: readonly unknown[], context: QueryContext): void {
+        const name: string | undefined = context.executionName
         console.log('query execution name', name)
         // Additional information
         console.log('query type', queryType)
@@ -131,12 +131,12 @@ The parameters are: `[ 10 ]`
 With `customizeQuery`, you can also give a query any data you want in the property `queryExecutionMetadata`, for example the area of your application it belongs to. `executionMetadata` gives that data, or `undefined` if the query has none.
 
 ```ts
-import { InterceptorQueryRunner, getQueryContext } from "ts-sql-query";
-import type { QueryType } from "ts-sql-query";
+import { InterceptorQueryRunner } from "ts-sql-query";
+import type { QueryContext, QueryType } from "ts-sql-query";
 
 class MetadataLoggingQueryRunner extends InterceptorQueryRunner<void> {
-    onQuery(queryType: QueryType, query: string, params: any[]): void {
-        const metadata: unknown = getQueryContext(query, params).executionMetadata
+    onQuery(queryType: QueryType, _query: string, _params: readonly unknown[], context: QueryContext): void {
+        const metadata: unknown = context.executionMetadata
         console.log('query execution metadata', metadata)
         // Additional information
         console.log('query type', queryType)
@@ -236,12 +236,12 @@ The parameters are: `[ 10 ]`
 `executionStack` gives a string with the stack trace of the place where the query was executed, or `undefined` if the information is unavailable.
 
 ```ts
-import { InterceptorQueryRunner, getQueryContext } from "ts-sql-query";
-import type { QueryType } from "ts-sql-query";
+import { InterceptorQueryRunner } from "ts-sql-query";
+import type { QueryContext, QueryType } from "ts-sql-query";
 
 class MetadataLoggingQueryRunner extends InterceptorQueryRunner<void> {
-    onQuery(queryType: QueryType, query: string, params: any[]): void {
-        const stack: string | undefined = getQueryContext(query, params).executionStack
+    onQuery(queryType: QueryType, _query: string, _params: readonly unknown[], context: QueryContext): void {
+        const stack: string | undefined = context.executionStack
         console.log('query execution stack', stack)
         // Additional information
         console.log('query type', queryType)
@@ -268,10 +268,10 @@ QueryExecutionSource: Query executed at
 `executionSource` gives the same information as an object: a [`QueryExecutionSource`](../../api/error-management/typescript-types.md), an `Error` whose `stack` is that stack trace. It's the same object that a [`TsSqlQueryExecutionError`](../../api/error-management/typescript-types.md) has in its `source` property, and it's useful to give it to a tool that expects an error:
 
 ```ts
-import { getQueryContext } from 'ts-sql-query';
+import type { QueryContext } from 'ts-sql-query';
 
-function logQuerySource(query: string, params: any[]) {
-    const source: Error | undefined = getQueryContext(query, params).executionSource
+function logQuerySource(context: QueryContext) {
+    const source: Error | undefined = context.executionSource
     console.log('query source', source)
 }
 ```
@@ -282,12 +282,12 @@ function logQuerySource(query: string, params: any[]) {
 
 ```ts
 import type { FunctionExecutingQueryInformation } from 'ts-sql-query';
-import { InterceptorQueryRunner, getQueryContext } from "ts-sql-query";
-import type { QueryType } from "ts-sql-query";
+import { InterceptorQueryRunner } from "ts-sql-query";
+import type { QueryContext, QueryType } from "ts-sql-query";
 
 class MetadataLoggingQueryRunner extends InterceptorQueryRunner<void> {
-    onQuery(queryType: QueryType, query: string, params: any[]): void {
-        const info : FunctionExecutingQueryInformation | undefined = getQueryContext(query, params).functionExecutingQuery
+    onQuery(queryType: QueryType, _query: string, _params: readonly unknown[], context: QueryContext): void {
+        const info : FunctionExecutingQueryInformation | undefined = context.functionExecutingQuery
         if (!info) {
             return
         }
@@ -323,12 +323,12 @@ class MetadataLoggingQueryRunner extends InterceptorQueryRunner<void> {
 A [select page](../../queries/select-page.md) executes a second query to get the count of rows. `isSelectPageCount` is `true` for that query, for example to log it separately.
 
 ```ts
-import { InterceptorQueryRunner, getQueryContext } from "ts-sql-query";
-import type { QueryType } from "ts-sql-query";
+import { InterceptorQueryRunner } from "ts-sql-query";
+import type { QueryContext, QueryType } from "ts-sql-query";
 
 class MetadataLoggingQueryRunner extends InterceptorQueryRunner<void> {
-    onQuery(queryType: QueryType, query: string, params: any[]): void {
-        const isCount: boolean = getQueryContext(query, params).isSelectPageCount
+    onQuery(queryType: QueryType, _query: string, _params: readonly unknown[], context: QueryContext): void {
+        const isCount: boolean = context.isSelectPageCount
         console.log('the query is a select count in a select page', isCount)
         // Additional information
         console.log('query type', queryType)
@@ -356,13 +356,12 @@ class MetadataLoggingQueryRunner extends InterceptorQueryRunner<void> {
 | `getMetadata(key)` | What a type adapter kept for the parameter under that `symbol`, or `undefined` |
 
 ```ts
-import { InterceptorQueryRunner, getQueryContext } from "ts-sql-query";
-import type { QueryType } from "ts-sql-query";
+import { InterceptorQueryRunner } from "ts-sql-query";
+import type { QueryContext, QueryType } from "ts-sql-query";
 import type { DataTypeClass } from "ts-sql-query"
 
 class MetadataLoggingQueryRunner extends InterceptorQueryRunner<void> {
-    onQuery(queryType: QueryType, query: string, params: any[]): void {
-        const context = getQueryContext(query, params)
+    onQuery(queryType: QueryType, _query: string, params: readonly unknown[], context: QueryContext): void {
         for (let index = 0; index < params.length; index++) {
             const param = context.getParam(index)
             const originalType: DataTypeClass | undefined = param?.originalType
@@ -389,14 +388,15 @@ In `select $1::int4 as i from customer where id = $2`, with the parameters `[ 7,
 
 `getMetadata(key)` reads what a type adapter kept for the parameter with `context.setMetadata(key, value)`, in its `transformValueToDB`, under the `symbol` the adapter defines (see [Metadata of a query and its parameters](metadata.md)). The query runners of Oracle read the mark `OracleDateAsTimestampTypeAdapter` keeps to send its parameters as a `DATE`.
 
-The library keeps all of this before it asks the query runner to add the parameter, so a query runner of your own has it without doing anything: its `addParam(params, value, type)` adds the value to `params` and returns the placeholder as it is written in the SQL, with the cast of the requested type if it writes one, reading the parameter in the context of the query at the index the value takes, and `addOutParam(params, name, type)` does the same for an out parameter. `type` is the type requested for the parameter, which the context has too. A query runner that wraps another passes all three on to it.
+The library keeps all of this before it asks the query runner to add the parameter, so a query runner of your own has it without doing anything: its `addParam(params, value, type, context)` adds the value to `params` and returns the placeholder as it is written in the SQL, with the cast of the requested type if it writes one, reading the parameter in the context of the query at the index the value takes, and `addOutParam(params, name, type, context)` does the same for an out parameter. `type` is the type requested for the parameter, which the context has too. A query runner that wraps another passes all four on to it.
 
-To add a parameter to SQL you write by hand, call `addParam` of the query runner with the type of the value: its class, or the name of a built-in or [registered](../data-types/own-data-types.md#giving-your-type-by-its-name) type. The query runner sends it as a value of that type, as in a query of the library: a `localDate` on PostgreSQL goes as the text of the date, and a decimal on MySQL is cast to a decimal with its digits. With `undefined`, the query runner works the type out from the value, as the driver does. The cast a position needs is yours to write in the SQL.
+To add a parameter to SQL you write by hand, create its context with `createQueryContext()`, from `ts-sql-query`, and call `addParam` of the query runner with the type of the value: its class, or the name of a built-in or [registered](../data-types/own-data-types.md#giving-your-type-by-its-name) type. Give the same context to each `addParam` of the query and to `executeQuery`: the query runner keeps the type of each parameter in it and sends the parameter as a value of that type, as in a query of the library: a `localDate` on PostgreSQL goes as the text of the date, and a decimal on MySQL is cast to a decimal with its digits. With `undefined`, the query runner works the type out from the value, as the driver does. The cast a position needs is yours to write in the SQL. On SQLite, the format of a date or a time is the one of the date strategy of the connection, which converts the values of the queries it builds: in SQL you write by hand, give its text (`'2024-01-15'`), not a `Date`: the query runners of SQLite don't convert it.
 
 ```typescriptreact
 const params: unknown[] = []
-const day = queryRunner.addParam(params, new Date(Date.UTC(2024, 0, 15)), 'localDate')
-const rows = await queryRunner.executeQuery('selectManyRows', `select id from customer where birthday = ${day}`, params)
+const context = createQueryContext()
+const day = queryRunner.addParam(params, new Date(Date.UTC(2024, 0, 15)), 'localDate', context)
+const rows = await queryRunner.executeQuery('selectManyRows', `select id from customer where birthday = ${day}`, params, context)
 ```
 
 ## Get the type of each column of the result
@@ -413,12 +413,12 @@ The context of each query the library builds also has the columns of its result,
 The array is empty for a query that returns no columns: an insert, update or delete without returning, a procedure, and the statements of a transaction. `resultColumns` is `undefined` for a statement you run through the query runner yourself. `getResultColumn(name)` finds one column by its `name`.
 
 ```ts
-import { InterceptorQueryRunner, getQueryContext } from "ts-sql-query";
-import type { QueryType, QueryResultColumn } from "ts-sql-query";
+import { InterceptorQueryRunner } from "ts-sql-query";
+import type { QueryContext, QueryType, QueryResultColumn } from "ts-sql-query";
 
 class MetadataLoggingQueryRunner extends InterceptorQueryRunner<void> {
-    onQuery(queryType: QueryType, query: string, params: any[]): void {
-        const columns: readonly QueryResultColumn[] | undefined = getQueryContext(query, params).resultColumns
+    onQuery(queryType: QueryType, _query: string, _params: readonly unknown[], context: QueryContext): void {
+        const columns: readonly QueryResultColumn[] | undefined = context.resultColumns
         for (const column of columns ?? []) {
             console.log('result column', column.name, column.path, column.originalType.type, column.requestedType.type)
         }
@@ -453,12 +453,12 @@ The context of each query the library builds also has the connection that execut
 The values are read from the connection when you read them, so a connection whose class sets `compatibilityVersion` in a field gives that value. All the queries of a connection give the same object: the connection.
 
 ```ts
-import { InterceptorQueryRunner, getQueryContext } from "ts-sql-query";
-import type { QueryType, ConnectionConfiguration } from "ts-sql-query";
+import { InterceptorQueryRunner } from "ts-sql-query";
+import type { QueryContext, QueryType, ConnectionConfiguration } from "ts-sql-query";
 
 class MetadataLoggingQueryRunner extends InterceptorQueryRunner<void> {
-    onQuery(queryType: QueryType, query: string, params: any[]): void {
-        const configuration: ConnectionConfiguration | undefined = getQueryContext(query, params).connectionConfiguration
+    onQuery(queryType: QueryType, _query: string, _params: readonly unknown[], context: QueryContext): void {
+        const configuration: ConnectionConfiguration | undefined = context.connectionConfiguration
         if (configuration) {
             console.log('connection', this.database, configuration.compatibilityVersion, configuration.uuidStrategy)
             console.log('date-time format', configuration.getDateTimeFormat?.('dateTime'))

@@ -8,8 +8,8 @@ It is for a [type adapter](../data-types/type-adapters.md) (see [The context of 
 
 | Metadata of | Written with | In | Read with |
 |---|---|---|---|
-| A parameter | `context.setMetadata(key, value)` | `transformValueToDB`, `transformPlaceholder` | `getQueryContext(query, params).getParam(index)?.getMetadata(key)` |
-| The query | `context.setQueryMetadata(key, value)` | `transformValueToDB`, `transformPlaceholder`, `transformProjection` | `getQueryContext(query, params).getMetadata(key)` |
+| A parameter | `context.setMetadata(key, value)` | `transformValueToDB`, `transformPlaceholder` | `context.getParam(index)?.getMetadata(key)`, in the context the query runner receives |
+| The query | `context.setQueryMetadata(key, value)` | `transformValueToDB`, `transformPlaceholder`, `transformProjection` | `context.getMetadata(key)`, in the context the query runner receives |
 
 - The key is a `symbol` the type adapter creates, like `Symbol('personalData')`, so it can't collide with the metadata of another adapter or of the library.
 - The context of each transformation reads back what was kept: `context.getMetadata(key)` of the parameter, `context.getQueryMetadata(key)` of the query, so an adapter can add to what an earlier call kept.
@@ -22,8 +22,8 @@ It is for a [type adapter](../data-types/type-adapters.md) (see [The context of 
 A column whose values are personal data: its type adapter marks each of its parameters, and the query, and a logger hides the marked values.
 
 ```ts
-import { InterceptorQueryRunner, getQueryContext } from "ts-sql-query";
-import type { QueryType, TypeAdapter } from "ts-sql-query";
+import { InterceptorQueryRunner } from "ts-sql-query";
+import type { QueryContext, QueryType, TypeAdapter } from "ts-sql-query";
 
 // The key of this adapter: a symbol of its own
 const personalData = Symbol('personalData')
@@ -39,8 +39,7 @@ const personalDataAdapter: TypeAdapter = {
 
 // Logs each query, without the values marked as personal data
 class HidingLoggingQueryRunner extends InterceptorQueryRunner<void> {
-    onQuery(queryType: QueryType, query: string, params: any[]): void {
-        const context = getQueryContext(query, params)
+    onQuery(queryType: QueryType, query: string, params: readonly unknown[], context: QueryContext): void {
         const shown = params.map((value, index) => context.getParam(index)?.getMetadata(personalData) ? '***' : value)
         const note = context.getMetadata(personalData) ? '(with personal data)' : ''
         console.log(queryType, query, shown, note)

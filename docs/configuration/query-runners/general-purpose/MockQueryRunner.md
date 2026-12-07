@@ -49,8 +49,11 @@ type QueryType = 'selectOneRow' | 'selectManyRows' | 'selectOneColumnOneRow' | '
 ```
 
 - **`query: string`**: the SQL to be executed.
-- **`params: any[]`**: the parameters of the query. For `beginTransaction`, `commit` and `rollback`, the options of the transaction, as described in [the functions of `LoggingQueryRunner`](LoggingQueryRunner.md#the-functions-of-the-logger).
+- **`params: readonly unknown[]`**: the parameters of the query, shared by every execution of the query, so they're only read. For `beginTransaction`, `commit` and `rollback`, the options of the transaction, as described in [the functions of `LoggingQueryRunner`](LoggingQueryRunner.md#the-functions-of-the-logger).
 - **`index: number`**: how many statements the query runner received before this one: `0` for the first, `1` for the second, and so on.
+- **`context: QueryContext`**: what the library knows of the query: its name and metadata, where it was executed, whether it's the count of a select page, the type of each parameter and column. See [The context of a query](../../../advanced/running-queries/query-execution-metadata.md).
+
+A function that isn't annotated gets these types. One that annotates `params` declares it `readonly unknown[]` (or `readonly any[]`): `any[]` doesn't compile, because the parameters are only read.
 
 The statements of a transaction reach your function too, and count in `index`: `beginTransaction`, `commit` and `rollback`, with the SQL `begin transaction`, `commit` and `rollback`. So a query inside `connection.transaction(...)` has index `1` when it's the first one, and `executeSelectPage` calls it twice, for the rows and for the count.
 
@@ -188,17 +191,17 @@ Inside a transaction, the registered functions run when it ends, with the mock a
 
 ## A mock of your own, as a class
 
-Without a function, `new MockQueryRunner(config)` answers every statement as a database without rows, with `noopQueryExecutor` (see [NoopQueryRunner](NoopQueryRunner.md#what-each-query-returns)). Each statement goes to the protected method `executeMockedQuery(type, query, params, index)`, which by default calls the function: a class that extends `MockQueryRunner` overrides it to answer by itself, with the same arguments and the same [results](#what-your-function-returns). Use it when the same answers serve many tests, or when they need state of their own:
+Without a function, `new MockQueryRunner(config)` answers every statement as a database without rows, with `noopQueryExecutor` (see [NoopQueryRunner](NoopQueryRunner.md#what-each-query-returns)). Each statement goes to the protected method `executeMockedQuery(type, query, params, index, context)`, which by default calls the function: a class that extends `MockQueryRunner` overrides it to answer by itself, with the same arguments and the same [results](#what-your-function-returns). Use it when the same answers serve many tests, or when they need state of their own:
 
 ```ts
-import { MockQueryRunner, type QueryType } from "ts-sql-query";
+import { MockQueryRunner, type QueryContext, type QueryType } from "ts-sql-query";
 
 class CompaniesMockQueryRunner extends MockQueryRunner {
-    protected override executeMockedQuery(type: QueryType, query: string, params: any[], index: number): any {
+    protected override executeMockedQuery(type: QueryType, query: string, params: readonly unknown[], index: number, context: QueryContext): unknown {
         if (type === 'selectManyRows' && query.includes(' from company ')) {
             return [{ id: 1, name: 'ACME' }]
         }
-        return super.executeMockedQuery(type, query, params, index)
+        return super.executeMockedQuery(type, query, params, index, context)
     }
 }
 

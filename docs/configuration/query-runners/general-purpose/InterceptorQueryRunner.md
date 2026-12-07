@@ -18,22 +18,22 @@ A query runner that calls your code before and after each statement, and runs th
 ## Creating one
 
 ```ts
-import type { QueryType } from "ts-sql-query";
+import type { QueryContext, QueryType } from "ts-sql-query";
 import { InterceptorQueryRunner } from "ts-sql-query";
 
 interface DurationPayload {
     startTime: number
 }
 class DurationLoggingQueryRunner extends InterceptorQueryRunner<DurationPayload> {
-    onQuery(queryType: QueryType, query: string, params: any[]): DurationPayload {
-        console.log('onQuery', queryType, query, params)
+    onQuery(queryType: QueryType, query: string, params: readonly unknown[], context: QueryContext): DurationPayload {
+        console.log('onQuery', queryType, query, params, context.executionName)
         return { startTime: Date.now() }
     }
-    onQueryResult(queryType: QueryType, query: string, params: any[], result: any, payload: DurationPayload): void {
+    onQueryResult(queryType: QueryType, query: string, params: readonly unknown[], result: unknown, payload: DurationPayload): void {
         const duration = Date.now() - payload.startTime
         console.log('onQueryResult', queryType, query, params, result, duration)
     }
-    onQueryError(queryType: QueryType, query: string, params: any[], error: any, payload: DurationPayload): void {
+    onQueryError(queryType: QueryType, query: string, params: readonly unknown[], error: unknown, payload: DurationPayload): void {
         const duration = Date.now() - payload.startTime
         console.log('onQueryError', queryType, query, params, error, duration)
     }
@@ -76,10 +76,30 @@ type QueryType = 'selectOneRow' | 'selectManyRows' | 'selectOneColumnOneRow' | '
 ```
 
 - **`query: string`**: the SQL query to be executed. It will be empty for `beginTransaction`, `commit`, or `rollback`.
-- **`params: any[]`**: parameters received by the query. For `beginTransaction`, `commit` and `rollback` they're the options of the transaction: for `beginTransaction`, a `BeginTransactionOpts`, `[isolationLevel, accessMode]`, as the query runner receives them (the level is `undefined` when only the access mode is given, and the array is empty without either); for `commit` and `rollback`, a `CommitOpts` or `RollbackOpts`, empty after `connection.beginTransaction()`, and with the same values as the begin inside `connection.transaction(fn, level)`. These types are exported from `ts-sql-query`.
-- **`result: any`**: (only in `onQueryResult`) result of the execution of the query.
-- **`error: any`**: (only in `onQueryError`) error that happened executing the query.
+- **`params: readonly unknown[]`**: parameters received by the query, the values as the connection hands them to the query runner. The same array goes to every execution of the query, so it's only read: to change a value, copy it. For `beginTransaction`, `commit` and `rollback` they're the options of the transaction: for `beginTransaction`, a `BeginTransactionOpts`, `[isolationLevel, accessMode]`, as the query runner receives them (the level is `undefined` when only the access mode is given, and the array is empty without either); for `commit` and `rollback`, a `CommitOpts` or `RollbackOpts`, always empty. These types are exported from `ts-sql-query`.
+- **`result: unknown`**: (only in `onQueryResult`) result of the execution of the query, in the shape of its type of query: see [What `result` holds](#what-result-holds).
+- **`error: unknown`**: (only in `onQueryError`) error that happened executing the query, as the driver or the library threw it.
 - **`payload`**: (only in `onQueryResult` or `onQueryError`) payload data created by the `onQuery` function.
+- **`context: QueryContext`**: the last argument, what the library knows of the query: the name and the metadata you gave it, where in your code it was executed, the type of each parameter and of each column of the result. See [The context of a query](../../../advanced/running-queries/query-execution-metadata.md). The begin, the commit and the rollback of `connection.transaction(...)` receive the same context.
+
+You declare only the arguments you use: a method can stop at `params`, or leave out `context`. A class written for version 1, with `params: any[]`, `result: any` and `error: any`, keeps compiling.
+
+!!! info "If you override `executeQuery`"
+
+    A class of yours that overrides `executeQuery` (or `executeBeginTransaction`, `executeCommit`, `executeRollback`) to change the SQL or the parameters must give the context it received to the query runner it calls: `this.queryRunner.executeQuery(queryType, query, params, context)`. The compiler rejects the call without it. The parameters can be a copy, with values of your own: what the library knows of the query travels in the context, not in the array.
+
+## What `result` holds
+
+`result` is what the query runner gives for the statement, before the library reads it with the types of your query: the rows as the driver delivers them, keyed by the name of each column, and the values as the database returns them (a date can be a `Date` or its text, a decimal its text). It's typed `unknown`: check its shape before you read a property of it.
+
+| `queryType` | `result` |
+|---|---|
+| `selectOneRow`, `insertReturningOneRow`, `updateReturningOneRow`, `deleteReturningOneRow` | The row, an object; `undefined` without a row |
+| `selectManyRows`, `insertReturningManyRows`, `updateReturningManyRows`, `deleteReturningManyRows` | An array of rows |
+| `selectOneColumnOneRow`, `insertReturningOneColumnOneRow`, `updateReturningOneColumnOneRow`, `deleteReturningOneColumnOneRow`, `insertReturningLastInsertedId`, `executeFunction` | The value of the only column; `undefined` without a row |
+| `selectOneColumnManyRows`, `insertReturningOneColumnManyRows`, `updateReturningOneColumnManyRows`, `deleteReturningOneColumnManyRows`, `insertReturningMultipleLastInsertedId` | An array with the value of the only column of each row |
+| `insert`, `update`, `delete` | The number of rows the statement changed |
+| `executeProcedure`, `executeDatabaseSchemaModification`, `executeConnectionConfiguration`, `beginTransaction`, `commit`, `rollback` | `undefined` |
 
 !!! info
 

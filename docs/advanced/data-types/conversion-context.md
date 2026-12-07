@@ -121,7 +121,7 @@ Only the query runners of PostgreSQL read it: `pg` and Bun SQL write the cast in
 
 ## Telling the query runner
 
-What a conversion knows of a parameter, and the query runner needs to send it, goes in its metadata: `setMetadata(key, value)` in `transformValueToDB` or `transformPlaceholder`, under a `symbol` of its own, and the query runner reads it with `getQueryContext`. `setQueryMetadata` does the same for the whole query. See [Metadata of a query and its parameters](../running-queries/metadata.md).
+What a conversion knows of a parameter, and the query runner needs to send it, goes in its metadata: `setMetadata(key, value)` in `transformValueToDB` or `transformPlaceholder`, under a `symbol` of its own, and the query runner reads it in the context of the query it receives. `setQueryMetadata` does the same for the whole query. See [Metadata of a query and its parameters](../running-queries/metadata.md).
 
 ## Calls that change nothing
 

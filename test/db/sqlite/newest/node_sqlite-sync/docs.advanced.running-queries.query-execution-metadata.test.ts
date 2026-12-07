@@ -7,7 +7,15 @@
 // query (the same object the runner of the page receives in `onQuery(...)`).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { type FunctionExecutingQueryInformation, type QueryContext, InterceptorQueryRunner, type QueryRunner, type QueryType, sync } from '#ts-sql-query'
+import {
+    type FunctionExecutingQueryInformation,
+    type QueryContext,
+    InterceptorQueryRunner,
+    type QueryRunner,
+    type QueryType,
+    sync,
+    createQueryContext,
+} from '#ts-sql-query'
 import { tIssue, tProject, DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
@@ -156,6 +164,25 @@ describe(ctx.label, () => {
 
         const metadata: unknown = ctx.lastContext.executionMetadata
         expect(metadata).toEqual({ myMetadataProp: 'my metadata value' })
+    })
+
+    test('docs:query-execution-metadata/sql-written-by-hand-with-its-context', async () => {
+        ctx.mockNext([{ id: 1 }])
+        const queryRunner = ctx.conn.queryRunner
+
+        // doc-start
+        const params: unknown[] = []
+        const context = createQueryContext()
+        // SQLite: a date is stored in the format of the date strategy of the connection, which converts the values of
+        // the queries it builds; SQL written by hand gives that text
+        const day = queryRunner.addParam(params, '2024-03-04', 'localDate', context)
+        const rows = sync(queryRunner.executeQuery('selectManyRows', `select id from issue_worklog where work_date = ${day}`, params, context))
+        // doc-end
+
+        // The context keeps the type given to addParam
+        expect(context.getParam(0)?.requestedType?.type).toBe('localDate')
+        expect(params).toEqual(['2024-03-04'])
+        expect(rows).toEqual([{ id: 1 }])
     })
 
     test('docs-extra:query-execution-metadata/is-select-page-count-query-true-on-page-count', async () => {

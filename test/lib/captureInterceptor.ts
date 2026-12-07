@@ -29,8 +29,11 @@ function isKnownType(typeClass: unknown): boolean {
 
 // Every parameter the library adds goes with its original type, the one requested for it and its forceTypeCast, kept
 // by the library in the context of the query: a parameter without them is a place where the library lost the type of
-// the value.
+// the value. A query the library didn't build (SQL a test writes by hand) has only what its addParam gave it.
 function checkParamTypes(query: string, params: readonly unknown[], context: QueryContext): void {
+    if (!context.executionSource) {
+        return
+    }
     for (let index = 0; index < params.length; index++) {
         const param = context.getParam(index)
         if (!param || !isKnownType(param.originalType) || !isKnownType(param.requestedType) || typeof param.forceTypeCast !== 'boolean') {

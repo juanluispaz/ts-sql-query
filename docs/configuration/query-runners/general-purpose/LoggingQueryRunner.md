@@ -66,10 +66,13 @@ type QueryType = 'selectOneRow' | 'selectManyRows' | 'selectOneColumnOneRow' | '
 ```
 
 - **`query: string`**: the SQL to be executed. It's empty for `beginTransaction`, `commit` and `rollback`.
-- **`params: any[]`**: parameters received by the query. For `beginTransaction`, `commit` and `rollback` they're the options of the transaction: for `beginTransaction`, a `BeginTransactionOpts`, `[isolationLevel, accessMode]`, as the query runner receives them (the level is `undefined` when only the access mode is given, and the array is empty without either); for `commit` and `rollback`, a `CommitOpts` or `RollbackOpts`, empty after `connection.beginTransaction()`, and with the same values as the begin inside `connection.transaction(fn, level)`. These types are exported from `ts-sql-query`.
-- **`result: any`**: (only in `onQueryResult`) result of the execution of the query.
-- **`error: any`**: (only in `onQueryError`) error that happened executing the query.
+- **`params: readonly unknown[]`**: parameters received by the query, shared by every execution of the query, so they're only read. For `beginTransaction`, `commit` and `rollback` they're the options of the transaction: for `beginTransaction`, a `BeginTransactionOpts`, `[isolationLevel, accessMode]`, as the query runner receives them (the level is `undefined` when only the access mode is given, and the array is empty without either); for `commit` and `rollback`, a `CommitOpts` or `RollbackOpts`, always empty. These types are exported from `ts-sql-query`.
+- **`result: unknown`**: (only in `onQueryResult`) result of the execution of the query, in the shape of its type of query: see [What `result` holds](InterceptorQueryRunner.md#what-result-holds).
+- **`error: unknown`**: (only in `onQueryError`) error that happened executing the query, as the driver or the library threw it.
 - **`timestamps`**: an object with `startedAt`, the time before the execution, and in `onQueryResult` and `onQueryError` also `endedAt`, the time after it. Both are a `bigint` in nanoseconds, counted from an arbitrary starting point: `endedAt - startedAt` is the duration.
+- **`context: QueryContext`**: the last argument, what the library knows of the query: its name and metadata, where it was executed, the type of each parameter and column. See [The context of a query](../../../advanced/running-queries/query-execution-metadata.md).
+
+`result` and `error` are `unknown`: a function of the logger that isn't annotated checks the error before it reads it (`error instanceof Error ? error.message : String(error)`). A logger written for version 1, whose functions declare `params: any[]`, `result: any` or `error: any`, keeps compiling.
 
 !!! info
 
@@ -77,7 +80,7 @@ type QueryType = 'selectOneRow' | 'selectManyRows' | 'selectOneColumnOneRow' | '
 
 ## A logger of your own, as a class
 
-To send the statements to a tracer or a metrics system, extend `LoggingQueryRunner` and override its protected methods `logQuery`, `logQueryResult` and `logQueryError`. They receive the same arguments as the functions of the logger, the timestamps included, and by default they call those functions; a subclass is created with only the query runner it wraps:
+To send the statements to a tracer or a metrics system, extend `LoggingQueryRunner` and override its protected methods `logQuery`, `logQueryResult` and `logQueryError`. They receive the same arguments as the functions of the logger, the timestamps and the context included, and by default they call those functions; a subclass is created with only the query runner it wraps:
 
 ```ts
 import { LoggingQueryRunner, type QueryRunner, type QueryType } from "ts-sql-query";
@@ -85,10 +88,10 @@ import { LoggingQueryRunner, type QueryRunner, type QueryType } from "ts-sql-que
 const durations: { queryType: QueryType, query: string, nanoseconds: bigint, failed: boolean }[] = []
 
 class MeasuringQueryRunner<T extends QueryRunner> extends LoggingQueryRunner<T> {
-    protected override logQueryResult(queryType: QueryType, query: string, _params: any[], _result: any, timestamps: { startedAt: bigint, endedAt: bigint }): void {
+    protected override logQueryResult(queryType: QueryType, query: string, _params: readonly unknown[], _result: unknown, timestamps: { startedAt: bigint, endedAt: bigint }): void {
         durations.push({ queryType, query, nanoseconds: timestamps.endedAt - timestamps.startedAt, failed: false })
     }
-    protected override logQueryError(queryType: QueryType, query: string, _params: any[], _error: any, timestamps: { startedAt: bigint, endedAt: bigint }): void {
+    protected override logQueryError(queryType: QueryType, query: string, _params: readonly unknown[], _error: unknown, timestamps: { startedAt: bigint, endedAt: bigint }): void {
         durations.push({ queryType, query, nanoseconds: timestamps.endedAt - timestamps.startedAt, failed: true })
     }
 }

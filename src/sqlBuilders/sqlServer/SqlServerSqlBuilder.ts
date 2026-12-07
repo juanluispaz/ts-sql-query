@@ -1,5 +1,5 @@
 import { durationFieldsOf } from '../../nodes/durationOfFields.js'
-import type { PlainTemporalFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
+import type { PlainTemporalConstantFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
 import { sqlServerOperationsThatNeedParenthesis } from './sqlServerOperationsThatNeedParenthesis.js'
 import type { SelectData, InsertData, DeleteData, UpdateData, FlatQueryColumns, QueryColumns, WithValuesData, OrderByEntry } from '../SqlBuilder.js'
@@ -1673,7 +1673,12 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     protected override _nanosecondsOfDifference(ticks: string, d: PlainTemporalDifferenceSql): string {
         return d.fields === 'timestamp' ? 'cast(' + ticks + ' as decimal(38)) * ' + d.tick : super._nanosecondsOfDifference(ticks, d)
     }
-    protected override _withWholeTime(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, _fields: 'time' | 'timestamp'): string {
+    protected override _withWholeTime(
+        context: SqlBuildContext,
+        valueSource: SqlPart,
+        given: PlainTemporalConstantFields,
+        _fields: 'time' | 'timestamp',
+    ): string {
         return 'dateadd(second, ' + this._withSeconds(context, valueSource, given) + ', ' + this._appendSql(valueSource, context, false) + ')'
     }
     protected override _durationTextFunctionName(): string {

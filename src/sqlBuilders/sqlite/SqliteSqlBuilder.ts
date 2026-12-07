@@ -1,5 +1,5 @@
 import { durationFieldsOf } from '../../nodes/durationOfFields.js'
-import type { PlainTemporalFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
+import type { PlainTemporalConstantFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
 import type { SelectData, InsertData, UpdateData, FlatQueryColumns, QueryColumns, OrderByEntry, PlainSelectData, CompoundSelectData } from '../SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn, isUsableValue } from '../../tables/queryColumns.js'
@@ -1945,7 +1945,12 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         const argument = this._dateFunctionArgument(context, valueSource)
         return 'cast(round((julianday(' + argument + ') - julianday(date(' + argument + '))) * 86400000) as integer) * 1000000'
     }
-    protected override _withWholeTime(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, fields: 'time' | 'timestamp'): string {
+    protected override _withWholeTime(
+        context: SqlBuildContext,
+        valueSource: SqlPart,
+        given: PlainTemporalConstantFields,
+        fields: 'time' | 'timestamp',
+    ): string {
         const value = this._dateFunctionArgument(context, valueSource)
         return this._sqliteTemporalIn(
             fields === 'time' ? 'time' : 'dateTime',

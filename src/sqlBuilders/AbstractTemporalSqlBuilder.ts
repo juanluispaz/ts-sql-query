@@ -18,10 +18,11 @@ import {
     type DurationPartsSql,
 } from '../values/temporal/durationValues.js'
 import {
-    hasFieldOfTheQuery,
+    hasOnlyConstantFields,
     isFieldOfTheQuery,
     plainTemporalFieldsOf,
     type PlainTemporalFieldOfQuery,
+    type PlainTemporalConstantFields,
     type PlainTemporalFields,
 } from '../typeSystem/temporalOptions/plainTemporalFields.js'
 import { dateOfStoredTimesOf, dayOfStoredYearMonthsOf, yearOfStoredMonthDaysOf } from '../values/temporal/temporalReference.js'
@@ -1392,7 +1393,7 @@ export abstract class AbstractTemporalSqlBuilder<
                 'Invalid fields to put in a ' + typeClass.type + ': ' + valueForMessage(value),
             )
         }
-        if (hasFieldOfTheQuery(given)) {
+        if (!hasOnlyConstantFields(given)) {
             // A field of the query is written where it is used, taken to its range or checked; without the function of
             // the library, which takes a null field as one not given
             return this._withFieldsOfTheQueryChecked(context, this._appendWithFieldsInline(context, valueSource, given, fields, reject), given, reject, fields)
@@ -1405,13 +1406,7 @@ export abstract class AbstractTemporalSqlBuilder<
             return this._dateWithFunction(
                 context,
                 valueSource,
-                this._integerOrNull(given.year as number | undefined) +
-                    ', ' +
-                    this._integerOrNull(given.month as number | undefined) +
-                    ', ' +
-                    this._integerOrNull(given.day as number | undefined) +
-                    ', ' +
-                    (reject ? '1' : '0'),
+                this._integerOrNull(given.year) + ', ' + this._integerOrNull(given.month) + ', ' + this._integerOrNull(given.day) + ', ' + (reject ? '1' : '0'),
             )
         }
         return this._appendWithFieldsInline(context, valueSource, given, fields, reject)
@@ -1477,17 +1472,17 @@ export abstract class AbstractTemporalSqlBuilder<
      * with of a time or a date and time that changes only its hour, its minute or its second: the value plus the
      * seconds from each of its fields to the one given, a time of the same day (the fields given are valid)
      */
-    protected _withWholeTime(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, _fields: 'time' | 'timestamp'): string {
+    protected _withWholeTime(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalConstantFields, _fields: 'time' | 'timestamp'): string {
         return this._appendSqlParenthesis(valueSource, context, false) + ' + make_interval(secs => ' + this._withSeconds(context, valueSource, given) + ')'
     }
     /** The seconds from the hour, the minute and the second of the value to the ones given (see _withWholeTime) */
-    protected _withSeconds(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields): string {
-        let result = given.hour === undefined ? '' : '(' + (given.hour as number) + ' - ' + this._integerPart(this._hour(context, valueSource)) + ') * 3600'
+    protected _withSeconds(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalConstantFields): string {
+        let result = given.hour === undefined ? '' : '(' + given.hour + ' - ' + this._integerPart(this._hour(context, valueSource)) + ') * 3600'
         if (given.minute !== undefined) {
-            result += (result ? ' + ' : '') + '(' + (given.minute as number) + ' - ' + this._integerPart(this._minute(context, valueSource)) + ') * 60'
+            result += (result ? ' + ' : '') + '(' + given.minute + ' - ' + this._integerPart(this._minute(context, valueSource)) + ') * 60'
         }
         if (given.second !== undefined) {
-            result += (result ? ' + ' : '') + '(' + (given.second as number) + ' - ' + this._integerPart(this._second(context, valueSource)) + ')'
+            result += (result ? ' + ' : '') + '(' + given.second + ' - ' + this._integerPart(this._second(context, valueSource)) + ')'
         }
         return result
     }

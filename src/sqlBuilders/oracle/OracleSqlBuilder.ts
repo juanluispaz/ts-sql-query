@@ -1,6 +1,6 @@
 import { durationFieldsOf } from '../../nodes/durationOfFields.js'
 import { dateOfStoredTimesOf } from '../../values/temporal/temporalReference.js'
-import type { PlainTemporalFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
+import type { PlainTemporalConstantFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
 import { oracleOperationsThatNeedParenthesis } from './oracleOperationsThatNeedParenthesis.js'
 import type { InsertData, SelectData, QueryColumns, FlatQueryColumns, WithSelectData, WithValuesData, OrderByEntry, SqlOperation } from '../SqlBuilder.js'
@@ -2113,7 +2113,12 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         // The seconds since midnight followed by the nine digits of the fraction: the nanoseconds, a number of digits
         return 'to_number(to_char(' + this._appendTimestampForTimeGetter(context, valueSource) + ", 'SSSSSFF9'))"
     }
-    protected override _withWholeTime(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, _fields: 'time' | 'timestamp'): string {
+    protected override _withWholeTime(
+        context: SqlBuildContext,
+        valueSource: SqlPart,
+        given: PlainTemporalConstantFields,
+        _fields: 'time' | 'timestamp',
+    ): string {
         return this._appendSqlParenthesis(valueSource, context, false) + ' + numtodsinterval(' + this._withSeconds(context, valueSource, given) + ", 'second')"
     }
     protected override _dateOfValue(context: SqlBuildContext, valueSource: SqlPart): string {

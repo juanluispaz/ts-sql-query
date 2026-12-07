@@ -30,14 +30,27 @@ export interface PlainTemporalFields {
     readonly nanosecond: number | PlainTemporalFieldOfQuery | undefined
 }
 
+/** The fields given to with when none is of the query: each a number, or not given */
+export interface PlainTemporalConstantFields extends PlainTemporalFields {
+    readonly year: number | undefined
+    readonly month: number | undefined
+    readonly day: number | undefined
+    readonly hour: number | undefined
+    readonly minute: number | undefined
+    readonly second: number | undefined
+    readonly millisecond: number | undefined
+    readonly microsecond: number | undefined
+    readonly nanosecond: number | undefined
+}
+
 /** Whether a field given to with is of the query */
 export function isFieldOfTheQuery(field: unknown): field is PlainTemporalFieldOfQuery {
     return field instanceof SqlPart
 }
 
-/** Whether a field of the fields given to with is of the query */
-export function hasFieldOfTheQuery(given: PlainTemporalFields): boolean {
-    return (
+/** Whether no field of the fields given to with is of the query */
+export function hasOnlyConstantFields(given: PlainTemporalFields): given is PlainTemporalConstantFields {
+    return !(
         isFieldOfTheQuery(given.year) ||
         isFieldOfTheQuery(given.month) ||
         isFieldOfTheQuery(given.day) ||

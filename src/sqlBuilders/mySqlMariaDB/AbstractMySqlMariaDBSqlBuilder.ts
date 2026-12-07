@@ -19,7 +19,12 @@ import type { AnyValueSource } from '../../typeSystem/valueSource.js'
 import { classOf } from '../../nodes/adaptedTypeClass.js'
 import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
-import { hasFieldOfTheQuery, plainTemporalFieldsOf, type PlainTemporalFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
+import {
+    hasOnlyConstantFields,
+    plainTemporalFieldsOf,
+    type PlainTemporalConstantFields,
+    type PlainTemporalFields,
+} from '../../typeSystem/temporalOptions/plainTemporalFields.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import { type SqlPart, LibraryObject, registerRequiredColumnOf } from '../../nodes/queryPart.js'
 import { impl } from '../../nodes/impl.js'
@@ -1330,8 +1335,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
                 'Invalid fields to put in a ' + typeClass.type + ': ' + valueForMessage(value),
             )
         }
-        const ofTheQuery = hasFieldOfTheQuery(given)
-        if (ofTheQuery) {
+        if (!hasOnlyConstantFields(given)) {
             // A field of the query is written where it is used, taken to its range or checked; without the function of
             // the library, which takes a null field as one not given
             return this._withFieldsOfTheQueryChecked(context, this._mySqlWithFields(context, valueSource, given, fields, reject), given, reject, fields)
@@ -1344,13 +1348,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
             return this._dateWithFunction(
                 context,
                 valueSource,
-                this._integerOrNull(given.year as number | undefined) +
-                    ', ' +
-                    this._integerOrNull(given.month as number | undefined) +
-                    ', ' +
-                    this._integerOrNull(given.day as number | undefined) +
-                    ', ' +
-                    (reject ? '1' : '0'),
+                this._integerOrNull(given.year) + ', ' + this._integerOrNull(given.month) + ', ' + this._integerOrNull(given.day) + ', ' + (reject ? '1' : '0'),
             )
         }
         return this._mySqlWithFields(context, valueSource, given, fields, reject)
@@ -1405,7 +1403,12 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
     protected override _nanosecondsOfDifference(ticks: string, d: PlainTemporalDifferenceSql): string {
         return d.fields === 'timestamp' ? 'cast(' + ticks + ' as decimal(65)) * ' + d.tick : super._nanosecondsOfDifference(ticks, d)
     }
-    protected override _withWholeTime(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, fields: 'time' | 'timestamp'): string {
+    protected override _withWholeTime(
+        context: SqlBuildContext,
+        valueSource: SqlPart,
+        given: PlainTemporalConstantFields,
+        fields: 'time' | 'timestamp',
+    ): string {
         // The value goes first, as its parameters in the text. addtime reads a text as a time, where date_add reads it
         // as a date and time (null for a time given as a value)
         const value = this._appendSql(valueSource, context, false)

@@ -5,7 +5,7 @@
 
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import { isLeapYear } from '../calendar.js'
-import { valueForMessage } from '../../errors/plainObjects.js'
+import { valueForMessage } from '../../errors/valueForMessage.js'
 
 /** The day of the date of a stored month of a year: from 1 to 28, a day every month has; INVALID_CONFIGURATION otherwise */
 export function dayOfStoredYearMonthsOf(day: number | undefined): number {

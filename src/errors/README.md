@@ -14,9 +14,9 @@ layer throws its errors. Read the [README of `src/`](../README.md) for the place
 |---|---|
 | [`TsSqlErrorReason.ts`](./TsSqlErrorReason.ts) | The union of the reasons (`TsSqlErrorReason`, one member per reason with its own fields), the reasons of a broken invariant of the library (`TsSqlInternalErrorReason`), `TsSqlDatabaseErrorCode`, `TsSqlDatabaseErrorNumber`: only types |
 | [`TsSqlError.ts`](./TsSqlError.ts) | The classes `TsSqlError`, `TsSqlQueryExecutionError`, `TsSqlProcessingError`, `QueryExecutionSource` |
-| [`plainObjects.ts`](./plainObjects.ts) | The questions every layer asks of a value: whether it is a plain object (`isPlainObject`: `{}` or `Object.create(null)`, read by its prototype only), whether it can have properties (`isObjectLike`), a property of a value of a driver or of the user (`propertyOf`), read without a cast; and the value written in the message of an error (`valueForMessage`: never `[object Object]`, and cut at 100 characters followed by `…` and the length, so every message that repeats a value of the user, of a driver or of the configuration calls it instead of `String` or `JSON.stringify`), which the stack of an error needs too, so it lives here, at the bottom of the layers. Not public |
+| [`valueForMessage.ts`](./valueForMessage.ts) | The value written in the message of an error (`valueForMessage`: never `[object Object]`, and cut at 100 characters followed by `…` and the length, so every message that repeats a value of the user, of a driver or of the configuration calls it instead of `String` or `JSON.stringify`), which the stack of an error needs too. It asks what the value is with the questions of [`values/plainObjects.ts`](../values/plainObjects.ts). Not public |
 
-All of them but `plainObjects.ts` are public, exported by the root path `ts-sql-query`. The user documentation of the reasons is
+All of them but `valueForMessage.ts` are public, exported by the root path `ts-sql-query`. The user documentation of the reasons is
 [`docs/api/error-management/`](../../docs/api/error-management/overview.md), whose hidden maintenance note says how it
 is rebuilt from this folder; what each driver gives and which reason it becomes is in the error mappers of the query
 runners ([queryRunners, "The errors"](../queryRunners/README.md#the-errors)).

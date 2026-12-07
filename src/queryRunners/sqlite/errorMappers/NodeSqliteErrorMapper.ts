@@ -1,6 +1,6 @@
 import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import { getSqliteEngineErrorReason, getSqliteErrorCodeName } from './SqliteErrorMapper.js'
-import { isObjectLike } from '../../../errors/plainObjects.js'
+import { isObjectLike } from '../../../values/plainObjects.js'
 
 /**
  * An error raised through `node:sqlite`: an `Error` that may carry the Node error `code`, and the SQLite result code

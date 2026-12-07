@@ -7,7 +7,7 @@
 // interface.
 
 import { createCipheriv, createDecipheriv } from 'node:crypto'
-import { valueForMessage } from '../../../errors/plainObjects.js'
+import { valueForMessage } from '../../../errors/valueForMessage.js'
 
 const algorithm = 'aes-128-ctr'
 

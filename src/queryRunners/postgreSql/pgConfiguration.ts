@@ -1,7 +1,7 @@
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { SessionTimeZone } from '../processTimeZone.js'
 import { postgreSqlOptionsTimeZone } from './postgreSqlSessionTimeZone.js'
-import { isObjectLike } from '../../errors/plainObjects.js'
+import { isObjectLike } from '../../values/plainObjects.js'
 
 /**
  * pg must receive the values as text: in its binary mode (`binary: true`, of the client or of the pool) a numeric is

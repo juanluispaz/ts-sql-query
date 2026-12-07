@@ -1,5 +1,5 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { valueForMessage } from '../errors/plainObjects.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 
 /**
  * The digits of the text of an exact decimal sent to the database: its precision and scale as a decimal type counts

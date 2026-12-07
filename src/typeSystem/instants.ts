@@ -27,7 +27,8 @@ import { BigintType } from './bigint.js'
 import { PlainDateTimeType, PlainDateType, PlainTimeType } from './plainDates.js'
 import { LocalDateTimeType } from './localDates.js'
 import { ZonedDateTimeType, zonedOfInstant, type OfDatabaseWithZoneRules } from './zonedDateTimes.js'
-import { isObjectLike, propertyOf, valueForMessage } from '../errors/plainObjects.js'
+import { isObjectLike, propertyOf } from '../values/plainObjects.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 
 /**
  * The date and time of the instant (or of the instant of a localDateTime) in the zone of the database: a plainDateTime

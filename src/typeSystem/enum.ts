@@ -3,7 +3,7 @@ import { EqualableType } from './equalable.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { ofStatics } from './dataTypeOfName.js'
 import type { OfStatics } from './dataTypeOfName.js'
-import { valueForMessage } from '../errors/plainObjects.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 
 /** The class of the data type of an enumeration, with its values (see EnumType.values) */
 export type EnumTypeClass<VALUE_TYPE, TYPE_NAME extends string> = DataTypeOfClass<EnumType<VALUE_TYPE, TYPE_NAME>> & {

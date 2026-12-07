@@ -5,7 +5,7 @@
 // (24 hours, 1440 minutes, 86400 seconds...), up to a whole day: the instant is rounded as if it were positive, so its
 // nanoseconds since the midnight in UTC before it are rounded, as for a date and time.
 
-import { isObjectLike, propertyOf } from '../../errors/plainObjects.js'
+import { isObjectLike, propertyOf } from '../../values/plainObjects.js'
 import { plainTemporalRoundingModeOf, type PlainTemporalRounding } from './plainTemporalRounding.js'
 
 type TimeUnit = 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond'

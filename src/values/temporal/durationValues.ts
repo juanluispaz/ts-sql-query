@@ -3,7 +3,7 @@
 
 import { temporalFor, temporalIfAvailable } from './temporal.js'
 import type { TemporalDuration } from '../../vocabulary/temporalTypes.js'
-import { isObjectLike } from '../../errors/plainObjects.js'
+import { isObjectLike } from '../plainObjects.js'
 
 /** Whether the value is a Temporal.Duration */
 export function isDurationValue(value: unknown): value is TemporalDuration {

@@ -47,7 +47,7 @@ import type { SqlOperation1BaseNode } from '../../nodes/operations.js'
 import { ConstNode } from '../../nodes/constants.js'
 import type { database } from '../../vocabulary/marks.js'
 import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
-import { valueForMessage } from '../../errors/plainObjects.js'
+import { valueForMessage } from '../../errors/valueForMessage.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$` and `#`
 // (`V$SESSION`, `T#1`) and the `@` of a database link (`emp@remote`)

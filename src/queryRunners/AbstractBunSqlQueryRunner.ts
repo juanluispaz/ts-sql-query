@@ -6,7 +6,7 @@ import { ignoreReleaseFailure } from './AbstractPoolQueryRunner.js'
 import { AbstractReservingSqlQueryRunner, countOf, resultItself } from './AbstractReservingSqlQueryRunner.js'
 import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
 import type { SQL, TransactionSQL, ReservedSQL } from 'bun'
-import { isObjectLike } from '../errors/plainObjects.js'
+import { isObjectLike } from '../values/plainObjects.js'
 
 /**
  * The base of the query runners of Bun SQL (`SQL` of `bun`), over a pool, a reserved connection or a transaction of

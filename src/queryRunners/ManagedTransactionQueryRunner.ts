@@ -3,7 +3,7 @@ import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, RollbackOpt
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { TransactionOutcome } from './transactionOutcome.js'
 import { existingQueryContextOf } from './QueryContextImpl.js'
-import { valueForMessage } from '../errors/plainObjects.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 
 /**
  * The base of a query runner over one connection of a driver. It executes each type of query with three primitives a

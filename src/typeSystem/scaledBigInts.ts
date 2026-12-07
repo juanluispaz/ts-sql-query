@@ -12,7 +12,7 @@ import { ofStatics } from './dataTypeOfName.js'
 import type { OfStatics } from './dataTypeOfName.js'
 import { DoubleType, IntType } from './number.js'
 import type { notCallable, scale } from '../vocabulary/marks.js'
-import { valueForMessage } from '../errors/plainObjects.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 
 /**
  * A `bigint` with its scale in its type: `ScaledBigInt<2>` keeps cents, and `12345n` is 123.45. At run time it is a

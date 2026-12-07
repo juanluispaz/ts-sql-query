@@ -7,7 +7,7 @@ import { zonedDateTimeText } from '../values/temporal/plainDateTimeText.js'
 import { isDnumValue, textOfDnum, textOfScaledDigits } from '../values/exactDecimalValues.js'
 import { dayOfStoredYearMonthsOf, yearOfStoredMonthDaysOf } from '../values/temporal/temporalReference.js'
 import { decimalText } from './valuesFromDB.js'
-import { valueForMessage } from '../errors/plainObjects.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 
 // The conversion of each family of data types sent to the database, called by transformValueToDB of
 // AbstractConnection: see README.md, "The conversion of the values"

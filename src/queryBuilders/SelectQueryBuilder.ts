@@ -59,7 +59,7 @@ import {
     addWithsOf,
 } from '../nodes/queryPart.js'
 import { newSelectColumnReference } from '../nodes/selectColumnReference.js'
-import { valueForMessage } from '../errors/plainObjects.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 
 /** The data of a select and of a compound select */
 export abstract class AbstractSelectData extends SelectQueryData {

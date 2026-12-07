@@ -35,7 +35,7 @@ import type { StringType } from '../../typeSystem/strings.js'
 import type { Sequence } from '../../expressions/sequence.js'
 import type { DataTypeName, DataTypeValueSourceOfName } from '../../typeSystem/dataTypeNames.js'
 import type { AnyNullableType } from '../../typeSystem/nullable.js'
-import { valueForMessage } from '../../errors/plainObjects.js'
+import { valueForMessage } from '../../errors/valueForMessage.js'
 
 export abstract class OracleConnection<NAME extends string> extends AbstractConnection<NConnection<'oracle', NAME>> {
     /**

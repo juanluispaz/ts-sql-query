@@ -5,7 +5,7 @@ import { databaseIsolationLevel } from './transactionIsolationLevel.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 import { noParamsWithTheHiddenPropertiesOf } from './QueryContextImpl.js'
-import { valueForMessage } from '../errors/plainObjects.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 
 /**
  * The base of every query runner of the library: what all of them do the same way. The promises of the provider

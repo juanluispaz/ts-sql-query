@@ -26,7 +26,7 @@ import { impl } from '../../nodes/impl.js'
 import { SelectColumnReferenceNode } from '../../nodes/selectColumnReference.js'
 import { ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
-import { valueForMessage } from '../../errors/plainObjects.js'
+import { valueForMessage } from '../../errors/valueForMessage.js'
 
 interface UpdateAssignment {
     readonly property: string

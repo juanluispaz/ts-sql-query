@@ -4,7 +4,7 @@
 // the increment truncated to an integer from 1 to 1e9, dividing the next larger unit and less than it for a unit of
 // the time; the mode, 'trunc' by default. `since` is `until` with the mode negated (floor for ceil), negated.
 
-import { isObjectLike, propertyOf } from '../../errors/plainObjects.js'
+import { isObjectLike, propertyOf } from '../../values/plainObjects.js'
 
 /** A unit of a difference, from the largest */
 export type PlainTemporalDifferenceUnit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond'

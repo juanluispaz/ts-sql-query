@@ -1,6 +1,6 @@
 // The functions of SQLite's uuid extension (see sqliteFunctions.ts)
 
-import { isObjectLike } from '../../../errors/plainObjects.js'
+import { isObjectLike } from '../../../values/plainObjects.js'
 
 const hexDigits = '0123456789abcdef'
 

@@ -16,7 +16,7 @@ import {
 } from '../values/temporal/plainDateTimeText.js'
 import { durationOfReceivedValue } from '../values/temporal/durationValues.js'
 import { decimalsOfSqlDataType, dnumOfText, exactDecimalTextWithDecimals, isDnumValue, scaledDigitsOfText, textOfDnum } from '../values/exactDecimalValues.js'
-import { valueForMessage } from '../errors/plainObjects.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 
 // The conversion of each family of data types received from the database, called by transformValueFromDB of
 // AbstractConnection: see README.md, "The conversion of the values"

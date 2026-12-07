@@ -59,7 +59,7 @@ import type { SqlPart } from '../nodes/queryPart.js'
 import { ColumnNode } from '../nodes/column.js'
 import { ValueSourceNode, expectSqlPart, nodeOf } from '../nodes/ValueSourceNode.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
-import { valueForMessage } from '../errors/plainObjects.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 
 export abstract class AbstractTemporalSqlBuilder<
     CONFIG extends ConnectionConfiguration = ConnectionConfiguration,

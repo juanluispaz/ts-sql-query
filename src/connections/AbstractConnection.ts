@@ -136,7 +136,7 @@ import type { TemporalDurationLike, TemporalDurationLikeOfQuery } from '../vocab
 import { PlainDateTimeType, PlainDateType, PlainTimeType } from '../typeSystem/plainDates.js'
 import { InstantType, instantFromEpoch } from '../typeSystem/instants.js'
 import { durationIsoText, durationOfArgument, isDurationValue } from '../values/temporal/durationValues.js'
-import { valueForMessage } from '../errors/plainObjects.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 import { type DurationType, durationArgument } from '../typeSystem/durations.js'
 import { durationFieldNames } from '../nodes/durationOfFields.js'
 import type { BigintType } from '../typeSystem/bigint.js'

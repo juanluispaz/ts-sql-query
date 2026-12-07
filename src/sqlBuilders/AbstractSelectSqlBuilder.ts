@@ -40,7 +40,7 @@ import { AbstractTemporalSqlBuilder } from './AbstractTemporalSqlBuilder.js'
 import { SqlPart, operandOf } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
-import { valueForMessage } from '../errors/plainObjects.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 
 function isIntersectOperator(operator: CompoundOperator): boolean {
     return operator === 'intersect' || operator === 'intersectAll'

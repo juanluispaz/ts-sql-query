@@ -2,7 +2,7 @@
 
 This folder has what the library knows of the values of JavaScript it sends and reads, without a query: the ISO
 calendar and the texts of a date and a time, the forms of an exact decimal, what a plain object is, and Temporal (`temporal/`): how the library
-reaches it, the text it sends of each value and what it accepts reading. It sits low in the order of the layers
+reaches it, the text it sends of each value and what it accepts reading. It sits at the bottom of the order of the layers, with the errors and the vocabulary
 ([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-where-each-thing-lives)): at run time it imports only the errors, and
 the connections, the SQL builders, the query runners and the type system read it. Read the
 [README of `src/`](../README.md) for the place of each layer. The design of the temporal values (what each one is,
@@ -13,6 +13,7 @@ methods of the Temporal data types are in [`typeSystem/temporalOptions/`](../typ
 
 | File | What it has | Who reads it |
 |---|---|---|
+| [`plainObjects.ts`](./plainObjects.ts) | The questions every layer asks of a value: whether it is a plain object (`isPlainObject`: `{}` or `Object.create(null)`, read by its prototype only), whether it can have properties (`isObjectLike`), a property of a value of a driver or of the user (`propertyOf`), read without a cast | every layer, and the messages of the errors |
 | [`calendar.ts`](./calendar.ts) | The ISO calendar: `pad`, `yearText`, `isLeapYear`, `daysInMonth`, the patterns of a text of a date and time (`dateTimeTextPattern`, `dateTimeTextWithEraPattern`, which accepts PostgreSQL's era `BC`), and `setTheHourOfALocalDate` | the connections, the text of a date, Temporal, the Oracle parameter types, the SQLite functions |
 | [`utcDateTimeText.ts`](./utcDateTimeText.ts) | The text of a `Date` from its UTC getters (`utcDateText`, `utcTimeText`), its reading back (`parseUtcDateTimeText`), and `isDateTimeTextOutOfCalendar` | the connections, the parameter types |
 | [`exactDecimalValues.ts`](./exactDecimalValues.ts) | The forms of an exact decimal (its text, a dnum, a scaled bigint) and the conversions between them | `AbstractConnection`, `OracleDBQueryRunner` |

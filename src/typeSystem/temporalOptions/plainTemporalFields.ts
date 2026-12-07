@@ -4,7 +4,7 @@
 // for a month it computes), and a field of a time out of its range to the nearest value it can have.
 
 import { daysInMonth } from '../../values/calendar.js'
-import { isObjectLike } from '../../errors/plainObjects.js'
+import { isObjectLike } from '../../values/plainObjects.js'
 
 /**
  * A field of the query given to with (an int, like a column): its value is only known by the database, which takes it

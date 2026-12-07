@@ -110,7 +110,7 @@ function resultColumnOf(name: string, path: string, valueSource: AnyValueSource,
  * reads where it was executed, the name and metadata the user gave it, the columns of its result, and the
  * configuration of the connection. The query is executed with these params.
  */
-export function executionParamsOf<PARAMS extends any[]>(source: Error, params: PARAMS, sqlBuilder: SqlBuilder, resultColumns: readonly QueryResultColumn[], queryMetadata?: {queryExecutionName?: string,  queryExecutionMetadata?: any} | undefined, isSelectPageCountQuery?: boolean): PARAMS {
+export function executionParamsOf<PARAMS extends any[]>(source: Error, params: PARAMS, sqlBuilder: SqlBuilder, resultColumns: readonly QueryResultColumn[], queryMetadata?: {queryExecutionName?: string,  queryExecutionMetadata?: any}, isSelectPageCountQuery?: boolean): PARAMS {
     sqlBuilder._checkConnectionConfiguration()
     const executionParams = paramsForExecution(params) as PARAMS
     const queryContext = queryContextOf(executionParams)

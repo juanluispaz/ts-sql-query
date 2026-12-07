@@ -588,7 +588,7 @@ export abstract class AbstractSqlBuilderCore {
      * The context the type adapters receive: the one of the construction, or the one of the SQL builder for what is
      * not part of one (a value only looked at, a projection, a value read)
      */
-    protected _typeAdapterContextOf(context?: SqlBuildContext | undefined): TypeAdapterContextImpl {
+    protected _typeAdapterContextOf(context?: SqlBuildContext): TypeAdapterContextImpl {
         if (context) {
             let result = context.typeAdapterContext
             if (!result) {

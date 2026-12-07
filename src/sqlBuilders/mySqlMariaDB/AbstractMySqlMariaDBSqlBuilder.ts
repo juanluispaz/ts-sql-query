@@ -58,7 +58,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     protected _supportCastAsDouble(): boolean {
         return false
     }
-    protected override _buildSelectGroupBy(query: PlainSelectData, context: SqlBuildContext, isOutermostQuery: boolean, selectColumnsSql?: Map<AnyValueSource, SelectColumnSql> | undefined): string {
+    protected override _buildSelectGroupBy(query: PlainSelectData, context: SqlBuildContext, isOutermostQuery: boolean, selectColumnsSql?: Map<AnyValueSource, SelectColumnSql>): string {
         if (selectColumnsSql) {
             // In a having, MySQL and MariaDB resolve a name to a column of the group by written as a bare column
             // before the alias of the select: when they are different values, the alias would silently filter by

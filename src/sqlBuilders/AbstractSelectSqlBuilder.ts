@@ -386,7 +386,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
     private _appendGroupByPosition(selectColumn: SelectColumnSql): string {
         return '' + selectColumn.position
     }
-    protected _buildSelectGroupBy(query: PlainSelectData, context: SqlBuildContext, isOutermostQuery: boolean, selectColumnsSql?: Map<AnyValueSource, SelectColumnSql> | undefined): string {
+    protected _buildSelectGroupBy(query: PlainSelectData, context: SqlBuildContext, isOutermostQuery: boolean, selectColumnsSql?: Map<AnyValueSource, SelectColumnSql>): string {
         const groupBy = query.groupBy
         if (groupBy.length <= 0) {
             return ''

@@ -53,7 +53,7 @@ export class TypeAdapterContextImpl implements TypeAdapterValueToDBContext, Type
      */
     jsonNumberProjection: string | undefined = undefined
 
-    constructor(connectionConfiguration: ConnectionConfiguration, builtQueryContext?: QueryContextImpl | undefined) {
+    constructor(connectionConfiguration: ConnectionConfiguration, builtQueryContext?: QueryContextImpl) {
         this.connectionConfiguration = connectionConfiguration
         this.builtQueryContext = builtQueryContext
         this.queryContext = builtQueryContext

@@ -175,7 +175,7 @@ export function postgreSqlParamType(requestedType: DataTypeClass | undefined, va
  * A value of a database outside UTC (zoned) is always cast to a timestamptz, which the database converts with its
  * session.
  */
-export function postgreSqlPlaceholder(index: number, value: unknown, requestedType: DataTypeClass | undefined, forceTypeCast: boolean, zoned: boolean = false, ofSqlDataType?: PostgreSqlParamType | undefined): string {
+export function postgreSqlPlaceholder(index: number, value: unknown, requestedType: DataTypeClass | undefined, forceTypeCast: boolean, zoned: boolean = false, ofSqlDataType?: PostgreSqlParamType): string {
     const placeholder = '$' + (index + 1)
     if (!forceTypeCast && !zoned) {
         return placeholder

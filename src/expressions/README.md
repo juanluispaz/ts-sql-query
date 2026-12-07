@@ -194,21 +194,24 @@ is the union of the sources of the arguments that are values of the query, or th
 (`NO_SOURCE`) when all are plain values (`SourceOfFragmentCall`). The function has one call signature, with a type
 parameter per argument:
 
-- `FragmentFunctionN` and `FragmentFunctionIfValueN` take, in each argument, `TypeOfArgument<A> | ArgForFn<S, A>`
-  (the value, or a value source of the source `S`): `S` is inferred from a value source and stays `never` for a value.
-  The result reads the sources through `NoInfer`: without it, a call in a position that expects a type (the operand of
-  `equals`, a column of `select`) infers `S` from that type too, and a call with values gets the source of the
-  position, an aggregate included.
-- A required argument takes a value source of any optionality but `'optional'`, with its own type parameter `O`
-  (`RequiredArgumentOptionalType`, `'required'` for a value): a required column of a left join, or a value required in
-  an optional object, is a value of the query that is null only where an operation of the library would also give
-  null. The result combines the optionality of the fragment with them (`ResultOfFragmentCall`, `CombinedOptionality`
-  in the `IfValue` form), the same result an operation of the library gives with that operand; an optional argument
-  adds nothing, the fragment already says what it gives for a null.
-- `FragmentFunctionMaybeOptionalN` needs the type of what is given, for its optionality (a `null` is optional), so its
-  type parameter is the whole argument (`SourceOfArgumentGiven`, `OptionalityOfArgumentGiven`); an `any` counts as an
-  optional value. Both read each member of a union apart: `flag ? t1.req : 5` adds the source of its value source, and
-  its optionality combines the one of each member.
+- Each argument has its own type parameter, the whole argument given (`V extends TypeOfArgument<A> |
+  ArgBaseTypeForFn<A>`): the source of the result is the one of each value source given (`SourceOfArgumentGiven`,
+  `never` for a value and for an `any`). The argument is inferred from what is given, never from the position the
+  call is in (the operand of `equals`, a column of `select`), so a call with values doesn't get the source of the
+  position.
+- A required argument takes a value source of any optionality but `'optional'` (`ArgForFn`,
+  `RequiredArgumentOptionalType`): a required column of a left join, or a value required in an optional object, is a
+  value of the query that is null only where an operation of the library would also give null. In
+  `FragmentFunctionN` and `FragmentFunctionIfValueN` the result combines the optionality of the fragment with the one
+  of what is given to its required arguments (`OptionalityOfRequiredArgumentGiven`, `ResultOfFragmentCall`,
+  `CombinedOptionality` in the `IfValue` form), the same result an operation of the library gives with that operand,
+  and an `any` there is optional, as it is for an operation; an optional argument adds nothing, the fragment already
+  says what it gives for a null. An aggregate fragment (`EXTRA_SOURCE` is its mark of an aggregate) gives the
+  optionality it declares (`OptionalityOfRequiredArguments`), as the aggregates of the library do: `count` of a
+  column of a left join is required.
+- `FragmentFunctionMaybeOptionalN` gives the optionality of every argument (`OptionalityOfArgumentGiven`: a `null` is
+  optional, and so is an `any`), also in its aggregate form. Each form reads each member of a union apart:
+  `flag ? t1.req : 5` adds the source of its value source, and its optionality combines the one of each member.
 
 One signature costs the compiler less than one overload per combination
 ([COMPILER, "Overloads or unions"](../COMPILER.md#overloads-or-unions)) and gives errors on the argument that is wrong.

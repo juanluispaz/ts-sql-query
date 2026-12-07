@@ -90,6 +90,15 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {
     maybeAggregate2 = this.buildAggregateFragmentWithMaybeOptionalArgs(this.arg('int', 'optional'), this.arg('int', 'optional')).as(
         (a1, a2) => this.aggregateFragmentWithType('int', 'optional').sql`${a1} + ${a2}`,
     )
+    argsAggregateRequired = this.buildAggregateFragmentWithArgs(this.arg('int', 'required')).as(
+        (a1) => this.aggregateFragmentWithType('int', 'required').sql`count(${a1})`,
+    )
+    ifValueAggregateRequired = this.buildAggregateFragmentWithArgsIfValue(this.arg('int', 'required')).as(
+        (a1) => this.aggregateFragmentWithType('boolean', 'required').sql`count(${a1}) > 0`,
+    )
+    maybeAggregateRequired = this.buildAggregateFragmentWithMaybeOptionalArgs(this.arg('int', 'required')).as(
+        (a1) => this.aggregateFragmentWithType('int', 'optional').sql`max(${a1})`,
+    )
     argsMixed = this.buildFragmentWithArgs(
         this.arg('int', 'required'),
         this.arg('int', 'optional'),
@@ -895,6 +904,21 @@ describe('The calls of a fragment built with arguments', () => {
         assertType<Exact<typeof r342, ValueSource<S2, IntType, 'optional'>>>()
         const r343 = conn.maybe2(t1.req, anything)
         assertType<Exact<typeof r343, ValueSource<S1, IntType, 'optional'>>>()
+        // In a required argument, a value typed any is the most permissive operand, as in an operation of the library
+        // (t1.req.equals(anything) is optional): the result is optional
+        const r348 = conn.argsMixed(anything, null, 5, undefined, 1)
+        assertType<Exact<typeof r348, ValueSource<S0, IntType, 'optional'>>>()
+        const r349 = conn.argsMixed(t1.req, null, 5, undefined, anything)
+        assertType<Exact<typeof r349, ValueSource<S1, IntType, 'optional'>>>()
+        const r350 = conn.argsMixed(t1.req, null, anything, undefined, 1)
+        assertType<Exact<typeof r350, ValueSource<S1, IntType, 'optional'>>>()
+        const r351 = conn.ifValueMixed(anything, null, 5, undefined, 1)
+        assertType<Exact<typeof r351, IfValueSource<S0, 'optional'>>>()
+        const r352 = conn.maybeMixed(anything, 5, 5, 5, 1)
+        assertType<Exact<typeof r352, ValueSource<S0, IntType, 'optional'>>>()
+        // An aggregate fragment gives the optionality it declares, also with a value typed any
+        const r353 = conn.argsAggregateRequired(anything)
+        assertType<Exact<typeof r353, ValueSource<S0 | SA, IntType, 'required'>>>()
         // A constant is a value source: its source joins the others
         const r344 = conn.args1(constant)
         assertType<Exact<typeof r344, ValueSource<S0, IntType, 'required'>>>()
@@ -1253,8 +1277,14 @@ describe('The calls of a fragment built with arguments', () => {
                 r345,
                 r346,
                 r347,
+                r348,
+                r349,
+                r350,
+                r351,
+                r352,
+                r353,
             ].length,
-        ).toBe(347)
+        ).toBe(353)
     })
 
     test('a-call-with-an-argument-that-is-a-value-source-or-a-value-takes-the-source-of-the-value-source', () => {
@@ -1355,7 +1385,25 @@ describe('The calls of a fragment built with arguments', () => {
         assertType<Exact<typeof r15, ValueSource<S1, IntType, 'requiredInOptionalObject'>>>()
         const r16 = conn.maybeMixed(lj1.req, null, 5, undefined, 1)
         assertType<Exact<typeof r16, ValueSource<L1, IntType, 'optional'>>>()
-        expect([reference, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16].length).toBe(17)
+        // An aggregate fragment gives the optionality it declares: the aggregates of the library don't take the one of
+        // their operand (count(lj1.req) is required); the maybe-optional form gives the one of its arguments
+        const countOfLeftJoin = conn.count(lj1.req)
+        assertType<Exact<typeof countOfLeftJoin, ValueSource<L1 | SA, IntType, 'required'>>>()
+        const r17 = conn.argsAggregateRequired(lj1.req)
+        assertType<Exact<typeof r17, ValueSource<L1 | SA, IntType, 'required'>>>()
+        const r18 = conn.argsAggregateRequired(t1.req.asRequiredInOptionalObject())
+        assertType<Exact<typeof r18, ValueSource<S1 | SA, IntType, 'required'>>>()
+        const r19 = conn.ifValueAggregateRequired(lj1.req)
+        assertType<Exact<typeof r19, IfValueSource<L1 | SA, 'required'>>>()
+        const r20 = conn.ifValueAggregateRequired(t1.req.asRequiredInOptionalObject())
+        assertType<Exact<typeof r20, IfValueSource<S1 | SA, 'required'>>>()
+        const r21 = conn.maybeAggregateRequired(lj1.req)
+        assertType<Exact<typeof r21, ValueSource<L1 | SA, IntType, 'originallyRequired'>>>()
+        const r22 = conn.maybeAggregateRequired(t1.req)
+        assertType<Exact<typeof r22, ValueSource<S1 | SA, IntType, 'required'>>>()
+        expect([reference, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, countOfLeftJoin, r17, r18, r19, r20, r21, r22].length).toBe(
+            24,
+        )
     })
 
     test('a-call-with-a-required-argument-of-a-left-join-gives-what-an-operation-gives', async () => {

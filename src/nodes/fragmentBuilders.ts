@@ -46,7 +46,7 @@ export class FragmentFunctionBuilder {
                 const arg = args[i]
                 const definition = this.definitions[i]!
                 if (isValueSource(arg)) {
-                    if (definition.optionalType === 'required') {
+                    if (definition.optionalType === 'required' && !this.isAggregate) {
                         requiredArgumentsOptionalType = mergeOptional(requiredArgumentsOptionalType, asNodeValueSource(arg)[impl].optionalType)
                     }
                     newArgs.push(arg)
@@ -81,7 +81,7 @@ export class FragmentFunctionBuilderIfValue {
                 const arg = args[i]
                 const definition = this.definitions[i]!
                 if (isValueSource(arg)) {
-                    if (definition.optionalType === 'required') {
+                    if (definition.optionalType === 'required' && !this.isAggregate) {
                         requiredArgumentsOptionalType = mergeOptional(requiredArgumentsOptionalType, asNodeValueSource(arg)[impl].optionalType)
                     }
                     newArgs.push(arg)

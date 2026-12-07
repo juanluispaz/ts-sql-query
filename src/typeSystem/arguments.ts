@@ -73,6 +73,26 @@ export type ResultOfFragmentCall<SOURCE extends NSource, RESULT, ARGUMENTS_OPTIO
         ? ValueSource<SOURCE, TYPE, CombinedOptionality<OPTIONAL_TYPE, CombinedOptionalityOfUnion<ARGUMENTS_OPTIONAL_TYPE>>>
         : never
 
+/**
+ * The optionality what a call gives for an argument adds to the result: the one of a required argument, as an operand
+ * of an operation of the library adds its own (`OptionalityOfArgumentGiven`, so a value without a type, `any`, is
+ * optional); an optional argument adds none, the fragment says what it gives for a null
+ */
+export type OptionalityOfRequiredArgumentGiven<ARG, VALUE> = ARG extends { readonly optionalType: infer ARG_OPTIONAL_TYPE }
+    ? 'required' extends ARG_OPTIONAL_TYPE
+        ? OptionalityOfArgumentGiven<VALUE>
+        : 'required'
+    : 'required'
+
+/**
+ * The optionality the value sources given to the required arguments add to the result of a call: none for an
+ * aggregate fragment, whose `EXTRA_SOURCE` is its mark of an aggregate; it gives the optionality it declares, as
+ * `count` of a column of a left join is required
+ */
+export type OptionalityOfRequiredArguments<EXTRA_SOURCE extends NSource, ARGUMENTS_OPTIONAL_TYPE extends OptionalType> = [EXTRA_SOURCE] extends [never]
+    ? ARGUMENTS_OPTIONAL_TYPE
+    : 'required'
+
 /** An argument that takes only a value is required inside the fragment of an if-value builder: it is there only with a value */
 type RequiredArgumentWhenValueMode<ARG> =
     ARG extends Argument<infer TYPE, any, infer MODE> ? (MODE extends 'value' ? Argument<TYPE, 'required', MODE> : ARG) : never

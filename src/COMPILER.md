@@ -248,6 +248,14 @@ another. Here it pays, unlike the merges above, because the hover and the errors
 that is wrong and what it accepts, instead of "No overload matches this call" and the first argument of the last
 overload ([expressions, "The fragments"](./expressions/README.md#the-fragments-and-default)).
 
+The type parameter of each argument of `FragmentFunctionN` and `FragmentFunctionIfValueN` was the source of a value
+source (`S`, read through `NoInfer`) and its optionality (`O`); an argument typed `any` infers neither, so the result
+was required, while an operation of the library with an `any` operand is optional. It is now the whole argument (`V`),
+as in `FragmentFunctionMaybeOptionalN`, whose optionality answers `'optional'` for an `any`. Measured on dc0e3bcf5:
++4.1 % types, +5.2 % instantiations, +2.8 % memory and +3.6 % check time in the `newest` cells of PostgreSQL, MySQL,
+MariaDB, SQL Server and Oracle, +0.04 % in the SQLite one, +0.3 % / +0.2 % in `postgres/types.negative`, +0.5 % / +0.3 %
+in `src`: the price of giving a fragment the result an operation gives.
+
 ## Interface or intersection alias
 
 The belief that an `interface` is cheaper than an alias of an intersection doesn't hold here. Rewriting

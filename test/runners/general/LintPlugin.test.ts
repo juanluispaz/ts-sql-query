@@ -641,10 +641,36 @@ run('non-null-where-proven', {
         {
             code: `const value = map.get(key)!`,
             filename: 'src/x/Allowed.ts',
-            options: [{ allow: [{ file: 'src/x/Allowed.ts', expression: 'map.get(key)', reason: 'r' }] }],
+            options: [{ allow: [{ file: 'src/x/Allowed.ts', function: '<module>', expression: 'map.get(key)', reason: 'r' }] }],
         },
+        {
+            code: `function f() { return map.get(key)! }`,
+            filename: 'src/x/AllowedInF.ts',
+            options: [{ allow: [{ file: 'src/x/AllowedInF.ts', function: 'f', expression: 'map.get(key)', reason: 'r' }] }],
+        },
+        `const length = items.length\nuse(items)\nfor (let i = 0; i < length; i++) { use(items[i]!) }`,
     ],
     invalid: [
+        // What changes the array or the object in the loop, or between the length read and the loop
+        { code: `for (let i = 0, length = items.length; i < length; i++) { delete items[0]; use(items[i]!) }` },
+        { code: `for (const key in object) { delete object[key]; use(object[key]!) }` },
+        { code: `for (const key in this.object) { this.object = {}; use(this.object[key]!) }` },
+        { code: `for (let i = 0, length = this.items.length; i < length; i++) { this.items = []; use(this.items[i]!) }` },
+        { code: `const length = items.length\nitems.pop()\nfor (let i = 0; i < length; i++) { use(items[i]!) }` },
+        { code: `const length = this.items.length\nthis.items = other\nfor (let i = 0; i < length; i++) { use(this.items[i]!) }` },
+        { code: `const length = items.length\nif (ok) { items.length = 0; for (let i = 0; i < length; i++) { use(items[i]!) } }` },
+        {
+            // Allowed in another function: the ! is reported, and the entry has no ! left
+            code: `function g() { return map.get(key)! }`,
+            filename: 'src/x/AllowedInF2.ts',
+            options: [{ allow: [{ file: 'src/x/AllowedInF2.ts', function: 'f', expression: 'map.get(key)', reason: 'r' }] }],
+            errors: 2,
+        },
+        {
+            code: `function f() { return map.get(key) }`,
+            filename: 'src/x/Stale.ts',
+            options: [{ allow: [{ file: 'src/x/Stale.ts', function: 'f', expression: 'map.get(key)', reason: 'r' }] }],
+        },
         { code: `const value = map.get(key)!` },
         { code: `const first = items[0]!` },
         { code: `for (let i = 0, length = items.length; i < length; i++) { use(others[i]!) }` },
@@ -660,7 +686,7 @@ run('non-null-where-proven', {
         {
             code: `const value = map.get(key)!`,
             filename: 'src/x/Other.ts',
-            options: [{ allow: [{ file: 'src/x/Allowed.ts', expression: 'map.get(key)', reason: 'r' }] }],
+            options: [{ allow: [{ file: 'src/x/Allowed.ts', function: '<module>', expression: 'map.get(key)', reason: 'r' }] }],
         },
     ],
 })

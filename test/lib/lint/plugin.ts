@@ -1074,6 +1074,10 @@ interface AllowedCast {
     readonly reason: string
 }
 
+interface AllowedAssertion extends AllowedCast {
+    readonly function: string
+}
+
 const noAsAny: Rule = {
     meta: {
         type: 'problem',
@@ -1270,7 +1274,10 @@ const castsOnlyInBridges: Rule = {
 // A non-null assertion only where the code around it proves it: the element of an indexed loop over the same array,
 // or the property of a for…in over the same object
 
-/** Whether an assignment, an update or a delete writes the name, or a call or an assignment shrinks the array, in the node */
+/**
+ * Whether, in the node, an assignment or an update writes the name, an assignment writes the array or object itself
+ * (`this.items = …`), a delete removes one of its members, or a call or an assignment shrinks the array
+ */
 function writesOrShrinks(node: Node, name: string | undefined, arrayText: string, context: RuleContext): boolean {
     let found = false
     const visit = (current: unknown): void => {
@@ -1286,7 +1293,18 @@ function writesOrShrinks(node: Node, name: string | undefined, arrayText: string
         const n = current as Node
         if (
             (n.type === 'AssignmentExpression' && n.left?.type === 'Identifier' && n.left.name === name) ||
-            (n.type === 'UpdateExpression' && n.argument?.type === 'Identifier' && n.argument.name === name)
+            (n.type === 'UpdateExpression' && n.argument?.type === 'Identifier' && n.argument.name === name) ||
+            (n.type === 'AssignmentExpression' && arrayText !== '' && context.sourceCode.getText(n.left!) === arrayText)
+        ) {
+            found = true
+            return
+        }
+        if (
+            n.type === 'UnaryExpression' &&
+            n.operator === 'delete' &&
+            n.argument?.type === 'MemberExpression' &&
+            arrayText !== '' &&
+            context.sourceCode.getText(n.argument.object!) === arrayText
         ) {
             found = true
             return
@@ -1339,8 +1357,45 @@ function upperBoundOf(test: Node | undefined, index: string): Node | undefined {
     return undefined
 }
 
+/**
+ * Whether no statement between the declaration and the loop, in the block of the declaration, writes or shrinks the
+ * array; false when the loop isn't in that block
+ */
+function unchangedBetween(declarator: Node, loop: Node, arrayName: string | undefined, arrayText: string, context: RuleContext): boolean {
+    const declaration = declarator.parent
+    const block = declaration?.parent
+    const body = block?.body
+    if (!declaration || !Array.isArray(body)) {
+        return false
+    }
+    const statements: readonly Node[] = body
+    let inBlock: Node | null | undefined = loop
+    while (inBlock && inBlock.parent !== block) {
+        inBlock = inBlock.parent
+    }
+    const from = statements.indexOf(declaration)
+    const to = inBlock ? statements.indexOf(inBlock) : -1
+    if (from < 0 || to <= from) {
+        return false
+    }
+    for (let i = from + 1; i < to; i++) {
+        if (writesOrShrinks(statements[i]!, arrayName, arrayText, context)) {
+            return false
+        }
+    }
+    // The loop inside another statement: what runs in it before the loop counts too
+    return inBlock === loop || !writesOrShrinks(inBlock!, arrayName, arrayText, context)
+}
+
 /** Whether the expression is `<array>.length`, directly or through a name declared with it in the declarations */
-function isLengthOf(node: Node | undefined, arrayText: string, declarations: readonly Node[], context: RuleContext): boolean {
+function isLengthOf(
+    node: Node | undefined,
+    arrayText: string,
+    declarations: readonly Node[],
+    context: RuleContext,
+    loop: Node,
+    arrayName: string | undefined,
+): boolean {
     let bound = node
     if (bound?.type === 'Identifier') {
         const identifier = bound
@@ -1354,7 +1409,12 @@ function isLengthOf(node: Node | undefined, arrayText: string, declarations: rea
             // A const declared before the loop: `const length = a.length`
             const definition = variableOf(context, identifier)?.defs[0]
             const declarator = definition?.node
-            if (declarator?.type === 'VariableDeclarator' && declarator.parent?.type === 'VariableDeclaration' && declarator.parent.kind === 'const') {
+            if (
+                declarator?.type === 'VariableDeclarator' &&
+                declarator.parent?.type === 'VariableDeclaration' &&
+                declarator.parent.kind === 'const' &&
+                unchangedBetween(declarator, loop, arrayName, arrayText, context)
+            ) {
                 bound = declarator.init ?? undefined
             }
         }
@@ -1379,7 +1439,7 @@ function isIncrease(update: Node | null | undefined, index: string): boolean {
 }
 
 /** Whether the loop is `for (let i = <n ≥ 0>, length = a.length; i < length; i++)` over the array, or `i < a.length` */
-function isIndexedLoopOver(loop: Node, index: string, arrayText: string, context: RuleContext): boolean {
+function isIndexedLoopOver(loop: Node, index: string, arrayText: string, arrayName: string | undefined, context: RuleContext): boolean {
     const init = loop.init
     if (init?.type !== 'VariableDeclaration') {
         return false
@@ -1394,7 +1454,7 @@ function isIndexedLoopOver(loop: Node, index: string, arrayText: string, context
     if (!counter || !isNonNegativeIntegerLiteral(counter.init) || !isIncrease(loop.update, index)) {
         return false
     }
-    return isLengthOf(upperBoundOf(loop.test, index), arrayText, declarations, context)
+    return isLengthOf(upperBoundOf(loop.test, index), arrayText, declarations, context, loop, arrayName)
 }
 
 const nonNullWhereProven: Rule = {
@@ -1409,8 +1469,8 @@ const nonNullWhereProven: Rule = {
                         type: 'array',
                         items: {
                             type: 'object',
-                            properties: { file: { type: 'string' }, expression: { type: 'string' }, reason: { type: 'string' } },
-                            required: ['file', 'expression', 'reason'],
+                            properties: { file: { type: 'string' }, function: { type: 'string' }, expression: { type: 'string' }, reason: { type: 'string' } },
+                            required: ['file', 'function', 'expression', 'reason'],
                             additionalProperties: false,
                         },
                     },
@@ -1420,8 +1480,9 @@ const nonNullWhereProven: Rule = {
         ],
     },
     create(context) {
-        const allowed = (context.options[0] as { allow?: readonly AllowedCast[] } | undefined)?.allow ?? []
+        const allowed = (context.options[0] as { allow?: readonly AllowedAssertion[] } | undefined)?.allow ?? []
         const filename = normalizedPath(context.filename)
+        const used = new Set<number>()
         const isProven = (member: Node): boolean => {
             const index = member.property
             if (member.type !== 'MemberExpression' || !member.computed || index?.type !== 'Identifier') {
@@ -1445,7 +1506,7 @@ const nonNullWhereProven: Rule = {
                         continue
                     }
                     return (
-                        isIndexedLoopOver(current, index.name!, arrayText, context) &&
+                        isIndexedLoopOver(current, index.name!, arrayText, arrayName, context) &&
                         !writesOrShrinks(current.body as Node, index.name, arrayText, context) &&
                         (arrayName === undefined || !writesOrShrinks(current.body as Node, arrayName, arrayText, context))
                     )
@@ -1455,8 +1516,8 @@ const nonNullWhereProven: Rule = {
                     if (left?.type === 'Identifier' && left.name === index.name) {
                         return (
                             context.sourceCode.getText(current.right!) === arrayText &&
-                            !writesOrShrinks(current.body as Node, index.name, '', context) &&
-                            (arrayName === undefined || !writesOrShrinks(current.body as Node, arrayName, '', context))
+                            !writesOrShrinks(current.body as Node, index.name, arrayText, context) &&
+                            (arrayName === undefined || !writesOrShrinks(current.body as Node, arrayName, arrayText, context))
                         )
                     }
                 }
@@ -1470,16 +1531,35 @@ const nonNullWhereProven: Rule = {
                     return
                 }
                 const text = context.sourceCode.getText(expression).replace(/\s+/g, ' ')
+                const name = enclosingFunctionName(node)
                 for (let i = 0, length = allowed.length; i < length; i++) {
-                    if (filename.endsWith(allowed[i]!.file) && allowed[i]!.expression === text) {
+                    if (filename.endsWith(allowed[i]!.file) && allowed[i]!.function === name && allowed[i]!.expression === text) {
+                        used.add(i)
                         return
                     }
                 }
                 context.report({
                     node,
                     message:
-                        'A `!` tells the compiler a value is there without proving it. Give the value a type that says it (a field that is never undefined, a check the compiler reads), or read the element in an indexed loop over the same array (`for (let i = 0, length = a.length; i < length; i++)`, `a[i]!`) or the property in a `for…in` over the same object; a `!` that stays goes in the `allow` list of this rule in .oxlintrc.json, with the file, the expression and its reason (CLAUDE.md, "Lint").',
+                        'A `!` in `' +
+                        name +
+                        '` tells the compiler a value is there without proving it. Give the value a type that says it (a field that is never undefined, a check the compiler reads), or read the element in an indexed loop over the same array (`for (let i = 0, length = a.length; i < length; i++)`, `a[i]!`) or the property in a `for…in` over the same object; a `!` that stays goes in the `allow` list of this rule in .oxlintrc.json, with the file, the function, the expression and its reason (CLAUDE.md, "Lint").',
                 })
+            },
+            'Program:exit'(program) {
+                for (let i = 0, length = allowed.length; i < length; i++) {
+                    if (filename.endsWith(allowed[i]!.file) && !used.has(i)) {
+                        context.report({
+                            node: program,
+                            message:
+                                'The `!` of `' +
+                                allowed[i]!.expression +
+                                '` in `' +
+                                allowed[i]!.function +
+                                '` allowed in .oxlintrc.json is no longer in this file: remove it from the list.',
+                        })
+                    }
+                }
             },
         }
     },

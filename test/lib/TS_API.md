@@ -10,6 +10,7 @@ The tools of `test/` that read TypeScript with the compiler open its API through
 | The code indexer (`tests:index*`, [`codeIndexer/`](./codeIndexer/CODE_INDEXER.md)) | one program over `src/` and `test/` and its checker |
 | `test/runners/general/UnusedImports.test.ts`, `PlainTemporalValues.test.ts` | the syntax of each module of `src/` |
 | `test/runners/general/PackageExports.test.ts` | the export lists of each file of `src/exports/`, whatever their layout |
+| `test/runners/general/NonNullElements.test.ts` | one program over `src/` and its checker: the type of the elements read with `x[y]!` |
 | [`signatureDoc.ts`](./signatureDoc.ts) | the signature a call resolves to and its JSDoc (what the hover shows) |
 
 ## How it works

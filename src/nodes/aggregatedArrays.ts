@@ -131,7 +131,7 @@ export function newAggregateSelectValueSource(
     aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource,
     aggregatedArrayMode: AggregatedArrayMode,
     optionalType: OptionalType,
-): any {
+): NodeValueSource {
     return newValueSource(
         typeClass,
         new AggregateSelectNode(optionalType, new AggregatedArrayShape(aggregatedArrayColumns, aggregatedArrayMode, undefined), selectData),
@@ -304,7 +304,7 @@ export function newAggregateValueAsArrayValueSource(
     aggregatedArrayMode: AggregatedArrayMode,
     optionalType: OptionalType,
     distinct: boolean,
-): any {
+): NodeValueSource {
     return newValueSource(
         typeClass,
         new AggregateValueAsArrayNode(optionalType, new AggregatedArrayShape(aggregatedArrayColumns, aggregatedArrayMode, undefined), distinct),

@@ -49,7 +49,7 @@ function argumentClassOf(node: ValueSourceNode, receiver: NodeValueSource, opera
 const scalarOperations = new Set(['_multiply', '_divide', '_roundn', '_power', '_logn', '_atan2'])
 
 /** The column of the previous row in a hierarchical query (`connect by prior` of Oracle) */
-export function priorOf(valueSource: AnyValueSource | AnyType | NodeValueSource): any {
+export function priorOf(valueSource: AnyValueSource | AnyType | NodeValueSource): NodeValueSource {
     const vs = asNodeValueSource(valueSource)
     return newSqlOperation0ValueSource('_prior', vs, keptClassOf(vs, typeClassOf(vs)), vs[impl].optionalType)
 }
@@ -431,13 +431,17 @@ export function newNoopValueSource(valueSource: AnyType | NodeValueSource, typeC
 }
 
 /** An operation of the value source alone, whose result has the class given (with its type adapter, if any) */
-export function operation0(valueSource: AnyType | AnyValueSource, operation: keyof SqlFunction0 | keyof SqlBoolean0, typeClass: DataTypeClass): any {
+export function operation0(
+    valueSource: AnyType | AnyValueSource,
+    operation: keyof SqlFunction0 | keyof SqlBoolean0,
+    typeClass: DataTypeClass,
+): NodeValueSource {
     const vs = asNodeValueSource(valueSource)
     return newSqlOperation0ValueSource(operation, vs, typeClass, vs[impl].optionalType)
 }
 
 /** An operation of the value source with a value, whose result has the class given (with its type adapter, if any) */
-export function operation1(valueSource: AnyType | AnyValueSource, operation: keyof SqlOperation1, value: unknown, typeClass: DataTypeClass): any {
+export function operation1(valueSource: AnyType | AnyValueSource, operation: keyof SqlOperation1, value: unknown, typeClass: DataTypeClass): NodeValueSource {
     const vs = asNodeValueSource(valueSource)
     return newSqlOperation1ValueSource(operation, vs, value, typeClass, getOptionalType2(vs, value))
 }

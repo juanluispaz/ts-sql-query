@@ -374,6 +374,6 @@ const neutralConditions: { [OPTIONAL_TYPE in OptionalType]?: NodeValueSource } =
  * says which of the two cases it is, because a default would drop the optional type of the neutralised expression
  * without anyone noticing.
  */
-export function createIfValueAlwaysNoop(optionalType: OptionalType): any {
+export function createIfValueAlwaysNoop(optionalType: OptionalType): NodeValueSource {
     return (neutralConditions[optionalType] ??= newValueSource(internalDataType('condition'), new IfValueAlwaysNoopNode(optionalType)))
 }

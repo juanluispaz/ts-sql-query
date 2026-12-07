@@ -50,7 +50,7 @@ function allowWhenOf(vs: ValueSourceRoot, allowed: boolean, error: string | Erro
 }
 
 /** What `asRequiredInOptionalObject` gives, for every data type that has it (the nullable ones, the aggregated arrays) */
-export function asRequiredInOptionalObjectOf(valueSource: AnyType): any {
+export function asRequiredInOptionalObjectOf(valueSource: AnyType): NodeValueSource {
     const vs = asNodeValueSource(valueSource)
     const nodeResult = vs[impl].asRequiredInOptionalObject()
     if (nodeResult) {
@@ -62,7 +62,7 @@ export function asRequiredInOptionalObjectOf(valueSource: AnyType): any {
 }
 
 /** What `onlyWhenOrNull` gives, for every data type that has it (the nullable ones, the aggregated arrays) */
-export function onlyWhenOrNullOf(valueSource: AnyType, when: boolean): any {
+export function onlyWhenOrNullOf(valueSource: AnyType, when: boolean): NodeValueSource {
     const vs = asNodeValueSource(valueSource)
     if (when) {
         return vs
@@ -72,7 +72,7 @@ export function onlyWhenOrNullOf(valueSource: AnyType, when: boolean): any {
 }
 
 /** What `ignoreWhenAsNull` gives, for every data type that has it (the nullable ones, the aggregated arrays) */
-export function ignoreWhenAsNullOf(valueSource: AnyType, when: boolean): any {
+export function ignoreWhenAsNullOf(valueSource: AnyType, when: boolean): NodeValueSource {
     const vs = asNodeValueSource(valueSource)
     if (when) {
         return vs[impl].asNull() ?? newNullValueSource(keptClassOf(vs, typeClassOf(vs)), 'optional')
@@ -82,6 +82,6 @@ export function ignoreWhenAsNullOf(valueSource: AnyType, when: boolean): any {
 }
 
 /** The name or the alias of a table or a view in a raw fragment: a value source without a data type, an instance of ValueSourceRoot itself */
-export function createTableOrViewRawFragment(tableOrView: AnyTableOrView, operation: '_rawFragmentTableName' | '_rawFragmentTableAlias'): any {
+export function createTableOrViewRawFragment(tableOrView: AnyTableOrView, operation: '_rawFragmentTableName' | '_rawFragmentTableAlias'): NodeValueSource {
     return newTableOrViewRawFragment(ValueSourceRoot as unknown as DataTypeClass, tableOrView, operation)
 }

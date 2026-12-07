@@ -52,7 +52,7 @@ import { newFunctionCallValueSource } from '../nodes/fragments.js'
 import { createIfValueAlwaysNoop } from '../nodes/ifValue.js'
 import { RawFragmentImpl, type RawFragmentParam } from '../nodes/RawFragmentImpl.js'
 import { createTableOrViewRawFragment, isValueSource } from '../nodes/valueSourceRoot.js'
-import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import { asNodeValueSource, asPublicValueSource } from '../nodes/ValueSourceNode.js'
 import { typeClassOf, computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { PlainSelectData, SelectQueryBuilderOf } from '../queryBuilders/SelectQueryBuilder.js'
 import { TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError, QueryExecutionSource } from '../errors/TsSqlError.js'
@@ -768,11 +768,11 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
 
     /** The boolean `true` */
     true(): ValueSource<NNoTableOrViewRequired<DB>, BooleanType, 'required'> {
-        return createStaticBoolean('_true')
+        return asPublicValueSource(createStaticBoolean('_true'))
     }
     /** The boolean `false` */
     false(): ValueSource<NNoTableOrViewRequired<DB>, BooleanType, 'required'> {
-        return createStaticBoolean('_false')
+        return asPublicValueSource(createStaticBoolean('_false'))
     }
     /**
      * Whether the select returns at least one row (`exists`): its columns don't matter. Usually a select started with
@@ -787,7 +787,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         // (e.g. `(exists(...) = 1)`, which SQL Server rejects as a syntax
         // error). Marking the result as a condition-only boolean keeps the
         // wrap from kicking in inside `where`/`and`/`or`.
-        return newSqlOperationStatic1ValueSource('_exists', select, BooleanConditionType, 'required')
+        return asPublicValueSource(newSqlOperationStatic1ValueSource('_exists', select, BooleanConditionType, 'required'))
     }
     /**
      * Whether the select returns no row (`not exists`): its columns don't matter. Usually a select started with
@@ -796,7 +796,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     notExists<SELECT extends ExecutableSelectQueryLike<any, any, any> & SameDB<DB>>(
         select: SELECT & SelectGroupByCheck<SELECT>,
     ): ValueSource<SELECT[typeof source], BooleanType, 'required'> {
-        return newSqlOperationStatic1ValueSource('_notExists', select, BooleanConditionType, 'required')
+        return asPublicValueSource(newSqlOperationStatic1ValueSource('_notExists', select, BooleanConditionType, 'required'))
     }
 
     /**
@@ -1580,8 +1580,8 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             // re-bind the template — and its embedded name/alias fragments — to
             // itself instead of keeping the alias frozen at customization time.
             const apply = (target: AnyTableOrView) => {
-                const table = createTableOrViewRawFragment(target, '_rawFragmentTableName')
-                const alias = createTableOrViewRawFragment(target, '_rawFragmentTableAlias')
+                const table = asPublicValueSource<ValueSourceOf<NNoTableOrViewRequired<DB>>>(createTableOrViewRawFragment(target, '_rawFragmentTableName'))
+                const alias = asPublicValueSource<ValueSourceOf<NNoTableOrViewRequired<DB>>>(createTableOrViewRawFragment(target, '_rawFragmentTableAlias'))
                 // The target is a copy being created (`as`, `forUseInLeftJoinAs`)
                 const targetImpl = tableOrViewImplOf(target)
                 targetImpl.template = fn(table, alias, ...params)
@@ -1600,7 +1600,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
      * ending in `IfValue` give without a value
      */
     noValueBoolean(): IfValueSource<NNoTableOrViewRequired<DB>, 'required'> {
-        return createIfValueAlwaysNoop('required')
+        return asPublicValueSource(createIfValueAlwaysNoop('required'))
     }
 
     /**
@@ -1654,7 +1654,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         table5: (TableOrViewLike<S5> | ForUseInLeftJoin<S5>) & SameDB<DB>,
     ): AlwaysIfValueSource<S1 | S2 | S3 | S4 | S5 | NNoTableOrViewRequired<DB>, any>
     dynamicBooleanExpressionUsing(..._tables: unknown[]): AlwaysIfValueSource<any, any> {
-        return createIfValueAlwaysNoop('required')
+        return asPublicValueSource(createIfValueAlwaysNoop('required'))
     }
 
     // A condition built in a variable for a having: like dynamicBooleanExpressionUsing, and it also accepts aggregates,
@@ -1705,24 +1705,24 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         table5: (TableOrViewLike<S5> | ForUseInLeftJoin<S5>) & SameDB<DB>,
     ): AlwaysIfValueSource<S1 | S2 | S3 | S4 | S5 | NNoTableOrViewRequired<DB> | NAggregate<DB>, any>
     dynamicHavingExpressionUsing(..._tables: unknown[]): AlwaysIfValueSource<any, any> {
-        return createIfValueAlwaysNoop('required')
+        return asPublicValueSource(createIfValueAlwaysNoop('required'))
     }
 
     /** `count(*)`: the number of rows, the ones with nulls too. An int, 0 without rows */
     countAll(): ValueSource<NNoTableOrViewRequired<DB> | NAggregate<DB>, IntType, 'required'> {
-        return newAggregateFunctions0ValueSource('_countAll', IntType, 'required')
+        return asPublicValueSource(newAggregateFunctions0ValueSource('_countAll', IntType, 'required'))
     }
     /** `count(value)`: the number of rows where the value isn't null. An int, 0 without rows */
     count<SOURCE extends NSource>(
         value: ValueSourceOf<SOURCE> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>,
     ): ValueSource<SOURCE | NAggregate<DB>, IntType, 'required'> {
-        return newAggregateFunctions1ValueSource('_count', value, IntType, 'required')
+        return asPublicValueSource(newAggregateFunctions1ValueSource('_count', value, IntType, 'required'))
     }
     /** `count(distinct value)`: the number of different values, null not counted. An int, 0 without rows */
     countDistinct<SOURCE extends NSource>(
         value: ValueSourceOf<SOURCE> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>,
     ): ValueSource<SOURCE | NAggregate<DB>, IntType, 'required'> {
-        return newAggregateFunctions1ValueSource('_countDistinct', value, IntType, 'required')
+        return asPublicValueSource(newAggregateFunctions1ValueSource('_countDistinct', value, IntType, 'required'))
     }
     /**
      * `max(value)`: the highest value, of the data type of the value. Optional: no value without rows or with only
@@ -1732,7 +1732,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>,
     ): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'> {
         const nodeValue = asNodeValueSource(value)
-        return newAggregateFunctions1ValueSource('_max', value, keptClassOf(nodeValue, typeClassOf(nodeValue)), 'optional')
+        return asPublicValueSource(newAggregateFunctions1ValueSource('_max', value, keptClassOf(nodeValue, typeClassOf(nodeValue)), 'optional'))
     }
     /**
      * `min(value)`: the lowest value, of the data type of the value. Optional: no value without rows or with only nulls
@@ -1741,7 +1741,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>,
     ): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'> {
         const nodeValue = asNodeValueSource(value)
-        return newAggregateFunctions1ValueSource('_min', value, keptClassOf(nodeValue, typeClassOf(nodeValue)), 'optional')
+        return asPublicValueSource(newAggregateFunctions1ValueSource('_min', value, keptClassOf(nodeValue, typeClassOf(nodeValue)), 'optional'))
     }
     /**
      * `sum(value)`: the sum of the values; a number gives a number, a bigint a bigint, a stringDecimal a stringDecimal,
@@ -1773,7 +1773,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     ): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'>
     sum(value: ValueSourceOf<any>): ValueSourceOf<any> {
         const nodeValue = asNodeValueSource(value)
-        return newAggregateFunctions1ValueSource('_sum', value, computedTypeClassOf(nodeValue), 'optional')
+        return asPublicValueSource(newAggregateFunctions1ValueSource('_sum', value, computedTypeClassOf(nodeValue), 'optional'))
     }
     /**
      * `sum(distinct value)`: the sum of the different values; a number gives a number, a bigint a bigint, a
@@ -1809,7 +1809,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     ): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'>
     sumDistinct(value: ValueSourceOf<any>): ValueSourceOf<any> {
         const nodeValue = asNodeValueSource(value)
-        return newAggregateFunctions1ValueSource('_sumDistinct', value, computedTypeClassOf(nodeValue), 'optional')
+        return asPublicValueSource(newAggregateFunctions1ValueSource('_sumDistinct', value, computedTypeClassOf(nodeValue), 'optional'))
     }
     /**
      * `avg(value)`: the average of the values, the nulls not counted. A double, also for an integer or an exact
@@ -1826,7 +1826,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             NNotNestedAggregate<SOURCE, DB>,
     ): ValueSource<SOURCE | NAggregate<DB>, DoubleType, 'optional'>
     average(value: ValueSourceOf<any>): ValueSourceOf<any> {
-        return newAggregateFunctions1ValueSource('_average', value, DoubleType, 'optional')
+        return asPublicValueSource(newAggregateFunctions1ValueSource('_average', value, DoubleType, 'optional'))
     }
     /**
      * `avg(distinct value)`: the average of the different values. A double, also for an integer or an exact decimal,
@@ -1843,7 +1843,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             NNotNestedAggregate<SOURCE, DB>,
     ): ValueSource<SOURCE | NAggregate<DB>, DoubleType, 'optional'>
     averageDistinct(value: ValueSourceOf<any>): ValueSourceOf<any> {
-        return newAggregateFunctions1ValueSource('_averageDistinct', value, DoubleType, 'optional')
+        return asPublicValueSource(newAggregateFunctions1ValueSource('_averageDistinct', value, DoubleType, 'optional'))
     }
     /**
      * The texts of the group joined in one, with the separator given (`','` by default; `''` joins them with nothing
@@ -1864,7 +1864,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     ): ValueSource<SOURCE | NAggregate<DB>, StringType, 'optional'>
     stringConcat(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
         const nodeValue = asNodeValueSource(value)
-        return newAggregateFunctions1or2ValueSource('_stringConcat', separator, value, typeClassOf(nodeValue), 'optional')
+        return asPublicValueSource(newAggregateFunctions1or2ValueSource('_stringConcat', separator, value, typeClassOf(nodeValue), 'optional'))
     }
     // `stringConcatDistinct`: see README.md, "The members only some databases offer"
 
@@ -1887,7 +1887,9 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         >,
         'required'
     > {
-        return newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, columns as QueryColumns, 'InnerResultObject', 'required', false)
+        return asPublicValueSource(
+            newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, columns as QueryColumns, 'InnerResultObject', 'required', false),
+        )
     }
     /**
      * An array of the values of each group, one for each row: the database builds it as JSON and each value is read as
@@ -1897,7 +1899,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     aggregateAsArrayOfOneColumn<VALUE extends TypedValueSource<any, any, any>>(
         value: VALUE & NNotNestedAggregate<VALUE[typeof source], DB>,
     ): ValueSource<VALUE[typeof source] | NAggregate<DB>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
-        return newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, value, 'InnerResultObject', 'required', false)
+        return asPublicValueSource(newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, value, 'InnerResultObject', 'required', false))
     }
 
     /**

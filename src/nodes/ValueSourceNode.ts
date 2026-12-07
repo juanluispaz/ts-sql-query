@@ -128,6 +128,15 @@ export function asNodeValueSource(valueSource: AnyValueSource | LogicalOperand |
 }
 
 /**
+ * A value source the library made, as the public type its caller declares: the inverse of asNodeValueSource. The public
+ * type is computed from the data type and the source, which the run-time value source doesn't carry (README.md, "A
+ * value source for TypeScript and at run time")
+ */
+export function asPublicValueSource<VS>(valueSource: NodeValueSource): VS {
+    return valueSource as unknown as VS
+}
+
+/**
  * An operand that is always a part of the query (a value source) where its operation reads it: the operations reached by
  * their name receive their operands as unknown
  */

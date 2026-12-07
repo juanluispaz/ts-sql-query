@@ -1,7 +1,7 @@
 import type { DynamicConditionExpression, DynamicFilter, Filterable } from '../expressions/dynamicConditionUsingFilters.js'
 import { createIfValueAlwaysNoop } from '../nodes/ifValue.js'
 import { isIfValueAlwaysNoop } from '../nodes/nodeQuestions.js'
-import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import { asNodeValueSource, asPublicValueSource } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { isUsableValue } from '../tables/queryColumns.js'
@@ -35,7 +35,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
     }
 
     processFilter(filter: DynamicFilter<any, any>, definitionColumns: QueryColumns, extension: any, prefix: string): ValueSource<any, BooleanType, any> {
-        let result: ValueSource<any, BooleanType, any> = createIfValueAlwaysNoop('required')
+        let result: ValueSource<any, BooleanType, any> = asPublicValueSource(createIfValueAlwaysNoop('required'))
 
         if (filter === null || filter === undefined) {
             return result
@@ -114,7 +114,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
     }
 
     processColumnFilter(filter: any, valueSource: any, extension: any, column: string) {
-        let result: ValueSource<any, BooleanType, any> = createIfValueAlwaysNoop('required')
+        let result: ValueSource<any, BooleanType, any> = asPublicValueSource(createIfValueAlwaysNoop('required'))
         for (const key in filter) {
             const value = filter[key]
 
@@ -166,7 +166,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
     }
 
     processAndFilter(filter: DynamicFilter<any, any>[], definition: QueryColumns, extension: any, prefix: string) {
-        let result: ValueSource<any, BooleanType, any> = createIfValueAlwaysNoop('required')
+        let result: ValueSource<any, BooleanType, any> = asPublicValueSource(createIfValueAlwaysNoop('required'))
         for (let i = 0, length = filter.length; i < length; i++) {
             const condition = this.processFilter(filter[i]!, definition, extension, prefix)
             result = result.and(condition)
@@ -175,7 +175,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
     }
 
     processOrFilter(filter: DynamicFilter<any, any>[], definition: QueryColumns, extension: any, prefix: string) {
-        let result: ValueSource<any, BooleanType, any> = createIfValueAlwaysNoop('required')
+        let result: ValueSource<any, BooleanType, any> = asPublicValueSource(createIfValueAlwaysNoop('required'))
         for (let i = 0, length = filter.length; i < length; i++) {
             const condition = this.processFilter(filter[i]!, definition, extension, prefix)
             result = result.or(condition)
@@ -184,7 +184,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
     }
 
     processAdditionalColumnFilter(filter: any, extension: any, path: string) {
-        let result: ValueSource<any, BooleanType, any> = createIfValueAlwaysNoop('required')
+        let result: ValueSource<any, BooleanType, any> = asPublicValueSource(createIfValueAlwaysNoop('required'))
         for (const key in filter) {
             const value = filter[key]
 

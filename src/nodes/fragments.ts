@@ -142,7 +142,7 @@ export function newFunctionCallValueSource(
     functionParams: readonly AnyValueSource[],
     typeClass: DataTypeClass,
     optionalType: OptionalType,
-): any {
+): NodeValueSource {
     return newValueSource(typeClass, new FunctionCallNode(optionalType, functionName, functionParams))
 }
 
@@ -221,7 +221,7 @@ export function createFragment(
     optionalType: OptionalType,
     typeAdapter: TypeAdapter | undefined,
     isAggregate: boolean | undefined,
-): any {
+): NodeValueSource {
     return newFragmentValueSource(sql, sqlParams, adaptedTypeClassOf(conditionIfBoolean(typeClass), typeAdapter), optionalType, isAggregate)
 }
 
@@ -232,6 +232,6 @@ export function createValueSourceFromBuilder(
     typeClass: DataTypeClass,
     optionalType: OptionalType,
     typeAdapter: TypeAdapter | undefined,
-): any {
+): NodeValueSource {
     return newValueSourceFromBuilder(builder, fragmentBuilder, adaptedTypeClassOf(conditionIfBoolean(typeClass), typeAdapter), optionalType)
 }

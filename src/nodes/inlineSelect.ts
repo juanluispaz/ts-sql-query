@@ -59,7 +59,7 @@ export class InlineSelectNode extends ValueSourceNode {
 
 export type InlineSelectValueSource = ValueSourceOf<InlineSelectNode>
 
-export function newInlineSelectValueSource(selectData: InlineSelectData, required: boolean, typeClass: DataTypeClass): any {
+export function newInlineSelectValueSource(selectData: InlineSelectData, required: boolean, typeClass: DataTypeClass): NodeValueSource {
     const vs = newValueSource(typeClass, new InlineSelectNode(required ? 'required' : 'optional', selectData))
     // A select of one column used as a value is that column: an aggregated array keeps its shape
     keepAggregatedArrayShape(vs, resultColumnOfInlineSelect(selectData))

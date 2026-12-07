@@ -30,7 +30,7 @@ import { priorOf } from '../nodes/operations.js'
 import { createColumnsFrom, projectedColumnClassOf } from '../tables/columnsFrom.js'
 import { AggregatedArrayProjectableAsNullableType } from '../typeSystem/aggregatedArrays.js'
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
-import { asNodeValueSource, type ValueSourceNode } from '../nodes/ValueSourceNode.js'
+import { asNodeValueSource, asPublicValueSource, type ValueSourceNode } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { columnsType, resultType, queryState, compoundableColumns, missingGroupBy, recursivePartShape, source, from, using } from '../vocabulary/marks.js'
 import { WithViewImpl } from '../tables/WithViewImpl.js'
@@ -556,12 +556,14 @@ abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectDa
         } else {
             aggregatedArrayColumns = this[impl].columns
         }
-        const result = newAggregateSelectValueSource(
-            AggregatedArrayProjectableAsNullableType,
-            selectData.asSelectData(),
-            aggregatedArrayColumns,
-            'ResultObject',
-            'required',
+        const result = asPublicValueSource<AggregatedArrayProjectableAsNullableType<any, any>>(
+            newAggregateSelectValueSource(
+                AggregatedArrayProjectableAsNullableType,
+                selectData.asSelectData(),
+                aggregatedArrayColumns,
+                'ResultObject',
+                'required',
+            ),
         )
         if (this[impl].projectOptionalValuesAsNullable) {
             return result.projectingOptionalValuesAsNullable()

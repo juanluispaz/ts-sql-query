@@ -5,7 +5,7 @@ import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import type { AnyType, LogicalOperand } from '../typeSystem/base.js'
-import { ValueSourceNode, newValueSource, nodeOf } from './ValueSourceNode.js'
+import { type NodeValueSource, ValueSourceNode, newValueSource, nodeOf } from './ValueSourceNode.js'
 import type { Discovery } from './queryPart.js'
 
 /** An aggregate function without a value: `count(*)` */
@@ -27,7 +27,7 @@ class AggregateFunctions0Node extends ValueSourceNode {
     }
 }
 
-export function newAggregateFunctions0ValueSource(operation: keyof AggregateFunctions0, typeClass: DataTypeClass, optionalType: OptionalType): any {
+export function newAggregateFunctions0ValueSource(operation: keyof AggregateFunctions0, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
     return newValueSource(typeClass, new AggregateFunctions0Node(optionalType, operation))
 }
 
@@ -78,7 +78,7 @@ export function newAggregateFunctions1ValueSource(
     value: AnyValueSource | LogicalOperand | AnyType,
     typeClass: DataTypeClass,
     optionalType: OptionalType,
-): any {
+): NodeValueSource {
     return newValueSource(typeClass, new AggregateFunctions1Node(optionalType, operation, value))
 }
 
@@ -137,6 +137,6 @@ export function newAggregateFunctions1or2ValueSource(
     value: AnyValueSource | LogicalOperand | AnyType,
     typeClass: DataTypeClass,
     optionalType: OptionalType,
-): any {
+): NodeValueSource {
     return newValueSource(typeClass, new AggregateFunctions1or2Node(optionalType, operation, separator, value))
 }

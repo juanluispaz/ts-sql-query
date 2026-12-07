@@ -26,7 +26,7 @@ class SqlOperationStatic0Node extends ValueSourceNode {
     }
 }
 
-export function newSqlOperationStatic0ValueSource(operation: keyof SqlOperationStatic0, typeClass: DataTypeClass, optionalType: OptionalType): any {
+export function newSqlOperationStatic0ValueSource(operation: keyof SqlOperationStatic0, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
     return newValueSource(typeClass, new SqlOperationStatic0Node(optionalType, operation))
 }
 
@@ -99,7 +99,7 @@ export function newSqlOperationStatic1ValueSource(
     value: unknown,
     typeClass: DataTypeClass,
     optionalType: OptionalType,
-): any {
+): NodeValueSource {
     return newValueSource(typeClass, new SqlOperationStatic1Node(optionalType, operation, value))
 }
 
@@ -237,7 +237,12 @@ class SequenceNode extends ValueSourceNode {
     }
 }
 
-export function newSequenceValueSource(operation: keyof SqlSequenceOperation, sequenceName: string, typeClass: DataTypeClass, optionalType: OptionalType): any {
+export function newSequenceValueSource(
+    operation: keyof SqlSequenceOperation,
+    sequenceName: string,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): NodeValueSource {
     return newValueSource(typeClass, new SequenceNode(optionalType, operation, sequenceName))
 }
 
@@ -256,6 +261,6 @@ export function newNullValueSource(typeClass: DataTypeClass, optionalType: Optio
 }
 
 /** `true` or `false`, written as a condition where a condition goes */
-export function createStaticBoolean(operation: '_true' | '_false'): any {
+export function createStaticBoolean(operation: '_true' | '_false'): NodeValueSource {
     return newValueSource(registeredDataType('boolean'), new SqlOperationStaticBooleanNode(operation))
 }

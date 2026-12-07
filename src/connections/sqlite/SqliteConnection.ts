@@ -258,7 +258,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      * `unexpectedUnixDateTimeAreMilliseconds` say
      */
     protected override transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext): unknown {
-        if (value == null || (value === '' && !this.allowEmptyString)) {
+        if (value === null || value === undefined || (value === '' && !this.allowEmptyString)) {
             return super.transformValueFromDB(value, context)
         }
         if (isPlainTemporalClass(context.requestedType)) {
@@ -315,7 +315,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      * whose SQL data type is wider than the 64 bits of SQLite as its text
      */
     protected override transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext): unknown {
-        if (value == null || (value === '' && !this.allowEmptyString)) {
+        if (value === null || value === undefined || (value === '' && !this.allowEmptyString)) {
             return super.transformValueToDB(value, context)
         }
         if (isBigintClass(context.requestedType) && isExactDecimalSql(context.requestedType)) {

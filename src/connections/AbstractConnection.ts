@@ -1320,7 +1320,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     protected transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext): unknown {
         const requestedType = context.requestedType
         const type = requestedType.type
-        if (value == null) {
+        if (value === null || value === undefined) {
             return null
         }
         if (value === '' && !this.allowEmptyString) {
@@ -1402,7 +1402,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     protected transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext): unknown {
         const requestedType = context.requestedType
         const type = requestedType.type
-        if (value == null) {
+        if (value === null || value === undefined) {
             return null
         }
         if (value === '' && !this.allowEmptyString) {

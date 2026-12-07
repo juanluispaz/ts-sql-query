@@ -32,7 +32,7 @@ export function getRequiredType2(a: AnyType | NodeValueSource, b: any): Optional
     if (isValueSource(b)) {
         return mergeRequired((a as NodeValueSource)[impl].optionalType, asNodeValueSource(b)[impl].optionalType)
     }
-    if (b == null) {
+    if (b === null || b === undefined) {
         return (a as NodeValueSource)[impl].optionalType
     }
     // A constant of the language is never NULL, so it alone makes the result always present.

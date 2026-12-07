@@ -13,7 +13,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('customize-delete-before-query-emits-leading-comment', async () => {
         // `beforeQuery` lands ahead of the DELETE keyword. Useful as
@@ -21,7 +23,8 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = await connection.deleteFrom(tProject)
+            const affected = await connection
+                .deleteFrom(tProject)
                 .where(tProject.id.equals(9999))
                 .customizeQuery({
                     beforeQuery: connection.rawFragment`/* op=purge */ `,
@@ -44,7 +47,8 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = await connection.deleteFrom(tIssue)
+            const affected = await connection
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(99999))
                 .customizeQuery({
                     afterQuery: connection.rawFragment` /* keyed-by ${tIssue.projectId} */`,
@@ -67,12 +71,13 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = await connection.deleteFrom(tProject)
+            const affected = await connection
+                .deleteFrom(tProject)
                 .where(tProject.id.equals(9999))
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterDeleteKeyword: connection.rawFragment`/*+ hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
                 .executeDelete()
 
@@ -96,7 +101,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const row = await connection.deleteFrom(tIssue)
+            const row = await connection
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .returning({ id: tIssue.id, title: tIssue.title })
                 .customizeQuery({ afterDeleteKeyword: connection.rawFragment`/*+ hint */` })
@@ -130,7 +136,8 @@ describe(ctx.label, () => {
         ctx.mockNext('Update hero copy')
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const title = await connection.deleteFrom(tIssue)
+            const title = await connection
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .returningOneColumn(tIssue.title)
                 .customizeQuery({ afterDeleteKeyword: connection.rawFragment`/*+ hint */` })

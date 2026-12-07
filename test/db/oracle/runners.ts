@@ -32,7 +32,6 @@ import { createTestContext, type TestContext } from '../../lib/testContext.js'
 import type { QueryRunner } from '#ts-sql-query'
 import { DBConnection } from './domain/connection.js'
 
-
 /**
  * `TestContext<DBConnection>` extended with Oracle-specific connection
  * factories. Each `withXxx(...)` returns a `DBConnection` (subclass)
@@ -178,7 +177,9 @@ function toNativeBooleanSchema(schemaSql: string): string {
         const re = new RegExp(`^(\\s+${column}\\s+)NUMBER\\(1\\)`, 'gm')
         const count = out.match(re)?.length ?? 0
         if (count !== 1) {
-            throw new Error(`test/db/oracle/runners.ts: the column ${column} must be declared once as NUMBER(1) in ${SCHEMA_PATH} to get its BOOLEAN variant, found ${count}`)
+            throw new Error(
+                `test/db/oracle/runners.ts: the column ${column} must be declared once as NUMBER(1) in ${SCHEMA_PATH} to get its BOOLEAN variant, found ${count}`,
+            )
         }
         out = out.replace(re, '$1BOOLEAN')
     }
@@ -188,12 +189,8 @@ function toNativeBooleanSchema(schemaSql: string): string {
 // The schema, seed and reset of a storage. The seed and the reset are the same
 // for both: Oracle 23ai converts the 1 / 0 the seed inserts into a BOOLEAN
 // column to true / false.
-async function readDomainSql(storage: BooleanStorage): Promise<{ schema: string, seed: string, reset: string }> {
-    const [schema, seed, reset] = await Promise.all([
-        readFile(SCHEMA_PATH, 'utf8'),
-        readFile(SEED_PATH, 'utf8'),
-        readFile(RESET_PATH, 'utf8'),
-    ])
+async function readDomainSql(storage: BooleanStorage): Promise<{ schema: string; seed: string; reset: string }> {
+    const [schema, seed, reset] = await Promise.all([readFile(SCHEMA_PATH, 'utf8'), readFile(SEED_PATH, 'utf8'), readFile(RESET_PATH, 'utf8')])
     return { schema: storage === 'boolean' ? toNativeBooleanSchema(schema) : schema, seed, reset }
 }
 
@@ -304,11 +301,9 @@ async function validateOrResetForReuse(host: string, port: number, serviceName: 
         try {
             let storedHash: string | null = null
             try {
-                const res = await conn.execute<{ HASH: string }>(
-                    `SELECT hash FROM ${META_DB_NAME}.${SCHEMA_HASH_META_TABLE} FETCH FIRST 1 ROWS ONLY`,
-                    [],
-                    { outFormat: oracledb.OUT_FORMAT_OBJECT },
-                )
+                const res = await conn.execute<{ HASH: string }>(`SELECT hash FROM ${META_DB_NAME}.${SCHEMA_HASH_META_TABLE} FETCH FIRST 1 ROWS ONLY`, [], {
+                    outFormat: oracledb.OUT_FORMAT_OBJECT,
+                })
                 storedHash = res.rows?.[0]?.HASH ?? null
             } catch {
                 // Meta user / table missing — fresh container.
@@ -332,7 +327,7 @@ async function validateOrResetForReuse(host: string, port: number, serviceName: 
                     },
                     { outFormat: oracledb.OUT_FORMAT_OBJECT },
                 )
-                usersToDrop.push(...(userRes.rows ?? []).map(r => r.USERNAME))
+                usersToDrop.push(...(userRes.rows ?? []).map((r) => r.USERNAME))
             }
             // Add the meta user so we recreate it from scratch with a
             // fresh hash row.
@@ -344,9 +339,7 @@ async function validateOrResetForReuse(host: string, port: number, serviceName: 
                     if (err?.errorNum !== 1918) throw err
                 }
             }
-            await conn.execute(
-                `CREATE USER ${META_DB_NAME} IDENTIFIED BY "${META_PASSWORD}"`,
-            )
+            await conn.execute(`CREATE USER ${META_DB_NAME} IDENTIFIED BY "${META_PASSWORD}"`)
             await conn.execute(`GRANT CONNECT, RESOURCE TO ${META_DB_NAME}`)
             await conn.execute(`GRANT UNLIMITED TABLESPACE TO ${META_DB_NAME}`)
             await conn.commit()
@@ -357,13 +350,8 @@ async function validateOrResetForReuse(host: string, port: number, serviceName: 
                 connectString: `${host}:${port}/${serviceName}`,
             })
             try {
-                await metaConn.execute(
-                    `CREATE TABLE ${SCHEMA_HASH_META_TABLE} (hash VARCHAR2(64) NOT NULL)`,
-                )
-                await metaConn.execute(
-                    `INSERT INTO ${SCHEMA_HASH_META_TABLE} (hash) VALUES (:1)`,
-                    [currentHash],
-                )
+                await metaConn.execute(`CREATE TABLE ${SCHEMA_HASH_META_TABLE} (hash VARCHAR2(64) NOT NULL)`)
+                await metaConn.execute(`INSERT INTO ${SCHEMA_HASH_META_TABLE} (hash) VALUES (:1)`, [currentHash])
                 await metaConn.commit()
             } finally {
                 await metaConn.close()
@@ -625,7 +613,9 @@ export function createOracleDBPoolTestContext(spec: OracleTestSpec): OracleTestC
         })
         return {
             runner: new OracleDBPoolQueryRunner(pool),
-            shutdown: async () => { await pool.close(0) },
+            shutdown: async () => {
+                await pool.close(0)
+            },
         }
     })
 
@@ -656,7 +646,7 @@ export function createOracleDBPoolTestContext(spec: OracleTestSpec): OracleTestC
             try {
                 await applyResetAndSeedToOpenedConnection(conn, booleanStorage)
             } finally {
-                await conn.close()  // releases back to pool
+                await conn.close() // releases back to pool
             }
         },
         async onDown() {
@@ -691,7 +681,10 @@ export function createOracleDBPoolTestContext(spec: OracleTestSpec): OracleTestC
 // connect their own driver to: the newest image, with the worker database
 // bootstrapped exactly as the cells get it. With a `failure`, the parameters
 // of a connection that fails that way (nothing is held: release() is a no-op).
-export async function acquireRunnerTestDatabase(failure?: RunnerConnectionFailure, version: string = 'newest'): Promise<{ user: string, password: string, connectString: string, release(): Promise<void> }> {
+export async function acquireRunnerTestDatabase(
+    failure?: RunnerConnectionFailure,
+    version: string = 'newest',
+): Promise<{ user: string; password: string; connectString: string; release(): Promise<void> }> {
     const image = version === 'newest' ? newestImage(DATABASE) : closestImage(DATABASE, version)
     const container = await containers.getFor(image).acquire()
     const host = container.getHost()

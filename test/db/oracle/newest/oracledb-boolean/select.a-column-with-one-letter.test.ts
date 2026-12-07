@@ -17,7 +17,9 @@ const tOneLetter = new TOneLetter()
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('a-column-with-one-letter', () => {
         const query = ctx.conn.selectFrom(tOneLetter).select({ value: tOneLetter.x, other: tOneLetter.yy }).query()

@@ -34,9 +34,15 @@ import { ctx } from './setup.js'
 import { IntegersType, LocalDateTimesType, RealsType, type TypeAdapter } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class CentsType extends IntegersType<number, 'Cents'> { static override readonly type = 'Cents' }
-abstract class MoneyType extends RealsType<number, 'Money'> { static override readonly type = 'Money' }
-abstract class SignOffStampType extends LocalDateTimesType<Date, 'SignOffStamp'> { static override readonly type = 'SignOffStamp' }
+abstract class CentsType extends IntegersType<number, 'Cents'> {
+    static override readonly type = 'Cents'
+}
+abstract class MoneyType extends RealsType<number, 'Money'> {
+    static override readonly type = 'Money'
+}
+abstract class SignOffStampType extends LocalDateTimesType<Date, 'SignOffStamp'> {
+    static override readonly type = 'SignOffStamp'
+}
 
 // Scales a number by 100 in both directions, but ONLY when the type name it is
 // handed is `Cents` or `Money`; every other type name is delegated to `next`
@@ -61,7 +67,9 @@ const scaledByTypeName: TypeAdapter = {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // ── aggregateFragmentWithType(type, required, adapter) ──
 
@@ -70,12 +78,9 @@ describe(ctx.label, () => {
         // operand is bound as `Cents` (9 -> 900) and the answer 1500 reads back
         // as 15.
         ctx.mockNext(1500)
-        const v = await ctx.conn.selectFrom(tIssueWorklog)
-            .selectOneColumn(
-                ctx.conn.aggregateFragmentWithType(CentsType, 'required', scaledByTypeName)
-                    .sql`sum(${tIssueWorklog.costCents})`
-                    .add(9),
-            )
+        const v = await ctx.conn
+            .selectFrom(tIssueWorklog)
+            .selectOneColumn(ctx.conn.aggregateFragmentWithType(CentsType, 'required', scaledByTypeName).sql`sum(${tIssueWorklog.costCents})`.add(9))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select (sum(cost_cents)) + :0 as "result" from issue_worklog"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -91,12 +96,9 @@ describe(ctx.label, () => {
         // abs(sum(cost_cents)) = 600 as a `Cents` aggregate; no bound operand,
         // the answer reads back as 6.
         ctx.mockNext(600)
-        const v = await ctx.conn.selectFrom(tIssueWorklog)
-            .selectOneColumn(
-                ctx.conn.aggregateFragmentWithType(CentsType, 'required', scaledByTypeName)
-                    .sql`sum(${tIssueWorklog.costCents})`
-                    .abs(),
-            )
+        const v = await ctx.conn
+            .selectFrom(tIssueWorklog)
+            .selectOneColumn(ctx.conn.aggregateFragmentWithType(CentsType, 'required', scaledByTypeName).sql`sum(${tIssueWorklog.costCents})`.abs())
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select abs(sum(cost_cents)) as "result" from issue_worklog"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -109,12 +111,9 @@ describe(ctx.label, () => {
         // operand is bound as `Money` (5 -> 500) and the answer 950 reads back
         // as 9.5.
         ctx.mockNext(950)
-        const v = await ctx.conn.selectFrom(tIssueWorklog)
-            .selectOneColumn(
-                ctx.conn.aggregateFragmentWithType(MoneyType, 'required', scaledByTypeName)
-                    .sql`sum(${tIssueWorklog.billedAmount})`
-                    .add(5),
-            )
+        const v = await ctx.conn
+            .selectFrom(tIssueWorklog)
+            .selectOneColumn(ctx.conn.aggregateFragmentWithType(MoneyType, 'required', scaledByTypeName).sql`sum(${tIssueWorklog.billedAmount})`.add(5))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select (sum(billed_amount)) + :0 as "result" from issue_worklog"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -130,12 +129,9 @@ describe(ctx.label, () => {
         // floor(sum(billed_amount)) = 450 as a `Money` aggregate; the answer
         // reads back as 4.5.
         ctx.mockNext(450)
-        const v = await ctx.conn.selectFrom(tIssueWorklog)
-            .selectOneColumn(
-                ctx.conn.aggregateFragmentWithType(MoneyType, 'required', scaledByTypeName)
-                    .sql`sum(${tIssueWorklog.billedAmount})`
-                    .floor(),
-            )
+        const v = await ctx.conn
+            .selectFrom(tIssueWorklog)
+            .selectOneColumn(ctx.conn.aggregateFragmentWithType(MoneyType, 'required', scaledByTypeName).sql`sum(${tIssueWorklog.billedAmount})`.floor())
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select floor(sum(billed_amount)) as "result" from issue_worklog"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -148,12 +144,9 @@ describe(ctx.label, () => {
         // is a number without a unit, so it is bound as it is (3), and the quotient
         // 150 reads back as 1.5.
         ctx.mockNext(150)
-        const v = await ctx.conn.selectFrom(tIssueWorklog)
-            .selectOneColumn(
-                ctx.conn.aggregateFragmentWithType(MoneyType, 'required', scaledByTypeName)
-                    .sql`sum(${tIssueWorklog.billedAmount})`
-                    .divide(3),
-            )
+        const v = await ctx.conn
+            .selectFrom(tIssueWorklog)
+            .selectOneColumn(ctx.conn.aggregateFragmentWithType(MoneyType, 'required', scaledByTypeName).sql`sum(${tIssueWorklog.billedAmount})`.divide(3))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select (sum(billed_amount)) / :0 as "result" from issue_worklog"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -171,12 +164,9 @@ describe(ctx.label, () => {
         // 1.5, and the emitted modulo takes the floating-point form the dialect
         // needs for a fractional operand.
         ctx.mockNext(150)
-        const v = await ctx.conn.selectFrom(tIssueWorklog)
-            .selectOneColumn(
-                ctx.conn.aggregateFragmentWithType(MoneyType, 'required', scaledByTypeName)
-                    .sql`sum(${tIssueWorklog.billedAmount})`
-                    .modulo(3),
-            )
+        const v = await ctx.conn
+            .selectFrom(tIssueWorklog)
+            .selectOneColumn(ctx.conn.aggregateFragmentWithType(MoneyType, 'required', scaledByTypeName).sql`sum(${tIssueWorklog.billedAmount})`.modulo(3))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(sum(billed_amount), :0) as "result" from issue_worklog"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -193,11 +183,10 @@ describe(ctx.label, () => {
         // latest sign-off (2024-02-28 09:00) is a plain int, so the adapter
         // leaves it alone.
         ctx.mockNext(2024)
-        const v = await ctx.conn.selectFrom(tProjectRelease)
+        const v = await ctx.conn
+            .selectFrom(tProjectRelease)
             .selectOneColumn(
-                ctx.conn.aggregateFragmentWithType(SignOffStampType, 'required', scaledByTypeName)
-                    .sql`max(${tProjectRelease.signedOffAt})`
-                    .getFullYear(),
+                ctx.conn.aggregateFragmentWithType(SignOffStampType, 'required', scaledByTypeName).sql`max(${tProjectRelease.signedOffAt})`.getFullYear(),
             )
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select extract(year from max(signed_off_at)) as "result" from project_release"`)
@@ -213,13 +202,10 @@ describe(ctx.label, () => {
         // `Cents`. The operand is bound as `Cents` (9 -> 900) and the answer
         // 1000 reads back as 10.
         ctx.mockNext(1000)
-        const v = await ctx.conn.selectFrom(tIssueWorklog)
+        const v = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
-            .selectOneColumn(
-                ctx.conn.fragmentWithType(CentsType, 'required', scaledByTypeName)
-                    .sql`${tIssueWorklog.costCents}`
-                    .add(9),
-            )
+            .selectOneColumn(ctx.conn.fragmentWithType(CentsType, 'required', scaledByTypeName).sql`${tIssueWorklog.costCents}`.add(9))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select (cost_cents) + :0 as "result" from issue_worklog where id = :1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -237,12 +223,10 @@ describe(ctx.label, () => {
         // of worklog 1 (200); the answer 650 reads back as 6.5. The column
         // operand gives the sum a resolved type on every dialect.
         ctx.mockNext(650)
-        const v = await ctx.conn.selectFrom(tIssueWorklog)
+        const v = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
-            .selectOneColumn(
-                ctx.conn.const(4.5, MoneyType, scaledByTypeName)
-                    .add(tIssueWorklog.billedAmount),
-            )
+            .selectOneColumn(ctx.conn.const(4.5, MoneyType, scaledByTypeName).add(tIssueWorklog.billedAmount))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select :0 + billed_amount as "result" from issue_worklog where id = :1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -254,5 +238,4 @@ describe(ctx.label, () => {
         assertType<Exact<typeof v, number>>()
         expect(v).toBe(6.5)
     })
-
 })

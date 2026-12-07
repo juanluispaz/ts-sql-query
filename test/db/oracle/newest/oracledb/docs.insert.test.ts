@@ -8,7 +8,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:insert/insert-one-row', async () => {
         ctx.mockNext(7)
@@ -17,13 +19,14 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const id = await connection.insertInto(tIssue)
+            const id = await connection
+                .insertInto(tIssue)
                 .set({
                     projectId: 1,
-                    number:    99,
-                    title:     'Triage backlog',
-                    status:    'open',
-                    priority:  2,
+                    number: 99,
+                    title: 'Triage backlog',
+                    status: 'open',
+                    priority: 2,
                 })
                 .setIfNotSet({
                     body: 'Filled in by setIfNotSet',
@@ -32,7 +35,9 @@ describe(ctx.label, () => {
                 .executeInsert()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority, "body") values (:0, :1, :2, :3, :4, :5) returning id into :6"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, "number", title, status, priority, "body") values (:0, :1, :2, :3, :4, :5) returning id into :6"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -61,24 +66,23 @@ describe(ctx.label, () => {
             // doc-start
             const valuesToInsert = [
                 {
-                    name:           'Mobile app',
-                    slug:           'mobile-1',
+                    name: 'Mobile app',
+                    slug: 'mobile-1',
                     organizationId: 1,
                 },
                 {
-                    name:           'Dashboard',
-                    slug:           'dashboard',
+                    name: 'Dashboard',
+                    slug: 'dashboard',
                     organizationId: 1,
                 },
             ]
 
-            const insertMultipleProjects = await connection.insertInto(tProject)
-                .values(valuesToInsert)
-                .returningLastInsertedId()
-                .executeInsert()
+            const insertMultipleProjects = await connection.insertInto(tProject).values(valuesToInsert).returningLastInsertedId().executeInsert()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (name, slug, organization_id) values (:0, :1, :2) returning id into :3; insert into project (name, slug, organization_id) values (:4, :5, :6) returning id into :7; end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (name, slug, organization_id) values (:0, :1, :2) returning id into :3; insert into project (name, slug, organization_id) values (:4, :5, :6) returning id into :7; end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Mobile app",
@@ -107,21 +111,20 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const insertOrganizationsFromSelect = await connection.insertInto(tOrganization)
+            const insertOrganizationsFromSelect = await connection
+                .insertInto(tOrganization)
                 .from(
-                    connection.selectFrom(tOrganization)
-                        .where(
-                            tOrganization.plan.equals('pro')
-                        )
-                        .select({
-                            name: tOrganization.name,
-                            plan: tOrganization.plan,
-                        })
+                    connection.selectFrom(tOrganization).where(tOrganization.plan.equals('pro')).select({
+                        name: tOrganization.name,
+                        plan: tOrganization.plan,
+                    }),
                 )
                 .executeInsert()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into "organization" (name, "plan") select name as "name", "plan" as "plan" from "organization" where "plan" = :0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into "organization" (name, "plan") select name as "name", "plan" as "plan" from "organization" where "plan" = :0"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "pro",
@@ -144,13 +147,14 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const inserted = await connection.insertInto(tOrganization)
+            const inserted = await connection
+                .insertInto(tOrganization)
                 .set({
                     name: 'Globex Subsidiary',
                     plan: 'pro',
                 })
                 .returning({
-                    id:   tOrganization.id,
+                    id: tOrganization.id,
                     name: tOrganization.name,
                     plan: tOrganization.plan,
                 })
@@ -191,11 +195,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const id = await connection.insertInto(tOrganization)
-                .dynamicSet()
-                .set({ name: 'Initech', plan: 'free' })
-                .returningLastInsertedId()
-                .executeInsert()
+            const id = await connection.insertInto(tOrganization).dynamicSet().set({ name: 'Initech', plan: 'free' }).returningLastInsertedId().executeInsert()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into "organization" (name, "plan") values (:0, :1) returning id into :2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -220,7 +220,9 @@ describe(ctx.label, () => {
             // doc-start
             const assignTheDefaultPlan = true
 
-            const insertedCount = await connection.insertInto(tOrganization).set({
+            const insertedCount = await connection
+                .insertInto(tOrganization)
+                .set({
                     name: 'Pied Piper',
                     plan: 'pro',
                 })
@@ -248,11 +250,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const missingPlan = connection.insertInto(tOrganization)
-                .dynamicSet()
-                .set({ name: 'Pied Piper' })
-                .setWhen(true, { plan: 'pro' })
-            assertType<Exact<typeof missingPlan.executeInsert, { "executeInsert needs a value for the required column plan: give it with set(...)": never }>>()
+            const missingPlan = connection.insertInto(tOrganization).dynamicSet().set({ name: 'Pied Piper' }).setWhen(true, { plan: 'pro' })
+            assertType<Exact<typeof missingPlan.executeInsert, { 'executeInsert needs a value for the required column plan: give it with set(...)': never }>>()
 
             const withPlan = missingPlan.set({ plan: 'free' })
             assertType<Exact<ReturnType<typeof withPlan.executeInsert>, Promise<number>>>()
@@ -280,7 +279,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const name = await connection.insertInto(tOrganization)
+            const name = await connection
+                .insertInto(tOrganization)
                 .set({ name: 'Initech', plan: 'free' })
                 .returningOneColumn(tOrganization.name)
                 .executeInsertOne()
@@ -311,7 +311,8 @@ describe(ctx.label, () => {
             const connection = ctx.conn
             const newPlan: string | null = null
 
-            const id = await connection.insertInto(tOrganization)
+            const id = await connection
+                .insertInto(tOrganization)
                 .set({ name: 'Initech', plan: 'free' })
                 .setIfValue({ plan: newPlan })
                 .returningLastInsertedId()
@@ -341,7 +342,8 @@ describe(ctx.label, () => {
             const connection = ctx.conn
             const newPlan = ''
 
-            const id = await connection.insertInto(tOrganization)
+            const id = await connection
+                .insertInto(tOrganization)
                 .set({ name: 'Initech', plan: 'free' })
                 .setIfValue({ plan: newPlan })
                 .returningLastInsertedId()
@@ -370,7 +372,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const id = await connection.insertInto(tOrganization)
+            const id = await connection
+                .insertInto(tOrganization)
                 .set({ name: 'Initech', plan: 'free' })
                 .setIfSet({ plan: 'pro' })
                 .returningLastInsertedId()
@@ -399,20 +402,23 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const id = await connection.insertInto(tIssue)
+            const id = await connection
+                .insertInto(tIssue)
                 .set({
                     projectId: 1,
-                    number:    99,
-                    title:     'Triage backlog',
-                    status:    'open',
-                    priority:  2,
-                    body:      'will be dropped',
+                    number: 99,
+                    title: 'Triage backlog',
+                    status: 'open',
+                    priority: 2,
+                    body: 'will be dropped',
                 })
                 .ignoreIfSet('body')
                 .returningLastInsertedId()
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4) returning id into :5"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4) returning id into :5"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -437,20 +443,23 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const id = await connection.insertInto(tIssue)
+            const id = await connection
+                .insertInto(tIssue)
                 .set({
                     projectId: 1,
-                    number:    99,
-                    title:     'Triage backlog',
-                    status:    'open',
-                    priority:  2,
-                    body:      'will be dropped',
+                    number: 99,
+                    title: 'Triage backlog',
+                    status: 'open',
+                    priority: 2,
+                    body: 'will be dropped',
                 })
                 .keepOnly('projectId', 'number', 'title', 'status', 'priority')
                 .returningLastInsertedId()
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4) returning id into :5"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4) returning id into :5"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -478,20 +487,23 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const id = await connection.insertInto(tIssue)
+            const id = await connection
+                .insertInto(tIssue)
                 .set({
                     projectId: 1,
-                    number:    99,
-                    title:     'Triage backlog',
-                    status:    'open',
-                    priority:  2,
-                    body:      '',
+                    number: 99,
+                    title: 'Triage backlog',
+                    status: 'open',
+                    priority: 2,
+                    body: '',
                 })
                 .ignoreAnySetWithNoValue()
                 .returningLastInsertedId()
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4) returning id into :5"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4) returning id into :5"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -515,9 +527,7 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         expect(() => {
-            connection.insertInto(tOrganization)
-                .set({ name: 'Initech', plan: 'free' })
-                .disallowIfSet('plan must be assigned by the server', 'plan')
+            connection.insertInto(tOrganization).set({ name: 'Initech', plan: 'free' }).disallowIfSet('plan must be assigned by the server', 'plan')
         }).toThrow(/plan must be assigned by the server/)
     })
 
@@ -528,10 +538,7 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         expect(() => {
-            connection.insertInto(tOrganization)
-                .dynamicSet()
-                .set({ name: 'Initech' })
-                .disallowIfNotSet('plan is required by policy', 'plan')
+            connection.insertInto(tOrganization).dynamicSet().set({ name: 'Initech' }).disallowIfNotSet('plan is required by policy', 'plan')
         }).toThrow(/plan is required by policy/)
     })
 
@@ -542,9 +549,7 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         expect(() => {
-            connection.insertInto(tOrganization)
-                .set({ name: 'Initech', plan: 'free' })
-                .disallowAnyOtherSet('only name may be set by this path', 'name')
+            connection.insertInto(tOrganization).set({ name: 'Initech', plan: 'free' }).disallowAnyOtherSet('only name may be set by this path', 'name')
         }).toThrow(/only name may be set by this path/)
     })
 
@@ -558,7 +563,8 @@ describe(ctx.label, () => {
             const connection = ctx.conn
             const includeUpgrade = false
 
-            const id = await connection.insertInto(tOrganization)
+            const id = await connection
+                .insertInto(tOrganization)
                 .set({ name: 'Initech', plan: 'free' })
                 .setWhen(includeUpgrade, { plan: 'pro' })
                 .returningLastInsertedId()
@@ -588,16 +594,19 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const inserted = await connection.insertInto(tProject)
+            const inserted = await connection
+                .insertInto(tProject)
                 .values([
                     { name: 'Mobile app', slug: 'mobile', organizationId: 1 },
-                    { name: 'Dashboard',  slug: 'dash',   organizationId: 1 },
+                    { name: 'Dashboard', slug: 'dash', organizationId: 1 },
                 ])
                 .setForAllIfValue({ archivedAt: null })
                 .returning({ id: tProject.id })
                 .executeInsertMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (name, slug, organization_id) values (:0, :1, :2) returning id into :3; insert into project (name, slug, organization_id) values (:4, :5, :6) returning id into :7; end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (name, slug, organization_id) values (:0, :1, :2) returning id into :3; insert into project (name, slug, organization_id) values (:4, :5, :6) returning id into :7; end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Mobile app",
@@ -629,15 +638,19 @@ describe(ctx.label, () => {
             // doc-start
             const assignTheDefaultOrganization = true
 
-            const insertedCount = await connection.insertInto(tProject).values([
+            const insertedCount = await connection
+                .insertInto(tProject)
+                .values([
                     { name: 'Mobile app', slug: 'mobile', organizationId: 2 },
-                    { name: 'Dashboard',  slug: 'dash',   organizationId: 2 },
+                    { name: 'Dashboard', slug: 'dash', organizationId: 2 },
                 ])
                 .setForAllWhen(assignTheDefaultOrganization, { organizationId: 1 })
                 .executeInsert()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (name, slug, organization_id) values (:0, :1, :2); insert into project (name, slug, organization_id) values (:3, :4, :5); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (name, slug, organization_id) values (:0, :1, :2); insert into project (name, slug, organization_id) values (:3, :4, :5); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Mobile app",
@@ -660,19 +673,22 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const insertedTitle = await connection.insertInto(tIssue)
+            const insertedTitle = await connection
+                .insertInto(tIssue)
                 .set({
                     projectId: 1,
-                    number:    99,
-                    title:     'Triage backlog',
-                    status:    'open',
-                    priority:  2,
+                    number: 99,
+                    title: 'Triage backlog',
+                    status: 'open',
+                    priority: 2,
                 })
                 .returningOneColumn(tIssue.title)
                 .executeInsertOne()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4) returning title into :5"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4) returning title into :5"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -699,16 +715,17 @@ describe(ctx.label, () => {
 
             // doc-start
             const received = {
-                id:        9999,
+                id: 9999,
                 projectId: 1,
-                number:    99,
-                title:     'Triage backlog',
-                status:    'open',
-                priority:  2,
-                body:      null,
+                number: 99,
+                title: 'Triage backlog',
+                status: 'open',
+                priority: 2,
+                body: null,
             }
 
-            const issueId = await connection.insertInto(tIssue)
+            const issueId = await connection
+                .insertInto(tIssue)
                 .set(received)
                 .ignoreIfSet('id')
                 .ignoreIfHasNoValue('body')
@@ -717,7 +734,9 @@ describe(ctx.label, () => {
                 .executeInsert()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4) returning id into :5"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4) returning id into :5"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -743,13 +762,12 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const entryNo = await connection.insertInto(tLedgerEntry)
-                .defaultValues()
-                .returningLastInsertedId()
-                .executeInsert()
+            const entryNo = await connection.insertInto(tLedgerEntry).defaultValues().returningLastInsertedId().executeInsert()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into ledger_entry (entry_no, amount, memo, discount) values (default, default, default, default) returning entry_no into :0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into ledger_entry (entry_no, amount, memo, discount) values (default, default, default, default) returning entry_no into :0"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 {

@@ -23,35 +23,31 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('customize-compound-before-and-after-query-wrap-union', async () => {
         // `beforeQuery` + `afterQuery` wrap the whole compound. The
         // hooks emit comments around `select … union select …` so the
         // snapshot pins both attachment points in one shot.
-        const expected = [
-            { label: 'Internal tools' },
-            { label: 'Marketing site' },
-            { label: 'Public API' },
-        ]
+        const expected = [{ label: 'Internal tools' }, { label: 'Marketing site' }, { label: 'Public API' }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const projectsQ = connection.selectFrom(tProject)
-            .where(tProject.archivedAt.isNull())
-            .select({ label: tProject.name })
-        const issuesQ = connection.selectFrom(tIssue)
-            .where(tIssue.status.equals('done'))
-            .select({ label: tIssue.title })
+        const projectsQ = connection.selectFrom(tProject).where(tProject.archivedAt.isNull()).select({ label: tProject.name })
+        const issuesQ = connection.selectFrom(tIssue).where(tIssue.status.equals('done')).select({ label: tIssue.title })
         const result = await projectsQ
             .union(issuesQ)
             .orderBy('label')
             .customizeQuery({
                 beforeQuery: connection.rawFragment`/* compound-head */ `,
-                afterQuery:  connection.rawFragment` /* compound-tail */`,
+                afterQuery: connection.rawFragment` /* compound-tail */`,
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* compound-head */  select name as "label" from project where archived_at is null union select title as "label" from issue where status = :0 order by 1  /* compound-tail */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* compound-head */  select name as "label" from project where archived_at is null union select title as "label" from issue where status = :0 order by 1  /* compound-tail */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "done",
@@ -69,25 +65,21 @@ describe(ctx.label, () => {
         // the `with` → `customization.beforeWithQuery / afterWithQuery`
         // at AbstractSqlBuilder.
         const connection = ctx.conn
-        const openIssues = connection.selectFrom(tIssue)
-            .where(tIssue.status.equals('open'))
-            .select({ id: tIssue.id })
-            .forUseInQueryAs('openIssues')
-        const left = connection.selectFrom(openIssues)
-            .select({ id: openIssues.id })
-        const right = connection.selectFrom(tIssue)
-            .where(tIssue.id.lessOrEqual(2))
-            .select({ id: tIssue.id })
+        const openIssues = connection.selectFrom(tIssue).where(tIssue.status.equals('open')).select({ id: tIssue.id }).forUseInQueryAs('openIssues')
+        const left = connection.selectFrom(openIssues).select({ id: openIssues.id })
+        const right = connection.selectFrom(tIssue).where(tIssue.id.lessOrEqual(2)).select({ id: tIssue.id })
         ctx.mockNext([{ id: 1 }])
         const result = await left
             .intersect(right)
             .customizeQuery({
                 beforeWithQuery: connection.rawFragment`/* with-head */ `,
-                afterWithQuery:  connection.rawFragment` /* with-tail */`,
+                afterWithQuery: connection.rawFragment` /* with-tail */`,
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with openIssues as (select id as id from issue where status = :0) select id as "id" from openIssues intersect select id as "id" from issue where id <= :1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with openIssues as (select id as id from issue where status = :0) select id as "id" from openIssues intersect select id as "id" from issue where id <= :1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -102,27 +94,24 @@ describe(ctx.label, () => {
         // exactly where each one lands relative to the others — the
         // snapshot is the spec.
         const connection = ctx.conn
-        const allIssueIds = connection.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .forUseInQueryAs('allIssueIds')
-        const left = connection.selectFrom(allIssueIds)
-            .select({ id: allIssueIds.id })
-        const right = connection.selectFrom(tIssue)
-            .where(tIssue.priority.equals(1))
-            .select({ id: tIssue.id })
+        const allIssueIds = connection.selectFrom(tIssue).select({ id: tIssue.id }).forUseInQueryAs('allIssueIds')
+        const left = connection.selectFrom(allIssueIds).select({ id: allIssueIds.id })
+        const right = connection.selectFrom(tIssue).where(tIssue.priority.equals(1)).select({ id: tIssue.id })
         ctx.mockNext([{ id: 1 }, { id: 3 }, { id: 4 }])
         const result = await left
             .except(right)
             .orderBy('id')
             .customizeQuery({
                 beforeWithQuery: connection.rawFragment`/* with-head */ `,
-                afterWithQuery:  connection.rawFragment` /* with-tail */`,
-                beforeQuery:     connection.rawFragment`/* head */ `,
-                afterQuery:      connection.rawFragment` /* tail */`,
+                afterWithQuery: connection.rawFragment` /* with-tail */`,
+                beforeQuery: connection.rawFragment`/* head */ `,
+                afterQuery: connection.rawFragment` /* tail */`,
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  with allIssueIds as (select id as id from issue) select id as "id" from allIssueIds minus select id as "id" from issue where priority = :0 order by 1  /* tail */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* head */  with allIssueIds as (select id as id from issue) select id as "id" from allIssueIds minus select id as "id" from issue where priority = :0 order by 1  /* tail */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -139,16 +128,21 @@ describe(ctx.label, () => {
         const expected = [{ label: 'Marketing site' }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const result = await connection.selectFrom(tProject).where(tProject.id.equals(1)).select({ label: tProject.name })
+        const result = await connection
+            .selectFrom(tProject)
+            .where(tProject.id.equals(1))
+            .select({ label: tProject.name })
             .union(connection.selectFrom(tIssue).where(tIssue.id.equals(99999)).select({ label: tIssue.title }))
             .orderBy('label')
             .customizeQuery({
-                queryExecutionName:     'compound label query',
+                queryExecutionName: 'compound label query',
                 queryExecutionMetadata: { team: 'platform' },
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as "label" from project where id = :0 union select title as "label" from issue where id = :1 order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select name as "label" from project where id = :0 union select title as "label" from issue where id = :1 order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -171,19 +165,21 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const combined = connection.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, label: tProject.name })
+        const combined = connection
+            .selectFrom(tProject)
+            .where(tProject.id.equals(1))
+            .select({ id: tProject.id, label: tProject.name })
             .union(connection.selectFrom(tProject).where(tProject.id.equals(2)).select({ id: tProject.id, label: tProject.name }))
             .customizeQuery({
                 beforeQuery: connection.rawFragment`/* compound-head */ `,
-                afterQuery:  connection.rawFragment` /* compound-tail */`,
+                afterQuery: connection.rawFragment` /* compound-tail */`,
             })
             .forUseInQueryAs('combined')
-        const result = await connection.selectFrom(combined)
-            .select({ id: combined.id, label: combined.label })
-            .orderBy('id')
-            .executeSelectMany()
+        const result = await connection.selectFrom(combined).select({ id: combined.id, label: combined.label }).orderBy('id').executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with combined(id, label) as (/* compound-head */  select id as id, name as label from project where id = :0 union select id as id, name as label from project where id = :1  /* compound-tail */) select id as "id", label as "label" from combined order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with combined(id, label) as (/* compound-head */  select id as id, name as label from project where id = :0 union select id as id, name as label from project where id = :1  /* compound-tail */) select id as "id", label as "label" from combined order by "id""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -203,19 +199,21 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, label: 'Marketing site' }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const label = connection.selectFrom(tProject).where(tProject.id.equals(1)).selectOneColumn(tProject.name)
+        const label = connection
+            .selectFrom(tProject)
+            .where(tProject.id.equals(1))
+            .selectOneColumn(tProject.name)
             .union(connection.selectFrom(tProject).where(tProject.id.equals(1)).selectOneColumn(tProject.name))
             .customizeQuery({
                 beforeQuery: connection.rawFragment`/* compound-head */ `,
-                afterQuery:  connection.rawFragment` /* compound-tail */`,
+                afterQuery: connection.rawFragment` /* compound-tail */`,
             })
             .forUseAsInlineQueryValue()
-        const result = await connection.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, label })
-            .executeSelectMany()
+        const result = await connection.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, label }).executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (/* compound-head */  select name as "result" from project where id = :0 union select name as "result" from project where id = :1  /* compound-tail */) as "label" from project where id = :2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (/* compound-head */  select name as "result" from project where id = :0 union select name as "result" from project where id = :1  /* compound-tail */) as "label" from project where id = :2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -241,18 +239,23 @@ describe(ctx.label, () => {
         ctx.mockNext(dataRows)
         ctx.mockNext(3)
         const connection = ctx.conn
-        const page = await connection.selectFrom(tProject).where(tProject.id.in([1, 2])).select({ id: tProject.id, label: tProject.name })
+        const page = await connection
+            .selectFrom(tProject)
+            .where(tProject.id.in([1, 2]))
+            .select({ id: tProject.id, label: tProject.name })
             .union(connection.selectFrom(tProject).where(tProject.id.equals(3)).select({ id: tProject.id, label: tProject.name }))
             .orderBy('id')
             .limit(2)
             .customizeQuery({
                 beforeQuery: connection.rawFragment`/* head */ `,
-                afterQuery:  connection.rawFragment` /* tail */`,
+                afterQuery: connection.rawFragment` /* tail */`,
             })
             .executeSelectPage()
 
         expect(ctx.history.length).toBe(2)
-        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"/* head */  select id as "id", name as "label" from project where id in (:0, :1) union select id as "id", name as "label" from project where id = :2 order by 1 fetch next :3 rows only  /* tail */"`)
+        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
+            `"/* head */  select id as "id", name as "label" from project where id in (:0, :1) union select id as "id", name as "label" from project where id = :2 order by 1 fetch next :3 rows only  /* tail */"`,
+        )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
           [
             1,
@@ -261,7 +264,9 @@ describe(ctx.label, () => {
             2,
           ]
         `)
-        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with result_for_count(id, label) as (/* head */  select id as id, name as label from project where id in (:0, :1) union select id as id, name as label from project where id = :2  /* tail */) select count(*) from result_for_count"`)
+        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
+            `"with result_for_count(id, label) as (/* head */  select id as id, name as label from project where id in (:0, :1) union select id as id, name as label from project where id = :2  /* tail */) select count(*) from result_for_count"`,
+        )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
             1,
@@ -269,10 +274,15 @@ describe(ctx.label, () => {
             3,
           ]
         `)
-        assertType<Exact<typeof page, {
-            data:  Array<{ id: number; label: string }>
-            count: number
-        }>>()
+        assertType<
+            Exact<
+                typeof page,
+                {
+                    data: Array<{ id: number; label: string }>
+                    count: number
+                }
+            >
+        >()
         expect(page.count).toBe(3)
         expect(page.data).toEqual(dataRows)
     })
@@ -293,17 +303,22 @@ describe(ctx.label, () => {
         ctx.mockNext(dataRows)
         ctx.mockNext(3)
         const connection = ctx.conn
-        const page = await connection.selectFrom(tProject).where(tProject.id.in([1, 2])).select({ id: tProject.id, label: tProject.name })
+        const page = await connection
+            .selectFrom(tProject)
+            .where(tProject.id.in([1, 2]))
+            .select({ id: tProject.id, label: tProject.name })
             .union(connection.selectFrom(tProject).where(tProject.id.equals(3)).select({ id: tProject.id, label: tProject.name }))
             .orderBy('id')
             .customizeQuery({
                 beforeQuery: connection.rawFragment`/* head */ `,
-                afterQuery:  connection.rawFragment` /* tail */`,
+                afterQuery: connection.rawFragment` /* tail */`,
             })
             .executeSelectPage()
 
         expect(ctx.history.length).toBe(2)
-        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"/* head */  select id as "id", name as "label" from project where id in (:0, :1) union select id as "id", name as "label" from project where id = :2 order by 1  /* tail */"`)
+        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
+            `"/* head */  select id as "id", name as "label" from project where id in (:0, :1) union select id as "id", name as "label" from project where id = :2 order by 1  /* tail */"`,
+        )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
           [
             1,
@@ -311,7 +326,9 @@ describe(ctx.label, () => {
             3,
           ]
         `)
-        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with result_for_count(id, label) as (/* head */  select id as id, name as label from project where id in (:0, :1) union select id as id, name as label from project where id = :2  /* tail */) select count(*) from result_for_count"`)
+        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
+            `"with result_for_count(id, label) as (/* head */  select id as id, name as label from project where id in (:0, :1) union select id as id, name as label from project where id = :2  /* tail */) select count(*) from result_for_count"`,
+        )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
             1,
@@ -319,14 +336,18 @@ describe(ctx.label, () => {
             3,
           ]
         `)
-        assertType<Exact<typeof page, {
-            data:  Array<{ id: number; label: string }>
-            count: number
-        }>>()
+        assertType<
+            Exact<
+                typeof page,
+                {
+                    data: Array<{ id: number; label: string }>
+                    count: number
+                }
+            >
+        >()
         expect(page.count).toBe(3)
         expect(page.data).toEqual(dataRows)
     })
-
 
     test('customize-compound-as-cte-with-query-hooks-render-around-cte-parens', async () => {
         // A CUSTOMIZED compound consumed as a CTE via forUseInQueryAs, carrying ALL
@@ -342,21 +363,23 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const combined = connection.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, label: tProject.name })
+        const combined = connection
+            .selectFrom(tProject)
+            .where(tProject.id.equals(1))
+            .select({ id: tProject.id, label: tProject.name })
             .union(connection.selectFrom(tProject).where(tProject.id.equals(2)).select({ id: tProject.id, label: tProject.name }))
             .customizeQuery({
                 beforeWithQuery: connection.rawFragment`/* with-head */ `,
-                afterWithQuery:  connection.rawFragment` /* with-tail */`,
-                beforeQuery:     connection.rawFragment`/* compound-head */ `,
-                afterQuery:      connection.rawFragment` /* compound-tail */`,
+                afterWithQuery: connection.rawFragment` /* with-tail */`,
+                beforeQuery: connection.rawFragment`/* compound-head */ `,
+                afterQuery: connection.rawFragment` /* compound-tail */`,
             })
             .forUseInQueryAs('combined')
-        const result = await connection.selectFrom(combined)
-            .select({ id: combined.id, label: combined.label })
-            .orderBy('id')
-            .executeSelectMany()
+        const result = await connection.selectFrom(combined).select({ id: combined.id, label: combined.label }).orderBy('id').executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with combined(id, label) as /* with-head */  (/* compound-head */  select id as id, name as label from project where id = :0 union select id as id, name as label from project where id = :1  /* compound-tail */)  /* with-tail */ select id as "id", label as "label" from combined order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with combined(id, label) as /* with-head */  (/* compound-head */  select id as id, name as label from project where id = :0 union select id as id, name as label from project where id = :1  /* compound-tail */)  /* with-tail */ select id as "id", label as "label" from combined order by "id""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -377,18 +400,21 @@ describe(ctx.label, () => {
         const expected = [{ names: ['Internal tools', 'Marketing site'] }]
         ctx.mockNext([{ names: ['Marketing site', 'Internal tools'] }])
         const connection = ctx.conn
-        const names = connection.selectFrom(tProject).where(tProject.id.equals(1)).selectOneColumn(tProject.name)
+        const names = connection
+            .selectFrom(tProject)
+            .where(tProject.id.equals(1))
+            .selectOneColumn(tProject.name)
             .union(connection.selectFrom(tProject).where(tProject.id.equals(2)).selectOneColumn(tProject.name))
             .customizeQuery({
                 beforeQuery: connection.rawFragment`/* compound-head */ `,
-                afterQuery:  connection.rawFragment` /* compound-tail */`,
+                afterQuery: connection.rawFragment` /* compound-tail */`,
             })
             .forUseAsInlineAggregatedArrayValue()
-        const rows = await connection.selectFromNoTable()
-            .select({ names })
-            .executeSelectMany()
+        const rows = await connection.selectFromNoTable().select({ names }).executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (select json_arrayagg(a_1_.result) from (/* compound-head */  select name as result from project where id = :0 union select name as result from project where id = :1  /* compound-tail */) a_1_) as "names" from dual"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select json_arrayagg(a_1_.result) from (/* compound-head */  select name as result from project where id = :0 union select name as result from project where id = :1  /* compound-tail */) a_1_) as "names" from dual"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -408,16 +434,17 @@ describe(ctx.label, () => {
         const expected = [{ label: 'Internal tools' }, { label: 'Marketing site' }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const arm1 = connection.selectFrom(tProject)
+        const arm1 = connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ label: tProject.name })
             .customizeQuery({ customWindow: connection.rawFragment`w1 as (partition by ${tProject.organizationId})` })
-        const arm2 = connection.selectFrom(tProject)
-            .where(tProject.id.equals(2))
-            .select({ label: tProject.name })
+        const arm2 = connection.selectFrom(tProject).where(tProject.id.equals(2)).select({ label: tProject.name })
         const result = await arm1.union(arm2).orderBy('label').executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as "label" from project where id = :0 window w1 as (partition by organization_id) union select name as "label" from project where id = :1 order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select name as "label" from project where id = :0 window w1 as (partition by organization_id) union select name as "label" from project where id = :1 order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -435,16 +462,17 @@ describe(ctx.label, () => {
         const expected = [{ label: 'Internal tools' }, { label: 'Marketing site' }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const arm1 = connection.selectFrom(tProject)
+        const arm1 = connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ label: tProject.name })
             .customizeQuery({ afterSelectKeyword: connection.rawFragment`/* hint */` })
-        const arm2 = connection.selectFrom(tProject)
-            .where(tProject.id.equals(2))
-            .select({ label: tProject.name })
+        const arm2 = connection.selectFrom(tProject).where(tProject.id.equals(2)).select({ label: tProject.name })
         const result = await arm1.union(arm2).orderBy('label').executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select /* hint */ name as "label" from project where id = :0 union select name as "label" from project where id = :1 order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select /* hint */ name as "label" from project where id = :0 union select name as "label" from project where id = :1 order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -463,16 +491,17 @@ describe(ctx.label, () => {
         const expected = [{ label: 'Internal tools' }, { label: 'Marketing site' }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const arm1 = connection.selectFrom(tProject)
+        const arm1 = connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ label: tProject.name })
             .customizeQuery({ beforeColumns: connection.rawFragment`/* cols */ ` })
-        const arm2 = connection.selectFrom(tProject)
-            .where(tProject.id.equals(2))
-            .select({ label: tProject.name })
+        const arm2 = connection.selectFrom(tProject).where(tProject.id.equals(2)).select({ label: tProject.name })
         const result = await arm1.union(arm2).orderBy('label').executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select /* cols */  name as "label" from project where id = :0 union select name as "label" from project where id = :1 order by "label""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select /* cols */  name as "label" from project where id = :0 union select name as "label" from project where id = :1 order by "label""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -493,12 +522,15 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const result = await connection.selectFrom(tProject).where(tProject.id.in([1, 2])).select({ id: tProject.id })
+        const result = await connection
+            .selectFrom(tProject)
+            .where(tProject.id.in([1, 2]))
+            .select({ id: tProject.id })
             .union(connection.selectFrom(tProject).where(tProject.id.equals(3)).select({ id: tProject.id }))
             .orderBy('id')
             .customizeQuery({
                 beforeWithQuery: connection.rawFragment`/* wq-before */`,
-                afterWithQuery:  connection.rawFragment`/* wq-after */`,
+                afterWithQuery: connection.rawFragment`/* wq-after */`,
             })
             .executeSelectMany()
 
@@ -506,7 +538,9 @@ describe(ctx.label, () => {
         // hooks (`/* wq-before */` / `/* wq-after */`) — a directly-executed compound is not
         // a CTE body, so the hooks have no attachment point (the no-op boundary, pinned by
         // the full SQL).
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from project where id in (:0, :1) union select id as "id" from project where id = :2 order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id" from project where id in (:0, :1) union select id as "id" from project where id = :2 order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

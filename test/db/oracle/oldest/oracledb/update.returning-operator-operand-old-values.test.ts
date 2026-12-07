@@ -37,16 +37,16 @@ import { DBConnection } from '../../domain/connection.js'
 
 // A rename list joined in through a VALUES source.
 class VProjectRename extends Values<DBConnection, 'projectRename'> {
-    id   = this.column('int')
+    id = this.column('int')
     name = this.column('string')
 }
-
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
-
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
@@ -76,7 +76,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
@@ -108,7 +107,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
     test('returning-is-not-with-old-value-operand', async () => {
@@ -136,7 +134,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
@@ -168,7 +165,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
@@ -202,7 +198,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
     test('returning-replace-all-with-old-value-find-operand', async () => {
@@ -232,7 +227,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
@@ -265,7 +259,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
     test('returning-value-when-no-value-with-old-value-fallback-operand', async () => {
@@ -297,7 +290,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*

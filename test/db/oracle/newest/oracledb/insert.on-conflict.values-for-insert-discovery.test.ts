@@ -35,12 +35,21 @@ import { tIssue, tIssueWorklog, tOrganization, tProject } from '../../domain/con
 import { ctx } from './setup.js'
 
 // Referenced by the commented-out tests below.
-void assertType; void expect; void tIssue; void tIssueWorklog; void tOrganization; void tProject; void test; void valuesForInsertTableDiscoveredBy
+void assertType
+void expect
+void tIssue
+void tIssueWorklog
+void tOrganization
+void tProject
+void test
+void valuesForInsertTableDiscoveredBy
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // ---------------------------------------------------------------------
     // doUpdateSet values

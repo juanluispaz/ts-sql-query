@@ -11,7 +11,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('the-fields-of-a-duration-kept-as-text', async () => {
         ctx.mockNext([
@@ -19,7 +21,8 @@ describe(ctx.label, () => {
             { id: 2, years: 0, months: 0, weeks: 0, days: 0, hours: -26, minutes: 0, seconds: 0, milliseconds: 0, microseconds: 0, nanoseconds: 0 },
             { id: 3, years: 0, months: 0, weeks: 0, days: 0, hours: 0, minutes: 90, seconds: 0, milliseconds: 0, microseconds: 0, nanoseconds: 0 },
         ])
-        const rows = await ctx.conn.selectFrom(tDurationValue)
+        const rows = await ctx.conn
+            .selectFrom(tDurationValue)
             .select({
                 id: tDurationValue.id,
                 years: tDurationValue.spanText.years(),
@@ -35,10 +38,26 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", tsq_duration_part(span_text, 'years') as "years", tsq_duration_part(span_text, 'months') as "months", tsq_duration_part(span_text, 'weeks') as "weeks", tsq_duration_part(span_text, 'days') as "days", tsq_duration_part(span_text, 'hours') as "hours", tsq_duration_part(span_text, 'minutes') as "minutes", tsq_duration_part(span_text, 'seconds') as "seconds", (trunc(tsq_duration_part(span_text, 'N') / 1000000)) as "milliseconds", (mod(trunc(tsq_duration_part(span_text, 'N') / 1000), 1000)) as "microseconds", (mod(tsq_duration_part(span_text, 'N'), 1000)) as "nanoseconds" from duration_value order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", tsq_duration_part(span_text, 'years') as "years", tsq_duration_part(span_text, 'months') as "months", tsq_duration_part(span_text, 'weeks') as "weeks", tsq_duration_part(span_text, 'days') as "days", tsq_duration_part(span_text, 'hours') as "hours", tsq_duration_part(span_text, 'minutes') as "minutes", tsq_duration_part(span_text, 'seconds') as "seconds", (trunc(tsq_duration_part(span_text, 'N') / 1000000)) as "milliseconds", (mod(trunc(tsq_duration_part(span_text, 'N') / 1000), 1000)) as "microseconds", (mod(tsq_duration_part(span_text, 'N'), 1000)) as "nanoseconds" from duration_value order by "id""`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`[]`)
         assertType<Exact<(typeof rows)[number]['years'], number | undefined>>()
-        expect(rows.map(row => [row.id, row.years, row.months, row.weeks, row.days, row.hours, row.minutes, row.seconds, row.milliseconds, row.microseconds, row.nanoseconds])).toEqual([
+        expect(
+            rows.map((row) => [
+                row.id,
+                row.years,
+                row.months,
+                row.weeks,
+                row.days,
+                row.hours,
+                row.minutes,
+                row.seconds,
+                row.milliseconds,
+                row.microseconds,
+                row.nanoseconds,
+            ]),
+        ).toEqual([
             [1, 1, 2, 0, 3, 4, 5, 6, 789, 0, 0],
             [2, 0, 0, 0, 0, -26, 0, 0, 0, 0, 0],
             [3, 0, 0, 0, 0, 0, 90, 0, 0, 0, 0],
@@ -51,7 +70,8 @@ describe(ctx.label, () => {
             { id: 2, days: -1, hours: -2, minutes: 0, seconds: 0, milliseconds: 0 },
             { id: 3, days: 0, hours: 1, minutes: 30, seconds: 0, milliseconds: 0 },
         ])
-        const rows = await ctx.conn.selectFrom(tDurationValue)
+        const rows = await ctx.conn
+            .selectFrom(tDurationValue)
             .select({
                 id: tDurationValue.id,
                 days: tDurationValue.span.days(),
@@ -62,10 +82,12 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", extract(day from span) as "days", extract(hour from span) as "hours", extract(minute from span) as "minutes", trunc(extract(second from span)) as "seconds", mod(trunc(extract(second from span) * 1000), 1000) as "milliseconds" from duration_value order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", extract(day from span) as "days", extract(hour from span) as "hours", extract(minute from span) as "minutes", trunc(extract(second from span)) as "seconds", mod(trunc(extract(second from span) * 1000), 1000) as "milliseconds" from duration_value order by "id""`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; days: number; hours: number; minutes: number; seconds: number; milliseconds: number }>>>()
-        expect(rows.map(row => [row.id, row.days, row.hours, row.minutes, row.seconds, row.milliseconds])).toEqual([
+        expect(rows.map((row) => [row.id, row.days, row.hours, row.minutes, row.seconds, row.milliseconds])).toEqual([
             [1, 3, 4, 5, 6, 789],
             [2, -1, -2, 0, 0, 0],
             [3, 0, 1, 30, 0, 0],
@@ -74,11 +96,20 @@ describe(ctx.label, () => {
 
     test('the-sign-negated-and-absolute-value', async () => {
         ctx.mockNext([
-            { id: 1, sign: 1, textSign: 1, negated: '-3 days -04:05:06.789', textNegated: '-P1Y2M3DT4H5M6.789S', abs: '3 days 04:05:06.789', textAbs: 'P1Y2M3DT4H5M6.789S' },
+            {
+                id: 1,
+                sign: 1,
+                textSign: 1,
+                negated: '-3 days -04:05:06.789',
+                textNegated: '-P1Y2M3DT4H5M6.789S',
+                abs: '3 days 04:05:06.789',
+                textAbs: 'P1Y2M3DT4H5M6.789S',
+            },
             { id: 2, sign: -1, textSign: -1, negated: '1 day 02:00:00', textNegated: 'PT26H', abs: '1 day 02:00:00', textAbs: 'PT26H' },
             { id: 3, sign: 1, textSign: 1, negated: '-01:30:00', textNegated: '-PT90M', abs: '01:30:00', textAbs: 'PT90M' },
         ])
-        const rows = await ctx.conn.selectFrom(tDurationValue)
+        const rows = await ctx.conn
+            .selectFrom(tDurationValue)
             .select({
                 id: tDurationValue.id,
                 sign: tDurationValue.span.sign(),
@@ -90,10 +121,22 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", sign(extract(day from span) * 86400 + extract(hour from span) * 3600 + extract(minute from span) * 60 + extract(second from span)) as "sign", tsq_duration_part(span_text, 'sign') as "textSign", (span * -1) as "negated", case when substr(span_text, 1, 1) = '-' then substr(span_text, 2) when tsq_duration_part(span_text, 'sign') = 0 then span_text when substr(span_text, 1, 1) = '+' then '-' || substr(span_text, 2) else '-' || span_text end as "textNegated", case when span < numtodsinterval(0, 'second') then span * -1 else span end as "abs", case when substr(span_text, 1, 1) in ('-', '+') then substr(span_text, 2) else span_text end as "textAbs" from duration_value order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", sign(extract(day from span) * 86400 + extract(hour from span) * 3600 + extract(minute from span) * 60 + extract(second from span)) as "sign", tsq_duration_part(span_text, 'sign') as "textSign", (span * -1) as "negated", case when substr(span_text, 1, 1) = '-' then substr(span_text, 2) when tsq_duration_part(span_text, 'sign') = 0 then span_text when substr(span_text, 1, 1) = '+' then '-' || substr(span_text, 2) else '-' || span_text end as "textNegated", case when span < numtodsinterval(0, 'second') then span * -1 else span end as "abs", case when substr(span_text, 1, 1) in ('-', '+') then substr(span_text, 2) else span_text end as "textAbs" from duration_value order by "id""`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`[]`)
         assertType<Exact<(typeof rows)[number]['negated'], Temporal.Duration>>()
-        expect(rows.map(row => [row.id, row.sign, row.textSign, row.negated.toString(), row.textNegated?.toString(), row.abs.toString(), row.textAbs?.toString()])).toEqual([
+        expect(
+            rows.map((row) => [
+                row.id,
+                row.sign,
+                row.textSign,
+                row.negated.toString(),
+                row.textNegated?.toString(),
+                row.abs.toString(),
+                row.textAbs?.toString(),
+            ]),
+        ).toEqual([
             [1, 1, 1, '-P3DT4H5M6.789S', '-P1Y2M3DT4H5M6.789S', 'P3DT4H5M6.789S', 'P1Y2M3DT4H5M6.789S'],
             [2, -1, -1, 'P1DT2H', 'PT26H', 'P1DT2H', 'PT26H'],
             [3, 1, 1, '-PT1H30M', '-PT90M', 'PT1H30M', 'PT90M'],
@@ -102,8 +145,12 @@ describe(ctx.label, () => {
 
     test('a-duration-computed-from-another-is-kept-as-that-one', async () => {
         // The text negated or without its sign is a text: its fields and its total read it as one
-        ctx.mockNext([{ id: 2, hours: 26, minutes: 0, total: 1560 }, { id: 3, hours: 0, minutes: -90, total: 90 }])
-        const rows = await ctx.conn.selectFrom(tDurationValue)
+        ctx.mockNext([
+            { id: 2, hours: 26, minutes: 0, total: 1560 },
+            { id: 3, hours: 0, minutes: -90, total: 90 },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tDurationValue)
             .where(tDurationValue.id.greaterThan(1))
             .select({
                 id: tDurationValue.id,
@@ -113,24 +160,36 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", tsq_duration_part(case when substr(span_text, 1, 1) = '-' then substr(span_text, 2) when tsq_duration_part(span_text, 'sign') = 0 then span_text when substr(span_text, 1, 1) = '+' then '-' || substr(span_text, 2) else '-' || span_text end, 'hours') as "hours", tsq_duration_part(case when substr(span_text, 1, 1) = '-' then substr(span_text, 2) when tsq_duration_part(span_text, 'sign') = 0 then span_text when substr(span_text, 1, 1) = '+' then '-' || substr(span_text, 2) else '-' || span_text end, 'minutes') as "minutes", tsq_duration_total(tsq_duration_part(case when substr(span_text, 1, 1) in ('-', '+') then substr(span_text, 2) else span_text end, 'M'), tsq_duration_part(case when substr(span_text, 1, 1) in ('-', '+') then substr(span_text, 2) else span_text end, 'weeks'), tsq_duration_part(case when substr(span_text, 1, 1) in ('-', '+') then substr(span_text, 2) else span_text end, 'days'), tsq_duration_part(case when substr(span_text, 1, 1) in ('-', '+') then substr(span_text, 2) else span_text end, 'S'), tsq_duration_part(case when substr(span_text, 1, 1) in ('-', '+') then substr(span_text, 2) else span_text end, 'N'), 0, 0, 0, 'minute') as "total" from duration_value where id > :0 order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", tsq_duration_part(case when substr(span_text, 1, 1) = '-' then substr(span_text, 2) when tsq_duration_part(span_text, 'sign') = 0 then span_text when substr(span_text, 1, 1) = '+' then '-' || substr(span_text, 2) else '-' || span_text end, 'hours') as "hours", tsq_duration_part(case when substr(span_text, 1, 1) = '-' then substr(span_text, 2) when tsq_duration_part(span_text, 'sign') = 0 then span_text when substr(span_text, 1, 1) = '+' then '-' || substr(span_text, 2) else '-' || span_text end, 'minutes') as "minutes", tsq_duration_total(tsq_duration_part(case when substr(span_text, 1, 1) in ('-', '+') then substr(span_text, 2) else span_text end, 'M'), tsq_duration_part(case when substr(span_text, 1, 1) in ('-', '+') then substr(span_text, 2) else span_text end, 'weeks'), tsq_duration_part(case when substr(span_text, 1, 1) in ('-', '+') then substr(span_text, 2) else span_text end, 'days'), tsq_duration_part(case when substr(span_text, 1, 1) in ('-', '+') then substr(span_text, 2) else span_text end, 'S'), tsq_duration_part(case when substr(span_text, 1, 1) in ('-', '+') then substr(span_text, 2) else span_text end, 'N'), 0, 0, 0, 'minute') as "total" from duration_value where id > :0 order by "id""`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "1",
           ]
         `)
-        expect(rows.map(row => [row.id, row.hours, row.minutes, row.total])).toEqual([[2, 26, 0, 1560], [3, 0, -90, 90]])
+        expect(rows.map((row) => [row.id, row.hours, row.minutes, row.total])).toEqual([
+            [2, 26, 0, 1560],
+            [3, 0, -90, 90],
+        ])
         // 2024-01-31 until 2024-03-30 in months is P1M30D: negated, -P1M30D
         ctx.mockNext({ months: -1, days: -30, total: 59 })
         const january31 = ctx.conn.const(Temporal.PlainDate.from('2024-01-31'), 'plainDate')
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
                 months: january31.until(Temporal.PlainDate.from('2024-03-30'), { largestUnit: 'month' }).negated().months(),
                 days: january31.until(Temporal.PlainDate.from('2024-03-30'), { largestUnit: 'month' }).negated().days(),
-                total: january31.until(Temporal.PlainDate.from('2024-03-30'), { largestUnit: 'month' }).negated().abs().total({ unit: 'day', relativeTo: january31 }),
+                total: january31
+                    .until(Temporal.PlainDate.from('2024-03-30'), { largestUnit: 'month' })
+                    .negated()
+                    .abs()
+                    .total({ unit: 'day', relativeTo: january31 }),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select tsq_duration_part(case when substr(tsq_duration_round(:0, :1, :2, 0, :3, :4, :5, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:6, :7, :8, 0, :9, :10, :11, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:12, :13, :14, 0, :15, :16, :17, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:18, :19, :20, 0, :21, :22, :23, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:24, :25, :26, 0, :27, :28, :29, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:30, :31, :32, 0, :33, :34, :35, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:36, :37, :38, 0, :39, :40, :41, 0, 'month', 'day', 1, 'trunc', 1) end, 'months') as "months", tsq_duration_part(case when substr(tsq_duration_round(:42, :43, :44, 0, :45, :46, :47, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:48, :49, :50, 0, :51, :52, :53, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:54, :55, :56, 0, :57, :58, :59, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:60, :61, :62, 0, :63, :64, :65, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:66, :67, :68, 0, :69, :70, :71, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:72, :73, :74, 0, :75, :76, :77, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:78, :79, :80, 0, :81, :82, :83, 0, 'month', 'day', 1, 'trunc', 1) end, 'days') as "days", tsq_duration_total(tsq_duration_part(case when substr(case when substr(tsq_duration_round(:84, :85, :86, 0, :87, :88, :89, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:90, :91, :92, 0, :93, :94, :95, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:96, :97, :98, 0, :99, :100, :101, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:102, :103, :104, 0, :105, :106, :107, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:108, :109, :110, 0, :111, :112, :113, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:114, :115, :116, 0, :117, :118, :119, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:120, :121, :122, 0, :123, :124, :125, 0, 'month', 'day', 1, 'trunc', 1) end, 1, 1) in ('-', '+') then substr(case when substr(tsq_duration_round(:126, :127, :128, 0, :129, :130, :131, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:132, :133, :134, 0, :135, :136, :137, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:138, :139, :140, 0, :141, :142, :143, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:144, :145, :146, 0, :147, :148, :149, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:150, :151, :152, 0, :153, :154, :155, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:156, :157, :158, 0, :159, :160, :161, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:162, :163, :164, 0, :165, :166, :167, 0, 'month', 'day', 1, 'trunc', 1) end, 2) else case when substr(tsq_duration_round(:168, :169, :170, 0, :171, :172, :173, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:174, :175, :176, 0, :177, :178, :179, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:180, :181, :182, 0, :183, :184, :185, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:186, :187, :188, 0, :189, :190, :191, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:192, :193, :194, 0, :195, :196, :197, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:198, :199, :200, 0, :201, :202, :203, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:204, :205, :206, 0, :207, :208, :209, 0, 'month', 'day', 1, 'trunc', 1) end end, 'M'), tsq_duration_part(case when substr(case when substr(tsq_duration_round(:210, :211, :212, 0, :213, :214, :215, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:216, :217, :218, 0, :219, :220, :221, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:222, :223, :224, 0, :225, :226, :227, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:228, :229, :230, 0, :231, :232, :233, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:234, :235, :236, 0, :237, :238, :239, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:240, :241, :242, 0, :243, :244, :245, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:246, :247, :248, 0, :249, :250, :251, 0, 'month', 'day', 1, 'trunc', 1) end, 1, 1) in ('-', '+') then substr(case when substr(tsq_duration_round(:252, :253, :254, 0, :255, :256, :257, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:258, :259, :260, 0, :261, :262, :263, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:264, :265, :266, 0, :267, :268, :269, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:270, :271, :272, 0, :273, :274, :275, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:276, :277, :278, 0, :279, :280, :281, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:282, :283, :284, 0, :285, :286, :287, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:288, :289, :290, 0, :291, :292, :293, 0, 'month', 'day', 1, 'trunc', 1) end, 2) else case when substr(tsq_duration_round(:294, :295, :296, 0, :297, :298, :299, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:300, :301, :302, 0, :303, :304, :305, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:306, :307, :308, 0, :309, :310, :311, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:312, :313, :314, 0, :315, :316, :317, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:318, :319, :320, 0, :321, :322, :323, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:324, :325, :326, 0, :327, :328, :329, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:330, :331, :332, 0, :333, :334, :335, 0, 'month', 'day', 1, 'trunc', 1) end end, 'weeks'), tsq_duration_part(case when substr(case when substr(tsq_duration_round(:336, :337, :338, 0, :339, :340, :341, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:342, :343, :344, 0, :345, :346, :347, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:348, :349, :350, 0, :351, :352, :353, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:354, :355, :356, 0, :357, :358, :359, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:360, :361, :362, 0, :363, :364, :365, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:366, :367, :368, 0, :369, :370, :371, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:372, :373, :374, 0, :375, :376, :377, 0, 'month', 'day', 1, 'trunc', 1) end, 1, 1) in ('-', '+') then substr(case when substr(tsq_duration_round(:378, :379, :380, 0, :381, :382, :383, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:384, :385, :386, 0, :387, :388, :389, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:390, :391, :392, 0, :393, :394, :395, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:396, :397, :398, 0, :399, :400, :401, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:402, :403, :404, 0, :405, :406, :407, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:408, :409, :410, 0, :411, :412, :413, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:414, :415, :416, 0, :417, :418, :419, 0, 'month', 'day', 1, 'trunc', 1) end, 2) else case when substr(tsq_duration_round(:420, :421, :422, 0, :423, :424, :425, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:426, :427, :428, 0, :429, :430, :431, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:432, :433, :434, 0, :435, :436, :437, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:438, :439, :440, 0, :441, :442, :443, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:444, :445, :446, 0, :447, :448, :449, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:450, :451, :452, 0, :453, :454, :455, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:456, :457, :458, 0, :459, :460, :461, 0, 'month', 'day', 1, 'trunc', 1) end end, 'days'), tsq_duration_part(case when substr(case when substr(tsq_duration_round(:462, :463, :464, 0, :465, :466, :467, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:468, :469, :470, 0, :471, :472, :473, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:474, :475, :476, 0, :477, :478, :479, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:480, :481, :482, 0, :483, :484, :485, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:486, :487, :488, 0, :489, :490, :491, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:492, :493, :494, 0, :495, :496, :497, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:498, :499, :500, 0, :501, :502, :503, 0, 'month', 'day', 1, 'trunc', 1) end, 1, 1) in ('-', '+') then substr(case when substr(tsq_duration_round(:504, :505, :506, 0, :507, :508, :509, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:510, :511, :512, 0, :513, :514, :515, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:516, :517, :518, 0, :519, :520, :521, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:522, :523, :524, 0, :525, :526, :527, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:528, :529, :530, 0, :531, :532, :533, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:534, :535, :536, 0, :537, :538, :539, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:540, :541, :542, 0, :543, :544, :545, 0, 'month', 'day', 1, 'trunc', 1) end, 2) else case when substr(tsq_duration_round(:546, :547, :548, 0, :549, :550, :551, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:552, :553, :554, 0, :555, :556, :557, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:558, :559, :560, 0, :561, :562, :563, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:564, :565, :566, 0, :567, :568, :569, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:570, :571, :572, 0, :573, :574, :575, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:576, :577, :578, 0, :579, :580, :581, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:582, :583, :584, 0, :585, :586, :587, 0, 'month', 'day', 1, 'trunc', 1) end end, 'S'), tsq_duration_part(case when substr(case when substr(tsq_duration_round(:588, :589, :590, 0, :591, :592, :593, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:594, :595, :596, 0, :597, :598, :599, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:600, :601, :602, 0, :603, :604, :605, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:606, :607, :608, 0, :609, :610, :611, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:612, :613, :614, 0, :615, :616, :617, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:618, :619, :620, 0, :621, :622, :623, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:624, :625, :626, 0, :627, :628, :629, 0, 'month', 'day', 1, 'trunc', 1) end, 1, 1) in ('-', '+') then substr(case when substr(tsq_duration_round(:630, :631, :632, 0, :633, :634, :635, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:636, :637, :638, 0, :639, :640, :641, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:642, :643, :644, 0, :645, :646, :647, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:648, :649, :650, 0, :651, :652, :653, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:654, :655, :656, 0, :657, :658, :659, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:660, :661, :662, 0, :663, :664, :665, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:666, :667, :668, 0, :669, :670, :671, 0, 'month', 'day', 1, 'trunc', 1) end, 2) else case when substr(tsq_duration_round(:672, :673, :674, 0, :675, :676, :677, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:678, :679, :680, 0, :681, :682, :683, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:684, :685, :686, 0, :687, :688, :689, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:690, :691, :692, 0, :693, :694, :695, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:696, :697, :698, 0, :699, :700, :701, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:702, :703, :704, 0, :705, :706, :707, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:708, :709, :710, 0, :711, :712, :713, 0, 'month', 'day', 1, 'trunc', 1) end end, 'N'), extract(year from to_date(:714, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN')), extract(month from to_date(:714, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN')), extract(day from to_date(:714, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN')), 'day') as "total" from dual"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select tsq_duration_part(case when substr(tsq_duration_round(:0, :1, :2, 0, :3, :4, :5, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:6, :7, :8, 0, :9, :10, :11, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:12, :13, :14, 0, :15, :16, :17, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:18, :19, :20, 0, :21, :22, :23, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:24, :25, :26, 0, :27, :28, :29, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:30, :31, :32, 0, :33, :34, :35, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:36, :37, :38, 0, :39, :40, :41, 0, 'month', 'day', 1, 'trunc', 1) end, 'months') as "months", tsq_duration_part(case when substr(tsq_duration_round(:42, :43, :44, 0, :45, :46, :47, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:48, :49, :50, 0, :51, :52, :53, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:54, :55, :56, 0, :57, :58, :59, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:60, :61, :62, 0, :63, :64, :65, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:66, :67, :68, 0, :69, :70, :71, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:72, :73, :74, 0, :75, :76, :77, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:78, :79, :80, 0, :81, :82, :83, 0, 'month', 'day', 1, 'trunc', 1) end, 'days') as "days", tsq_duration_total(tsq_duration_part(case when substr(case when substr(tsq_duration_round(:84, :85, :86, 0, :87, :88, :89, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:90, :91, :92, 0, :93, :94, :95, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:96, :97, :98, 0, :99, :100, :101, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:102, :103, :104, 0, :105, :106, :107, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:108, :109, :110, 0, :111, :112, :113, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:114, :115, :116, 0, :117, :118, :119, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:120, :121, :122, 0, :123, :124, :125, 0, 'month', 'day', 1, 'trunc', 1) end, 1, 1) in ('-', '+') then substr(case when substr(tsq_duration_round(:126, :127, :128, 0, :129, :130, :131, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:132, :133, :134, 0, :135, :136, :137, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:138, :139, :140, 0, :141, :142, :143, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:144, :145, :146, 0, :147, :148, :149, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:150, :151, :152, 0, :153, :154, :155, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:156, :157, :158, 0, :159, :160, :161, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:162, :163, :164, 0, :165, :166, :167, 0, 'month', 'day', 1, 'trunc', 1) end, 2) else case when substr(tsq_duration_round(:168, :169, :170, 0, :171, :172, :173, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:174, :175, :176, 0, :177, :178, :179, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:180, :181, :182, 0, :183, :184, :185, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:186, :187, :188, 0, :189, :190, :191, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:192, :193, :194, 0, :195, :196, :197, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:198, :199, :200, 0, :201, :202, :203, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:204, :205, :206, 0, :207, :208, :209, 0, 'month', 'day', 1, 'trunc', 1) end end, 'M'), tsq_duration_part(case when substr(case when substr(tsq_duration_round(:210, :211, :212, 0, :213, :214, :215, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:216, :217, :218, 0, :219, :220, :221, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:222, :223, :224, 0, :225, :226, :227, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:228, :229, :230, 0, :231, :232, :233, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:234, :235, :236, 0, :237, :238, :239, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:240, :241, :242, 0, :243, :244, :245, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:246, :247, :248, 0, :249, :250, :251, 0, 'month', 'day', 1, 'trunc', 1) end, 1, 1) in ('-', '+') then substr(case when substr(tsq_duration_round(:252, :253, :254, 0, :255, :256, :257, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:258, :259, :260, 0, :261, :262, :263, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:264, :265, :266, 0, :267, :268, :269, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:270, :271, :272, 0, :273, :274, :275, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:276, :277, :278, 0, :279, :280, :281, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:282, :283, :284, 0, :285, :286, :287, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:288, :289, :290, 0, :291, :292, :293, 0, 'month', 'day', 1, 'trunc', 1) end, 2) else case when substr(tsq_duration_round(:294, :295, :296, 0, :297, :298, :299, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:300, :301, :302, 0, :303, :304, :305, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:306, :307, :308, 0, :309, :310, :311, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:312, :313, :314, 0, :315, :316, :317, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:318, :319, :320, 0, :321, :322, :323, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:324, :325, :326, 0, :327, :328, :329, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:330, :331, :332, 0, :333, :334, :335, 0, 'month', 'day', 1, 'trunc', 1) end end, 'weeks'), tsq_duration_part(case when substr(case when substr(tsq_duration_round(:336, :337, :338, 0, :339, :340, :341, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:342, :343, :344, 0, :345, :346, :347, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:348, :349, :350, 0, :351, :352, :353, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:354, :355, :356, 0, :357, :358, :359, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:360, :361, :362, 0, :363, :364, :365, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:366, :367, :368, 0, :369, :370, :371, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:372, :373, :374, 0, :375, :376, :377, 0, 'month', 'day', 1, 'trunc', 1) end, 1, 1) in ('-', '+') then substr(case when substr(tsq_duration_round(:378, :379, :380, 0, :381, :382, :383, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:384, :385, :386, 0, :387, :388, :389, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:390, :391, :392, 0, :393, :394, :395, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:396, :397, :398, 0, :399, :400, :401, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:402, :403, :404, 0, :405, :406, :407, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:408, :409, :410, 0, :411, :412, :413, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:414, :415, :416, 0, :417, :418, :419, 0, 'month', 'day', 1, 'trunc', 1) end, 2) else case when substr(tsq_duration_round(:420, :421, :422, 0, :423, :424, :425, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:426, :427, :428, 0, :429, :430, :431, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:432, :433, :434, 0, :435, :436, :437, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:438, :439, :440, 0, :441, :442, :443, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:444, :445, :446, 0, :447, :448, :449, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:450, :451, :452, 0, :453, :454, :455, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:456, :457, :458, 0, :459, :460, :461, 0, 'month', 'day', 1, 'trunc', 1) end end, 'days'), tsq_duration_part(case when substr(case when substr(tsq_duration_round(:462, :463, :464, 0, :465, :466, :467, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:468, :469, :470, 0, :471, :472, :473, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:474, :475, :476, 0, :477, :478, :479, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:480, :481, :482, 0, :483, :484, :485, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:486, :487, :488, 0, :489, :490, :491, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:492, :493, :494, 0, :495, :496, :497, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:498, :499, :500, 0, :501, :502, :503, 0, 'month', 'day', 1, 'trunc', 1) end, 1, 1) in ('-', '+') then substr(case when substr(tsq_duration_round(:504, :505, :506, 0, :507, :508, :509, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:510, :511, :512, 0, :513, :514, :515, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:516, :517, :518, 0, :519, :520, :521, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:522, :523, :524, 0, :525, :526, :527, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:528, :529, :530, 0, :531, :532, :533, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:534, :535, :536, 0, :537, :538, :539, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:540, :541, :542, 0, :543, :544, :545, 0, 'month', 'day', 1, 'trunc', 1) end, 2) else case when substr(tsq_duration_round(:546, :547, :548, 0, :549, :550, :551, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:552, :553, :554, 0, :555, :556, :557, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:558, :559, :560, 0, :561, :562, :563, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:564, :565, :566, 0, :567, :568, :569, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:570, :571, :572, 0, :573, :574, :575, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:576, :577, :578, 0, :579, :580, :581, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:582, :583, :584, 0, :585, :586, :587, 0, 'month', 'day', 1, 'trunc', 1) end end, 'S'), tsq_duration_part(case when substr(case when substr(tsq_duration_round(:588, :589, :590, 0, :591, :592, :593, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:594, :595, :596, 0, :597, :598, :599, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:600, :601, :602, 0, :603, :604, :605, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:606, :607, :608, 0, :609, :610, :611, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:612, :613, :614, 0, :615, :616, :617, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:618, :619, :620, 0, :621, :622, :623, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:624, :625, :626, 0, :627, :628, :629, 0, 'month', 'day', 1, 'trunc', 1) end, 1, 1) in ('-', '+') then substr(case when substr(tsq_duration_round(:630, :631, :632, 0, :633, :634, :635, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:636, :637, :638, 0, :639, :640, :641, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:642, :643, :644, 0, :645, :646, :647, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:648, :649, :650, 0, :651, :652, :653, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:654, :655, :656, 0, :657, :658, :659, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:660, :661, :662, 0, :663, :664, :665, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:666, :667, :668, 0, :669, :670, :671, 0, 'month', 'day', 1, 'trunc', 1) end, 2) else case when substr(tsq_duration_round(:672, :673, :674, 0, :675, :676, :677, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '-' then substr(tsq_duration_round(:678, :679, :680, 0, :681, :682, :683, 0, 'month', 'day', 1, 'trunc', 1), 2) when tsq_duration_part(tsq_duration_round(:684, :685, :686, 0, :687, :688, :689, 0, 'month', 'day', 1, 'trunc', 1), 'sign') = 0 then tsq_duration_round(:690, :691, :692, 0, :693, :694, :695, 0, 'month', 'day', 1, 'trunc', 1) when substr(tsq_duration_round(:696, :697, :698, 0, :699, :700, :701, 0, 'month', 'day', 1, 'trunc', 1), 1, 1) = '+' then '-' || substr(tsq_duration_round(:702, :703, :704, 0, :705, :706, :707, 0, 'month', 'day', 1, 'trunc', 1), 2) else '-' || tsq_duration_round(:708, :709, :710, 0, :711, :712, :713, 0, 'month', 'day', 1, 'trunc', 1) end end, 'N'), extract(year from to_date(:714, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN')), extract(month from to_date(:714, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN')), extract(day from to_date(:714, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN')), 'day') as "total" from dual"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "2024",
@@ -857,7 +916,8 @@ describe(ctx.label, () => {
         // 2024-01-31 until 2025-03-30 in years is P1Y1M30D; since gives it negated
         ctx.mockNext({ years: 1, months: 1, days: 30, sign: -1 })
         const january31 = ctx.conn.const(Temporal.PlainDate.from('2024-01-31'), 'plainDate')
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
                 years: january31.until(Temporal.PlainDate.from('2025-03-30'), { largestUnit: 'year' }).years(),
                 months: january31.until(Temporal.PlainDate.from('2025-03-30'), { largestUnit: 'year' }).months(),
@@ -865,7 +925,9 @@ describe(ctx.label, () => {
                 sign: january31.since(Temporal.PlainDate.from('2025-03-30')).sign(),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select tsq_duration_part(tsq_duration_round(:0, :1, :2, 0, :3, :4, :5, 0, 'year', 'day', 1, 'trunc', 1), 'years') as "years", tsq_duration_part(tsq_duration_round(:6, :7, :8, 0, :9, :10, :11, 0, 'year', 'day', 1, 'trunc', 1), 'months') as "months", tsq_duration_part(tsq_duration_round(:12, :13, :14, 0, :15, :16, :17, 0, 'year', 'day', 1, 'trunc', 1), 'days') as "days", tsq_duration_part(tsq_duration_text(0, 0, 0, -(to_date(:18, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN') - to_date(:19, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN')), 0, 0, 0, 'day'), 'sign') as "sign" from dual"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select tsq_duration_part(tsq_duration_round(:0, :1, :2, 0, :3, :4, :5, 0, 'year', 'day', 1, 'trunc', 1), 'years') as "years", tsq_duration_part(tsq_duration_round(:6, :7, :8, 0, :9, :10, :11, 0, 'year', 'day', 1, 'trunc', 1), 'months') as "months", tsq_duration_part(tsq_duration_round(:12, :13, :14, 0, :15, :16, :17, 0, 'year', 'day', 1, 'trunc', 1), 'days') as "days", tsq_duration_part(tsq_duration_text(0, 0, 0, -(to_date(:18, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN') - to_date(:19, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN')), 0, 0, 0, 'day'), 'sign') as "sign" from dual"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "2024",
@@ -900,17 +962,30 @@ describe(ctx.label, () => {
         const span = [Temporal.Duration.from('P3DT4H5M6.789S'), Temporal.Duration.from('-P1DT2H')]
         await ctx.withRollback(async () => {
             ctx.mockNext(2)
-            await ctx.conn.update(tDurationValue).set({ spanText: tDurationValue.span }).where(tDurationValue.id.in([1, 2])).executeUpdate()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update duration_value set span_text = tsq_duration_text(0, 0, 0, extract(day from span), extract(hour from span), extract(minute from span), extract(second from span) * 1000000000, 'second') where id in (:0, :1)"`)
+            await ctx.conn
+                .update(tDurationValue)
+                .set({ spanText: tDurationValue.span })
+                .where(tDurationValue.id.in([1, 2]))
+                .executeUpdate()
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update duration_value set span_text = tsq_duration_text(0, 0, 0, extract(day from span), extract(hour from span), extract(minute from span), extract(second from span) * 1000000000, 'second') where id in (:0, :1)"`,
+            )
             ctx.mockNext(1)
-            await ctx.conn.update(tDurationValue).set({ span: tDurationValue.spanText.valueWhenNull(Temporal.Duration.from('PT0S')) }).where(tDurationValue.id.equals(3)).executeUpdate()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update duration_value set span = case when extract(day from to_date((2001) || '-' || (2) || '-' || (case when tsq_duration_part(nvl(span_text, :0), 'M') <> 0 then 29 else 28 end), 'YYYY-MM-DD')) = 28 then numtodsinterval(tsq_duration_part(nvl(span_text, :1), 'D'), 'day') + numtodsinterval(tsq_duration_part(nvl(span_text, :2), 'S') + tsq_duration_part(nvl(span_text, :3), 'N') / 1000000000, 'second') end where id = :4"`)
+            await ctx.conn
+                .update(tDurationValue)
+                .set({ span: tDurationValue.spanText.valueWhenNull(Temporal.Duration.from('PT0S')) })
+                .where(tDurationValue.id.equals(3))
+                .executeUpdate()
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update duration_value set span = case when extract(day from to_date((2001) || '-' || (2) || '-' || (case when tsq_duration_part(nvl(span_text, :0), 'M') <> 0 then 29 else 28 end), 'YYYY-MM-DD')) = 28 then numtodsinterval(tsq_duration_part(nvl(span_text, :1), 'D'), 'day') + numtodsinterval(tsq_duration_part(nvl(span_text, :2), 'S') + tsq_duration_part(nvl(span_text, :3), 'N') / 1000000000, 'second') end where id = :4"`,
+            )
             ctx.mockNext([
                 { id: 1, spanText: 'P3DT4H5M6.789S', days: 3, hours: 4, minutes: 5, span: 'P3DT4H5M6.789S' },
                 { id: 2, spanText: '-P1DT2H', days: -1, hours: -2, minutes: 0, span: '-P1DT2H' },
                 { id: 3, spanText: 'PT90M', days: 0, hours: 0, minutes: 90, span: 'PT90M' },
             ])
-            const rows = await ctx.conn.selectFrom(tDurationValue)
+            const rows = await ctx.conn
+                .selectFrom(tDurationValue)
                 .select({
                     id: tDurationValue.id,
                     spanText: tDurationValue.spanText,
@@ -921,7 +996,7 @@ describe(ctx.label, () => {
                 })
                 .orderBy('id')
                 .executeSelectMany()
-            expect(rows.map(row => [row.id, row.spanText?.toString(), row.days, row.hours, row.minutes])).toEqual([
+            expect(rows.map((row) => [row.id, row.spanText?.toString(), row.days, row.hours, row.minutes])).toEqual([
                 [1, span[0]!.toString(), span[0]!.days, span[0]!.hours, span[0]!.minutes],
                 [2, span[1]!.toString(), span[1]!.days, span[1]!.hours, span[1]!.minutes],
                 [3, 'PT90M', 0, 0, 90],

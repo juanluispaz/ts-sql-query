@@ -30,26 +30,29 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('insert-from-select-without-returning', async () => {
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const source = ctx.conn.selectFrom(tIssue)
+            const source = ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.projectId.equals(3))
                 .select({
                     projectId: ctx.conn.const(4, 'int'),
-                    number:    tIssue.number,
-                    title:     tIssue.title,
-                    status:    ctx.conn.const('draft', 'string'),
-                    priority:  tIssue.priority,
+                    number: tIssue.number,
+                    title: tIssue.title,
+                    status: ctx.conn.const('draft', 'string'),
+                    priority: tIssue.priority,
                 })
 
-            const affected = await ctx.conn.insertInto(tIssue)
-                .from(source)
-                .executeInsert()
+            const affected = await ctx.conn.insertInto(tIssue).from(source).executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) select :0 as "projectId", "number" as "number", title as "title", :1 as "status", priority as "priority" from issue where project_id = :2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, "number", title, status, priority) select :0 as "projectId", "number" as "number", title as "title", :1 as "status", priority as "priority" from issue where project_id = :2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 4,
@@ -125,27 +128,30 @@ describe(ctx.label, () => {
         // INSERT statement bubbles it up to the top level.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const activeProjects = ctx.conn.selectFrom(tProject)
+            const activeProjects = ctx.conn
+                .selectFrom(tProject)
                 .where(tProject.archivedAt.isNull())
                 .select({ id: tProject.id })
                 .forUseInQueryAs('active_projects')
 
-            const source = ctx.conn.selectFrom(tIssue)
-                .innerJoin(activeProjects).on(activeProjects.id.equals(tIssue.projectId))
+            const source = ctx.conn
+                .selectFrom(tIssue)
+                .innerJoin(activeProjects)
+                .on(activeProjects.id.equals(tIssue.projectId))
                 .where(tIssue.projectId.equals(99999))
                 .select({
                     projectId: tIssue.projectId,
-                    number:    tIssue.number.add(1000),
-                    title:     tIssue.title,
-                    status:    ctx.conn.const('draft', 'string'),
-                    priority:  tIssue.priority,
+                    number: tIssue.number.add(1000),
+                    title: tIssue.title,
+                    status: ctx.conn.const('draft', 'string'),
+                    priority: tIssue.priority,
                 })
 
-            const affected = await ctx.conn.insertInto(tIssue)
-                .from(source)
-                .executeInsert()
+            const affected = await ctx.conn.insertInto(tIssue).from(source).executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) with active_projects as (select id as id from project where archived_at is null) select issue.project_id as "projectId", issue."number" + :0 as "number", issue.title as "title", :1 as "status", issue.priority as "priority" from issue inner join active_projects on active_projects.id = issue.project_id where issue.project_id = :2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, "number", title, status, priority) with active_projects as (select id as id from project where archived_at is null) select issue.project_id as "projectId", issue."number" + :0 as "number", issue.title as "title", :1 as "status", issue.priority as "priority" from issue inner join active_projects on active_projects.id = issue.project_id where issue.project_id = :2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1000,
@@ -386,7 +392,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-APPLICABLE: This dialect does not support the bare (no-target) ON CONFLICT DO UPDATE upsert on a from-select insert, so onConflictDoUpdate* is a compile error here.
     /*

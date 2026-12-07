@@ -22,27 +22,25 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('pick/nested-dynamic-pick-keeps-only-chosen-leaf', async () => {
         const expected = [{ id: 1, meta: { priority: 2 } }]
         ctx.mockNext(expected)
         const availableFields = {
-            id:    tIssue.id,
+            id: tIssue.id,
             title: tIssue.title,
             meta: {
                 priority: tIssue.priority,
-                status:   tIssue.status,
+                status: tIssue.status,
             },
         }
         // Nested object pick: keep only `meta.priority`, drop `meta.status`
         // and the un-picked top-level `title`. `id` is mandatory.
         const picked = dynamicPick(availableFields, { meta: { priority: true } }, ['id'])
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select(picked)
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select(picked).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", priority as "meta.priority" from issue where id = :0 order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -50,11 +48,16 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:     number
-            title?: string
-            meta?:  { priority?: number; status?: string }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    title?: string
+                    meta?: { priority?: number; status?: string }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -68,15 +71,12 @@ describe(ctx.label, () => {
             group: {
                 sub: {
                     priority: tIssue.priority,
-                    status:   tIssue.status,
+                    status: tIssue.status,
                 },
             },
         }
         const picked = dynamicPickPaths(availableFields, ['group.sub.priority'], ['id'])
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select(picked)
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select(picked).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", priority as "group.sub.priority" from issue where id = :0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -84,10 +84,15 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:     number
-            group?: { sub?: { priority?: number; status?: string } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    group?: { sub?: { priority?: number; status?: string } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -104,15 +109,12 @@ describe(ctx.label, () => {
             group: {
                 sub: {
                     priority: tIssue.priority,
-                    status:   tIssue.status,
+                    status: tIssue.status,
                 },
             },
         }
         const picked = dynamicPick(availableFields, { group: { sub: { priority: true } } }, ['id'])
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select(picked)
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select(picked).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", priority as "group.sub.priority" from issue where id = :0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -120,10 +122,15 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:     number
-            group?: { sub?: { priority?: number; status?: string } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    group?: { sub?: { priority?: number; status?: string } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -139,14 +146,11 @@ describe(ctx.label, () => {
             id: tIssue.id,
             meta: {
                 priority: tIssue.priority,
-                status:   tIssue.status,
+                status: tIssue.status,
             },
         }
         const picked = dynamicPick(availableFields, { meta: { status: true } }, ['id', 'meta.priority'])
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select(picked)
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select(picked).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", priority as "meta.priority", status as "meta.status" from issue where id = :0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -154,10 +158,15 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:   number
-            meta: { priority: number; status?: string }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    meta: { priority: number; status?: string }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -173,27 +182,30 @@ describe(ctx.label, () => {
             title: tIssue.title,
             meta: {
                 priority: tIssue.priority,
-                status:   tIssue.status,
+                status: tIssue.status,
             },
         }
         const picked = dynamicPick(availableFields, { title: true }, ['id', 'meta'])
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select(picked)
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select(picked).orderBy('id').executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", title as "title", priority as "meta.priority", status as "meta.status" from issue where id = :0 order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", title as "title", priority as "meta.priority", status as "meta.status" from issue where id = :0 order by "id""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:    number
-            title?: string
-            meta:  { priority: number; status: string }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    title?: string
+                    meta: { priority: number; status: string }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -207,14 +219,11 @@ describe(ctx.label, () => {
             id: tIssue.id,
             meta: {
                 priority: tIssue.priority,
-                status:   tIssue.status,
+                status: tIssue.status,
             },
         }
         const picked = dynamicPick(availableFields, { meta: { priority: false, status: false } }, ['id'])
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select(picked)
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select(picked).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where id = :0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -222,10 +231,15 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:    number
-            meta?: { priority?: number; status?: string }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    meta?: { priority?: number; status?: string }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -240,12 +254,13 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, title: 'Update hero copy', body: null }]
         ctx.mockNext(expected)
         const availableFields = {
-            id:    tIssue.id,
+            id: tIssue.id,
             title: tIssue.title,
-            body:  tIssue.body,
+            body: tIssue.body,
         }
         const picked = dynamicPick(availableFields, { title: true }, ['id', 'body'])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select(picked)
             .projectingOptionalValuesAsNullable()
@@ -258,11 +273,16 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:     number
-            title?: string
-            body:   string | null
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    title?: string
+                    body: string | null
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
         // Issue 1's null body is PRESENT-NULL under the nullable projector.
         expect('body' in rows[0]!).toBe(true)
@@ -275,21 +295,25 @@ describe(ctx.label, () => {
         // (`Extends`, not `Exact`: the reshaped type is an intersection that
         // `Exact` does not reduce.)
         const availableFields = {
-            id:    tIssue.id,
+            id: tIssue.id,
             title: tIssue.title,
             meta: {
                 priority: tIssue.priority,
             },
         }
         const rows = [{ id: 1, meta: { priority: 2 } }]
-        const expanded = expandTypeProjectedAsNullableFromDynamicPickPaths(
-            availableFields, ['meta.priority'], rows, ['id'])
+        const expanded = expandTypeProjectedAsNullableFromDynamicPickPaths(availableFields, ['meta.priority'], rows, ['id'])
 
-        assertType<Extends<typeof expanded, Array<{
-            id:     number
-            title?: string
-            meta?:  { priority?: number }
-        }>>>()
+        assertType<
+            Extends<
+                typeof expanded,
+                Array<{
+                    id: number
+                    title?: string
+                    meta?: { priority?: number }
+                }>
+            >
+        >()
         expect(expanded).toBe(rows)
         expect(expanded).toEqual([{ id: 1, meta: { priority: 2 } }])
     })
@@ -299,13 +323,18 @@ describe(ctx.label, () => {
         // `?: T`). `body` is an optional column, so the reshaped type carries
         // `body: string | null`.
         const availableFields = { id: tIssue.id, body: tIssue.body }
-        const rows = [{ id: 1, body: null }, { id: 2, body: 'Use new tokens' }]
-        const expanded = expandTypeProjectedAsNullableFromDynamicPickPaths(
-            availableFields, ['body'], rows, ['id'])
+        const rows = [
+            { id: 1, body: null },
+            { id: 2, body: 'Use new tokens' },
+        ]
+        const expanded = expandTypeProjectedAsNullableFromDynamicPickPaths(availableFields, ['body'], rows, ['id'])
 
         assertType<Extends<typeof expanded, Array<{ id: number; body: string | null }>>>()
         expect(expanded).toBe(rows)
-        expect(expanded).toEqual([{ id: 1, body: null }, { id: 2, body: 'Use new tokens' }])
+        expect(expanded).toEqual([
+            { id: 1, body: null },
+            { id: 2, body: 'Use new tokens' },
+        ])
     })
 
     test('pick/expand-type-from-page-paths', async () => {
@@ -316,18 +345,18 @@ describe(ctx.label, () => {
 
         ctx.mockNext([{ id: 1, title: 'Update hero copy' }])
         ctx.mockNext(1)
-        const page = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select(picked)
-            .limit(10)
-            .offset(0)
-            .executeSelectPage()
+        const page = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select(picked).limit(10).offset(0).executeSelectPage()
         const expanded = expandTypeFromDynamicPickPaths(availableFields, ['title'], page, ['id'])
 
-        assertType<Extends<typeof expanded, {
-            data:  Array<{ id: number; title?: string; body?: string }>
-            count: number
-        }>>()
+        assertType<
+            Extends<
+                typeof expanded,
+                {
+                    data: Array<{ id: number; title?: string; body?: string }>
+                    count: number
+                }
+            >
+        >()
         // Runtime passthrough: the helper returns its `result` argument as-is.
         expect(expanded).toBe(page)
         expect(expanded.count).toBe(1)
@@ -341,10 +370,7 @@ describe(ctx.label, () => {
         const picked = dynamicPickPaths(availableFields, ['title'], ['id'])
 
         ctx.mockNext({ id: 1, title: 'Update hero copy' })
-        const one = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select(picked)
-            .executeSelectOne()
+        const one = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select(picked).executeSelectOne()
         const expanded = expandTypeFromDynamicPickPaths(availableFields, ['title'], one, ['id'])
 
         assertType<Extends<typeof expanded, { id: number; title?: string; body?: string } | null>>()
@@ -367,39 +393,50 @@ describe(ctx.label, () => {
         // is mandatory (required), `issues` is a picked-but-not-mandatory key so it
         // is `issues?` in the result. Project 1 has issue 1 (body NULL → absent) and
         // issue 2 ('Use new tokens').
-        ctx.mockNext([{ pid: 1, issues: [
-            { title: 'Update hero copy', body: null },
-            { title: 'Redesign navbar',  body: 'Use new tokens' },
-        ] }])
+        ctx.mockNext([
+            {
+                pid: 1,
+                issues: [
+                    { title: 'Update hero copy', body: null },
+                    { title: 'Redesign navbar', body: 'Use new tokens' },
+                ],
+            },
+        ])
         const availableFields = {
-            pid:    tProject.id,
+            pid: tProject.id,
             issues: ctx.conn.aggregateAsArray({ title: tIssue.title, body: tIssue.body }),
         }
         const picked = dynamicPick(availableFields, { issues: true }, ['pid'])
-        const rows = await ctx.conn.selectFrom(tProject)
-            .innerJoin(tIssue).on(tIssue.projectId.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .innerJoin(tIssue)
+            .on(tIssue.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select(picked)
             .groupBy('pid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as "pid", json_arrayagg(json_object('title' value issue.title, 'body' value issue."body")) as "issues" from project inner join issue on issue.project_id = project.id where project.id = :0 group by project.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as "pid", json_arrayagg(json_object('title' value issue.title, 'body' value issue."body")) as "issues" from project inner join issue on issue.project_id = project.id where project.id = :0 group by project.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            pid:     number
-            issues?: Array<{ title: string; body?: string }>
-        }>>>()
-        const sorted = rows.map(r => ({ ...r, issues: [...(r.issues ?? [])].sort((a, b) => a.title.localeCompare(b.title)) }))
-        expect(sorted).toEqual([{ pid: 1, issues: [
-            { title: 'Redesign navbar', body: 'Use new tokens' },
-            { title: 'Update hero copy' },
-        ] }])
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    pid: number
+                    issues?: Array<{ title: string; body?: string }>
+                }>
+            >
+        >()
+        const sorted = rows.map((r) => ({ ...r, issues: [...(r.issues ?? [])].sort((a, b) => a.title.localeCompare(b.title)) }))
+        expect(sorted).toEqual([{ pid: 1, issues: [{ title: 'Redesign navbar', body: 'Use new tokens' }, { title: 'Update hero copy' }] }])
         // Issue 1's null body is ABSENT under the default projector.
-        const issue1 = rows[0]!.issues!.find(i => i.title === 'Update hero copy')!
+        const issue1 = rows[0]!.issues!.find((i) => i.title === 'Update hero copy')!
         expect('body' in issue1).toBe(false)
     })
 
@@ -411,40 +448,58 @@ describe(ctx.label, () => {
         // design — the element transform reads only the aggregate's own flag). The
         // optional `body` leaf surfaces present-as-null. `pid` mandatory, `issues?`
         // picked-optional.
-        ctx.mockNext([{ pid: 1, issues: [
-            { title: 'Update hero copy', body: null },
-            { title: 'Redesign navbar',  body: 'Use new tokens' },
-        ] }])
+        ctx.mockNext([
+            {
+                pid: 1,
+                issues: [
+                    { title: 'Update hero copy', body: null },
+                    { title: 'Redesign navbar', body: 'Use new tokens' },
+                ],
+            },
+        ])
         const availableFields = {
-            pid:    tProject.id,
-            issues: ctx.conn.aggregateAsArray({ title: tIssue.title, body: tIssue.body })
-                .projectingOptionalValuesAsNullable(),
+            pid: tProject.id,
+            issues: ctx.conn.aggregateAsArray({ title: tIssue.title, body: tIssue.body }).projectingOptionalValuesAsNullable(),
         }
         const picked = dynamicPick(availableFields, { issues: true }, ['pid'])
-        const rows = await ctx.conn.selectFrom(tProject)
-            .innerJoin(tIssue).on(tIssue.projectId.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .innerJoin(tIssue)
+            .on(tIssue.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select(picked)
             .groupBy('pid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as "pid", json_arrayagg(json_object('title' value issue.title, 'body' value issue."body")) as "issues" from project inner join issue on issue.project_id = project.id where project.id = :0 group by project.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as "pid", json_arrayagg(json_object('title' value issue.title, 'body' value issue."body")) as "issues" from project inner join issue on issue.project_id = project.id where project.id = :0 group by project.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            pid:     number
-            issues?: Array<{ title: string; body: string | null }>
-        }>>>()
-        const sorted = rows.map(r => ({ ...r, issues: [...(r.issues ?? [])].sort((a, b) => a.title.localeCompare(b.title)) }))
-        expect(sorted).toEqual([{ pid: 1, issues: [
-            { title: 'Redesign navbar', body: 'Use new tokens' },
-            { title: 'Update hero copy', body: null },
-        ] }])
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    pid: number
+                    issues?: Array<{ title: string; body: string | null }>
+                }>
+            >
+        >()
+        const sorted = rows.map((r) => ({ ...r, issues: [...(r.issues ?? [])].sort((a, b) => a.title.localeCompare(b.title)) }))
+        expect(sorted).toEqual([
+            {
+                pid: 1,
+                issues: [
+                    { title: 'Redesign navbar', body: 'Use new tokens' },
+                    { title: 'Update hero copy', body: null },
+                ],
+            },
+        ])
         // Issue 1's null body is PRESENT-null under the nullable projector.
-        const issue1 = rows[0]!.issues!.find(i => i.title === 'Update hero copy')!
+        const issue1 = rows[0]!.issues!.find((i) => i.title === 'Update hero copy')!
         expect('body' in issue1).toBe(true)
         expect(issue1.body).toBe(null)
     })
@@ -466,28 +521,36 @@ describe(ctx.label, () => {
         const availableFields = {
             id: tIssue.id,
             meta: {
-                gate:       tIssue.status.asRequiredInOptionalObject(),
+                gate: tIssue.status.asRequiredInOptionalObject(),
                 assigneeId: tIssue.assigneeId,
             },
         }
         const picked = dynamicPick(availableFields, { meta: { assigneeId: true } }, ['id', 'meta.gate'])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.in([1, 2]))
             .select(picked)
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", status as "meta.gate", assignee_id as "meta.assigneeId" from issue where id in (:0, :1) order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", status as "meta.gate", assignee_id as "meta.assigneeId" from issue where id in (:0, :1) order by "id""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
             2,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:   number
-            meta?: { gate: string; assigneeId?: number }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    meta?: { gate: string; assigneeId?: number }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -509,29 +572,37 @@ describe(ctx.label, () => {
         const availableFields = {
             id: tIssue.id,
             meta: {
-                gate:       tIssue.status.asRequiredInOptionalObject(),
+                gate: tIssue.status.asRequiredInOptionalObject(),
                 assigneeId: tIssue.assigneeId,
             },
         }
         const picked = dynamicPick(availableFields, { meta: { assigneeId: true } }, ['id', 'meta.gate'])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.in([1, 2]))
             .select(picked)
             .projectingOptionalValuesAsNullable()
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", status as "meta.gate", assignee_id as "meta.assigneeId" from issue where id in (:0, :1) order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", status as "meta.gate", assignee_id as "meta.assigneeId" from issue where id in (:0, :1) order by "id""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
             2,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:   number
-            meta: { gate: string; assigneeId?: number | null } | null
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    meta: { gate: string; assigneeId?: number | null } | null
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -547,29 +618,38 @@ describe(ctx.label, () => {
         const availableFields = {
             iid: tIssue.id,
             proj: {
-                id:         tProjLeft.id,
-                name:       tProjLeft.name,
+                id: tProjLeft.id,
+                name: tProjLeft.name,
                 archivedAt: tProjLeft.archivedAt,
             },
         }
         const picked = dynamicPick(availableFields, { proj: { archivedAt: true } }, ['iid', 'proj.id', 'proj.name'])
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .leftJoin(tProjLeft).on(tProjLeft.id.equals(tIssue.projectId))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(tProjLeft)
+            .on(tProjLeft.id.equals(tIssue.projectId))
             .where(tIssue.id.equals(1))
             .select(picked)
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as "iid", project.id as "proj.id", project.name as "proj.name", project.archived_at as "proj.archivedAt" from issue left join project on project.id = issue.project_id where issue.id = :0 order by "iid""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as "iid", project.id as "proj.id", project.name as "proj.name", project.archived_at as "proj.archivedAt" from issue left join project on project.id = issue.project_id where issue.id = :0 order by "iid""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            iid:  number
-            proj?: { id: number; name: string; archivedAt?: Date }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    iid: number
+                    proj?: { id: number; name: string; archivedAt?: Date }
+                }>
+            >
+        >()
         expect(rows).toEqual([{ iid: 1, proj: { id: 1, name: 'Marketing site' } }])
         // Project 1's null archivedAt is dropped under the default projector.
         expect('archivedAt' in rows[0]!.proj!).toBe(false)
@@ -588,30 +668,39 @@ describe(ctx.label, () => {
         const availableFields = {
             iid: tIssue.id,
             proj: {
-                id:         tProjLeft.id,
-                name:       tProjLeft.name,
+                id: tProjLeft.id,
+                name: tProjLeft.name,
                 archivedAt: tProjLeft.archivedAt,
             },
         }
         const picked = dynamicPick(availableFields, { proj: { archivedAt: true } }, ['iid', 'proj.id', 'proj.name'])
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .leftJoin(tProjLeft).on(tProjLeft.id.equals(tIssue.projectId))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(tProjLeft)
+            .on(tProjLeft.id.equals(tIssue.projectId))
             .where(tIssue.id.equals(1))
             .select(picked)
             .projectingOptionalValuesAsNullable()
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as "iid", project.id as "proj.id", project.name as "proj.name", project.archived_at as "proj.archivedAt" from issue left join project on project.id = issue.project_id where issue.id = :0 order by "iid""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as "iid", project.id as "proj.id", project.name as "proj.name", project.archived_at as "proj.archivedAt" from issue left join project on project.id = issue.project_id where issue.id = :0 order by "iid""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            iid:  number
-            proj: { id: number; name: string; archivedAt?: Date | null } | null
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    iid: number
+                    proj: { id: number; name: string; archivedAt?: Date | null } | null
+                }>
+            >
+        >()
         expect(rows).toEqual([{ iid: 1, proj: { id: 1, name: 'Marketing site', archivedAt: null } }])
         // Project 1's null archivedAt is PRESENT-null under the nullable projector.
         expect('archivedAt' in rows[0]!.proj!).toBe(true)
@@ -628,16 +717,12 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, title: 'Update hero copy', body: null }]
         ctx.mockNext(expected)
         const availableFields = {
-            id:    tIssue.id,
+            id: tIssue.id,
             title: tIssue.title,
-            body:  tIssue.body,
+            body: tIssue.body,
         }
         const picked = dynamicPick(availableFields, { id: true, title: true, body: true }, [])
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select(picked)
-            .projectingOptionalValuesAsNullable()
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select(picked).projectingOptionalValuesAsNullable().executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", title as "title", "body" as "body" from issue where id = :0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -645,11 +730,16 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id?:    number
-            title?: string
-            body?:  string | null
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id?: number
+                    title?: string
+                    body?: string | null
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
         // Issue 1's null body is PRESENT-null under the nullable projector.
         expect('body' in rows[0]!).toBe(true)
@@ -661,22 +751,18 @@ describe(ctx.label, () => {
         // `body?: string` and, per the default optionals-as-undefined projector, a NULL
         // value DROPS the key entirely (contrast the present-null nullable sibling above).
         // issue 1 body NULL → `body` absent; issue 2 body present → `body` present.
-        const expected = [
-            { id: 1 },
+        const expected = [{ id: 1 }, { id: 2, body: 'Use new tokens' }]
+        ctx.mockNext([
+            { id: 1, body: null },
             { id: 2, body: 'Use new tokens' },
-        ]
-        ctx.mockNext([{ id: 1, body: null }, { id: 2, body: 'Use new tokens' }])
+        ])
         const availableFields = {
-            id:    tIssue.id,
+            id: tIssue.id,
             title: tIssue.title,
-            body:  tIssue.body,
+            body: tIssue.body,
         }
         const picked = dynamicPick(availableFields, { body: true }, ['id'])
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.projectId.equals(1))
-            .select(picked)
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.projectId.equals(1)).select(picked).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", "body" as "body" from issue where project_id = :0 order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -684,11 +770,16 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:     number
-            title?: string
-            body?:  string
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    title?: string
+                    body?: string
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
         // Issue 1's null body is ABSENT under the default projector (not present-null).
         expect('body' in rows[0]!).toBe(false)
@@ -707,18 +798,18 @@ describe(ctx.label, () => {
 
         ctx.mockNext([{ id: 1, title: 'Update hero copy' }])
         ctx.mockNext(1)
-        const page = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select(picked)
-            .limit(10)
-            .offset(0)
-            .executeSelectPage()
+        const page = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select(picked).limit(10).offset(0).executeSelectPage()
         const expanded = expandTypeProjectedAsNullableFromDynamicPickPaths(availableFields, ['title'], page, ['id'])
 
-        assertType<Extends<typeof expanded, {
-            data:  Array<{ id: number; title?: string; body?: string | null }>
-            count: number
-        }>>()
+        assertType<
+            Extends<
+                typeof expanded,
+                {
+                    data: Array<{ id: number; title?: string; body?: string | null }>
+                    count: number
+                }
+            >
+        >()
         // Runtime passthrough: the helper returns its `result` argument as-is.
         expect(expanded).toBe(page)
         expect(expanded.count).toBe(1)
@@ -733,10 +824,7 @@ describe(ctx.label, () => {
         const picked = dynamicPickPaths(availableFields, ['title'], ['id'])
 
         ctx.mockNext({ id: 1, title: 'Update hero copy' })
-        const one = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select(picked)
-            .executeSelectOne()
+        const one = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select(picked).executeSelectOne()
         const expanded = expandTypeProjectedAsNullableFromDynamicPickPaths(availableFields, ['title'], one, ['id'])
 
         assertType<Extends<typeof expanded, { id: number; title?: string; body?: string | null } | null>>()
@@ -754,15 +842,12 @@ describe(ctx.label, () => {
         const expected = [{ title: 'Update hero copy' }]
         ctx.mockNext(expected)
         const availableFields = {
-            id:    tIssue.id,
+            id: tIssue.id,
             title: tIssue.title,
-            body:  tIssue.body,
+            body: tIssue.body,
         }
         const picked = dynamicPickPaths(availableFields, ['title'])
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select(picked)
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select(picked).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select title as "title" from issue where id = :0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -770,11 +855,16 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id?:    number
-            title?: string
-            body?:  string
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id?: number
+                    title?: string
+                    body?: string
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -794,10 +884,7 @@ describe(ctx.label, () => {
             },
         }
         const picked = dynamicPick(availableFields, { meta: { sub: { priority: false }, status: true } }, ['id'])
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select(picked)
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select(picked).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", status as "meta.status" from issue where id = :0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -805,10 +892,15 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:    number
-            meta?: { sub?: { priority?: number }; status?: string }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    meta?: { sub?: { priority?: number }; status?: string }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -827,10 +919,7 @@ describe(ctx.label, () => {
             },
         }
         const picked = dynamicPickPaths(availableFields, ['meta.status'], ['id'])
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select(picked)
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select(picked).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", status as "meta.status" from issue where id = :0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -838,10 +927,15 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:    number
-            meta?: { sub?: { priority?: number }; status?: string }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    meta?: { sub?: { priority?: number }; status?: string }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 })

@@ -10,7 +10,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('versions-between-reads-a-row-across-reseeds', async () => {
         const expected = [{ id: 1, name: 'Enterprise' }]
@@ -21,26 +23,34 @@ describe(ctx.label, () => {
 
         const planVersions = ctx.conn.allVersions(tServicePlan, 'planVersions')
 
-        const result = await ctx.conn.selectDistinctFrom(planVersions)
+        const result = await ctx.conn
+            .selectDistinctFrom(planVersions)
             .where(planVersions.id.equals(1))
             .select({
-                id:          planVersions.id,
-                name:        planVersions.name,
+                id: planVersions.id,
+                name: planVersions.name,
                 description: planVersions.description,
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct id as "id", name as "name", description as "description" from service_plan versions between timestamp minvalue and maxvalue  where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select distinct id as "id", name as "name", description as "description" from service_plan versions between timestamp minvalue and maxvalue  where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id:           number
-            name:         string
-            description?: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    name: string
+                    description?: string
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
     })
 })

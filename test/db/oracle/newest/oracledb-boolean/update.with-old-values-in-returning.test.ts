@@ -15,7 +15,9 @@ import { type Exact, assertType } from '../../../../lib/assertType.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
@@ -392,23 +394,24 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            const organizationName = connection.subSelectUsing(tProject).from(tOrganization)
+            const organizationName = connection
+                .subSelectUsing(tProject)
+                .from(tOrganization)
                 .where(tOrganization.id.equals(tProject.organizationId))
                 .selectOneColumn(tOrganization.name)
                 .forUseAsInlineQueryValue()
-            const query = connection.update(tProject)
-                .set({ name: 'Marketing site v2' })
-                .where(tProject.id.equals(1))
-                .returning({
-                    id:           tProject.id,
-                    organization: organizationName,
-                })
+            const query = connection.update(tProject).set({ name: 'Marketing site v2' }).where(tProject.id.equals(1)).returning({
+                id: tProject.id,
+                organization: organizationName,
+            })
 
             expect(oldValuesTableDiscoveredBy(query)).toBeUndefined()
 
             const row = await query.executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = :0 where id = :1 returning id, (select name as "result" from "organization" where id = project.organization_id) into :2, :3"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = :0 where id = :1 returning id, (select name as "result" from "organization" where id = project.organization_id) into :2, :3"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site v2",
@@ -435,22 +438,19 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
-            const query = connection.update(tProject)
-                .set({ name: 'Marketing site v2' })
-                .where(tProject.id.equals(1))
-                .returning({
-                    id:        tProject.id,
-                    userCount: userCount,
-                })
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
+            const query = connection.update(tProject).set({ name: 'Marketing site v2' }).where(tProject.id.equals(1)).returning({
+                id: tProject.id,
+                userCount: userCount,
+            })
 
             expect(oldValuesTableDiscoveredBy(query)).toBeUndefined()
 
             const row = await query.executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = :0 where id = :1 returning id, (select count(id) as "result" from app_user) into :2, :3"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = :0 where id = :1 returning id, (select count(id) as "result" from app_user) into :2, :3"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site v2",

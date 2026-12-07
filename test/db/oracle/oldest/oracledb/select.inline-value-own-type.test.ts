@@ -14,7 +14,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('inline-value-keeps-own-comparable-and-uuid-brand', async () => {
         // ComparableType 'Semver' (version, required) and UuidsType
@@ -24,25 +26,30 @@ describe(ctx.label, () => {
         // signingKey's optional inline operand keeps the comparison optional.
         const expected = [{ id: 1, sameSemver: true, sameKey: true }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProjectRelease)
+        const result = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({
                 id: tProjectRelease.id,
                 sameSemver: tProjectRelease.version.equals(
-                    ctx.conn.selectFrom(tProjectRelease)
+                    ctx.conn
+                        .selectFrom(tProjectRelease)
                         .where(tProjectRelease.id.equals(1))
                         .selectOneColumn(tProjectRelease.version)
-                        .forUseAsInlineQueryValue()
+                        .forUseAsInlineQueryValue(),
                 ),
                 sameKey: tProjectRelease.signingKey.equals(
-                    ctx.conn.selectFrom(tProjectRelease)
+                    ctx.conn
+                        .selectFrom(tProjectRelease)
                         .where(tProjectRelease.id.equals(1))
                         .selectOneColumn(tProjectRelease.signingKey)
-                        .forUseAsInlineQueryValue()
+                        .forUseAsInlineQueryValue(),
                 ),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when version = (select version as "result" from project_release where id = :0) then 1 when not (version = (select version as "result" from project_release where id = :1)) then 0 else null end as "sameSemver", case when signing_key = (select signing_key as "result" from project_release where id = :2) then 1 when not (signing_key = (select signing_key as "result" from project_release where id = :3)) then 0 else null end as "sameKey" from project_release where id = :4"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", case when version = (select version as "result" from project_release where id = :0) then 1 when not (version = (select version as "result" from project_release where id = :1)) then 0 else null end as "sameSemver", case when signing_key = (select signing_key as "result" from project_release where id = :2) then 1 when not (signing_key = (select signing_key as "result" from project_release where id = :3)) then 0 else null end as "sameKey" from project_release where id = :4"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -64,25 +71,22 @@ describe(ctx.label, () => {
         // of the same-branded column, proving the brand survived the wrapper.
         const expected = [{ id: 1, sameMoney: true, sameCents: true }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 id: tIssueWorklog.id,
                 sameMoney: tIssueWorklog.billedAmount.equals(
-                    ctx.conn.selectFrom(tIssueWorklog)
-                        .where(tIssueWorklog.id.equals(1))
-                        .selectOneColumn(tIssueWorklog.billedAmount)
-                        .forUseAsInlineQueryValue()
+                    ctx.conn.selectFrom(tIssueWorklog).where(tIssueWorklog.id.equals(1)).selectOneColumn(tIssueWorklog.billedAmount).forUseAsInlineQueryValue(),
                 ),
                 sameCents: tIssueWorklog.costCents.equals(
-                    ctx.conn.selectFrom(tIssueWorklog)
-                        .where(tIssueWorklog.id.equals(1))
-                        .selectOneColumn(tIssueWorklog.costCents)
-                        .forUseAsInlineQueryValue()
+                    ctx.conn.selectFrom(tIssueWorklog).where(tIssueWorklog.id.equals(1)).selectOneColumn(tIssueWorklog.costCents).forUseAsInlineQueryValue(),
                 ),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when billed_amount = (select billed_amount as "result" from issue_worklog where id = :0) then 1 when not (billed_amount = (select billed_amount as "result" from issue_worklog where id = :1)) then 0 else null end as "sameMoney", case when cost_cents = (select cost_cents as "result" from issue_worklog where id = :2) then 1 when not (cost_cents = (select cost_cents as "result" from issue_worklog where id = :3)) then 0 else null end as "sameCents" from issue_worklog where id = :4"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", case when billed_amount = (select billed_amount as "result" from issue_worklog where id = :0) then 1 when not (billed_amount = (select billed_amount as "result" from issue_worklog where id = :1)) then 0 else null end as "sameMoney", case when cost_cents = (select cost_cents as "result" from issue_worklog where id = :2) then 1 when not (cost_cents = (select cost_cents as "result" from issue_worklog where id = :3)) then 0 else null end as "sameCents" from issue_worklog where id = :4"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

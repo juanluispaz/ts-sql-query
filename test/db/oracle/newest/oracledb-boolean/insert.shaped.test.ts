@@ -20,7 +20,9 @@ type DisallowError = Error & { disallowedProperty?: unknown; disallowedIndex?: u
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('shaped-values-single-row', async () => {
         // `.shapedAs({...}).values({...})` — the single-row `values` entry on a
@@ -28,14 +30,15 @@ describe(ctx.label, () => {
         // column list. New (org 1, slug) pair → a fresh row inserts.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                 })
                 .values({
-                    orgId:       1,
+                    orgId: 1,
                     projectName: 'Shaped via values',
                     projectSlug: 'shaped-values',
                 })
@@ -61,18 +64,19 @@ describe(ctx.label, () => {
         // column list is built (the value-gate). New (org 1, slug) → inserts.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    archived:    'archivedAt',
+                    archived: 'archivedAt',
                 })
                 .setIfValue({
-                    orgId:       1,
+                    orgId: 1,
                     projectName: 'Shaped via setIfValue',
                     projectSlug: 'shaped-setifvalue',
-                    archived:    undefined,
+                    archived: undefined,
                 })
                 .executeInsert()
 
@@ -99,18 +103,19 @@ describe(ctx.label, () => {
         // pins the `null` arm — what distinguishes it from the nullable case above.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    pub:         'published',
+                    pub: 'published',
                 })
                 .setIfValue({
-                    orgId:       1,
+                    orgId: 1,
                     projectName: 'Shaped skip defaulted',
                     projectSlug: 'shaped-skip-defaulted',
-                    pub:         null,
+                    pub: null,
                 })
                 .executeInsert()
 
@@ -132,14 +137,15 @@ describe(ctx.label, () => {
         // it seeds the insert set in a single call using the renamed keys.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                 })
                 .dynamicSet({
-                    orgId:       1,
+                    orgId: 1,
                     projectName: 'Shaped via dynamicSet one-shot',
                     projectSlug: 'shaped-dyn-cols',
                 })
@@ -164,9 +170,10 @@ describe(ctx.label, () => {
         // required key is present, then the insert becomes executable.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                 })
@@ -194,9 +201,10 @@ describe(ctx.label, () => {
         // `values (...), (...)` with the real columns. Two affected rows.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                 })
@@ -206,7 +214,9 @@ describe(ctx.label, () => {
                 ])
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (organization_id, name, slug) values (:0, :1, :2); insert into project (organization_id, name, slug) values (:3, :4, :5); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (organization_id, name, slug) values (:0, :1, :2); insert into project (organization_id, name, slug) values (:3, :4, :5); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -229,14 +239,15 @@ describe(ctx.label, () => {
         // supply every required key under the renamed names.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                 })
                 .extendShape({ projectSlug: 'slug' })
                 .set({
-                    orgId:       1,
+                    orgId: 1,
                     projectName: 'Shaped via extendShape',
                     projectSlug: 'shaped-extend',
                 })
@@ -260,14 +271,15 @@ describe(ctx.label, () => {
         // Commented out where INSERT RETURNING is absent.
         ctx.mockNext(900)
         await ctx.withRollback(async () => {
-            const id = await ctx.conn.insertInto(tProject)
+            const id = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                 })
                 .values({
-                    orgId:       1,
+                    orgId: 1,
                     projectName: 'Shaped returning',
                     projectSlug: 'shaped-returning-one',
                 })
@@ -292,7 +304,6 @@ describe(ctx.label, () => {
         })
     })
 
-
     test('shaped-multi-row-set-for-all', async () => {
         // `.shapedAs({...}).values([r1, r2]).setForAll({...})` — the shaped
         // multi-row chain. `values([...])` over the renamed keys reaches the
@@ -301,9 +312,10 @@ describe(ctx.label, () => {
         // (org 1, slug) pairs insert.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                     isPublished: 'published',
@@ -315,7 +327,9 @@ describe(ctx.label, () => {
                 .setForAll({ isPublished: true })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (organization_id, name, slug, published) values (:0, :1, :2, case when :3 then 't' else 'f' end); insert into project (organization_id, name, slug, published) values (:4, :5, :6, case when :7 then 't' else 'f' end); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (organization_id, name, slug, published) values (:0, :1, :2, case when :3 then 't' else 'f' end); insert into project (organization_id, name, slug, published) values (:4, :5, :6, case when :7 then 't' else 'f' end); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -340,9 +354,10 @@ describe(ctx.label, () => {
         // setForAll is a no-op and the per-row published values stand.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                     isPublished: 'published',
@@ -354,7 +369,9 @@ describe(ctx.label, () => {
                 .setForAllIfValue({ isPublished: undefined })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (organization_id, name, slug, published) values (:0, :1, :2, case when :3 then 't' else 'f' end); insert into project (organization_id, name, slug, published) values (:4, :5, :6, case when :7 then 't' else 'f' end); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (organization_id, name, slug, published) values (:0, :1, :2, case when :3 then 't' else 'f' end); insert into project (organization_id, name, slug, published) values (:4, :5, :6, case when :7 then 't' else 'f' end); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -380,9 +397,10 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                     isPublished: 'published',
@@ -395,9 +413,10 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                     isPublished: 'published',
@@ -448,12 +467,13 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    archived:    'archivedAt',
+                    archived: 'archivedAt',
                 })
                 .values([
                     { orgId: 1, projectName: 'Shaped FAHNV A', projectSlug: 'shaped-fahnv-a', archived: new Date('2024-05-05T00:00:00Z') },
@@ -463,12 +483,13 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    archived:    'archivedAt',
+                    archived: 'archivedAt',
                 })
                 .values([
                     { orgId: 1, projectName: 'Shaped FAHNV C', projectSlug: 'shaped-fahnv-c', archived: new Date('2024-05-05T00:00:00Z') },
@@ -510,14 +531,15 @@ describe(ctx.label, () => {
         // map to their real columns in the emitted column list.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                 })
                 .dynamicValues({
-                    orgId:       1,
+                    orgId: 1,
                     projectName: 'Shaped dyn single',
                     projectSlug: 'shaped-dyn-single',
                 })
@@ -542,12 +564,13 @@ describe(ctx.label, () => {
         // was not staged → skipped.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    archived:    'archivedAt',
+                    archived: 'archivedAt',
                 })
                 .set({ orgId: 1, projectName: 'Prior', projectSlug: 'shaped-set-if-set' })
                 .setIfSet({ projectName: 'Overwritten', archived: new Date('2024-06-06T00:00:00Z') })
@@ -573,12 +596,13 @@ describe(ctx.label, () => {
         // drops it, so the originally staged date stands.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    archived:    'archivedAt',
+                    archived: 'archivedAt',
                 })
                 .set({ orgId: 1, projectName: 'Prior', projectSlug: 'shaped-set-if-set-if-value', archived: new Date('2024-05-05T00:00:00Z') })
                 .setIfSetIfValue({ projectName: 'Overwritten', archived: undefined })
@@ -604,12 +628,13 @@ describe(ctx.label, () => {
         // (archived_at) was not staged → filled.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    archived:    'archivedAt',
+                    archived: 'archivedAt',
                 })
                 .set({ orgId: 1, projectName: 'Kept', projectSlug: 'shaped-set-if-not-set' })
                 .setIfNotSet({ projectName: 'dropped', archived: new Date('2024-06-06T00:00:00Z') })
@@ -636,12 +661,13 @@ describe(ctx.label, () => {
         // second call supplies a real `archived` → filled.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    archived:    'archivedAt',
+                    archived: 'archivedAt',
                 })
                 .set({ orgId: 1, projectName: 'Kept', projectSlug: 'shaped-set-if-not-set-if-value' })
                 .setIfNotSetIfValue({ projectName: 'dropped', archived: undefined })
@@ -668,12 +694,13 @@ describe(ctx.label, () => {
         // `archived` (archived_at) is staged null → skipped (stays null).
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    archived:    'archivedAt',
+                    archived: 'archivedAt',
                 })
                 .set({ orgId: 1, projectName: 'Base', projectSlug: 'shaped-set-if-has-value', archived: null })
                 .setIfHasValue({ projectName: 'Overwritten', archived: new Date('2024-06-06T00:00:00Z') })
@@ -700,12 +727,13 @@ describe(ctx.label, () => {
         // value-gate keeps the originally staged date.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    archived:    'archivedAt',
+                    archived: 'archivedAt',
                 })
                 .set({ orgId: 1, projectName: 'Base', projectSlug: 'shaped-set-if-has-value-if-value', archived: new Date('2024-05-05T00:00:00Z') })
                 .setIfHasValueIfValue({ projectName: 'Overwritten', archived: undefined })
@@ -731,12 +759,13 @@ describe(ctx.label, () => {
         // `projectName` (name) has a value → skipped.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    archived:    'archivedAt',
+                    archived: 'archivedAt',
                 })
                 .set({ orgId: 1, projectName: 'Base', projectSlug: 'shaped-set-if-has-no-value', archived: null })
                 .setIfHasNoValue({ projectName: 'skip', archived: new Date('2024-06-06T00:00:00Z') })
@@ -763,12 +792,13 @@ describe(ctx.label, () => {
         // HasNoValue gate skips it.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    archived:    'archivedAt',
+                    archived: 'archivedAt',
                 })
                 .set({ orgId: 1, projectName: 'Base', projectSlug: 'shaped-set-if-has-no-value-if-value', archived: null })
                 .setIfHasNoValueIfValue({ projectName: 'skip', archived: new Date('2024-06-06T00:00:00Z') })
@@ -795,12 +825,13 @@ describe(ctx.label, () => {
         // executable.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    archived:    'archivedAt',
+                    archived: 'archivedAt',
                 })
                 .set({ orgId: 1, projectName: 'Base', projectSlug: 'shaped-ignore-if-set', archived: new Date('2024-05-05T00:00:00Z') })
                 .ignoreIfSet('archived')
@@ -825,12 +856,13 @@ describe(ctx.label, () => {
         // removed. Keeping every required key leaves the insert executable.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    archived:    'archivedAt',
+                    archived: 'archivedAt',
                 })
                 .set({ orgId: 1, projectName: 'Base', projectSlug: 'shaped-keep-only', archived: new Date('2024-05-05T00:00:00Z') })
                 .keepOnly('orgId', 'projectName', 'projectSlug')
@@ -855,12 +887,13 @@ describe(ctx.label, () => {
         // The argument type only admits OPTIONAL renamed keys.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    archived:    'archivedAt',
+                    archived: 'archivedAt',
                 })
                 .set({ orgId: 1, projectName: 'Base', projectSlug: 'shaped-ignore-if-has-value', archived: new Date('2024-05-05T00:00:00Z') })
                 .ignoreIfHasValue('archived')
@@ -884,12 +917,13 @@ describe(ctx.label, () => {
         // (archived_at) because its staged value IS null.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    archived:    'archivedAt',
+                    archived: 'archivedAt',
                 })
                 .set({ orgId: 1, projectName: 'Base', projectSlug: 'shaped-ignore-if-has-no-value', archived: null })
                 .ignoreIfHasNoValue('archived')
@@ -914,12 +948,13 @@ describe(ctx.label, () => {
         // removed; the required renamed keys survive.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    archived:    'archivedAt',
+                    archived: 'archivedAt',
                 })
                 .set({ orgId: 1, projectName: 'Base', projectSlug: 'shaped-ignore-any-set-with-no-value', archived: null })
                 .ignoreAnySetWithNoValue()
@@ -945,12 +980,13 @@ describe(ctx.label, () => {
         // is built.
         await ctx.withRollback(async () => {
             expect(() => {
-                ctx.conn.insertInto(tProject)
+                ctx.conn
+                    .insertInto(tProject)
                     .shapedAs({
-                        orgId:       'organizationId',
+                        orgId: 'organizationId',
                         projectName: 'name',
                         projectSlug: 'slug',
-                        archived:    'archivedAt',
+                        archived: 'archivedAt',
                     })
                     .set({ orgId: 1, projectName: 'Base', projectSlug: 'shaped-disallow-if-set', archived: new Date('2024-05-05T00:00:00Z') })
                     .disallowIfSet('archived is set by the workflow', 'archived')
@@ -963,12 +999,13 @@ describe(ctx.label, () => {
         // renamed `archived` (archived_at) is NOT staged. No SQL is built.
         await ctx.withRollback(async () => {
             expect(() => {
-                ctx.conn.insertInto(tProject)
+                ctx.conn
+                    .insertInto(tProject)
                     .shapedAs({
-                        orgId:       'organizationId',
+                        orgId: 'organizationId',
                         projectName: 'name',
                         projectSlug: 'slug',
-                        archived:    'archivedAt',
+                        archived: 'archivedAt',
                     })
                     .set({ orgId: 1, projectName: 'Base', projectSlug: 'shaped-disallow-if-not-set' })
                     .disallowIfNotSet('archived is required on this workflow', 'archived')
@@ -981,12 +1018,13 @@ describe(ctx.label, () => {
         // renamed `archived` (archived_at) is staged with a value. No SQL is built.
         await ctx.withRollback(async () => {
             expect(() => {
-                ctx.conn.insertInto(tProject)
+                ctx.conn
+                    .insertInto(tProject)
                     .shapedAs({
-                        orgId:       'organizationId',
+                        orgId: 'organizationId',
                         projectName: 'name',
                         projectSlug: 'slug',
-                        archived:    'archivedAt',
+                        archived: 'archivedAt',
                     })
                     .set({ orgId: 1, projectName: 'Base', projectSlug: 'shaped-disallow-if-value', archived: new Date('2024-05-05T00:00:00Z') })
                     .disallowIfValue('archived must stay unset', 'archived')
@@ -1000,12 +1038,13 @@ describe(ctx.label, () => {
         // built.
         await ctx.withRollback(async () => {
             expect(() => {
-                ctx.conn.insertInto(tProject)
+                ctx.conn
+                    .insertInto(tProject)
                     .shapedAs({
-                        orgId:       'organizationId',
+                        orgId: 'organizationId',
                         projectName: 'name',
                         projectSlug: 'slug',
-                        archived:    'archivedAt',
+                        archived: 'archivedAt',
                     })
                     .set({ orgId: 1, projectName: 'Base', projectSlug: 'shaped-disallow-if-no-value', archived: null })
                     .disallowIfNoValue('archived must have a value', 'archived')
@@ -1019,12 +1058,13 @@ describe(ctx.label, () => {
         // outside the allow-list. No SQL is built.
         await ctx.withRollback(async () => {
             expect(() => {
-                ctx.conn.insertInto(tProject)
+                ctx.conn
+                    .insertInto(tProject)
                     .shapedAs({
-                        orgId:       'organizationId',
+                        orgId: 'organizationId',
                         projectName: 'name',
                         projectSlug: 'slug',
-                        archived:    'archivedAt',
+                        archived: 'archivedAt',
                     })
                     .set({ orgId: 1, projectName: 'Base', projectSlug: 'shaped-disallow-any-other-set', archived: new Date('2024-05-05T00:00:00Z') })
                     .disallowAnyOtherSet('only core columns allowed', 'orgId', 'projectName', 'projectSlug')
@@ -1037,7 +1077,8 @@ describe(ctx.label, () => {
         // already staged it. Both rows staged it → both overwritten.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FA IfSet A', projectSlug: 'shaped-fa-ifset-a', archived: new Date('2024-05-05T00:00:00Z') },
@@ -1046,7 +1087,9 @@ describe(ctx.label, () => {
                 .setForAllIfSet({ archived: new Date('2024-06-06T00:00:00Z') })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug, archived_at) values (:4, :5, :6, :7); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug, archived_at) values (:4, :5, :6, :7); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1069,7 +1112,8 @@ describe(ctx.label, () => {
         // NOT stage it. Neither row staged it → both filled.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FA IfNotSet A', projectSlug: 'shaped-fa-ifnotset-a' },
@@ -1078,7 +1122,9 @@ describe(ctx.label, () => {
                 .setForAllIfNotSet({ archived: new Date('2024-06-06T00:00:00Z') })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug, archived_at) values (:4, :5, :6, :7); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug, archived_at) values (:4, :5, :6, :7); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1101,7 +1147,8 @@ describe(ctx.label, () => {
         // staged value is non-null. Both rows staged a date → both overwritten.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FA HasValue A', projectSlug: 'shaped-fa-ifhasvalue-a', archived: new Date('2024-05-05T00:00:00Z') },
@@ -1110,7 +1157,9 @@ describe(ctx.label, () => {
                 .setForAllIfHasValue({ archived: new Date('2024-06-06T00:00:00Z') })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug, archived_at) values (:4, :5, :6, :7); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug, archived_at) values (:4, :5, :6, :7); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1133,7 +1182,8 @@ describe(ctx.label, () => {
         // staged value IS null. Both rows staged null → both backfilled.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FA HasNoValue A', projectSlug: 'shaped-fa-ifhasnovalue-a', archived: null },
@@ -1142,7 +1192,9 @@ describe(ctx.label, () => {
                 .setForAllIfHasNoValue({ archived: new Date('2024-06-06T00:00:00Z') })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug, archived_at) values (:4, :5, :6, :7); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug, archived_at) values (:4, :5, :6, :7); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1166,7 +1218,8 @@ describe(ctx.label, () => {
         // overwritten.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FA IfSetIV A', projectSlug: 'shaped-fa-ifsetifvalue-a', archived: new Date('2024-05-05T00:00:00Z') },
@@ -1175,7 +1228,9 @@ describe(ctx.label, () => {
                 .setForAllIfSetIfValue({ archived: new Date('2024-06-06T00:00:00Z') })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug, archived_at) values (:4, :5, :6, :7); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug, archived_at) values (:4, :5, :6, :7); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1199,7 +1254,8 @@ describe(ctx.label, () => {
         // real → both filled.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FA IfNotSetIV A', projectSlug: 'shaped-fa-ifnotsetifvalue-a' },
@@ -1208,7 +1264,9 @@ describe(ctx.label, () => {
                 .setForAllIfNotSetIfValue({ archived: new Date('2024-06-06T00:00:00Z') })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug, archived_at) values (:4, :5, :6, :7); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug, archived_at) values (:4, :5, :6, :7); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1232,7 +1290,8 @@ describe(ctx.label, () => {
         // both overwritten.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FA HasValueIV A', projectSlug: 'shaped-fa-ifhasvalueifvalue-a', archived: new Date('2024-05-05T00:00:00Z') },
@@ -1241,7 +1300,9 @@ describe(ctx.label, () => {
                 .setForAllIfHasValueIfValue({ archived: new Date('2024-06-06T00:00:00Z') })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug, archived_at) values (:4, :5, :6, :7); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug, archived_at) values (:4, :5, :6, :7); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1265,7 +1326,8 @@ describe(ctx.label, () => {
         // both backfilled.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FA HasNoValueIV A', projectSlug: 'shaped-fa-ifhasnovalueifvalue-a', archived: null },
@@ -1274,7 +1336,9 @@ describe(ctx.label, () => {
                 .setForAllIfHasNoValueIfValue({ archived: new Date('2024-06-06T00:00:00Z') })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug, archived_at) values (:4, :5, :6, :7); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug, archived_at) values (:4, :5, :6, :7); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1299,7 +1363,8 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FAIVW A', projectSlug: 'shaped-faivw-a', archived: new Date('2024-05-05T00:00:00Z') },
@@ -1309,7 +1374,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FAIVW C', projectSlug: 'shaped-faivw-c', archived: new Date('2024-05-05T00:00:00Z') },
@@ -1354,7 +1420,8 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FASW A', projectSlug: 'shaped-fasw-a', archived: new Date('2024-05-05T00:00:00Z') },
@@ -1364,7 +1431,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FASW C', projectSlug: 'shaped-fasw-c', archived: new Date('2024-05-05T00:00:00Z') },
@@ -1410,7 +1478,8 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FANSW A', projectSlug: 'shaped-fansw-a' },
@@ -1420,7 +1489,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FANSW C', projectSlug: 'shaped-fansw-c' },
@@ -1463,7 +1533,8 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FAHVW A', projectSlug: 'shaped-fahvw-a', archived: new Date('2024-05-05T00:00:00Z') },
@@ -1473,7 +1544,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FAHVW C', projectSlug: 'shaped-fahvw-c', archived: new Date('2024-05-05T00:00:00Z') },
@@ -1518,7 +1590,8 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FASIVW A', projectSlug: 'shaped-fasivw-a', archived: new Date('2024-05-05T00:00:00Z') },
@@ -1528,7 +1601,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FASIVW C', projectSlug: 'shaped-fasivw-c', archived: new Date('2024-05-05T00:00:00Z') },
@@ -1573,7 +1647,8 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FANSIVW A', projectSlug: 'shaped-fansivw-a' },
@@ -1583,7 +1658,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FANSIVW C', projectSlug: 'shaped-fansivw-c' },
@@ -1626,7 +1702,8 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FAHVIVW A', projectSlug: 'shaped-fahvivw-a', archived: new Date('2024-05-05T00:00:00Z') },
@@ -1636,7 +1713,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FAHVIVW C', projectSlug: 'shaped-fahvivw-c', archived: new Date('2024-05-05T00:00:00Z') },
@@ -1682,7 +1760,8 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FAHNVIVW A', projectSlug: 'shaped-fahnvivw-a', archived: null },
@@ -1692,7 +1771,8 @@ describe(ctx.label, () => {
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'FAHNVIVW C', projectSlug: 'shaped-fahnvivw-c', archived: null },
@@ -1737,9 +1817,10 @@ describe(ctx.label, () => {
         const expected = { id: 900, name: 'Shaped returning obj' }
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.insertInto(tProject)
+            const row = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                 })
@@ -1763,7 +1844,7 @@ describe(ctx.label, () => {
                 },
               ]
             `)
-            assertType<Exact<typeof row, { id: number, name: string }>>()
+            assertType<Exact<typeof row, { id: number; name: string }>>()
             expect(row.name).toBe('Shaped returning obj')
             if (!ctx.realDbEnabled) expect(row.id).toBe(900)
             else expect(typeof row.id).toBe('number')
@@ -1777,9 +1858,10 @@ describe(ctx.label, () => {
         const expected = { id: 900, archivedAt: null }
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.insertInto(tProject)
+            const row = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                 })
@@ -1788,7 +1870,9 @@ describe(ctx.label, () => {
                 .projectingOptionalValuesAsNullable()
                 .executeInsertOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (:0, :1, :2) returning id, archived_at into :3, :4"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (:0, :1, :2) returning id, archived_at into :3, :4"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1804,7 +1888,7 @@ describe(ctx.label, () => {
                 },
               ]
             `)
-            assertType<Exact<typeof row, { id: number, archivedAt: Date | null }>>()
+            assertType<Exact<typeof row, { id: number; archivedAt: Date | null }>>()
             expect(row.archivedAt).toBeNull()
             if (!ctx.realDbEnabled) expect(row.id).toBe(900)
             else expect(typeof row.id).toBe('number')
@@ -1817,9 +1901,10 @@ describe(ctx.label, () => {
         // on a real DB.
         ctx.mockNext(900)
         await ctx.withRollback(async () => {
-            const id = await ctx.conn.insertInto(tProject)
+            const id = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                 })
@@ -1886,7 +1971,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     test('shaped-multi-row-ignore-if-set', async () => {
         // `.shapedAs({...}).values([...]).ignoreIfSet('archived')` — the shaped
         // multi-row `ignoreIfSet`. The renamed `archived` (→ archived_at) is
@@ -1894,7 +1978,8 @@ describe(ctx.label, () => {
         // emitted column list omits archived_at entirely.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'Shaped II A', projectSlug: 'shaped-ii-a', archived: new Date('2024-01-02T00:00:00Z') },
@@ -1902,7 +1987,9 @@ describe(ctx.label, () => {
                 ])
                 .ignoreIfSet('archived')
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (organization_id, name, slug) values (:0, :1, :2); insert into project (organization_id, name, slug) values (:3, :4, :5); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (organization_id, name, slug) values (:0, :1, :2); insert into project (organization_id, name, slug) values (:3, :4, :5); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1925,7 +2012,8 @@ describe(ctx.label, () => {
         // column list is just the three kept columns.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'Shaped KO A', projectSlug: 'shaped-ko-a', archived: new Date('2024-02-02T00:00:00Z') },
@@ -1933,7 +2021,9 @@ describe(ctx.label, () => {
                 ])
                 .keepOnly('orgId', 'projectName', 'projectSlug')
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (organization_id, name, slug) values (:0, :1, :2); insert into project (organization_id, name, slug) values (:3, :4, :5); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (organization_id, name, slug) values (:0, :1, :2); insert into project (organization_id, name, slug) values (:3, :4, :5); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1955,7 +2045,8 @@ describe(ctx.label, () => {
         // stages a date (dropped), row 1 stages null.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'Shaped IHV A', projectSlug: 'shaped-ihv-a', archived: new Date('2024-03-02T00:00:00Z') },
@@ -1963,7 +2054,9 @@ describe(ctx.label, () => {
                 ])
                 .ignoreIfHasValue('archived')
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (organization_id, name, slug) values (:0, :1, :2); insert into project (organization_id, name, slug, archived_at) values (:3, :4, :5, :6); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (organization_id, name, slug) values (:0, :1, :2); insert into project (organization_id, name, slug, archived_at) values (:3, :4, :5, :6); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1986,7 +2079,8 @@ describe(ctx.label, () => {
         // stages a date (kept), row 1 stages null (dropped).
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'Shaped IHNV A', projectSlug: 'shaped-ihnv-a', archived: new Date('2024-04-02T00:00:00Z') },
@@ -1994,7 +2088,9 @@ describe(ctx.label, () => {
                 ])
                 .ignoreIfHasNoValue('archived')
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug) values (:4, :5, :6); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (organization_id, name, slug, archived_at) values (:0, :1, :2, :3); insert into project (organization_id, name, slug) values (:4, :5, :6); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -2017,7 +2113,8 @@ describe(ctx.label, () => {
         // renamed `archived` as null, so archived_at drops from the batch.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'Shaped IASWNV A', projectSlug: 'shaped-iaswnv-a', archived: null },
@@ -2025,7 +2122,9 @@ describe(ctx.label, () => {
                 ])
                 .ignoreAnySetWithNoValue()
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into project (organization_id, name, slug) values (:0, :1, :2); insert into project (organization_id, name, slug) values (:3, :4, :5); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into project (organization_id, name, slug) values (:0, :1, :2); insert into project (organization_id, name, slug) values (:3, :4, :5); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -2048,14 +2147,17 @@ describe(ctx.label, () => {
         // `disallowedIndex`.
         let thrown: unknown
         try {
-            ctx.conn.insertInto(tProject)
+            ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'A', projectSlug: 'a' },
                     { orgId: 1, projectName: 'B', projectSlug: 'b', archived: new Date('2024-05-02T00:00:00Z') },
                 ])
                 .disallowIfSet('archived must never be staged in bulk import', 'archived')
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
         expect(thrown).toBeInstanceOf(Error)
         const err = thrown as DisallowError
         expect(err.message).toContain('archived must never be staged in bulk import')
@@ -2071,7 +2173,8 @@ describe(ctx.label, () => {
         // row missing the key.
         let thrown: unknown
         try {
-            ctx.conn.insertInto(tProject)
+            ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug' })
                 .values([
                     { orgId: 1, projectName: 'A', projectSlug: 'a' },
@@ -2080,7 +2183,9 @@ describe(ctx.label, () => {
                     { orgId: 1, projectName: 'B' } as any,
                 ])
                 .disallowIfNotSet('slug is mandatory in bulk import', 'projectSlug')
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
         expect(thrown).toBeInstanceOf(Error)
         const err = thrown as DisallowError
         expect(err.message).toContain('slug is mandatory in bulk import')
@@ -2094,14 +2199,17 @@ describe(ctx.label, () => {
         // (passes) → the throw fires on row 1.
         let thrown: unknown
         try {
-            ctx.conn.insertInto(tProject)
+            ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'A', projectSlug: 'a', archived: null },
                     { orgId: 1, projectName: 'B', projectSlug: 'b', archived: new Date('2024-06-02T00:00:00Z') },
                 ])
                 .disallowIfValue('archived must be set by the workflow', 'archived')
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
         expect(thrown).toBeInstanceOf(Error)
         const err = thrown as DisallowError
         expect(err.message).toContain('archived must be set by the workflow')
@@ -2115,14 +2223,17 @@ describe(ctx.label, () => {
         // the throw fires on row 1.
         let thrown: unknown
         try {
-            ctx.conn.insertInto(tProject)
+            ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'A', projectSlug: 'a', archived: new Date('2024-07-02T00:00:00Z') },
                     { orgId: 1, projectName: 'B', projectSlug: 'b', archived: null },
                 ])
                 .disallowIfNoValue('archived is required for every row', 'archived')
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
         expect(thrown).toBeInstanceOf(Error)
         const err = thrown as DisallowError
         expect(err.message).toContain('archived is required for every row')
@@ -2137,14 +2248,17 @@ describe(ctx.label, () => {
         // row index as `disallowedIndex`.
         let thrown: unknown
         try {
-            ctx.conn.insertInto(tProject)
+            ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', isPublished: 'published' })
                 .values([
                     { orgId: 1, projectName: 'A', projectSlug: 'a' },
                     { orgId: 1, projectName: 'B', projectSlug: 'b', isPublished: true },
                 ])
                 .disallowAnyOtherSet('only org/name/slug may be bulk-imported', 'orgId', 'projectName', 'projectSlug')
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
         expect(thrown).toBeInstanceOf(Error)
         const err = thrown as DisallowError
         expect(err.message).toContain('only org/name/slug may be bulk-imported')
@@ -2162,14 +2276,17 @@ describe(ctx.label, () => {
         const sentinel = new Error('archived must be set by the workflow')
         let caught: unknown
         try {
-            ctx.conn.insertInto(tProject)
+            ctx.conn
+                .insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .values([
                     { orgId: 1, projectName: 'A', projectSlug: 'a', archived: null },
                     { orgId: 1, projectName: 'B', projectSlug: 'b', archived: new Date('2024-08-02T00:00:00Z') },
                 ])
                 .disallowIfValue(sentinel, 'archived')
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         expect(caught).toBe(sentinel)
         const err = caught as DisallowError
         expect(err.disallowedProperty).toBe('archived')
@@ -2186,7 +2303,8 @@ describe(ctx.label, () => {
         // lists only issue_id and the DB fills event_type.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tWebhookEvent)
+            const inserted = await ctx.conn
+                .insertInto(tWebhookEvent)
                 .shapedAs({ iss: 'issueId', evt: 'eventType' })
                 .setIfValue({ iss: 1, evt: null })
                 .executeInsert()
@@ -2206,7 +2324,8 @@ describe(ctx.label, () => {
         // required issue columns without view_count and the DB fills the default.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tIssue)
+            const inserted = await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs({ pid: 'projectId', num: 'number', ttl: 'title', st: 'status', pr: 'priority', vc: 'viewCount' })
                 .setIfValue({ pid: 1, num: 9001, ttl: 'Bigint default skip', st: 'open', pr: 2, vc: null })
                 .executeInsert()
@@ -2231,7 +2350,8 @@ describe(ctx.label, () => {
         // the INSERT lists only name and plan.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
+            const inserted = await ctx.conn
+                .insertInto(tOrganization)
                 .shapedAs({ n: 'name', p: 'plan', v: 'verified' })
                 .setIfValue({ n: 'Skip Verified Inc', p: 'free', v: null })
                 .executeInsert()
@@ -2252,7 +2372,8 @@ describe(ctx.label, () => {
         // and skips identically — the enum event_type is dropped, leaving only issue_id.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tWebhookEvent)
+            const inserted = await ctx.conn
+                .insertInto(tWebhookEvent)
                 .shapedAs({ iss: 'issueId', evt: 'eventType' })
                 .setIfValue({ iss: 1, evt: undefined })
                 .executeInsert()
@@ -2266,5 +2387,4 @@ describe(ctx.label, () => {
             expect(inserted).toBe(1)
         })
     })
-
 })

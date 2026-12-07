@@ -16,12 +16,15 @@ import { tOrganization, tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 // tOrganization / tProject are used only by the from/join tests commented out below.
-void tOrganization; void tProject
+void tOrganization
+void tProject
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('update-allowing-no-where-touches-all-rows', async () => {
         // No WHERE at all: the sentence would be rejected by the regular
@@ -29,9 +32,7 @@ describe(ctx.label, () => {
         // every seeded issue is updated.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.updateAllowingNoWhere(tIssue)
-                .set({ status: 'archived' })
-                .executeUpdate()
+            const affected = await ctx.conn.updateAllowingNoWhere(tIssue).set({ status: 'archived' }).executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = :0"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -49,10 +50,7 @@ describe(ctx.label, () => {
         // WHERE is still valid and emits the predicate as usual.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.updateAllowingNoWhere(tIssue)
-                .set({ status: 'archived' })
-                .where(tIssue.priority.greaterOrEqual(1))
-                .executeUpdate()
+            const affected = await ctx.conn.updateAllowingNoWhere(tIssue).set({ status: 'archived' }).where(tIssue.priority.greaterOrEqual(1)).executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = :0 where priority >= :1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -132,9 +130,7 @@ describe(ctx.label, () => {
         // are compared instead.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.updateAllowingNoWhere(tIssue)
-                .dynamicSet({ status: 'archived' })
-                .executeUpdate()
+            const affected = await ctx.conn.updateAllowingNoWhere(tIssue).dynamicSet({ status: 'archived' }).executeUpdate()
             const dynamicSql = ctx.lastSql
             const dynamicParams = ctx.lastParams
 
@@ -159,9 +155,7 @@ describe(ctx.label, () => {
         // SET clause; with no WHERE every seeded issue is updated.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.updateAllowingNoWhere(tIssue)
-                .setIfValue({ status: 'archived', body: undefined })
-                .executeUpdate()
+            const affected = await ctx.conn.updateAllowingNoWhere(tIssue).setIfValue({ status: 'archived', body: undefined }).executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = :0"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -185,7 +179,8 @@ describe(ctx.label, () => {
         ]
         await ctx.withRollback(async () => {
             ctx.mockNext(expected)
-            const rows = await ctx.conn.updateAllowingNoWhere(tIssue)
+            const rows = await ctx.conn
+                .updateAllowingNoWhere(tIssue)
                 .set({ status: 'archived' })
                 .returning({ id: tIssue.id, status: tIssue.status })
                 .executeUpdateMany()
@@ -209,5 +204,4 @@ describe(ctx.label, () => {
             expect(sorted).toEqual(expected)
         })
     })
-
 })

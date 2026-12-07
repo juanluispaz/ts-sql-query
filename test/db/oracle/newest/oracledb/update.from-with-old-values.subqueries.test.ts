@@ -19,34 +19,35 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType } from '../../../../lib/assertType.js'
 import { Values } from '#ts-sql-query'
-import {
-    DBConnection,
-    tAppUser,
-    tIssue,
-    tIssueWorklog,
-    tOrganization,
-    tProject,
-    tWebhookEvent,
-    vProjectOverview,
-} from '../../domain/connection.js'
+import { DBConnection, tAppUser, tIssue, tIssueWorklog, tOrganization, tProject, tWebhookEvent, vProjectOverview } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 // Referenced by the commented-out tests below.
-void assertType; void expect; void test
+void assertType
+void expect
+void test
 
 // Display labels for the issue status codes, joined in through a VALUES source.
 class VStatusLabel extends Values<DBConnection, 'statusLabel'> {
     status = this.column('string')
-    label  = this.column('string')
+    label = this.column('string')
 }
 
 // Referenced by the commented-out tests below.
-void tAppUser; void tIssue; void tIssueWorklog; void tOrganization; void tProject; void tWebhookEvent; void vProjectOverview
+void tAppUser
+void tIssue
+void tIssueWorklog
+void tOrganization
+void tProject
+void tWebhookEvent
+void vProjectOverview
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*

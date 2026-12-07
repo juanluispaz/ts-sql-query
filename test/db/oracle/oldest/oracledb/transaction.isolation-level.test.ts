@@ -26,9 +26,7 @@ type IsolationLevel = ReturnType<typeof ctx.conn.isolationLevel>
 async function runReadOnlyTransaction(isolation: IsolationLevel): Promise<number | null> {
     const connection = ctx.conn
     return await connection.transaction(async () => {
-        return await connection.selectFromNoTable()
-            .selectOneColumn(connection.const(1, 'int'))
-            .executeSelectOne()
+        return await connection.selectFromNoTable().selectOneColumn(connection.const(1, 'int')).executeSelectOne()
     }, isolation)
 }
 
@@ -36,8 +34,12 @@ async function runReadOnlyTransaction(isolation: IsolationLevel): Promise<number
 async function activeIsolationLevel(isolation: IsolationLevel): Promise<string> {
     const connection = ctx.conn
     return await connection.transaction(async () => {
-        return await connection.selectFromNoTable()
-            .selectOneColumn(connection.fragmentWithType('string', 'required').sql`(select decode(bitand(t.flag, 268435456), 0, 'READ COMMITTED', 'SERIALIZABLE') from v$transaction t join v$session s on s.taddr = t.addr where s.sid = sys_context('userenv', 'sid'))`)
+        return await connection
+            .selectFromNoTable()
+            .selectOneColumn(
+                connection.fragmentWithType('string', 'required')
+                    .sql`(select decode(bitand(t.flag, 268435456), 0, 'READ COMMITTED', 'SERIALIZABLE') from v$transaction t join v$session s on s.taddr = t.addr where s.sid = sys_context('userenv', 'sid'))`,
+            )
             .executeSelectOne()
     }, isolation)
 }
@@ -47,7 +49,9 @@ void activeIsolationLevel
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('isolation-level-only-builds-level-opts', async () => {
         // `isolationLevel('read committed')` → opts `['read committed']`
@@ -220,9 +224,7 @@ describe(ctx.label, () => {
 
         await connection.beginTransaction(connection.isolationLevel('read committed'))
         try {
-            result = await connection.selectFromNoTable()
-                .selectOneColumn(connection.const(1, 'int'))
-                .executeSelectOne()
+            result = await connection.selectFromNoTable().selectOneColumn(connection.const(1, 'int')).executeSelectOne()
             await connection.commit()
         } catch (e) {
             await connection.rollback()

@@ -21,15 +21,20 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('arg-keyword-local-date', async () => {
         // work_date is a plain localDate column; worklog 1 = 2024-03-04.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(ctx.conn.localDateEq(tIssueWorklog.workDate, new Date(Date.UTC(2024, 2, 4))))
-            .select({ id: tIssueWorklog.id }).orderBy('id').executeSelectMany()
+            .select({ id: tIssueWorklog.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue_worklog where work_date = :0 order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -45,9 +50,12 @@ describe(ctx.label, () => {
         // valueArg marshals the Date to the 'HH:MM:SS' bound param.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(ctx.conn.localTimeEq(tIssueWorklog.startedAt, new Date('1970-01-01T09:15:00Z')))
-            .select({ id: tIssueWorklog.id }).orderBy('id').executeSelectMany()
+            .select({ id: tIssueWorklog.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue_worklog where started_at = :0 order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -64,9 +72,12 @@ describe(ctx.label, () => {
         // Date, not the (empty) result.
         const expected: Array<{ id: number }> = []
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(ctx.conn.localDateTimeEq(tIssue.createdAt, new Date('2020-01-01T00:00:00Z')))
-            .select({ id: tIssue.id }).orderBy('id').executeSelectMany()
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where created_at = :0 order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -81,9 +92,12 @@ describe(ctx.label, () => {
         // billed_amount is a RealsType 'Money' column; worklog 2 = 50.
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(ctx.conn.ownDoubleEq(tIssueWorklog.billedAmount, 50))
-            .select({ id: tIssueWorklog.id }).orderBy('id').executeSelectMany()
+            .select({ id: tIssueWorklog.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue_worklog where billed_amount = :0 order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

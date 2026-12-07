@@ -23,13 +23,20 @@ import { ctx } from './setup.js'
 
 // Every test in this cell is commented out (see the blocks below); these
 // sentinels satisfy noUnusedLocals while the imports stay for cross-cell symmetry.
-void expect; void test; void assertType; void tAppUser; void tIssue; void tProject
+void expect
+void test
+void assertType
+void tAppUser
+void tIssue
+void tProject
 void function (_exact: Exact<unknown, unknown>) {}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
     // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
@@ -385,7 +392,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: Oracle has no DELETE/UPDATE … JOIN grammar (use WHERE id IN (SELECT …) / UPDATE … FROM)
     /*
     test('update-with-inner-join-on-condition', async () => {
@@ -595,7 +601,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: Oracle has no DELETE/UPDATE … JOIN grammar (use WHERE id IN (SELECT …) / UPDATE … FROM)
     /*
     test('update-allowing-no-where-with-inner-join-touches-all-matched-rows', async () => {
@@ -732,7 +737,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
     // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
@@ -873,7 +877,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
     /*

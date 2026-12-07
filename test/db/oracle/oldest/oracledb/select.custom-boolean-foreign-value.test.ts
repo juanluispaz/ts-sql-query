@@ -11,27 +11,26 @@ import { DBConnection, tIssueWorklog } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 // The same table, with the custom boolean columns as the values they store
-const tIssueWorklogRaw = new class TIssueWorklogRaw extends Table<DBConnection, 'TIssueWorklogRaw'> {
-    id       = this.primaryKey('id', 'int')
+const tIssueWorklogRaw = new (class TIssueWorklogRaw extends Table<DBConnection, 'TIssueWorklogRaw'> {
+    id = this.primaryKey('id', 'int')
     approved = this.optionalColumn('approved', 'string')
     invoiced = this.column('invoiced', 'int')
     constructor() {
         super('issue_worklog')
     }
-}()
+})()
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('custom-boolean-foreign-value/is-read-as-false', async () => {
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.update(tIssueWorklogRaw)
-                .set({ approved: 'X', invoiced: 7 })
-                .where(tIssueWorklogRaw.id.equals(2))
-                .executeUpdate()
+            await ctx.conn.update(tIssueWorklogRaw).set({ approved: 'X', invoiced: 7 }).where(tIssueWorklogRaw.id.equals(2)).executeUpdate()
 
             const expected = [
                 { id: 1, approved: true, invoiced: true },
@@ -39,16 +38,19 @@ describe(ctx.label, () => {
                 { id: 3, invoiced: true },
             ]
             ctx.mockNext(expected)
-            const rows = await ctx.conn.selectFrom(tIssueWorklog)
+            const rows = await ctx.conn
+                .selectFrom(tIssueWorklog)
                 .select({
-                    id:       tIssueWorklog.id,
+                    id: tIssueWorklog.id,
                     approved: tIssueWorklog.approved,
                     invoiced: tIssueWorklog.invoiced,
                 })
                 .orderBy('id')
                 .executeSelectMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when approved = 'A' then 1 when approved <> 'A' then 0 end as "approved", case when invoiced = 1 then 1 else 0 end as "invoiced" from issue_worklog order by "id""`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as "id", case when approved = 'A' then 1 when approved <> 'A' then 0 end as "approved", case when invoiced = 1 then 1 else 0 end as "invoiced" from issue_worklog order by "id""`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof rows, Array<{ id: number; approved?: boolean; invoiced: boolean }>>>()
             expect(rows).toEqual(expected)
@@ -59,25 +61,23 @@ describe(ctx.label, () => {
         // The row read as false is the one the negation keeps, with the value it is read as
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.update(tIssueWorklogRaw)
-                .set({ approved: 'X', invoiced: 7 })
-                .where(tIssueWorklogRaw.id.equals(2))
-                .executeUpdate()
+            await ctx.conn.update(tIssueWorklogRaw).set({ approved: 'X', invoiced: 7 }).where(tIssueWorklogRaw.id.equals(2)).executeUpdate()
 
-            const expected = [
-                { id: 2, approved: false },
-            ]
+            const expected = [{ id: 2, approved: false }]
             ctx.mockNext(expected)
-            const rows = await ctx.conn.selectFrom(tIssueWorklog)
+            const rows = await ctx.conn
+                .selectFrom(tIssueWorklog)
                 .where(tIssueWorklog.approved.negate())
                 .select({
-                    id:       tIssueWorklog.id,
+                    id: tIssueWorklog.id,
                     approved: tIssueWorklog.approved,
                 })
                 .orderBy('id')
                 .executeSelectMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when approved = 'A' then 1 when approved <> 'A' then 0 end as "approved" from issue_worklog where not (approved = 'A') order by "id""`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as "id", case when approved = 'A' then 1 when approved <> 'A' then 0 end as "approved" from issue_worklog where not (approved = 'A') order by "id""`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof rows, Array<{ id: number; approved?: boolean }>>>()
             expect(rows).toEqual(expected)
@@ -88,18 +88,18 @@ describe(ctx.label, () => {
         // invoiced (1 / 0) copied to approved ('A' / 'R'): the 7 of worklog 2 is false, so it stores 'R'
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.update(tIssueWorklogRaw)
-                .set({ approved: 'X', invoiced: 7 })
-                .where(tIssueWorklogRaw.id.equals(2))
-                .executeUpdate()
+            await ctx.conn.update(tIssueWorklogRaw).set({ approved: 'X', invoiced: 7 }).where(tIssueWorklogRaw.id.equals(2)).executeUpdate()
 
             ctx.mockNext(3)
-            const affected = await ctx.conn.update(tIssueWorklog)
+            const affected = await ctx.conn
+                .update(tIssueWorklog)
                 .set({ approved: tIssueWorklog.invoiced })
                 .where(tIssueWorklog.id.in([1, 2, 3]))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog set approved = case when invoiced = 1 then 'A' when invoiced <> 1 then 'R' end where id in (:0, :1, :2)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue_worklog set approved = case when invoiced = 1 then 'A' when invoiced <> 1 then 'R' end where id in (:0, :1, :2)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -116,9 +116,10 @@ describe(ctx.label, () => {
                 { id: 3, approved: 'A' },
             ]
             ctx.mockNext(expected)
-            const stored = await ctx.conn.selectFrom(tIssueWorklogRaw)
+            const stored = await ctx.conn
+                .selectFrom(tIssueWorklogRaw)
                 .select({
-                    id:       tIssueWorklogRaw.id,
+                    id: tIssueWorklogRaw.id,
                     approved: tIssueWorklogRaw.approved,
                 })
                 .orderBy('id')

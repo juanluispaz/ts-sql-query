@@ -101,7 +101,9 @@ void tOrganization
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // ---------------------------------------------------------------------
     // INSERT
@@ -122,19 +124,22 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const query = connection.insertInto(tIssue)
+            const query = connection
+                .insertInto(tIssue)
                 .values({ projectId: 1, number: 940, title: 'Control row', status: 'open', priority: 3 })
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterInsertKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(false)
 
             const affected = await query.executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  insert /* hint */ into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4)  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  insert /* hint */ into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4)  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -165,29 +170,33 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const source = connection.selectFrom(tProject)
+            const source = connection
+                .selectFrom(tProject)
                 .where(tProject.id.equals(1))
                 .select({
                     projectId: connection.const(1, 'int'),
-                    number:    connection.const(902, 'int'),
-                    title:     tProject.name,
-                    status:    connection.const('open', 'string'),
-                    priority:  tProject.organizationId,
+                    number: connection.const(902, 'int'),
+                    title: tProject.name,
+                    status: connection.const('open', 'string'),
+                    priority: tProject.organizationId,
                 })
 
-            const query = connection.insertInto(tIssue)
+            const query = connection
+                .insertInto(tIssue)
                 .from(source)
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterInsertKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(false)
 
             const affected = await query.executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  insert /* hint */ into issue (project_id, "number", title, status, priority) select :0 as "projectId", :1 as "number", name as "title", :2 as "status", organization_id as "priority" from project where id = :3  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  insert /* hint */ into issue (project_id, "number", title, status, priority) select :0 as "projectId", :1 as "number", name as "title", :2 as "status", organization_id as "priority" from project where id = :3  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -217,29 +226,33 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const source = connection.selectFrom(tProject)
+            const source = connection
+                .selectFrom(tProject)
                 .where(tProject.organizationId.equals(1))
                 .select({
                     projectId: connection.const(1, 'int'),
-                    number:    connection.const(900, 'int'),
-                    title:     connection.const('Rollup issue', 'string'),
-                    status:    connection.const('open', 'string'),
-                    priority:  connection.count(tProject.id),
+                    number: connection.const(900, 'int'),
+                    title: connection.const('Rollup issue', 'string'),
+                    status: connection.const('open', 'string'),
+                    priority: connection.count(tProject.id),
                 })
 
-            const query = connection.insertInto(tIssue)
+            const query = connection
+                .insertInto(tIssue)
                 .from(source)
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterInsertKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(true)
 
             const affected = await query.executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  insert /* hint */ into issue (project_id, "number", title, status, priority) select :0 as "projectId", :1 as "number", :2 as "title", :3 as "status", count(id) as "priority" from project where organization_id = :4  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  insert /* hint */ into issue (project_id, "number", title, status, priority) select :0 as "projectId", :1 as "number", :2 as "title", :3 as "status", count(id) as "priority" from project where organization_id = :4  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -271,30 +284,31 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
 
-            const query = connection.insertInto(tIssue)
+            const query = connection
+                .insertInto(tIssue)
                 .values({
-                    projectId:  1,
-                    number:     901,
-                    title:      'Set from aggregate',
-                    status:     'open',
-                    priority:   3,
+                    projectId: 1,
+                    number: 901,
+                    title: 'Set from aggregate',
+                    status: 'open',
+                    priority: 3,
                     assigneeId: userCount,
                 })
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterInsertKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(true)
 
             const affected = await query.executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  insert /* hint */ into issue (project_id, "number", title, status, priority, assignee_id) values (:0, :1, :2, :3, :4, (select count(id) as "result" from app_user))  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  insert /* hint */ into issue (project_id, "number", title, status, priority, assignee_id) values (:0, :1, :2, :3, :4, (select count(id) as "result" from app_user))  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -323,22 +337,25 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const query = connection.insertInto(tIssue)
+            const query = connection
+                .insertInto(tIssue)
                 .values([
                     { projectId: 1, number: 913, title: 'Plain row A', status: 'open', priority: 3, assigneeId: 1 },
                     { projectId: 1, number: 914, title: 'Plain row B', status: 'open', priority: 3, assigneeId: 2 },
                 ])
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterInsertKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(false)
 
             const affected = await query.executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin /* head */  insert /* hint */ into issue (project_id, "number", title, status, priority, assignee_id) values (:0, :1, :2, :3, :4, :5)  /* tail */; /* head */  insert /* hint */ into issue (project_id, "number", title, status, priority, assignee_id) values (:6, :7, :8, :9, :10, :11)  /* tail */; end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin /* head */  insert /* hint */ into issue (project_id, "number", title, status, priority, assignee_id) values (:0, :1, :2, :3, :4, :5)  /* tail */; /* head */  insert /* hint */ into issue (project_id, "number", title, status, priority, assignee_id) values (:6, :7, :8, :9, :10, :11)  /* tail */; end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -375,26 +392,27 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
 
-            const query = connection.insertInto(tIssue)
+            const query = connection
+                .insertInto(tIssue)
                 .values([
                     { projectId: 1, number: 911, title: 'Multi row A', status: 'open', priority: 3, assigneeId: 1 },
                     { projectId: 1, number: 912, title: 'Multi row B', status: 'open', priority: 3, assigneeId: userCount },
                 ])
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterInsertKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(true)
 
             const affected = await query.executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin /* head */  insert /* hint */ into issue (project_id, "number", title, status, priority, assignee_id) values (:0, :1, :2, :3, :4, :5)  /* tail */; /* head */  insert /* hint */ into issue (project_id, "number", title, status, priority, assignee_id) values (:6, :7, :8, :9, :10, (select count(id) as "result" from app_user))  /* tail */; end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin /* head */  insert /* hint */ into issue (project_id, "number", title, status, priority, assignee_id) values (:0, :1, :2, :3, :4, :5)  /* tail */; /* head */  insert /* hint */ into issue (project_id, "number", title, status, priority, assignee_id) values (:6, :7, :8, :9, :10, (select count(id) as "result" from app_user))  /* tail */; end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -433,23 +451,26 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const query = connection.insertInto(tIssue)
+            const query = connection
+                .insertInto(tIssue)
                 .values({ projectId: 1, number: 921, title: 'Returning plain columns', status: 'open', priority: 3 })
                 .returning({
-                    title:  tIssue.title,
+                    title: tIssue.title,
                     status: tIssue.status,
                 })
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterInsertKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(false)
 
             const row = await query.executeInsertOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  insert /* hint */ into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4) returning title, status into :5, :6  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  insert /* hint */ into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4) returning title, status into :5, :6  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -702,23 +723,24 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
 
-            const query = connection.insertInto(tIssue)
+            const query = connection
+                .insertInto(tIssue)
                 .values({ projectId: 1, number: 931, title: 'Head fragment', status: 'open', priority: 3 })
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head users=${userCount} */ `,
+                    beforeQuery: connection.rawFragment`/* head users=${userCount} */ `,
                     afterInsertKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(true)
 
             const affected = await query.executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head users=(select count(id) as "result" from app_user) */  insert /* hint */ into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4)  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head users=(select count(id) as "result" from app_user) */  insert /* hint */ into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4)  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -746,23 +768,24 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
 
-            const query = connection.insertInto(tIssue)
+            const query = connection
+                .insertInto(tIssue)
                 .values({ projectId: 1, number: 932, title: 'Hint fragment', status: 'open', priority: 3 })
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterInsertKeyword: connection.rawFragment`/* hint users=${userCount} */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(true)
 
             const affected = await query.executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  insert /* hint users=(select count(id) as "result" from app_user) */ into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4)  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  insert /* hint users=(select count(id) as "result" from app_user) */ into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4)  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -790,23 +813,24 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
 
-            const query = connection.insertInto(tIssue)
+            const query = connection
+                .insertInto(tIssue)
                 .values({ projectId: 1, number: 933, title: 'Tail fragment', status: 'open', priority: 3 })
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterInsertKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail users=${userCount} */`,
+                    afterQuery: connection.rawFragment` /* tail users=${userCount} */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(true)
 
             const affected = await query.executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  insert /* hint */ into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4)  /* tail users=(select count(id) as "result" from app_user) */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  insert /* hint */ into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4)  /* tail users=(select count(id) as "result" from app_user) */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -881,24 +905,25 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
 
-            const query = connection.update(tIssue)
+            const query = connection
+                .update(tIssue)
                 .set({ assigneeId: userCount })
                 .where(tIssue.id.equals(1))
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterUpdateKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(true)
 
             const affected = await query.executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  update /* hint */ issue set assignee_id = (select count(id) as "result" from app_user) where id = :0  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  update /* hint */ issue set assignee_id = (select count(id) as "result" from app_user) where id = :0  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -974,25 +999,26 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
 
-            const query = connection.update(tIssue)
+            const query = connection
+                .update(tIssue)
                 .set({ status: 'archived' })
                 .where(tIssue.id.equals(1))
                 .where(tIssue.priority.lessOrEqual(userCount))
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterUpdateKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(true)
 
             const affected = await query.executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  update /* hint */ issue set status = :0 where id = :1 and priority <= (select count(id) as "result" from app_user)  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  update /* hint */ issue set status = :0 where id = :1 and priority <= (select count(id) as "result" from app_user)  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "archived",
@@ -1074,24 +1100,25 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
 
-            const query = connection.update(tIssue)
+            const query = connection
+                .update(tIssue)
                 .set({ status: 'archived' })
                 .where(tIssue.id.equals(1))
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head users=${userCount} */ `,
+                    beforeQuery: connection.rawFragment`/* head users=${userCount} */ `,
                     afterUpdateKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(true)
 
             const affected = await query.executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head users=(select count(id) as "result" from app_user) */  update /* hint */ issue set status = :0 where id = :1  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head users=(select count(id) as "result" from app_user) */  update /* hint */ issue set status = :0 where id = :1  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "archived",
@@ -1114,24 +1141,25 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
 
-            const query = connection.update(tIssue)
+            const query = connection
+                .update(tIssue)
                 .set({ status: 'archived' })
                 .where(tIssue.id.equals(1))
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterUpdateKeyword: connection.rawFragment`/* hint users=${userCount} */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(true)
 
             const affected = await query.executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  update /* hint users=(select count(id) as "result" from app_user) */ issue set status = :0 where id = :1  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  update /* hint users=(select count(id) as "result" from app_user) */ issue set status = :0 where id = :1  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "archived",
@@ -1155,24 +1183,25 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
 
-            const query = connection.update(tIssue)
+            const query = connection
+                .update(tIssue)
                 .set({ status: 'archived' })
                 .where(tIssue.id.equals(1))
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterUpdateKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail users=${userCount} */`,
+                    afterQuery: connection.rawFragment` /* tail users=${userCount} */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(true)
 
             const affected = await query.executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  update /* hint */ issue set status = :0 where id = :1  /* tail users=(select count(id) as "result" from app_user) */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  update /* hint */ issue set status = :0 where id = :1  /* tail users=(select count(id) as "result" from app_user) */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "archived",
@@ -1203,12 +1232,13 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const query = connection.deleteFrom(tIssue)
+            const query = connection
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(4))
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterDeleteKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(false)
@@ -1334,24 +1364,25 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
 
-            const query = connection.deleteFrom(tIssue)
+            const query = connection
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(4))
                 .where(tIssue.priority.lessOrEqual(userCount))
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterDeleteKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(true)
 
             const affected = await query.executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  delete /* hint */ from issue where id = :0 and priority <= (select count(id) as "result" from app_user)  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  delete /* hint */ from issue where id = :0 and priority <= (select count(id) as "result" from app_user)  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 4,
@@ -1378,16 +1409,17 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const query = connection.deleteFrom(tIssue)
+            const query = connection
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(4))
                 .returning({
-                    id:    tIssue.id,
+                    id: tIssue.id,
                     title: tIssue.title,
                 })
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterDeleteKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(false)
@@ -1425,23 +1457,24 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
 
-            const query = connection.deleteFrom(tIssue)
+            const query = connection
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(4))
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head users=${userCount} */ `,
+                    beforeQuery: connection.rawFragment`/* head users=${userCount} */ `,
                     afterDeleteKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(true)
 
             const affected = await query.executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head users=(select count(id) as "result" from app_user) */  delete /* hint */ from issue where id = :0  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head users=(select count(id) as "result" from app_user) */  delete /* hint */ from issue where id = :0  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 4,
@@ -1464,23 +1497,24 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
 
-            const query = connection.deleteFrom(tIssue)
+            const query = connection
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(4))
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterDeleteKeyword: connection.rawFragment`/* hint users=${userCount} */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(true)
 
             const affected = await query.executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  delete /* hint users=(select count(id) as "result" from app_user) */ from issue where id = :0  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  delete /* hint users=(select count(id) as "result" from app_user) */ from issue where id = :0  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 4,
@@ -1504,23 +1538,24 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
 
-            const query = connection.deleteFrom(tIssue)
+            const query = connection
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(4))
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterDeleteKeyword: connection.rawFragment`/* hint */`,
-                    afterQuery:         connection.rawFragment` /* tail users=${userCount} */`,
+                    afterQuery: connection.rawFragment` /* tail users=${userCount} */`,
                 })
 
             expect(queryHasAggregation(query)).toBe(true)
 
             const affected = await query.executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  delete /* hint */ from issue where id = :0  /* tail users=(select count(id) as "result" from app_user) */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  delete /* hint */ from issue where id = :0  /* tail users=(select count(id) as "result" from app_user) */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 4,
@@ -1542,8 +1577,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const query = connection.insertInto(tIssue)
-                .values({ projectId: 1, number: 941, title: 'No customization', status: 'open', priority: 3 })
+            const query = connection.insertInto(tIssue).values({ projectId: 1, number: 941, title: 'No customization', status: 'open', priority: 3 })
 
             expect(queryHasAggregation(query)).toBe(false)
 
@@ -1608,8 +1642,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const query = connection.deleteFrom(tIssue)
-                .where(tIssue.id.equals(4))
+            const query = connection.deleteFrom(tIssue).where(tIssue.id.equals(4))
 
             expect(queryHasAggregation(query)).toBe(false)
 
@@ -1635,14 +1668,13 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
 
-            const query = connection.insertInto(tIssue)
+            const query = connection
+                .insertInto(tIssue)
                 .values({ projectId: 1, number: 922, title: 'Returning a user count', status: 'open', priority: 3 })
                 .returning({
-                    title:     tIssue.title,
+                    title: tIssue.title,
                     userCount: userCount,
                 })
 
@@ -1650,7 +1682,9 @@ describe(ctx.label, () => {
 
             const row = await query.executeInsertOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4) returning title, (select count(id) as "result" from app_user) into :5, :6"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4) returning title, (select count(id) as "result" from app_user) into :5, :6"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1681,23 +1715,20 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
 
-            const query = connection.update(tIssue)
-                .set({ title: 'Document /v3/users' })
-                .where(tIssue.id.equals(4))
-                .returning({
-                    id:        tIssue.id,
-                    userCount: userCount,
-                })
+            const query = connection.update(tIssue).set({ title: 'Document /v3/users' }).where(tIssue.id.equals(4)).returning({
+                id: tIssue.id,
+                userCount: userCount,
+            })
 
             expect(queryHasAggregation(query)).toBe(true)
 
             const row = await query.executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = :0 where id = :1 returning id, (select count(id) as "result" from app_user) into :2, :3"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue set title = :0 where id = :1 returning id, (select count(id) as "result" from app_user) into :2, :3"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Document /v3/users",
@@ -1725,22 +1756,20 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
 
-            const query = connection.deleteFrom(tIssue)
-                .where(tIssue.id.equals(4))
-                .returning({
-                    id:        tIssue.id,
-                    userCount: userCount,
-                })
+            const query = connection.deleteFrom(tIssue).where(tIssue.id.equals(4)).returning({
+                id: tIssue.id,
+                userCount: userCount,
+            })
 
             expect(queryHasAggregation(query)).toBe(true)
 
             const row = await query.executeDeleteOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where id = :0 returning id, (select count(id) as "result" from app_user) into :1, :2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue where id = :0 returning id, (select count(id) as "result" from app_user) into :1, :2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 4,

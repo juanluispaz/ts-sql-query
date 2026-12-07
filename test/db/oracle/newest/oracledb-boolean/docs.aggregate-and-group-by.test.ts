@@ -9,7 +9,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:aggregate-and-group-by/group-by-non-aggregated-columns', async () => {
         const expected = [
@@ -20,30 +22,39 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const projectCountPerOrganization = await connection.selectFrom(tOrganization)
-            .innerJoin(tProject).on(tProject.organizationId.equals(tOrganization.id))
+        const projectCountPerOrganization = await connection
+            .selectFrom(tOrganization)
+            .innerJoin(tProject)
+            .on(tProject.organizationId.equals(tOrganization.id))
             .select({
-                organizationId:   tOrganization.id,
+                organizationId: tOrganization.id,
                 organizationName: tOrganization.name,
-                kind:             connection.const('organization', 'string'),
-                projectCount:     connection.count(tProject.id),
+                kind: connection.const('organization', 'string'),
+                projectCount: connection.count(tProject.id),
             })
             .groupByNonAggregatedColumns()
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select "organization".id as "organizationId", "organization".name as "organizationName", :0 as "kind", count(project.id) as "projectCount" from "organization" inner join project on project.organization_id = "organization".id group by "organization".id, "organization".name"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select "organization".id as "organizationId", "organization".name as "organizationName", :0 as "kind", count(project.id) as "projectCount" from "organization" inner join project on project.organization_id = "organization".id group by "organization".id, "organization".name"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "organization",
           ]
         `)
-        assertType<Exact<typeof projectCountPerOrganization, Array<{
-            organizationId:   number
-            organizationName: string
-            kind:             string
-            projectCount:     number
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectCountPerOrganization,
+                Array<{
+                    organizationId: number
+                    organizationName: string
+                    kind: string
+                    projectCount: number
+                }>
+            >
+        >()
         expect(projectCountPerOrganization.toSorted((a, b) => a.organizationId - b.organizationId)).toEqual(expected)
     })
 
@@ -56,24 +67,33 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const projectCountPerOrganization = await connection.selectFrom(tOrganization)
-            .innerJoin(tProject).on(tProject.organizationId.equals(tOrganization.id))
+        const projectCountPerOrganization = await connection
+            .selectFrom(tOrganization)
+            .innerJoin(tProject)
+            .on(tProject.organizationId.equals(tOrganization.id))
             .select({
-                organizationId:   tOrganization.id,
+                organizationId: tOrganization.id,
                 organizationName: tOrganization.name,
-                projectCount:     connection.count(tProject.id),
+                projectCount: connection.count(tProject.id),
             })
             .groupBy('organizationId', 'organizationName')
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select "organization".id as "organizationId", "organization".name as "organizationName", count(project.id) as "projectCount" from "organization" inner join project on project.organization_id = "organization".id group by "organization".id, "organization".name"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select "organization".id as "organizationId", "organization".name as "organizationName", count(project.id) as "projectCount" from "organization" inner join project on project.organization_id = "organization".id group by "organization".id, "organization".name"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof projectCountPerOrganization, Array<{
-            organizationId:   number
-            organizationName: string
-            projectCount:     number
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectCountPerOrganization,
+                Array<{
+                    organizationId: number
+                    organizationName: string
+                    projectCount: number
+                }>
+            >
+        >()
         expect(projectCountPerOrganization.toSorted((a, b) => a.organizationId - b.organizationId)).toEqual(expected)
     })
 
@@ -87,26 +107,34 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const userCountPerInitial = await connection.selectFrom(tAppUser)
+        const userCountPerInitial = await connection
+            .selectFrom(tAppUser)
             .select({
-                initial:   tAppUser.fullName.substr(0, 1),
+                initial: tAppUser.fullName.substr(0, 1),
                 userCount: connection.count(tAppUser.id),
             })
             .groupBy('initial')
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select substr(full_name, :0, :1) as "initial", count(id) as "userCount" from app_user group by substr(full_name, :0, :1)"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select substr(full_name, :0, :1) as "initial", count(id) as "userCount" from app_user group by substr(full_name, :0, :1)"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
             1,
           ]
         `)
-        assertType<Exact<typeof userCountPerInitial, Array<{
-            initial:   string
-            userCount: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof userCountPerInitial,
+                Array<{
+                    initial: string
+                    userCount: number
+                }>
+            >
+        >()
         expect(userCountPerInitial.toSorted((a, b) => a.initial.localeCompare(b.initial))).toEqual(expected)
     })
 
@@ -123,11 +151,12 @@ describe(ctx.label, () => {
         let rejection: TsSqlErrorReason | undefined
 
         // doc-start
-        const projectCountPerOrganization = connection.selectFrom(tProject)
+        const projectCountPerOrganization = connection
+            .selectFrom(tProject)
             .select({
                 organizationId: tProject.organizationId,
-                projectName:    tProject.name,
-                projectCount:   connection.count(tProject.id),
+                projectName: tProject.name,
+                projectCount: connection.count(tProject.id),
             })
             .groupBy('organizationId')
             .executeSelectMany()
@@ -139,13 +168,22 @@ describe(ctx.label, () => {
             if (e instanceof TsSqlError) rejection = e.errorReason
         }
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select organization_id as "organizationId", name as "projectName", count(id) as "projectCount" from project group by organization_id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select organization_id as "organizationId", name as "projectName", count(id) as "projectCount" from project group by organization_id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof projectCountPerOrganization, Promise<Array<{
-            organizationId: number
-            projectName:    string
-            projectCount:   number
-        }>>>>()
+        assertType<
+            Exact<
+                typeof projectCountPerOrganization,
+                Promise<
+                    Array<{
+                        organizationId: number
+                        projectName: string
+                        projectCount: number
+                    }>
+                >
+            >
+        >()
         expect(rejection?.reason).toBe(ctx.realDbEnabled ? 'SQL_INVALID_SQL_STATEMENT' : undefined)
         expect(rows).toEqual(ctx.realDbEnabled ? undefined : expected)
     })
@@ -159,58 +197,73 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const projectCountPerOrganization = await connection.selectFrom(tProject)
+        const projectCountPerOrganization = await connection
+            .selectFrom(tProject)
             .select({
                 organizationId: tProject.organizationId,
-                projectName:    connection.min(tProject.name),
-                projectCount:   connection.count(tProject.id),
+                projectName: connection.min(tProject.name),
+                projectCount: connection.count(tProject.id),
             })
             .groupBy('organizationId')
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select organization_id as "organizationId", min(name) as "projectName", count(id) as "projectCount" from project group by organization_id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select organization_id as "organizationId", min(name) as "projectName", count(id) as "projectCount" from project group by organization_id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof projectCountPerOrganization, Array<{
-            organizationId: number
-            projectName?:   string
-            projectCount:   number
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectCountPerOrganization,
+                Array<{
+                    organizationId: number
+                    projectName?: string
+                    projectCount: number
+                }>
+            >
+        >()
         expect(projectCountPerOrganization.toSorted((a, b) => a.organizationId - b.organizationId)).toEqual(expected)
     })
 
     test('docs:aggregate-and-group-by/having-by-select-columns', async () => {
         // Project 1 has two issues; the other projects have fewer.
-        const expected = [
-            { projectId: 1, projectName: 'Marketing site', issueCount: 2 },
-        ]
+        const expected = [{ projectId: 1, projectName: 'Marketing site', issueCount: 2 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
         // doc-start
-        const projectsWithSeveralIssues = await connection.selectFrom(tProject)
-            .innerJoin(tIssue).on(tIssue.projectId.equals(tProject.id))
+        const projectsWithSeveralIssues = await connection
+            .selectFrom(tProject)
+            .innerJoin(tIssue)
+            .on(tIssue.projectId.equals(tProject.id))
             .select({
-                projectId:   tProject.id,
+                projectId: tProject.id,
                 projectName: tProject.name,
-                issueCount:  connection.count(tIssue.id),
+                issueCount: connection.count(tIssue.id),
             })
             .groupByNonAggregatedColumns()
-            .having(columns => columns.issueCount.greaterThan(1))
+            .having((columns) => columns.issueCount.greaterThan(1))
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as "projectId", project.name as "projectName", count(issue.id) as "issueCount" from project inner join issue on issue.project_id = project.id group by project.id, project.name having count(issue.id) > :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as "projectId", project.name as "projectName", count(issue.id) as "issueCount" from project inner join issue on issue.project_id = project.id group by project.id, project.name having count(issue.id) > :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof projectsWithSeveralIssues, Array<{
-            projectId:   number
-            projectName: string
-            issueCount:  number
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectsWithSeveralIssues,
+                Array<{
+                    projectId: number
+                    projectName: string
+                    issueCount: number
+                }>
+            >
+        >()
         expect(projectsWithSeveralIssues).toEqual(expected)
     })
 
@@ -224,24 +277,33 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const projectCountPerOrganization = await connection.selectFrom(tProject)
-            .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
+        const projectCountPerOrganization = await connection
+            .selectFrom(tProject)
+            .innerJoin(tOrganization)
+            .on(tOrganization.id.equals(tProject.organizationId))
             .select({
-                organizationId:   tProject.organizationId,
+                organizationId: tProject.organizationId,
                 organizationName: connection.anyValue(tOrganization.name),
-                projectCount:     connection.count(tProject.id),
+                projectCount: connection.count(tProject.id),
             })
             .groupBy('organizationId')
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.organization_id as "organizationId", any_value("organization".name) as "organizationName", count(project.id) as "projectCount" from project inner join "organization" on "organization".id = project.organization_id group by project.organization_id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.organization_id as "organizationId", any_value("organization".name) as "organizationName", count(project.id) as "projectCount" from project inner join "organization" on "organization".id = project.organization_id group by project.organization_id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof projectCountPerOrganization, Array<{
-            organizationId:    number
-            organizationName?: string
-            projectCount:      number
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectCountPerOrganization,
+                Array<{
+                    organizationId: number
+                    organizationName?: string
+                    projectCount: number
+                }>
+            >
+        >()
         expect(projectCountPerOrganization.toSorted((a, b) => a.organizationId - b.organizationId)).toEqual(expected)
     })
 
@@ -254,66 +316,80 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const projectCountPerOrganization = await connection.selectFrom(tOrganization)
-            .innerJoin(tProject).on(tProject.organizationId.equals(tOrganization.id))
+        const projectCountPerOrganization = await connection
+            .selectFrom(tOrganization)
+            .innerJoin(tProject)
+            .on(tProject.organizationId.equals(tOrganization.id))
             .groupBy(tOrganization.id, tOrganization.name)
             .select({
-                organizationId:   tOrganization.id,
+                organizationId: tOrganization.id,
                 organizationName: tOrganization.name,
-                projectCount:     connection.count(tProject.id),
+                projectCount: connection.count(tProject.id),
             })
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select "organization".id as "organizationId", "organization".name as "organizationName", count(project.id) as "projectCount" from "organization" inner join project on project.organization_id = "organization".id group by "organization".id, "organization".name"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select "organization".id as "organizationId", "organization".name as "organizationName", count(project.id) as "projectCount" from "organization" inner join project on project.organization_id = "organization".id group by "organization".id, "organization".name"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof projectCountPerOrganization, Array<{
-            organizationId:   number
-            organizationName: string
-            projectCount:     number
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectCountPerOrganization,
+                Array<{
+                    organizationId: number
+                    organizationName: string
+                    projectCount: number
+                }>
+            >
+        >()
         expect(projectCountPerOrganization.toSorted((a, b) => a.organizationId - b.organizationId)).toEqual(expected)
     })
 
     test('docs:aggregate-and-group-by/having-before-select', async () => {
-        const expected = [
-            { projectId: 1, projectName: 'Marketing site', issueCount: 2 },
-        ]
+        const expected = [{ projectId: 1, projectName: 'Marketing site', issueCount: 2 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
         // doc-start
-        const projectsWithSeveralIssues = await connection.selectFrom(tProject)
-            .innerJoin(tIssue).on(tIssue.projectId.equals(tProject.id))
+        const projectsWithSeveralIssues = await connection
+            .selectFrom(tProject)
+            .innerJoin(tIssue)
+            .on(tIssue.projectId.equals(tProject.id))
             .groupBy(tProject.id, tProject.name)
             .having(connection.count(tIssue.id).greaterThan(1))
             .select({
-                projectId:   tProject.id,
+                projectId: tProject.id,
                 projectName: tProject.name,
-                issueCount:  connection.count(tIssue.id),
+                issueCount: connection.count(tIssue.id),
             })
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as "projectId", project.name as "projectName", count(issue.id) as "issueCount" from project inner join issue on issue.project_id = project.id group by project.id, project.name having count(issue.id) > :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as "projectId", project.name as "projectName", count(issue.id) as "issueCount" from project inner join issue on issue.project_id = project.id group by project.id, project.name having count(issue.id) > :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof projectsWithSeveralIssues, Array<{
-            projectId:   number
-            projectName: string
-            issueCount:  number
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectsWithSeveralIssues,
+                Array<{
+                    projectId: number
+                    projectName: string
+                    issueCount: number
+                }>
+            >
+        >()
         expect(projectsWithSeveralIssues).toEqual(expected)
     })
 
     test('docs:aggregate-and-group-by/having-column-not-grouped', async () => {
         // Issue 1 has two worklogs and an assignee; issue 2 has one worklog.
-        const expected = [
-            { issueId: 1, worklogCount: 2 },
-        ]
+        const expected = [{ issueId: 1, worklogCount: 2 }]
         // The mock has no engine to reject the query, so it hands back the rows.
         ctx.mockNext(expected)
         const connection = ctx.conn
@@ -321,12 +397,14 @@ describe(ctx.label, () => {
         let rejection: TsSqlErrorReason | undefined
 
         // doc-start
-        const assignedIssuesWithSeveralWorklogs = connection.selectFrom(tIssue)
-            .innerJoin(tIssueWorklog).on(tIssueWorklog.issueId.equals(tIssue.id))
+        const assignedIssuesWithSeveralWorklogs = connection
+            .selectFrom(tIssue)
+            .innerJoin(tIssueWorklog)
+            .on(tIssueWorklog.issueId.equals(tIssue.id))
             .groupBy(tIssue.id)
             .having(connection.count(tIssueWorklog.id).greaterThan(1).and(tIssue.assigneeId.isNotNull()))
             .select({
-                issueId:      tIssue.id,
+                issueId: tIssue.id,
                 worklogCount: connection.count(tIssueWorklog.id),
             })
             .executeSelectMany()
@@ -338,84 +416,107 @@ describe(ctx.label, () => {
             if (e instanceof TsSqlError) rejection = e.errorReason
         }
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as "issueId", count(issue_worklog.id) as "worklogCount" from issue inner join issue_worklog on issue_worklog.issue_id = issue.id group by issue.id having count(issue_worklog.id) > :0 and issue.assignee_id is not null"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as "issueId", count(issue_worklog.id) as "worklogCount" from issue inner join issue_worklog on issue_worklog.issue_id = issue.id group by issue.id having count(issue_worklog.id) > :0 and issue.assignee_id is not null"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof assignedIssuesWithSeveralWorklogs, Promise<Array<{
-            issueId:      number
-            worklogCount: number
-        }>>>>()
+        assertType<
+            Exact<
+                typeof assignedIssuesWithSeveralWorklogs,
+                Promise<
+                    Array<{
+                        issueId: number
+                        worklogCount: number
+                    }>
+                >
+            >
+        >()
         expect(rejection?.reason).toBe(ctx.realDbEnabled ? 'SQL_INVALID_SQL_STATEMENT' : undefined)
         expect(rows).toEqual(ctx.realDbEnabled ? undefined : expected)
     })
 
     test('docs:aggregate-and-group-by/having-select-first', async () => {
-        const expected = [
-            { issueId: 1, assigneeId: 1, worklogCount: 2 },
-        ]
+        const expected = [{ issueId: 1, assigneeId: 1, worklogCount: 2 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
         // doc-start
-        const assignedIssuesWithSeveralWorklogs = await connection.selectFrom(tIssue)
-            .innerJoin(tIssueWorklog).on(tIssueWorklog.issueId.equals(tIssue.id))
+        const assignedIssuesWithSeveralWorklogs = await connection
+            .selectFrom(tIssue)
+            .innerJoin(tIssueWorklog)
+            .on(tIssueWorklog.issueId.equals(tIssue.id))
             .select({
-                issueId:      tIssue.id,
-                assigneeId:   tIssue.assigneeId,
+                issueId: tIssue.id,
+                assigneeId: tIssue.assigneeId,
                 worklogCount: connection.count(tIssueWorklog.id),
             })
             .groupByNonAggregatedColumns()
-            .having(columns => columns.worklogCount.greaterThan(1).and(columns.assigneeId.isNotNull()))
+            .having((columns) => columns.worklogCount.greaterThan(1).and(columns.assigneeId.isNotNull()))
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as "issueId", issue.assignee_id as "assigneeId", count(issue_worklog.id) as "worklogCount" from issue inner join issue_worklog on issue_worklog.issue_id = issue.id group by issue.id, issue.assignee_id having count(issue_worklog.id) > :0 and issue.assignee_id is not null"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as "issueId", issue.assignee_id as "assigneeId", count(issue_worklog.id) as "worklogCount" from issue inner join issue_worklog on issue_worklog.issue_id = issue.id group by issue.id, issue.assignee_id having count(issue_worklog.id) > :0 and issue.assignee_id is not null"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof assignedIssuesWithSeveralWorklogs, Array<{
-            issueId:      number
-            assigneeId?:  number
-            worklogCount: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof assignedIssuesWithSeveralWorklogs,
+                Array<{
+                    issueId: number
+                    assigneeId?: number
+                    worklogCount: number
+                }>
+            >
+        >()
         expect(assignedIssuesWithSeveralWorklogs).toEqual(expected)
     })
 
     test('docs:aggregate-and-group-by/moving-condition-to-where', async () => {
-        const expected = [
-            { issueId: 1, worklogCount: 2 },
-        ]
+        const expected = [{ issueId: 1, worklogCount: 2 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
         // doc-start
-        const assignedIssuesWithSeveralWorklogs = await connection.selectFrom(tIssue)
-            .innerJoin(tIssueWorklog).on(tIssueWorklog.issueId.equals(tIssue.id))
+        const assignedIssuesWithSeveralWorklogs = await connection
+            .selectFrom(tIssue)
+            .innerJoin(tIssueWorklog)
+            .on(tIssueWorklog.issueId.equals(tIssue.id))
             .where(tIssue.assigneeId.isNotNull())
             .groupBy(tIssue.id)
             .having(connection.count(tIssueWorklog.id).greaterThan(1))
             .select({
-                issueId:      tIssue.id,
+                issueId: tIssue.id,
                 worklogCount: connection.count(tIssueWorklog.id),
             })
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as "issueId", count(issue_worklog.id) as "worklogCount" from issue inner join issue_worklog on issue_worklog.issue_id = issue.id where issue.assignee_id is not null group by issue.id having count(issue_worklog.id) > :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as "issueId", count(issue_worklog.id) as "worklogCount" from issue inner join issue_worklog on issue_worklog.issue_id = issue.id where issue.assignee_id is not null group by issue.id having count(issue_worklog.id) > :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof assignedIssuesWithSeveralWorklogs, Array<{
-            issueId:      number
-            worklogCount: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof assignedIssuesWithSeveralWorklogs,
+                Array<{
+                    issueId: number
+                    worklogCount: number
+                }>
+            >
+        >()
         expect(assignedIssuesWithSeveralWorklogs).toEqual(expected)
     })
 
@@ -429,27 +530,36 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const issuesToReview = await connection.selectFrom(tIssue)
-            .innerJoin(tIssueWorklog).on(tIssueWorklog.issueId.equals(tIssue.id))
+        const issuesToReview = await connection
+            .selectFrom(tIssue)
+            .innerJoin(tIssueWorklog)
+            .on(tIssueWorklog.issueId.equals(tIssue.id))
             .groupBy(tIssue.id, tIssue.parentId)
             .having(connection.count(tIssueWorklog.id).greaterThan(1).or(tIssue.parentId.isNull()))
             .select({
-                issueId:      tIssue.id,
+                issueId: tIssue.id,
                 worklogCount: connection.count(tIssueWorklog.id),
             })
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as "issueId", count(issue_worklog.id) as "worklogCount" from issue inner join issue_worklog on issue_worklog.issue_id = issue.id group by issue.id, issue.parent_id having count(issue_worklog.id) > :0 or issue.parent_id is null"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as "issueId", count(issue_worklog.id) as "worklogCount" from issue inner join issue_worklog on issue_worklog.issue_id = issue.id group by issue.id, issue.parent_id having count(issue_worklog.id) > :0 or issue.parent_id is null"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof issuesToReview, Array<{
-            issueId:      number
-            worklogCount: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof issuesToReview,
+                Array<{
+                    issueId: number
+                    worklogCount: number
+                }>
+            >
+        >()
         expect(issuesToReview.toSorted((a, b) => a.issueId - b.issueId)).toEqual(expected)
     })
 
@@ -465,10 +575,11 @@ describe(ctx.label, () => {
         let rejection: TsSqlErrorReason | undefined
 
         // doc-start
-        const userCountPerInitial = connection.selectFrom(tAppUser)
+        const userCountPerInitial = connection
+            .selectFrom(tAppUser)
             .groupBy(tAppUser.fullName.substr(0, 1))
             .select({
-                initial:   tAppUser.fullName.substr(0, 1),
+                initial: tAppUser.fullName.substr(0, 1),
                 userCount: connection.count(tAppUser.id),
             })
             .executeSelectMany()
@@ -480,7 +591,9 @@ describe(ctx.label, () => {
             if (e instanceof TsSqlError) rejection = e.errorReason
         }
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select substr(full_name, :0, :1) as "initial", count(id) as "userCount" from app_user group by substr(full_name, :2, :3)"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select substr(full_name, :0, :1) as "initial", count(id) as "userCount" from app_user group by substr(full_name, :2, :3)"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -489,10 +602,17 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof userCountPerInitial, Promise<Array<{
-            initial:   string
-            userCount: number
-        }>>>>()
+        assertType<
+            Exact<
+                typeof userCountPerInitial,
+                Promise<
+                    Array<{
+                        initial: string
+                        userCount: number
+                    }>
+                >
+            >
+        >()
         expect(rejection?.reason).toBe(ctx.realDbEnabled ? 'SQL_INVALID_SQL_STATEMENT' : undefined)
         expect(rows).toEqual(ctx.realDbEnabled ? undefined : expected)
     })
@@ -507,10 +627,11 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const worklogsPerIssue = await connection.selectFrom(tIssueWorklog)
+        const worklogsPerIssue = await connection
+            .selectFrom(tIssueWorklog)
             .select({
-                issueId:      tIssueWorklog.issueId,
-                worklogs:     connection.countAll(),
+                issueId: tIssueWorklog.issueId,
+                worklogs: connection.countAll(),
                 totalMinutes: connection.sum(tIssueWorklog.minutes),
             })
             .groupBy('issueId')
@@ -518,95 +639,116 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue_id as "issueId", count(*) as "worklogs", sum(minutes) as "totalMinutes" from issue_worklog group by issue_id order by "issueId""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue_id as "issueId", count(*) as "worklogs", sum(minutes) as "totalMinutes" from issue_worklog group by issue_id order by "issueId""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof worklogsPerIssue, Array<{
-            issueId:       number
-            worklogs:      number
-            totalMinutes?: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof worklogsPerIssue,
+                Array<{
+                    issueId: number
+                    worklogs: number
+                    totalMinutes?: number
+                }>
+            >
+        >()
         expect(worklogsPerIssue).toEqual(expected)
     })
 
     test('docs:aggregate-and-group-by/where-and-having', async () => {
         // Issue 3 has no assignee, so project 2 has no group; project 3 only has one issue.
-        const expected = [
-            { projectId: 1, issues: 2 },
-        ]
+        const expected = [{ projectId: 1, issues: 2 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
         // doc-start
-        const projectsWithSeveralAssignedIssues = await connection.selectFrom(tIssue)
+        const projectsWithSeveralAssignedIssues = await connection
+            .selectFrom(tIssue)
             .where(tIssue.assigneeId.isNotNull())
             .select({
                 projectId: tIssue.projectId,
-                issues:    connection.countAll(),
+                issues: connection.countAll(),
             })
             .groupBy('projectId')
-            .having(columns => columns.issues.greaterOrEqual(2))
+            .having((columns) => columns.issues.greaterOrEqual(2))
             .orderBy('projectId')
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as "projectId", count(*) as "issues" from issue where assignee_id is not null group by project_id having count(*) >= :0 order by "projectId""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as "projectId", count(*) as "issues" from issue where assignee_id is not null group by project_id having count(*) >= :0 order by "projectId""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
           ]
         `)
-        assertType<Exact<typeof projectsWithSeveralAssignedIssues, Array<{
-            projectId: number
-            issues:    number
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectsWithSeveralAssignedIssues,
+                Array<{
+                    projectId: number
+                    issues: number
+                }>
+            >
+        >()
         expect(projectsWithSeveralAssignedIssues).toEqual(expected)
     })
 
     test('docs:aggregate-and-group-by/every-function-with-nulls', async () => {
         // The minutes of the worklogs are 90, null and 30.
         const expected = {
-            worklogs:        3,
-            withMinutes:     2,
+            worklogs: 3,
+            withMinutes: 2,
             differentValues: 2,
-            total:           120,
-            totalDistinct:   120,
-            average:         60,
+            total: 120,
+            totalDistinct: 120,
+            average: 60,
             averageDistinct: 60,
-            lowest:          30,
-            highest:         90,
+            lowest: 30,
+            highest: 90,
         }
         ctx.mockNext(expected)
         const connection = ctx.conn
 
         // doc-start
-        const statistics = await connection.selectFrom(tIssueWorklog)
+        const statistics = await connection
+            .selectFrom(tIssueWorklog)
             .select({
-                worklogs:        connection.countAll(),
-                withMinutes:     connection.count(tIssueWorklog.minutes),
+                worklogs: connection.countAll(),
+                withMinutes: connection.count(tIssueWorklog.minutes),
                 differentValues: connection.countDistinct(tIssueWorklog.minutes),
-                total:           connection.sum(tIssueWorklog.minutes),
-                totalDistinct:   connection.sumDistinct(tIssueWorklog.minutes),
-                average:         connection.average(tIssueWorklog.minutes),
+                total: connection.sum(tIssueWorklog.minutes),
+                totalDistinct: connection.sumDistinct(tIssueWorklog.minutes),
+                average: connection.average(tIssueWorklog.minutes),
                 averageDistinct: connection.averageDistinct(tIssueWorklog.minutes),
-                lowest:          connection.min(tIssueWorklog.minutes),
-                highest:         connection.max(tIssueWorklog.minutes),
+                lowest: connection.min(tIssueWorklog.minutes),
+                highest: connection.max(tIssueWorklog.minutes),
             })
             .executeSelectOne()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) as "worklogs", count(minutes) as "withMinutes", count(distinct minutes) as "differentValues", sum(minutes) as "total", sum(distinct minutes) as "totalDistinct", avg(cast(minutes as float)) as "average", avg(distinct cast(minutes as float)) as "averageDistinct", min(minutes) as "lowest", max(minutes) as "highest" from issue_worklog"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select count(*) as "worklogs", count(minutes) as "withMinutes", count(distinct minutes) as "differentValues", sum(minutes) as "total", sum(distinct minutes) as "totalDistinct", avg(cast(minutes as float)) as "average", avg(distinct cast(minutes as float)) as "averageDistinct", min(minutes) as "lowest", max(minutes) as "highest" from issue_worklog"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof statistics, {
-            worklogs:         number
-            withMinutes:      number
-            differentValues:  number
-            total?:           number
-            totalDistinct?:   number
-            average?:         number
-            averageDistinct?: number
-            lowest?:          number
-            highest?:         number
-        }>>()
+        assertType<
+            Exact<
+                typeof statistics,
+                {
+                    worklogs: number
+                    withMinutes: number
+                    differentValues: number
+                    total?: number
+                    totalDistinct?: number
+                    average?: number
+                    averageDistinct?: number
+                    lowest?: number
+                    highest?: number
+                }
+            >
+        >()
         expect(statistics).toEqual(expected)
     })
 
@@ -617,29 +759,37 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const statistics = await connection.selectFrom(tIssueWorklog)
+        const statistics = await connection
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.issueId.equals(999))
             .select({
-                worklogs:     connection.countAll(),
-                withMinutes:  connection.count(tIssueWorklog.minutes),
+                worklogs: connection.countAll(),
+                withMinutes: connection.count(tIssueWorklog.minutes),
                 totalMinutes: connection.sum(tIssueWorklog.minutes),
-                highest:      connection.max(tIssueWorklog.minutes),
+                highest: connection.max(tIssueWorklog.minutes),
             })
             .executeSelectOne()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) as "worklogs", count(minutes) as "withMinutes", sum(minutes) as "totalMinutes", max(minutes) as "highest" from issue_worklog where issue_id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select count(*) as "worklogs", count(minutes) as "withMinutes", sum(minutes) as "totalMinutes", max(minutes) as "highest" from issue_worklog where issue_id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             999,
           ]
         `)
-        assertType<Exact<typeof statistics, {
-            worklogs:      number
-            withMinutes:   number
-            totalMinutes?: number
-            highest?:      number
-        }>>()
+        assertType<
+            Exact<
+                typeof statistics,
+                {
+                    worklogs: number
+                    withMinutes: number
+                    totalMinutes?: number
+                    highest?: number
+                }
+            >
+        >()
         expect(statistics).toEqual(expected)
     })
 
@@ -649,26 +799,34 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const worklogsPerIssue = await connection.selectFrom(tIssueWorklog)
+        const worklogsPerIssue = await connection
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.issueId.equals(999))
             .select({
-                issueId:  tIssueWorklog.issueId,
+                issueId: tIssueWorklog.issueId,
                 worklogs: connection.countAll(),
             })
             .groupBy('issueId')
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue_id as "issueId", count(*) as "worklogs" from issue_worklog where issue_id = :0 group by issue_id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue_id as "issueId", count(*) as "worklogs" from issue_worklog where issue_id = :0 group by issue_id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             999,
           ]
         `)
-        assertType<Exact<typeof worklogsPerIssue, Array<{
-            issueId:  number
-            worklogs: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof worklogsPerIssue,
+                Array<{
+                    issueId: number
+                    worklogs: number
+                }>
+            >
+        >()
         expect(worklogsPerIssue).toEqual([])
     })
 
@@ -682,9 +840,10 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const totalMinutesPerIssue = await connection.selectFrom(tIssueWorklog)
+        const totalMinutesPerIssue = await connection
+            .selectFrom(tIssueWorklog)
             .select({
-                issueId:      tIssueWorklog.issueId,
+                issueId: tIssueWorklog.issueId,
                 totalMinutes: connection.sum(tIssueWorklog.minutes).valueWhenNull(0),
             })
             .groupBy('issueId')
@@ -692,16 +851,23 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue_id as "issueId", nvl(sum(minutes), :0) as "totalMinutes" from issue_worklog group by issue_id order by "issueId""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue_id as "issueId", nvl(sum(minutes), :0) as "totalMinutes" from issue_worklog group by issue_id order by "issueId""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             0,
           ]
         `)
-        assertType<Exact<typeof totalMinutesPerIssue, Array<{
-            issueId:      number
-            totalMinutes: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof totalMinutesPerIssue,
+                Array<{
+                    issueId: number
+                    totalMinutes: number
+                }>
+            >
+        >()
         expect(totalMinutesPerIssue).toEqual(expected)
     })
 
@@ -719,23 +885,32 @@ describe(ctx.label, () => {
         // doc-start
         const tIssueOfProject = tIssue.forUseInLeftJoin()
 
-        const issuesOfEachProject = await connection.selectFrom(tProject)
-            .leftJoin(tIssueOfProject).on(tIssueOfProject.projectId.equals(tProject.id))
+        const issuesOfEachProject = await connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueOfProject)
+            .on(tIssueOfProject.projectId.equals(tProject.id))
             .select({
                 projectId: tProject.id,
-                issues:    connection.count(tIssueOfProject.id),
+                issues: connection.count(tIssueOfProject.id),
             })
             .groupBy('projectId')
             .orderBy('projectId')
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as "projectId", count(issue.id) as "issues" from project left join issue on issue.project_id = project.id group by project.id order by "projectId""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as "projectId", count(issue.id) as "issues" from project left join issue on issue.project_id = project.id group by project.id order by "projectId""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof issuesOfEachProject, Array<{
-            projectId: number
-            issues:    number
-        }>>>()
+        assertType<
+            Exact<
+                typeof issuesOfEachProject,
+                Array<{
+                    projectId: number
+                    issues: number
+                }>
+            >
+        >()
         expect(issuesOfEachProject).toEqual(expected)
     })
 
@@ -745,7 +920,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const row = await connection.selectFrom(tIssue)
+        const row = await connection
+            .selectFrom(tIssue)
             .select({
                 bodies: connection.stringConcat(tIssue.body, ', '),
             })
@@ -768,9 +944,7 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const differentStatuses = await connection.selectFrom(tIssue)
-            .selectOneColumn(connection.stringConcatDistinct(tIssue.status))
-            .executeSelectOne()
+        const differentStatuses = await connection.selectFrom(tIssue).selectOneColumn(connection.stringConcatDistinct(tIssue.status)).executeSelectOne()
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select listagg(distinct status, ',') within group (order by status) as "result" from issue"`)
@@ -785,7 +959,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const issueCounts = await connection.selectFrom(tIssue)
+        const issueCounts = await connection
+            .selectFrom(tIssue)
             .groupBy(tIssue.projectId)
             .select({
                 issues: connection.countAll(),
@@ -796,7 +971,7 @@ describe(ctx.label, () => {
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) as "issues" from issue group by project_id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof issueCounts, Array<{ issues: number }>>>()
-        expect(issueCounts.map(row => row.issues).toSorted()).toEqual([1, 1, 2])
+        expect(issueCounts.map((row) => row.issues).toSorted()).toEqual([1, 1, 2])
     })
 
     test('docs:aggregate-and-group-by/group-by-column-after-select', async () => {
@@ -804,7 +979,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const issueCounts = await connection.selectFrom(tIssue)
+        const issueCounts = await connection
+            .selectFrom(tIssue)
             .select({
                 issues: connection.countAll(),
             })
@@ -815,7 +991,7 @@ describe(ctx.label, () => {
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) as "issues" from issue group by project_id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof issueCounts, Array<{ issues: number }>>>()
-        expect(issueCounts.map(row => row.issues).toSorted()).toEqual([1, 1, 2])
+        expect(issueCounts.map((row) => row.issues).toSorted()).toEqual([1, 1, 2])
     })
 
     test('docs:aggregate-and-group-by/group-by-nested-property', async () => {
@@ -832,7 +1008,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const issuesPerProject = await connection.selectFrom(tIssue)
+        const issuesPerProject = await connection
+            .selectFrom(tIssue)
             .select({
                 project: {
                     id: tIssue.projectId,
@@ -844,12 +1021,19 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as "project.id", count(*) as "issues" from issue group by project_id order by "project.id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as "project.id", count(*) as "issues" from issue group by project_id order by "project.id""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof issuesPerProject, Array<{
-            project: { id: number }
-            issues:  number
-        }>>>()
+        assertType<
+            Exact<
+                typeof issuesPerProject,
+                Array<{
+                    project: { id: number }
+                    issues: number
+                }>
+            >
+        >()
         expect(issuesPerProject).toEqual(expected)
     })
 
@@ -863,10 +1047,11 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const projectsByIssues = await connection.selectFrom(tIssue)
+        const projectsByIssues = await connection
+            .selectFrom(tIssue)
             .select({
                 projectId: tIssue.projectId,
-                issues:    connection.countAll(),
+                issues: connection.countAll(),
             })
             .groupBy('projectId')
             .orderBy('issues', 'desc')
@@ -874,26 +1059,30 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as "projectId", count(*) as "issues" from issue group by project_id order by "issues" desc, "projectId""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as "projectId", count(*) as "issues" from issue group by project_id order by "issues" desc, "projectId""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof projectsByIssues, Array<{
-            projectId: number
-            issues:    number
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectsByIssues,
+                Array<{
+                    projectId: number
+                    issues: number
+                }>
+            >
+        >()
         expect(projectsByIssues).toEqual(expected)
     })
 
     test('docs:aggregate-and-group-by/order-by-aggregate-not-returned', async () => {
-        const expected = [
-            { projectId: 1 },
-            { projectId: 2 },
-            { projectId: 3 },
-        ]
+        const expected = [{ projectId: 1 }, { projectId: 2 }, { projectId: 3 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
         // doc-start
-        const projectIdsByIssues = await connection.selectFrom(tIssue)
+        const projectIdsByIssues = await connection
+            .selectFrom(tIssue)
             .select({
                 projectId: tIssue.projectId,
             })
@@ -911,17 +1100,15 @@ describe(ctx.label, () => {
 
     test('docs:aggregate-and-group-by/order-by-aggregate-nulls-last', async () => {
         // Issue 2 has no minutes to add, so it goes last.
-        const expected = [
-            { issueId: 1, totalMinutes: 120 },
-            { issueId: 2 },
-        ]
+        const expected = [{ issueId: 1, totalMinutes: 120 }, { issueId: 2 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
         // doc-start
-        const issuesByMinutes = await connection.selectFrom(tIssueWorklog)
+        const issuesByMinutes = await connection
+            .selectFrom(tIssueWorklog)
             .select({
-                issueId:      tIssueWorklog.issueId,
+                issueId: tIssueWorklog.issueId,
                 totalMinutes: connection.sum(tIssueWorklog.minutes),
             })
             .groupBy('issueId')
@@ -929,12 +1116,19 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue_id as "issueId", sum(minutes) as "totalMinutes" from issue_worklog group by issue_id order by "totalMinutes" desc nulls last"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue_id as "issueId", sum(minutes) as "totalMinutes" from issue_worklog group by issue_id order by "totalMinutes" desc nulls last"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof issuesByMinutes, Array<{
-            issueId:       number
-            totalMinutes?: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof issuesByMinutes,
+                Array<{
+                    issueId: number
+                    totalMinutes?: number
+                }>
+            >
+        >()
         expect(issuesByMinutes).toEqual(expected)
     })
 })

@@ -12,13 +12,16 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('sum-distinct-priority', async () => {
         // Seed has priorities {2, 1, 3, 2} → distinct {1, 2, 3} → sum 6.
         ctx.mockNext({ totalPriority: 6 })
 
-        const row = await ctx.conn.selectFrom(tIssue)
+        const row = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 totalPriority: ctx.conn.sumDistinct(tIssue.priority),
             })
@@ -38,7 +41,8 @@ describe(ctx.label, () => {
         const expectedMock = { avgDistinctPriority: 2 }
         ctx.mockNext(expectedMock)
 
-        const row = await ctx.conn.selectFrom(tIssue)
+        const row = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 avgDistinctPriority: ctx.conn.averageDistinct(tIssue.priority),
             })
@@ -63,7 +67,8 @@ describe(ctx.label, () => {
         // natively.
         ctx.mockNext({ avgPriority: 1.5 })
 
-        const row = await ctx.conn.selectFrom(tIssue)
+        const row = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
             .select({
                 avgPriority: ctx.conn.averageDistinct(tIssue.priority),
@@ -79,5 +84,4 @@ describe(ctx.label, () => {
         assertType<Exact<typeof row, { avgPriority?: number }>>()
         expect(row.avgPriority).toBe(1.5)
     })
-
 })

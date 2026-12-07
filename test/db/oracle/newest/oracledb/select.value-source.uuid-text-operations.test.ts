@@ -14,12 +14,16 @@ import type { BooleanType, IfValueSource, SourceOf, ValueSource } from '#ts-sql-
 import { ctx } from './setup.js'
 
 // A condition on the issues
-type IssueCondition = ValueSource<SourceOf<typeof tIssue.id>, BooleanType, 'required' | 'optional'> | IfValueSource<SourceOf<typeof tIssue.id>, 'required' | 'optional'>
+type IssueCondition =
+    | ValueSource<SourceOf<typeof tIssue.id>, BooleanType, 'required' | 'optional'>
+    | IfValueSource<SourceOf<typeof tIssue.id>, 'required' | 'optional'>
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // The same SQL and params for the method of the uuid and the same method on its text
     async function expectSameSql(ofUuid: IssueCondition, ofText: IssueCondition) {
@@ -35,7 +39,10 @@ describe(ctx.label, () => {
 
     test('uuid-text/each-operator-is-the-one-of-its-text', async () => {
         const ref = tIssue.externalRef
-        await expectSameSql(ref.equalsInsensitive('0A8F9C1E-1111-4222-8333-444455556666'), ref.asString().equalsInsensitive('0A8F9C1E-1111-4222-8333-444455556666'))
+        await expectSameSql(
+            ref.equalsInsensitive('0A8F9C1E-1111-4222-8333-444455556666'),
+            ref.asString().equalsInsensitive('0A8F9C1E-1111-4222-8333-444455556666'),
+        )
         await expectSameSql(ref.notEqualsInsensitive('x'), ref.asString().notEqualsInsensitive('x'))
         await expectSameSql(ref.like('0a8f%'), ref.asString().like('0a8f%'))
         await expectSameSql(ref.notLike('0a8f%'), ref.asString().notLike('0a8f%'))
@@ -59,12 +66,15 @@ describe(ctx.label, () => {
 
     test('uuid-text/the-insensitive-operators-find-a-part-typed-in-upper-case', async () => {
         ctx.mockNext([{ id: 1 }])
-        const startsWith = await ctx.conn.selectFrom(tIssue)
+        const startsWith = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.externalRef.startsWithInsensitive('0A8F'))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where lower(raw_to_uuid(external_ref)) like lower(:0 || '%') escape '\\' order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id" from issue where lower(raw_to_uuid(external_ref)) like lower(:0 || '%') escape '\\' order by "id""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "0A8F",
@@ -74,16 +84,20 @@ describe(ctx.label, () => {
         expect(startsWith).toEqual([{ id: 1 }])
 
         ctx.mockNext([{ id: 2 }])
-        const contains = await ctx.conn.selectFrom(tIssue)
+        const contains = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.externalRef.containsInsensitive('-DDDD0'))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where lower(raw_to_uuid(external_ref)) like lower('%' || :0 || '%') escape '\\' order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id" from issue where lower(raw_to_uuid(external_ref)) like lower('%' || :0 || '%') escape '\\' order by "id""`,
+        )
         expect(contains).toEqual([{ id: 2 }])
 
         ctx.mockNext([{ id: 1 }])
-        const equals = await ctx.conn.selectFrom(tIssue)
+        const equals = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.externalRef.equalsInsensitive('0A8F9C1E-1111-4222-8333-444455556666'))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -92,16 +106,20 @@ describe(ctx.label, () => {
         expect(equals).toEqual([{ id: 1 }])
 
         ctx.mockNext([{ id: 2 }])
-        const like = await ctx.conn.selectFrom(tIssue)
+        const like = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.externalRef.likeInsensitive('%-2222-%'))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where lower(raw_to_uuid(external_ref)) like lower(:0) escape '\\' order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id" from issue where lower(raw_to_uuid(external_ref)) like lower(:0) escape '\\' order by "id""`,
+        )
         expect(like).toEqual([{ id: 2 }])
 
         ctx.mockNext([{ id: 1 }])
-        const endsWith = await ctx.conn.selectFrom(tIssue)
+        const endsWith = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.externalRef.endsWith('6666'))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -113,33 +131,42 @@ describe(ctx.label, () => {
     test('uuid-text/a-wildcard-in-the-value-is-a-literal-character', async () => {
         // No uuid has a % or a _: contains finds none, notContains every uuid
         ctx.mockNext([])
-        const withPercent = await ctx.conn.selectFrom(tIssue)
+        const withPercent = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.externalRef.contains('%'))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where raw_to_uuid(external_ref) like ('%' || :0 || '%') escape '\\' order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id" from issue where raw_to_uuid(external_ref) like ('%' || :0 || '%') escape '\\' order by "id""`,
+        )
         expect(withPercent).toEqual([])
 
         ctx.mockNext([{ id: 1 }, { id: 2 }])
-        const withoutUnderscore = await ctx.conn.selectFrom(tIssue)
+        const withoutUnderscore = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.externalRef.notContainsInsensitive('_'))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where lower(raw_to_uuid(external_ref)) not like lower('%' || :0 || '%') escape '\\' order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id" from issue where lower(raw_to_uuid(external_ref)) not like lower('%' || :0 || '%') escape '\\' order by "id""`,
+        )
         expect(withoutUnderscore).toEqual([{ id: 1 }, { id: 2 }])
     })
 
     test('uuid-text/the-value-can-be-a-text-value-source', async () => {
         // Each uuid starts with its own first 4 characters
         ctx.mockNext([{ id: 1 }, { id: 2 }])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.externalRef.startsWith(tIssue.externalRef.asString().substr(0, 4)))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where raw_to_uuid(external_ref) like (case when replace(replace(replace(substr(raw_to_uuid(external_ref), :0, :1), '\\', '\\\\'), '%', '\\%'), '_', '\\_') is null then null else replace(replace(replace(substr(raw_to_uuid(external_ref), :2, :3), '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%' end) escape '\\' order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id" from issue where raw_to_uuid(external_ref) like (case when replace(replace(replace(substr(raw_to_uuid(external_ref), :0, :1), '\\', '\\\\'), '%', '\\%'), '_', '\\_') is null then null else replace(replace(replace(substr(raw_to_uuid(external_ref), :2, :3), '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%' end) escape '\\' order by "id""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -153,7 +180,8 @@ describe(ctx.label, () => {
 
     test('uuid-text/a-dynamic-filter-calls-the-methods-of-the-uuid', async () => {
         ctx.mockNext([{ id: 1 }])
-        const issues = await ctx.conn.selectFrom(tIssue)
+        const issues = await ctx.conn
+            .selectFrom(tIssue)
             .where(ctx.conn.dynamicConditionFor({ externalRef: tIssue.externalRef }).withValues({ externalRef: { startsWithInsensitive: '0A8F' } }))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -162,22 +190,21 @@ describe(ctx.label, () => {
         const dynParams = ctx.lastParams
         expect(issues).toEqual([{ id: 1 }])
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.externalRef.startsWithInsensitive('0A8F'))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        await ctx.conn.selectFrom(tIssue).where(tIssue.externalRef.startsWithInsensitive('0A8F')).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toBe(dynSql)
         expect(ctx.lastParams).toEqual(dynParams)
 
         // A uuid of the user: the text operators take a text
         ctx.mockNext([{ id: 3 }])
-        const releases = await ctx.conn.selectFrom(tProjectRelease)
+        const releases = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(ctx.conn.dynamicConditionFor({ signingKey: tProjectRelease.signingKey }).withValues({ signingKey: { containsInsensitive: '-DDDD0' } }))
             .select({ id: tProjectRelease.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from project_release where lower(raw_to_uuid(signing_key)) like lower('%' || :0 || '%') escape '\\' order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id" from project_release where lower(raw_to_uuid(signing_key)) like lower('%' || :0 || '%') escape '\\' order by "id""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "-DDDD0",

@@ -13,10 +13,21 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { ComparableType, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext, type TypeAdapterPlaceholderContext, type TypeAdapterProjectionContext, Table } from '#ts-sql-query'
+import {
+    ComparableType,
+    type DefaultTypeAdapter,
+    type TypeAdapter,
+    type TypeAdapterValueFromDBContext,
+    type TypeAdapterValueToDBContext,
+    type TypeAdapterPlaceholderContext,
+    type TypeAdapterProjectionContext,
+    Table,
+} from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class ZonedDateTimeType extends ComparableType<ZonedDateTime, 'ZonedDateTime'> { static override readonly type = 'ZonedDateTime' }
+abstract class ZonedDateTimeType extends ComparableType<ZonedDateTime, 'ZonedDateTime'> {
+    static override readonly type = 'ZonedDateTime'
+}
 
 // A date and time with the zone it was written with, as text, like '2024-07-01T10:30:15.123456000+09:00'
 type ZonedDateTime = string
@@ -45,7 +56,7 @@ class ZonedDateTimeAsTextTypeAdapter implements TypeAdapter {
     transformPlaceholder(placeholder: string, context: TypeAdapterPlaceholderContext, next: DefaultTypeAdapter): string {
         if (context.originalType.type === 'ZonedDateTime') {
             // Reads an offset (2024-07-01T10:30:15.123+09:00) or a region (2024-07-01T07:45:00.5 Europe/Madrid)
-            return "to_timestamp_tz(" + placeholder + ", 'YYYY-MM-DD\"T\"HH24:MI:SS.FF TZR')"
+            return 'to_timestamp_tz(' + placeholder + ', \'YYYY-MM-DD"T"HH24:MI:SS.FF TZR\')'
         }
         return next.transformPlaceholder(placeholder, context)
     }
@@ -55,7 +66,7 @@ class ZonedDateTimeAsTextTypeAdapter implements TypeAdapter {
             context.comparison = 'none'
         }
         if (context.originalType.type === 'ZonedDateTime' && (context.output === 'resultColumn' || context.output === 'aggregatedArrayValue')) {
-            return "to_char(" + sql + ", 'YYYY-MM-DD\"T\"HH24:MI:SS.FF9" + this.zone + "')"
+            return 'to_char(' + sql + ', \'YYYY-MM-DD"T"HH24:MI:SS.FF9' + this.zone + "')"
         }
         return next.transformProjection(sql, context)
     }
@@ -66,17 +77,21 @@ function instantOf(text: ZonedDateTime): number {
     return Date.parse(text.replace(/(\.\d{3})\d*/, '$1'))
 }
 
-const tFlightLeg = new class TFlightLeg extends Table<DBConnection, 'TFlightLeg'> {
-    id        = this.primaryKey('id', 'int')
+const tFlightLeg = new (class TFlightLeg extends Table<DBConnection, 'TFlightLeg'> {
+    id = this.primaryKey('id', 'int')
     departsAt = this.column('departs_at', ZonedDateTimeType, new ZonedDateTimeAsTextTypeAdapter('TZH:TZM'))
     arrivesAt = this.optionalColumn('arrives_at', ZonedDateTimeType, new ZonedDateTimeAsTextTypeAdapter(' TZR'))
-    constructor() { super('flight_leg') }
-}()
+    constructor() {
+        super('flight_leg')
+    }
+})()
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('select-reads-the-zone-of-each-value', async () => {
         const expected = [
@@ -86,16 +101,19 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
 
-        const rows = await ctx.conn.selectFrom(tFlightLeg)
+        const rows = await ctx.conn
+            .selectFrom(tFlightLeg)
             .select({
-                id:        tFlightLeg.id,
+                id: tFlightLeg.id,
                 departsAt: tFlightLeg.departsAt,
                 arrivesAt: tFlightLeg.arrivesAt,
             })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", to_char(departs_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM') as "departsAt", to_char(arrives_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9 TZR') as "arrivesAt" from flight_leg order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", to_char(departs_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM') as "departsAt", to_char(arrives_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9 TZR') as "arrivesAt" from flight_leg order by "id""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, { id: number; departsAt: ZonedDateTime; arrivesAt?: ZonedDateTime }[]>>()
         expect(rows).toEqual(expected)
@@ -107,14 +125,17 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tFlightLeg)
+            const inserted = await ctx.conn
+                .insertInto(tFlightLeg)
                 .set({
-                    id:        10,
+                    id: 10,
                     departsAt: '2024-07-01T10:30:15.123+09:00',
                     arrivesAt: '2024-07-01T07:45:00.5 Europe/Madrid',
                 })
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into flight_leg (id, departs_at, arrives_at) values (:0, to_timestamp_tz(:1, 'YYYY-MM-DD"T"HH24:MI:SS.FF TZR'), to_timestamp_tz(:2, 'YYYY-MM-DD"T"HH24:MI:SS.FF TZR'))"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into flight_leg (id, departs_at, arrives_at) values (:0, to_timestamp_tz(:1, 'YYYY-MM-DD"T"HH24:MI:SS.FF TZR'), to_timestamp_tz(:2, 'YYYY-MM-DD"T"HH24:MI:SS.FF TZR'))"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 10,
@@ -124,14 +145,17 @@ describe(ctx.label, () => {
             `)
             expect(inserted).toBe(1)
 
-            const row = await ctx.conn.selectFrom(tFlightLeg)
+            const row = await ctx.conn
+                .selectFrom(tFlightLeg)
                 .where(tFlightLeg.id.equals(10))
                 .select({
                     departsAt: tFlightLeg.departsAt,
                     arrivesAt: tFlightLeg.arrivesAt,
                 })
                 .executeSelectOne()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select to_char(departs_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM') as "departsAt", to_char(arrives_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9 TZR') as "arrivesAt" from flight_leg where id = :0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select to_char(departs_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM') as "departsAt", to_char(arrives_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9 TZR') as "arrivesAt" from flight_leg where id = :0"`,
+            )
             assertType<Exact<typeof row, { departsAt: ZonedDateTime; arrivesAt?: ZonedDateTime }>>()
             expect(row).toEqual(expected)
         })
@@ -142,19 +166,22 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.insertInto(tFlightLeg)
+            const row = await ctx.conn
+                .insertInto(tFlightLeg)
                 .set({
-                    id:        11,
+                    id: 11,
                     departsAt: '2024-01-14T19:30:15.123+09:00',
                     arrivesAt: '2024-01-14T12:30:00 Europe/Madrid',
                 })
                 .returning({
-                    id:        tFlightLeg.id,
+                    id: tFlightLeg.id,
                     departsAt: tFlightLeg.departsAt,
                     arrivesAt: tFlightLeg.arrivesAt,
                 })
                 .executeInsertOne()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into flight_leg (id, departs_at, arrives_at) values (:0, to_timestamp_tz(:1, 'YYYY-MM-DD"T"HH24:MI:SS.FF TZR'), to_timestamp_tz(:2, 'YYYY-MM-DD"T"HH24:MI:SS.FF TZR')) returning id, to_char(departs_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM'), to_char(arrives_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9 TZR') into :3, :4, :5"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into flight_leg (id, departs_at, arrives_at) values (:0, to_timestamp_tz(:1, 'YYYY-MM-DD"T"HH24:MI:SS.FF TZR'), to_timestamp_tz(:2, 'YYYY-MM-DD"T"HH24:MI:SS.FF TZR')) returning id, to_char(departs_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM'), to_char(arrives_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9 TZR') into :3, :4, :5"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 11,
@@ -186,18 +213,21 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext({ legs: JSON.stringify([{ ...expected[0] }, { ...expected[1], arrivesAt: null }]) })
 
-        const row = await ctx.conn.selectFrom(tFlightLeg)
+        const row = await ctx.conn
+            .selectFrom(tFlightLeg)
             .where(tFlightLeg.id.in([1, 2]))
             .select({
                 legs: ctx.conn.aggregateAsArray({
-                    id:        tFlightLeg.id,
+                    id: tFlightLeg.id,
                     departsAt: tFlightLeg.departsAt,
                     arrivesAt: tFlightLeg.arrivesAt,
                 }),
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select json_arrayagg(json_object('id' value id, 'departsAt' value to_char(departs_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM'), 'arrivesAt' value to_char(arrives_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9 TZR'))) as "legs" from flight_leg where id in (:0, :1)"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select json_arrayagg(json_object('id' value id, 'departsAt' value to_char(departs_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM'), 'arrivesAt' value to_char(arrives_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9 TZR'))) as "legs" from flight_leg where id in (:0, :1)"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -216,14 +246,17 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         await ctx.withRollback(async () => {
-            const updated = await ctx.conn.update(tFlightLeg)
+            const updated = await ctx.conn
+                .update(tFlightLeg)
                 .set({
                     arrivesAt: tFlightLeg.departsAt,
                     departsAt: '2024-07-01T08:00:00.5+05:30',
                 })
                 .where(tFlightLeg.id.equals(3))
                 .executeUpdate()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update flight_leg set arrives_at = departs_at, departs_at = to_timestamp_tz(:0, 'YYYY-MM-DD"T"HH24:MI:SS.FF TZR') where id = :1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update flight_leg set arrives_at = departs_at, departs_at = to_timestamp_tz(:0, 'YYYY-MM-DD"T"HH24:MI:SS.FF TZR') where id = :1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "2024-07-01T08:00:00.5+05:30",
@@ -232,7 +265,8 @@ describe(ctx.label, () => {
             `)
             expect(updated).toBe(1)
 
-            const row = await ctx.conn.selectFrom(tFlightLeg)
+            const row = await ctx.conn
+                .selectFrom(tFlightLeg)
                 .where(tFlightLeg.id.equals(3))
                 .select({
                     departsAt: tFlightLeg.departsAt,
@@ -250,12 +284,15 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         ctx.mockNext(expected)
 
-        const withOffset = await ctx.conn.selectFrom(tFlightLeg)
+        const withOffset = await ctx.conn
+            .selectFrom(tFlightLeg)
             .where(tFlightLeg.departsAt.equals('2024-07-01T01:30:15.123456+00:00'))
             .select({ id: tFlightLeg.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from flight_leg where departs_at = to_timestamp_tz(:0, 'YYYY-MM-DD"T"HH24:MI:SS.FF TZR') order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id" from flight_leg where departs_at = to_timestamp_tz(:0, 'YYYY-MM-DD"T"HH24:MI:SS.FF TZR') order by "id""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "2024-07-01T01:30:15.123456+00:00",
@@ -264,7 +301,8 @@ describe(ctx.label, () => {
         assertType<Exact<typeof withOffset, { id: number }[]>>()
         expect(withOffset).toEqual(expected)
 
-        const withRegion = await ctx.conn.selectFrom(tFlightLeg)
+        const withRegion = await ctx.conn
+            .selectFrom(tFlightLeg)
             .where(tFlightLeg.departsAt.equals('2024-07-01T03:30:15.123456 Europe/Madrid'))
             .select({ id: tFlightLeg.id })
             .orderBy('id')
@@ -282,13 +320,16 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
 
-        const rows = await ctx.conn.selectFrom(tFlightLeg)
+        const rows = await ctx.conn
+            .selectFrom(tFlightLeg)
             .where(tFlightLeg.departsAt.lessThan('2024-07-01T02:00:00+00:00'))
             .select({ id: tFlightLeg.id })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from flight_leg where departs_at < to_timestamp_tz(:0, 'YYYY-MM-DD"T"HH24:MI:SS.FF TZR') order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id" from flight_leg where departs_at < to_timestamp_tz(:0, 'YYYY-MM-DD"T"HH24:MI:SS.FF TZR') order by "id""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "2024-07-01T02:00:00+00:00",
@@ -307,16 +348,19 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
 
-        const rows = await ctx.conn.selectFrom(tFlightLeg)
+        const rows = await ctx.conn
+            .selectFrom(tFlightLeg)
             .select({
-                id:        tFlightLeg.id,
+                id: tFlightLeg.id,
                 departsAt: tFlightLeg.departsAt,
             })
             .orderBy('departsAt')
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", to_char(departs_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM') as "departsAt" from flight_leg order by flight_leg.departs_at, "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", to_char(departs_at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM') as "departsAt" from flight_leg order by flight_leg.departs_at, "id""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, { id: number; departsAt: ZonedDateTime }[]>>()
         expect(rows).toEqual(expected)
@@ -326,17 +370,16 @@ describe(ctx.label, () => {
         // 1 and 2 depart at the same instant, written with +09:00 and +00:00: the union compares the instants and keeps
         // one row, whichever of the two texts
         ctx.mockNext(['2024-07-01T10:30:15.123456000+09:00'])
-        const departures = await ctx.conn.selectFrom(tFlightLeg)
+        const departures = await ctx.conn
+            .selectFrom(tFlightLeg)
             .where(tFlightLeg.id.equals(1))
             .selectOneColumn(tFlightLeg.departsAt)
-            .union(
-                ctx.conn.selectFrom(tFlightLeg)
-                    .where(tFlightLeg.id.equals(2))
-                    .selectOneColumn(tFlightLeg.departsAt)
-            )
+            .union(ctx.conn.selectFrom(tFlightLeg).where(tFlightLeg.id.equals(2)).selectOneColumn(tFlightLeg.departsAt))
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select to_char(o_1_."result", 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM') as "result" from (select departs_at as "result" from flight_leg where id = :0 union select departs_at as "result" from flight_leg where id = :1) o_1_"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select to_char(o_1_."result", 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM') as "result" from (select departs_at as "result" from flight_leg where id = :0 union select departs_at as "result" from flight_leg where id = :1) o_1_"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -349,12 +392,15 @@ describe(ctx.label, () => {
 
     test('distinct-compares-the-instant', async () => {
         ctx.mockNext(['2024-07-01T10:30:15.123456000+09:00'])
-        const departures = await ctx.conn.selectDistinctFrom(tFlightLeg)
+        const departures = await ctx.conn
+            .selectDistinctFrom(tFlightLeg)
             .where(tFlightLeg.id.in([1, 2]))
             .selectOneColumn(tFlightLeg.departsAt)
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select to_char(o_1_."result", 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM') as "result" from (select distinct departs_at as "result" from flight_leg where id in (:0, :1)) o_1_"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select to_char(o_1_."result", 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM') as "result" from (select distinct departs_at as "result" from flight_leg where id in (:0, :1)) o_1_"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

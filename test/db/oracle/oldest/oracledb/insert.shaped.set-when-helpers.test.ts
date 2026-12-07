@@ -22,7 +22,9 @@ const shape = { proj: 'projectId', num: 'number', ttl: 'title', st: 'status', pr
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('shaped-set-if-value-when-false-is-noop-true-overrides', async () => {
         // `setIfValueWhen(false)` returns `this` so the staged renamed `ttl`
@@ -32,7 +34,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 201, ttl: 'Draft title', st: 'open', prio: 2 })
                 .setIfValueWhen(false, { ttl: 'Overridden via when' })
@@ -40,7 +43,8 @@ describe(ctx.label, () => {
             const falseSql = ctx.lastSql
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 202, ttl: 'Draft title', st: 'open', prio: 2 })
                 .setIfValueWhen(true, { ttl: 'Overridden via when' })
@@ -76,14 +80,16 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 203, ttl: 'Draft title', st: 'open', prio: 2 })
                 .setIfSetWhen(false, { ttl: 'Renamed via when' })
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 204, ttl: 'Draft title', st: 'open', prio: 2 })
                 .setIfSetWhen(true, { ttl: 'Renamed via when' })
@@ -118,14 +124,16 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 205, ttl: 'Document webhook retries', st: 'open', prio: 2 })
                 .setIfNotSetWhen(false, { desc: 'See ADR-021 for the retry policy.' })
                 .executeInsert()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 206, ttl: 'Document webhook retries', st: 'open', prio: 2 })
                 .setIfNotSetWhen(true, { desc: 'See ADR-021 for the retry policy.' })
@@ -146,30 +154,32 @@ describe(ctx.label, () => {
         // required renamed key is still missing, so `ignoreIfSet` over an optional
         // key keeps them all missing (the insert stays non-executable);
         // `ignoreIfSetWhen(true, …)` must fold the missing-key set identically.
-        const ignoreResult = ctx.conn.insertInto(tIssue).shapedAs(shape).dynamicSet()
-            .ignoreIfSet('desc')
-        const ignoreWhenTrueResult = ctx.conn.insertInto(tIssue).shapedAs(shape).dynamicSet()
-            .ignoreIfSetWhen(true, 'desc')
+        const ignoreResult = ctx.conn.insertInto(tIssue).shapedAs(shape).dynamicSet().ignoreIfSet('desc')
+        const ignoreWhenTrueResult = ctx.conn.insertInto(tIssue).shapedAs(shape).dynamicSet().ignoreIfSetWhen(true, 'desc')
         assertType<Exact<typeof ignoreResult, typeof ignoreWhenTrueResult>>()
 
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 207, ttl: 'Backfill audit log', desc: 'Spotted during SOC2 prep.', st: 'open', prio: 2 })
                 .ignoreIfSetWhen(false, 'desc')
                 .executeInsert()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 208, ttl: 'Backfill audit log', desc: 'Spotted during SOC2 prep.', st: 'open', prio: 2 })
                 .ignoreIfSetWhen(true, 'desc')
                 .executeInsert()
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority, "body") values (:0, :1, :2, :3, :4, :5)"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, "number", title, status, priority, "body") values (:0, :1, :2, :3, :4, :5)"`,
+            )
             expect(trueSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4)"`)
             expect(trueSql).not.toBe(falseSql)
         })
@@ -185,30 +195,32 @@ describe(ctx.label, () => {
         // keeps them all missing (the insert stays non-executable);
         // `keepOnlyWhen(true, …)` must fold the missing-key set identically and not
         // silently clear it.
-        const keepOnlyResult = ctx.conn.insertInto(tIssue).shapedAs(shape).dynamicSet()
-            .keepOnly('proj', 'num', 'ttl', 'st', 'prio')
-        const keepOnlyWhenTrueResult = ctx.conn.insertInto(tIssue).shapedAs(shape).dynamicSet()
-            .keepOnlyWhen(true, 'proj', 'num', 'ttl', 'st', 'prio')
+        const keepOnlyResult = ctx.conn.insertInto(tIssue).shapedAs(shape).dynamicSet().keepOnly('proj', 'num', 'ttl', 'st', 'prio')
+        const keepOnlyWhenTrueResult = ctx.conn.insertInto(tIssue).shapedAs(shape).dynamicSet().keepOnlyWhen(true, 'proj', 'num', 'ttl', 'st', 'prio')
         assertType<Exact<typeof keepOnlyResult, typeof keepOnlyWhenTrueResult>>()
 
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 209, ttl: 'Migrate metrics to OTLP', desc: 'Draft body to discard.', st: 'open', prio: 2 })
                 .keepOnlyWhen(false, 'proj', 'num', 'ttl', 'st', 'prio')
                 .executeInsert()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 210, ttl: 'Migrate metrics to OTLP', desc: 'Draft body to discard.', st: 'open', prio: 2 })
                 .keepOnlyWhen(true, 'proj', 'num', 'ttl', 'st', 'prio')
                 .executeInsert()
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority, "body") values (:0, :1, :2, :3, :4, :5)"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, "number", title, status, priority, "body") values (:0, :1, :2, :3, :4, :5)"`,
+            )
             expect(trueSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4)"`)
             expect(trueSql).not.toBe(falseSql)
         })
@@ -220,7 +232,8 @@ describe(ctx.label, () => {
         // arm is silent and the insert executes normally.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 211, ttl: 'Add changelog to release notes', desc: 'User-supplied body.', st: 'open', prio: 2 })
                 .disallowIfSetWhen(false, 'body must be assigned by the triage agent, not the reporter', 'desc')
@@ -228,7 +241,8 @@ describe(ctx.label, () => {
 
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tIssue)
+                await ctx.conn
+                    .insertInto(tIssue)
                     .shapedAs(shape)
                     .set({ proj: 1, num: 212, ttl: 'Add changelog to release notes', desc: 'User-supplied body.', st: 'open', prio: 2 })
                     .disallowIfSetWhen(true, 'body must be assigned by the triage agent, not the reporter', 'desc')
@@ -247,14 +261,16 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 213, ttl: 'Draft title', st: 'open', prio: 2 })
                 .setWhen(false, { ttl: 'Overridden via when' })
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 214, ttl: 'Draft title', st: 'open', prio: 2 })
                 .setWhen(true, { ttl: 'Overridden via when' })
@@ -289,14 +305,16 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 215, ttl: 'Refresh pricing page', st: 'open', prio: 2 })
                 .setIfSetIfValueWhen(false, { ttl: 'Update support email' })
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 216, ttl: 'Refresh pricing page', st: 'open', prio: 2 })
                 .setIfSetIfValueWhen(true, { ttl: 'Update support email' })
@@ -331,14 +349,16 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 217, ttl: 'Add OAuth login', st: 'open', prio: 2 })
                 .setIfNotSetIfValueWhen(false, { desc: 'Customers report intermittent timeouts.' })
                 .executeInsert()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 218, ttl: 'Add OAuth login', st: 'open', prio: 2 })
                 .setIfNotSetIfValueWhen(true, { desc: 'Customers report intermittent timeouts.' })
@@ -359,14 +379,16 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 219, ttl: 'Refactor onboarding wizard', desc: null, st: 'open', prio: 2 })
                 .setIfHasValueWhen(false, { ttl: 'Translate help center FAQ', desc: 'Should remain null.' })
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 220, ttl: 'Refactor onboarding wizard', desc: null, st: 'open', prio: 2 })
                 .setIfHasValueWhen(true, { ttl: 'Translate help center FAQ', desc: 'Should remain null.' })
@@ -403,14 +425,16 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 221, ttl: 'Wire export to CSV', st: 'open', prio: 2 })
                 .setIfHasValueIfValueWhen(false, { ttl: 'Patch CVE-2024-1234' })
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 222, ttl: 'Wire export to CSV', st: 'open', prio: 2 })
                 .setIfHasValueIfValueWhen(true, { ttl: 'Patch CVE-2024-1234' })
@@ -445,14 +469,16 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 223, ttl: 'Investigate latency spike', desc: null, st: 'open', prio: 2 })
                 .setIfHasNoValueWhen(false, { desc: 'Pending triage notes.' })
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 224, ttl: 'Investigate latency spike', desc: null, st: 'open', prio: 2 })
                 .setIfHasNoValueWhen(true, { desc: 'Pending triage notes.' })
@@ -489,14 +515,16 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 225, ttl: 'Audit dependency tree', desc: null, st: 'open', prio: 2 })
                 .setIfHasNoValueIfValueWhen(false, { desc: 'Run `npm audit --omit=dev`.' })
                 .executeInsert()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 226, ttl: 'Audit dependency tree', desc: null, st: 'open', prio: 2 })
                 .setIfHasNoValueIfValueWhen(true, { desc: 'Run `npm audit --omit=dev`.' })
@@ -534,21 +562,25 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 227, ttl: 'Restore staging snapshots', desc: 'Provided by the SRE team.', st: 'open', prio: 2 })
                 .ignoreIfHasValueWhen(false, 'desc')
                 .executeInsert()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 228, ttl: 'Restore staging snapshots', desc: 'Provided by the SRE team.', st: 'open', prio: 2 })
                 .ignoreIfHasValueWhen(true, 'desc')
                 .executeInsert()
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority, "body") values (:0, :1, :2, :3, :4, :5)"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, "number", title, status, priority, "body") values (:0, :1, :2, :3, :4, :5)"`,
+            )
             expect(trueSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4)"`)
             expect(trueSql).not.toBe(falseSql)
         })
@@ -560,21 +592,25 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 229, ttl: 'Deprecate legacy webhooks', desc: null, st: 'open', prio: 2 })
                 .ignoreIfHasNoValueWhen(false, 'desc')
                 .executeInsert()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 230, ttl: 'Deprecate legacy webhooks', desc: null, st: 'open', prio: 2 })
                 .ignoreIfHasNoValueWhen(true, 'desc')
                 .executeInsert()
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority, "body") values (:0, :1, :2, :3, :4, :5)"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, "number", title, status, priority, "body") values (:0, :1, :2, :3, :4, :5)"`,
+            )
             expect(trueSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4)"`)
             expect(trueSql).not.toBe(falseSql)
         })
@@ -587,21 +623,25 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 231, ttl: 'Add changelog to release notes', desc: null, st: 'open', prio: 2 })
                 .ignoreAnySetWithNoValueWhen(false)
                 .executeInsert()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 232, ttl: 'Add changelog to release notes', desc: null, st: 'open', prio: 2 })
                 .ignoreAnySetWithNoValueWhen(true)
                 .executeInsert()
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority, "body") values (:0, :1, :2, :3, :4, :5)"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, "number", title, status, priority, "body") values (:0, :1, :2, :3, :4, :5)"`,
+            )
             expect(trueSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4)"`)
             expect(trueSql).not.toBe(falseSql)
         })
@@ -613,7 +653,8 @@ describe(ctx.label, () => {
         // `when=false` arm is silent and the insert executes normally.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 233, ttl: 'Document webhook retries', st: 'open', prio: 2 })
                 .disallowIfNotSetWhen(false, 'body is required on this workflow', 'desc')
@@ -621,7 +662,8 @@ describe(ctx.label, () => {
 
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tIssue)
+                await ctx.conn
+                    .insertInto(tIssue)
                     .shapedAs(shape)
                     .set({ proj: 1, num: 234, ttl: 'Document webhook retries', st: 'open', prio: 2 })
                     .disallowIfNotSetWhen(true, 'body is required on this workflow', 'desc')
@@ -639,7 +681,8 @@ describe(ctx.label, () => {
         // `when=false` arm is silent.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 235, ttl: 'Patch CVE-2024-1234', st: 'open', prio: 2 })
                 .disallowIfValueWhen(false, 'title is reserved for the triage agent', 'ttl')
@@ -647,7 +690,8 @@ describe(ctx.label, () => {
 
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tIssue)
+                await ctx.conn
+                    .insertInto(tIssue)
                     .shapedAs(shape)
                     .set({ proj: 1, num: 236, ttl: 'Patch CVE-2024-1234', st: 'open', prio: 2 })
                     .disallowIfValueWhen(true, 'title is reserved for the triage agent', 'ttl')
@@ -665,7 +709,8 @@ describe(ctx.label, () => {
         // `when=false` arm is silent.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 237, ttl: 'Capture stacktrace from sentry', desc: null, st: 'open', prio: 2 })
                 .disallowIfNoValueWhen(false, 'body must include a sentry link', 'desc')
@@ -673,7 +718,8 @@ describe(ctx.label, () => {
 
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tIssue)
+                await ctx.conn
+                    .insertInto(tIssue)
                     .shapedAs(shape)
                     .set({ proj: 1, num: 238, ttl: 'Capture stacktrace from sentry', desc: null, st: 'open', prio: 2 })
                     .disallowIfNoValueWhen(true, 'body must include a sentry link', 'desc')
@@ -692,7 +738,8 @@ describe(ctx.label, () => {
         // true arm throws; the `when=false` arm is silent.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs(shape)
                 .set({ proj: 1, num: 239, ttl: 'Investigate p99 latency', st: 'open', prio: 2 })
                 .disallowAnyOtherSetWhen(false, 'this entry point only accepts proj/num', 'proj', 'num')
@@ -700,7 +747,8 @@ describe(ctx.label, () => {
 
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tIssue)
+                await ctx.conn
+                    .insertInto(tIssue)
                     .shapedAs(shape)
                     .set({ proj: 1, num: 240, ttl: 'Investigate p99 latency', st: 'open', prio: 2 })
                     .disallowAnyOtherSetWhen(true, 'this entry point only accepts proj/num', 'proj', 'num')

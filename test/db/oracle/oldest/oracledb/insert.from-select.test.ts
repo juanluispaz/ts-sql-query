@@ -10,28 +10,31 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('insert-from-select-with-returning', async () => {
         ctx.mockNext(2)
 
         await ctx.withRollback(async () => {
             // Clone every issue on project 3 as a draft copy on project 4.
-            const source = ctx.conn.selectFrom(tIssue)
+            const source = ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.projectId.equals(3))
                 .select({
                     projectId: ctx.conn.const(4, 'int'),
-                    number:    tIssue.number,
-                    title:     tIssue.title,
-                    status:    ctx.conn.const('draft', 'string'),
-                    priority:  tIssue.priority,
+                    number: tIssue.number,
+                    title: tIssue.title,
+                    status: ctx.conn.const('draft', 'string'),
+                    priority: tIssue.priority,
                 })
 
-            const affected = await ctx.conn.insertInto(tIssue)
-                .from(source)
-                .executeInsert()
+            const affected = await ctx.conn.insertInto(tIssue).from(source).executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) select :0 as "projectId", "number" as "number", title as "title", :1 as "status", priority as "priority" from issue where project_id = :2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, "number", title, status, priority) select :0 as "projectId", "number" as "number", title as "title", :1 as "status", priority as "priority" from issue where project_id = :2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 4,

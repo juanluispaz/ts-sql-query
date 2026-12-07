@@ -25,7 +25,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('shaped-set-if-set-if-value-when-dispatches-on-true', async () => {
         // setIfSetIfValueWhen(true) → setIfSetIfValue: overwrites a renamed key
@@ -35,7 +37,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name' })
                 .set({ projectName: 'Base name' })
                 .setIfSetIfValueWhen(false, { projectName: 'only-when-true' })
@@ -43,7 +46,8 @@ describe(ctx.label, () => {
                 .executeUpdate()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name' })
                 .set({ projectName: 'Base name' })
                 .setIfSetIfValueWhen(true, { projectName: 'only-when-true' })
@@ -74,7 +78,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Base name' })
                 .setIfNotSetWhen(false, { projectSlug: 'mktg-site-shaped' })
@@ -82,7 +87,8 @@ describe(ctx.label, () => {
                 .executeUpdate()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Base name' })
                 .setIfNotSetWhen(true, { projectSlug: 'mktg-site-shaped' })
@@ -105,7 +111,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Base name' })
                 .setIfNotSetIfValueWhen(false, { projectSlug: 'mktg-site-shaped' })
@@ -113,7 +120,8 @@ describe(ctx.label, () => {
                 .executeUpdate()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Base name' })
                 .setIfNotSetIfValueWhen(true, { projectSlug: 'mktg-site-shaped' })
@@ -136,7 +144,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', archived: 'archivedAt' })
                 .set({ projectName: 'Base name', archived: null })
                 .setIfHasValueWhen(false, { projectName: 'Overwritten name' })
@@ -144,7 +153,8 @@ describe(ctx.label, () => {
                 .executeUpdate()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', archived: 'archivedAt' })
                 .set({ projectName: 'Base name', archived: null })
                 .setIfHasValueWhen(true, { projectName: 'Overwritten name' })
@@ -178,7 +188,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name' })
                 .set({ projectName: 'Base name' })
                 .setIfHasValueIfValueWhen(false, { projectName: 'Overwritten name' })
@@ -186,7 +197,8 @@ describe(ctx.label, () => {
                 .executeUpdate()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name' })
                 .set({ projectName: 'Base name' })
                 .setIfHasValueIfValueWhen(true, { projectName: 'Overwritten name' })
@@ -219,7 +231,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', archived: 'archivedAt' })
                 .set({ projectName: 'Base name', archived: null })
                 .setIfHasNoValueWhen(false, { archived: new Date('2024-03-03T00:00:00Z') })
@@ -227,7 +240,8 @@ describe(ctx.label, () => {
                 .executeUpdate()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', archived: 'archivedAt' })
                 .set({ projectName: 'Base name', archived: null })
                 .setIfHasNoValueWhen(true, { archived: new Date('2024-03-03T00:00:00Z') })
@@ -261,7 +275,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', archived: 'archivedAt' })
                 .set({ projectName: 'Base name', archived: null })
                 .setIfHasNoValueIfValueWhen(false, { archived: new Date('2024-04-04T00:00:00Z') })
@@ -269,7 +284,8 @@ describe(ctx.label, () => {
                 .executeUpdate()
             const falseParams = ctx.lastParams
 
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', archived: 'archivedAt' })
                 .set({ projectName: 'Base name', archived: null })
                 .setIfHasNoValueIfValueWhen(true, { archived: new Date('2024-04-04T00:00:00Z') })
@@ -302,7 +318,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Kept', projectSlug: 'maybe-dropped' })
                 .ignoreIfSetWhen(false, 'projectSlug')
@@ -310,7 +327,8 @@ describe(ctx.label, () => {
                 .executeUpdate()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Kept', projectSlug: 'maybe-dropped' })
                 .ignoreIfSetWhen(true, 'projectSlug')
@@ -332,7 +350,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', archived: 'archivedAt' })
                 .set({ projectName: 'Survives', archived: null })
                 .ignoreAnySetWithNoValueWhen(false)
@@ -340,7 +359,8 @@ describe(ctx.label, () => {
                 .executeUpdate()
             const falseSql = ctx.lastSql
 
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', archived: 'archivedAt' })
                 .set({ projectName: 'Survives', archived: null })
                 .ignoreAnySetWithNoValueWhen(true)

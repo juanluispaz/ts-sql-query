@@ -35,20 +35,21 @@ void assertType
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('delete-using-cte-with-gated-column-reports-disallowed', async () => {
         // The USING source is a CTE whose body projects a gated column. Nothing
         // else in the statement references the CTE, so the USING limb is the only
         // one that can see the gate.
         const connection = ctx.conn
-        const gatedProjects = connection.selectFrom(tProject)
+        const gatedProjects = connection
+            .selectFrom(tProject)
             .select({ id: tProject.id.allowWhen(false, 'delete-using-cte gate blocks') })
             .forUseInQueryAs('gated_projects')
 
-        const query = connection.deleteFrom(tIssue)
-            .using(gatedProjects)
-            .where(tIssue.id.equals(99999))
+        const query = connection.deleteFrom(tIssue).using(gatedProjects).where(tIssue.id.equals(99999))
 
         expect(isQueryAllowed(query)).toBe(false)
     })
@@ -57,14 +58,12 @@ describe(ctx.label, () => {
         // The same trick one limb further in: the JOINED source rather than the
         // USING source, joined without an `on`.
         const connection = ctx.conn
-        const gatedOrgs = connection.selectFrom(tOrganization)
+        const gatedOrgs = connection
+            .selectFrom(tOrganization)
             .select({ id: tOrganization.id.allowWhen(false, 'delete-join-cte gate blocks') })
             .forUseInQueryAs('gated_orgs')
 
-        const query = connection.deleteFrom(tIssue)
-            .using(tProject)
-            .innerJoin(gatedOrgs)
-            .where(tIssue.projectId.equals(tProject.id))
+        const query = connection.deleteFrom(tIssue).using(tProject).innerJoin(gatedOrgs).where(tIssue.projectId.equals(tProject.id))
 
         expect(isQueryAllowed(query)).toBe(false)
     })
@@ -76,9 +75,11 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const query = connection.deleteFrom(tIssue)
+            const query = connection
+                .deleteFrom(tIssue)
                 .using(tProject)
-                .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId).allowWhen(false, 'delete-join-on gate blocks'))
+                .innerJoin(tOrganization)
+                .on(tOrganization.id.equals(tProject.organizationId).allowWhen(false, 'delete-join-on gate blocks'))
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tIssue.id.equals(99999))
 
@@ -101,7 +102,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const query = connection.deleteFrom(tIssue)
+            const query = connection
+                .deleteFrom(tIssue)
                 .using(tProject)
                 .innerJoin(tOrganization)
                 .where(tIssue.projectId.equals(tProject.id))
@@ -131,9 +133,11 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const query = connection.deleteAllowingNoWhereFrom(tIssue)
+            const query = connection
+                .deleteAllowingNoWhereFrom(tIssue)
                 .using(tProject)
-                .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
+                .innerJoin(tOrganization)
+                .on(tOrganization.id.equals(tProject.organizationId))
                 .customizeQuery({
                     afterDeleteKeyword: connection.rawFragment`/* gated ${tIssue.id.allowWhen(false, 'delete-after-keyword gate blocks')} */`,
                 })

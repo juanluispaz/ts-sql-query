@@ -23,7 +23,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('insert-with-explicit-default-keyword', async () => {
         // `createdAt` is columnWithDefaultValue, so the type union
@@ -33,7 +35,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            await connection.insertInto(tOrganization)
+            await connection
+                .insertInto(tOrganization)
                 .values({
                     name: 'DefaultCo',
                     plan: 'free',
@@ -57,7 +60,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            const affected = await connection.update(tProject)
+            const affected = await connection
+                .update(tProject)
                 .set({
                     createdAt: connection.default(),
                 })
@@ -113,14 +117,17 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
             const explicit = new Date('2024-01-01T00:00:00Z')
-            await connection.insertInto(tOrganization)
+            await connection
+                .insertInto(tOrganization)
                 .values([
                     { name: 'MultiA', plan: 'free', createdAt: connection.default() },
-                    { name: 'MultiB', plan: 'pro',  createdAt: explicit },
+                    { name: 'MultiB', plan: 'pro', createdAt: explicit },
                 ])
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"begin insert into "organization" (name, "plan", created_at) values (:0, :1, default); insert into "organization" (name, "plan", created_at) values (:2, :3, :4); end;"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"begin insert into "organization" (name, "plan", created_at) values (:0, :1, default); insert into "organization" (name, "plan", created_at) values (:2, :3, :4); end;"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "MultiA",
@@ -143,10 +150,11 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            await connection.insertInto(tOrganization)
+            await connection
+                .insertInto(tOrganization)
                 .values({
-                    name:     'CustomBoolDefault',
-                    plan:     'free',
+                    name: 'CustomBoolDefault',
+                    plan: 'free',
                     verified: connection.default(),
                 })
                 .executeInsert()
@@ -160,5 +168,4 @@ describe(ctx.label, () => {
             `)
         })
     })
-
 })

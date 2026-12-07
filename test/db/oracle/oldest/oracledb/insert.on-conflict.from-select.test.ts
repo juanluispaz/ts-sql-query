@@ -25,13 +25,18 @@ import { ctx } from './setup.js'
 // Every test in this cell is NOT-APPLICABLE (see each block below); the imports are
 // kept identical to the live cells for cross-cell symmetry, and these sentinels satisfy
 // noUnusedLocals while the tests stay commented out.
-void expect; void test; void assertType; void tProject
+void expect
+void test
+void assertType
+void tProject
 void function (_exact: Exact<unknown, unknown>) {}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: Oracle has no INSERT…ON CONFLICT (uses MERGE)
     /*
@@ -230,7 +235,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: Oracle has no INSERT…ON CONFLICT (uses MERGE)
     /*
     test('from-select-on-conflict-on-constraint-do-update-set', async () => {
@@ -271,7 +275,7 @@ describe(ctx.label, () => {
     */
 
     // ── Empty-on-conflict degrade on the from-select upsert ──────────────────
-// NOT-APPLICABLE: Oracle has no INSERT…ON CONFLICT (uses MERGE)
+    // NOT-APPLICABLE: Oracle has no INSERT…ON CONFLICT (uses MERGE)
     /*
     test('from-select-empty-on-conflict-update-set-degrades-to-conflict-noop', async () => {
         // On the from-select upsert, `doUpdateDynamicSet({archivedAt:null})`

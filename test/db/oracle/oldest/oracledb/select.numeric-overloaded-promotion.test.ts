@@ -20,7 +20,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('int-receiver-plus-double-column-promotes-result-to-double', async () => {
         // `priority.add(estimatedHours)` — the right operand is a `double`
@@ -29,14 +31,12 @@ describe(ctx.label, () => {
         // 1.5 = 3.5; the fraction survives only because the result is double.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.update(tIssue)
-                .set({ estimatedHours: 1.5 })
-                .where(tIssue.id.equals(1))
-                .executeUpdate()
+            await ctx.conn.update(tIssue).set({ estimatedHours: 1.5 }).where(tIssue.id.equals(1)).executeUpdate()
 
             const expected = { id: 1, bumped: 3.5 }
             ctx.mockNext({ id: 1, bumped: 3.5 })
-            const row = await ctx.conn.selectFrom(tIssue)
+            const row = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .select({ id: tIssue.id, bumped: tIssue.priority.add(tIssue.estimatedHours) })
                 .executeSelectOne()
@@ -62,16 +62,22 @@ describe(ctx.label, () => {
         const expected = { id: 1, p: 2 }
         ctx.mockNext(expected)
 
-        const row = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1)
-                .and(tIssue.priority.lessThan(2.5))
-                .and(tIssue.priority.notEquals(0.5))
-                .and(tIssue.priority.between(0.5, 2.5))
-                .and(tIssue.priority.in([0.5, 2])))
+        const row = await ctx.conn
+            .selectFrom(tIssue)
+            .where(
+                tIssue.id
+                    .equals(1)
+                    .and(tIssue.priority.lessThan(2.5))
+                    .and(tIssue.priority.notEquals(0.5))
+                    .and(tIssue.priority.between(0.5, 2.5))
+                    .and(tIssue.priority.in([0.5, 2])),
+            )
             .select({ id: tIssue.id, p: tIssue.priority })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", priority as "p" from issue where id = :0 and priority < :1 and priority <> :2 and priority between :3 and :4 and priority in (:5, :6)"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", priority as "p" from issue where id = :0 and priority < :1 and priority <> :2 and priority between :3 and :4 and priority in (:5, :6)"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -96,14 +102,12 @@ describe(ctx.label, () => {
         // survives only because the result is double.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.update(tIssue)
-                .set({ estimatedHours: 1.5 })
-                .where(tIssue.id.equals(1))
-                .executeUpdate()
+            await ctx.conn.update(tIssue).set({ estimatedHours: 1.5 }).where(tIssue.id.equals(1)).executeUpdate()
 
             const expected = { id: 1, net: 0.5 }
             ctx.mockNext({ id: 1, net: 0.5 })
-            const row = await ctx.conn.selectFrom(tIssue)
+            const row = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .select({ id: tIssue.id, net: tIssue.priority.subtract(tIssue.estimatedHours) })
                 .executeSelectOne()
@@ -125,14 +129,12 @@ describe(ctx.label, () => {
         // estimated_hours = 2.25, issue 1 priority 2 * 2.25 = 4.5.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.update(tIssue)
-                .set({ estimatedHours: 2.25 })
-                .where(tIssue.id.equals(1))
-                .executeUpdate()
+            await ctx.conn.update(tIssue).set({ estimatedHours: 2.25 }).where(tIssue.id.equals(1)).executeUpdate()
 
             const expected = { id: 1, scaled: 4.5 }
             ctx.mockNext({ id: 1, scaled: 4.5 })
-            const row = await ctx.conn.selectFrom(tIssue)
+            const row = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .select({ id: tIssue.id, scaled: tIssue.priority.multiply(tIssue.estimatedHours) })
                 .executeSelectOne()
@@ -157,14 +159,12 @@ describe(ctx.label, () => {
         // survives only because the operation is carried as double.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.update(tIssue)
-                .set({ estimatedHours: 1.5 })
-                .where(tIssue.id.equals(1))
-                .executeUpdate()
+            await ctx.conn.update(tIssue).set({ estimatedHours: 1.5 }).where(tIssue.id.equals(1)).executeUpdate()
 
             const expected = { id: 1, rest: 0.5 }
             ctx.mockNext({ id: 1, rest: 0.5 })
-            const row = await ctx.conn.selectFrom(tIssue)
+            const row = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .select({ id: tIssue.id, rest: tIssue.priority.modulo(tIssue.estimatedHours) })
                 .executeSelectOne()
@@ -187,14 +187,12 @@ describe(ctx.label, () => {
         // the fractional operand survives only because the result is double.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.update(tIssue)
-                .set({ estimatedHours: 1.5 })
-                .where(tIssue.id.equals(1))
-                .executeUpdate()
+            await ctx.conn.update(tIssue).set({ estimatedHours: 1.5 }).where(tIssue.id.equals(1)).executeUpdate()
 
             const expected = { id: 1, hi: 1.5 }
             ctx.mockNext({ id: 1, hi: 1.5 })
-            const row = await ctx.conn.selectFrom(tIssue)
+            const row = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .select({ id: tIssue.id, hi: tIssue.priority.maxValue(tIssue.estimatedHours) })
                 .executeSelectOne()
@@ -217,14 +215,12 @@ describe(ctx.label, () => {
         // fractional operand survives only because the result is double.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.update(tIssue)
-                .set({ estimatedHours: 2.5 })
-                .where(tIssue.id.equals(1))
-                .executeUpdate()
+            await ctx.conn.update(tIssue).set({ estimatedHours: 2.5 }).where(tIssue.id.equals(1)).executeUpdate()
 
             const expected = { id: 1, lo: 2.5 }
             ctx.mockNext({ id: 1, lo: 2.5 })
-            const row = await ctx.conn.selectFrom(tIssue)
+            const row = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .select({ id: tIssue.id, lo: tIssue.priority.minValue(tIssue.estimatedHours) })
                 .executeSelectOne()
@@ -248,7 +244,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const expected = { id: 1, rest: 0.5 }
             ctx.mockNext({ id: 1, rest: 0.5 })
-            const row = await ctx.conn.selectFrom(tIssue)
+            const row = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .select({ id: tIssue.id, rest: tIssue.priority.add(2.5).modulo(2) })
                 .executeSelectOne()

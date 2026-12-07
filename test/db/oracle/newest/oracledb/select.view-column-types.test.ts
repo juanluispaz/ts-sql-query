@@ -16,7 +16,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('view-side-own-and-date-time-columns-project-as-their-types', async () => {
         // Release 1 surfaced through the view: version '1.2.0' (ComparableType
@@ -24,41 +26,51 @@ describe(ctx.label, () => {
         // to 10:00 UTC), signed_off_at 2024-01-14 12:30:00 (optional
         // LocalDateTimesType → Date), and the virtual versionUpper =
         // upper(version).
-        const expected = [{
-            id:           1,
-            version:      '1.2.0',
-            releasedOn:   new Date(Date.UTC(2024, 0, 15, 10, 0, 0)),
-            signedOffAt:  new Date(Date.UTC(2024, 0, 14, 12, 30, 0)),
-            projectName:  'Marketing site',
-            versionUpper: '1.2.0',
-        }]
+        const expected = [
+            {
+                id: 1,
+                version: '1.2.0',
+                releasedOn: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)),
+                signedOffAt: new Date(Date.UTC(2024, 0, 14, 12, 30, 0)),
+                projectName: 'Marketing site',
+                versionUpper: '1.2.0',
+            },
+        ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(vReleaseOverview)
+        const rows = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({
-                id:           vReleaseOverview.id,
-                version:      vReleaseOverview.version,
-                releasedOn:   vReleaseOverview.releasedOn,
-                signedOffAt:  vReleaseOverview.signedOffAt,
-                projectName:  vReleaseOverview.projectName,
+                id: vReleaseOverview.id,
+                version: vReleaseOverview.version,
+                releasedOn: vReleaseOverview.releasedOn,
+                signedOffAt: vReleaseOverview.signedOffAt,
+                projectName: vReleaseOverview.projectName,
                 versionUpper: vReleaseOverview.versionUpper,
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", version as "version", released_on as "releasedOn", signed_off_at as "signedOffAt", project_name as "projectName", upper(version) as "versionUpper" from release_overview where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", version as "version", released_on as "releasedOn", signed_off_at as "signedOffAt", project_name as "projectName", upper(version) as "versionUpper" from release_overview where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:           number
-            version:      string
-            releasedOn:   Date
-            signedOffAt?: Date
-            projectName:  string
-            versionUpper: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    version: string
+                    releasedOn: Date
+                    signedOffAt?: Date
+                    projectName: string
+                    versionUpper: string
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -71,7 +83,8 @@ describe(ctx.label, () => {
             { id: 3, version: '0.9.0' },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(vReleaseOverview)
+        const rows = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.version.lessThan('1.3.0'))
             .select({ id: vReleaseOverview.id, version: vReleaseOverview.version })
             .orderBy('version', 'desc')
@@ -94,7 +107,8 @@ describe(ctx.label, () => {
         // '[1.2.0]'. The adapter is read-only here, so no param is bound.
         const expected = [{ id: 1, versionBracketed: '[1.2.0]' }]
         ctx.mockNext([{ id: 1, versionBracketed: '1.2.0' }])
-        const rows = await ctx.conn.selectFrom(vReleaseOverview)
+        const rows = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, versionBracketed: vReleaseOverview.versionBracketed })
             .executeSelectMany()
@@ -117,7 +131,8 @@ describe(ctx.label, () => {
         // '1.3.0-BETA.1', bracketed → '[1.3.0-BETA.1]'.
         const expected = [{ id: 2, versionTagged: '[1.3.0-BETA.1]' }]
         ctx.mockNext([{ id: 2, versionTagged: '1.3.0-BETA.1' }])
-        const rows = await ctx.conn.selectFrom(vReleaseOverview)
+        const rows = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(2))
             .select({ id: vReleaseOverview.id, versionTagged: vReleaseOverview.versionTagged })
             .executeSelectMany()
@@ -138,7 +153,8 @@ describe(ctx.label, () => {
         // read as a Date normalised to 1970-01-01 17:00 UTC (TZ=UTC forced).
         const expected = [{ id: 1, cutoffClock: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)) }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(vReleaseOverview)
+        const rows = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, cutoffClock: vReleaseOverview.cutoffClock })
             .executeSelectMany()
@@ -160,17 +176,14 @@ describe(ctx.label, () => {
         // releases, where it is NULL. release 1 -> 'stable' -> '[stable]'; release 2
         // (beta) -> NULL -> the optional key is absent; release 3 -> 'canary' ->
         // '[canary]'.
-        const expected = [
-            { id: 1, channelBracketed: '[stable]' },
-            { id: 2 },
-            { id: 3, channelBracketed: '[canary]' },
-        ]
+        const expected = [{ id: 1, channelBracketed: '[stable]' }, { id: 2 }, { id: 3, channelBracketed: '[canary]' }]
         ctx.mockNext([
             { id: 1, channelBracketed: 'stable' },
             { id: 2, channelBracketed: null },
             { id: 3, channelBracketed: 'canary' },
         ])
-        const rows = await ctx.conn.selectFrom(vReleaseOverview)
+        const rows = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .select({ id: vReleaseOverview.id, channelBracketed: vReleaseOverview.channelBracketed })
             .orderBy('id')
             .executeSelectMany()
@@ -190,21 +203,20 @@ describe(ctx.label, () => {
         // NULL. release 1 (download present) → id 1 → +1000 → 1001; release 2
         // (download NULL) → NULL → the optional key is absent (the adapter passes the
         // null through); release 3 → id 3 → 1003.
-        const expected = [
-            { id: 1, optionalReleaseOrdinal: 1001 as ReleaseTag },
-            { id: 2 },
-            { id: 3, optionalReleaseOrdinal: 1003 as ReleaseTag },
-        ]
+        const expected = [{ id: 1, optionalReleaseOrdinal: 1001 as ReleaseTag }, { id: 2 }, { id: 3, optionalReleaseOrdinal: 1003 as ReleaseTag }]
         ctx.mockNext([
             { id: 1, optionalReleaseOrdinal: 1 },
             { id: 2, optionalReleaseOrdinal: null },
             { id: 3, optionalReleaseOrdinal: 3 },
         ])
-        const rows = await ctx.conn.selectFrom(vReleaseOverview)
+        const rows = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .select({ id: vReleaseOverview.id, optionalReleaseOrdinal: vReleaseOverview.optionalReleaseOrdinal })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", optional_release_ordinal as "optionalReleaseOrdinal" from release_overview order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", optional_release_ordinal as "optionalReleaseOrdinal" from release_overview order by "id""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; optionalReleaseOrdinal?: ReleaseTag }>>>()
         expect(rows).toEqual(expected)
@@ -221,7 +233,8 @@ describe(ctx.label, () => {
         // version '1.3.0-beta.1' -> upper '1.3.0-BETA.1' -> '[1.3.0-BETA.1]'.
         const expected = [{ id: 2, versionUpperTagged: '[1.3.0-BETA.1]' }]
         ctx.mockNext([{ id: 2, versionUpperTagged: '1.3.0-BETA.1' }])
-        const rows = await ctx.conn.selectFrom(vReleaseOverview)
+        const rows = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(2))
             .select({ id: vReleaseOverview.id, versionUpperTagged: vReleaseOverview.versionUpperTagged })
             .executeSelectMany()
@@ -243,51 +256,59 @@ describe(ctx.label, () => {
         // reads id 1 shifted +1000 → 1001 (plusOffsetAdapter), so the mock is primed with
         // the raw 1. TZ=UTC forced.
         const expected = {
-            isSigned:        true,
-            downloadCount:   4200000042n,
-            avgRating:       4.5,
-            signingUuid:     '0a8f9c1e-1111-4222-8333-444455556666',
+            isSigned: true,
+            downloadCount: 4200000042n,
+            avgRating: 4.5,
+            signingUuid: '0a8f9c1e-1111-4222-8333-444455556666',
             releaseDayPlain: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)),
-            cutoffPlain:     new Date(Date.UTC(1970, 0, 1, 17, 0, 0)),
-            releaseOrdinal:  1001 as ReleaseTag,
+            cutoffPlain: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)),
+            releaseOrdinal: 1001 as ReleaseTag,
         }
         ctx.mockNext({
-            isSigned:        true,
-            downloadCount:   4200000042n,
-            avgRating:       4.5,
-            signingUuid:     '0a8f9c1e-1111-4222-8333-444455556666',
+            isSigned: true,
+            downloadCount: 4200000042n,
+            avgRating: 4.5,
+            signingUuid: '0a8f9c1e-1111-4222-8333-444455556666',
             releaseDayPlain: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)),
-            cutoffPlain:     new Date(Date.UTC(1970, 0, 1, 17, 0, 0)),
-            releaseOrdinal:  1,
+            cutoffPlain: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)),
+            releaseOrdinal: 1,
         })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({
-                isSigned:        vReleaseOverview.isSigned,
-                downloadCount:   vReleaseOverview.downloadCount,
-                avgRating:       vReleaseOverview.avgRating,
-                signingUuid:     vReleaseOverview.signingUuid,
+                isSigned: vReleaseOverview.isSigned,
+                downloadCount: vReleaseOverview.downloadCount,
+                avgRating: vReleaseOverview.avgRating,
+                signingUuid: vReleaseOverview.signingUuid,
                 releaseDayPlain: vReleaseOverview.releaseDayPlain,
-                cutoffPlain:     vReleaseOverview.cutoffPlain,
-                releaseOrdinal:  vReleaseOverview.releaseOrdinal,
+                cutoffPlain: vReleaseOverview.cutoffPlain,
+                releaseOrdinal: vReleaseOverview.releaseOrdinal,
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select is_signed as "isSigned", download_count as "downloadCount", avg_rating as "avgRating", raw_to_uuid(signing_uuid) as "signingUuid", release_day_plain as "releaseDayPlain", cutoff_plain as "cutoffPlain", release_ordinal as "releaseOrdinal" from release_overview where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select is_signed as "isSigned", download_count as "downloadCount", avg_rating as "avgRating", raw_to_uuid(signing_uuid) as "signingUuid", release_day_plain as "releaseDayPlain", cutoff_plain as "cutoffPlain", release_ordinal as "releaseOrdinal" from release_overview where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            isSigned?:       boolean
-            downloadCount?:  bigint
-            avgRating?:      number
-            signingUuid?:    string
-            releaseDayPlain: Date
-            cutoffPlain:     Date
-            releaseOrdinal:  ReleaseTag
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    isSigned?: boolean
+                    downloadCount?: bigint
+                    avgRating?: number
+                    signingUuid?: string
+                    releaseDayPlain: Date
+                    cutoffPlain: Date
+                    releaseOrdinal: ReleaseTag
+                }
+            >
+        >()
         expect(row).toEqual(expected)
     })
 
@@ -299,46 +320,54 @@ describe(ctx.label, () => {
         // cutoff_time 18:30:00, id 2 → releaseOrdinal 1002).
         const expected = {
             releaseDayPlain: new Date(Date.UTC(2024, 1, 20, 10, 0, 0)),
-            cutoffPlain:     new Date(Date.UTC(1970, 0, 1, 18, 30, 0)),
-            releaseOrdinal:  1002 as ReleaseTag,
+            cutoffPlain: new Date(Date.UTC(1970, 0, 1, 18, 30, 0)),
+            releaseOrdinal: 1002 as ReleaseTag,
         }
         ctx.mockNext({
-            isSigned:        null,
-            downloadCount:   null,
-            avgRating:       null,
-            signingUuid:     null,
+            isSigned: null,
+            downloadCount: null,
+            avgRating: null,
+            signingUuid: null,
             releaseDayPlain: new Date(Date.UTC(2024, 1, 20, 10, 0, 0)),
-            cutoffPlain:     new Date(Date.UTC(1970, 0, 1, 18, 30, 0)),
-            releaseOrdinal:  2,
+            cutoffPlain: new Date(Date.UTC(1970, 0, 1, 18, 30, 0)),
+            releaseOrdinal: 2,
         })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(2))
             .select({
-                isSigned:        vReleaseOverview.isSigned,
-                downloadCount:   vReleaseOverview.downloadCount,
-                avgRating:       vReleaseOverview.avgRating,
-                signingUuid:     vReleaseOverview.signingUuid,
+                isSigned: vReleaseOverview.isSigned,
+                downloadCount: vReleaseOverview.downloadCount,
+                avgRating: vReleaseOverview.avgRating,
+                signingUuid: vReleaseOverview.signingUuid,
                 releaseDayPlain: vReleaseOverview.releaseDayPlain,
-                cutoffPlain:     vReleaseOverview.cutoffPlain,
-                releaseOrdinal:  vReleaseOverview.releaseOrdinal,
+                cutoffPlain: vReleaseOverview.cutoffPlain,
+                releaseOrdinal: vReleaseOverview.releaseOrdinal,
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select is_signed as "isSigned", download_count as "downloadCount", avg_rating as "avgRating", raw_to_uuid(signing_uuid) as "signingUuid", release_day_plain as "releaseDayPlain", cutoff_plain as "cutoffPlain", release_ordinal as "releaseOrdinal" from release_overview where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select is_signed as "isSigned", download_count as "downloadCount", avg_rating as "avgRating", raw_to_uuid(signing_uuid) as "signingUuid", release_day_plain as "releaseDayPlain", cutoff_plain as "cutoffPlain", release_ordinal as "releaseOrdinal" from release_overview where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
           ]
         `)
-        assertType<Exact<typeof row, {
-            isSigned?:       boolean
-            downloadCount?:  bigint
-            avgRating?:      number
-            signingUuid?:    string
-            releaseDayPlain: Date
-            cutoffPlain:     Date
-            releaseOrdinal:  ReleaseTag
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    isSigned?: boolean
+                    downloadCount?: bigint
+                    avgRating?: number
+                    signingUuid?: string
+                    releaseDayPlain: Date
+                    cutoffPlain: Date
+                    releaseOrdinal: ReleaseTag
+                }
+            >
+        >()
         expect(row).toEqual(expected)
         expect('isSigned' in row).toBe(false)
         expect('downloadCount' in row).toBe(false)

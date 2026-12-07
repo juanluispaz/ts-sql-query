@@ -9,12 +9,15 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('neutral-and-a-value-in-the-select', async () => {
         const expected = [{ id: 1, flag: true }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, flag: tIssue.id.equalsIfValue(null).and(true) })
             .executeSelectMany()
@@ -26,7 +29,8 @@ describe(ctx.label, () => {
     test('neutral-or-a-value-in-the-select', async () => {
         const expected = [{ id: 1, flag: false }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, flag: tIssue.id.equalsIfValue(null).or(false) })
             .executeSelectMany()
@@ -37,7 +41,8 @@ describe(ctx.label, () => {
     test('neutral-and-a-value-in-a-where', async () => {
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equalsIfValue(null).and(true))
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id })

@@ -11,13 +11,16 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('concat-with-an-empty-text-gives-the-other-text', async () => {
         // issue 2: title 'Redesign navbar', body 'Use new tokens'
         const expected = [{ id: 2, v1: 'Redesign navbar', v2: 'Redesign navbar', v3: 'Redesign navbar', v4: 'Use new tokens' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({
                 id: tIssue.id,
@@ -27,7 +30,9 @@ describe(ctx.label, () => {
                 v4: tIssue.body.concatIgnoringNull(''),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", title as "v1", title as "v2", title || '' as "v3", "body" || '' as "v4" from issue where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", title as "v1", title as "v2", title || '' as "v3", "body" || '' as "v4" from issue where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -41,11 +46,21 @@ describe(ctx.label, () => {
         // issue 1 has no body (null), issue 2 has one: an empty text is in every text, not in a null one
         const expected = [
             { id: 1, contains: true, startsWith: true, endsWith: true, containsInsensitive: true, notContains: false, notStartsWithInsensitive: false },
-            { id: 2, contains: true, startsWith: true, endsWith: true, containsInsensitive: true, notContains: false, notStartsWithInsensitive: false, bodyContains: true },
+            {
+                id: 2,
+                contains: true,
+                startsWith: true,
+                endsWith: true,
+                containsInsensitive: true,
+                notContains: false,
+                notStartsWithInsensitive: false,
+                bodyContains: true,
+            },
         ]
         ctx.mockNext(expected)
         const empty = ctx.conn.const('', 'string')
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.in([1, 2]))
             .select({
                 id: tIssue.id,
@@ -59,14 +74,30 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", title like '%' as "contains", title like '%' as "startsWith", title like '%' as "endsWith", title like '%' as "containsInsensitive", title not like '%' as "notContains", title not like '%' as "notStartsWithInsensitive", "body" like '%' as "bodyContains" from issue where id in (:0, :1) order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", title like '%' as "contains", title like '%' as "startsWith", title like '%' as "endsWith", title like '%' as "containsInsensitive", title not like '%' as "notContains", title not like '%' as "notStartsWithInsensitive", "body" like '%' as "bodyContains" from issue where id in (:0, :1) order by "id""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
             2,
           ]
         `)
-        assertType<Exact<typeof result, Array<{ id: number; contains: boolean; startsWith: boolean; endsWith: boolean; containsInsensitive: boolean; notContains: boolean; notStartsWithInsensitive: boolean; bodyContains?: boolean }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    contains: boolean
+                    startsWith: boolean
+                    endsWith: boolean
+                    containsInsensitive: boolean
+                    notContains: boolean
+                    notStartsWithInsensitive: boolean
+                    bodyContains?: boolean
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
     })
 
@@ -74,11 +105,7 @@ describe(ctx.label, () => {
         // issues 2 and 4 have a body; 1 and 3 don't
         const expected = [{ id: 2 }, { id: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.body.contains(''))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.body.contains('')).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where "body" like '%' order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number }>>>()
@@ -88,7 +115,8 @@ describe(ctx.label, () => {
     test('replace-all-with-an-empty-replacement-deletes-each-match', async () => {
         const expected = [{ id: 2, v1: 'Redesign nvbr', v2: 'Redesign nvbr' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({
                 id: tIssue.id,
@@ -96,7 +124,9 @@ describe(ctx.label, () => {
                 v2: tIssue.title.replaceAllInsensitive('a', ctx.conn.const('', 'string')),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", replace(title collate BINARY, :0 collate BINARY, '') collate USING_NLS_COMP as "v1", replace(title collate BINARY_CI, :1 collate BINARY_CI, '') collate USING_NLS_COMP as "v2" from issue where id = :2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", replace(title collate BINARY, :0 collate BINARY, '') collate USING_NLS_COMP as "v1", replace(title collate BINARY_CI, :1 collate BINARY_CI, '') collate USING_NLS_COMP as "v2" from issue where id = :2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "a",
@@ -113,7 +143,8 @@ describe(ctx.label, () => {
         const expected = [{ v1: '-a-b-', v2: '-a-b-' }]
         ctx.mockNext(expected)
         const text = ctx.conn.const('ab', 'string')
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({
                 v1: text.replaceAll('', '-'),
                 v2: text.replaceAllInsensitive(ctx.conn.const('', 'string'), '-'),
@@ -139,13 +170,16 @@ describe(ctx.label, () => {
         const expected = [{ v1: 'ab', v2: 'a-' }]
         ctx.mockNext(expected)
         const text = conn.const('ab', 'string')
-        const result = await conn.selectFromNoTable()
+        const result = await conn
+            .selectFromNoTable()
             .select({
                 v1: text.replaceAll(conn.const('', 'string').toLowerCase(), '-'),
                 v2: text.replaceAll(conn.const('B', 'string').toLowerCase(), '-'),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select replace(:0 collate BINARY, lower(:1) collate BINARY, :2) collate USING_NLS_COMP as "v1", replace(:3 collate BINARY, lower(:4) collate BINARY, :5) collate USING_NLS_COMP as "v2" from dual"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select replace(:0 collate BINARY, lower(:1) collate BINARY, :2) collate USING_NLS_COMP as "v1", replace(:3 collate BINARY, lower(:4) collate BINARY, :5) collate USING_NLS_COMP as "v2" from dual"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "ab",
@@ -164,7 +198,8 @@ describe(ctx.label, () => {
         const conn = ctx.withAllowEmptyString()
         const expected = [{ id: 2, v1: 'Redesign navbar', v2: true, v3: 'Redesign nvbr' }]
         ctx.mockNext(expected)
-        const result = await conn.selectFrom(tIssue)
+        const result = await conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({
                 id: tIssue.id,
@@ -173,7 +208,9 @@ describe(ctx.label, () => {
                 v3: tIssue.title.replaceAll('a', ''),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", title as "v1", title like '%' as "v2", replace(title collate BINARY, :0 collate BINARY, '') collate USING_NLS_COMP as "v3" from issue where id = :1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", title as "v1", title like '%' as "v2", replace(title collate BINARY, :0 collate BINARY, '') collate USING_NLS_COMP as "v3" from issue where id = :1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "a",

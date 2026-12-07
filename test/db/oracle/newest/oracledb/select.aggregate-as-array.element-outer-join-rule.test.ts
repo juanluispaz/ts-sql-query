@@ -23,48 +23,69 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('element-top-rule-2-outer-join-optional-leaf-default-drops-null', async () => {
         // The element is built entirely from a LEFT-JOINED project. Required leaves
         // (id, name) stay required; the optional `archivedAt` leaf is dropped from
         // the element when NULL under the default projector.
         const tProjectLeft = tProject.forUseInLeftJoin()
-        ctx.mockNext([{ org: 1, projects: [
-            { id: 1, name: 'Marketing site', archivedAt: null },
-            { id: 2, name: 'Internal tools', archivedAt: null },
-        ] }])
-        const rows = await ctx.conn.selectFrom(tOrganization)
-            .leftJoin(tProjectLeft).on(tProjectLeft.organizationId.equals(tOrganization.id))
+        ctx.mockNext([
+            {
+                org: 1,
+                projects: [
+                    { id: 1, name: 'Marketing site', archivedAt: null },
+                    { id: 2, name: 'Internal tools', archivedAt: null },
+                ],
+            },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
+            .leftJoin(tProjectLeft)
+            .on(tProjectLeft.organizationId.equals(tOrganization.id))
             .where(tOrganization.id.equals(1))
             .select({
-                org:      tOrganization.id,
+                org: tOrganization.id,
                 projects: ctx.conn.aggregateAsArray({
-                    id:         tProjectLeft.id,
-                    name:       tProjectLeft.name,
+                    id: tProjectLeft.id,
+                    name: tProjectLeft.name,
                     archivedAt: tProjectLeft.archivedAt,
                 }),
             })
             .groupBy('org')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select "organization".id as "org", json_arrayagg(json_object('id' value project.id, 'name' value project.name, 'archivedAt' value project.archived_at)) as "projects" from "organization" left join project on project.organization_id = "organization".id where "organization".id = :0 group by "organization".id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select "organization".id as "org", json_arrayagg(json_object('id' value project.id, 'name' value project.name, 'archivedAt' value project.archived_at)) as "projects" from "organization" left join project on project.organization_id = "organization".id where "organization".id = :0 group by "organization".id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            org:      number
-            projects: Array<{ id: number; name: string; archivedAt?: Date }>
-        }>>>()
-        const sorted = rows.map(r => ({ ...r, projects: [...r.projects].sort((a, b) => a.id - b.id) }))
-        expect(sorted).toEqual([{ org: 1, projects: [
-            { id: 1, name: 'Marketing site' },
-            { id: 2, name: 'Internal tools' },
-        ] }])
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    org: number
+                    projects: Array<{ id: number; name: string; archivedAt?: Date }>
+                }>
+            >
+        >()
+        const sorted = rows.map((r) => ({ ...r, projects: [...r.projects].sort((a, b) => a.id - b.id) }))
+        expect(sorted).toEqual([
+            {
+                org: 1,
+                projects: [
+                    { id: 1, name: 'Marketing site' },
+                    { id: 2, name: 'Internal tools' },
+                ],
+            },
+        ])
         // The null archivedAt leaf is ABSENT under the default projector.
-        const project1 = rows[0]!.projects.find(p => p.id === 1)!
+        const project1 = rows[0]!.projects.find((p) => p.id === 1)!
         expect('archivedAt' in project1).toBe(false)
     })
 
@@ -73,41 +94,62 @@ describe(ctx.label, () => {
         // leaf of the outer-joined element as `Date | null` (present-null) instead
         // of dropping it.
         const tProjectLeft = tProject.forUseInLeftJoin()
-        ctx.mockNext([{ org: 1, projects: [
-            { id: 1, name: 'Marketing site', archivedAt: null },
-            { id: 2, name: 'Internal tools', archivedAt: null },
-        ] }])
-        const rows = await ctx.conn.selectFrom(tOrganization)
-            .leftJoin(tProjectLeft).on(tProjectLeft.organizationId.equals(tOrganization.id))
+        ctx.mockNext([
+            {
+                org: 1,
+                projects: [
+                    { id: 1, name: 'Marketing site', archivedAt: null },
+                    { id: 2, name: 'Internal tools', archivedAt: null },
+                ],
+            },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
+            .leftJoin(tProjectLeft)
+            .on(tProjectLeft.organizationId.equals(tOrganization.id))
             .where(tOrganization.id.equals(1))
             .select({
-                org:      tOrganization.id,
-                projects: ctx.conn.aggregateAsArray({
-                    id:         tProjectLeft.id,
-                    name:       tProjectLeft.name,
-                    archivedAt: tProjectLeft.archivedAt,
-                }).projectingOptionalValuesAsNullable(),
+                org: tOrganization.id,
+                projects: ctx.conn
+                    .aggregateAsArray({
+                        id: tProjectLeft.id,
+                        name: tProjectLeft.name,
+                        archivedAt: tProjectLeft.archivedAt,
+                    })
+                    .projectingOptionalValuesAsNullable(),
             })
             .groupBy('org')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select "organization".id as "org", json_arrayagg(json_object('id' value project.id, 'name' value project.name, 'archivedAt' value project.archived_at)) as "projects" from "organization" left join project on project.organization_id = "organization".id where "organization".id = :0 group by "organization".id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select "organization".id as "org", json_arrayagg(json_object('id' value project.id, 'name' value project.name, 'archivedAt' value project.archived_at)) as "projects" from "organization" left join project on project.organization_id = "organization".id where "organization".id = :0 group by "organization".id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            org:      number
-            projects: Array<{ id: number; name: string; archivedAt: Date | null }>
-        }>>>()
-        const sorted = rows.map(r => ({ ...r, projects: [...r.projects].sort((a, b) => a.id - b.id) }))
-        expect(sorted).toEqual([{ org: 1, projects: [
-            { id: 1, name: 'Marketing site', archivedAt: null },
-            { id: 2, name: 'Internal tools', archivedAt: null },
-        ] }])
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    org: number
+                    projects: Array<{ id: number; name: string; archivedAt: Date | null }>
+                }>
+            >
+        >()
+        const sorted = rows.map((r) => ({ ...r, projects: [...r.projects].sort((a, b) => a.id - b.id) }))
+        expect(sorted).toEqual([
+            {
+                org: 1,
+                projects: [
+                    { id: 1, name: 'Marketing site', archivedAt: null },
+                    { id: 2, name: 'Internal tools', archivedAt: null },
+                ],
+            },
+        ])
         // The null archivedAt leaf is PRESENT-NULL under the nullable projector.
-        const project1 = rows[0]!.projects.find(p => p.id === 1)!
+        const project1 = rows[0]!.projects.find((p) => p.id === 1)!
         expect('archivedAt' in project1).toBe(true)
     })
 })

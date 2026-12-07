@@ -11,7 +11,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('delete-returning-one-row', async () => {
         // Seed issue id=1 is { title: 'Update hero copy', priority: 2 };
@@ -20,11 +22,12 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         await ctx.withRollback(async () => {
-            const removed = await ctx.conn.deleteFrom(tIssue)
+            const removed = await ctx.conn
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .returning({
-                    id:       tIssue.id,
-                    title:    tIssue.title,
+                    id: tIssue.id,
+                    title: tIssue.title,
                     priority: tIssue.priority,
                 })
                 .executeDeleteOne()
@@ -47,11 +50,16 @@ describe(ctx.label, () => {
                 },
               ]
             `)
-            assertType<Exact<typeof removed, {
-                id:       number
-                title:    string
-                priority: number
-            }>>()
+            assertType<
+                Exact<
+                    typeof removed,
+                    {
+                        id: number
+                        title: string
+                        priority: number
+                    }
+                >
+            >()
 
             expect(removed).toEqual(expected)
         })
@@ -72,10 +80,11 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         await ctx.withRollback(async () => {
-            const removed = await ctx.conn.deleteFrom(tIssue)
+            const removed = await ctx.conn
+                .deleteFrom(tIssue)
                 .where(tIssue.projectId.equals(1))
                 .returning({
-                    id:    tIssue.id,
+                    id: tIssue.id,
                     title: tIssue.title,
                 })
                 .executeDeleteMany()
@@ -109,7 +118,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expectedMock)
 
         await ctx.withRollback(async () => {
-            const removed = await ctx.conn.deleteFrom(tIssue)
+            const removed = await ctx.conn
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(3))
                 .returning({ id: tIssue.id, body: tIssue.body })
                 .projectingOptionalValuesAsNullable()
@@ -143,10 +153,7 @@ describe(ctx.label, () => {
         ctx.mockNext(103)
 
         await ctx.withRollback(async () => {
-            const bumped = await ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.id.equals(3))
-                .returningOneColumn(tIssue.priority.add(100))
-                .executeDeleteOne()
+            const bumped = await ctx.conn.deleteFrom(tIssue).where(tIssue.id.equals(3)).returningOneColumn(tIssue.priority.add(100)).executeDeleteOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where id = :0 returning priority + :1 into :2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -174,10 +181,11 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.deleteFrom(tIssue)
+            const row = await ctx.conn
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(3))
                 .returning({
-                    id:  tIssue.id,
+                    id: tIssue.id,
                     tag: tIssue.title.concat(' [gone]'),
                 })
                 .executeDeleteOne()
@@ -215,10 +223,11 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 3, 'meta.title': 'Migrate to ESM', 'meta.priority': 3 })
 
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.deleteFrom(tIssue)
+            const row = await ctx.conn
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(3))
                 .returning({
-                    id:   tIssue.id,
+                    id: tIssue.id,
                     meta: { title: tIssue.title, priority: tIssue.priority },
                 })
                 .executeDeleteOne()
@@ -241,10 +250,15 @@ describe(ctx.label, () => {
                 },
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:   number
-                meta: { title: string; priority: number }
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        meta: { title: string; priority: number }
+                    }
+                >
+            >()
             expect(row).toEqual(expected)
         })
     })
@@ -257,7 +271,8 @@ describe(ctx.label, () => {
         // referential-integrity-safe.
         await ctx.withRollback(async () => {
             ctx.mockNext('stable')
-            const channel = await ctx.conn.deleteFrom(tProjectRelease)
+            const channel = await ctx.conn
+                .deleteFrom(tProjectRelease)
                 .where(tProjectRelease.id.equals(1))
                 .returningOneColumn(tProjectRelease.channel)
                 .executeDeleteOne()
@@ -283,10 +298,7 @@ describe(ctx.label, () => {
         // referential-integrity-safe.
         ctx.mockNext('candidate')
         await ctx.withRollback(async () => {
-            const stage = await ctx.conn.deleteFrom(tReleaseDraft)
-                .where(tReleaseDraft.id.equals(1))
-                .returningOneColumn(tReleaseDraft.stage)
-                .executeDeleteOne()
+            const stage = await ctx.conn.deleteFrom(tReleaseDraft).where(tReleaseDraft.id.equals(1)).returningOneColumn(tReleaseDraft.stage).executeDeleteOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from release_draft where id = :0 returning stage into :1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -311,7 +323,8 @@ describe(ctx.label, () => {
         const expected = { id: 1, stage: 'candidate' as ReleaseStage }
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.deleteFrom(tReleaseDraft)
+            const row = await ctx.conn
+                .deleteFrom(tReleaseDraft)
                 .where(tReleaseDraft.id.equals(1))
                 .returning({ id: tReleaseDraft.id, stage: tReleaseDraft.stage })
                 .executeDeleteOne()
@@ -342,7 +355,8 @@ describe(ctx.label, () => {
         const expected = { id: 2, stage: null }
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.deleteFrom(tReleaseDraft)
+            const row = await ctx.conn
+                .deleteFrom(tReleaseDraft)
                 .where(tReleaseDraft.id.equals(2))
                 .returning({ id: tReleaseDraft.id, stage: tReleaseDraft.stage })
                 .projectingOptionalValuesAsNullable()
@@ -377,10 +391,11 @@ describe(ctx.label, () => {
         const expected = { id: 2 }
         ctx.mockNext({ id: 2, 'meta.sibling': 'Nightly build', 'meta.gate': null })
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.deleteFrom(tReleaseDraft)
+            const row = await ctx.conn
+                .deleteFrom(tReleaseDraft)
                 .where(tReleaseDraft.id.equals(2))
                 .returning({
-                    id:   tReleaseDraft.id,
+                    id: tReleaseDraft.id,
                     meta: { sibling: tReleaseDraft.title, gate: tReleaseDraft.stage.asRequiredInOptionalObject() },
                 })
                 .executeDeleteOne()
@@ -416,10 +431,11 @@ describe(ctx.label, () => {
         const expected = { id: 2, meta: null }
         ctx.mockNext({ id: 2, 'meta.sibling': 'Nightly build', 'meta.gate': null })
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.deleteFrom(tReleaseDraft)
+            const row = await ctx.conn
+                .deleteFrom(tReleaseDraft)
                 .where(tReleaseDraft.id.equals(2))
                 .returning({
-                    id:   tReleaseDraft.id,
+                    id: tReleaseDraft.id,
                     meta: { sibling: tReleaseDraft.title, gate: tReleaseDraft.stage.asRequiredInOptionalObject() },
                 })
                 .projectingOptionalValuesAsNullable()
@@ -460,10 +476,7 @@ describe(ctx.label, () => {
         // stays `string | null`.
         await ctx.withRollback(async () => {
             ctx.mockNext([undefined, 'Use new tokens'])
-            const bodies = await ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.projectId.equals(1))
-                .returningOneColumn(tIssue.body)
-                .executeDeleteMany()
+            const bodies = await ctx.conn.deleteFrom(tIssue).where(tIssue.projectId.equals(1)).returningOneColumn(tIssue.body).executeDeleteMany()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where project_id = :0 returning "body" into :1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -487,10 +500,11 @@ describe(ctx.label, () => {
         // `meta` absent.
         await ctx.withRollback(async () => {
             ctx.mockNext({ id: 2, 'meta.body': 'Use new tokens' })
-            const present = await ctx.conn.deleteFrom(tIssue)
+            const present = await ctx.conn
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(2))
                 .returning({
-                    id:   tIssue.id,
+                    id: tIssue.id,
                     meta: { body: tIssue.body },
                 })
                 .executeDeleteOne()
@@ -515,10 +529,11 @@ describe(ctx.label, () => {
             expect(present.meta).toEqual({ body: 'Use new tokens' })
 
             ctx.mockNext({ id: 1, 'meta.body': null })
-            const absent = await ctx.conn.deleteFrom(tIssue)
+            const absent = await ctx.conn
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .returning({
-                    id:   tIssue.id,
+                    id: tIssue.id,
                     meta: { body: tIssue.body },
                 })
                 .executeDeleteOne()
@@ -534,13 +549,15 @@ describe(ctx.label, () => {
         // identically (SELECT == RETURNING) — the delete side of the fix.
         await ctx.withRollback(async () => {
             ctx.mockNext({ reviewDate: new Date(Date.UTC(2024, 4, 20)), reviewTime: new Date(Date.UTC(1970, 0, 1, 14, 30, 45)) })
-            const before = await ctx.conn.selectFrom(tProjectReview)
+            const before = await ctx.conn
+                .selectFrom(tProjectReview)
                 .where(tProjectReview.id.equals(1))
                 .select({ reviewDate: tProjectReview.reviewDate, reviewTime: tProjectReview.reviewTime })
                 .executeSelectOne()
 
             ctx.mockNext({ reviewDate: new Date(Date.UTC(2024, 4, 20)), reviewTime: new Date(Date.UTC(1970, 0, 1, 14, 30, 45)) })
-            const ret = await ctx.conn.deleteFrom(tProjectReview)
+            const ret = await ctx.conn
+                .deleteFrom(tProjectReview)
                 .where(tProjectReview.id.equals(1))
                 .returning({ reviewDate: tProjectReview.reviewDate, reviewTime: tProjectReview.reviewTime })
                 .executeDeleteOne()
@@ -570,22 +587,34 @@ describe(ctx.label, () => {
         // RETURNING the branded custom temporal kinds on DELETE. Read BEFORE the delete;
         // SELECT == DELETE RETURNING.
         await ctx.withRollback(async () => {
-            ctx.mockNext({ releasedOn: new Date(Date.UTC(2024, 0, 15)), cutoffTime: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)), publishedAt: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)) })
-            const before = await ctx.conn.selectFrom(tProjectRelease)
+            ctx.mockNext({
+                releasedOn: new Date(Date.UTC(2024, 0, 15)),
+                cutoffTime: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)),
+                publishedAt: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)),
+            })
+            const before = await ctx.conn
+                .selectFrom(tProjectRelease)
                 .where(tProjectRelease.id.equals(1))
                 .select({ releasedOn: tProjectRelease.releasedOn, cutoffTime: tProjectRelease.cutoffTime, publishedAt: tProjectRelease.publishedAt })
                 .executeSelectOne()
 
-            ctx.mockNext({ releasedOn: new Date(Date.UTC(2024, 0, 15)), cutoffTime: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)), publishedAt: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)) })
-            const ret = await ctx.conn.deleteFrom(tProjectRelease)
+            ctx.mockNext({
+                releasedOn: new Date(Date.UTC(2024, 0, 15)),
+                cutoffTime: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)),
+                publishedAt: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)),
+            })
+            const ret = await ctx.conn
+                .deleteFrom(tProjectRelease)
                 .where(tProjectRelease.id.equals(1))
                 .returning({
-                    releasedOn:  tProjectRelease.releasedOn,
-                    cutoffTime:  tProjectRelease.cutoffTime,
+                    releasedOn: tProjectRelease.releasedOn,
+                    cutoffTime: tProjectRelease.cutoffTime,
                     publishedAt: tProjectRelease.publishedAt,
                 })
                 .executeDeleteOne()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from project_release where id = :0 returning released_on, cutoff_time, published_at into :1, :2, :3"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from project_release where id = :0 returning released_on, cutoff_time, published_at into :1, :2, :3"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -619,16 +648,10 @@ describe(ctx.label, () => {
         // Read BEFORE the delete; SELECT == DELETE RETURNING.
         await ctx.withRollback(async () => {
             ctx.mockNext({ archivedAt: new Date('2024-02-01T00:00:00.000Z') })
-            const before = await ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(4))
-                .select({ archivedAt: tProject.archivedAt })
-                .executeSelectOne()
+            const before = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(4)).select({ archivedAt: tProject.archivedAt }).executeSelectOne()
 
             ctx.mockNext({ archivedAt: new Date('2024-02-01T00:00:00.000Z') })
-            const ret = await ctx.conn.deleteFrom(tProject)
-                .where(tProject.id.equals(4))
-                .returning({ archivedAt: tProject.archivedAt })
-                .executeDeleteOne()
+            const ret = await ctx.conn.deleteFrom(tProject).where(tProject.id.equals(4)).returning({ archivedAt: tProject.archivedAt }).executeDeleteOne()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from project where id = :0 returning archived_at into :1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -649,7 +672,8 @@ describe(ctx.label, () => {
         // `returningOneColumn(<localTime>)` on DELETE returns a REAL (non-null) Date.
         await ctx.withRollback(async () => {
             ctx.mockNext(new Date(Date.UTC(1970, 0, 1, 14, 30, 45)))
-            const v = await ctx.conn.deleteFrom(tProjectReview)
+            const v = await ctx.conn
+                .deleteFrom(tProjectReview)
                 .where(tProjectReview.id.equals(1))
                 .returningOneColumn(tProjectReview.reviewTime)
                 .executeDeleteOne()

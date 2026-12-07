@@ -21,17 +21,16 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('execute-update-with-min-max-passes-when-count-in-range', async () => {
         // `executeUpdate(2, 5)` accepts any row-count in [2, 5]. The
         // WHERE matches 4 seeded issues (all priorities ≥ 1).
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tIssue)
-                .set({ status: 'reviewed' })
-                .where(tIssue.priority.greaterOrEqual(1))
-                .executeUpdate(2, 5)
+            const affected = await ctx.conn.update(tIssue).set({ status: 'reviewed' }).where(tIssue.priority.greaterOrEqual(1)).executeUpdate(2, 5)
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = :0 where priority >= :1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -52,10 +51,7 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         let caught: unknown
         try {
-            await ctx.conn.update(tIssue)
-                .set({ status: 'reviewed' })
-                .where(tIssue.priority.equals(99))
-                .executeUpdate(1)
+            await ctx.conn.update(tIssue).set({ status: 'reviewed' }).where(tIssue.priority.equals(99)).executeUpdate(1)
         } catch (e) {
             caught = e
         }
@@ -72,10 +68,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.update(tIssue)
-                    .set({ status: 'reviewed' })
-                    .where(tIssue.priority.greaterOrEqual(1))
-                    .executeUpdate(0, 1)
+                await ctx.conn.update(tIssue).set({ status: 'reviewed' }).where(tIssue.priority.greaterOrEqual(1)).executeUpdate(0, 1)
             } catch (e) {
                 caught = e
             }
@@ -89,7 +82,8 @@ describe(ctx.label, () => {
         // the single updated value. Sets issue 1's status to 'reviewed'.
         ctx.mockNext('reviewed')
         await ctx.withRollback(async () => {
-            const result = await ctx.conn.update(tIssue)
+            const result = await ctx.conn
+                .update(tIssue)
                 .set({ status: 'reviewed' })
                 .where(tIssue.id.equals(1))
                 .returningOneColumn(tIssue.status)
@@ -117,7 +111,8 @@ describe(ctx.label, () => {
         // non-existing id so real-DB also yields no row from RETURNING.
         ctx.mockNext(undefined)
         await ctx.withRollback(async () => {
-            const result = await ctx.conn.update(tIssue)
+            const result = await ctx.conn
+                .update(tIssue)
                 .set({ status: 'reviewed' })
                 .where(tIssue.id.equals(9999))
                 .returningOneColumn(tIssue.status)
@@ -148,7 +143,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.update(tIssue)
+                await ctx.conn
+                    .update(tIssue)
                     .set({ status: 'reviewed' })
                     .where(tIssue.priority.equals(99))
                     .returning({ id: tIssue.id, status: tIssue.status })
@@ -173,7 +169,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.update(tIssue)
+                await ctx.conn
+                    .update(tIssue)
                     .set({ status: 'reviewed' })
                     .where(tIssue.priority.greaterOrEqual(1))
                     .returning({ id: tIssue.id, status: tIssue.status })
@@ -191,7 +188,8 @@ describe(ctx.label, () => {
         // matches no rows, so the RETURNING result is empty.
         ctx.mockNext([])
         await ctx.withRollback(async () => {
-            const statuses = await ctx.conn.update(tIssue)
+            const statuses = await ctx.conn
+                .update(tIssue)
                 .set({ status: 'reviewed' })
                 .where(tIssue.id.equals(99999))
                 .returningOneColumn(tIssue.status)
@@ -217,10 +215,7 @@ describe(ctx.label, () => {
         // `dynamicSet()` with no columns set leaves the SET list empty, so
         // every executor short-circuits before touching the database.
         // `executeUpdate()` resolves 0 and emits no query.
-        const affected = await ctx.conn.update(tIssue)
-            .dynamicSet()
-            .where(tIssue.id.equals(1))
-            .executeUpdate()
+        const affected = await ctx.conn.update(tIssue).dynamicSet().where(tIssue.id.equals(1)).executeUpdate()
         assertType<Exact<typeof affected, number>>()
         expect(affected).toBe(0)
     })
@@ -232,11 +227,10 @@ describe(ctx.label, () => {
         // MINIMUM_ROWS_NOT_REACHED instead of resolving 0. No query is dispatched.
         let caught: unknown
         try {
-            await ctx.conn.update(tIssue)
-                .dynamicSet()
-                .where(tIssue.id.equals(1))
-                .executeUpdate(1)
-        } catch (e) { caught = e }
+            await ctx.conn.update(tIssue).dynamicSet().where(tIssue.id.equals(1)).executeUpdate(1)
+        } catch (e) {
+            caught = e
+        }
         expect(String(caught)).toMatch(/MINIMUM_ROWS_NOT_REACHED|didn't update the minimum/)
         expect(caught instanceof TsSqlError ? caught.errorReason.reason : undefined).toBe('MINIMUM_ROWS_NOT_REACHED')
     })
@@ -248,12 +242,10 @@ describe(ctx.label, () => {
         // No query is dispatched.
         let caught: unknown
         try {
-            await ctx.conn.update(tIssue)
-                .dynamicSet()
-                .where(tIssue.id.equals(1))
-                .returning({ id: tIssue.id, status: tIssue.status })
-                .executeUpdateMany(1)
-        } catch (e) { caught = e }
+            await ctx.conn.update(tIssue).dynamicSet().where(tIssue.id.equals(1)).returning({ id: tIssue.id, status: tIssue.status }).executeUpdateMany(1)
+        } catch (e) {
+            caught = e
+        }
         expect(String(caught)).toMatch(/MINIMUM_ROWS_NOT_REACHED|didn't update the minimum/)
         expect(caught instanceof TsSqlError ? caught.errorReason.reason : undefined).toBe('MINIMUM_ROWS_NOT_REACHED')
     })
@@ -267,11 +259,7 @@ describe(ctx.label, () => {
         // null still comes back without touching the database. (A bare
         // dynamicSet, no returning, only exposes the count-only `executeUpdate`
         // — locked in the dialect's `types.negative/update.test.ts`.)
-        const result = await ctx.conn.update(tIssue)
-            .dynamicSet()
-            .where(tIssue.id.equals(1))
-            .returningOneColumn(tIssue.status)
-            .executeUpdateNoneOrOne()
+        const result = await ctx.conn.update(tIssue).dynamicSet().where(tIssue.id.equals(1)).returningOneColumn(tIssue.status).executeUpdateNoneOrOne()
         assertType<Exact<typeof result, string | null>>()
         expect(result).toBeNull()
     })
@@ -283,11 +271,7 @@ describe(ctx.label, () => {
         // returning executor), with the short-circuit firing first.
         let caught: unknown
         try {
-            await ctx.conn.update(tIssue)
-                .dynamicSet()
-                .where(tIssue.id.equals(1))
-                .returningOneColumn(tIssue.status)
-                .executeUpdateOne()
+            await ctx.conn.update(tIssue).dynamicSet().where(tIssue.id.equals(1)).returningOneColumn(tIssue.status).executeUpdateOne()
         } catch (e) {
             caught = e
         }
@@ -298,7 +282,8 @@ describe(ctx.label, () => {
     test('execute-update-many-with-no-sets-resolves-empty-array', async () => {
         // Empty-set short-circuit on the returning-many path: resolves [],
         // no query emitted.
-        const rows = await ctx.conn.update(tIssue)
+        const rows = await ctx.conn
+            .update(tIssue)
             .dynamicSet()
             .where(tIssue.id.equals(1))
             .returning({ id: tIssue.id, status: tIssue.status })
@@ -316,7 +301,8 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const rows = await ctx.conn.update(tIssue)
+            const rows = await ctx.conn
+                .update(tIssue)
                 .set({ status: 'reviewed' })
                 .where(tIssue.projectId.equals(1))
                 .returning({ id: tIssue.id, status: tIssue.status })
@@ -337,7 +323,7 @@ describe(ctx.label, () => {
                 },
               ]
             `)
-            assertType<Exact<typeof rows, Array<{ id: number, status: string }>>>()
+            assertType<Exact<typeof rows, Array<{ id: number; status: string }>>>()
             const sorted = rows.slice().sort((a, b) => a.id - b.id)
             expect(sorted).toEqual(expected)
         })
@@ -350,7 +336,8 @@ describe(ctx.label, () => {
         const expected = ['reviewed', 'reviewed']
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const statuses = await ctx.conn.update(tIssue)
+            const statuses = await ctx.conn
+                .update(tIssue)
                 .set({ status: 'reviewed' })
                 .where(tIssue.projectId.equals(1))
                 .returningOneColumn(tIssue.status)
@@ -380,7 +367,8 @@ describe(ctx.label, () => {
         const expected = ['reviewed', 'reviewed']
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const statuses = await ctx.conn.update(tIssue)
+            const statuses = await ctx.conn
+                .update(tIssue)
                 .set({ status: 'reviewed' })
                 .where(tIssue.projectId.equals(1))
                 .returningOneColumn(tIssue.status)
@@ -411,7 +399,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.update(tIssue)
+                await ctx.conn
+                    .update(tIssue)
                     .set({ status: 'reviewed' })
                     .where(tIssue.priority.greaterOrEqual(1))
                     .returningOneColumn(tIssue.status)
@@ -435,7 +424,8 @@ describe(ctx.label, () => {
             let caught: unknown
             let result: { id: number; status: string } | undefined
             try {
-                result = await ctx.conn.update(tIssue)
+                result = await ctx.conn
+                    .update(tIssue)
                     .set({ status: 'reviewed' })
                     .where(tIssue.projectId.equals(1))
                     .returning({ id: tIssue.id, status: tIssue.status })
@@ -479,7 +469,8 @@ describe(ctx.label, () => {
             let caught: unknown
             let result: { id: number; status: string } | null | undefined
             try {
-                result = await ctx.conn.update(tIssue)
+                result = await ctx.conn
+                    .update(tIssue)
                     .set({ status: 'reviewed' })
                     .where(tIssue.projectId.equals(1))
                     .returning({ id: tIssue.id, status: tIssue.status })
@@ -522,7 +513,8 @@ describe(ctx.label, () => {
             let caught: unknown
             let result: string | undefined
             try {
-                result = await ctx.conn.update(tIssue)
+                result = await ctx.conn
+                    .update(tIssue)
                     .set({ status: 'reviewed' })
                     .where(tIssue.projectId.equals(1))
                     .returningOneColumn(tIssue.status)
@@ -561,7 +553,8 @@ describe(ctx.label, () => {
             let caught: unknown
             let result: string | null | undefined
             try {
-                result = await ctx.conn.update(tIssue)
+                result = await ctx.conn
+                    .update(tIssue)
                     .set({ status: 'reviewed' })
                     .where(tIssue.projectId.equals(1))
                     .returningOneColumn(tIssue.status)
@@ -599,9 +592,7 @@ describe(ctx.label, () => {
         // rendering.
         //
         // Nothing is executed, so no row is touched and no rollback is needed.
-        const built = ctx.conn.update(tIssue)
-            .set({ title: 'Cached title', status: 'open' })
-            .where(tIssue.id.equals(1))
+        const built = ctx.conn.update(tIssue).set({ title: 'Cached title', status: 'open' }).where(tIssue.id.equals(1))
 
         const first = built.query()
         const second = built.query()
@@ -624,9 +615,7 @@ describe(ctx.label, () => {
         // array the builder starts life with. A later `query()` then finds the cache
         // warm and renders the statement those params belong to. Build-only, so the
         // seed is untouched.
-        const built = ctx.conn.update(tIssue)
-            .set({ title: 'Params first', status: 'open' })
-            .where(tIssue.id.equals(2))
+        const built = ctx.conn.update(tIssue).set({ title: 'Params first', status: 'open' }).where(tIssue.id.equals(2))
 
         expect(built.params()).toMatchInlineSnapshot(`
           [
@@ -649,10 +638,7 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext({ id: 1, name: 'Marketing site' })
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
-                .set({ name: 'Marketing site' })
-                .where(tProject.id.equals(1))
-                .executeUpdate()
+            const affected = await ctx.conn.update(tProject).set({ name: 'Marketing site' }).where(tProject.id.equals(1)).executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = :0 where id = :1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -664,10 +650,7 @@ describe(ctx.label, () => {
             assertType<Exact<typeof affected, number>>()
             expect(affected).toBe(1)
 
-            const row = await ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ id: tProject.id, name: tProject.name })
-                .executeSelectOne()
+            const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, name: tProject.name }).executeSelectOne()
             expect(row).toEqual({ id: 1, name: 'Marketing site' })
         })
     })

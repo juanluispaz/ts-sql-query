@@ -6,13 +6,15 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { tIssue, tOrganization, tProject, tProjectRelease, type ReleaseChannel, tAppUser} from '../../domain/connection.js'
+import { tIssue, tOrganization, tProject, tProjectRelease, type ReleaseChannel, tAppUser } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('inline-aggregate-of-object-with-group-by', async () => {
         // Inline aggregate carrying its own `group by` — forces the
@@ -22,43 +24,56 @@ describe(ctx.label, () => {
         // org 1 owns projects 1 (issues 1,2 → count 2) and 2 (issue 3 → count 1).
         // The inner the array aggregate has no order by, so sort by id before comparing.
         ctx.mockNext({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projectStats: JSON.stringify([
                 { id: 1, count: 2 },
                 { id: 2, count: 1 },
             ]),
         })
-        const projectStats = ctx.conn.subSelectUsing(tOrganization).from(tProject)
-            .innerJoin(tIssue).on(tIssue.projectId.equals(tProject.id))
+        const projectStats = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
+            .innerJoin(tIssue)
+            .on(tIssue.projectId.equals(tProject.id))
             .where(tProject.organizationId.equals(tOrganization.id))
             .select({
-                id:    tProject.id,
+                id: tProject.id,
                 count: ctx.conn.count(tIssue.id),
             })
             .groupBy('id')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:           tOrganization.id,
-                name:         tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 projectStats,
             })
             .executeSelectOne()
-        assertType<Exact<typeof row, {
-            id:           number
-            name:         string
-            projectStats: Array<{ id: number; count: number }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    name: string
+                    projectStats: Array<{ id: number; count: number }>
+                }
+            >
+        >()
         expect({ ...row, projectStats: [...row.projectStats].sort((a, b) => a.id - b.id) }).toEqual({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projectStats: [
                 { id: 1, count: 2 },
                 { id: 2, count: 1 },
             ],
         })
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'count' value a_1_.count)) from (select project.id as id, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by project.id) a_1_) as "projectStats" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'count' value a_1_.count)) from (select project.id as id, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by project.id) a_1_) as "projectStats" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -73,38 +88,51 @@ describe(ctx.label, () => {
         // Only project 1 has more than one issue (count 2), so having count>1
         // leaves a single grouped row.
         ctx.mockNext({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             busyProjects: JSON.stringify([{ id: 1, count: 2 }]),
         })
-        const busyProjects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
-            .innerJoin(tIssue).on(tIssue.projectId.equals(tProject.id))
+        const busyProjects = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
+            .innerJoin(tIssue)
+            .on(tIssue.projectId.equals(tProject.id))
             .where(tProject.organizationId.equals(tOrganization.id))
             .select({
-                id:    tProject.id,
+                id: tProject.id,
                 count: ctx.conn.count(tIssue.id),
             })
             .groupBy('id')
             .having(ctx.conn.count(tIssue.id).greaterThan(1))
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:           tOrganization.id,
-                name:         tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 busyProjects,
             })
             .executeSelectOne()
-        assertType<Exact<typeof row, {
-            id:           number
-            name:         string
-            busyProjects: Array<{ id: number; count: number }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    name: string
+                    busyProjects: Array<{ id: number; count: number }>
+                }
+            >
+        >()
         expect(row).toEqual({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             busyProjects: [{ id: 1, count: 2 }],
         })
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'count' value a_1_.count)) from (select project.id as id, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by project.id having count(issue.id) > :0) a_1_) as "busyProjects" from "organization" where id = :1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'count' value a_1_.count)) from (select project.id as id, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by project.id having count(issue.id) > :0) a_1_) as "busyProjects" from "organization" where id = :1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -119,41 +147,53 @@ describe(ctx.label, () => {
         // source is the explicit form. SQL is
         // unchanged — the modifier only pins the result shape.
         ctx.mockNext({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projects: JSON.stringify([
                 { id: 1, name: 'Marketing site' },
                 { id: 2, name: 'Internal tools' },
             ]),
         })
-        const orgProjects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgProjects = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
             .forUseAsInlineAggregatedArrayValue()
             .useEmptyArrayForNoValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:       tOrganization.id,
-                name:     tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 projects: orgProjects,
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) a_1_) as "projects" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) a_1_) as "projects" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id:       number
-            name:     string
-            projects: Array<{ id: number; name: string }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    name: string
+                    projects: Array<{ id: number; name: string }>
+                }
+            >
+        >()
         expect(row).toEqual({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projects: [
                 { id: 1, name: 'Marketing site' },
                 { id: 2, name: 'Internal tools' },
@@ -166,41 +206,53 @@ describe(ctx.label, () => {
         // → `projects?: ...` — when the
         // subquery aggregates no rows, `projects` is absent.
         ctx.mockNext({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projects: JSON.stringify([
                 { id: 1, name: 'Marketing site' },
                 { id: 2, name: 'Internal tools' },
             ]),
         })
-        const orgProjects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgProjects = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
             .forUseAsInlineAggregatedArrayValue()
             .asOptionalNonEmptyArray()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:       tOrganization.id,
-                name:     tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 projects: orgProjects,
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) a_1_) as "projects" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) a_1_) as "projects" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id:        number
-            name:      string
-            projects?: Array<{ id: number; name: string }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    name: string
+                    projects?: Array<{ id: number; name: string }>
+                }
+            >
+        >()
         expect(row).toEqual({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projects: [
                 { id: 1, name: 'Marketing site' },
                 { id: 2, name: 'Internal tools' },
@@ -213,41 +265,53 @@ describe(ctx.label, () => {
         // the type signature still widens to optional so the call is a
         // type-only pass-through. SQL is unchanged.
         ctx.mockNext({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projects: JSON.stringify([
                 { id: 1, name: 'Marketing site' },
                 { id: 2, name: 'Internal tools' },
             ]),
         })
-        const orgProjects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgProjects = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
             .forUseAsInlineAggregatedArrayValue()
             .onlyWhenOrNull(true)
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:       tOrganization.id,
-                name:     tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 projects: orgProjects,
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) a_1_) as "projects" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) a_1_) as "projects" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id:        number
-            name:      string
-            projects?: Array<{ id: number; name: string }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    name: string
+                    projects?: Array<{ id: number; name: string }>
+                }
+            >
+        >()
         expect(row).toEqual({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projects: [
                 { id: 1, name: 'Marketing site' },
                 { id: 2, name: 'Internal tools' },
@@ -260,41 +324,53 @@ describe(ctx.label, () => {
         // Type widens to optional; SQL is
         // unchanged.
         ctx.mockNext({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projects: JSON.stringify([
                 { id: 1, name: 'Marketing site' },
                 { id: 2, name: 'Internal tools' },
             ]),
         })
-        const orgProjects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgProjects = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
             .forUseAsInlineAggregatedArrayValue()
             .ignoreWhenAsNull(false)
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:       tOrganization.id,
-                name:     tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 projects: orgProjects,
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) a_1_) as "projects" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) a_1_) as "projects" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id:        number
-            name:      string
-            projects?: Array<{ id: number; name: string }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    name: string
+                    projects?: Array<{ id: number; name: string }>
+                }
+            >
+        >()
         expect(row).toEqual({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projects: [
                 { id: 1, name: 'Marketing site' },
                 { id: 2, name: 'Internal tools' },
@@ -308,7 +384,9 @@ describe(ctx.label, () => {
         // subquery collapses
         // to literal `null`; the result is the empty array.
         ctx.mockNext({ id: 1, name: 'Acme Corp', projects: null })
-        const orgProjects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgProjects = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
@@ -316,11 +394,12 @@ describe(ctx.label, () => {
             .onlyWhenOrNull(false)
             .useEmptyArrayForNoValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:       tOrganization.id,
-                name:     tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 projects: orgProjects,
             })
             .executeSelectOne()
@@ -331,11 +410,16 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id:       number
-            name:     string
-            projects: Array<{ id: number; name: string }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    name: string
+                    projects: Array<{ id: number; name: string }>
+                }
+            >
+        >()
         expect(row).toEqual({ id: 1, name: 'Acme Corp', projects: [] })
     })
 
@@ -344,7 +428,9 @@ describe(ctx.label, () => {
         // The subquery collapses to literal
         // `null`; `projects` is absent in the result.
         ctx.mockNext({ id: 1, name: 'Acme Corp', projects: null })
-        const orgProjects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgProjects = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
@@ -352,11 +438,12 @@ describe(ctx.label, () => {
             .onlyWhenOrNull(false)
             .asOptionalNonEmptyArray()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:       tOrganization.id,
-                name:     tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 projects: orgProjects,
             })
             .executeSelectOne()
@@ -367,11 +454,16 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id:        number
-            name:      string
-            projects?: Array<{ id: number; name: string }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    name: string
+                    projects?: Array<{ id: number; name: string }>
+                }
+            >
+        >()
         expect(row).toEqual({ id: 1, name: 'Acme Corp' })
     })
 
@@ -384,14 +476,17 @@ describe(ctx.label, () => {
             { pid: 3, 'meta.issues': [{ id: 4, title: 'Document /v2/users' }] },
             { pid: 4, 'meta.issues': null },
         ])
-        const projectIssues = ctx.conn.subSelectUsing(tProject).from(tIssue)
+        const projectIssues = ctx.conn
+            .subSelectUsing(tProject)
+            .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .select({ id: tIssue.id, title: tIssue.title })
             .orderBy('id')
             .forUseAsInlineAggregatedArrayValue()
             .asRequiredInOptionalObject()
 
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.organizationId.equals(2))
             .select({
                 pid: tProject.id,
@@ -400,20 +495,24 @@ describe(ctx.label, () => {
             .orderBy('pid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "pid", (select json_arrayagg(json_object('id' value a_1_.id, 'title' value a_1_.title)) from (select id as id, title as title from issue where project_id = project.id order by id offset 0 rows) a_1_) as "meta.issues" from project where organization_id = :0 order by "pid""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "pid", (select json_arrayagg(json_object('id' value a_1_.id, 'title' value a_1_.title)) from (select id as id, title as title from issue where project_id = project.id order by id offset 0 rows) a_1_) as "meta.issues" from project where organization_id = :0 order by "pid""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            pid:   number
-            meta?: { issues: Array<{ id: number; title: string }> }
-        }>>>()
-        expect(rows).toEqual([
-            { pid: 3, meta: { issues: [{ id: 4, title: 'Document /v2/users' }] } },
-            { pid: 4 },
-        ])
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    pid: number
+                    meta?: { issues: Array<{ id: number; title: string }> }
+                }>
+            >
+        >()
+        expect(rows).toEqual([{ pid: 3, meta: { issues: [{ id: 4, title: 'Document /v2/users' }] } }, { pid: 4 }])
     })
 
     test('null-inline-aggregate-as-required-in-optional-object', async () => {
@@ -425,7 +524,9 @@ describe(ctx.label, () => {
             { pid: 3, 'meta.issues': null },
             { pid: 4, 'meta.issues': null },
         ])
-        const projectIssues = ctx.conn.subSelectUsing(tProject).from(tIssue)
+        const projectIssues = ctx.conn
+            .subSelectUsing(tProject)
+            .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .select({ id: tIssue.id, title: tIssue.title })
             .orderBy('id')
@@ -433,7 +534,8 @@ describe(ctx.label, () => {
             .onlyWhenOrNull(false)
             .asRequiredInOptionalObject()
 
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.organizationId.equals(2))
             .select({
                 pid: tProject.id,
@@ -448,140 +550,188 @@ describe(ctx.label, () => {
             2,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            pid:   number
-            meta?: { issues: Array<{ id: number; title: string }> }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    pid: number
+                    meta?: { issues: Array<{ id: number; title: string }> }
+                }>
+            >
+        >()
         expect(rows).toEqual([{ pid: 3 }, { pid: 4 }])
     })
     test('inline-aggregate-order-by-asc-nulls-last', async () => {
         ctx.mockNext({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projectNames: JSON.stringify(['Internal tools', 'Marketing site']),
         })
-        const orgNames = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgNames = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .selectOneColumn(tProject.name)
             .orderBy('result', 'asc nulls last')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:           tOrganization.id,
+                id: tOrganization.id,
                 projectNames: orgNames,
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by result asc nulls last offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by result asc nulls last offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id:           number
-            projectNames: string[]
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    projectNames: string[]
+                }
+            >
+        >()
         expect(row).toEqual({ id: 1, projectNames: ['Internal tools', 'Marketing site'] })
     })
 
     test('inline-aggregate-order-by-desc-nulls-first', async () => {
         ctx.mockNext({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projectNames: JSON.stringify(['Marketing site', 'Internal tools']),
         })
-        const orgNames = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgNames = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .selectOneColumn(tProject.name)
             .orderBy('result', 'desc nulls first')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:           tOrganization.id,
+                id: tOrganization.id,
                 projectNames: orgNames,
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by result desc nulls first offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by result desc nulls first offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id:           number
-            projectNames: string[]
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    projectNames: string[]
+                }
+            >
+        >()
         expect(row).toEqual({ id: 1, projectNames: ['Marketing site', 'Internal tools'] })
     })
 
     test('inline-aggregate-order-by-asc-insensitive', async () => {
         ctx.mockNext({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projectNames: JSON.stringify(['Internal tools', 'Marketing site']),
         })
-        const orgNames = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgNames = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .selectOneColumn(tProject.name)
             .orderBy('result', 'asc insensitive')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:           tOrganization.id,
+                id: tOrganization.id,
                 projectNames: orgNames,
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by lower(result) asc offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by lower(result) asc offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id:           number
-            projectNames: string[]
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    projectNames: string[]
+                }
+            >
+        >()
         expect(row).toEqual({ id: 1, projectNames: ['Internal tools', 'Marketing site'] })
     })
 
     test('inline-aggregate-order-by-asc-nulls-last-insensitive', async () => {
         ctx.mockNext({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projectNames: JSON.stringify(['Internal tools', 'Marketing site']),
         })
-        const orgNames = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgNames = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .selectOneColumn(tProject.name)
             .orderBy('result', 'asc nulls last insensitive')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:           tOrganization.id,
+                id: tOrganization.id,
                 projectNames: orgNames,
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by lower(result) asc nulls last offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by lower(result) asc nulls last offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id:           number
-            projectNames: string[]
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    projectNames: string[]
+                }
+            >
+        >()
         expect(row).toEqual({ id: 1, projectNames: ['Internal tools', 'Marketing site'] })
     })
-
 
     test('inline-aggregate-of-one-column-keeps-the-branded-element-type', async () => {
         // forUseAsInlineAggregatedArrayValue() over a single BRANDED column keeps
@@ -590,16 +740,17 @@ describe(ctx.label, () => {
         // ReleaseChannel[], not a widened string[]. The inner aggregate has no
         // order by, so sort before comparing.
         ctx.mockNext({ id: 1, channels: JSON.stringify(['stable', 'beta']) })
-        const channels = ctx.conn.subSelectUsing(tProject).from(tProjectRelease)
+        const channels = ctx.conn
+            .subSelectUsing(tProject)
+            .from(tProjectRelease)
             .where(tProjectRelease.projectId.equals(tProject.id))
             .selectOneColumn(tProjectRelease.channel)
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, channels })
-            .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(channel) from project_release where project_id = project.id) as "channels" from project where id = :0"`)
+        const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, channels }).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(channel) from project_release where project_id = project.id) as "channels" from project where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -616,43 +767,59 @@ describe(ctx.label, () => {
         // archived projects) union back to all of the org's projects. The inner
         // select has no order by, so sort before comparing.
         ctx.mockNext({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projects: JSON.stringify([
                 { id: 1, name: 'Marketing site' },
                 { id: 2, name: 'Internal tools' },
             ]),
         })
-        const orgProjects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
-            .where(tProject.organizationId.equals(tOrganization.id)).where(tProject.archivedAt.isNull())
+        const orgProjects = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
+            .where(tProject.organizationId.equals(tOrganization.id))
+            .where(tProject.archivedAt.isNull())
             .select({ id: tProject.id, name: tProject.name })
             .union(
-                ctx.conn.subSelectUsing(tOrganization).from(tProject)
-                    .where(tProject.organizationId.equals(tOrganization.id)).where(tProject.archivedAt.isNotNull())
+                ctx.conn
+                    .subSelectUsing(tOrganization)
+                    .from(tProject)
+                    .where(tProject.organizationId.equals(tOrganization.id))
+                    .where(tProject.archivedAt.isNotNull())
                     .select({ id: tProject.id, name: tProject.name }),
             )
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:       tOrganization.id,
-                name:     tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 projects: orgProjects,
             })
             .executeSelectOne()
-        assertType<Exact<typeof row, {
-            id:       number
-            name:     string
-            projects: Array<{ id: number; name: string }>
-        }>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id and archived_at is null union select id as id, name as name from project where organization_id = "organization".id and archived_at is not null) a_1_) as "projects" from "organization" where id = :0"`)
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    name: string
+                    projects: Array<{ id: number; name: string }>
+                }
+            >
+        >()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id and archived_at is null union select id as id, name as name from project where organization_id = "organization".id and archived_at is not null) a_1_) as "projects" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
         expect({ ...row, projects: [...row.projects].sort((a, b) => a.id - b.id) }).toEqual({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projects: [
                 { id: 1, name: 'Marketing site' },
                 { id: 2, name: 'Internal tools' },
@@ -669,44 +836,60 @@ describe(ctx.label, () => {
         // the id order nor the order of the arms. The order is what this test
         // proves, so the array is compared as returned.
         ctx.mockNext({
-            id: 2, name: 'Globex Ltd',
+            id: 2,
+            name: 'Globex Ltd',
             projects: JSON.stringify([
                 { id: 4, name: 'Legacy app' },
                 { id: 3, name: 'Public API' },
             ]),
         })
-        const orgProjects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
-            .where(tProject.organizationId.equals(tOrganization.id)).where(tProject.archivedAt.isNull())
+        const orgProjects = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
+            .where(tProject.organizationId.equals(tOrganization.id))
+            .where(tProject.archivedAt.isNull())
             .select({ id: tProject.id, name: tProject.name })
             .union(
-                ctx.conn.subSelectUsing(tOrganization).from(tProject)
-                    .where(tProject.organizationId.equals(tOrganization.id)).where(tProject.archivedAt.isNotNull())
+                ctx.conn
+                    .subSelectUsing(tOrganization)
+                    .from(tProject)
+                    .where(tProject.organizationId.equals(tOrganization.id))
+                    .where(tProject.archivedAt.isNotNull())
                     .select({ id: tProject.id, name: tProject.name }),
             )
             .orderBy('name')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(2))
             .select({
-                id:       tOrganization.id,
-                name:     tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 projects: orgProjects,
             })
             .executeSelectOne()
-        assertType<Exact<typeof row, {
-            id:       number
-            name:     string
-            projects: Array<{ id: number; name: string }>
-        }>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id and archived_at is null union select id as id, name as name from project where organization_id = "organization".id and archived_at is not null order by 2 offset 0 rows) a_1_) as "projects" from "organization" where id = :0"`)
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    name: string
+                    projects: Array<{ id: number; name: string }>
+                }
+            >
+        >()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id and archived_at is null union select id as id, name as name from project where organization_id = "organization".id and archived_at is not null order by 2 offset 0 rows) a_1_) as "projects" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
           ]
         `)
         expect(row).toEqual({
-            id: 2, name: 'Globex Ltd',
+            id: 2,
+            name: 'Globex Ltd',
             projects: [
                 { id: 4, name: 'Legacy app' },
                 { id: 3, name: 'Public API' },
@@ -725,29 +908,43 @@ describe(ctx.label, () => {
             id: 2,
             projects: JSON.stringify(['Legacy app / legacy', 'Public API / public-api']),
         })
-        const orgProjects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
-            .where(tProject.organizationId.equals(tOrganization.id)).where(tProject.archivedAt.isNull())
+        const orgProjects = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
+            .where(tProject.organizationId.equals(tOrganization.id))
+            .where(tProject.archivedAt.isNull())
             .selectOneColumn(tProject.name.concat(' / ').concat(tProject.slug))
             .union(
-                ctx.conn.subSelectUsing(tOrganization).from(tProject)
-                    .where(tProject.organizationId.equals(tOrganization.id)).where(tProject.archivedAt.isNotNull())
+                ctx.conn
+                    .subSelectUsing(tOrganization)
+                    .from(tProject)
+                    .where(tProject.organizationId.equals(tOrganization.id))
+                    .where(tProject.archivedAt.isNotNull())
                     .selectOneColumn(tProject.name.concat(' / ').concat(tProject.slug)),
             )
             .orderBy('result')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(2))
             .select({
-                id:       tOrganization.id,
+                id: tOrganization.id,
                 projects: orgProjects.useEmptyArrayForNoValue(),
             })
             .executeSelectOne()
-        assertType<Exact<typeof row, {
-            id:       number
-            projects: string[]
-        }>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select name || :0 || slug as result from project where organization_id = "organization".id and archived_at is null union select name || :1 || slug as result from project where organization_id = "organization".id and archived_at is not null order by 1 offset 0 rows) a_1_) as "projects" from "organization" where id = :2"`)
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    projects: string[]
+                }
+            >
+        >()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select name || :0 || slug as result from project where organization_id = "organization".id and archived_at is null union select name || :1 || slug as result from project where organization_id = "organization".id and archived_at is not null order by 1 offset 0 rows) a_1_) as "projects" from "organization" where id = :2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             " / ",
@@ -835,7 +1032,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         ctx.mockNext({
-            id: 2, parentId: 3,
+            id: 2,
+            parentId: 3,
             ancestors: JSON.stringify([
                 { id: 3, title: 'Migrate to ESM', parentId: 4 },
                 { id: 4, title: 'Document /v2/users', parentId: null },
@@ -846,39 +1044,49 @@ describe(ctx.label, () => {
             await ctx.conn.update(tIssue).set({ parentId: 4 }).where(tIssue.id.equals(3)).executeUpdate()
 
             const parentIssue = tIssue.as('parentIssue')
-            const ancestors = ctx.conn.selectFrom(parentIssue)
+            const ancestors = ctx.conn
+                .selectFrom(parentIssue)
                 .where(parentIssue.id.equals(3))
                 .select({
-                    id:       parentIssue.id,
-                    title:    parentIssue.title,
+                    id: parentIssue.id,
+                    title: parentIssue.title,
                     parentId: parentIssue.parentId,
                 })
                 .recursiveUnionAllOn((child) => child.parentId.equals(parentIssue.id))
                 .forUseAsInlineAggregatedArrayValue()
 
-            const row = await ctx.conn.selectFrom(tIssue)
+            const row = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.id.equals(2))
                 .select({
-                    id:       tIssue.id,
+                    id: tIssue.id,
                     parentId: tIssue.parentId,
                     ancestors,
                 })
                 .executeSelectOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1(id, title, parentId) as (select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue parentIssue where parentIssue.id = :0 union all select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue parentIssue join recursive_select_1 on recursive_select_1.parentId = parentIssue.id) select id as "id", parent_id as "parentId", (select json_arrayagg(json_object('id' value id, 'title' value title, 'parentId' value parentId)) from recursive_select_1) as "ancestors" from issue where id = :1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"with recursive_select_1(id, title, parentId) as (select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue parentIssue where parentIssue.id = :0 union all select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue parentIssue join recursive_select_1 on recursive_select_1.parentId = parentIssue.id) select id as "id", parent_id as "parentId", (select json_arrayagg(json_object('id' value id, 'title' value title, 'parentId' value parentId)) from recursive_select_1) as "ancestors" from issue where id = :1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 3,
                 2,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:        number
-                parentId?: number
-                ancestors: Array<{ id: number; title: string; parentId?: number }>
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        parentId?: number
+                        ancestors: Array<{ id: number; title: string; parentId?: number }>
+                    }
+                >
+            >()
             expect({ ...row, ancestors: [...row.ancestors].sort((a, b) => a.id - b.id) }).toEqual({
-                id: 2, parentId: 3,
+                id: 2,
+                parentId: 3,
                 ancestors: [
                     { id: 3, title: 'Migrate to ESM', parentId: 4 },
                     { id: 4, title: 'Document /v2/users' },
@@ -888,7 +1096,6 @@ describe(ctx.label, () => {
         })
     })
 
-
     test('inline-aggregate-of-compound-union-with-customize-query-survives-in-derived-table', async () => {
         // A compound (UNION) consumed via `forUseAsInlineAggregatedArrayValue()` that
         // also carries `.customizeQuery({...})`. The compound is wrapped in a derived
@@ -897,47 +1104,63 @@ describe(ctx.label, () => {
         // org’s active + archived projects; the inner select has no order by, so sort
         // before comparing.
         ctx.mockNext({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projects: JSON.stringify([
                 { id: 1, name: 'Marketing site' },
                 { id: 2, name: 'Internal tools' },
             ]),
         })
-        const orgProjects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
-            .where(tProject.organizationId.equals(tOrganization.id)).where(tProject.archivedAt.isNull())
+        const orgProjects = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
+            .where(tProject.organizationId.equals(tOrganization.id))
+            .where(tProject.archivedAt.isNull())
             .select({ id: tProject.id, name: tProject.name })
             .union(
-                ctx.conn.subSelectUsing(tOrganization).from(tProject)
-                    .where(tProject.organizationId.equals(tOrganization.id)).where(tProject.archivedAt.isNotNull())
+                ctx.conn
+                    .subSelectUsing(tOrganization)
+                    .from(tProject)
+                    .where(tProject.organizationId.equals(tOrganization.id))
+                    .where(tProject.archivedAt.isNotNull())
                     .select({ id: tProject.id, name: tProject.name }),
             )
             .customizeQuery({
                 beforeQuery: ctx.conn.rawFragment`/* agg-head */ `,
-                afterQuery:  ctx.conn.rawFragment` /* agg-tail */`,
+                afterQuery: ctx.conn.rawFragment` /* agg-tail */`,
             })
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:       tOrganization.id,
-                name:     tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 projects: orgProjects,
             })
             .executeSelectOne()
-        assertType<Exact<typeof row, {
-            id:       number
-            name:     string
-            projects: Array<{ id: number; name: string }>
-        }>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (/* agg-head */  select id as id, name as name from project where organization_id = "organization".id and archived_at is null union select id as id, name as name from project where organization_id = "organization".id and archived_at is not null  /* agg-tail */) a_1_) as "projects" from "organization" where id = :0"`)
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    name: string
+                    projects: Array<{ id: number; name: string }>
+                }
+            >
+        >()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (/* agg-head */  select id as id, name as name from project where organization_id = "organization".id and archived_at is null union select id as id, name as name from project where organization_id = "organization".id and archived_at is not null  /* agg-tail */) a_1_) as "projects" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
         expect({ ...row, projects: [...row.projects].sort((a, b) => a.id - b.id) }).toEqual({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projects: [
                 { id: 1, name: 'Marketing site' },
                 { id: 2, name: 'Internal tools' },
@@ -954,17 +1177,18 @@ describe(ctx.label, () => {
         // {open, in_progress}. The inner aggregate has no order by, so sort before
         // comparing.
         ctx.mockNext({ id: 1, statuses: JSON.stringify(['open', 'in_progress']) })
-        const distinctStatuses = ctx.conn.subSelectDistinctUsing(tProject).from(tIssue)
+        const distinctStatuses = ctx.conn
+            .subSelectDistinctUsing(tProject)
+            .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .selectOneColumn(tIssue.status)
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, statuses: distinctStatuses })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, statuses: distinctStatuses }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select distinct status as result from issue where project_id = project.id) a_1_) as "statuses" from project where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select distinct status as result from issue where project_id = project.id) a_1_) as "statuses" from project where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -986,26 +1210,32 @@ describe(ctx.label, () => {
                 { status: 'open', priority: 2 },
             ]),
         })
-        const distinctKinds = ctx.conn.subSelectDistinctUsing(tProject).from(tIssue)
+        const distinctKinds = ctx.conn
+            .subSelectDistinctUsing(tProject)
+            .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .select({ status: tIssue.status, priority: tIssue.priority })
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, issueKinds: distinctKinds })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, issueKinds: distinctKinds }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(json_object('status' value a_1_.status, 'priority' value a_1_.priority)) from (select distinct status as status, priority as priority from issue where project_id = project.id) a_1_) as "issueKinds" from project where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(json_object('status' value a_1_.status, 'priority' value a_1_.priority)) from (select distinct status as status, priority as priority from issue where project_id = project.id) a_1_) as "issueKinds" from project where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id:         number
-            issueKinds: Array<{ status: string; priority: number }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    issueKinds: Array<{ status: string; priority: number }>
+                }
+            >
+        >()
         expect({ ...row, issueKinds: [...row.issueKinds].sort((a, b) => a.priority - b.priority) }).toEqual({
             id: 1,
             issueKinds: [
@@ -1024,38 +1254,51 @@ describe(ctx.label, () => {
         // NULL) → three groups each of count 1; the inner aggregate is unordered, so sort
         // before comparing.
         ctx.mockNext({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             byAssignee: JSON.stringify([
                 { assigneeId: 1, count: 1 },
                 { assigneeId: 2, count: 1 },
                 { assigneeId: null, count: 1 },
             ]),
         })
-        const byAssignee = ctx.conn.subSelectUsing(tOrganization).from(tProject)
-            .innerJoin(tIssue).on(tIssue.projectId.equals(tProject.id))
+        const byAssignee = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
+            .innerJoin(tIssue)
+            .on(tIssue.projectId.equals(tProject.id))
             .where(tProject.organizationId.equals(tOrganization.id))
             .select({ assigneeId: tIssue.assigneeId, count: ctx.conn.count(tIssue.id) })
             .projectingOptionalValuesAsNullable()
             .groupBy('assigneeId')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, name: tOrganization.name, byAssignee })
             .executeSelectOne()
-        assertType<Exact<typeof row, {
-            id:         number
-            name:       string
-            byAssignee: Array<{ assigneeId: number | null; count: number }>
-        }>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", name as "name", (select json_arrayagg(json_object('assigneeId' value a_1_.assigneeId, 'count' value a_1_.count)) from (select issue.assignee_id as assigneeId, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by issue.assignee_id) a_1_) as "byAssignee" from "organization" where id = :0"`)
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    name: string
+                    byAssignee: Array<{ assigneeId: number | null; count: number }>
+                }
+            >
+        >()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('assigneeId' value a_1_.assigneeId, 'count' value a_1_.count)) from (select issue.assignee_id as assigneeId, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by issue.assignee_id) a_1_) as "byAssignee" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
         expect({ ...row, byAssignee: [...row.byAssignee].sort((a, b) => (a.assigneeId ?? -1) - (b.assigneeId ?? -1)) }).toEqual({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             byAssignee: [
                 { assigneeId: null, count: 1 },
                 { assigneeId: 1, count: 1 },
@@ -1063,7 +1306,7 @@ describe(ctx.label, () => {
             ],
         })
         // The unassigned group's `assigneeId` is PRESENT as null (not absent).
-        const nullGroup = row.byAssignee.find(g => g.assigneeId === null)!
+        const nullGroup = row.byAssignee.find((g) => g.assigneeId === null)!
         expect('assigneeId' in nullGroup).toBe(true)
     })
 
@@ -1073,15 +1316,19 @@ describe(ctx.label, () => {
         // group key `assigneeId` still surfaces present-as-null for the unassigned group
         // through the wrap. Same org-1 grouping; the inner aggregate is unordered.
         ctx.mockNext({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             byAssignee: JSON.stringify([
                 { assigneeId: 1, count: 1 },
                 { assigneeId: 2, count: 1 },
                 { assigneeId: null, count: 1 },
             ]),
         })
-        const byAssignee = ctx.conn.subSelectUsing(tOrganization).from(tProject)
-            .innerJoin(tIssue).on(tIssue.projectId.equals(tProject.id))
+        const byAssignee = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
+            .innerJoin(tIssue)
+            .on(tIssue.projectId.equals(tProject.id))
             .where(tProject.organizationId.equals(tOrganization.id))
             .select({ assigneeId: tIssue.assigneeId, count: ctx.conn.count(tIssue.id) })
             .projectingOptionalValuesAsNullable()
@@ -1089,16 +1336,24 @@ describe(ctx.label, () => {
             .having(ctx.conn.count(tIssue.id).greaterThan(0))
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, name: tOrganization.name, byAssignee })
             .executeSelectOne()
-        assertType<Exact<typeof row, {
-            id:         number
-            name:       string
-            byAssignee: Array<{ assigneeId: number | null; count: number }>
-        }>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", name as "name", (select json_arrayagg(json_object('assigneeId' value a_1_.assigneeId, 'count' value a_1_.count)) from (select issue.assignee_id as assigneeId, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by issue.assignee_id having count(issue.id) > :0) a_1_) as "byAssignee" from "organization" where id = :1"`)
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    name: string
+                    byAssignee: Array<{ assigneeId: number | null; count: number }>
+                }
+            >
+        >()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('assigneeId' value a_1_.assigneeId, 'count' value a_1_.count)) from (select issue.assignee_id as assigneeId, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by issue.assignee_id having count(issue.id) > :0) a_1_) as "byAssignee" from "organization" where id = :1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             0,
@@ -1106,7 +1361,8 @@ describe(ctx.label, () => {
           ]
         `)
         expect({ ...row, byAssignee: [...row.byAssignee].sort((a, b) => (a.assigneeId ?? -1) - (b.assigneeId ?? -1)) }).toEqual({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             byAssignee: [
                 { assigneeId: null, count: 1 },
                 { assigneeId: 1, count: 1 },
@@ -1128,22 +1384,28 @@ describe(ctx.label, () => {
                 { status: 'in_progress', body: 'Use new tokens' },
             ]),
         })
-        const kinds = ctx.conn.subSelectDistinctUsing(tProject).from(tIssue)
+        const kinds = ctx.conn
+            .subSelectDistinctUsing(tProject)
+            .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .select({ status: tIssue.status, body: tIssue.body })
             .projectingOptionalValuesAsNullable()
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, kinds })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, kinds }).executeSelectOne()
 
-        assertType<Exact<typeof row, {
-            id:    number
-            kinds: Array<{ status: string; body: string | null }>
-        }>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(json_object('status' value a_1_.status, 'body' value a_1_.body)) from (select distinct status as status, "body" as body from issue where project_id = project.id) a_1_) as "kinds" from project where id = :0"`)
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    kinds: Array<{ status: string; body: string | null }>
+                }
+            >
+        >()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(json_object('status' value a_1_.status, 'body' value a_1_.body)) from (select distinct status as status, "body" as body from issue where project_id = project.id) a_1_) as "kinds" from project where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1157,7 +1419,7 @@ describe(ctx.label, () => {
             ],
         })
         // The null-body distinct row surfaces `body` present-as-null (not absent).
-        const openRow = row.kinds.find(k => k.status === 'open')!
+        const openRow = row.kinds.find((k) => k.status === 'open')!
         expect('body' in openRow).toBe(true)
         expect(openRow.body).toBe(null)
     })
@@ -1171,23 +1433,28 @@ describe(ctx.label, () => {
         // body is NULL → present as null.
         const expected = { id: 1, tree: [{ id: 1, title: 'Update hero copy', body: null }] }
         ctx.mockNext(expected)
-        const tree = ctx.conn.selectFrom(tIssue)
+        const tree = ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, title: tIssue.title, body: tIssue.body })
             .projectingOptionalValuesAsNullable()
             .recursiveUnionAllOn((child) => tIssue.parentId.equals(child.id))
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, tree })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, tree }).executeSelectOne()
 
-        assertType<Exact<typeof row, {
-            id:   number
-            tree: Array<{ id: number; title: string; body: string | null }>
-        }>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1(id, title, body) as (select id as id, title as title, "body" as body from issue where id = :0 union all select issue.id as id, issue.title as title, issue."body" as body from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as "id", (select json_arrayagg(json_object('id' value id, 'title' value title, 'body' value body)) from recursive_select_1) as "tree" from project where id = :1"`)
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    tree: Array<{ id: number; title: string; body: string | null }>
+                }
+            >
+        >()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with recursive_select_1(id, title, body) as (select id as id, title as title, "body" as body from issue where id = :0 union all select issue.id as id, issue.title as title, issue."body" as body from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as "id", (select json_arrayagg(json_object('id' value id, 'title' value title, 'body' value body)) from recursive_select_1) as "tree" from project where id = :1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1214,27 +1481,37 @@ describe(ctx.label, () => {
                 { title: 'Redesign navbar', body: 'Use new tokens' },
             ]),
         })
-        const issues = ctx.conn.subSelectUsing(tProject).from(tIssue)
-            .where(tIssue.projectId.equals(tProject.id)).where(tIssue.id.equals(1))
+        const issues = ctx.conn
+            .subSelectUsing(tProject)
+            .from(tIssue)
+            .where(tIssue.projectId.equals(tProject.id))
+            .where(tIssue.id.equals(1))
             .select({ title: tIssue.title, body: tIssue.body })
             .projectingOptionalValuesAsNullable()
             .union(
-                ctx.conn.subSelectUsing(tProject).from(tIssue)
-                    .where(tIssue.projectId.equals(tProject.id)).where(tIssue.id.equals(2))
+                ctx.conn
+                    .subSelectUsing(tProject)
+                    .from(tIssue)
+                    .where(tIssue.projectId.equals(tProject.id))
+                    .where(tIssue.id.equals(2))
                     .select({ title: tIssue.title, body: tIssue.body })
                     .projectingOptionalValuesAsNullable(),
             )
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ pid: tProject.id, issues })
-            .executeSelectOne()
-        assertType<Exact<typeof row, {
-            pid:    number
-            issues: Array<{ title: string; body: string | null }>
-        }>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "pid", (select json_arrayagg(json_object('title' value a_1_.title, 'body' value a_1_.body)) from (select title as title, "body" as body from issue where project_id = project.id and id = :0 union select title as title, "body" as body from issue where project_id = project.id and id = :1) a_1_) as "issues" from project where id = :2"`)
+        const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ pid: tProject.id, issues }).executeSelectOne()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    pid: number
+                    issues: Array<{ title: string; body: string | null }>
+                }
+            >
+        >()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "pid", (select json_arrayagg(json_object('title' value a_1_.title, 'body' value a_1_.body)) from (select title as title, "body" as body from issue where project_id = project.id and id = :0 union select title as title, "body" as body from issue where project_id = project.id and id = :1) a_1_) as "issues" from project where id = :2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1251,7 +1528,7 @@ describe(ctx.label, () => {
         })
         // Issue 1's null body is present as null even though the marker was applied on the
         // arms before the union.
-        const issue1 = row.issues.find(i => i.title === 'Update hero copy')!
+        const issue1 = row.issues.find((i) => i.title === 'Update hero copy')!
         expect('body' in issue1).toBe(true)
         expect(issue1.body).toBe(null)
     })
@@ -1265,32 +1542,38 @@ describe(ctx.label, () => {
         // rather than dropping the element. Arm 1 = issue 2 (assignee Grace Hopper →
         // present); arm 2 = issue 3 (assignee NULL → left-join miss → null). The inner
         // aggregate is unordered, so sort before comparing.
-        ctx.mockNext({ names: JSON.stringify([
-            { name: 'Grace Hopper' },
-            { name: null },
-        ]) })
+        ctx.mockNext({ names: JSON.stringify([{ name: 'Grace Hopper' }, { name: null }]) })
         const tAssignee = tAppUser.forUseInLeftJoin()
-        const names = ctx.conn.selectFrom(tIssue)
-            .leftJoin(tAssignee).on(tAssignee.id.equals(tIssue.assigneeId))
+        const names = ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(tAssignee)
+            .on(tAssignee.id.equals(tIssue.assigneeId))
             .where(tIssue.id.equals(2))
             .select({ name: tAssignee.fullName })
             .projectingOptionalValuesAsNullable()
             .union(
-                ctx.conn.selectFrom(tIssue)
-                    .leftJoin(tAssignee).on(tAssignee.id.equals(tIssue.assigneeId))
+                ctx.conn
+                    .selectFrom(tIssue)
+                    .leftJoin(tAssignee)
+                    .on(tAssignee.id.equals(tIssue.assigneeId))
                     .where(tIssue.id.equals(3))
                     .select({ name: tAssignee.fullName })
                     .projectingOptionalValuesAsNullable(),
             )
             .forUseAsInlineAggregatedArrayValue()
-        const row = await ctx.conn.selectFromNoTable()
-            .select({ names })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFromNoTable().select({ names }).executeSelectOne()
 
-        assertType<Exact<typeof row, {
-            names: Array<{ name: string | null }>
-        }>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (select json_arrayagg(json_object('name' value a_1_.name)) from (select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = :0 union select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = :1) a_1_) as "names" from dual"`)
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    names: Array<{ name: string | null }>
+                }
+            >
+        >()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select json_arrayagg(json_object('name' value a_1_.name)) from (select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = :0 union select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = :1) a_1_) as "names" from dual"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -1301,7 +1584,7 @@ describe(ctx.label, () => {
             names: [{ name: null }, { name: 'Grace Hopper' }],
         })
         // The join-miss element is PRESENT with `name === null` through the union wrap.
-        const missRow = row.names.find(n => n.name === null)!
+        const missRow = row.names.find((n) => n.name === null)!
         expect('name' in missRow).toBe(true)
         expect(missRow.name).toBe(null)
     })
@@ -1316,29 +1599,38 @@ describe(ctx.label, () => {
         // `aggregateAsArray` non-null shape). Arm 1 = issue 1 (body NULL → gate miss);
         // arm 2 = issue 2 (body 'Use new tokens'). Unordered inner aggregate → sort
         // before comparing.
-        ctx.mockNext({ items: JSON.stringify([
-            { ref: null, assigneeId: 1 },
-            { ref: 'Use new tokens', assigneeId: 2 },
-        ]) })
-        const items = ctx.conn.selectFrom(tIssue)
+        ctx.mockNext({
+            items: JSON.stringify([
+                { ref: null, assigneeId: 1 },
+                { ref: 'Use new tokens', assigneeId: 2 },
+            ]),
+        })
+        const items = ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ ref: tIssue.body.asRequiredInOptionalObject(), assigneeId: tIssue.assigneeId })
             .projectingOptionalValuesAsNullable()
             .union(
-                ctx.conn.selectFrom(tIssue)
+                ctx.conn
+                    .selectFrom(tIssue)
                     .where(tIssue.id.equals(2))
                     .select({ ref: tIssue.body.asRequiredInOptionalObject(), assigneeId: tIssue.assigneeId })
                     .projectingOptionalValuesAsNullable(),
             )
             .forUseAsInlineAggregatedArrayValue()
-        const row = await ctx.conn.selectFromNoTable()
-            .select({ items })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFromNoTable().select({ items }).executeSelectOne()
 
-        assertType<Exact<typeof row, {
-            items: Array<{ ref: string | null; assigneeId: number | null }>
-        }>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (select json_arrayagg(json_object('ref' value a_1_.ref, 'assigneeId' value a_1_.assigneeId)) from (select "body" as ref, assignee_id as assigneeId from issue where id = :0 union select "body" as ref, assignee_id as assigneeId from issue where id = :1) a_1_) as "items" from dual"`)
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    items: Array<{ ref: string | null; assigneeId: number | null }>
+                }
+            >
+        >()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select json_arrayagg(json_object('ref' value a_1_.ref, 'assigneeId' value a_1_.assigneeId)) from (select "body" as ref, assignee_id as assigneeId from issue where id = :0 union select "body" as ref, assignee_id as assigneeId from issue where id = :1) a_1_) as "items" from dual"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1353,7 +1645,7 @@ describe(ctx.label, () => {
         })
         // The gate-null element is KEPT with `ref === null` present (non-dropping inline
         // runtime), through the union wrap.
-        const gateNull = row.items.find(i => i.assigneeId === 1)!
+        const gateNull = row.items.find((i) => i.assigneeId === 1)!
         expect('ref' in gateNull).toBe(true)
         expect(gateNull.ref).toBe(null)
     })
@@ -1366,30 +1658,41 @@ describe(ctx.label, () => {
         // `json_agg(... json_agg(...) ...)` scalar subquery. Org 1 owns project 1
         // (issues 1, 2) and project 2 (issue 3); json_agg order is engine-defined, so
         // both array levels are sorted before comparing.
-        ctx.mockNext({ orgId: 1, projects: JSON.stringify([
-            { pid: 1, issues: [{ iid: 1 }, { iid: 2 }] },
-            { pid: 2, issues: [{ iid: 3 }] },
-        ]) })
-        const projects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        ctx.mockNext({
+            orgId: 1,
+            projects: JSON.stringify([
+                { pid: 1, issues: [{ iid: 1 }, { iid: 2 }] },
+                { pid: 2, issues: [{ iid: 3 }] },
+            ]),
+        })
+        const projects = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .select({
                 pid: tProject.id,
-                issues: ctx.conn.subSelectUsing(tProject).from(tIssue)
+                issues: ctx.conn
+                    .subSelectUsing(tProject)
+                    .from(tIssue)
                     .where(tIssue.projectId.equals(tProject.id))
                     .select({ iid: tIssue.id })
                     .forUseAsInlineAggregatedArrayValue(),
             })
             .forUseAsInlineAggregatedArrayValue()
-        const row = await ctx.conn.selectFrom(tOrganization)
-            .where(tOrganization.id.equals(1))
-            .select({ orgId: tOrganization.id, projects })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tOrganization).where(tOrganization.id.equals(1)).select({ orgId: tOrganization.id, projects }).executeSelectOne()
 
-        assertType<Exact<typeof row, {
-            orgId:    number
-            projects: Array<{ pid: number; issues: Array<{ iid: number }> }>
-        }>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "orgId", (select json_arrayagg(json_object('pid' value id, 'issues' value (select json_arrayagg(json_object('iid' value id)) from issue where project_id = project.id))) from project where organization_id = "organization".id) as "projects" from "organization" where id = :0"`)
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    orgId: number
+                    projects: Array<{ pid: number; issues: Array<{ iid: number }> }>
+                }
+            >
+        >()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "orgId", (select json_arrayagg(json_object('pid' value id, 'issues' value (select json_arrayagg(json_object('iid' value id)) from issue where project_id = project.id))) from project where organization_id = "organization".id) as "projects" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1397,14 +1700,15 @@ describe(ctx.label, () => {
         `)
         const sorted = {
             ...row,
-            projects: [...row.projects]
-                .map(p => ({ ...p, issues: [...p.issues].sort((a, b) => a.iid - b.iid) }))
-                .sort((a, b) => a.pid - b.pid),
+            projects: [...row.projects].map((p) => ({ ...p, issues: [...p.issues].sort((a, b) => a.iid - b.iid) })).sort((a, b) => a.pid - b.pid),
         }
-        expect(sorted).toEqual({ orgId: 1, projects: [
-            { pid: 1, issues: [{ iid: 1 }, { iid: 2 }] },
-            { pid: 2, issues: [{ iid: 3 }] },
-        ] })
+        expect(sorted).toEqual({
+            orgId: 1,
+            projects: [
+                { pid: 1, issues: [{ iid: 1 }, { iid: 2 }] },
+                { pid: 2, issues: [{ iid: 3 }] },
+            ],
+        })
     })
 
     test('aggregate-as-array-of-one-column-wrapping-inline-object-aggregate-projecting-nullable', async () => {
@@ -1413,29 +1717,49 @@ describe(ctx.label, () => {
         // optional `body` leaf present-as-`null` through the outer aggregate. Emits the inline
         // form `json_agg((select json_agg(…) …))`. Project 1 has issues 1 (body null) and 2, so
         // the single grouped row nests one inner array.
-        ctx.mockNext([{ pid: 1, nested: [[{ id: 1, body: null }, { id: 2, body: 'Use new tokens' }]] }])
-        const inner = ctx.conn.subSelectUsing(tProject).from(tIssue)
+        ctx.mockNext([
+            {
+                pid: 1,
+                nested: [
+                    [
+                        { id: 1, body: null },
+                        { id: 2, body: 'Use new tokens' },
+                    ],
+                ],
+            },
+        ])
+        const inner = ctx.conn
+            .subSelectUsing(tProject)
+            .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .select({ id: tIssue.id, body: tIssue.body })
             .projectingOptionalValuesAsNullable()
             .forUseAsInlineAggregatedArrayValue()
         const nested = ctx.conn.aggregateAsArrayOfOneColumn(inner)
-        const rows = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ pid: tProject.id, nested })
-            .groupBy('pid')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ pid: tProject.id, nested }).groupBy('pid').executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "pid", json_arrayagg((select json_arrayagg(json_object('id' value id, 'body' value "body")) from issue where project_id = project.id)) as "nested" from project where id = :0 group by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "pid", json_arrayagg((select json_arrayagg(json_object('id' value id, 'body' value "body")) from issue where project_id = project.id)) as "nested" from project where id = :0 group by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
         assertType<Exact<typeof rows, Array<{ pid: number; nested: Array<Array<{ id: number; body: string | null }>> }>>>()
-        const inners = rows[0]!.nested.map(arr => [...arr].sort((a, b) => a.id - b.id))
+        const inners = rows[0]!.nested.map((arr) => [...arr].sort((a, b) => a.id - b.id))
         expect('body' in inners[0]![0]!).toBe(true)
-        expect(rows).toEqual([{ pid: 1, nested: [[{ id: 1, body: null }, { id: 2, body: 'Use new tokens' }]] }])
+        expect(rows).toEqual([
+            {
+                pid: 1,
+                nested: [
+                    [
+                        { id: 1, body: null },
+                        { id: 2, body: 'Use new tokens' },
+                    ],
+                ],
+            },
+        ])
     })
 
     // Order-by MODES on an inline aggregate, one per remaining ordering; each
@@ -1445,18 +1769,23 @@ describe(ctx.label, () => {
     // asc vs desc.
     test('inline-aggregate-order-by-asc', async () => {
         ctx.mockNext({ id: 1, projectNames: JSON.stringify(['Internal tools', 'Marketing site']) })
-        const orgNames = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgNames = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .selectOneColumn(tProject.name)
             .orderBy('result', 'asc')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by result asc offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by result asc offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1468,18 +1797,23 @@ describe(ctx.label, () => {
 
     test('inline-aggregate-order-by-asc-nulls-first', async () => {
         ctx.mockNext({ id: 1, projectNames: JSON.stringify(['Internal tools', 'Marketing site']) })
-        const orgNames = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgNames = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .selectOneColumn(tProject.name)
             .orderBy('result', 'asc nulls first')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by result asc nulls first offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by result asc nulls first offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1491,18 +1825,23 @@ describe(ctx.label, () => {
 
     test('inline-aggregate-order-by-desc', async () => {
         ctx.mockNext({ id: 1, projectNames: JSON.stringify(['Marketing site', 'Internal tools']) })
-        const orgNames = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgNames = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .selectOneColumn(tProject.name)
             .orderBy('result', 'desc')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by result desc offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by result desc offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1514,18 +1853,23 @@ describe(ctx.label, () => {
 
     test('inline-aggregate-order-by-desc-nulls-last', async () => {
         ctx.mockNext({ id: 1, projectNames: JSON.stringify(['Marketing site', 'Internal tools']) })
-        const orgNames = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgNames = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .selectOneColumn(tProject.name)
             .orderBy('result', 'desc nulls last')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by result desc nulls last offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by result desc nulls last offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1537,18 +1881,23 @@ describe(ctx.label, () => {
 
     test('inline-aggregate-order-by-insensitive', async () => {
         ctx.mockNext({ id: 1, projectNames: JSON.stringify(['Internal tools', 'Marketing site']) })
-        const orgNames = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgNames = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .selectOneColumn(tProject.name)
             .orderBy('result', 'insensitive')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by lower(result) offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by lower(result) offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1560,18 +1909,23 @@ describe(ctx.label, () => {
 
     test('inline-aggregate-order-by-desc-insensitive', async () => {
         ctx.mockNext({ id: 1, projectNames: JSON.stringify(['Marketing site', 'Internal tools']) })
-        const orgNames = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgNames = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .selectOneColumn(tProject.name)
             .orderBy('result', 'desc insensitive')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by lower(result) desc offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by lower(result) desc offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1583,18 +1937,23 @@ describe(ctx.label, () => {
 
     test('inline-aggregate-order-by-desc-nulls-last-insensitive', async () => {
         ctx.mockNext({ id: 1, projectNames: JSON.stringify(['Marketing site', 'Internal tools']) })
-        const orgNames = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgNames = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .selectOneColumn(tProject.name)
             .orderBy('result', 'desc nulls last insensitive')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by lower(result) desc nulls last offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by lower(result) desc nulls last offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1606,18 +1965,23 @@ describe(ctx.label, () => {
 
     test('inline-aggregate-order-by-desc-nulls-first-insensitive', async () => {
         ctx.mockNext({ id: 1, projectNames: JSON.stringify(['Marketing site', 'Internal tools']) })
-        const orgNames = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgNames = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .selectOneColumn(tProject.name)
             .orderBy('result', 'desc nulls first insensitive')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by lower(result) desc nulls first offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id order by lower(result) desc nulls first offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1632,18 +1996,23 @@ describe(ctx.label, () => {
         // elements come back; org 1 owns two projects, so a cap of 5 keeps both.
         // The order of the elements is unspecified, so sort before comparing.
         ctx.mockNext({ id: 1, projectNames: JSON.stringify(['Marketing site', 'Internal tools']) })
-        const orgNames = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgNames = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .selectOneColumn(tProject.name)
             .limit(5)
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({ id: tOrganization.id, projectNames: orgNames })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id fetch next :0 rows only) a_1_) as "projectNames" from "organization" where id = :1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select name as result from project where organization_id = "organization".id fetch next :0 rows only) a_1_) as "projectNames" from "organization" where id = :1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             5,
@@ -1660,19 +2029,20 @@ describe(ctx.label, () => {
         // hero copy' (priority 2) and 2 'Redesign navbar' (priority 1); priority
         // descending puts issue 1 first, the id is the tiebreaker.
         ctx.mockNext({ id: 1, titles: JSON.stringify(['Update hero copy', 'Redesign navbar']) })
-        const titles = ctx.conn.subSelectUsing(tProject).from(tIssue)
+        const titles = ctx.conn
+            .subSelectUsing(tProject)
+            .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .selectOneColumn(tIssue.title)
             .orderBy(tIssue.priority, 'desc')
             .orderBy(ctx.conn.rawFragment`${tIssue.id}`)
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, titles })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, titles }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select title as result from issue where project_id = project.id order by issue.priority desc, issue.id offset 0 rows) a_1_) as "titles" from project where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select title as result from issue where project_id = project.id order by issue.priority desc, issue.id offset 0 rows) a_1_) as "titles" from project where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1687,21 +2057,22 @@ describe(ctx.label, () => {
         // hooks alone make the order by list of the aggregated array. Project 1's
         // issues by priority descending, then id.
         ctx.mockNext({ id: 1, titles: JSON.stringify(['Update hero copy', 'Redesign navbar']) })
-        const titles = ctx.conn.subSelectUsing(tProject).from(tIssue)
+        const titles = ctx.conn
+            .subSelectUsing(tProject)
+            .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .selectOneColumn(tIssue.title)
             .customizeQuery({
                 beforeOrderByItems: ctx.conn.rawFragment`${tIssue.priority} desc`,
-                afterOrderByItems:  ctx.conn.rawFragment`${tIssue.id}`,
+                afterOrderByItems: ctx.conn.rawFragment`${tIssue.id}`,
             })
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, titles })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, titles }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select title as result from issue where project_id = project.id order by issue.priority desc, issue.id offset 0 rows) a_1_) as "titles" from project where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select title as result from issue where project_id = project.id order by issue.priority desc, issue.id offset 0 rows) a_1_) as "titles" from project where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1716,22 +2087,23 @@ describe(ctx.label, () => {
         // first, then the title, then the id. Project 1's issues have distinct
         // priorities, so the priority decides.
         ctx.mockNext({ id: 1, titles: JSON.stringify(['Update hero copy', 'Redesign navbar']) })
-        const titles = ctx.conn.subSelectUsing(tProject).from(tIssue)
+        const titles = ctx.conn
+            .subSelectUsing(tProject)
+            .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .selectOneColumn(tIssue.title)
             .orderBy('result')
             .customizeQuery({
                 beforeOrderByItems: ctx.conn.rawFragment`${tIssue.priority} desc`,
-                afterOrderByItems:  ctx.conn.rawFragment`${tIssue.id}`,
+                afterOrderByItems: ctx.conn.rawFragment`${tIssue.id}`,
             })
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, titles })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, titles }).executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(a_1_.result) from (select title as result from issue where project_id = project.id order by issue.priority desc, result, issue.id offset 0 rows) a_1_) as "titles" from project where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(a_1_.result) from (select title as result from issue where project_id = project.id order by issue.priority desc, result, issue.id offset 0 rows) a_1_) as "titles" from project where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1746,27 +2118,37 @@ describe(ctx.label, () => {
         // (an array of one element), without writing its aggregates inside the aggregate of the array.
         // org 1 owns projects 1 and 2: 2 projects, the highest id 2.
         ctx.mockNext({ id: 1, projectStats: JSON.stringify([{ projects: 2, highestId: 2 }]) })
-        const projectStats = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const projectStats = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .select({
-                projects:  ctx.conn.count(tProject.id),
+                projects: ctx.conn.count(tProject.id),
                 highestId: ctx.conn.max(tProject.id),
             })
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
                 id: tOrganization.id,
                 projectStats,
             })
             .executeSelectOne()
-        assertType<Exact<typeof row, {
-            id:           number
-            projectStats: Array<{ projects: number; highestId?: number }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    projectStats: Array<{ projects: number; highestId?: number }>
+                }
+            >
+        >()
         expect(row).toEqual({ id: 1, projectStats: [{ projects: 2, highestId: 2 }] })
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_array(json_object('projects' value count(id), 'highestId' value max(id))) from project where organization_id = "organization".id) as "projectStats" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_array(json_object('projects' value count(id), 'highestId' value max(id))) from project where organization_id = "organization".id) as "projectStats" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1777,12 +2159,15 @@ describe(ctx.label, () => {
     test('inline-aggregate-of-one-column-with-only-an-aggregate', async () => {
         // The one-column form: the count of the projects of org 1, alone in the array.
         ctx.mockNext({ id: 1, projectCounts: JSON.stringify([2]) })
-        const projectCounts = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const projectCounts = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .selectOneColumn(ctx.conn.count(tProject.id))
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
                 id: tOrganization.id,
@@ -1791,7 +2176,9 @@ describe(ctx.label, () => {
             .executeSelectOne()
         assertType<Exact<typeof row, { id: number; projectCounts: number[] }>>()
         expect(row).toEqual({ id: 1, projectCounts: [2] })
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_array(count(id)) from project where organization_id = "organization".id) as "projectCounts" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_array(count(id)) from project where organization_id = "organization".id) as "projectCounts" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1803,28 +2190,38 @@ describe(ctx.label, () => {
         // The select of aggregates over no rows still gives its one row: the count is 0 and the max has no value, so
         // the element of the array has no highestId. Org 1 has no project with an id over 100.
         ctx.mockNext({ id: 1, projectStats: JSON.stringify([{ projects: 0, highestId: null }]) })
-        const projectStats = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const projectStats = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .where(tProject.id.greaterThan(100))
             .select({
-                projects:  ctx.conn.count(tProject.id),
+                projects: ctx.conn.count(tProject.id),
                 highestId: ctx.conn.max(tProject.id),
             })
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
                 id: tOrganization.id,
                 projectStats,
             })
             .executeSelectOne()
-        assertType<Exact<typeof row, {
-            id:           number
-            projectStats: Array<{ projects: number; highestId?: number }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    projectStats: Array<{ projects: number; highestId?: number }>
+                }
+            >
+        >()
         expect(row).toEqual({ id: 1, projectStats: [{ projects: 0 }] })
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_array(json_object('projects' value count(id), 'highestId' value max(id))) from project where organization_id = "organization".id and id > :0) as "projectStats" from "organization" where id = :1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_array(json_object('projects' value count(id), 'highestId' value max(id))) from project where organization_id = "organization".id and id > :0) as "projectStats" from "organization" where id = :1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
@@ -1837,13 +2234,16 @@ describe(ctx.label, () => {
         // The one-column form over no rows: the max has no value, and an array of values leaves it out, so the
         // array is empty. Org 1 has no project with an id over 100.
         ctx.mockNext({ id: 1, highestIds: JSON.stringify([null]) })
-        const highestIds = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const highestIds = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .where(tProject.id.greaterThan(100))
             .selectOneColumn(ctx.conn.max(tProject.id))
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
                 id: tOrganization.id,
@@ -1852,7 +2252,9 @@ describe(ctx.label, () => {
             .executeSelectOne()
         assertType<Exact<typeof row, { id: number; highestIds: number[] }>>()
         expect(row).toEqual({ id: 1, highestIds: [] })
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_array(max(id)) from project where organization_id = "organization".id and id > :0) as "highestIds" from "organization" where id = :1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_array(max(id)) from project where organization_id = "organization".id and id > :0) as "highestIds" from "organization" where id = :1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
@@ -1864,11 +2266,13 @@ describe(ctx.label, () => {
     test('inline-aggregate-of-uncorrelated-select-with-only-aggregates', async () => {
         // The same without referring to the outer query: the 4 projects of every organization.
         ctx.mockNext({ id: 1, projectStats: JSON.stringify([{ projects: 4 }]) })
-        const projectStats = ctx.conn.selectFrom(tProject)
+        const projectStats = ctx.conn
+            .selectFrom(tProject)
             .select({ projects: ctx.conn.count(tProject.id) })
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
                 id: tOrganization.id,
@@ -1877,7 +2281,9 @@ describe(ctx.label, () => {
             .executeSelectOne()
         assertType<Exact<typeof row, { id: number; projectStats: Array<{ projects: number }> }>>()
         expect(row).toEqual({ id: 1, projectStats: [{ projects: 4 }] })
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select json_array(json_object('projects' value count(id))) from project) as "projectStats" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_array(json_object('projects' value count(id))) from project) as "projectStats" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

@@ -27,7 +27,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // === default: emulate NULL propagation with a poison CASE ===
 
@@ -36,11 +38,14 @@ describe(ctx.label, () => {
         // NULL — what every other database answers. Oracle's bare `||` would hand back '!'.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, tagged: tIssue.body.concat('!') })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when "body" is null then null else "body" || :0 end as "tagged" from issue where id = :1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", case when "body" is null then null else "body" || :0 end as "tagged" from issue where id = :1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "!",
@@ -56,7 +61,8 @@ describe(ctx.label, () => {
         // emitted, just `title || :0`. The result type is required too.
         const expected = [{ id: 2, tagged: 'Redesign navbar!' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({ id: tIssue.id, tagged: tIssue.title.concat('!') })
             .executeSelectMany()
@@ -77,11 +83,14 @@ describe(ctx.label, () => {
         // CASE per `||`). Issue 2 has a present body, so the value flows through the ELSE arm.
         const expected = [{ id: 2, v: 'Use new tokensab' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({ id: tIssue.id, v: tIssue.body.concat('a').concat('b') })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when "body" is null then null else "body" || :0 || :1 end as "v" from issue where id = :2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", case when "body" is null then null else "body" || :0 || :1 end as "v" from issue where id = :2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "a",
@@ -103,11 +112,14 @@ describe(ctx.label, () => {
         // guards it. Issue 2 has body='Use new tokens', title='Redesign navbar'.
         const expected = [{ id: 2, v: 'Redesign navbarUse new tokens' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({ id: tIssue.id, v: tIssue.title.concatIfValue('').concat(tIssue.body) })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when "body" is null then null else title || "body" end as "v" from issue where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", case when "body" is null then null else title || "body" end as "v" from issue where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -124,7 +136,8 @@ describe(ctx.label, () => {
         // threw `Cannot read properties of undefined (reading 'toSql')` on this type-checkable query.
         const expected = [{ id: 2, v: 'Redesign navbarRedesign navbar' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({ id: tIssue.id, v: tIssue.title.concatIfValue(undefined).concat(tIssue.title) })
             .executeSelectMany()
@@ -153,11 +166,14 @@ describe(ctx.label, () => {
         const nested = tIssue.body.concat(tIssue.body).valueWhenNull('Z')
         const expected = [{ id: 2, v: 'Use new tokensRedesign navbarUse new tokensUse new tokens' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({ id: tIssue.id, v: tIssue.body.concat(tIssue.title).concat(nested) })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when "body" is null or nvl(case when "body" is null or "body" is null then null else "body" || "body" end, :0) is null then null else "body" || title || nvl(case when "body" is null or "body" is null then null else "body" || "body" end, :1) end as "v" from issue where id = :2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", case when "body" is null or nvl(case when "body" is null or "body" is null then null else "body" || "body" end, :0) is null then null else "body" || title || nvl(case when "body" is null or "body" is null then null else "body" || "body" end, :1) end as "v" from issue where id = :2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "Z",
@@ -178,11 +194,14 @@ describe(ctx.label, () => {
         const nested = tIssue.body.concat(ctx.conn.optionalConst(null, 'string')).valueWhenNull('Z')
         const expected = [{ id: 2, v: 'Use new tokensRedesign navbarZ' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({ id: tIssue.id, v: tIssue.body.concat(tIssue.title).concat(nested) })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when "body" is null or nvl(null, :0) is null then null else "body" || title || nvl(null, :1) end as "v" from issue where id = :2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", case when "body" is null or nvl(null, :0) is null then null else "body" || title || nvl(null, :1) end as "v" from issue where id = :2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "Z",
@@ -200,11 +219,14 @@ describe(ctx.label, () => {
         // `||` would make the pattern '%' and match issue 1 (see the ignoreNullInConcat test below).
         const expected: Array<{ id: number }> = []
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1).and(tIssue.title.startsWith(tIssue.body)))
             .select({ id: tIssue.id })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where id = :0 and title like (case when replace(replace(replace("body", '\\', '\\\\'), '%', '\\%'), '_', '\\_') is null then null else replace(replace(replace("body", '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%' end) escape '\\'"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id" from issue where id = :0 and title like (case when replace(replace(replace("body", '\\', '\\\\'), '%', '\\%'), '_', '\\_') is null then null else replace(replace(replace("body", '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%' end) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -219,10 +241,7 @@ describe(ctx.label, () => {
         // `title like (:0 || '%')`. Issue 2's title is 'Redesign navbar'.
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.title.startsWith('Redesign'))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.title.startsWith('Redesign')).select({ id: tIssue.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where title like (:0 || '%') escape '\\'"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -241,7 +260,8 @@ describe(ctx.label, () => {
         const conn = ctx.withIgnoreNullInConcat()
         const expected = [{ id: 1, tagged: '!' }]
         ctx.mockNext(expected)
-        const rows = await conn.selectFrom(tIssue)
+        const rows = await conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, tagged: tIssue.body.concat('!') })
             .executeSelectMany()
@@ -263,11 +283,14 @@ describe(ctx.label, () => {
         const conn = ctx.withIgnoreNullInConcat()
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await conn.selectFrom(tIssue)
+        const rows = await conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1).and(tIssue.title.startsWith(tIssue.body)))
             .select({ id: tIssue.id })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where id = :0 and title like (replace(replace(replace("body", '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') escape '\\'"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id" from issue where id = :0 and title like (replace(replace(replace("body", '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -285,7 +308,8 @@ describe(ctx.label, () => {
         const conn = ctx.withLibraryFunctions()
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await conn.selectFrom(tIssue)
+        const rows = await conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, tagged: tIssue.body.concat('!') })
             .executeSelectMany()
@@ -304,7 +328,8 @@ describe(ctx.label, () => {
         const conn = ctx.withLibraryFunctions()
         const expected = [{ id: 2, tagged: 'Use new tokens!' }]
         ctx.mockNext(expected)
-        const rows = await conn.selectFrom(tIssue)
+        const rows = await conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({ id: tIssue.id, tagged: tIssue.body.concat('!') })
             .executeSelectMany()
@@ -326,11 +351,10 @@ describe(ctx.label, () => {
         const conn = ctx.withLibraryFunctions()
         const expected: Array<{ id: number }> = []
         ctx.mockNext(expected)
-        const rows = await conn.selectFrom(tIssue)
-            .where(tIssue.title.startsWith(tIssue.body))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where title like tsq_string_util.concat_strict(replace(replace(replace("body", '\\', '\\\\'), '%', '\\%'), '_', '\\_'), '%') escape '\\'"`)
+        const rows = await conn.selectFrom(tIssue).where(tIssue.title.startsWith(tIssue.body)).select({ id: tIssue.id }).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id" from issue where title like tsq_string_util.concat_strict(replace(replace(replace("body", '\\', '\\\\'), '%', '\\%'), '_', '\\_'), '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
         expect(rows).toEqual(expected)
@@ -341,10 +365,7 @@ describe(ctx.label, () => {
         const conn = ctx.withLibraryFunctions()
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = await conn.selectFrom(tIssue)
-            .where(tIssue.title.startsWith('Redesign'))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        const rows = await conn.selectFrom(tIssue).where(tIssue.title.startsWith('Redesign')).select({ id: tIssue.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where title like tsq_string_util.concat_strict(:0, '%') escape '\\'"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -359,11 +380,10 @@ describe(ctx.label, () => {
         const conn = ctx.withLibraryFunctions()
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = await conn.selectFrom(tIssue)
-            .where(tIssue.title.contains('design'))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where title like tsq_string_util.concat_strict(tsq_string_util.concat_strict('%', :0), '%') escape '\\'"`)
+        const rows = await conn.selectFrom(tIssue).where(tIssue.title.contains('design')).select({ id: tIssue.id }).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id" from issue where title like tsq_string_util.concat_strict(tsq_string_util.concat_strict('%', :0), '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "design",
@@ -380,10 +400,7 @@ describe(ctx.label, () => {
         const conn = ctx.withLibraryFunctions()
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = await conn.selectFrom(tIssue)
-            .where(tIssue.title.concat('!').equals('Redesign navbar!'))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        const rows = await conn.selectFrom(tIssue).where(tIssue.title.concat('!').equals('Redesign navbar!')).select({ id: tIssue.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where tsq_string_util.concat_strict(title, :0) = :1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -399,11 +416,14 @@ describe(ctx.label, () => {
         const conn = ctx.withLibraryFunctions()
         const expected = [{ id: 2, v: 'Redesign navbarab' }]
         ctx.mockNext(expected)
-        const rows = await conn.selectFrom(tIssue)
+        const rows = await conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({ id: tIssue.id, v: tIssue.title.concat('a').concat('b') })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", tsq_string_util.concat_strict(tsq_string_util.concat_strict(title, :0), :1) as "v" from issue where id = :2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", tsq_string_util.concat_strict(tsq_string_util.concat_strict(title, :0), :1) as "v" from issue where id = :2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "a",
@@ -421,11 +441,14 @@ describe(ctx.label, () => {
         // NULL. Issue 2: title 'Redesign navbar', body 'Use new tokens'.
         const expected = [{ id: 2, v: 'Redesign navbarUse new tokens!' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({ id: tIssue.id, v: tIssue.title.concat(tIssue.body.concat('!')) })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when "body" is null then null else title || "body" || :0 end as "v" from issue where id = :1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", case when "body" is null then null else title || "body" || :0 end as "v" from issue where id = :1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "!",
@@ -441,13 +464,14 @@ describe(ctx.label, () => {
         // as the receiver of a chain, or nested as an operand — and that is known
         // while building, so each is emitted as a bare NULL and comes back absent.
         ctx.mockNext([{ id: 2, a: null, b: null, c: null }])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({
                 id: tIssue.id,
-                a:  ctx.conn.optionalConst(null, 'string').concat('!'),
-                b:  ctx.conn.optionalConst(null, 'string').concat('!').concat(tIssue.title),
-                c:  tIssue.title.concat(ctx.conn.optionalConst(null, 'string').concat('!')),
+                a: ctx.conn.optionalConst(null, 'string').concat('!'),
+                b: ctx.conn.optionalConst(null, 'string').concat('!').concat(tIssue.title),
+                c: tIssue.title.concat(ctx.conn.optionalConst(null, 'string').concat('!')),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", null as "a", null as "b", null as "c" from issue where id = :0"`)
@@ -465,11 +489,14 @@ describe(ctx.label, () => {
         // poisoned pattern is NULL inside `lower(...)`, so the row is excluded.
         const expected: Array<{ id: number }> = []
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1).and(tIssue.title.startsWithInsensitive(tIssue.body)))
             .select({ id: tIssue.id })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where id = :0 and lower(title) like lower(case when replace(replace(replace("body", '\\', '\\\\'), '%', '\\%'), '_', '\\_') is null then null else replace(replace(replace("body", '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%' end) escape '\\'"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id" from issue where id = :0 and lower(title) like lower(case when replace(replace(replace("body", '\\', '\\\\'), '%', '\\%'), '_', '\\_') is null then null else replace(replace(replace("body", '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%' end) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -483,10 +510,7 @@ describe(ctx.label, () => {
         const conn = ctx.withLibraryFunctions()
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = await conn.selectFrom(tIssue)
-            .where(tIssue.title.endsWith('navbar'))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        const rows = await conn.selectFrom(tIssue).where(tIssue.title.endsWith('navbar')).select({ id: tIssue.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where title like tsq_string_util.concat_strict('%', :0) escape '\\'"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -504,13 +528,16 @@ describe(ctx.label, () => {
         const conn = ctx.withLibraryFunctions()
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = await conn.selectFrom(tIssue)
+        const rows = await conn
+            .selectFrom(tIssue)
             .where(tIssue.title.startsWithInsensitive('REDESIGN'))
             .where(tIssue.title.endsWithInsensitive('NavBar'))
             .where(tIssue.title.containsInsensitive('SIGN'))
             .select({ id: tIssue.id })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where lower(title) like lower(tsq_string_util.concat_strict(:0, '%')) escape '\\' and lower(title) like lower(tsq_string_util.concat_strict('%', :1)) escape '\\' and lower(title) like lower(tsq_string_util.concat_strict(tsq_string_util.concat_strict('%', :2), '%')) escape '\\'"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id" from issue where lower(title) like lower(tsq_string_util.concat_strict(:0, '%')) escape '\\' and lower(title) like lower(tsq_string_util.concat_strict('%', :1)) escape '\\' and lower(title) like lower(tsq_string_util.concat_strict(tsq_string_util.concat_strict('%', :2), '%')) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "REDESIGN",
@@ -530,7 +557,8 @@ describe(ctx.label, () => {
         // issue 2 has 'Use new tokens'.
         const expected = [{ id: 1 }, { id: 2, byFind: 'Redesign navbar', byReplacement: 'Redesign Use new tokensbar' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.in([1, 2]))
             .select({
                 id: tIssue.id,
@@ -539,7 +567,9 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when "body" is null then null else replace(title collate BINARY, "body" collate BINARY, :0) collate USING_NLS_COMP end as "byFind", case when "body" is null then null else replace(title collate BINARY_CI, :1 collate BINARY_CI, "body") collate USING_NLS_COMP end as "byReplacement" from issue where id in (:2, :3) order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", case when "body" is null then null else replace(title collate BINARY, "body" collate BINARY, :0) collate USING_NLS_COMP end as "byFind", case when "body" is null then null else replace(title collate BINARY_CI, :1 collate BINARY_CI, "body") collate USING_NLS_COMP end as "byReplacement" from issue where id in (:2, :3) order by "id""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "X",
@@ -557,7 +587,8 @@ describe(ctx.label, () => {
         const conn = ctx.withIgnoreNullInConcat()
         const expected = [{ id: 1, byFind: 'Update hero copy', byReplacement: 'Update copy' }]
         ctx.mockNext(expected)
-        const rows = await conn.selectFrom(tIssue)
+        const rows = await conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
@@ -565,7 +596,9 @@ describe(ctx.label, () => {
                 byReplacement: tIssue.title.replaceAllInsensitive('HERO ', tIssue.body),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", replace(title collate BINARY, "body" collate BINARY, :0) collate USING_NLS_COMP as "byFind", replace(title collate BINARY_CI, :1 collate BINARY_CI, "body") collate USING_NLS_COMP as "byReplacement" from issue where id = :2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", replace(title collate BINARY, "body" collate BINARY, :0) collate USING_NLS_COMP as "byFind", replace(title collate BINARY_CI, :1 collate BINARY_CI, "body") collate USING_NLS_COMP as "byReplacement" from issue where id = :2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "X",
@@ -581,7 +614,8 @@ describe(ctx.label, () => {
         const conn = ctx.withLibraryFunctions()
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await conn.selectFrom(tIssue)
+        const rows = await conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
@@ -589,7 +623,9 @@ describe(ctx.label, () => {
                 byReplacement: tIssue.title.replaceAllInsensitive('HERO ', tIssue.body),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when "body" is null then null else replace(title collate BINARY, "body" collate BINARY, :0) collate USING_NLS_COMP end as "byFind", case when "body" is null then null else replace(title collate BINARY_CI, :1 collate BINARY_CI, "body") collate USING_NLS_COMP end as "byReplacement" from issue where id = :2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", case when "body" is null then null else replace(title collate BINARY, "body" collate BINARY, :0) collate USING_NLS_COMP end as "byFind", case when "body" is null then null else replace(title collate BINARY_CI, :1 collate BINARY_CI, "body") collate USING_NLS_COMP end as "byReplacement" from issue where id = :2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "X",

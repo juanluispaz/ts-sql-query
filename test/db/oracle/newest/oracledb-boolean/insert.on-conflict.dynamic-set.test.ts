@@ -23,7 +23,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: Oracle has no INSERT…ON CONFLICT (uses MERGE)
     /*
@@ -642,8 +644,7 @@ describe(ctx.label, () => {
     })
     */
 
-
-// NOT-APPLICABLE: Oracle has no ON CONFLICT ON CONSTRAINT
+    // NOT-APPLICABLE: Oracle has no ON CONFLICT ON CONSTRAINT
     /*
     test('on-constraint-do-update-set-if-value-passes-real-valued-properties-through-the-gate', async () => {
         // `onConflictOnConstraint(rawFragment`name`).doUpdateSetIfValue({...})` --
@@ -674,7 +675,7 @@ describe(ctx.label, () => {
     })
     */
 
-// NOT-APPLICABLE: Oracle has no ON CONFLICT ON CONSTRAINT
+    // NOT-APPLICABLE: Oracle has no ON CONFLICT ON CONSTRAINT
     /*
     test('on-constraint-do-update-dynamic-set-then-set-builds-incremental-update', async () => {
         // `onConflictOnConstraint(rawFragment`name`).doUpdateDynamicSet()` opens an
@@ -731,7 +732,7 @@ describe(ctx.label, () => {
     // pin that the trailing RETURNING / returningLastInsertedId clause and the
     // CONSTRAINT-target opener survive the degrade.
 
-// NOT-APPLICABLE: Oracle has no INSERT…ON CONFLICT (uses MERGE)
+    // NOT-APPLICABLE: Oracle has no INSERT…ON CONFLICT (uses MERGE)
     /*
     test('empty-on-conflict-update-set-degrades-to-conflict-noop-preserving-returning-id', async () => {
         // `doUpdateDynamicSet({archivedAt:null})` then `ignoreAnySetWithNoValue()`
@@ -758,7 +759,7 @@ describe(ctx.label, () => {
     })
     */
 
-// NOT-APPLICABLE: Oracle has no INSERT…ON CONFLICT (uses MERGE)
+    // NOT-APPLICABLE: Oracle has no INSERT…ON CONFLICT (uses MERGE)
     /*
     test('empty-on-conflict-update-set-degrades-to-conflict-noop-preserving-returning-object-many', async () => {
         // The one-shot `doUpdateSetIfValue({archivedAt:undefined})` empties the
@@ -785,7 +786,7 @@ describe(ctx.label, () => {
     })
     */
 
-// NOT-APPLICABLE: Oracle has no INSERT…ON CONFLICT (uses MERGE)
+    // NOT-APPLICABLE: Oracle has no INSERT…ON CONFLICT (uses MERGE)
     /*
     test('empty-on-conflict-update-set-degrades-to-conflict-noop-preserving-returning-last-inserted-id', async () => {
         // Emptying the update-set degrades to `… do nothing`, and a trailing
@@ -812,7 +813,7 @@ describe(ctx.label, () => {
     })
     */
 
-// NOT-APPLICABLE: Oracle has no INSERT…ON CONFLICT (uses MERGE)
+    // NOT-APPLICABLE: Oracle has no INSERT…ON CONFLICT (uses MERGE)
     /*
     test('empty-on-conflict-on-constraint-set-degrades-to-conflict-noop', async () => {
         // The CONSTRAINT-target opener also degrades when its update-set empties.
@@ -1067,5 +1068,4 @@ describe(ctx.label, () => {
         })
     })
     */
-
 })

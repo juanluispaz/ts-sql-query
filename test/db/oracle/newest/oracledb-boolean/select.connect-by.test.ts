@@ -17,7 +17,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('start-with-connect-by-prior-walks-tree-from-roots', async () => {
         // Tree shape after seeding: 3 ← 2 ← 1, plus 4 (root standalone).
@@ -31,14 +33,16 @@ describe(ctx.label, () => {
             { id: 4, parentId: null },
         ])
 
-        const runQuery = () => ctx.conn.selectFrom(tIssue)
-            .startWith(tIssue.parentId.isNull())
-            .connectBy(prior => prior(tIssue.id).equals(tIssue.parentId))
-            .select({
-                id:       tIssue.id,
-                parentId: tIssue.parentId,
-            })
-            .executeSelectMany()
+        const runQuery = () =>
+            ctx.conn
+                .selectFrom(tIssue)
+                .startWith(tIssue.parentId.isNull())
+                .connectBy((prior) => prior(tIssue.id).equals(tIssue.parentId))
+                .select({
+                    id: tIssue.id,
+                    parentId: tIssue.parentId,
+                })
+                .executeSelectMany()
 
         let rows!: Array<{ id: number; parentId?: number }>
         if (ctx.realDbEnabled) {
@@ -51,7 +55,9 @@ describe(ctx.label, () => {
             rows = await runQuery()
         }
 
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select id as "id", parent_id as "parentId" from issue start with parent_id is null connect by prior id = parent_id"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select id as "id", parent_id as "parentId" from issue start with parent_id is null connect by prior id = parent_id"`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; parentId?: number }>>>()
 
@@ -60,7 +66,7 @@ describe(ctx.label, () => {
         // 3→2→1 chain comes through depth-first. Sort by id for a
         // stable comparison since Oracle does not guarantee row order
         // beyond the hierarchical traversal.
-        const ids = rows.map(r => r.id).sort()
+        const ids = rows.map((r) => r.id).sort()
         expect(ids).toEqual([1, 2, 3, 4])
     })
 
@@ -76,14 +82,16 @@ describe(ctx.label, () => {
             { id: 4, parentId: null },
         ])
 
-        const runQuery = () => ctx.conn.selectFrom(tIssue)
-            .startWith(tIssue.parentId.isNull())
-            .connectByNoCycle(prior => prior(tIssue.id).equals(tIssue.parentId))
-            .select({
-                id:       tIssue.id,
-                parentId: tIssue.parentId,
-            })
-            .executeSelectMany()
+        const runQuery = () =>
+            ctx.conn
+                .selectFrom(tIssue)
+                .startWith(tIssue.parentId.isNull())
+                .connectByNoCycle((prior) => prior(tIssue.id).equals(tIssue.parentId))
+                .select({
+                    id: tIssue.id,
+                    parentId: tIssue.parentId,
+                })
+                .executeSelectMany()
 
         let rows!: Array<{ id: number; parentId?: number }>
         if (ctx.realDbEnabled) {
@@ -96,7 +104,9 @@ describe(ctx.label, () => {
             rows = await runQuery()
         }
 
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select id as "id", parent_id as "parentId" from issue start with parent_id is null connect by nocycle prior id = parent_id"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select id as "id", parent_id as "parentId" from issue start with parent_id is null connect by nocycle prior id = parent_id"`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; parentId?: number }>>>()
         expect(rows.length).toBe(4)
@@ -113,15 +123,17 @@ describe(ctx.label, () => {
             { id: 4, parentId: null },
         ])
 
-        const runQuery = () => ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.notEquals('in_progress'))
-            .startWith(tIssue.parentId.isNull())
-            .connectBy(prior => prior(tIssue.id).equals(tIssue.parentId))
-            .select({
-                id:       tIssue.id,
-                parentId: tIssue.parentId,
-            })
-            .executeSelectMany()
+        const runQuery = () =>
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.status.notEquals('in_progress'))
+                .startWith(tIssue.parentId.isNull())
+                .connectBy((prior) => prior(tIssue.id).equals(tIssue.parentId))
+                .select({
+                    id: tIssue.id,
+                    parentId: tIssue.parentId,
+                })
+                .executeSelectMany()
 
         let rows!: Array<{ id: number; parentId?: number }>
         if (ctx.realDbEnabled) {
@@ -134,7 +146,9 @@ describe(ctx.label, () => {
             rows = await runQuery()
         }
 
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select id as "id", parent_id as "parentId" from issue where status <> :0 start with parent_id is null connect by prior id = parent_id"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select id as "id", parent_id as "parentId" from issue where status <> :0 start with parent_id is null connect by prior id = parent_id"`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`
           [
             "in_progress",
@@ -148,15 +162,12 @@ describe(ctx.label, () => {
         // issue 2's "in_progress" status means it falls out but its
         // descendant 1 stays. Result: {3, 1, 4} on real DB.
         if (ctx.realDbEnabled) {
-            const ids = rows.map(r => r.id).sort()
+            const ids = rows.map((r) => r.id).sort()
             expect(ids).toEqual([1, 3, 4])
         } else {
             // The mock returns exactly what `mockNext(...)` queued
             // (parentId null is stripped from the optional column).
-            expect(rows).toEqual([
-                { id: 1, parentId: 2 },
-                { id: 4 },
-            ])
+            expect(rows).toEqual([{ id: 1, parentId: 2 }, { id: 4 }])
         }
     })
 
@@ -164,21 +175,20 @@ describe(ctx.label, () => {
         // The optional join is used only by START WITH, so it must stay in the
         // query. Tree {3 ← 2 ← 1, 4}: the root is the issue of the project
         // 'Internal tools' (issue 3), and the walk reaches 2 and 1.
-        ctx.mockNext([
-            { id: 3 },
-            { id: 2, parentId: 3 },
-            { id: 1, parentId: 2 },
-        ])
+        ctx.mockNext([{ id: 3 }, { id: 2, parentId: 3 }, { id: 1, parentId: 2 }])
 
-        const runQuery = () => ctx.conn.selectFrom(tIssue)
-            .optionalJoin(tProject).on(tProject.id.equals(tIssue.projectId))
-            .startWith(tProject.name.equals('Internal tools'))
-            .connectBy(prior => prior(tIssue.id).equals(tIssue.parentId))
-            .select({
-                id:       tIssue.id,
-                parentId: tIssue.parentId,
-            })
-            .executeSelectMany()
+        const runQuery = () =>
+            ctx.conn
+                .selectFrom(tIssue)
+                .optionalJoin(tProject)
+                .on(tProject.id.equals(tIssue.projectId))
+                .startWith(tProject.name.equals('Internal tools'))
+                .connectBy((prior) => prior(tIssue.id).equals(tIssue.parentId))
+                .select({
+                    id: tIssue.id,
+                    parentId: tIssue.parentId,
+                })
+                .executeSelectMany()
 
         let rows!: Array<{ id: number; parentId?: number }>
         if (ctx.realDbEnabled) {
@@ -191,14 +201,16 @@ describe(ctx.label, () => {
             rows = await runQuery()
         }
 
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select issue.id as "id", issue.parent_id as "parentId" from issue join project on project.id = issue.project_id start with project.name = :0 connect by prior issue.id = issue.parent_id"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select issue.id as "id", issue.parent_id as "parentId" from issue join project on project.id = issue.project_id start with project.name = :0 connect by prior issue.id = issue.parent_id"`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`
           [
             "Internal tools",
           ]
         `)
         assertType<Exact<typeof rows, Array<{ id: number; parentId?: number }>>>()
-        expect(rows.map(r => r.id).sort()).toEqual([1, 2, 3])
+        expect(rows.map((r) => r.id).sort()).toEqual([1, 2, 3])
     })
 
     test('connect-by-over-an-optional-join-keeps-the-join', async () => {
@@ -206,22 +218,20 @@ describe(ctx.label, () => {
         // to the children in the project 'Marketing site'. Tree {3 ← 2 ← 1, 4}:
         // the roots are 3 and 4, and from 3 the walk reaches 2 (project 1) and 1
         // (project 1).
-        ctx.mockNext([
-            { id: 3 },
-            { id: 2, parentId: 3 },
-            { id: 1, parentId: 2 },
-            { id: 4 },
-        ])
+        ctx.mockNext([{ id: 3 }, { id: 2, parentId: 3 }, { id: 1, parentId: 2 }, { id: 4 }])
 
-        const runQuery = () => ctx.conn.selectFrom(tIssue)
-            .optionalJoin(tProject).on(tProject.id.equals(tIssue.projectId))
-            .startWith(tIssue.parentId.isNull())
-            .connectBy(prior => prior(tIssue.id).equals(tIssue.parentId).and(tProject.name.equals('Marketing site')))
-            .select({
-                id:       tIssue.id,
-                parentId: tIssue.parentId,
-            })
-            .executeSelectMany()
+        const runQuery = () =>
+            ctx.conn
+                .selectFrom(tIssue)
+                .optionalJoin(tProject)
+                .on(tProject.id.equals(tIssue.projectId))
+                .startWith(tIssue.parentId.isNull())
+                .connectBy((prior) => prior(tIssue.id).equals(tIssue.parentId).and(tProject.name.equals('Marketing site')))
+                .select({
+                    id: tIssue.id,
+                    parentId: tIssue.parentId,
+                })
+                .executeSelectMany()
 
         let rows!: Array<{ id: number; parentId?: number }>
         if (ctx.realDbEnabled) {
@@ -234,14 +244,16 @@ describe(ctx.label, () => {
             rows = await runQuery()
         }
 
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select issue.id as "id", issue.parent_id as "parentId" from issue join project on project.id = issue.project_id start with issue.parent_id is null connect by prior issue.id = issue.parent_id and project.name = :0"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select issue.id as "id", issue.parent_id as "parentId" from issue join project on project.id = issue.project_id start with issue.parent_id is null connect by prior issue.id = issue.parent_id and project.name = :0"`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`
           [
             "Marketing site",
           ]
         `)
         assertType<Exact<typeof rows, Array<{ id: number; parentId?: number }>>>()
-        expect(rows.map(r => r.id).sort()).toEqual([1, 2, 3, 4])
+        expect(rows.map((r) => r.id).sort()).toEqual([1, 2, 3, 4])
     })
 
     test('connect-by-ordering-siblings-only-emits-order-siblings-by', async () => {
@@ -257,16 +269,18 @@ describe(ctx.label, () => {
             { id: 4, parentId: null },
         ])
 
-        const runQuery = () => ctx.conn.selectFrom(tIssue)
-            .startWith(tIssue.parentId.isNull())
-            .connectBy(prior => prior(tIssue.id).equals(tIssue.parentId))
-            .select({
-                id:       tIssue.id,
-                parentId: tIssue.parentId,
-            })
-            .orderBy('id')
-            .orderingSiblingsOnly()
-            .executeSelectMany()
+        const runQuery = () =>
+            ctx.conn
+                .selectFrom(tIssue)
+                .startWith(tIssue.parentId.isNull())
+                .connectBy((prior) => prior(tIssue.id).equals(tIssue.parentId))
+                .select({
+                    id: tIssue.id,
+                    parentId: tIssue.parentId,
+                })
+                .orderBy('id')
+                .orderingSiblingsOnly()
+                .executeSelectMany()
 
         let rows!: Array<{ id: number; parentId?: number }>
         if (ctx.realDbEnabled) {
@@ -279,11 +293,13 @@ describe(ctx.label, () => {
             rows = await runQuery()
         }
 
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select id as "id", parent_id as "parentId" from issue start with parent_id is null connect by prior id = parent_id order siblings by "id""`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select id as "id", parent_id as "parentId" from issue start with parent_id is null connect by prior id = parent_id order siblings by "id""`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; parentId?: number }>>>()
         expect(rows.length).toBe(4)
-        const ids = rows.map(r => r.id).sort()
+        const ids = rows.map((r) => r.id).sort()
         expect(ids).toEqual([1, 2, 3, 4])
     })
 
@@ -304,13 +320,15 @@ describe(ctx.label, () => {
             { id: 4, parentId: null },
         ])
 
-        const runQuery = () => ctx.conn.selectFrom(tIssue)
-            .connectBy(prior => prior(tIssue.id).equals(tIssue.parentId))
-            .select({
-                id:       tIssue.id,
-                parentId: tIssue.parentId,
-            })
-            .executeSelectMany()
+        const runQuery = () =>
+            ctx.conn
+                .selectFrom(tIssue)
+                .connectBy((prior) => prior(tIssue.id).equals(tIssue.parentId))
+                .select({
+                    id: tIssue.id,
+                    parentId: tIssue.parentId,
+                })
+                .executeSelectMany()
 
         let rows!: Array<{ id: number; parentId?: number }>
         if (ctx.realDbEnabled) {
@@ -329,7 +347,7 @@ describe(ctx.label, () => {
         expect(rows.length).toBe(7)
         // Sort for a stable comparison: the CONNECT BY walk order is not
         // guaranteed beyond the hierarchical traversal.
-        const ids = rows.map(r => r.id).sort()
+        const ids = rows.map((r) => r.id).sort()
         expect(ids).toEqual([1, 1, 1, 2, 2, 3, 4])
     })
 
@@ -349,19 +367,21 @@ describe(ctx.label, () => {
         ])
 
         const connection = ctx.conn
-        const runQuery = () => connection.selectFrom(tIssue)
-            .startWith(tIssue.parentId.isNull())
-            .connectBy(prior => prior(tIssue.id).equals(tIssue.parentId))
-            .select({
-                id:       tIssue.id,
-                parentId: tIssue.parentId,
-            })
-            .orderBy('id')
-            .customizeQuery({
-                beforeOrderByItems: connection.rawFragment`parent_id asc`,
-                afterOrderByItems:  connection.rawFragment`priority asc`,
-            })
-            .executeSelectMany()
+        const runQuery = () =>
+            connection
+                .selectFrom(tIssue)
+                .startWith(tIssue.parentId.isNull())
+                .connectBy((prior) => prior(tIssue.id).equals(tIssue.parentId))
+                .select({
+                    id: tIssue.id,
+                    parentId: tIssue.parentId,
+                })
+                .orderBy('id')
+                .customizeQuery({
+                    beforeOrderByItems: connection.rawFragment`parent_id asc`,
+                    afterOrderByItems: connection.rawFragment`priority asc`,
+                })
+                .executeSelectMany()
 
         let rows!: Array<{ id: number; parentId?: number }>
         if (ctx.realDbEnabled) {
@@ -374,17 +394,14 @@ describe(ctx.label, () => {
             rows = await runQuery()
         }
 
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select id as "id", parent_id as "parentId" from issue start with parent_id is null connect by prior id = parent_id order by parent_id asc, "id", priority asc"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select id as "id", parent_id as "parentId" from issue start with parent_id is null connect by prior id = parent_id order by parent_id asc, "id", priority asc"`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; parentId?: number }>>>()
         // ORDER BY parent_id asc (nulls last), id, priority asc: issue 1
         // (parent 2), issue 2 (parent 3), then the null-parent roots 3, 4.
-        expect(rows).toEqual([
-            { id: 1, parentId: 2 },
-            { id: 2, parentId: 3 },
-            { id: 3 },
-            { id: 4 },
-        ])
+        expect(rows).toEqual([{ id: 1, parentId: 2 }, { id: 2, parentId: 3 }, { id: 3 }, { id: 4 }])
     })
 
     test('connect-by-for-use-in-query-as-cte', async () => {
@@ -400,22 +417,25 @@ describe(ctx.label, () => {
             { id: 4, parentId: null },
         ])
 
-        const tree = ctx.conn.selectFrom(tIssue)
+        const tree = ctx.conn
+            .selectFrom(tIssue)
             .startWith(tIssue.parentId.isNull())
-            .connectBy(prior => prior(tIssue.id).equals(tIssue.parentId))
+            .connectBy((prior) => prior(tIssue.id).equals(tIssue.parentId))
             .select({
-                id:       tIssue.id,
+                id: tIssue.id,
                 parentId: tIssue.parentId,
             })
             .forUseInQueryAs('tree')
 
-        const runQuery = () => ctx.conn.selectFrom(tree)
-            .select({
-                id:       tree.id,
-                parentId: tree.parentId,
-            })
-            .orderBy('id')
-            .executeSelectMany()
+        const runQuery = () =>
+            ctx.conn
+                .selectFrom(tree)
+                .select({
+                    id: tree.id,
+                    parentId: tree.parentId,
+                })
+                .orderBy('id')
+                .executeSelectMany()
 
         let rows!: Array<{ id: number; parentId?: number }>
         if (ctx.realDbEnabled) {
@@ -428,15 +448,12 @@ describe(ctx.label, () => {
             rows = await runQuery()
         }
 
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"with tree as (select id as id, parent_id as parentId from issue start with parent_id is null connect by prior id = parent_id) select id as "id", parentId as "parentId" from tree order by "id""`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"with tree as (select id as id, parent_id as parentId from issue start with parent_id is null connect by prior id = parent_id) select id as "id", parentId as "parentId" from tree order by "id""`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; parentId?: number }>>>()
-        expect(rows).toEqual([
-            { id: 1, parentId: 2 },
-            { id: 2, parentId: 3 },
-            { id: 3 },
-            { id: 4 },
-        ])
+        expect(rows).toEqual([{ id: 1, parentId: 2 }, { id: 2, parentId: 3 }, { id: 3 }, { id: 4 }])
     })
 
     test('connect-by-for-use-as-inline-aggregated-array-value', async () => {
@@ -447,19 +464,22 @@ describe(ctx.label, () => {
         // Tree shape: 3 ← 2 ← 1, plus 4.
         ctx.mockNext([{ id: 1, tree: [1, 2, 3, 4] }])
 
-        const tree = ctx.conn.selectFrom(tIssue)
+        const tree = ctx.conn
+            .selectFrom(tIssue)
             .startWith(tIssue.parentId.isNull())
-            .connectBy(prior => prior(tIssue.id).equals(tIssue.parentId))
+            .connectBy((prior) => prior(tIssue.id).equals(tIssue.parentId))
             .selectOneColumn(tIssue.id)
             .forUseAsInlineAggregatedArrayValue()
 
-        const runQuery = () => ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({
-                id:   tProject.id,
-                tree,
-            })
-            .executeSelectMany()
+        const runQuery = () =>
+            ctx.conn
+                .selectFrom(tProject)
+                .where(tProject.id.equals(1))
+                .select({
+                    id: tProject.id,
+                    tree,
+                })
+                .executeSelectMany()
 
         let rows!: Array<{ id: number; tree: number[] }>
         if (ctx.realDbEnabled) {
@@ -472,16 +492,16 @@ describe(ctx.label, () => {
             rows = await runQuery()
         }
 
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(id) from issue start with parent_id is null connect by prior id = parent_id) as "tree" from project where id = :0"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(id) from issue start with parent_id is null connect by prior id = parent_id) as "tree" from project where id = :0"`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
         assertType<Exact<typeof rows, Array<{ id: number; tree: number[] }>>>()
-        expect(rows.map(r => ({ ...r, tree: [...r.tree].sort((a, b) => a - b) }))).toEqual([
-            { id: 1, tree: [1, 2, 3, 4] },
-        ])
+        expect(rows.map((r) => ({ ...r, tree: [...r.tree].sort((a, b) => a - b) }))).toEqual([{ id: 1, tree: [1, 2, 3, 4] }])
     })
 
     test('connect-by-for-use-as-inline-query-value-scalar', async () => {
@@ -493,19 +513,22 @@ describe(ctx.label, () => {
         // `root?`.
         ctx.mockNext([{ id: 1, root: 1 }])
 
-        const root = ctx.conn.selectFrom(tIssue)
+        const root = ctx.conn
+            .selectFrom(tIssue)
             .startWith(tIssue.id.equals(1))
-            .connectBy(prior => prior(tIssue.id).equals(tIssue.parentId))
+            .connectBy((prior) => prior(tIssue.id).equals(tIssue.parentId))
             .selectOneColumn(tIssue.id)
             .forUseAsInlineQueryValue()
 
-        const runQuery = () => ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({
-                id:   tProject.id,
-                root,
-            })
-            .executeSelectMany()
+        const runQuery = () =>
+            ctx.conn
+                .selectFrom(tProject)
+                .where(tProject.id.equals(1))
+                .select({
+                    id: tProject.id,
+                    root,
+                })
+                .executeSelectMany()
 
         let rows!: Array<{ id: number; root?: number }>
         if (ctx.realDbEnabled) {
@@ -518,7 +541,9 @@ describe(ctx.label, () => {
             rows = await runQuery()
         }
 
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select id as "id", (select id as "result" from issue start with id = :0 connect by prior id = parent_id) as "root" from project where id = :1"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select id as "id", (select id as "result" from issue start with id = :0 connect by prior id = parent_id) as "root" from project where id = :1"`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`
           [
             1,
@@ -543,15 +568,17 @@ describe(ctx.label, () => {
             { id: 4, parentId: null },
         ])
 
-        const runQuery = () => ctx.conn.selectFrom(tIssue)
-            .startWith(tIssue.parentId.isNull())
-            .connectBy(prior => prior(tIssue.id).equals(tIssue.parentId))
-            .select({
-                id:       tIssue.id,
-                parentId: tIssue.parentId,
-            })
-            .projectingOptionalValuesAsNullable()
-            .executeSelectMany()
+        const runQuery = () =>
+            ctx.conn
+                .selectFrom(tIssue)
+                .startWith(tIssue.parentId.isNull())
+                .connectBy((prior) => prior(tIssue.id).equals(tIssue.parentId))
+                .select({
+                    id: tIssue.id,
+                    parentId: tIssue.parentId,
+                })
+                .projectingOptionalValuesAsNullable()
+                .executeSelectMany()
 
         let rows!: Array<{ id: number; parentId: number | null }>
         if (ctx.realDbEnabled) {
@@ -564,11 +591,13 @@ describe(ctx.label, () => {
             rows = await runQuery()
         }
 
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select id as "id", parent_id as "parentId" from issue start with parent_id is null connect by prior id = parent_id"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select id as "id", parent_id as "parentId" from issue start with parent_id is null connect by prior id = parent_id"`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; parentId: number | null }>>>()
         expect(rows.length).toBe(4)
-        const byId = new Map(rows.map(r => [r.id, r]))
+        const byId = new Map(rows.map((r) => [r.id, r]))
         // The null parent is present AS null (not stripped to absent).
         expect(byId.get(3)).toEqual({ id: 3, parentId: null })
         expect(byId.get(1)).toEqual({ id: 1, parentId: 2 })
@@ -582,17 +611,15 @@ describe(ctx.label, () => {
         // {1,2,3,4}, and the other arm contributes project 1's id — the union dedups
         // to {1,2,3,4}.
         ctx.mockNext([{ n: 1 }, { n: 2 }, { n: 3 }, { n: 4 }])
-        const runQuery = () => ctx.conn.selectFrom(tIssue)
-            .startWith(tIssue.parentId.isNull())
-            .connectBy(prior => prior(tIssue.id).equals(tIssue.parentId))
-            .select({ n: tIssue.id })
-            .union(
-                ctx.conn.selectFrom(tProject)
-                    .where(tProject.id.equals(1))
-                    .select({ n: tProject.id }),
-            )
-            .orderBy('n')
-            .executeSelectMany()
+        const runQuery = () =>
+            ctx.conn
+                .selectFrom(tIssue)
+                .startWith(tIssue.parentId.isNull())
+                .connectBy((prior) => prior(tIssue.id).equals(tIssue.parentId))
+                .select({ n: tIssue.id })
+                .union(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ n: tProject.id }))
+                .orderBy('n')
+                .executeSelectMany()
 
         let rows!: Array<{ n: number }>
         if (ctx.realDbEnabled) {
@@ -605,7 +632,9 @@ describe(ctx.label, () => {
             rows = await runQuery()
         }
 
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select id as "n" from issue start with parent_id is null connect by prior id = parent_id union select id as "n" from project where id = :0 order by 1"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select id as "n" from issue start with parent_id is null connect by prior id = parent_id union select id as "n" from project where id = :0 order by 1"`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`
           [
             1,
@@ -622,38 +651,43 @@ describe(ctx.label, () => {
         // through `prior ancestor.parent_id = ancestor.id`. Chain after seeding:
         // 1 → 2 → 3. For issue 1 the walk gives 2 and 3; issue 3
         // has no parent, so its `parentId` is absent in the array element.
-        const expected = [{
-            id: 1,
-            title: 'Update hero copy',
-            parentId: 2,
-            ancestors: [
-                { id: 2, title: 'Redesign navbar', parentId: 3 },
-                { id: 3, title: 'Migrate to ESM' },
-            ],
-        }]
+        const expected = [
+            {
+                id: 1,
+                title: 'Update hero copy',
+                parentId: 2,
+                ancestors: [
+                    { id: 2, title: 'Redesign navbar', parentId: 3 },
+                    { id: 3, title: 'Migrate to ESM' },
+                ],
+            },
+        ]
         ctx.mockNext(expected)
 
         const ancestor = tIssue.as('ancestor')
-        const ancestors = ctx.conn.subSelectUsing(tIssue)
+        const ancestors = ctx.conn
+            .subSelectUsing(tIssue)
             .from(ancestor)
             .select({
-                id:       ancestor.id,
-                title:    ancestor.title,
+                id: ancestor.id,
+                title: ancestor.title,
                 parentId: ancestor.parentId,
             })
             .startWith(ancestor.id.equals(tIssue.parentId))
-            .connectBy(prior => prior(ancestor.parentId).equals(ancestor.id))
+            .connectBy((prior) => prior(ancestor.parentId).equals(ancestor.id))
             .forUseAsInlineAggregatedArrayValue()
 
-        const runQuery = () => ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id:       tIssue.id,
-                title:    tIssue.title,
-                parentId: tIssue.parentId,
-                ancestors,
-            })
-            .executeSelectMany()
+        const runQuery = () =>
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    title: tIssue.title,
+                    parentId: tIssue.parentId,
+                    ancestors,
+                })
+                .executeSelectMany()
 
         type Row = { id: number; title: string; parentId?: number; ancestors?: Array<{ id: number; title: string; parentId?: number }> }
         let rows!: Array<Row>
@@ -667,7 +701,9 @@ describe(ctx.label, () => {
             rows = await runQuery()
         }
 
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select id as "id", title as "title", parent_id as "parentId", (select json_arrayagg(json_object('id' value ancestor.id, 'title' value ancestor.title, 'parentId' value ancestor.parent_id)) from issue ancestor start with ancestor.id = issue.parent_id connect by prior ancestor.parent_id = ancestor.id) as "ancestors" from issue where id = :0"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select id as "id", title as "title", parent_id as "parentId", (select json_arrayagg(json_object('id' value ancestor.id, 'title' value ancestor.title, 'parentId' value ancestor.parent_id)) from issue ancestor start with ancestor.id = issue.parent_id connect by prior ancestor.parent_id = ancestor.id) as "ancestors" from issue where id = :0"`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`
           [
             1,
@@ -675,7 +711,7 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof rows, Array<Row>>>()
         // json_arrayagg has no order: the ancestors are compared by their id
-        expect(rows.map(row => ({ ...row, ancestors: row.ancestors && [...row.ancestors].sort((a, b) => a.id - b.id) }))).toEqual(expected)
+        expect(rows.map((row) => ({ ...row, ancestors: row.ancestors && [...row.ancestors].sort((a, b) => a.id - b.id) }))).toEqual(expected)
     })
 
     test('connect-by-objects-over-aliased-table', async () => {
@@ -683,33 +719,38 @@ describe(ctx.label, () => {
         // correlated: it starts at issue 2 and climbs to its parent 3. Used as
         // an inline array of the outer issue 1, which only carries it. Chain
         // after seeding: 1 → 2 → 3.
-        const expected = [{
-            id: 1,
-            ancestors: [
-                { id: 2, title: 'Redesign navbar', parentId: 3 },
-                { id: 3, title: 'Migrate to ESM' },
-            ],
-        }]
+        const expected = [
+            {
+                id: 1,
+                ancestors: [
+                    { id: 2, title: 'Redesign navbar', parentId: 3 },
+                    { id: 3, title: 'Migrate to ESM' },
+                ],
+            },
+        ]
         ctx.mockNext(expected)
 
         const ancestor = tIssue.as('ancestor')
-        const ancestors = ctx.conn.selectFrom(ancestor)
+        const ancestors = ctx.conn
+            .selectFrom(ancestor)
             .select({
-                id:       ancestor.id,
-                title:    ancestor.title,
+                id: ancestor.id,
+                title: ancestor.title,
                 parentId: ancestor.parentId,
             })
             .startWith(ancestor.id.equals(2))
-            .connectBy(prior => prior(ancestor.parentId).equals(ancestor.id))
+            .connectBy((prior) => prior(ancestor.parentId).equals(ancestor.id))
             .forUseAsInlineAggregatedArrayValue()
 
-        const runQuery = () => ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                ancestors,
-            })
-            .executeSelectMany()
+        const runQuery = () =>
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    ancestors,
+                })
+                .executeSelectMany()
 
         type Row = { id: number; ancestors?: Array<{ id: number; title: string; parentId?: number }> }
         let rows!: Array<Row>
@@ -723,7 +764,9 @@ describe(ctx.label, () => {
             rows = await runQuery()
         }
 
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(json_object('id' value ancestor.id, 'title' value ancestor.title, 'parentId' value ancestor.parent_id)) from issue ancestor start with ancestor.id = :0 connect by prior ancestor.parent_id = ancestor.id) as "ancestors" from issue where id = :1"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select id as "id", (select json_arrayagg(json_object('id' value ancestor.id, 'title' value ancestor.title, 'parentId' value ancestor.parent_id)) from issue ancestor start with ancestor.id = :0 connect by prior ancestor.parent_id = ancestor.id) as "ancestors" from issue where id = :1"`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`
           [
             2,
@@ -732,7 +775,7 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof rows, Array<Row>>>()
         // json_arrayagg has no order: the ancestors are compared by their id
-        expect(rows.map(row => ({ ...row, ancestors: row.ancestors && [...row.ancestors].sort((a, b) => a.id - b.id) }))).toEqual(expected)
+        expect(rows.map((row) => ({ ...row, ancestors: row.ancestors && [...row.ancestors].sort((a, b) => a.id - b.id) }))).toEqual(expected)
     })
 
     test('start-with-if-value-without-value-drops-the-start-with-clause', async () => {
@@ -742,9 +785,10 @@ describe(ctx.label, () => {
         const rootId: number | null = null
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .startWith(tIssue.id.equalsIfValue(rootId))
-            .connectBy(prior => prior(tIssue.id).equals(tIssue.parentId))
+            .connectBy((prior) => prior(tIssue.id).equals(tIssue.parentId))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
@@ -762,7 +806,8 @@ describe(ctx.label, () => {
         const parentId: number | null = null
         let caught: unknown
         try {
-            await ctx.conn.selectFrom(tIssue)
+            await ctx.conn
+                .selectFrom(tIssue)
                 .startWith(tIssue.parentId.isNull())
                 .connectBy(() => ctx.conn.true().and(tIssue.parentId.equalsIfValue(parentId)))
                 .select({ id: tIssue.id })

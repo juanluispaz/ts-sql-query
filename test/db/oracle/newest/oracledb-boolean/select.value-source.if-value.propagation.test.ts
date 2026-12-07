@@ -31,7 +31,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('equals-if-value-in-update-where-fires-old-values-and-values-for-insert-propagation', async () => {
         // `tProject.name.equalsIfValue('foo')` lives inside the WHERE
@@ -48,7 +50,8 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const filterName: string = 'Marketing site'
-            const affected = await connection.update(tProject)
+            const affected = await connection
+                .update(tProject)
                 .set({ name: 'Marketing site v9' })
                 .where(tProject.id.equals(1))
                 .where(tProject.name.equalsIfValue(filterName))
@@ -81,7 +84,8 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const priorities: number[] = [1, 2, 3]
-            const affected = await connection.update(tIssue)
+            const affected = await connection
+                .update(tIssue)
                 .set({ status: 'archived' })
                 .where(tIssue.projectId.equals(1))
                 .where(tIssue.priority.inIfValue(priorities))
@@ -114,7 +118,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         await ctx.withRollback(async () => {
-            const affected = await connection.update(tIssue)
+            const affected = await connection
+                .update(tIssue)
                 .set({ status: 'archived' })
                 .where(tIssue.projectId.equals(1))
                 .where(tIssue.priority.between(1, 3))
@@ -149,7 +154,8 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const suffix: string = ' (was)'
-            const affected = await connection.update(tProject)
+            const affected = await connection
+                .update(tProject)
                 .set({ name: tProject.name.concatIfValue(suffix) })
                 .where(tProject.id.equals(1))
                 .executeUpdate()
@@ -180,12 +186,15 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const findValue: string = 'site'
             const replaceValue: string = 'gateway'
-            const affected = await connection.update(tProject)
+            const affected = await connection
+                .update(tProject)
                 .set({ name: tProject.name.replaceAllIfValue(findValue, replaceValue) })
                 .where(tProject.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = replace(name collate BINARY, :0 collate BINARY, :1) collate USING_NLS_COMP where id = :2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = replace(name collate BINARY, :0 collate BINARY, :1) collate USING_NLS_COMP where id = :2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "site",

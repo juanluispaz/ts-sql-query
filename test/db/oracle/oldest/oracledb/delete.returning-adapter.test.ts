@@ -18,7 +18,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('delete-project-review-returning-bracket-adapter-column', async () => {
         // `returningOneColumn(reviewerCode)` on a DELETE reads back the string
@@ -27,7 +29,8 @@ describe(ctx.label, () => {
         // reviewer_code is 'R-7A2'.
         await ctx.withRollback(async () => {
             ctx.mockNext('R-7A2')
-            const code = await ctx.conn.deleteFrom(tProjectReview)
+            const code = await ctx.conn
+                .deleteFrom(tProjectReview)
                 .where(tProjectReview.id.equals(1))
                 .returningOneColumn(tProjectReview.reviewerCode)
                 .executeDeleteOne()
@@ -53,7 +56,8 @@ describe(ctx.label, () => {
         // adapter divides by 10 to 85 on read. Review 1's score is 850.
         await ctx.withRollback(async () => {
             ctx.mockNext(850)
-            const score = await ctx.conn.deleteFrom(tProjectReview)
+            const score = await ctx.conn
+                .deleteFrom(tProjectReview)
                 .where(tProjectReview.id.equals(1))
                 .returningOneColumn(tProjectReview.score)
                 .executeDeleteOne()
@@ -82,7 +86,8 @@ describe(ctx.label, () => {
         // referential-integrity-safe.
         await ctx.withRollback(async () => {
             ctx.mockNext('STABLE')
-            const tag = await ctx.conn.deleteFrom(tProjectRelease)
+            const tag = await ctx.conn
+                .deleteFrom(tProjectRelease)
                 .where(tProjectRelease.id.equals(1))
                 .returningOneColumn(tProjectRelease.versionTag)
                 .executeDeleteOne()
@@ -110,7 +115,8 @@ describe(ctx.label, () => {
         // into it, so the delete is referential-integrity-safe.
         await ctx.withRollback(async () => {
             ctx.mockNext(42)
-            const cents = await ctx.conn.deleteFrom(tColMatrixVirtualAdapter)
+            const cents = await ctx.conn
+                .deleteFrom(tColMatrixVirtualAdapter)
                 .where(tColMatrixVirtualAdapter.id.equals(1))
                 .returningOneColumn(tColMatrixVirtualAdapter.cents)
                 .executeDeleteOne()
@@ -129,5 +135,4 @@ describe(ctx.label, () => {
             expect(cents).toBe(420)
         })
     })
-
 })

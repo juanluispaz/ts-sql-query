@@ -10,7 +10,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('union', async () => {
         // Names from projects + titles from issues, in one stream.
@@ -25,14 +27,9 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const projectsQ = ctx.conn.selectFrom(tProject)
-            .select({ label: tProject.name })
-        const issuesQ = ctx.conn.selectFrom(tIssue)
-            .select({ label: tIssue.title })
-        const result = await projectsQ
-            .union(issuesQ)
-            .orderBy('label')
-            .executeSelectMany()
+        const projectsQ = ctx.conn.selectFrom(tProject).select({ label: tProject.name })
+        const issuesQ = ctx.conn.selectFrom(tIssue).select({ label: tIssue.title })
+        const result = await projectsQ.union(issuesQ).orderBy('label').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as "label" from project union select title as "label" from issue order by 1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
@@ -40,20 +37,13 @@ describe(ctx.label, () => {
     })
 
     test('union-all-preserves-duplicates', async () => {
-        const expected = [
-            { label: 'open' },
-            { label: 'open' },
-            { label: 'open' },
-            { label: 'open' },
-        ]
+        const expected = [{ label: 'open' }, { label: 'open' }, { label: 'open' }, { label: 'open' }]
         ctx.mockNext(expected)
-        const part = () => ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.equals('open'))
-            .select({ label: tIssue.status })
-        const result = await part()
-            .unionAll(part())
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as "label" from issue where status = :0 union all select status as "label" from issue where status = :1"`)
+        const part = () => ctx.conn.selectFrom(tIssue).where(tIssue.status.equals('open')).select({ label: tIssue.status })
+        const result = await part().unionAll(part()).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as "label" from issue where status = :0 union all select status as "label" from issue where status = :1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -69,14 +59,12 @@ describe(ctx.label, () => {
         // both sets contain 'open' (id 1 has status open and is ≤ 2).
         const expected = [{ status: 'open' }]
         ctx.mockNext(expected)
-        const left = ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.equals('open'))
-            .select({ status: tIssue.status })
-        const right = ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.lessOrEqual(2))
-            .select({ status: tIssue.status })
+        const left = ctx.conn.selectFrom(tIssue).where(tIssue.status.equals('open')).select({ status: tIssue.status })
+        const right = ctx.conn.selectFrom(tIssue).where(tIssue.id.lessOrEqual(2)).select({ status: tIssue.status })
         const result = await left.intersect(right).executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as "status" from issue where status = :0 intersect select status as "status" from issue where id <= :1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as "status" from issue where status = :0 intersect select status as "status" from issue where id <= :1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -95,11 +83,8 @@ describe(ctx.label, () => {
         // except → { closed }
         const expected = [{ status: 'closed' }]
         ctx.mockNext(expected)
-        const all = ctx.conn.selectFrom(tIssue)
-            .select({ status: tIssue.status })
-        const small = ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.lessOrEqual(2))
-            .select({ status: tIssue.status })
+        const all = ctx.conn.selectFrom(tIssue).select({ status: tIssue.status })
+        const small = ctx.conn.selectFrom(tIssue).where(tIssue.id.lessOrEqual(2)).select({ status: tIssue.status })
         const result = await all.except(small).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as "status" from issue minus select status as "status" from issue where id <= :0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -127,17 +112,14 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const projectsQ = ctx.conn.selectFrom(tProject)
-            .select({ label: tProject.name })
-        const issuesQ = ctx.conn.selectFrom(tIssue)
-            .select({ label: tIssue.title })
-        const result = await projectsQ
-            .union(issuesQ)
-            .orderBy('label', 'asc insensitive')
-            .executeSelectMany()
+        const projectsQ = ctx.conn.selectFrom(tProject).select({ label: tProject.name })
+        const issuesQ = ctx.conn.selectFrom(tIssue).select({ label: tIssue.title })
+        const result = await projectsQ.union(issuesQ).orderBy('label', 'asc insensitive').executeSelectMany()
         assertType<Exact<typeof result, Array<{ label: string }>>>()
         expect(result).toEqual(expected)
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label") asc"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label") asc"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
@@ -158,7 +140,8 @@ describe(ctx.label, () => {
             { label: 'Document /v2/users' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label', 'desc')
@@ -185,7 +168,8 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label', 'asc nulls first')
@@ -212,7 +196,8 @@ describe(ctx.label, () => {
             { label: 'Document /v2/users' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label', 'desc nulls last')
@@ -240,7 +225,8 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label', 'asc nulls last')
@@ -267,7 +253,8 @@ describe(ctx.label, () => {
             { label: 'Document /v2/users' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label', 'desc nulls first')
@@ -286,15 +273,13 @@ describe(ctx.label, () => {
         // value (project 4, the only archived one, is excluded).
         const expected = [{}]
         ctx.mockNext(expected)
-        const optSeed = ctx.conn.selectFrom(tProject)
-            .where(tProject.archivedAt.isNull())
-            .select({ a: tProject.archivedAt })
-        const other = ctx.conn.selectFrom(tProject)
-            .where(tProject.archivedAt.isNull())
-            .select({ a: tProject.archivedAt })
+        const optSeed = ctx.conn.selectFrom(tProject).where(tProject.archivedAt.isNull()).select({ a: tProject.archivedAt })
+        const other = ctx.conn.selectFrom(tProject).where(tProject.archivedAt.isNull()).select({ a: tProject.archivedAt })
         const result = await optSeed.union(other).executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select archived_at as "a" from project where archived_at is null union select archived_at as "a" from project where archived_at is null"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select archived_at as "a" from project where archived_at is null union select archived_at as "a" from project where archived_at is null"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ a?: Date }>>>()
         expect(result).toEqual(expected)
@@ -305,17 +290,15 @@ describe(ctx.label, () => {
         // RESULT type and the compound FEATURES carry through the 2nd compound.
         // Three single-column queries unioned: project 1 'Marketing site',
         // issue 1 'Update hero copy', issue 2 'Redesign navbar'.
-        const expected = [
-            { label: 'Marketing site' },
-            { label: 'Redesign navbar' },
-            { label: 'Update hero copy' },
-        ]
+        const expected = [{ label: 'Marketing site' }, { label: 'Redesign navbar' }, { label: 'Update hero copy' }]
         ctx.mockNext(expected)
         const a = ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ label: tProject.name })
         const b = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ label: tIssue.title })
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ label: tIssue.title })
         const result = await a.union(b).union(c).orderBy('label').executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as "label" from project where id = :0 union select title as "label" from issue where id = :1 union select title as "label" from issue where id = :2 order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select name as "label" from project where id = :0 union select title as "label" from issue where id = :1 union select title as "label" from issue where id = :2 order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -333,17 +316,15 @@ describe(ctx.label, () => {
         // chained compound preserves the second op's set semantics. project 1
         // 'Marketing site', issue 1 'Update hero copy', issue 1 again
         // 'Update hero copy' (the union-all duplicate survives).
-        const expected = [
-            { label: 'Marketing site' },
-            { label: 'Update hero copy' },
-            { label: 'Update hero copy' },
-        ]
+        const expected = [{ label: 'Marketing site' }, { label: 'Update hero copy' }, { label: 'Update hero copy' }]
         ctx.mockNext(expected)
         const a = ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ label: tProject.name })
         const b = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ label: tIssue.title })
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ label: tIssue.title })
         const result = await a.union(b).unionAll(c).orderBy('label').executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as "label" from project where id = :0 union select title as "label" from issue where id = :1 union all select title as "label" from issue where id = :2 order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select name as "label" from project where id = :0 union select title as "label" from issue where id = :1 union all select title as "label" from issue where id = :2 order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -368,7 +349,8 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderByFromString('label')
@@ -394,7 +376,8 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderByFromStringIfValue('label')
@@ -406,7 +389,8 @@ describe(ctx.label, () => {
 
         // No-op branch: an undefined order-by string leaves the compound unordered.
         ctx.mockNext(expected)
-        await ctx.conn.selectFrom(tProject)
+        await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderByFromStringIfValue(undefined)
@@ -430,7 +414,8 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy(ctx.conn.rawFragment`1`)
@@ -458,13 +443,16 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
             .orderBy(ctx.conn.const(1, 'int'))
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by "label", :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by "label", :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -493,13 +481,16 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
             .orderBy(ctx.conn.rawFragment`${ctx.conn.const(1, 'int')}`)
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by "label", :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by "label", :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -515,13 +506,17 @@ describe(ctx.label, () => {
         // 4-5 ('Marketing site', 'Migrate to ESM').
         const expected = [{ label: 'Marketing site' }, { label: 'Migrate to ESM' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject).select({ label: tProject.name })
+        const result = await ctx.conn
+            .selectFrom(tProject)
+            .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
             .limit(2)
             .offset(3)
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as "label" from project union select title as "label" from issue order by 1 offset :0 rows fetch next :1 rows only"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select name as "label" from project union select title as "label" from issue order by 1 offset :0 rows fetch next :1 rows only"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             3,
@@ -537,13 +532,17 @@ describe(ctx.label, () => {
         // present values both clauses emit. Same paged union → rows 4-5.
         const expected = [{ label: 'Marketing site' }, { label: 'Migrate to ESM' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject).select({ label: tProject.name })
+        const result = await ctx.conn
+            .selectFrom(tProject)
+            .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
             .limitIfValue(2)
             .offsetIfValue(3)
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as "label" from project union select title as "label" from issue order by 1 offset :0 rows fetch next :1 rows only"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select name as "label" from project union select title as "label" from issue order by 1 offset :0 rows fetch next :1 rows only"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             3,
@@ -573,14 +572,18 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         const descOrder = [...ascOrder].reverse()
-        const compound = () => ctx.conn.selectFrom(tProject)
-            .select({ label: tProject.name })
-            .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
+        const compound = () =>
+            ctx.conn
+                .selectFrom(tProject)
+                .select({ label: tProject.name })
+                .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
 
         // 'insensitive' — bare (defaults to ascending).
         ctx.mockNext(ascOrder)
         const r1 = await compound().orderBy('label', 'insensitive').executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label")"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label")"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof r1, Array<{ label: string }>>>()
         expect(r1).toEqual(ascOrder)
@@ -588,35 +591,45 @@ describe(ctx.label, () => {
         // 'desc insensitive'
         ctx.mockNext(descOrder)
         const r2 = await compound().orderBy('label', 'desc insensitive').executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label") desc"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label") desc"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(r2).toEqual(descOrder)
 
         // 'asc nulls first insensitive'
         ctx.mockNext(ascOrder)
         const r3 = await compound().orderBy('label', 'asc nulls first insensitive').executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label") asc nulls first"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label") asc nulls first"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(r3).toEqual(ascOrder)
 
         // 'asc nulls last insensitive'
         ctx.mockNext(ascOrder)
         const r4 = await compound().orderBy('label', 'asc nulls last insensitive').executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label") asc nulls last"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label") asc nulls last"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(r4).toEqual(ascOrder)
 
         // 'desc nulls first insensitive'
         ctx.mockNext(descOrder)
         const r5 = await compound().orderBy('label', 'desc nulls first insensitive').executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label") desc nulls first"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label") desc nulls first"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(r5).toEqual(descOrder)
 
         // 'desc nulls last insensitive'
         ctx.mockNext(descOrder)
         const r6 = await compound().orderBy('label', 'desc nulls last insensitive').executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label") desc nulls last"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label") desc nulls last"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(r6).toEqual(descOrder)
     })
@@ -630,18 +643,17 @@ describe(ctx.label, () => {
         // ORDER BY makes the union deterministic.
         const expected = [{ label: 'Marketing site' }, { label: 'Update hero copy' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ label: tProject.name })
             .limit(2)
-            .union(
-                ctx.conn.selectFrom(tIssue)
-                    .where(tIssue.id.equals(1))
-                    .select({ label: tIssue.title }),
-            )
+            .union(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ label: tIssue.title }))
             .orderBy('label')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select name as "label" from project where id = :0 fetch next :1 rows only) union select title as "label" from issue where id = :2 order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project where id = :0 fetch next :1 rows only) union select title as "label" from issue where id = :2 order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -660,25 +672,18 @@ describe(ctx.label, () => {
         // project 1's two issues sorted by title, capped at 3 (both survive);
         // the left arm is project 1 ('Marketing site'). The outer ORDER BY makes
         // the union all deterministic.
-        const expected = [
-            { label: 'Marketing site' },
-            { label: 'Redesign navbar' },
-            { label: 'Update hero copy' },
-        ]
+        const expected = [{ label: 'Marketing site' }, { label: 'Redesign navbar' }, { label: 'Update hero copy' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ label: tProject.name })
-            .unionAll(
-                ctx.conn.selectFrom(tIssue)
-                    .where(tIssue.projectId.equals(1))
-                    .select({ label: tIssue.title })
-                    .orderBy('label')
-                    .limit(3),
-            )
+            .unionAll(ctx.conn.selectFrom(tIssue).where(tIssue.projectId.equals(1)).select({ label: tIssue.title }).orderBy('label').limit(3))
             .orderBy('label')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as "label" from project where id = :0 union all select * from (select title as "label" from issue where project_id = :1 order by "label" fetch next :2 rows only) order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select name as "label" from project where id = :0 union all select * from (select title as "label" from issue where project_id = :1 order by "label" fetch next :2 rows only) order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -697,17 +702,16 @@ describe(ctx.label, () => {
         // nothing.
         const expected = { label: 'Marketing site' }
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ label: tProject.name })
-            .union(
-                ctx.conn.selectFrom(tIssue)
-                    .where(tIssue.id.equals(-1))
-                    .select({ label: tIssue.title }),
-            )
+            .union(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(-1)).select({ label: tIssue.title }))
             .orderBy('label')
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as "label" from project where id = :0 union select title as "label" from issue where id = :1 order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select name as "label" from project where id = :0 union select title as "label" from issue where id = :1 order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -725,17 +729,16 @@ describe(ctx.label, () => {
         // execute-shape returns null.
         const present = { label: 'Marketing site' }
         ctx.mockNext(present)
-        const found = await ctx.conn.selectFrom(tProject)
+        const found = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ label: tProject.name })
-            .union(
-                ctx.conn.selectFrom(tIssue)
-                    .where(tIssue.id.equals(-1))
-                    .select({ label: tIssue.title }),
-            )
+            .union(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(-1)).select({ label: tIssue.title }))
             .orderBy('label')
             .executeSelectNoneOrOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as "label" from project where id = :0 union select title as "label" from issue where id = :1 order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select name as "label" from project where id = :0 union select title as "label" from issue where id = :1 order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -746,17 +749,16 @@ describe(ctx.label, () => {
         expect(found).toEqual(present)
 
         ctx.mockNext(undefined)
-        const none = await ctx.conn.selectFrom(tProject)
+        const none = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(-1))
             .select({ label: tProject.name })
-            .union(
-                ctx.conn.selectFrom(tIssue)
-                    .where(tIssue.id.equals(-1))
-                    .select({ label: tIssue.title }),
-            )
+            .union(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(-1)).select({ label: tIssue.title }))
             .orderBy('label')
             .executeSelectNoneOrOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as "label" from project where id = :0 union select title as "label" from issue where id = :1 order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select name as "label" from project where id = :0 union select title as "label" from issue where id = :1 order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             -1,
@@ -773,18 +775,17 @@ describe(ctx.label, () => {
         // project 2's slug ('tools'), ordered ascending.
         const expected = ['Marketing site', 'tools']
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .selectOneColumn(tProject.name)
-            .union(
-                ctx.conn.selectFrom(tProject)
-                    .where(tProject.id.equals(2))
-                    .selectOneColumn(tProject.slug),
-            )
+            .union(ctx.conn.selectFrom(tProject).where(tProject.id.equals(2)).selectOneColumn(tProject.slug))
             .orderBy('result')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as "result" from project where id = :0 union select slug as "result" from project where id = :1 order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select name as "result" from project where id = :0 union select slug as "result" from project where id = :1 order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -812,7 +813,9 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const count: number | null = null
         const offset: number | null = null
-        const result = await ctx.conn.selectFrom(tProject).select({ label: tProject.name })
+        const result = await ctx.conn
+            .selectFrom(tProject)
+            .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
             .limitIfValue(count)
@@ -831,19 +834,18 @@ describe(ctx.label, () => {
         // (`executable-select-query-and-params-accessors` in select.basic). Both
         // arms carry a bound param, so `params()` returns them in order; executing
         // the same builder emits the identical SQL + params.
-        const built = ctx.conn.selectFrom(tProject)
+        const built = ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ label: tProject.name })
-            .union(
-                ctx.conn.selectFrom(tIssue)
-                    .where(tIssue.id.equals(1))
-                    .select({ label: tIssue.title }),
-            )
+            .union(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ label: tIssue.title }))
             .orderBy('label')
 
         const sql = built.query()
         const params = built.params()
-        expect(sql).toMatchInlineSnapshot(`"select name as "label" from project where id = :0 union select title as "label" from issue where id = :1 order by 1"`)
+        expect(sql).toMatchInlineSnapshot(
+            `"select name as "label" from project where id = :0 union select title as "label" from issue where id = :1 order by 1"`,
+        )
         expect(params).toMatchInlineSnapshot(`
           [
             1,
@@ -866,20 +868,14 @@ describe(ctx.label, () => {
         // left-arm distinct is the only collapsing step: the four issue statuses {open, in_progress,
         // open, closed} distinct-collapse to three, and the right arm re-adds issue 1's 'open',
         // giving four rows [closed, in_progress, open, open].
-        const expected = [
-            { label: 'closed' },
-            { label: 'in_progress' },
-            { label: 'open' },
-            { label: 'open' },
-        ]
+        const expected = [{ label: 'closed' }, { label: 'in_progress' }, { label: 'open' }, { label: 'open' }]
         ctx.mockNext(expected)
-        const left = ctx.conn.selectDistinctFrom(tIssue)
-            .select({ label: tIssue.status })
-        const right = ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({ label: tIssue.status })
+        const left = ctx.conn.selectDistinctFrom(tIssue).select({ label: tIssue.status })
+        const right = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ label: tIssue.status })
         const result = await left.unionAll(right).orderBy('label').executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct status as "label" from issue union all select status as "label" from issue where id = :0 order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select distinct status as "label" from issue union all select status as "label" from issue where id = :0 order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -894,20 +890,14 @@ describe(ctx.label, () => {
         // survives into `… union all select distinct …`. The left arm is issue 1's 'open';
         // the right arm distinct-collapses the four statuses {open, in_progress, open,
         // closed} to three {closed, in_progress, open}, so `unionAll` gives four rows.
-        const expected = [
-            { label: 'closed' },
-            { label: 'in_progress' },
-            { label: 'open' },
-            { label: 'open' },
-        ]
+        const expected = [{ label: 'closed' }, { label: 'in_progress' }, { label: 'open' }, { label: 'open' }]
         ctx.mockNext(expected)
-        const left = ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({ label: tIssue.status })
-        const right = ctx.conn.selectDistinctFrom(tIssue)
-            .select({ label: tIssue.status })
+        const left = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ label: tIssue.status })
+        const right = ctx.conn.selectDistinctFrom(tIssue).select({ label: tIssue.status })
         const result = await left.unionAll(right).orderBy('label').executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as "label" from issue where id = :0 union all select distinct status as "label" from issue order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as "label" from issue where id = :0 union all select distinct status as "label" from issue order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -922,20 +912,14 @@ describe(ctx.label, () => {
         // `select distinct … union all select distinct …`. The left arm distinct-collapses
         // the four issue statuses to three {closed, in_progress, open}; the right arm is the
         // distinct 'open' rows collapsed to one. `unionAll` keeps both, giving four rows.
-        const expected = [
-            { label: 'closed' },
-            { label: 'in_progress' },
-            { label: 'open' },
-            { label: 'open' },
-        ]
+        const expected = [{ label: 'closed' }, { label: 'in_progress' }, { label: 'open' }, { label: 'open' }]
         ctx.mockNext(expected)
-        const left = ctx.conn.selectDistinctFrom(tIssue)
-            .select({ label: tIssue.status })
-        const right = ctx.conn.selectDistinctFrom(tIssue)
-            .where(tIssue.status.equals('open'))
-            .select({ label: tIssue.status })
+        const left = ctx.conn.selectDistinctFrom(tIssue).select({ label: tIssue.status })
+        const right = ctx.conn.selectDistinctFrom(tIssue).where(tIssue.status.equals('open')).select({ label: tIssue.status })
         const result = await left.unionAll(right).orderBy('label').executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct status as "label" from issue union all select distinct status as "label" from issue where status = :0 order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select distinct status as "label" from issue union all select distinct status as "label" from issue where status = :0 order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -959,13 +943,16 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
             .orderBy(ctx.conn.const(1, 'int'), 'desc')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by "label", :0 desc"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by "label", :0 desc"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -988,7 +975,8 @@ describe(ctx.label, () => {
             { label: 'Document /v2/users' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy(ctx.conn.rawFragment`1`, 'desc')
@@ -1007,14 +995,17 @@ describe(ctx.label, () => {
         // rows 3-4 ('Legacy app', 'Marketing site').
         const expected = [{ label: 'Legacy app' }, { label: 'Marketing site' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label', 'asc insensitive')
             .limit(2)
             .offset(2)
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label") asc offset :0 rows fetch next :1 rows only"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label") asc offset :0 rows fetch next :1 rows only"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -1032,14 +1023,17 @@ describe(ctx.label, () => {
         // two ascending labels come back.
         const expected = [{ label: 'Document /v2/users' }, { label: 'Internal tools' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
             .orderBy(ctx.conn.const(1, 'int'))
             .limit(2)
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by "label", :0 fetch next :1 rows only"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by "label", :0 fetch next :1 rows only"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1059,7 +1053,8 @@ describe(ctx.label, () => {
         const dataRows = [{ label: 'Legacy app' }, { label: 'Marketing site' }]
         ctx.mockNext(dataRows)
         ctx.mockNext(8)
-        const page = await ctx.conn.selectFrom(tProject)
+        const page = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label', 'asc insensitive')
@@ -1068,14 +1063,18 @@ describe(ctx.label, () => {
             .executeSelectPage()
 
         expect(ctx.history.length).toBe(2)
-        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label") asc offset :0 rows fetch next :1 rows only"`)
+        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by lower("label") asc offset :0 rows fetch next :1 rows only"`,
+        )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
           [
             2,
             2,
           ]
         `)
-        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with result_for_count(label) as (select name as label from project union select title as label from issue) select count(*) from result_for_count"`)
+        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
+            `"with result_for_count(label) as (select name as label from project union select title as label from issue) select count(*) from result_for_count"`,
+        )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof page, { data: Array<{ label: string }>; count: number }>>()
         expect(page).toEqual({ data: dataRows, count: 8 })
@@ -1098,13 +1097,16 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .customizeQuery({ beforeOrderByItems: ctx.conn.rawFragment`${tProject.name} asc` })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select name as "label" from project order by project.name asc offset 0 rows) union select title as "label" from issue order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project order by project.name asc offset 0 rows) union select title as "label" from issue order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
         expect(result).toEqual(expected)
@@ -1117,44 +1119,57 @@ describe(ctx.label, () => {
         // array comes back in that order. Org 1 owns project 1 (issues 1,2 → count 2)
         // and project 2 (issue 3 → count 1); `order by id` fixes the array order.
         ctx.mockNext({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projectStats: JSON.stringify([
                 { id: 1, count: 2 },
                 { id: 2, count: 1 },
             ]),
         })
-        const projectStats = ctx.conn.subSelectUsing(tOrganization).from(tProject)
-            .innerJoin(tIssue).on(tIssue.projectId.equals(tProject.id))
+        const projectStats = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
+            .innerJoin(tIssue)
+            .on(tIssue.projectId.equals(tProject.id))
             .where(tProject.organizationId.equals(tOrganization.id))
             .select({
-                id:    tProject.id,
+                id: tProject.id,
                 count: ctx.conn.count(tIssue.id),
             })
             .groupBy('id')
             .orderBy('id')
             .forUseAsInlineAggregatedArrayValue()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:           tOrganization.id,
-                name:         tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 projectStats,
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'count' value a_1_.count)) from (select project.id as id, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by project.id order by id offset 0 rows) a_1_) as "projectStats" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'count' value a_1_.count)) from (select project.id as id, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by project.id order by id offset 0 rows) a_1_) as "projectStats" from "organization" where id = :0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id:           number
-            name:         string
-            projectStats: Array<{ id: number; count: number }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    name: string
+                    projectStats: Array<{ id: number; count: number }>
+                }
+            >
+        >()
         expect(row).toEqual({
-            id: 1, name: 'Acme Corp',
+            id: 1,
+            name: 'Acme Corp',
             projectStats: [
                 { id: 1, count: 2 },
                 { id: 2, count: 1 },
@@ -1170,20 +1185,19 @@ describe(ctx.label, () => {
         ctx.mockNext(undefined)
         let caught: unknown
         try {
-            await ctx.conn.selectFrom(tProject)
+            await ctx.conn
+                .selectFrom(tProject)
                 .where(tProject.id.equals(-1))
                 .select({ label: tProject.name })
-                .union(
-                    ctx.conn.selectFrom(tIssue)
-                        .where(tIssue.id.equals(-1))
-                        .select({ label: tIssue.title }),
-                )
+                .union(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(-1)).select({ label: tIssue.title }))
                 .orderBy('label')
                 .executeSelectOne()
         } catch (e) {
             caught = e
         }
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as "label" from project where id = :0 union select title as "label" from issue where id = :1 order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select name as "label" from project where id = :0 union select title as "label" from issue where id = :1 order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             -1,
@@ -1205,20 +1219,19 @@ describe(ctx.label, () => {
         let caught: unknown
         let result: { label: string } | undefined
         try {
-            result = await ctx.conn.selectFrom(tProject)
+            result = await ctx.conn
+                .selectFrom(tProject)
                 .where(tProject.id.equals(1))
                 .select({ label: tProject.name })
-                .union(
-                    ctx.conn.selectFrom(tProject)
-                        .where(tProject.id.equals(2))
-                        .select({ label: tProject.name }),
-                )
+                .union(ctx.conn.selectFrom(tProject).where(tProject.id.equals(2)).select({ label: tProject.name }))
                 .orderBy('label')
                 .executeSelectOne()
         } catch (e) {
             caught = e
         }
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as "label" from project where id = :0 union select name as "label" from project where id = :1 order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select name as "label" from project where id = :0 union select name as "label" from project where id = :1 order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1245,20 +1258,19 @@ describe(ctx.label, () => {
         let caught: unknown
         let result: { label: string } | null | undefined
         try {
-            result = await ctx.conn.selectFrom(tProject)
+            result = await ctx.conn
+                .selectFrom(tProject)
                 .where(tProject.id.equals(1))
                 .select({ label: tProject.name })
-                .union(
-                    ctx.conn.selectFrom(tProject)
-                        .where(tProject.id.equals(2))
-                        .select({ label: tProject.name }),
-                )
+                .union(ctx.conn.selectFrom(tProject).where(tProject.id.equals(2)).select({ label: tProject.name }))
                 .orderBy('label')
                 .executeSelectNoneOrOne()
         } catch (e) {
             caught = e
         }
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as "label" from project where id = :0 union select name as "label" from project where id = :1 order by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select name as "label" from project where id = :0 union select name as "label" from project where id = :1 order by 1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1285,12 +1297,17 @@ describe(ctx.label, () => {
     test('compound-unionAll-order-by-raw-fragment-embedding-value-source', async () => {
         const expected = [{ iid: 1 }, { iid: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id })
+        const result = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({ iid: tIssue.id })
             .unionAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id }))
             .orderBy('iid')
             .orderBy(ctx.conn.rawFragment`${ctx.conn.const(1, 'int')}`)
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select id as "iid" from issue where id = :0 union all select id as "iid" from issue where id = :1) o_1_ order by "iid", :2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select id as "iid" from issue where id = :0 union all select id as "iid" from issue where id = :1) o_1_ order by "iid", :2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1305,12 +1322,17 @@ describe(ctx.label, () => {
     test('compound-intersect-order-by-raw-fragment-embedding-value-source', async () => {
         const expected = [{ iid: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id })
+        const result = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.in([1, 2]))
+            .select({ iid: tIssue.id })
             .intersect(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id }))
             .orderBy('iid')
             .orderBy(ctx.conn.rawFragment`${ctx.conn.const(1, 'int')}`)
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select id as "iid" from issue where id in (:0, :1) intersect select id as "iid" from issue where id = :2) o_1_ order by "iid", :3"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select id as "iid" from issue where id in (:0, :1) intersect select id as "iid" from issue where id = :2) o_1_ order by "iid", :3"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1326,12 +1348,17 @@ describe(ctx.label, () => {
     test('compound-intersectAll-order-by-raw-fragment-embedding-value-source', async () => {
         const expected = [{ iid: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id })
+        const result = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.in([1, 2]))
+            .select({ iid: tIssue.id })
             .intersectAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id }))
             .orderBy('iid')
             .orderBy(ctx.conn.rawFragment`${ctx.conn.const(1, 'int')}`)
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select id as "iid" from issue where id in (:0, :1) intersect all select id as "iid" from issue where id = :2) o_1_ order by "iid", :3"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select id as "iid" from issue where id in (:0, :1) intersect all select id as "iid" from issue where id = :2) o_1_ order by "iid", :3"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1347,12 +1374,17 @@ describe(ctx.label, () => {
     test('compound-except-order-by-raw-fragment-embedding-value-source', async () => {
         const expected = [{ iid: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id })
+        const result = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.in([1, 2]))
+            .select({ iid: tIssue.id })
             .except(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id }))
             .orderBy('iid')
             .orderBy(ctx.conn.rawFragment`${ctx.conn.const(1, 'int')}`)
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select id as "iid" from issue where id in (:0, :1) minus select id as "iid" from issue where id = :2) o_1_ order by "iid", :3"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select id as "iid" from issue where id in (:0, :1) minus select id as "iid" from issue where id = :2) o_1_ order by "iid", :3"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1368,12 +1400,17 @@ describe(ctx.label, () => {
     test('compound-exceptAll-order-by-raw-fragment-embedding-value-source', async () => {
         const expected = [{ iid: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id })
+        const result = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.in([1, 2]))
+            .select({ iid: tIssue.id })
             .exceptAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id }))
             .orderBy('iid')
             .orderBy(ctx.conn.rawFragment`${ctx.conn.const(1, 'int')}`)
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select id as "iid" from issue where id in (:0, :1) minus all select id as "iid" from issue where id = :2) o_1_ order by "iid", :3"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select id as "iid" from issue where id in (:0, :1) minus all select id as "iid" from issue where id = :2) o_1_ order by "iid", :3"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1389,12 +1426,17 @@ describe(ctx.label, () => {
     test('compound-minus-order-by-raw-fragment-embedding-value-source', async () => {
         const expected = [{ iid: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id })
+        const result = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.in([1, 2]))
+            .select({ iid: tIssue.id })
             .minus(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id }))
             .orderBy('iid')
             .orderBy(ctx.conn.rawFragment`${ctx.conn.const(1, 'int')}`)
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select id as "iid" from issue where id in (:0, :1) minus select id as "iid" from issue where id = :2) o_1_ order by "iid", :3"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select id as "iid" from issue where id in (:0, :1) minus select id as "iid" from issue where id = :2) o_1_ order by "iid", :3"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1410,12 +1452,17 @@ describe(ctx.label, () => {
     test('compound-minusAll-order-by-raw-fragment-embedding-value-source', async () => {
         const expected = [{ iid: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id })
+        const result = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.in([1, 2]))
+            .select({ iid: tIssue.id })
             .minusAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id }))
             .orderBy('iid')
             .orderBy(ctx.conn.rawFragment`${ctx.conn.const(1, 'int')}`)
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select id as "iid" from issue where id in (:0, :1) minus all select id as "iid" from issue where id = :2) o_1_ order by "iid", :3"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select id as "iid" from issue where id in (:0, :1) minus all select id as "iid" from issue where id = :2) o_1_ order by "iid", :3"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1451,13 +1498,16 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
             .orderBy(ctx.conn.rawFragment`0 + ${ctx.conn.const(1, 'int')} + ${ctx.conn.const(2, 'int')}`)
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by "label", 0 + :0 + :1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by "label", 0 + :0 + :1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1484,13 +1534,16 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
             .orderBy(ctx.conn.rawFragment`coalesce(${ctx.conn.const(1, 'int')}, 0)`)
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by "label", coalesce(:0, 0)"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by "label", coalesce(:0, 0)"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1517,13 +1570,16 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
             .orderBy(ctx.conn.const('a', 'string').collate('BINARY'))
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by "label", :0 collate BINARY"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by "label", :0 collate BINARY"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "a",
@@ -1544,7 +1600,8 @@ describe(ctx.label, () => {
         // emitted. Project ids and issue ids overlap, so UNION dedups them.
         const expected = [{ ref: 1 }, { ref: 2 }, { ref: 3 }, { ref: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ ref: tProject.id })
             .union(ctx.conn.selectFrom(tIssue).select({ ref: tIssue.id }))
             .orderBy('ref', 'insensitive')
@@ -1566,23 +1623,24 @@ describe(ctx.label, () => {
             { pid: 2, iid: 3 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
             .select({ pid: tIssue.projectId, iid: tIssue.id })
-            .union(ctx.conn.selectFrom(tIssue)
-                .where(tIssue.projectId.equals(2))
-                .select({ pid: tIssue.projectId, iid: tIssue.id }))
+            .union(ctx.conn.selectFrom(tIssue).where(tIssue.projectId.equals(2)).select({ pid: tIssue.projectId, iid: tIssue.id }))
             .orderBy('pid')
             .orderBy('iid')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as "pid", id as "iid" from issue where project_id = :0 union select project_id as "pid", id as "iid" from issue where project_id = :1 order by 1, 2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as "pid", id as "iid" from issue where project_id = :0 union select project_id as "pid", id as "iid" from issue where project_id = :1 order by 1, 2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
             2,
           ]
         `)
-        assertType<Exact<typeof result, Array<{ pid: number, iid: number }>>>()
+        assertType<Exact<typeof result, Array<{ pid: number; iid: number }>>>()
         expect(result).toEqual(expected)
     })
 
@@ -1600,7 +1658,8 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label', 'asc')
@@ -1617,7 +1676,8 @@ describe(ctx.label, () => {
         // so UNION dedups them.
         const expected = [{ ref: 1 }, { ref: 2 }, { ref: 3 }, { ref: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ ref: tProject.id })
             .union(ctx.conn.selectFrom(tIssue).select({ ref: tIssue.id }))
             .orderBy('ref', 'asc insensitive')

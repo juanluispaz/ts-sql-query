@@ -1561,7 +1561,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     protected _useInsertSupportWith(): boolean {
         return true
     }
-    private _appendCustomBooleanRemapForColumnIfRequired(column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean): string | null {
+    private _appendCustomBooleanRemapForColumnIfRequired(column: DBColumn, value: unknown, context: SqlBuildContext, forceTypeCast: boolean): string | null {
         const nodeColumn = asDBColumnValueSource(column)
         const columnTypeAdapter = typeAdapterOfValueSource(nodeColumn)
 
@@ -1697,7 +1697,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         return null
     }
     /** The boolean compared in `case <boolean> when true then … when false then … else null end`, which remaps it to an optional custom boolean column */
-    protected _appendCustomBooleanCaseOperand(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected _appendCustomBooleanCaseOperand(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         return this._appendValue(value, context, typeClass, forceTypeCast)
     }
     /** A boolean that isn't a value source, remapped to a custom boolean column, is sent with its type cast */
@@ -1712,7 +1712,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         columnPath: string,
         rowIndex: number | undefined,
         column: DBColumn,
-        value: any,
+        value: unknown,
         context: SqlBuildContext,
         forceTypeCast: boolean = false,
     ): string {
@@ -1729,7 +1729,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             throw e
         }
     }
-    protected _appendValueForColumn(column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean): string {
+    protected _appendValueForColumn(column: DBColumn, value: unknown, context: SqlBuildContext, forceTypeCast: boolean): string {
         const sql = this._appendCustomBooleanRemapForColumnIfRequired(column, value, context, forceTypeCast)
         if (sql) {
             return sql

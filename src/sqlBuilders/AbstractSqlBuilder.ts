@@ -487,8 +487,8 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         return ''
     }
     /** Writes no SQL and pushes no params: it is asked before the clause is written */
-    protected _resolveInsertOnConflictUpdateSetColumns(query: InsertData): Array<{ property: string; column: DBColumn; value: any }> {
-        const result: Array<{ property: string; column: DBColumn; value: any }> = []
+    protected _resolveInsertOnConflictUpdateSetColumns(query: InsertData): Array<{ property: string; column: DBColumn; value: unknown }> {
+        const result: Array<{ property: string; column: DBColumn; value: unknown }> = []
         const table = query.table
         const shape = query.onConflictUpdateShape
         const sets = query.onConflictUpdateSets

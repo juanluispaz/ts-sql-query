@@ -152,7 +152,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             context.rootQuery = undefined
         }
     }
-    _isValue(value: any): boolean {
+    _isValue(value: unknown): boolean {
         if (value === null || value === undefined) {
             return false
         }
@@ -501,7 +501,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         return this._appendSql(value, context, forceTypeCast)
     }
-    protected _appendSpreadValue(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected _appendSpreadValue(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (value instanceof SqlPart) {
             return '(' + this._appendSql(value, context, forceTypeCast) + ')'
         }
@@ -520,14 +520,14 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         const adaptedValue = this._transformParamToDB(value, typeClass, context, forceTypeCast)
         return '(' + this._appendParam(adaptedValue, context, typeClass, forceTypeCast) + ')'
     }
-    protected _appendValue(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected _appendValue(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (value instanceof SqlPart) {
             return this._appendSql(value, context, forceTypeCast)
         }
         const adaptedValue = this._transformParamToDB(value, typeClass, context, forceTypeCast)
         return this._appendParam(adaptedValue, context, typeClass, forceTypeCast)
     }
-    protected _appendValueParenthesis(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected _appendValueParenthesis(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (value instanceof SqlPart) {
             return this._appendSqlParenthesis(value, context, forceTypeCast)
         }
@@ -535,7 +535,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         return this._appendParam(adaptedValue, context, typeClass, forceTypeCast)
     }
     protected _appendValueParenthesisExcluding(
-        value: any,
+        value: unknown,
         context: SqlBuildContext,
         typeClass: DataTypeClass,
         excluding: keyof SqlOperation,
@@ -556,14 +556,14 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         return this._appendConditionSql(value, context, forceTypeCast)
     }
-    protected _appendConditionValue(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected _appendConditionValue(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (value instanceof SqlPart) {
             return this._appendConditionSql(value, context, forceTypeCast)
         }
         const adaptedValue = this._transformParamToDB(value, typeClass, context, forceTypeCast)
         return this._appendConditionParam(adaptedValue, context, typeClass, forceTypeCast)
     }
-    protected _appendConditionValueParenthesis(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected _appendConditionValueParenthesis(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (value instanceof SqlPart) {
             return this._appendConditionSqlParenthesis(value, context, forceTypeCast)
         }
@@ -575,7 +575,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * the context of a construction, the value is the next parameter: the context of the type adapter points at it,
      * with forceTypeCast, and what the adapter writes applies to it; without one, the value is only looked at
      */
-    protected _transformParamToDB(value: any, typeClass: DataTypeClass, context?: SqlBuildContext, forceTypeCast: boolean = false): any {
+    protected _transformParamToDB(value: unknown, typeClass: DataTypeClass, context?: SqlBuildContext, forceTypeCast: boolean = false): any {
         const adapterContext = this._typeAdapterContextOf(context)
         if (context) {
             const index = context.params.length
@@ -639,7 +639,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         result.prepareRead(classOf(nodeValueSource), sqlDataTypeOf(classOf(nodeValueSource)), output ? this : undefined, value, output ?? 'resultColumn')
         return result
     }
-    protected _appendParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected _appendParam(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         // What the library knows of the parameter, for the query runner. Its value was transformed with the context of
         // the type adapter pointing at it, which then holds the type requested for it and whether the database receives
         // its type (forceTypeCast), which the type adapter can change, and what the adapter kept of it; a value added
@@ -679,7 +679,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         paramContext.forceTypeCast = false
         return this.queryRunner.addOutParam(context.params, name, paramContext.requestedType)
     }
-    protected _appendConditionParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected _appendConditionParam(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         return this._appendParam(value, context, typeClass, forceTypeCast)
     }
     protected _appendColumnAlias(name: string, context: SqlBuildContext): string {

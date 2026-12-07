@@ -145,7 +145,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         }
         return super._concatSql(left, right)
     }
-    override _concat(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    override _concat(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         // An empty text is null here: written, it would poison the concatenation of the other modes. It adds nothing.
         if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return this._appendSqlParenthesisExcluding(valueSource, context, '_concat', false)
@@ -167,7 +167,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         }
         return 'case when ' + nullCheck + ' then null else ' + (this._concatChainSql(context, valueSource, value, false) || "''") + ' end'
     }
-    private _concatChainIsNull(valueSource: any, value: any, dropValue: boolean): boolean {
+    private _concatChainIsNull(valueSource: any, value: unknown, dropValue: boolean): boolean {
         if (this._isConcatOfOneOperand(valueSource)) {
             if (this._concatChainIsNull(valueSource.receiver, valueSource.value, this._concatChainDropsValue(valueSource))) {
                 return true
@@ -211,7 +211,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         }
         return left + ' or ' + right
     }
-    private _concatChainSql(context: SqlBuildContext, valueSource: SqlPart, value: any, dropValue: boolean): string {
+    private _concatChainSql(context: SqlBuildContext, valueSource: SqlPart, value: unknown, dropValue: boolean): string {
         let left: string
         if (this._isConcatOfOneOperand(valueSource)) {
             left = this._concatChainSql(context, valueSource.receiver, valueSource.value, this._concatChainDropsValue(valueSource))
@@ -243,7 +243,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     /**
      * Oracle's `||` already ignores a null operand: the base form without its `coalesce` ('' is null here anyway)
      */
-    protected override _appendConcatIgnoringNull(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    protected override _appendConcatIgnoringNull(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         const left = this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource)
             ? "''"
             : this._appendSqlParenthesisExcluding(valueSource, context, '_concatIgnoringNull', false)
@@ -252,7 +252,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
             : this._appendValueParenthesisExcluding(value, context, typeClass, '_concatIgnoringNull', false)
         return left + ' || ' + right
     }
-    protected override _likePatternStartingWith(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
+    protected override _likePatternStartingWith(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, fold: boolean): string {
         const concatFunction = this._oracleConcatFunction()
         if (concatFunction) {
             const term = this._escapeLikeWildcard(value, context, typeClass, false)
@@ -264,7 +264,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         }
         return this._poisonAffixPattern(context, value, typeClass, fold, '', " || '%'")
     }
-    protected override _likePatternEndingWith(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
+    protected override _likePatternEndingWith(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, fold: boolean): string {
         const concatFunction = this._oracleConcatFunction()
         if (concatFunction) {
             const term = this._escapeLikeWildcard(value, context, typeClass, false)
@@ -276,7 +276,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         }
         return this._poisonAffixPattern(context, value, typeClass, fold, "'%' || ", '')
     }
-    protected override _likePatternContaining(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
+    protected override _likePatternContaining(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, fold: boolean): string {
         const concatFunction = this._oracleConcatFunction()
         if (concatFunction) {
             // The function is binary, so gluing both wildcards nests: `f(f('%', term), '%')`.
@@ -289,13 +289,13 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         }
         return this._poisonAffixPattern(context, value, typeClass, fold, "'%' || ", " || '%'")
     }
-    private _poisonAffixPattern(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean, before: string, after: string): string {
+    private _poisonAffixPattern(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, fold: boolean, before: string, after: string): string {
         const check = this._escapeLikeWildcard(value, context, typeClass, false)
         const term = this._escapeLikeWildcard(value, context, typeClass, false)
         const sql = 'case when ' + check + ' is null then null else ' + before + term + after + ' end'
         return fold ? 'lower(' + sql + ')' : '(' + sql + ')'
     }
-    protected override _replaceText(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
+    protected override _replaceText(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
         // Oracle's `REPLACE` follows the collation of the session, so on a case-insensitive one (`NLS_COMP=LINGUISTIC`
         // and a CI sort) `replaceAll` would replace the other case too: `replaceCollation` (binary by default) is forced
         // on the operands of the match, and the result goes back to `USING_NLS_COMP`. An empty `replaceCollation` writes
@@ -318,7 +318,13 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
             ') collate USING_NLS_COMP'
         )
     }
-    protected override _replaceTextInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
+    protected override _replaceTextInsensitive(
+        context: SqlBuildContext,
+        valueSource: SqlPart,
+        value: unknown,
+        value2: unknown,
+        typeClass: DataTypeClass,
+    ): string {
         // A CI collation is forced on the operands of the match: `insensitiveCollation`, or else
         // `replaceInsensitiveCollation` (`BINARY_CI` by default: Oracle's default is case-sensitive). `''` in either
         // writes the bare `replace`, with the collation of the session. The result goes back to `USING_NLS_COMP`
@@ -343,7 +349,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
             ') collate USING_NLS_COMP'
         )
     }
-    private _appendReplaceFind(value: any, context: SqlBuildContext, typeClass: DataTypeClass): string {
+    private _appendReplaceFind(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass): string {
         if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return "''"
         }
@@ -386,7 +392,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         return true
     }
     // An empty pattern is null, as an empty text; `()` matches at every position, also at the start and at the end
-    protected override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: SqlPart, value2: any, typeClass: DataTypeClass): string {
+    protected override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: SqlPart, value2: unknown, typeClass: DataTypeClass): string {
         return (
             'regexp_replace(' +
             this._appendSql(valueSource, context, false) +
@@ -508,7 +514,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         }
         return super._appendConditionSql(value, context, forceTypeCast)
     }
-    protected override _appendConditionParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected override _appendConditionParam(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (this._nativeBoolean()) {
             return super._appendConditionParam(value, context, typeClass, forceTypeCast)
         }
@@ -535,7 +541,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
      * The value of a column of a zoned date and time kept as its text: of a value, the text of Temporal's toString; of a
      * value computed in the query, its wall clock with its offset and its zone in brackets (the region in capitals)
      */
-    protected override _appendValueForColumn(column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean): string {
+    protected override _appendValueForColumn(column: DBColumn, value: unknown, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (!this._isOracleZonedTextColumn(column)) {
             return super._appendValueForColumn(column, value, context, forceTypeCast)
         }
@@ -714,7 +720,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     protected override _quoteColumnAliasToKeepItsCase(): boolean {
         return true
     }
-    protected override _appendParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected override _appendParam(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (sqlFamilyOf(typeClass) === 'uuid' && this._uuidUsesRawFunctions()) {
             return this._uuidToRawFunction() + '(' + super._appendParam(value, context, typeClass, forceTypeCast) + ')'
         }
@@ -982,7 +988,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     protected override _isNullSent(sent: unknown): boolean {
         return sent === null || sent === undefined || sent === ''
     }
-    override _is(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    override _is(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         const sameBooleanColumns = this._sameBooleanColumnsComparison(context, valueSource, value, 'decode(', ', ', ', 1, 0 ) = 1')
         if (sameBooleanColumns !== undefined) {
             return sameBooleanColumns
@@ -995,7 +1001,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
             ', 1, 0 ) = 1'
         )
     }
-    override _isNot(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    override _isNot(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         const sameBooleanColumns = this._sameBooleanColumnsComparison(context, valueSource, value, 'decode(', ', ', ', 1, 0 ) = 0')
         if (sameBooleanColumns !== undefined) {
             return sameBooleanColumns
@@ -1040,7 +1046,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         // that day, so it compares with a localTime only by the time of the day (`localtimestamp` carries today)
         return this._oracleDateOfStoredTimes() + ' + (localtimestamp - trunc(localtimestamp))'
     }
-    override _valueWhenNull(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    override _valueWhenNull(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         if (this._isDateReadAsTimestamp(valueSource) && !this._isDateReadAsTimestamp(value)) {
             // nvl has the type of its first operand: a DATE read as a timestamp with something else makes it a
             // TIMESTAMP, so the result needs nothing more (it doesn't keep the adapter). A first operand of another
@@ -1049,7 +1055,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         }
         return 'nvl(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValueOperand(value, context, typeClass) + ')'
     }
-    override _divide(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    override _divide(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         // Oracle divides in NUMBER, exact to 38 significant digits, more than a double: a cast to float would lose them
         return (
             this._appendSqlParenthesis(valueSource, context, false) +
@@ -1057,7 +1063,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
             this._appendValueParenthesis(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
         )
     }
-    override _modulo(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    override _modulo(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         // Oracle does not accept `a % b`; the `%` token is a syntax error.
         // Use the built-in MOD(a, b) function instead.
         return (
@@ -1125,13 +1131,13 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
             '))'
         )
     }
-    override _substrToEnd(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    override _substrToEnd(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         if (typeof value === 'number' && value < 0) {
             return 'substr(' + this._substrNegativeStart(context, valueSource, value) + ')'
         }
         return super._substrToEnd(context, valueSource, value, typeClass)
     }
-    override _substr(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
+    override _substr(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
         value2 = this._clampSubstrCount(value2)
         if (typeof value === 'number' && value < 0) {
             return (
@@ -1228,7 +1234,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         return '(extract(timezone_hour from ' + value + ') * 3600 + extract(timezone_minute from ' + value + ') * 60) * 1000000000'
     }
     /** The instant (its wall clock in UTC) in the zone given: the zone keeps its rules, its offset is the one of the instant */
-    override _instantToZoned(context: SqlBuildContext, valueSource: SqlPart, value: any, _typeClass: DataTypeClass): string {
+    override _instantToZoned(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
         return 'from_tz(' + this._instantInUtc(context, valueSource) + ", '+00:00') at time zone " + this._oracleTimeZoneSql(context, value)
     }
     override _zonedInUtc(context: SqlBuildContext, valueSource: SqlPart): string {
@@ -1423,12 +1429,12 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     private _oracleStartOfDay(zoned: string, zone: string, nextDay: boolean): string {
         return this._oracleInstantOfWall(this._zonedMidnightOf(this._zonedWallOf(zoned, zone), nextDay), zone, 'compatible', undefined)
     }
-    override _plainDateTimeToZoned(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, _typeClass: DataTypeClass): string {
+    override _plainDateTimeToZoned(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
         const wall = this._zonedWallClockOfPlain(this._appendSql(valueSource, context, false))
         const zone = this._isZonedOperandWrittenInPlace(value) ? this._zonedTimeZoneSql(context, value) : 'tsq_z.z'
         return this._zonedComputedOnce(context, this._oracleInstantOfWall(wall, zone, value2 as ZonedDisambiguation, undefined), undefined, 'w', value, 'z')
     }
-    override _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
+    override _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
         const interpretation = value2 as ZonedInterpretation
         if (interpretation.offset === 'use' || interpretation.offset === 'reject') {
             // The wall clock with the offset, without a disambiguation
@@ -1501,7 +1507,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         return this._zonedComputedOnce(context, hours, valueSource, 'x')
     }
     /** Rounded to a day, as Temporal's `round('day')`: the start of its day or of the next one in its zone, the nearer one by the length of the day */
-    override _zonedRoundToDay(context: SqlBuildContext, valueSource: SqlPart, value: any, _typeClass: DataTypeClass): string {
+    override _zonedRoundToDay(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
         if (this._libraryFunctionsInstalled()) {
             return 'tsq_zoned_round_day(' + this._appendSql(valueSource, context, false) + ", '" + value + "')"
         }
@@ -1531,10 +1537,10 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
      * with the function of the library tsq_zoned_until: the days of the calendar in their zone, which must be the same,
      * with the length each day has there (23 or 25 hours where the zone changes its offset), rounded as Temporal rounds
      */
-    override _zonedUntil(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, _typeClass: DataTypeClass): string {
+    override _zonedUntil(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, _typeClass: DataTypeClass): string {
         return this._oracleZonedDifference(context, valueSource, value, value2, false)
     }
-    override _zonedSince(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, _typeClass: DataTypeClass): string {
+    override _zonedSince(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, _typeClass: DataTypeClass): string {
         return this._oracleZonedDifference(context, valueSource, value, value2, true)
     }
     private _oracleZonedDifference(context: SqlBuildContext, valueSource: SqlPart, other: SqlPart, options: unknown, since: boolean): string {
@@ -2142,7 +2148,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         )
         return sqlDataType?.family === 'interval' && sqlDataType.fields === 'year to month'
     }
-    override _toPlainDateTimeAt(context: SqlBuildContext, valueSource: SqlPart, value: any, _typeClass: DataTypeClass): string {
+    override _toPlainDateTimeAt(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
         // The time of the day (a TIMESTAMP on dateOfStoredTimes, written once) as the interval since the start of its day
         return (
             'cast(' +
@@ -2212,7 +2218,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     override _buildCallFunction(context: SqlBuildContext, functionCall: AnyValueSource): string {
         return super._buildCallFunction(context, functionCall) + ' from dual'
     }
-    override _stringConcat(context: SqlBuildContext, separator: string | undefined, value: any): string {
+    override _stringConcat(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string {
         if (separator === undefined || separator === null) {
             return 'listagg(' + this._appendSql(value, context, false) + ", ',') within group (order by " + this._appendSql(value, context, false) + ')'
         } else if (separator === '') {
@@ -2229,7 +2235,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
             )
         }
     }
-    override _stringConcatDistinct(context: SqlBuildContext, separator: string | undefined, value: any): string {
+    override _stringConcatDistinct(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string {
         if (separator === undefined || separator === null) {
             return (
                 'listagg(distinct ' + this._appendSql(value, context, false) + ", ',') within group (order by " + this._appendSql(value, context, false) + ')'

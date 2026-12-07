@@ -52,13 +52,13 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBCon
     private _appendUuidTextAsChar(sql: string): string {
         return 'cast(' + sql + ' as char(36))'
     }
-    override _valueWhenNull(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    override _valueWhenNull(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         if (this._hasNativeUuid() && (this._isUuidText(valueSource) || this._isUuidText(value))) {
             return this._appendUuidTextFunction2AsChar('ifnull(', context, valueSource, value, typeClass)
         }
         return super._valueWhenNull(context, valueSource, value, typeClass)
     }
-    override _nullIfValue(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    override _nullIfValue(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         if (this._hasNativeUuid() && (this._isUuidText(valueSource) || this._isUuidText(value))) {
             return this._appendUuidTextFunction2AsChar('nullif(', context, valueSource, value, typeClass)
         }
@@ -69,7 +69,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBCon
         functionStart: string,
         context: SqlBuildContext,
         valueSource: SqlPart,
-        value: any,
+        value: unknown,
         typeClass: DataTypeClass,
     ): string {
         const receiver = this._appendSql(valueSource, context, false)

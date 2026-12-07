@@ -335,7 +335,13 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         // "column does not exist"
         return false
     }
-    protected override _replaceTextInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
+    protected override _replaceTextInsensitive(
+        context: SqlBuildContext,
+        valueSource: SqlPart,
+        value: unknown,
+        value2: unknown,
+        typeClass: DataTypeClass,
+    ): string {
         // PostgreSQL's `REPLACE` ignores collation; fold case with `regexp_replace(..., 'gi')`.
         // The `'gi'` flag is **case-only** — it cannot honour `insensitiveCollation`, a language
         // collation, or accents (a documented per-engine limitation). `g` replaces every match.
@@ -356,7 +362,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     protected override _supportReplaceAllEmptyFind(): boolean {
         return true
     }
-    protected override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: SqlPart, value2: any, typeClass: DataTypeClass): string {
+    protected override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: SqlPart, value2: unknown, typeClass: DataTypeClass): string {
         return (
             'regexp_replace(' +
             this._appendSql(valueSource, context, false) +
@@ -365,7 +371,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             ", 'g')"
         )
     }
-    protected override _emptyTextCondition(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string | undefined {
+    protected override _emptyTextCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string | undefined {
         return this._appendValue(value, context, typeClass, false) + " = ''"
     }
     protected override _finalizeAggregatedArrayResult(sql: string): string {
@@ -382,7 +388,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return 'json_build_object'
     }
-    protected override _appendCustomBooleanCaseOperand(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected override _appendCustomBooleanCaseOperand(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         return this._appendConditionValue(value, context, typeClass, forceTypeCast)
     }
     protected override _forceTypeCastOfCustomBooleanLiteral(): boolean {
@@ -397,7 +403,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     override _asString(context: SqlBuildContext, valueSource: SqlPart): string {
         return this._appendSqlParenthesis(valueSource, context, false) + '::text'
     }
-    override _minimumBetweenTwoValues(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    override _minimumBetweenTwoValues(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         // maxValue(x) — the SMALLER of the two. PostgreSQL's `least` ignores a NULL
         // operand, contradicting the optional type the library declares; wrap it so a
         // NULL operand poisons the result. With libraryFunctions installed it calls tsq_least_strict.
@@ -410,7 +416,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             'least',
         )
     }
-    override _maximumBetweenTwoValues(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    override _maximumBetweenTwoValues(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         // minValue(x) — the LARGER of the two. PostgreSQL's `greatest` ignores a NULL
         // operand; wrap it so a NULL operand poisons the result. With libraryFunctions installed it
         // calls tsq_greatest_strict.
@@ -433,7 +439,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return super._asNullValue(context, typeClass)
     }
-    override _modulo(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    override _modulo(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         if (this._moduloRequiresFloatHandling(typeClass, value)) {
             // PostgreSQL has neither `%` nor mod() for double precision (`operator does not exist`): both operands are
             // cast to numeric. Integer operands keep the plain `%` below
@@ -447,7 +453,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return super._modulo(context, valueSource, value, typeClass)
     }
-    override _logn(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    override _logn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         // PostgreSQL has log(b, x) only for numeric, and a parameter (unknown) doesn't reach it through an implicit cast
         // (`function log(unknown, double precision) does not exist`): both operands are cast to numeric
         return (
@@ -458,7 +464,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             ')::numeric)'
         )
     }
-    override _roundn(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    override _roundn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         // PostgreSQL has round(numeric, integer) only (`function round(double precision, integer) does not exist`, the
         // result of a division): cast to numeric. usePlatformDependentRound doesn't change it: the other way is invalid
         // SQL, not another rule of ties. round(numeric, s) breaks ties away from zero, the rule of the library
@@ -491,7 +497,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     protected override _supportILike(): boolean {
         return !this.connectionConfiguration.useLikeInsteadOfIlike
     }
-    override _stringConcat(context: SqlBuildContext, separator: string | undefined, value: any): string {
+    override _stringConcat(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string {
         if (separator === undefined || separator === null) {
             return 'string_agg(' + this._appendSql(value, context, false) + ", ',')"
         } else if (separator === '') {
@@ -502,7 +508,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             )
         }
     }
-    override _stringConcatDistinct(context: SqlBuildContext, separator: string | undefined, value: any): string {
+    override _stringConcatDistinct(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string {
         if (separator === undefined || separator === null) {
             return 'string_agg(distinct ' + this._appendSql(value, context, false) + ", ',')"
         } else if (separator === '') {
@@ -521,13 +527,13 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     // it does the out-of-range case still diverges from JS. `right()` / `left()` are exactly
     // `String.prototype.substr`'s negative-start semantics, clamp included. Only the negative
     // arms are overridden; the rest of the family is the base's.
-    override _substrToEnd(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    override _substrToEnd(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         if (typeof value === 'number' && value < 0) {
             return 'right(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(-value, context, registeredDataType('int'), false) + ')'
         }
         return super._substrToEnd(context, valueSource, value, typeClass)
     }
-    override _substr(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
+    override _substr(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
         value2 = this._clampSubstrCount(value2)
         if (typeof value === 'number' && value < 0) {
             return (
@@ -564,7 +570,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * The value of a column of a zoned date and time, its RFC 9557 text: of a value, the text of Temporal's toString; of a
      * value computed in the query, its instant in UTC with a Z, followed by its zone in brackets
      */
-    protected override _appendValueForColumn(column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean): string {
+    protected override _appendValueForColumn(column: DBColumn, value: unknown, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (!isZonedDateTimeClass(classOf(asDBColumnValueSource(column)))) {
             return super._appendValueForColumn(column, value, context, forceTypeCast)
         }
@@ -746,7 +752,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * A time or a date and time rounded, as Temporal's `round`: PostgreSQL's own date_bin, the bins of the step from the
      * midnight of its day (a step divides a day), the value moved by the mode first; a time on a day, and back to a time
      */
-    override _roundTemporal(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    override _roundTemporal(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         const fields = this._temporalFieldsOfDurationOperation(typeClass)
         const rounding = plainTemporalRoundingOf(value, fields)
         if (!rounding) {
@@ -760,7 +766,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return this._pgRounded(sql, rounding) ?? sql
     }
     /** The instant rounded as Temporal rounds it: its wall clock in UTC (the receiver) rounded from its midnight */
-    override _roundInstant(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    override _roundInstant(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         const rounding = instantRoundingOf(value)
         if (!rounding) {
             return super._roundInstant(context, valueSource, value, typeClass)
@@ -882,12 +888,12 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     private _pgStartOfDay(zoned: string, zone: string, nextDay: boolean): string {
         return this._pgInstantOfWall('(' + this._zonedMidnightOf(this._pgWallAt(zoned, zone), nextDay) + ')', zone, 'compatible', undefined)
     }
-    override _plainDateTimeToZoned(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, _typeClass: DataTypeClass): string {
+    override _plainDateTimeToZoned(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
         const wall = this._appendSqlParenthesis(valueSource, context, this._isConstOperand(valueSource))
         const zone = this._isZonedOperandWrittenInPlace(value) ? this._zonedTimeZoneSql(context, value) : 'tsq_z.z'
         return this._zonedComputedOnce(context, this._pgInstantOfWall(wall, zone, value2 as ZonedDisambiguation, undefined), undefined, 'w', value, 'z')
     }
-    override _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
+    override _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
         const interpretation = value2 as ZonedInterpretation
         if (interpretation.offset === 'use' || interpretation.offset === 'reject') {
             // The wall clock with the offset, without a disambiguation
@@ -958,7 +964,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return this._zonedComputedOnce(context, hours, valueSource, 'x')
     }
     /** Rounded to a day, as Temporal's `round('day')`: the start of its day or of the next one in its zone, the nearer one by the length of the day */
-    override _zonedRoundToDay(context: SqlBuildContext, valueSource: SqlPart, value: any, _typeClass: DataTypeClass): string {
+    override _zonedRoundToDay(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
         if (this._libraryFunctionsInstalled()) {
             return (
                 'tsq_zoned_round_day(' +
@@ -1231,10 +1237,10 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * The duration from one zoned date and time to another in days or larger units, as Temporal's `until` (or `since`),
      * with the function of the library tsq_zoned_until, which receives the instant and the zone of each one
      */
-    override _zonedUntil(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, _typeClass: DataTypeClass): string {
+    override _zonedUntil(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, _typeClass: DataTypeClass): string {
         return this._pgZonedDifference(context, valueSource, value, value2, false)
     }
-    override _zonedSince(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, _typeClass: DataTypeClass): string {
+    override _zonedSince(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, _typeClass: DataTypeClass): string {
         return this._pgZonedDifference(context, valueSource, value, value2, true)
     }
     private _pgZonedDifference(context: SqlBuildContext, valueSource: SqlPart, other: SqlPart, options: unknown, since: boolean): string {

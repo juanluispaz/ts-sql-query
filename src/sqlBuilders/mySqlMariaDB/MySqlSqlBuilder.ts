@@ -95,7 +95,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlConnect
         }
         return 'select * from (' + select + ') as ' + this._escape(this._updateNewAlias(), true) + ' (' + columns + ')'
     }
-    protected override _appendParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected override _appendParam(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (sqlFamilyOf(typeClass) === 'uuid' && this._getUuidStrategy() === 'binary') {
             return 'uuid_to_bin(' + super._appendParam(value, context, typeClass, forceTypeCast) + ')'
         }
@@ -123,14 +123,14 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlConnect
         return '$1'
     }
     /** See README.md, "`replaceAll` with an empty text to look for": a parameter without a value has the character set binary */
-    protected override _appendRegexpTextToEscape(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected override _appendRegexpTextToEscape(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         const sql = this._appendValue(value, context, typeClass, forceTypeCast)
         if (value instanceof ValueSourceNode && value.isConstValue() && !this._isValue(value.getConstValue())) {
             return "concat('', " + sql + ')'
         }
         return sql
     }
-    protected override _escapeRegexpReplacementText(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected override _escapeRegexpReplacementText(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         // MySQL's regexp_replace (ICU) takes both `$` and `\` as metacharacters of the replacement: both are escaped
         if (typeof value === 'string') {
             return this._appendValue(value.replace(/[\\$]/g, '\\$&'), context, typeClass, forceTypeCast)

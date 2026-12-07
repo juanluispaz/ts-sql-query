@@ -78,6 +78,8 @@ These returned a wrong value in v1, or depended on something they shouldn't. If 
 
 **A `double` inside an aggregated array (SQLite, SQL Server) and a `double` parameter of Oracle beyond the range of NUMBER:** an aggregated array keeps every digit of a `double` (SQLite wrote 15 significant digits, SQL Server 16), and Oracle sends a `double` that a NUMBER can't hold as a `BINARY_DOUBLE` instead of failing.
 
+**The rows an insert, update or delete changed on SQL Server (`mssql`):** with a trigger that changes rows of another table, v1 gave the count of the trigger; v2 gives the one of the statement.
+
 **A value of yours is never taken for an object of the library:** the library recognises its value sources, tables, queries, raw fragments and `Default` by their class and reads no property of a value to learn what it is. An object with a method `__toSql` is sent as a parameter (v1 wrote its text into the SQL), a JSON with a key `__operation` no longer changes the parentheses, and a `Proxy` that throws on an unknown key no longer makes a query fail.
 
 **An object or an array as the value of a data type of yours without a conversion (MySQL, MariaDB, Oracle):** in a query the library builds, on MySQL and MariaDB it is sent as its JSON text; mysql2 sent an object as `'[object Object]'`, an array was written as a list of values, and the mariadb driver turned an object with the shape of GeoJSON into a geometry. On Oracle it is sent as a value, never read as a bind descriptor of oracledb (`{ val, dir, type }`): bind a type of oracledb with `driverTypeOf`. The params of SQL you write by hand with the query runner go to the driver as in v1.

@@ -44,7 +44,7 @@ interface ConnectionOfADatabase {
 A connection only to use them takes a `NoExecutionQueryRunner`, which rejects every query with `QUERY_NOT_ALLOWED`:
 
 ```typescript
-/** A NoopQueryRunner whose queries are rejected; the connection tells it its database */
+/** A MockQueryRunner whose queries are rejected; the connection tells it its database */
 class NoExecutionQueryRunner {
     constructor()
     // NoExecutionQueryRunner's constructor implementation ...

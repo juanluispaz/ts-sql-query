@@ -25,13 +25,13 @@ import { lineOf, isInRealBranch } from '../ast.js'
 export function checkCloseTo(sf: ts.SourceFile, file: string): Finding[] {
     const out: Finding[] = []
     const visit = (n: ts.Node): void => {
-        if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)
-            && n.expression.name.text === 'toBeCloseTo' && !isInRealBranch(n)) {
+        if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'toBeCloseTo' && !isInRealBranch(n)) {
             out.push({
                 rule: 'close-to',
                 file,
                 line: lineOf(sf, n),
-                message: '`toBeCloseTo` is an approximate float comparison — warranted only against the real engine (a real-DB branch), where floating-point rounding can yield `1.999999…`. Here it is outside a real-DB branch, so the value comes from the mock (exactly what `mockNext` set): pin it with `toBe`. If a genuine float needs approximating in both modes, guard the approximate assertion behind `if (ctx.realDbEnabled)`',
+                message:
+                    '`toBeCloseTo` is an approximate float comparison — warranted only against the real engine (a real-DB branch), where floating-point rounding can yield `1.999999…`. Here it is outside a real-DB branch, so the value comes from the mock (exactly what `mockNext` set): pin it with `toBe`. If a genuine float needs approximating in both modes, guard the approximate assertion behind `if (ctx.realDbEnabled)`',
             })
         }
         n.forEachChild(visit)

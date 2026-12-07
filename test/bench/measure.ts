@@ -109,7 +109,7 @@ class NodeProbe implements Probe {
 }
 
 /** The part of Bun's global the probe uses (test/lib/testRunner.ts declares a narrower one) */
-const bunGlobal = (globalThis as unknown as { Bun: { version: string, gc(force: boolean): void } }).Bun
+const bunGlobal = (globalThis as unknown as { Bun: { version: string; gc(force: boolean): void } }).Bun
 
 class BunProbe implements Probe {
     readonly runtime = 'bun'

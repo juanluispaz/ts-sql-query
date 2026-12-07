@@ -21,7 +21,17 @@
 // swappable. Delegating explicitly here keeps `src/` untouched and the
 // mutation confined to one field.
 
-import type { TsSqlErrorReason, BeginTransactionOpts, CommitOpts, DatabaseType, ExecutableQueryType, QueryRunner, RollbackOpts, DataTypeClass, DataTypeName } from '#ts-sql-query'
+import type {
+    TsSqlErrorReason,
+    BeginTransactionOpts,
+    CommitOpts,
+    DatabaseType,
+    ExecutableQueryType,
+    QueryRunner,
+    RollbackOpts,
+    DataTypeClass,
+    DataTypeName,
+} from '#ts-sql-query'
 
 export class SwitchableQueryRunner implements QueryRunner {
     /** The runner every call currently delegates to. */

@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 import * as ts from 'typescript/ast'
 import { openTsApi, tsServerFromArgs } from './tsApi.js'
 
-const [spec] = process.argv.slice(2).filter(a => !a.startsWith('--') && a !== 'tsgo' && a !== 'tsrs')
+const [spec] = process.argv.slice(2).filter((a) => !a.startsWith('--') && a !== 'tsgo' && a !== 'tsrs')
 const m = spec?.match(/^(.*):(\d+):(\d+)$/)
 if (!m) {
     console.error('usage: bun test/lib/signatureDoc.ts <file>:<line>:<column> [--ts-server tsgo]')
@@ -33,7 +33,7 @@ try {
     const signature = await checker.getResolvedSignature(call)
     console.log(await checker.signatureToString(signature))
     const declaration = await signature.declaration?.resolve()
-    const docs = declaration?.jsDoc?.map(d => d.getText()) ?? []
+    const docs = declaration?.jsDoc?.map((d) => d.getText()) ?? []
     console.log(docs.length ? docs.join('\n') : '(no JSDoc on that signature)')
 } finally {
     await api.close()

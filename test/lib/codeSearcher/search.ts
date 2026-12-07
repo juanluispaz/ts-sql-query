@@ -17,15 +17,27 @@ import { resolve, relative, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { openIndexDbReadonly, type QueryDb } from '../codeIndexer/db.js'
 import { readMeta } from './meta.js'
-import { nameIndex, enclosingAt, calleesAt, producedTypeAt, typesReferencedAt, typesReferencedIn, brandKeysAt, enclosingTestBlock, testBlockApi, sqlEmitsMatching, knownDbs, knownBreakpoints, distinctCells, type TypeRefHit } from './queries.js'
 import {
-    render, DEFAULT_SECTIONS, DEFAULT_FILTERS, coordMatch, coordDbMatches,
-    type SearchOptions, type Sections, type Filters, type Level,
-} from './render.js'
+    nameIndex,
+    enclosingAt,
+    calleesAt,
+    producedTypeAt,
+    typesReferencedAt,
+    typesReferencedIn,
+    brandKeysAt,
+    enclosingTestBlock,
+    testBlockApi,
+    sqlEmitsMatching,
+    knownDbs,
+    knownBreakpoints,
+    distinctCells,
+    type TypeRefHit,
+} from './queries.js'
+import { render, DEFAULT_SECTIONS, DEFAULT_FILTERS, coordMatch, coordDbMatches, type SearchOptions, type Sections, type Filters, type Level } from './render.js'
 
 const DEFAULT_DB = 'test/lib/codeIndexer/generated/code-index.sqlite'
-const MATCH_CAP = 40    // rows in a --search-pattern-summary list
-const FULL_CAP = 25     // full reports a --search-pattern expands to before truncating
+const MATCH_CAP = 40 // rows in a --search-pattern-summary list
+const FULL_CAP = 25 // full reports a --search-pattern expands to before truncating
 
 // Section flags → the Sections key they set + the level vocabulary each accepts.
 const SECTION_SPECS = {
@@ -55,14 +67,23 @@ const SECTION_SPECS = {
     '--mock-only': { key: 'mockOnly', levels: ['none', 'summary', 'full'] },
     '--cell-caveats': { key: 'cellCaveats', levels: ['none', 'summary', 'full'] },
     '--name-search': { key: 'nameSearch', levels: ['none', 'full'] },
-} as const satisfies Record<string, { key: keyof Sections, levels: readonly string[] }>
+} as const satisfies Record<string, { key: keyof Sections; levels: readonly string[] }>
 
 // The "references to this element, by role" family — separate sections (granularity, so the agent
 // pays only for the role it needs), with `--refs <level>` as the shortcut to set them all at once.
 // refReturn (return type) + refImplements (implements/extends) read producer/heritage; refTypeArg /
 // refParam / refField / refNew / refProperty / refBrand read the `reference` dimension (type-arg/param/
 // field/new/property/brand roles — brand = a unique-symbol used as a computed key `[sym]: T`).
-const REF_FAMILY = ['refReturn', 'refImplements', 'refTypeArg', 'refParam', 'refField', 'refNew', 'refProperty', 'refBrand'] as const satisfies readonly (keyof Sections)[]
+const REF_FAMILY = [
+    'refReturn',
+    'refImplements',
+    'refTypeArg',
+    'refParam',
+    'refField',
+    'refNew',
+    'refProperty',
+    'refBrand',
+] as const satisfies readonly (keyof Sections)[]
 const REF_LEVELS = ['none', 'summary', 'full'] as const
 
 // Intent presets — expand to a section set; explicit flags still override.
@@ -84,17 +105,45 @@ const REF_LEVELS = ['none', 'summary', 'full'] as const
 // `bare` turns EVERY section off — start from a blank report and add only the section(s) you want,
 // instead of spelling out a dozen `--<section> none`. Explicit flags (and --refs) still turn things
 // back on: `--for bare --surface own` shows ONLY the surface.
-const ALL_OFF: Partial<Sections> = Object.fromEntries(
-    (Object.keys(DEFAULT_SECTIONS) as (keyof Sections)[]).map(k => [k, 'none']),
-) as Partial<Sections>
+const ALL_OFF: Partial<Sections> = Object.fromEntries((Object.keys(DEFAULT_SECTIONS) as (keyof Sections)[]).map((k) => [k, 'none'])) as Partial<Sections>
 const PRESETS: Record<string, Partial<Sections>> = {
     bare: ALL_OFF,
     'coverage-gap': { classification: 'full', chain: 'full', refReturn: 'summary', tests: 'gaps', cellCaveats: 'summary' },
-    'type-bug': { declared: 'full', signature: 'full', refTypeArg: 'full', negTypes: 'full', bugs: 'summary', limitation: 'summary', notApplicable: 'summary', notSupported: 'summary', mockOnly: 'summary', chain: 'none' },
-    'emission-bug': { chain: 'none', emittedSql: 'full', refImplements: 'full', versionGates: 'summary', bugs: 'full', limitation: 'summary', notApplicable: 'summary', notSupported: 'summary', mockOnly: 'summary' },
-    'version-work': { versionGates: 'full', tests: 'summary', chain: 'none', bugs: 'summary', limitation: 'summary', notApplicable: 'summary', notSupported: 'full', mockOnly: 'summary' },
+    'type-bug': {
+        declared: 'full',
+        signature: 'full',
+        refTypeArg: 'full',
+        negTypes: 'full',
+        bugs: 'summary',
+        limitation: 'summary',
+        notApplicable: 'summary',
+        notSupported: 'summary',
+        mockOnly: 'summary',
+        chain: 'none',
+    },
+    'emission-bug': {
+        chain: 'none',
+        emittedSql: 'full',
+        refImplements: 'full',
+        versionGates: 'summary',
+        bugs: 'full',
+        limitation: 'summary',
+        notApplicable: 'summary',
+        notSupported: 'summary',
+        mockOnly: 'summary',
+    },
+    'version-work': {
+        versionGates: 'full',
+        tests: 'summary',
+        chain: 'none',
+        bugs: 'summary',
+        limitation: 'summary',
+        notApplicable: 'summary',
+        notSupported: 'full',
+        mockOnly: 'summary',
+    },
     'post-fix-sync': { chain: 'none', emittedSql: 'full', docs: 'full', tests: 'detail', bugs: 'summary' },
-    'propagation': { classification: 'summary', tests: 'gaps', cellCaveats: 'summary', chain: 'none' },
+    propagation: { classification: 'summary', tests: 'gaps', cellCaveats: 'summary', chain: 'none' },
 }
 
 interface Args {
@@ -106,7 +155,7 @@ interface Args {
     locationTarget: 'enclosing' | 'enclosing-all' | 'callees' | 'produces' | 'types' | 'types-all' | 'brand'
     sectionOverrides: Partial<Sections>
     filterOverrides: Partial<Filters>
-    refsAll: string | null   // --refs <level>: the shortcut that sets the whole --ref-* family
+    refsAll: string | null // --refs <level>: the shortcut that sets the whole --ref-* family
     preset: string | null
     index: string
     help: boolean
@@ -115,35 +164,72 @@ interface Args {
 
 function compileRe(pattern: string | null): RegExp | string {
     if (pattern === null) return 'missing regex'
-    try { return new RegExp(pattern) } catch (e) { return `invalid regex: ${(e as Error).message}` }
+    try {
+        return new RegExp(pattern)
+    } catch (e) {
+        return `invalid regex: ${(e as Error).message}`
+    }
 }
 
 export function parseArgs(argv: string[]): Args {
     const a: Args = {
-        exact: null, pattern: null, patternSummary: null, location: null, emitsKeyword: null, locationTarget: 'enclosing',
-        sectionOverrides: {}, filterOverrides: {}, refsAll: null, preset: null, index: DEFAULT_DB, help: false, error: null,
+        exact: null,
+        pattern: null,
+        patternSummary: null,
+        location: null,
+        emitsKeyword: null,
+        locationTarget: 'enclosing',
+        sectionOverrides: {},
+        filterOverrides: {},
+        refsAll: null,
+        preset: null,
+        index: DEFAULT_DB,
+        help: false,
+        error: null,
     }
     const need = (i: number): string | null => argv[i] ?? null
     for (let i = 0; i < argv.length; i++) {
         const t = argv[i]!
         const val = (): string | null => need(++i)
-        if (t === '-h' || t === '--help') { a.help = true; continue }
+        if (t === '-h' || t === '--help') {
+            a.help = true
+            continue
+        }
         // doors
-        if (t === '--search') { a.exact = val(); continue }
-        if (t === '--search-pattern') { a.pattern = val(); continue }
-        if (t === '--search-pattern-summary') { a.patternSummary = val(); continue }
-        if (t === '--search-location') { a.location = val(); continue }
-        if (t === '--emits-keyword') { a.emitsKeyword = val(); continue }
+        if (t === '--search') {
+            a.exact = val()
+            continue
+        }
+        if (t === '--search-pattern') {
+            a.pattern = val()
+            continue
+        }
+        if (t === '--search-pattern-summary') {
+            a.patternSummary = val()
+            continue
+        }
+        if (t === '--search-location') {
+            a.location = val()
+            continue
+        }
+        if (t === '--emits-keyword') {
+            a.emitsKeyword = val()
+            continue
+        }
         if (t === '--location-target') {
             const v = val()
-            if (v === 'enclosing' || v === 'enclosing-all' || v === 'callees' || v === 'produces' || v === 'types' || v === 'types-all' || v === 'brand') a.locationTarget = v
+            if (v === 'enclosing' || v === 'enclosing-all' || v === 'callees' || v === 'produces' || v === 'types' || v === 'types-all' || v === 'brand')
+                a.locationTarget = v
             else a.error = `invalid --location-target '${v ?? '(missing)'}' — use enclosing | enclosing-all | callees | produces | types | types-all | brand.`
             continue
         }
         // A section flag's level is optional: passed BARE (`--ref-brand`, `--chain`) it turns the section
         // on at its lightest non-`none` level — `levels[1]` (summary / strict / own / full as appropriate).
         // A token is "a level" only if it doesn't start with `-` (so the next flag is never eaten as one).
-        const hasLevelArg = (): boolean => { const n = need(i + 1); return n !== null && !n.startsWith('-') }
+        const hasLevelArg = (): boolean => {
+            const n = need(i + 1)
+            return n !== null && !n.startsWith('-')
+        }
         // the --ref-* family shortcut: set every reference-role section at once (bare → summary)
         if (t === '--refs') {
             const v = hasLevelArg() ? val()! : REF_LEVELS[1]
@@ -152,25 +238,45 @@ export function parseArgs(argv: string[]): Args {
             continue
         }
         // sections
-        const spec = (SECTION_SPECS as Record<string, { key: keyof Sections, levels: readonly string[] }>)[t]
+        const spec = (SECTION_SPECS as Record<string, { key: keyof Sections; levels: readonly string[] }>)[t]
         if (spec) {
-            const v = hasLevelArg() ? val()! : spec.levels[1]!   // bare → the lightest "on" level
+            const v = hasLevelArg() ? val()! : spec.levels[1]! // bare → the lightest "on" level
             if (spec.levels.includes(v)) (a.sectionOverrides as Record<string, string>)[spec.key] = v
             else a.error = `invalid level '${v}' for ${t} — use one of: ${spec.levels.join(', ')}.`
             continue
         }
         // the single global focus filter — matrix coordinates (repeatable)
-        if (t === '--coord') { const v = val(); if (v) (a.filterOverrides.coord ??= []).push(v); continue }
-        if (t === '--test-name-pattern') { const r = compileRe(val()); if (typeof r === 'string') a.error = `--test-name-pattern: ${r}`; else a.filterOverrides.testNamePattern = r; continue }
-        if (t === '--file-name-pattern') { const r = compileRe(val()); if (typeof r === 'string') a.error = `--file-name-pattern: ${r}`; else a.filterOverrides.fileNamePattern = r; continue }
+        if (t === '--coord') {
+            const v = val()
+            if (v) (a.filterOverrides.coord ??= []).push(v)
+            continue
+        }
+        if (t === '--test-name-pattern') {
+            const r = compileRe(val())
+            if (typeof r === 'string') a.error = `--test-name-pattern: ${r}`
+            else a.filterOverrides.testNamePattern = r
+            continue
+        }
+        if (t === '--file-name-pattern') {
+            const r = compileRe(val())
+            if (typeof r === 'string') a.error = `--file-name-pattern: ${r}`
+            else a.filterOverrides.fileNamePattern = r
+            continue
+        }
         if (t === '--owner-kind') {
             const v = val()
             if (v === 'interface' || v === 'class' || v === 'type') a.filterOverrides.ownerKind = v
             else a.error = `invalid --owner-kind '${v ?? '(missing)'}' — use interface | class | type.`
             continue
         }
-        if (t === '--owner') { a.filterOverrides.owner = val(); continue }
-        if (t === '--breakpoint') { a.filterOverrides.breakpoint = val(); continue }
+        if (t === '--owner') {
+            a.filterOverrides.owner = val()
+            continue
+        }
+        if (t === '--breakpoint') {
+            a.filterOverrides.breakpoint = val()
+            continue
+        }
         // preset / infra
         if (t === '--for') {
             const v = val()
@@ -178,8 +284,15 @@ export function parseArgs(argv: string[]): Args {
             else a.error = `unknown --for intent '${v ?? '(missing)'}' — available: ${Object.keys(PRESETS).join(', ')}.`
             continue
         }
-        if (t === '--index') { a.index = val() ?? a.index; continue }
-        if (t === '--search-mode') { val(); a.error = '--search-mode was removed — use --chain <none|strict|broad|full> and --name-search <none|full> instead.'; continue }
+        if (t === '--index') {
+            a.index = val() ?? a.index
+            continue
+        }
+        if (t === '--search-mode') {
+            val()
+            a.error = '--search-mode was removed — use --chain <none|strict|broad|full> and --name-search <none|full> instead.'
+            continue
+        }
         a.error = `unexpected argument '${t}'. See --help.`
     }
     return a
@@ -280,24 +393,24 @@ function normPath(rawPath: string): string {
 }
 
 type LocationResult =
-    | { kind: 'symbol', name: string, banner: string, focus?: { path: string, line: number } }
-    | { kind: 'pick', names: string[], banner: string }
-    | { kind: 'test', banner: string }
-    | { kind: 'report', text: string }   // a self-contained, terminal report (no section set) — e.g. --location-target types
-    | { kind: 'error', message: string }
+    | { kind: 'symbol'; name: string; banner: string; focus?: { path: string; line: number } }
+    | { kind: 'pick'; names: string[]; banner: string }
+    | { kind: 'test'; banner: string }
+    | { kind: 'report'; text: string } // a self-contained, terminal report (no section set) — e.g. --location-target types
+    | { kind: 'error'; message: string }
 
 // --location-target types / types-all: a terminal NAVIGATION report (like --search-pattern-summary),
 // NOT a section set. From a line (or its whole enclosing function) it lists the indexed types referenced
 // there + where each is defined — the forward dual of --ref-type-arg, resolved straight off the FK.
 function renderTypesReport(spec: string, scope: 'line' | 'all', enclosingLabel: string, noun: string, isFn: boolean, rows: TypeRefHit[]): string {
-    const where = scope === 'line'
-        ? `only this line (use \`types-all\` for the whole ${noun})`
-        : `the whole ${noun}${isFn ? ' — every overload + the implementation body' : ''}`
-    const head = scope === 'line'
-        ? `# types referenced at ${spec}`
-        : `# types referenced in \`${enclosingLabel}\` (whole ${noun})`
+    const where =
+        scope === 'line'
+            ? `only this line (use \`types-all\` for the whole ${noun})`
+            : `the whole ${noun}${isFn ? ' — every overload + the implementation body' : ''}`
+    const head = scope === 'line' ? `# types referenced at ${spec}` : `# types referenced in \`${enclosingLabel}\` (whole ${noun})`
     const lines = [
-        head, '',
+        head,
+        '',
         `> ${scope === 'line' ? `in \`${enclosingLabel}\` — ` : `resolved from ${spec} — `}${where}; the return type is omitted (use \`--location-target produces\`).`,
         `> ${rows.length} type${rows.length === 1 ? '' : 's'} · roles: type-arg/param/field/new`,
         '',
@@ -323,10 +436,15 @@ function renderTypesReport(spec: string, scope: 'line' | 'all', enclosingLabel: 
 // Resolve `--search-location path:line`. A TEST file → inverse search (the enclosing
 // test_block + the public API it exercises). A source file → the callees on the line
 // (--location-target callees) or the enclosing function/member (default).
-function resolveLocation(db: QueryDb, spec: string, target: 'enclosing' | 'enclosing-all' | 'callees' | 'produces' | 'types' | 'types-all' | 'brand'): LocationResult {
+function resolveLocation(
+    db: QueryDb,
+    spec: string,
+    target: 'enclosing' | 'enclosing-all' | 'callees' | 'produces' | 'types' | 'types-all' | 'brand',
+): LocationResult {
     const m = spec.match(/^(.*):(\d+)$/)
     if (!m) return { kind: 'error', message: `invalid --search-location '${spec}' — expected <path>:<line> (e.g. src/foo.ts:84).` }
-    const path = normPath(m[1]!), line = Number(m[2])
+    const path = normPath(m[1]!),
+        line = Number(m[2])
 
     if (path.startsWith('test/') && path.endsWith('.test.ts')) {
         const tb = enclosingTestBlock(db, path, line)
@@ -339,7 +457,7 @@ function resolveLocation(db: QueryDb, spec: string, target: 'enclosing' | 'enclo
             '',
             '## Public API this test exercises',
             ...(api.length
-                ? api.map(a => `- \`${a.owner ? `${a.owner}.` : ''}${a.symbol_name}\`${a.uses > 1 ? ` ×${a.uses}` : ''} (first at L${a.line})`)
+                ? api.map((a) => `- \`${a.owner ? `${a.owner}.` : ''}${a.symbol_name}\`${a.uses > 1 ? ` ×${a.uses}` : ''} (first at L${a.line})`)
                 : ['- (no resolved API references)']),
             '',
         ]
@@ -349,39 +467,71 @@ function resolveLocation(db: QueryDb, spec: string, target: 'enclosing' | 'enclo
     if (target === 'callees') {
         const callees = calleesAt(db, path, line)
         if (!callees.length) return { kind: 'error', message: `no calls recorded on ${path}:${line} (try --location-target enclosing).` }
-        const names = [...new Set(callees.map(c => c.callee_name))]
+        const names = [...new Set(callees.map((c) => c.callee_name))]
         if (names.length === 1) {
-            return { kind: 'symbol', name: names[0]!, banner: `> resolved ${path}:${line} → callee \`${names[0]}\` (the function invoked on that line) — searching it.\n` }
+            return {
+                kind: 'symbol',
+                name: names[0]!,
+                banner: `> resolved ${path}:${line} → callee \`${names[0]}\` (the function invoked on that line) — searching it.\n`,
+            }
         }
-        return { kind: 'pick', names, banner: `> ${path}:${line} invokes ${names.length} functions: ${names.map(n => `\`${n}\``).join(', ')} — a report for each.\n\n` }
+        return {
+            kind: 'pick',
+            names,
+            banner: `> ${path}:${line} invokes ${names.length} functions: ${names.map((n) => `\`${n}\``).join(', ')} — a report for each.\n\n`,
+        }
     }
 
     if (target === 'produces') {
         const p = producedTypeAt(db, path, line)
-        if (!p) return { kind: 'error', message: `no produced/return type recorded for the function enclosing ${path}:${line} (its return may be a primitive or unresolved — try --location-target enclosing).` }
-        return { kind: 'symbol', name: p.type_name, banner: `> resolved ${path}:${line} → \`${p.via_owner}.${p.via_member}\` produces ${p.type_kind} \`${p.type_name}\` (defined at ${p.def_path}:${p.def_line}) — searching that type.\n` }
+        if (!p)
+            return {
+                kind: 'error',
+                message: `no produced/return type recorded for the function enclosing ${path}:${line} (its return may be a primitive or unresolved — try --location-target enclosing).`,
+            }
+        return {
+            kind: 'symbol',
+            name: p.type_name,
+            banner: `> resolved ${path}:${line} → \`${p.via_owner}.${p.via_member}\` produces ${p.type_kind} \`${p.type_name}\` (defined at ${p.def_path}:${p.def_line}) — searching that type.\n`,
+        }
     }
 
     if (target === 'brand') {
         const brands = brandKeysAt(db, path, line)
-        if (!brands.length) return { kind: 'error', message: `no brand key (\`[sym]: T\`) on ${path}:${line} — that line declares no phantom/branded-type marker (try --location-target enclosing or types).` }
-        const names = [...new Set(brands.map(b => b.ref_name))]
+        if (!brands.length)
+            return {
+                kind: 'error',
+                message: `no brand key (\`[sym]: T\`) on ${path}:${line} — that line declares no phantom/branded-type marker (try --location-target enclosing or types).`,
+            }
+        const names = [...new Set(brands.map((b) => b.ref_name))]
         if (names.length === 1) {
             const b = brands[0]!
-            return { kind: 'symbol', name: names[0]!, banner: `> resolved ${path}:${line} → brand marker \`${names[0]}\`${b.def_path ? ` (defined at ${b.def_path}:${b.def_line})` : ''} — searching it (add \`--ref-brand\` for every type it brands).\n` }
+            return {
+                kind: 'symbol',
+                name: names[0]!,
+                banner: `> resolved ${path}:${line} → brand marker \`${names[0]}\`${b.def_path ? ` (defined at ${b.def_path}:${b.def_line})` : ''} — searching it (add \`--ref-brand\` for every type it brands).\n`,
+            }
         }
-        return { kind: 'pick', names, banner: `> ${path}:${line} brands with ${names.length} markers: ${names.map(n => `\`${n}\``).join(', ')} — a report for each.\n\n` }
+        return {
+            kind: 'pick',
+            names,
+            banner: `> ${path}:${line} brands with ${names.length} markers: ${names.map((n) => `\`${n}\``).join(', ')} — a report for each.\n\n`,
+        }
     }
 
     if (target === 'types' || target === 'types-all') {
-        const enc = enclosingAt(db, path, line)   // labels the report; for types-all it scopes the query
+        const enc = enclosingAt(db, path, line) // labels the report; for types-all it scopes the query
         const label = enc ? (enc.owner ? `${enc.owner}.${enc.name}` : enc.name) : path
         // A member is a method (overloaded); a top-level symbol uses its own kind (interface/class/type/function).
         const noun = enc ? (enc.owner ? 'function' : enc.kind) : 'function'
-        const isFn = enc ? (enc.owner !== null || enc.kind === 'function') : true
+        const isFn = enc ? enc.owner !== null || enc.kind === 'function' : true
         if (target === 'types') {
             const rows = typesReferencedAt(db, path, line)
-            if (!rows.length) return { kind: 'error', message: `no indexed type references on ${path}:${line} (it may reference only primitives/unresolved types) — try --location-target types-all for the whole ${noun}.` }
+            if (!rows.length)
+                return {
+                    kind: 'error',
+                    message: `no indexed type references on ${path}:${line} (it may reference only primitives/unresolved types) — try --location-target types-all for the whole ${noun}.`,
+                }
             return { kind: 'report', text: renderTypesReport(spec, 'line', label, noun, isFn, rows) }
         }
         if (!enc) return { kind: 'error', message: `no indexed function/symbol contains ${path}:${line} (is it a src/ file the index covers?).` }
@@ -398,7 +548,9 @@ function resolveLocation(db: QueryDb, spec: string, target: 'enclosing' | 'enclo
     // all from an INTERFACE method, where there is no implementation line to land on.
     const all = target === 'enclosing-all'
     return {
-        kind: 'symbol', name: enc.name, ...(all ? {} : { focus: { path, line } }),
+        kind: 'symbol',
+        name: enc.name,
+        ...(all ? {} : { focus: { path, line } }),
         banner: `> resolved ${path}:${line} → ${enc.kind} \`${owner}${enc.name}\` (lines ${enc.start_line}–${enc.end_line}) — searching ${all ? 'the whole function (all overloads)' : 'that overload'}.\n`,
     }
 }
@@ -408,14 +560,20 @@ function runCmd(): string {
     const rt = (process.env['npm_config_user_agent'] ?? '').split('/')[0]
     return rt === 'npm' ? 'bun run tests:where-is ' : 'bun run tests:where-is '
 }
-function sampleRank(r: { decl_kind: string, abstract: number }): number {
+function sampleRank(r: { decl_kind: string; abstract: number }): number {
     if (r.decl_kind === 'class') return r.abstract ? 0 : 1
     if (r.decl_kind === 'interface') return 3
     return 2
 }
-interface NameSummary { name: string, kinds: string, vis: Map<string, number>, count: number, sample: string }
+interface NameSummary {
+    name: string
+    kinds: string
+    vis: Map<string, number>
+    count: number
+    sample: string
+}
 function matchNames(db: QueryDb, re: RegExp): NameSummary[] {
-    const byName = new Map<string, { kinds: Set<string>, vis: Map<string, number>, count: number, sample: string, sampleRank: number }>()
+    const byName = new Map<string, { kinds: Set<string>; vis: Map<string, number>; count: number; sample: string; sampleRank: number }>()
     for (const r of nameIndex(db)) {
         if (!re.test(r.name)) continue
         const e = byName.get(r.name) ?? { kinds: new Set(), vis: new Map(), count: 0, sample: '', sampleRank: Infinity }
@@ -423,7 +581,10 @@ function matchNames(db: QueryDb, re: RegExp): NameSummary[] {
         e.vis.set(r.vis, (e.vis.get(r.vis) ?? 0) + 1)
         e.count++
         const rank = sampleRank(r)
-        if (rank < e.sampleRank) { e.sampleRank = rank; e.sample = `${r.path}:${r.line}` }
+        if (rank < e.sampleRank) {
+            e.sampleRank = rank
+            e.sample = `${r.path}:${r.line}`
+        }
         byName.set(r.name, e)
     }
     return [...byName.entries()]
@@ -432,8 +593,8 @@ function matchNames(db: QueryDb, re: RegExp): NameSummary[] {
 }
 const VIS_ORDER = ['public', 'public_impl', 'public-surface', 'internal']
 function visCounts(vis: Map<string, number>): string {
-    const keys = [...VIS_ORDER.filter(k => vis.has(k)), ...[...vis.keys()].filter(k => !VIS_ORDER.includes(k))]
-    return keys.map(k => `${k} ${vis.get(k)}`).join(', ')
+    const keys = [...VIS_ORDER.filter((k) => vis.has(k)), ...[...vis.keys()].filter((k) => !VIS_ORDER.includes(k))]
+    return keys.map((k) => `${k} ${vis.get(k)}`).join(', ')
 }
 function renderSummary(pattern: string, matches: NameSummary[]): string {
     const lines = [`# matches for /${pattern}/ — ${matches.length} name(s)`, '']
@@ -454,18 +615,24 @@ function renderEmitsKeyword(db: QueryDb, fragment: string): string {
     if (!hits.length) return `# emits-keyword: \`${fragment}\`\n\nNo SqlBuilder string literal contains that fragment.\n`
     const out: string[] = [`# emits-keyword: \`${fragment}\` — ${hits.length} emission site(s)`, '']
     const byFile = new Map<string, typeof hits>()
-    for (const h of hits) { const l = byFile.get(h.path) ?? []; if (!l.length) byFile.set(h.path, l); l.push(h) }
+    for (const h of hits) {
+        const l = byFile.get(h.path) ?? []
+        if (!l.length) byFile.set(h.path, l)
+        l.push(h)
+    }
     for (const [path, list] of byFile) {
         out.push(`## ${path}`)
         for (const h of list) {
             const sc = h.scope_name ? `\`${h.scope_name}\` ` : ''
-            out.push(`- ${sc}emits \`${h.literal.replace(/\s+/g, ' ').trim().slice(0, 80)}\` — ${path}:${h.line}${h.scope_start_line !== null ? ` (scope lines ${h.scope_start_line}–${h.scope_end_line})` : ''}`)
+            out.push(
+                `- ${sc}emits \`${h.literal.replace(/\s+/g, ' ').trim().slice(0, 80)}\` — ${path}:${h.line}${h.scope_start_line !== null ? ` (scope lines ${h.scope_start_line}–${h.scope_end_line})` : ''}`,
+            )
         }
         out.push('')
     }
-    const scopes = [...new Set(hits.map(h => h.scope_name).filter((s): s is string => s !== null))]
+    const scopes = [...new Set(hits.map((h) => h.scope_name).filter((s): s is string => s !== null))]
     if (scopes.length) {
-        out.push(`Methods to search next (the overriders are the usual divergence suspects): ${scopes.map(s => `\`${s}\``).join(', ')}`)
+        out.push(`Methods to search next (the overriders are the usual divergence suspects): ${scopes.map((s) => `\`${s}\``).join(', ')}`)
     }
     return out.join('\n') + '\n'
 }
@@ -489,12 +656,15 @@ export function buildOptions(a: Args): SearchOptions {
 
 async function main(): Promise<void> {
     const args = parseArgs(process.argv.slice(2))
-    const selectors = [args.exact, args.pattern, args.patternSummary, args.location, args.emitsKeyword].filter(s => s !== null)
+    const selectors = [args.exact, args.pattern, args.patternSummary, args.location, args.emitsKeyword].filter((s) => s !== null)
     if (args.help || (selectors.length === 0 && args.error === null)) {
         console.log(HELP)
         process.exit(args.help ? 0 : 1)
     }
-    if (args.error !== null) { console.error(args.error); process.exit(2) }
+    if (args.error !== null) {
+        console.error(args.error)
+        process.exit(2)
+    }
     if (selectors.length > 1) {
         console.error('give exactly one of --search / --search-pattern / --search-pattern-summary / --search-location.')
         process.exit(2)
@@ -507,23 +677,27 @@ async function main(): Promise<void> {
     const db = await openIndexDbReadonly(args.index)
     try {
         const meta = readMeta(db)
-        if (meta.fatal) { console.error(`incompatible index: ${meta.fatal}`); process.exit(3) }
+        if (meta.fatal) {
+            console.error(`incompatible index: ${meta.fatal}`)
+            process.exit(3)
+        }
         const opts = buildOptions(args)
         // Validate each --coord against the index up front (nullglob): its db segment must name a
         // known database (incl. the db-agnostic 'general'); if it carries version/connector/file
         // segments, they only mean anything for the matrix cells, so it must match a real cell.
         if (opts.filters.coord.length) {
-            const dbs = knownDbs(db), cells = distinctCells(db)
+            const dbs = knownDbs(db),
+                cells = distinctCells(db)
             for (const pat of opts.filters.coord) {
                 if (pat.split('/').length > 4) {
                     console.error(`--coord '${pat}': too many levels — a coord is db/version/connector/file (4 max).`)
                     process.exit(2)
                 }
-                if (!dbs.some(d => coordDbMatches(d, pat))) {
+                if (!dbs.some((d) => coordDbMatches(d, pat))) {
                     console.error(`--coord '${pat}': no database matches '${pat.split('/')[0]}' — known: ${dbs.join(', ')}.`)
                     process.exit(2)
                 }
-                if (pat.includes('/') && !cells.some(c => coordMatch(c, pat))) {
+                if (pat.includes('/') && !cells.some((c) => coordMatch(c, pat))) {
                     console.error(`--coord '${pat}': no matrix cell/file matches (the version/connector/file segments apply to the test cells).`)
                     process.exit(2)
                 }
@@ -538,7 +712,7 @@ async function main(): Promise<void> {
                 process.exit(2)
             }
         }
-        const report = (name: string, banner = '', focus?: { path: string, line: number }): string => banner + render(db, name, opts, meta, focus)
+        const report = (name: string, banner = '', focus?: { path: string; line: number }): string => banner + render(db, name, opts, meta, focus)
 
         if (args.exact !== null) {
             process.stdout.write(report(args.exact))
@@ -546,28 +720,42 @@ async function main(): Promise<void> {
             process.stdout.write(renderEmitsKeyword(db, args.emitsKeyword))
         } else if (args.location !== null) {
             const r = resolveLocation(db, args.location, args.locationTarget)
-            if (r.kind === 'error') { console.error(r.message); process.exit(2) }
-            else if (r.kind === 'symbol') process.stdout.write(report(r.name, r.banner, r.focus))
-            else if (r.kind === 'test') process.stdout.write(r.banner)   // inverse: the banner IS the report
-            else if (r.kind === 'report') process.stdout.write(r.text)   // types/types-all: a terminal navigation report (no section set)
-            else process.stdout.write(r.banner + r.names.map(n => render(db, n, opts, meta)).join('\n---\n\n'))
+            if (r.kind === 'error') {
+                console.error(r.message)
+                process.exit(2)
+            } else if (r.kind === 'symbol') process.stdout.write(report(r.name, r.banner, r.focus))
+            else if (r.kind === 'test') process.stdout.write(r.banner) // inverse: the banner IS the report
+            else if (r.kind === 'report') process.stdout.write(r.text) // types/types-all: a terminal navigation report (no section set)
+            else process.stdout.write(r.banner + r.names.map((n) => render(db, n, opts, meta)).join('\n---\n\n'))
         } else if (args.patternSummary !== null) {
             const re = compileRe(args.patternSummary)
-            if (typeof re === 'string') { console.error(`--search-pattern-summary: ${re}`); process.exit(2) }
+            if (typeof re === 'string') {
+                console.error(`--search-pattern-summary: ${re}`)
+                process.exit(2)
+            }
             const matches = matchNames(db, re)
-            if (matches.length === 0) { console.error(`no names match /${args.patternSummary}/.`); process.exit(2) }
+            if (matches.length === 0) {
+                console.error(`no names match /${args.patternSummary}/.`)
+                process.exit(2)
+            }
             process.stdout.write(renderSummary(args.patternSummary, matches))
         } else {
             const re = compileRe(args.pattern!)
-            if (typeof re === 'string') { console.error(`--search-pattern: ${re}`); process.exit(2) }
+            if (typeof re === 'string') {
+                console.error(`--search-pattern: ${re}`)
+                process.exit(2)
+            }
             const matches = matchNames(db, re)
-            if (matches.length === 0) { console.error(`no names match /${args.pattern}/.`); process.exit(2) }
+            if (matches.length === 0) {
+                console.error(`no names match /${args.pattern}/.`)
+                process.exit(2)
+            }
             if (matches.length === 1) {
                 process.stdout.write(report(matches[0]!.name))
             } else {
                 const shown = matches.slice(0, FULL_CAP)
                 let out = `# ${matches.length} matches for /${args.pattern}/ — full reports\n\n`
-                out += shown.map(m => render(db, m.name, opts, meta)).join('\n---\n\n')
+                out += shown.map((m) => render(db, m.name, opts, meta)).join('\n---\n\n')
                 if (matches.length > FULL_CAP) {
                     out += `\n---\n\n_(showing ${FULL_CAP} of ${matches.length} — narrow the pattern, or use \`${runCmd()}--search-pattern-summary '${args.pattern}'\` for the full list.)_\n`
                 }

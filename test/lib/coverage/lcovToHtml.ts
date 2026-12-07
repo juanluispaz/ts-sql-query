@@ -25,11 +25,7 @@ import { existsSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import parseLcov from 'lcov-parse'
 import { createCoverageMap } from 'istanbul-lib-coverage'
-import type {
-    BranchMapping,
-    FileCoverageData,
-    Range as IstanbulRange,
-} from 'istanbul-lib-coverage'
+import type { BranchMapping, FileCoverageData, Range as IstanbulRange } from 'istanbul-lib-coverage'
 import { createContext } from 'istanbul-lib-report'
 import { create as createReport } from 'istanbul-reports'
 
@@ -148,7 +144,7 @@ for (const rec of records) {
             line: head.line,
         }
         file.branchMap[id] = mapping
-        file.b[id] = group.map(br => br.taken)
+        file.b[id] = group.map((br) => br.taken)
     }
 
     map.addFileCoverage(file)

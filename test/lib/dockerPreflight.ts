@@ -215,7 +215,7 @@ async function checkResources(engines: readonly string[]): Promise<boolean> {
 async function warmupEngine(cell: RepCell): Promise<boolean> {
     let mod: { ctx?: WarmableContext }
     try {
-        mod = await import(`../db/${cell.coord}/setup.js`) as { ctx?: WarmableContext }
+        mod = (await import(`../db/${cell.coord}/setup.js`)) as { ctx?: WarmableContext }
     } catch (err) {
         console.warn(`[docker-preflight] ${cell.engine}: could not load ${cell.coord}/setup.ts (${(err as Error).message}); skipping warmup.`)
         return false
@@ -249,7 +249,11 @@ async function warmupEngine(cell: RepCell): Promise<boolean> {
         if (timer) clearTimeout(timer)
         // down() releases the test-side handles; the container itself stays
         // alive (reuse exempts it from Ryuk), which is the whole point.
-        try { await ctx.down() } catch { /* best-effort */ }
+        try {
+            await ctx.down()
+        } catch {
+            /* best-effort */
+        }
     }
 }
 
@@ -262,7 +266,7 @@ async function main(): Promise<number> {
 
     // One image per engine (the closest guardrail forbids two images of one
     // engine), so distinct engines == distinct containers for the memory check.
-    const engines = [...new Set(reps.map(r => r.engine))]
+    const engines = [...new Set(reps.map((r) => r.engine))]
     const mayProceed = await checkResources(engines)
     if (!mayProceed) return 3
 

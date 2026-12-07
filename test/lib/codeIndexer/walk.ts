@@ -7,11 +7,19 @@ export function walkFiles(root: string, suffix: string): string[] {
     const out: string[] = []
     const rec = (dir: string): void => {
         let entries: string[]
-        try { entries = readdirSync(dir) } catch { return }
+        try {
+            entries = readdirSync(dir)
+        } catch {
+            return
+        }
         for (const name of entries) {
             const p = join(dir, name)
             let st: ReturnType<typeof statSync>
-            try { st = statSync(p) } catch { continue }
+            try {
+                st = statSync(p)
+            } catch {
+                continue
+            }
             if (st.isDirectory()) rec(p)
             else if (p.endsWith(suffix)) out.push(p)
         }

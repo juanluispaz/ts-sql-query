@@ -10,55 +10,87 @@ import type { Severity } from './types.js'
 
 // Content rules a `// tests-audit-disable-next-line <rule> -- <reason>` comment
 // may target. A directive for an id NOT in this list reports `unknown-rule`.
-export const CONTENT_RULES = ['mock-only', 'mirror-image', 'one-sided-guard', 'uuid-literal', 'as-any', 'any-type', 'as-unknown-as', 'meaningless-cast', 'meaningless-type', 'type-cast', 'non-public-api', 'commented-test-reason', 'grouped-commented-tests', 'focused-test', 'empty-snapshot', 'ts-ignore', 'ts-expect-error', 'eslint-disable-type', 'eslint-disable-other', 'skipped-test-reason', 'skip-real-db', 'misplaced-marker', 'tautology', 'no-assertion-runtime', 'empty-catch', 'weak-boolean', 'weak-matcher', 'close-to', 'no-op-expect', 'non-deterministic-input', 'manual-connection'] as const
+export const CONTENT_RULES = [
+    'mock-only',
+    'mirror-image',
+    'one-sided-guard',
+    'uuid-literal',
+    'as-any',
+    'any-type',
+    'as-unknown-as',
+    'meaningless-cast',
+    'meaningless-type',
+    'type-cast',
+    'non-public-api',
+    'commented-test-reason',
+    'grouped-commented-tests',
+    'focused-test',
+    'empty-snapshot',
+    'ts-ignore',
+    'ts-expect-error',
+    'eslint-disable-type',
+    'eslint-disable-other',
+    'skipped-test-reason',
+    'skip-real-db',
+    'misplaced-marker',
+    'tautology',
+    'no-assertion-runtime',
+    'empty-catch',
+    'weak-boolean',
+    'weak-matcher',
+    'close-to',
+    'no-op-expect',
+    'non-deterministic-input',
+    'manual-connection',
+] as const
 
 export const RULE_SEVERITY: Record<string, Severity> = {
     // structural — whole-matrix cell parity. Back to `error`: the cross-database
     // backlog (files/tests not yet mirrored to every cell) has been worked down
     // and the matrix is symmetric.
-    'symmetry':               'error',
+    symmetry: 'error',
     // structural — a file of a -sync cell still in the asynchronous form (`tests:sync-transform --check`)
-    'sync-pending':           'error',
+    'sync-pending': 'error',
     // anti-cheat content rules — all `error` (the warn→error ramp is complete)
-    'mock-only':              'error',   // most severe: never executes against the real engine (skip/swallow), or an unjustified ctx.mockOnlyConnection()
-    'mirror-image':           'error',
-    'one-sided-guard':        'error',
-    'uuid-literal':           'error',   // a malformed-UUID literal mock accepts but a real engine rejects
-    'as-any':                 'error',   // a cast to `any` bypassing the public typed API (outside exception tests)
-    'any-type':               'error',   // an `any` type annotation (use a precise type or `unknown`)
-    'as-unknown-as':          'error',   // `x as unknown as T` — the double-assertion laundering that replaces `as any`
-    'meaningless-cast':       'error',   // a cast to `unknown` / `null` / `never` / `void` — a pointless type-checker bypass
-    'meaningless-type':       'error',   // the `unknown` / `null` / `never` / `void` type annotation (mirror of any-type)
-    'type-cast':              'error',   // any other `x as T` / `<T>x` assertion — may force the type or want `satisfies` (as const exempt)
-    'non-public-api':         'error',   // a relative import into src, an alias past an exports entry / a testing module, or an import of non-admitted test/lib; an export of a testing module without its reason
-    'commented-test-reason':  'error',   // a commented-out test with no TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE reason
-    'grouped-commented-tests': 'error',  // several commented-out tests crammed into one comment block, sharing a single reason marker — split so each carries its own
-    'focused-test':           'error',   // a committed `.only` — silently skips the rest of the suite
-    'empty-snapshot':         'error',   // an un-baked `toMatchInlineSnapshot()` in live code — pins nothing (commented placeholders are AST-exempt)
-    'ts-ignore':              'error',   // `@ts-ignore` / `@ts-nocheck` — silences every error on the line; forbidden everywhere
-    'ts-expect-error':        'error',   // `@ts-expect-error` outside a types.negative cell — a type-error bypass
-    'eslint-disable-type':    'error',   // an eslint-disable or oxlint-disable of a type-soundness lint (no-explicit-any / no-unsafe-* / ban-ts-comment) — the lint twin of as-any/any-type
-    'eslint-disable-other':   'error',   // an eslint-disable or oxlint-disable of any other (non-type) lint — tracked separately
-    'skipped-test-reason':    'error',   // `test.skip` / `test.todo` with no TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE reason — the .skip twin of commented-test-reason
-    'skip-real-db':           'error',   // `test.skipIf(realDbEnabled)` — a mock-only evasion at the registration level
-    'misplaced-marker':       'error',   // a TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE marker not at a test (file scope, helper, floating)
-    'tautology':              'error',   // a provably-constant assertion (literal-self-compare, same-expression, `.length` ≥ 0)
-    'no-assertion-runtime':   'error',   // a test that runs a query (execute*) but asserts nothing — always green
-    'empty-catch':            'error',   // an empty `catch { }` (no deliberate throw in the try) — swallows a real failure
-    'weak-boolean':           'error',   // `expect(x).toBeTruthy()` / `toBeFalsy()` — pins truthiness, not the value
-    'weak-matcher':           'error',   // asymmetric matcher / `.toContain`/`.toMatch` on a value — approximate reserved for a diagnostic blob (error/stack) only
-    'close-to':               'error',   // `toBeCloseTo` outside a real-DB branch — its own (lenient) rule, kept separate from the rigid weak-matcher
-    'no-op-expect':           'error',   // an `expect(...)` chain with no matcher invoked — a no-op that always passes
-    'non-deterministic-input': 'error',  // `new Date()` / `Date.now()` / `Math.random()` as a query input (mock data is carved out)
-    'manual-connection':      'error',   // `new *Connection(runner)` in a test body — drops the 2nd compatibilityVersion arg (silent Infinity); an explicit 2nd arg is carved out
+    'mock-only': 'error', // most severe: never executes against the real engine (skip/swallow), or an unjustified ctx.mockOnlyConnection()
+    'mirror-image': 'error',
+    'one-sided-guard': 'error',
+    'uuid-literal': 'error', // a malformed-UUID literal mock accepts but a real engine rejects
+    'as-any': 'error', // a cast to `any` bypassing the public typed API (outside exception tests)
+    'any-type': 'error', // an `any` type annotation (use a precise type or `unknown`)
+    'as-unknown-as': 'error', // `x as unknown as T` — the double-assertion laundering that replaces `as any`
+    'meaningless-cast': 'error', // a cast to `unknown` / `null` / `never` / `void` — a pointless type-checker bypass
+    'meaningless-type': 'error', // the `unknown` / `null` / `never` / `void` type annotation (mirror of any-type)
+    'type-cast': 'error', // any other `x as T` / `<T>x` assertion — may force the type or want `satisfies` (as const exempt)
+    'non-public-api': 'error', // a relative import into src, an alias past an exports entry / a testing module, or an import of non-admitted test/lib; an export of a testing module without its reason
+    'commented-test-reason': 'error', // a commented-out test with no TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE reason
+    'grouped-commented-tests': 'error', // several commented-out tests crammed into one comment block, sharing a single reason marker — split so each carries its own
+    'focused-test': 'error', // a committed `.only` — silently skips the rest of the suite
+    'empty-snapshot': 'error', // an un-baked `toMatchInlineSnapshot()` in live code — pins nothing (commented placeholders are AST-exempt)
+    'ts-ignore': 'error', // `@ts-ignore` / `@ts-nocheck` — silences every error on the line; forbidden everywhere
+    'ts-expect-error': 'error', // `@ts-expect-error` outside a types.negative cell — a type-error bypass
+    'eslint-disable-type': 'error', // an eslint-disable or oxlint-disable of a type-soundness lint (no-explicit-any / no-unsafe-* / ban-ts-comment) — the lint twin of as-any/any-type
+    'eslint-disable-other': 'error', // an eslint-disable or oxlint-disable of any other (non-type) lint — tracked separately
+    'skipped-test-reason': 'error', // `test.skip` / `test.todo` with no TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE reason — the .skip twin of commented-test-reason
+    'skip-real-db': 'error', // `test.skipIf(realDbEnabled)` — a mock-only evasion at the registration level
+    'misplaced-marker': 'error', // a TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE marker not at a test (file scope, helper, floating)
+    tautology: 'error', // a provably-constant assertion (literal-self-compare, same-expression, `.length` ≥ 0)
+    'no-assertion-runtime': 'error', // a test that runs a query (execute*) but asserts nothing — always green
+    'empty-catch': 'error', // an empty `catch { }` (no deliberate throw in the try) — swallows a real failure
+    'weak-boolean': 'error', // `expect(x).toBeTruthy()` / `toBeFalsy()` — pins truthiness, not the value
+    'weak-matcher': 'error', // asymmetric matcher / `.toContain`/`.toMatch` on a value — approximate reserved for a diagnostic blob (error/stack) only
+    'close-to': 'error', // `toBeCloseTo` outside a real-DB branch — its own (lenient) rule, kept separate from the rigid weak-matcher
+    'no-op-expect': 'error', // an `expect(...)` chain with no matcher invoked — a no-op that always passes
+    'non-deterministic-input': 'error', // `new Date()` / `Date.now()` / `Math.random()` as a query input (mock data is carved out)
+    'manual-connection': 'error', // `new *Connection(runner)` in a test body — drops the 2nd compatibilityVersion arg (silent Infinity); an explicit 2nd arg is carved out
     // meta-rules guarding the suppression mechanism — `error` from day 1
     'disable-without-reason': 'error',
-    'unknown-rule':           'error',
-    'unused-ignore':          'error',   // a stale `tests-audit-disable` directive that matches no finding on its target line
+    'unknown-rule': 'error',
+    'unused-ignore': 'error', // a stale `tests-audit-disable` directive that matches no finding on its target line
 }
 
 export const RULE_HINT: Record<string, string> = {
-    'symmetry':
+    symmetry:
         'EVERY cell of the WHOLE matrix (all databases × versions × connectors) must declare the same `.test.ts` files with the same test names in the same order. A test that does not apply to a dialect is COMMENTED OUT (kept for symmetry) with a `// NOT-APPLICABLE: <reason>` marker (or a `// NOT-SUPPORTED:` / `// TODO[BUG]:` / `// TODO[LIMITATION]:`), never deleted. Exempt files: `config.*` (connection-config-specific), `*.generated.test.ts`, and any whose name embeds a database name as a `.`/`-`-delimited token (e.g. `select.postgres-const-force-type-cast.test.ts`) — those are inherently dialect-specific.',
     'sync-pending':
         'A file of a `-sync` cell keeps a form of the asynchronous cells that `tests:sync-transform` rewrites (`await q.execute…()` → `sync(q.execute…())`, `await expect(p).rejects.toThrow(e)` → `expect(() => sync(p)).toThrow(e)`): on a synchronous runner the copied `await` passes without checking that the query runs synchronously. A promise of the connection is what the checker says comes from the library (a query, `beginTransaction`, `commit`, `transaction(() => …)`…), not an `async` function of the file nor a helper of test/lib. Run `tests:sync-transform <file>` (or `tests:sync-transform --check` to list them); `tests:propagate` already writes the sync form into a -sync cell. A warning of the tool (a `.rejects.<matcher>` with no synchronous form) is pending too: rewrite it by hand.',
@@ -87,7 +119,7 @@ export const RULE_HINT: Record<string, string> = {
     'grouped-commented-tests':
         'This `/* … */` comment groups several commented-out tests under a single reason marker, so the individual justifications are lost (one marker "covers" them all). Split it: one commented-out test per comment block, each with its OWN `// TODO[BUG]: <reason>` / `// TODO[LIMITATION]: <reason>` / `// NOT-SUPPORTED: <reason>` / `// NOT-APPLICABLE: <reason>` marker — then `commented-test-reason` enforces a distinct reason on every one. A normal `//`-per-line commented-out test is never flagged; only a block holding two or more tests.',
     'non-public-api':
-        'A file of test/ reaches src/ only through the aliases of the package.json `imports`, never by a relative path, and only an entry file of the package.json `exports` (#ts-sql-query, #ts-sql-query/…, or #ts-sql-query/v1/… for the code of version 1), never the module an entry re-exports from nor the __UNSUPPORTED__ escape hatch; an internal name it needs comes, by name and only when no entry exports it, from a testing module: #testing (src/undistributed/testing/index.ts) for a test, also #testing/infra (src/undistributed/testing/infra.ts) for the infrastructure (the files of test/lib/ and test/*/lib/ that are not *.test.ts), which doesn\'t re-export what it takes from there. Another #… alias is imported only by the file it is for (#test-runtime by test/lib/testRunner.ts). Side-effect imports and dynamic import() count. Each export of a testing module says why it is there in a comment above it. A cell of the matrix imports from test/lib only the admitted helpers (testRunner, assertType, queryIntrospection). Build through the public surface; if a real gap exists it belongs in the library, not behind a relative import into internals.',
+        "A file of test/ reaches src/ only through the aliases of the package.json `imports`, never by a relative path, and only an entry file of the package.json `exports` (#ts-sql-query, #ts-sql-query/…, or #ts-sql-query/v1/… for the code of version 1), never the module an entry re-exports from nor the __UNSUPPORTED__ escape hatch; an internal name it needs comes, by name and only when no entry exports it, from a testing module: #testing (src/undistributed/testing/index.ts) for a test, also #testing/infra (src/undistributed/testing/infra.ts) for the infrastructure (the files of test/lib/ and test/*/lib/ that are not *.test.ts), which doesn't re-export what it takes from there. Another #… alias is imported only by the file it is for (#test-runtime by test/lib/testRunner.ts). Side-effect imports and dynamic import() count. Each export of a testing module says why it is there in a comment above it. A cell of the matrix imports from test/lib only the admitted helpers (testRunner, assertType, queryIntrospection). Build through the public surface; if a real gap exists it belongs in the library, not behind a relative import into internals.",
     'focused-test':
         'Remove the `.only` — `test.only` / `it.only` / `describe.only` focuses the runner on that one test and silently skips every other test in the file, so the cell reports green while almost nothing ran. `.only` is a local-iteration convenience; it must never be committed.',
     'empty-snapshot':
@@ -106,8 +138,8 @@ export const RULE_HINT: Record<string, string> = {
         '`test.skipIf(ctx.realDbEnabled)` / `test.runIf(!ctx.realDbEnabled)` gates the whole test on the real-DB flag — a `mock-only` evasion at the registration level (the body-scoped `mock-only` rule cannot see it). The test never runs against the real engine. Assert the value unconditionally so it is validated in both modes instead of skipping a mode. A genuine dialect boundary carries `// NOT-APPLICABLE: <reason>`, a known bug `// TODO[BUG]: <reason>`.',
     'misplaced-marker':
         'A `// TODO[BUG]:` / `// TODO[LIMITATION]:` / `// NOT-SUPPORTED:` / `// NOT-APPLICABLE:` marker must sit AT a test — on the comment line(s) directly above a `test(...)` / `it(...)` / `describe(...)` (the test may itself be commented out), or inside a `test`/`it` body. A marker at file scope, inside a helper, or floating in prose explains no test and reads as a phantom marker. Move it next to the test it documents, or remove it.',
-    'tautology':
-        'This assertion is provably constant — it passes no matter what the code does, so it validates nothing. `expect(true).toBe(true)` / `expect(x).toBe(x)` pin no value; `expect(x.length).toBeGreaterThanOrEqual(0)` is vacuous because a `.length` is always ≥ 0. Assert the actual computed value (the exact length, the real contents). Only provably-constant shapes are flagged; weak-but-meaningful assertions are the quality-gate sub-agent\'s call.',
+    tautology:
+        "This assertion is provably constant — it passes no matter what the code does, so it validates nothing. `expect(true).toBe(true)` / `expect(x).toBe(x)` pin no value; `expect(x.length).toBeGreaterThanOrEqual(0)` is vacuous because a `.length` is always ≥ 0. Assert the actual computed value (the exact length, the real contents). Only provably-constant shapes are flagged; weak-but-meaningful assertions are the quality-gate sub-agent's call.",
     'no-assertion-runtime':
         'This test runs a query (an `execute*` call) but contains no assertion (`expect` / `assertType` / `toThrow`) — it executes and validates nothing, so it is always green. Assert the SQL (`toMatchInlineSnapshot`), params, result type (`assertType`) and value (`toEqual`). A pure type-demonstration test with no `execute*` call is compiler-gated and not flagged.',
     'empty-catch':
@@ -121,13 +153,12 @@ export const RULE_HINT: Record<string, string> = {
     'no-op-expect':
         'This `expect(...)` invokes no matcher — `expect(x)` / `expect(x).not` / `await expect(p).rejects` as a statement builds a matcher object and does nothing, so it asserts nothing and always passes. Call a matcher (`toEqual`, `toThrow`, `rejects.toThrow`, …) or remove it. (It slips past `no-assertion-runtime`, which counts the `expect` call as an assertion.)',
     'non-deterministic-input':
-        '`new Date()` (no argument) / `Date.now()` / `Math.random()` produce a different value every run; used as a query input they make the params (and the snapshot) non-deterministic. Use a fixed value (`new Date(\'2024-01-02T03:04:05Z\')`). The constructor is allowed only as MOCK data passed to `mockNext`, simulating the database\'s own `current_date` / `current_timestamp` / `random()`.',
+        "`new Date()` (no argument) / `Date.now()` / `Math.random()` produce a different value every run; used as a query input they make the params (and the snapshot) non-deterministic. Use a fixed value (`new Date('2024-01-02T03:04:05Z')`). The constructor is allowed only as MOCK data passed to `mockNext`, simulating the database's own `current_date` / `current_timestamp` / `random()`.",
     'manual-connection':
-        'A test must not hand-construct its connection: `new *Connection(runner)` drops the 2nd `compatibilityVersion` constructor arg, so the connection silently runs at `Number.POSITIVE_INFINITY` (newest-tier SQL) even in an older version-tier cell. Build the config-varied connection through the sanctioned factory — `ctx.withConnection(Subclass)`, or a per-dialect `ctx.withXxx(...)` in `test/db/<db>/runners.ts` — which threads the cell\'s compatibilityVersion (and full base config); see `test/lib/testContext.ts`. Only when a test genuinely needs a DIFFERENT compatibility version than the cell\'s (which the factory cannot express) is a manual `new DBConnection(runner, <version>)` with the 2nd arg PASSED EXPLICITLY allowed — the drop is the defect, not the construction.',
+        "A test must not hand-construct its connection: `new *Connection(runner)` drops the 2nd `compatibilityVersion` constructor arg, so the connection silently runs at `Number.POSITIVE_INFINITY` (newest-tier SQL) even in an older version-tier cell. Build the config-varied connection through the sanctioned factory — `ctx.withConnection(Subclass)`, or a per-dialect `ctx.withXxx(...)` in `test/db/<db>/runners.ts` — which threads the cell's compatibilityVersion (and full base config); see `test/lib/testContext.ts`. Only when a test genuinely needs a DIFFERENT compatibility version than the cell's (which the factory cannot express) is a manual `new DBConnection(runner, <version>)` with the 2nd arg PASSED EXPLICITLY allowed — the drop is the defect, not the construction.",
     'disable-without-reason':
         'Write `// tests-audit-disable-next-line <rule> -- <reason>` (or `tests-audit-disable-line` as a trailing comment) — the `-- <reason>` is mandatory so the suppression is visible and justified in the diff.',
-    'unknown-rule':
-        `Known audit rules: ${CONTENT_RULES.join(', ')}.`,
+    'unknown-rule': `Known audit rules: ${CONTENT_RULES.join(', ')}.`,
     'unused-ignore':
         'This `tests-audit-disable-*` matches no finding on its target line — the code changed or the comment is misplaced. Remove it or move it directly above (next-line) or onto (line) the flagged code.',
 }

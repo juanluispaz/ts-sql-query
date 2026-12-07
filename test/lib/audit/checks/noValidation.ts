@@ -40,12 +40,12 @@ const WEAK_BOOL = new Set(['toBeTruthy', 'toBeFalsy'])
 // The callback body of a `test(...)` / `it(...)` call, or null.
 function testCallbackBody(n: ts.CallExpression): ts.Node | null {
     if (!ts.isIdentifier(n.expression) || !TEST_FNS.has(n.expression.text)) return null
-    const cb = n.arguments.find(a => ts.isArrowFunction(a) || ts.isFunctionExpression(a))
+    const cb = n.arguments.find((a) => ts.isArrowFunction(a) || ts.isFunctionExpression(a))
     return cb && (cb as ts.ArrowFunction | ts.FunctionExpression).body ? (cb as ts.ArrowFunction | ts.FunctionExpression).body : null
 }
 
 // Does this subtree contain at least one assertion, and does it call an execute*?
-function scanBody(body: ts.Node): { hasAssert: boolean, hasExecute: boolean } {
+function scanBody(body: ts.Node): { hasAssert: boolean; hasExecute: boolean } {
     let hasAssert = false
     let hasExecute = false
     const scan = (m: ts.Node): void => {
@@ -72,7 +72,10 @@ function containsThrow(node: ts.Node): boolean {
     let found = false
     const scan = (m: ts.Node): void => {
         if (found) return
-        if (ts.isThrowStatement(m)) { found = true; return }
+        if (ts.isThrowStatement(m)) {
+            found = true
+            return
+        }
         m.forEachChild(scan)
     }
     scan(node)
@@ -92,13 +95,13 @@ export function checkNoValidation(sf: ts.SourceFile, file: string): Finding[] {
                         rule: 'no-assertion-runtime',
                         file,
                         line: lineOf(sf, n),
-                        message: 'this test runs a query (an `execute*` call) but contains no assertion (`expect` / `assertType` / `toThrow`) — it executes and validates nothing, so it is always green. Assert the SQL, params, result type and value',
+                        message:
+                            'this test runs a query (an `execute*` call) but contains no assertion (`expect` / `assertType` / `toThrow`) — it executes and validates nothing, so it is always green. Assert the SQL, params, result type and value',
                     })
                 }
             }
             // weak-boolean — expect(x).toBeTruthy() / toBeFalsy()
-            if (ts.isPropertyAccessExpression(n.expression) && WEAK_BOOL.has(n.expression.name.text)
-                && isExpectReceiver(n.expression.expression)) {
+            if (ts.isPropertyAccessExpression(n.expression) && WEAK_BOOL.has(n.expression.name.text) && isExpectReceiver(n.expression.expression)) {
                 out.push({
                     rule: 'weak-boolean',
                     file,
@@ -117,7 +120,8 @@ export function checkNoValidation(sf: ts.SourceFile, file: string): Finding[] {
                     rule: 'empty-catch',
                     file,
                     line: lineOf(sf, n),
-                    message: 'an empty `catch { }` swallows the error unconditionally — if the guarded code fails (e.g. on the real DB) the test still passes. Swallowing an `execute*` failure to assert only the interceptor-captured SQL is a mock-only pattern: validate the case so it runs in both modes, or assert the caught error. A deliberate `throw` in the try (to drive the scenario, e.g. force a rollback) is exempt',
+                    message:
+                        'an empty `catch { }` swallows the error unconditionally — if the guarded code fails (e.g. on the real DB) the test still passes. Swallowing an `execute*` failure to assert only the interceptor-captured SQL is a mock-only pattern: validate the case so it runs in both modes, or assert the caught error. A deliberate `throw` in the try (to drive the scenario, e.g. force a rollback) is exempt',
                 })
             }
         }

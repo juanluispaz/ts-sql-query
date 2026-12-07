@@ -46,8 +46,20 @@ import type { Symbol as TsSymbol } from 'typescript/async'
 import * as ts from 'typescript/ast'
 
 import {
-    abs, cellOfFile, formatFiles, isEntryPoint, isSyncCell, lastImportEnd, localName, namedImports, parseSource,
-    parseTests, REPO_ROOT, resolveTestFiles, INDENT, type TextEdit,
+    abs,
+    cellOfFile,
+    formatFiles,
+    isEntryPoint,
+    isSyncCell,
+    lastImportEnd,
+    localName,
+    namedImports,
+    parseSource,
+    parseTests,
+    REPO_ROOT,
+    resolveTestFiles,
+    INDENT,
+    type TextEdit,
 } from './testFile.js'
 import { closeSharedTsApi, openProgramOverTexts, sharedTsApi, type Checker } from '../tsApi.js'
 
@@ -63,7 +75,7 @@ function isFunctionLike(n: ts.Node): n is FunctionLike {
 }
 
 function isAsync(n: ts.Node): boolean {
-    return (n.getModifiers() ?? []).some(m => m.kind === ts.SyntaxKind.AsyncKeyword)
+    return (n.getModifiers() ?? []).some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)
 }
 
 function unparenthesized(e: ts.Expression): ts.Expression {
@@ -80,7 +92,10 @@ function transparent(e: ts.Expression): ts.Expression {
 /** The values a conditional can give, through nested conditionals: `c ? p : d ? q : r` → p, q, r. */
 function leavesOf(e: ts.Expression, out: ts.Expression[] = []): ts.Expression[] {
     const t = transparent(e)
-    if (ts.isConditionalExpression(t)) { leavesOf(t.whenTrue, out); leavesOf(t.whenFalse, out) } else out.push(e)
+    if (ts.isConditionalExpression(t)) {
+        leavesOf(t.whenTrue, out)
+        leavesOf(t.whenFalse, out)
+    } else out.push(e)
     return out
 }
 
@@ -95,12 +110,15 @@ function functionOfDeclaration(d: ts.Node): FunctionLike | undefined {
 }
 
 /** The expressions of the `return`s of a function body (not of the functions nested in it), and whether a `return` has none. */
-function returnedExpressions(body: ts.Node): { values: ts.Expression[], bare: boolean } {
+function returnedExpressions(body: ts.Node): { values: ts.Expression[]; bare: boolean } {
     const values: ts.Expression[] = []
     let bare = false
     const visit = (n: ts.Node): void => {
         if (isFunctionLike(n)) return
-        if (ts.isReturnStatement(n)) { if (n.expression) values.push(n.expression); else bare = true }
+        if (ts.isReturnStatement(n)) {
+            if (n.expression) values.push(n.expression)
+            else bare = true
+        }
         n.forEachChild(visit)
     }
     body.forEachChild(visit)
@@ -115,40 +133,53 @@ function scopeOf(n: ts.Node): ts.Node {
     if (!outermost) return n.getSourceFile()
     const call = outermost.parent
     const inDescribe = ts.isCallExpression(call) && ts.isIdentifier(call.expression) && call.expression.text === 'describe'
-    return inDescribe ? functions[functions.length - 2] ?? outermost : outermost
+    return inDescribe ? (functions[functions.length - 2] ?? outermost) : outermost
 }
 
 /** The methods of the connection that take a function to run before or after the end of the transaction, and
  *  the end each one waits for: `commit()` waits for an `async` function of the first two, `rollback()` for one
  *  of the last; `transaction(fn)` for one given inside `fn`. */
 const HOOKS: ReadonlyMap<string, 'commit' | 'rollback'> = new Map([
-    ['executeBeforeNextCommit', 'commit'], ['executeAfterNextCommit', 'commit'], ['executeAfterNextRollback', 'rollback'],
+    ['executeBeforeNextCommit', 'commit'],
+    ['executeAfterNextCommit', 'commit'],
+    ['executeAfterNextRollback', 'rollback'],
 ])
 
 /** A function given to a hook, in the test around it: on which connection, where, and whether it waits for the runtime. */
-interface Hook { receiver: string, at: number, end: 'commit' | 'rollback', waits: boolean }
+interface Hook {
+    receiver: string
+    at: number
+    end: 'commit' | 'rollback'
+    waits: boolean
+}
 /** A commit, a rollback or a transaction of a connection, in the test around it. */
-interface End { receiver: string, at: number }
+interface End {
+    receiver: string
+    at: number
+}
 
 /** Where the values of a file come from, asked to the checker of a program that holds it. */
 class Origins {
     private readonly symbols = new Map<ts.Node, Promise<TsSymbol | undefined>>()
-    private readonly hooks = new Map<ts.Node, Promise<{ hooks: Hook[], ends: End[] }>>()
-    constructor(private readonly checker: Checker, private readonly file: string) {}
+    private readonly hooks = new Map<ts.Node, Promise<{ hooks: Hook[]; ends: End[] }>>()
+    constructor(
+        private readonly checker: Checker,
+        private readonly file: string,
+    ) {}
 
     private symbolOf(n: ts.Node): Promise<TsSymbol | undefined> {
         let p = this.symbols.get(n)
         if (!p) {
-            p = this.checker.getSymbolAtLocation(n).then(s => s && (s.flags & SymbolFlags.Alias) ? this.checker.getAliasedSymbol(s).catch(() => s) : s)
+            p = this.checker.getSymbolAtLocation(n).then((s) => (s && s.flags & SymbolFlags.Alias ? this.checker.getAliasedSymbol(s).catch(() => s) : s))
             this.symbols.set(n, p)
         }
         return p
     }
 
-    private async declarationsOf(n: ts.Node): Promise<{ library: boolean, local: ts.Node[] }> {
+    private async declarationsOf(n: ts.Node): Promise<{ library: boolean; local: ts.Node[] }> {
         const symbol = await this.symbolOf(n)
         if (!symbol) return { library: false, local: [] }
-        const library = symbol.declarations.some(d => d.path.toLowerCase().startsWith(LIBRARY))
+        const library = symbol.declarations.some((d) => d.path.toLowerCase().startsWith(LIBRARY))
         const local: ts.Node[] = []
         for (const d of symbol.declarations) {
             if (d.path.toLowerCase() !== this.file) continue
@@ -164,7 +195,7 @@ class Origins {
         if (!ts.isBlock(fn.body)) return this.isConnectionPromise(fn.body, depth + 1)
         const returned = returnedExpressions(fn.body)
         if (returned.bare || !returned.values.length) return false
-        const all = await Promise.all(returned.values.map(r => this.isConnectionPromise(r, depth + 1)))
+        const all = await Promise.all(returned.values.map((r) => this.isConnectionPromise(r, depth + 1)))
         return all.every(Boolean)
     }
 
@@ -180,7 +211,7 @@ class Origins {
         if (!fn.body) return true
         const values = ts.isBlock(fn.body) ? returnedExpressions(fn.body).values : [fn.body]
         for (const v of values) {
-            if (await this.isPromiseType(v) && !await this.isConnectionPromise(v, depth + 1)) return false
+            if ((await this.isPromiseType(v)) && !(await this.isConnectionPromise(v, depth + 1))) return false
         }
         return true
     }
@@ -191,7 +222,7 @@ class Origins {
         for (const raw of call.arguments) {
             const a = unparenthesized(raw)
             if (isFunctionLike(a)) {
-                if (!await this.keepsItSynchronous(a, depth)) return false
+                if (!(await this.keepsItSynchronous(a, depth))) return false
                 continue
             }
             if (!ts.isIdentifier(a) && !ts.isPropertyAccessExpression(a)) continue
@@ -199,7 +230,7 @@ class Origins {
             if (!signatures.length) continue
             const local = ts.isIdentifier(a) ? (await this.declarationsOf(a)).local : []
             const fn = local.length === 1 ? functionOfDeclaration(local[0]!) : undefined
-            if (!fn || !await this.keepsItSynchronous(fn, depth)) return false
+            if (!fn || !(await this.keepsItSynchronous(fn, depth))) return false
         }
         return true
     }
@@ -218,8 +249,14 @@ class Origins {
         if (ts.isIdentifier(e) && depth < MAX_DEPTH) {
             const { local } = await this.declarationsOf(e)
             const d = local[0]
-            if (local.length === 1 && d !== undefined && ts.isVariableDeclaration(d) && ts.isIdentifier(d.name) && d.initializer
-                && (d.parent.flags & ts.NodeFlags.Const) !== 0) {
+            if (
+                local.length === 1 &&
+                d !== undefined &&
+                ts.isVariableDeclaration(d) &&
+                ts.isIdentifier(d.name) &&
+                d.initializer &&
+                (d.parent.flags & ts.NodeFlags.Const) !== 0
+            ) {
                 const origin = await this.originOf(d.initializer, depth + 1)
                 if (origin !== undefined) return origin
             }
@@ -235,7 +272,7 @@ class Origins {
         if (!fn.body) return false
         const values = ts.isBlock(fn.body) ? returnedExpressions(fn.body).values : [fn.body]
         for (const v of values) {
-            if (!await this.isPromiseType(v)) continue
+            if (!(await this.isPromiseType(v))) continue
             const t = transparent(v)
             const callee = ts.isCallExpression(t) ? unparenthesized(t.expression) : undefined
             const name = callee && ts.isPropertyAccessExpression(callee) ? callee.name : callee && ts.isIdentifier(callee) ? callee : undefined
@@ -260,13 +297,13 @@ class Origins {
 
     // Only a function written there or declared in the file is looked at: a hook given a function from elsewhere
     // is rare in a test.
-    private hooksIn(scope: ts.Node): Promise<{ hooks: Hook[], ends: End[] }> {
+    private hooksIn(scope: ts.Node): Promise<{ hooks: Hook[]; ends: End[] }> {
         let p = this.hooks.get(scope)
         if (!p) {
             p = (async () => {
                 const sf = scope.getSourceFile()
                 const hooks: Hook[] = []
-                for (const call of this.libraryCallsIn(scope, name => HOOKS.has(name))) {
+                for (const call of this.libraryCallsIn(scope, (name) => HOOKS.has(name))) {
                     const callee = unparenthesized(call.expression) as ts.PropertyAccessExpression
                     if (!(await this.declarationsOf(callee.name)).library) continue
                     const receiver = await this.receiverOf(call)
@@ -280,13 +317,13 @@ class Origins {
                             const { local } = await this.declarationsOf(a)
                             fn = local.length === 1 ? functionOfDeclaration(local[0]!) : undefined
                         }
-                        if (fn && await this.hookWaits(fn)) waits = true
+                        if (fn && (await this.hookWaits(fn))) waits = true
                     }
                     hooks.push({ receiver, at: call.getStart(sf), end: HOOKS.get(callee.name.text)!, waits })
                 }
                 const ends: End[] = []
                 if (hooks.length) {
-                    for (const call of this.libraryCallsIn(scope, name => name === 'commit' || name === 'rollback' || name === 'transaction')) {
+                    for (const call of this.libraryCallsIn(scope, (name) => name === 'commit' || name === 'rollback' || name === 'transaction')) {
                         const callee = unparenthesized(call.expression) as ts.PropertyAccessExpression
                         if (!(await this.declarationsOf(callee.name)).library) continue
                         const receiver = await this.receiverOf(call)
@@ -306,7 +343,7 @@ class Origins {
     private async waitsForAHook(call: ts.CallExpression, name: string): Promise<boolean> {
         if (name !== 'commit' && name !== 'rollback' && name !== 'transaction') return false
         const { hooks, ends } = await this.hooksIn(scopeOf(call))
-        if (!hooks.some(h => h.waits)) return false
+        if (!hooks.some((h) => h.waits)) return false
         const receiver = await this.receiverOf(call)
         if (receiver === undefined) return false
         const sf = call.getSourceFile()
@@ -318,7 +355,7 @@ class Origins {
                 continue
             }
             if (h.end !== name || h.at > at) continue
-            if (!ends.some(e => e.receiver === receiver && e.at > h.at && e.at < at)) return true
+            if (!ends.some((e) => e.receiver === receiver && e.at > h.at && e.at < at)) return true
         }
         return false
     }
@@ -327,12 +364,12 @@ class Origins {
     async syncIsShadowed(n: ts.Node): Promise<boolean> {
         const symbol = await this.checker.resolveName('sync', SymbolFlags.Value, n)
         if (!symbol) return false
-        return symbol.declarations.some(d => d.path.toLowerCase() === this.file && d.kind !== ts.SyntaxKind.ImportSpecifier)
+        return symbol.declarations.some((d) => d.path.toLowerCase() === this.file && d.kind !== ts.SyntaxKind.ImportSpecifier)
     }
 
     /** Whether `e` is a promise of the connection, by its type a `Promise` (what `sync()` takes) and by its origin. */
     async isConnectionPromiseValue(e: ts.Expression): Promise<boolean> {
-        return await this.isPromiseType(e) && this.isConnectionPromise(e)
+        return (await this.isPromiseType(e)) && this.isConnectionPromise(e)
     }
 
     /** The values of a conditional in parentheses to give to sync() one by one (`(c ? p : q)` → p, q), when each
@@ -341,8 +378,8 @@ class Origins {
         if (!ts.isParenthesizedExpression(e) || !ts.isConditionalExpression(e.expression)) return undefined
         const wrap: ts.Expression[] = []
         for (const leaf of leavesOf(e)) {
-            if (!await this.isPromiseType(leaf)) continue
-            if (!await this.isConnectionPromise(leaf)) return undefined
+            if (!(await this.isPromiseType(leaf))) continue
+            if (!(await this.isConnectionPromise(leaf))) return undefined
             wrap.push(leaf)
         }
         return wrap.length ? wrap : undefined
@@ -353,7 +390,7 @@ class Origins {
         const types = await this.checker.getTypeAtLocation(es)
         const first = types[0]!
         for (const type of types.slice(1)) {
-            if (!await this.checker.isTypeAssignableTo(type, first) || !await this.checker.isTypeAssignableTo(first, type)) return false
+            if (!(await this.checker.isTypeAssignableTo(type, first)) || !(await this.checker.isTypeAssignableTo(first, type))) return false
         }
         return true
     }
@@ -362,7 +399,11 @@ class Origins {
     private async isGlobalPromise(e: ts.Expression): Promise<boolean> {
         if (!ts.isIdentifier(e) || e.text !== 'Promise') return false
         const symbol = await this.symbolOf(e)
-        return !!symbol && symbol.declarations.length > 0 && symbol.declarations.every(d => d.path.toLowerCase() !== this.file && !d.path.toLowerCase().startsWith(LIBRARY))
+        return (
+            !!symbol &&
+            symbol.declarations.length > 0 &&
+            symbol.declarations.every((d) => d.path.toLowerCase() !== this.file && !d.path.toLowerCase().startsWith(LIBRARY))
+        )
     }
 
     /** Where the value of an `await` holds a promise of the connection that sync() can't take as it is written: in
@@ -370,27 +411,36 @@ class Origins {
      *  with another promise. Not in the functions written there nor in the arguments of another call: the promise
      *  is handed to them. Undefined when it holds none; '' when the form has no name of its own. */
     async connectionPromiseHeldIn(e: ts.Expression): Promise<string | undefined> {
-        const pending: { n: ts.Node, form: string }[] = [{ n: e, form: '' }]
+        const pending: { n: ts.Node; form: string }[] = [{ n: e, form: '' }]
         while (pending.length) {
             const { n, form } = pending.shift()!
             if (isFunctionLike(n)) continue
             if (ts.isIdentifier(n)) {
                 const { local } = await this.declarationsOf(n)
                 const d = local[0]
-                if (local.length === 1 && d !== undefined && ts.isVariableDeclaration(d) && d.initializer
-                    && (d.parent.flags & ts.NodeFlags.Const) === 0 && await this.isConnectionPromiseValue(d.initializer)) return form || 'a `let`'
+                if (
+                    local.length === 1 &&
+                    d !== undefined &&
+                    ts.isVariableDeclaration(d) &&
+                    d.initializer &&
+                    (d.parent.flags & ts.NodeFlags.Const) === 0 &&
+                    (await this.isConnectionPromiseValue(d.initializer))
+                )
+                    return form || 'a `let`'
                 continue
             }
             if (ts.isCallExpression(n)) {
                 if (await this.isConnectionPromiseValue(n)) return form
                 const callee = unparenthesized(n.expression)
                 pending.push({ n: callee, form })
-                if (ts.isPropertyAccessExpression(callee) && await this.isGlobalPromise(callee.expression)) {
+                if (ts.isPropertyAccessExpression(callee) && (await this.isGlobalPromise(callee.expression))) {
                     for (const a of n.arguments) pending.push({ n: a, form: 'in a call of Promise' })
                 }
                 continue
             }
-            n.forEachChild(c => { pending.push({ n: c, form }) })
+            n.forEachChild((c) => {
+                pending.push({ n: c, form })
+            })
         }
         return undefined
     }
@@ -402,18 +452,28 @@ class Origins {
         if (ts.isIdentifier(e)) {
             const { local } = await this.declarationsOf(e)
             const d = local[0]
-            return local.length === 1 && d !== undefined && ts.isVariableDeclaration(d) && !!d.initializer
-                && (d.parent.flags & ts.NodeFlags.Const) !== 0 && this.isConnectionPromise(d.initializer, depth + 1)
+            return (
+                local.length === 1 &&
+                d !== undefined &&
+                ts.isVariableDeclaration(d) &&
+                !!d.initializer &&
+                (d.parent.flags & ts.NodeFlags.Const) !== 0 &&
+                this.isConnectionPromise(d.initializer, depth + 1)
+            )
         }
         if (!ts.isCallExpression(e)) return false
         const callee = unparenthesized(e.expression)
         if (isFunctionLike(callee)) return this.returnsConnectionPromise(callee, depth)
-        if (ts.isPropertyAccessExpression(callee) && ['then', 'catch', 'finally'].includes(callee.name.text)
-            && await this.isConnectionPromise(callee.expression, depth + 1)) return this.argumentsKeepItSynchronous(e, depth)
+        if (
+            ts.isPropertyAccessExpression(callee) &&
+            ['then', 'catch', 'finally'].includes(callee.name.text) &&
+            (await this.isConnectionPromise(callee.expression, depth + 1))
+        )
+            return this.argumentsKeepItSynchronous(e, depth)
         const name = ts.isPropertyAccessExpression(callee) ? callee.name : ts.isIdentifier(callee) ? callee : undefined
         if (!name) return false
         const { library, local } = await this.declarationsOf(name)
-        if (library) return await this.argumentsKeepItSynchronous(e, depth) && !await this.waitsForAHook(e, name.text)
+        if (library) return (await this.argumentsKeepItSynchronous(e, depth)) && !(await this.waitsForAHook(e, name.text))
         if (local.length !== 1) return false
         const fn = functionOfDeclaration(local[0]!)
         return !!fn && this.returnsConnectionPromise(fn, depth)
@@ -427,7 +487,11 @@ function isExpectArgument(n: ts.Node): boolean {
 }
 
 /** `expect(<p>).rejects|resolves.<matcher>(…)` → its parts. */
-function promiseExpectation(n: ts.Expression): { promise: ts.Expression, expectCall: ts.CallExpression, modifier: ts.PropertyAccessExpression, matcher: string, args: readonly ts.Expression[] } | undefined {
+function promiseExpectation(
+    n: ts.Expression,
+):
+    | { promise: ts.Expression; expectCall: ts.CallExpression; modifier: ts.PropertyAccessExpression; matcher: string; args: readonly ts.Expression[] }
+    | undefined {
     if (!ts.isCallExpression(n) || !ts.isPropertyAccessExpression(n.expression)) return undefined
     const mid = n.expression.expression
     if (!ts.isPropertyAccessExpression(mid) || (mid.name.text !== 'rejects' && mid.name.text !== 'resolves')) return undefined
@@ -445,26 +509,40 @@ export interface SyncResult {
 }
 
 /** Each rewrite is a group of edits, applied together. */
-interface Found { rewrites: TextEdit[][], warnings: { at: number, message: string }[] }
+interface Found {
+    rewrites: TextEdit[][]
+    warnings: { at: number; message: string }[]
+}
 
 /** The rewrites of the live code of a source file of a program. */
 async function findRewrites(sf: ts.SourceFile, origins: Origins): Promise<Found> {
     // `awaited`: the value of an `await`, whose promise is a warning when it holds one of the connection sync() can't take
-    const candidates: { value: ts.Expression, awaited: boolean, edits: () => TextEdit[] | string, conditional?: (leaves: ts.Expression[], asOne: boolean) => TextEdit[] }[] = []
+    const candidates: {
+        value: ts.Expression
+        awaited: boolean
+        edits: () => TextEdit[] | string
+        conditional?: (leaves: ts.Expression[], asOne: boolean) => TextEdit[]
+    }[] = []
     const at = (n: ts.Node): number => n.getStart(sf)
-    const wrap = (value: ts.Expression, open = 'sync('): TextEdit[] =>
-        [{ start: at(value), end: at(value), text: open }, { start: value.end, end: value.end, text: ')' }]
+    const wrap = (value: ts.Expression, open = 'sync('): TextEdit[] => [
+        { start: at(value), end: at(value), text: open },
+        { start: value.end, end: value.end, text: ')' },
+    ]
     const visit = (n: ts.Node): void => {
         if (ts.isAwaitExpression(n)) {
             const pe = promiseExpectation(n.expression)
             if (pe) {
-                candidates.push({ value: pe.promise, awaited: true, edits: () => {
-                    const awaitKeyword = { start: at(n), end: at(pe.expectCall), text: '' }
-                    const modifier = { start: pe.expectCall.end, end: pe.modifier.end, text: '' }
-                    if (pe.modifier.name.text === 'resolves') return [awaitKeyword, modifier, ...wrap(pe.promise)]
-                    if (pe.matcher === 'toThrow' || pe.matcher === 'toThrowError') return [awaitKeyword, modifier, ...wrap(pe.promise, '() => sync(')]
-                    return `\`.rejects.${pe.matcher}\` of a promise of the connection has no synchronous form: rewrite it by hand`
-                } })
+                candidates.push({
+                    value: pe.promise,
+                    awaited: true,
+                    edits: () => {
+                        const awaitKeyword = { start: at(n), end: at(pe.expectCall), text: '' }
+                        const modifier = { start: pe.expectCall.end, end: pe.modifier.end, text: '' }
+                        if (pe.modifier.name.text === 'resolves') return [awaitKeyword, modifier, ...wrap(pe.promise)]
+                        if (pe.matcher === 'toThrow' || pe.matcher === 'toThrowError') return [awaitKeyword, modifier, ...wrap(pe.promise, '() => sync(')]
+                        return `\`.rejects.${pe.matcher}\` of a promise of the connection has no synchronous form: rewrite it by hand`
+                    },
+                })
                 visit(pe.promise)
                 for (const arg of pe.args) visit(arg)
                 return
@@ -473,19 +551,29 @@ async function findRewrites(sf: ts.SourceFile, origins: Origins): Promise<Found>
             candidates.push({
                 value,
                 awaited: true,
-                edits: () => ts.isParenthesizedExpression(value)
-                    ? [{ start: at(n), end: at(value), text: 'sync' }]
-                    : [{ start: at(n), end: at(value), text: 'sync(' }, { start: value.end, end: value.end, text: ')' }],
+                edits: () =>
+                    ts.isParenthesizedExpression(value)
+                        ? [{ start: at(n), end: at(value), text: 'sync' }]
+                        : [
+                              { start: at(n), end: at(value), text: 'sync(' },
+                              { start: value.end, end: value.end, text: ')' },
+                          ],
                 // As a statement whose every value is a promise of the connection of one type, `await (c ? p : q)`
                 // is `sync(c ? p : q)` (sync() takes no union of promises of different types). Otherwise each
                 // promise goes to sync(); a statement that began with `(` would continue the line before it
                 // (`x = 1\n(c ? …)` calls 1)
-                conditional: (leaves, asOne) => asOne && ts.isExpressionStatement(n.parent) && ts.isParenthesizedExpression(value) ? [{ start: at(n), end: at(value), text: 'sync' }] : [
-                    ...ts.isExpressionStatement(n.parent) && ts.isParenthesizedExpression(value)
-                        ? [{ start: at(n), end: at(value.expression), text: '' }, { start: value.end - 1, end: value.end, text: '' }]
-                        : [{ start: at(n), end: at(value), text: '' }],
-                    ...leaves.flatMap(l => wrap(l)),
-                ],
+                conditional: (leaves, asOne) =>
+                    asOne && ts.isExpressionStatement(n.parent) && ts.isParenthesizedExpression(value)
+                        ? [{ start: at(n), end: at(value), text: 'sync' }]
+                        : [
+                              ...(ts.isExpressionStatement(n.parent) && ts.isParenthesizedExpression(value)
+                                  ? [
+                                        { start: at(n), end: at(value.expression), text: '' },
+                                        { start: value.end - 1, end: value.end, text: '' },
+                                    ]
+                                  : [{ start: at(n), end: at(value), text: '' }]),
+                              ...leaves.flatMap((l) => wrap(l)),
+                          ],
             })
         } else if (ts.isArrowFunction(n) && !ts.isBlock(n.body) && isExpectArgument(n)) {
             const body = n.body
@@ -494,23 +582,27 @@ async function findRewrites(sf: ts.SourceFile, origins: Origins): Promise<Found>
         n.forEachChild(visit)
     }
     visit(sf)
-    const decided = await Promise.all(candidates.map(async (c): Promise<TextEdit[] | string | undefined> => {
-        if (await origins.isConnectionPromiseValue(c.value)) return c.edits()
-        const leaves = c.conditional && await origins.connectionPromisesOfAConditional(c.value)
-        if (leaves) return c.conditional!(leaves, leaves.length === leavesOf(c.value).length && await origins.haveOneType(leaves))
-        if (!c.awaited) return undefined
-        const form = await origins.connectionPromiseHeldIn(c.value)
-        return form === undefined ? undefined
-            : `an \`await\` of a value that holds a promise of the connection where sync() can't take it${form ? ` (${form})` : ''}: rewrite it by hand`
-    }))
+    const decided = await Promise.all(
+        candidates.map(async (c): Promise<TextEdit[] | string | undefined> => {
+            if (await origins.isConnectionPromiseValue(c.value)) return c.edits()
+            const leaves = c.conditional && (await origins.connectionPromisesOfAConditional(c.value))
+            if (leaves) return c.conditional!(leaves, leaves.length === leavesOf(c.value).length && (await origins.haveOneType(leaves)))
+            if (!c.awaited) return undefined
+            const form = await origins.connectionPromiseHeldIn(c.value)
+            return form === undefined
+                ? undefined
+                : `an \`await\` of a value that holds a promise of the connection where sync() can't take it${form ? ` (${form})` : ''}: rewrite it by hand`
+        }),
+    )
     const found: Found = { rewrites: [], warnings: [] }
     for (let i = 0; i < candidates.length; i++) {
         const decision = decided[i]
         if (decision === undefined) continue
         const value = candidates[i]!.value
-        const edits = typeof decision !== 'string' && await origins.syncIsShadowed(value)
-            ? '`sync` is a name of the file here (a variable, a parameter), not the function: rename it, then run the tool again'
-            : decision
+        const edits =
+            typeof decision !== 'string' && (await origins.syncIsShadowed(value))
+                ? '`sync` is a name of the file here (a variable, a parameter), not the function: rename it, then run the tool again'
+                : decision
         if (typeof edits === 'string') found.warnings.push({ at: at(value), message: edits })
         else found.rewrites.push(edits)
     }
@@ -531,8 +623,13 @@ function lineStarts(text: string): number[] {
 }
 
 function lineOf(starts: readonly number[], offset: number): number {
-    let lo = 0, hi = starts.length - 1
-    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (starts[mid]! <= offset) lo = mid; else hi = mid - 1 }
+    let lo = 0,
+        hi = starts.length - 1
+    while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1
+        if (starts[mid]! <= offset) lo = mid
+        else hi = mid - 1
+    }
     return lo
 }
 
@@ -542,22 +639,27 @@ function lineOf(starts: readonly number[], offset: number): number {
  * `shift[line]` is how many characters of the original line come before the text of the probe line,
  * for the lines of a commented-out test; undefined for the others.
  */
-function probeOf(text: string): { text: string, shift: (number | undefined)[] } | undefined {
-    const tests = parseTests(text).filter(t => t.form !== 'live')
+function probeOf(text: string): { text: string; shift: (number | undefined)[] } | undefined {
+    const tests = parseTests(text).filter((t) => t.form !== 'live')
     if (!tests.length) return undefined
     const ls = text.split('\n')
     const shift: (number | undefined)[] = []
     for (const t of tests) {
         if (t.form === 'block') {
             for (let k = t.start; k < t.end; k++) {
-                if (ls[k] === INDENT + '/*' || ls[k] === INDENT + '*/') { ls[k] = ''; continue }
+                if (ls[k] === INDENT + '/*' || ls[k] === INDENT + '*/') {
+                    ls[k] = ''
+                    continue
+                }
                 if (k >= t.start + t.pre.length) shift[k] = 0
             }
         } else {
             for (let k = t.end - t.inner.length; k < t.end; k++) {
                 const line = ls[k]!
-                if (line.startsWith(LINE_PREFIX)) { ls[k] = line.slice(LINE_PREFIX.length); shift[k] = LINE_PREFIX.length }
-                else if (line === INDENT + '//') ls[k] = ''
+                if (line.startsWith(LINE_PREFIX)) {
+                    ls[k] = line.slice(LINE_PREFIX.length)
+                    shift[k] = LINE_PREFIX.length
+                } else if (line === INDENT + '//') ls[k] = ''
             }
         }
     }
@@ -570,58 +672,64 @@ function probePath(file: string): string {
 }
 
 /** Rewrite whole cell files (`rel`: their repository-relative path, which decides how their imports resolve). */
-export async function syncTexts(entries: readonly { rel: string, text: string }[]): Promise<SyncResult[]> {
+export async function syncTexts(entries: readonly { rel: string; text: string }[]): Promise<SyncResult[]> {
     const api = await sharedTsApi()
-    const files = entries.map(e => abs(e.rel))
-    const probes = entries.map(e => probeOf(e.text))
+    const files = entries.map((e) => abs(e.rel))
+    const probes = entries.map((e) => probeOf(e.text))
     const texts = new Map<string, string>()
     const roots: string[] = []
     for (let i = 0; i < entries.length; i++) {
         texts.set(files[i]!, entries[i]!.text)
         roots.push(files[i]!)
         const probe = probes[i]
-        if (probe) { texts.set(probePath(files[i]!), probe.text); roots.push(probePath(files[i]!)) }
+        if (probe) {
+            texts.set(probePath(files[i]!), probe.text)
+            roots.push(probePath(files[i]!))
+        }
     }
     const { program, checker, dispose } = await openProgramOverTexts(api, abs('test/tsconfig.json'), roots, texts)
     try {
-        return await Promise.all(entries.map(async (entry, i) => {
-            const file = files[i]!
-            const sf = await program.getSourceFile(file)
-            if (!sf) throw new Error(`the program has no ${entry.rel}`)
-            const live = await findRewrites(sf, new Origins(checker, file.toLowerCase()))
-            const rewrites = [...live.rewrites]
-            const starts = lineStarts(entry.text)
-            const warnings = live.warnings.map(w => `line ${lineOf(starts, w.at) + 1}: ${w.message}`)
-            const probe = probes[i]
-            if (probe) {
-                const probeFile = probePath(file)
-                const psf = await program.getSourceFile(probeFile)
-                if (!psf) throw new Error(`the program has no copy of ${entry.rel}`)
-                const inComments = await findRewrites(psf, new Origins(checker, probeFile.toLowerCase()))
-                const probeStarts = lineStarts(probe.text)
-                const toOriginal = (offset: number): number | undefined => {
-                    const line = lineOf(probeStarts, offset)
-                    const shift = probe.shift[line]
-                    return shift === undefined ? undefined : starts[line]! + shift + offset - probeStarts[line]!
-                }
-                // Only what lies in a commented-out test: the live code is read in the file itself.
-                for (const group of inComments.rewrites) {
-                    const mapped: TextEdit[] = []
-                    for (const e of group) {
-                        const start = toOriginal(e.start), end = toOriginal(e.end)
-                        if (start === undefined || end === undefined) break
-                        mapped.push({ start, end, text: e.text })
+        return await Promise.all(
+            entries.map(async (entry, i) => {
+                const file = files[i]!
+                const sf = await program.getSourceFile(file)
+                if (!sf) throw new Error(`the program has no ${entry.rel}`)
+                const live = await findRewrites(sf, new Origins(checker, file.toLowerCase()))
+                const rewrites = [...live.rewrites]
+                const starts = lineStarts(entry.text)
+                const warnings = live.warnings.map((w) => `line ${lineOf(starts, w.at) + 1}: ${w.message}`)
+                const probe = probes[i]
+                if (probe) {
+                    const probeFile = probePath(file)
+                    const psf = await program.getSourceFile(probeFile)
+                    if (!psf) throw new Error(`the program has no copy of ${entry.rel}`)
+                    const inComments = await findRewrites(psf, new Origins(checker, probeFile.toLowerCase()))
+                    const probeStarts = lineStarts(probe.text)
+                    const toOriginal = (offset: number): number | undefined => {
+                        const line = lineOf(probeStarts, offset)
+                        const shift = probe.shift[line]
+                        return shift === undefined ? undefined : starts[line]! + shift + offset - probeStarts[line]!
                     }
-                    if (mapped.length === group.length) rewrites.push(mapped)
+                    // Only what lies in a commented-out test: the live code is read in the file itself.
+                    for (const group of inComments.rewrites) {
+                        const mapped: TextEdit[] = []
+                        for (const e of group) {
+                            const start = toOriginal(e.start),
+                                end = toOriginal(e.end)
+                            if (start === undefined || end === undefined) break
+                            mapped.push({ start, end, text: e.text })
+                        }
+                        if (mapped.length === group.length) rewrites.push(mapped)
+                    }
+                    for (const w of inComments.warnings) {
+                        const o = toOriginal(w.at)
+                        if (o !== undefined) warnings.push(`line ${lineOf(starts, o) + 1} (commented-out test): ${w.message}`)
+                    }
                 }
-                for (const w of inComments.warnings) {
-                    const o = toOriginal(w.at)
-                    if (o !== undefined) warnings.push(`line ${lineOf(starts, o) + 1} (commented-out test): ${w.message}`)
-                }
-            }
-            const text = await ensureSyncImport(applyEdits(entry.text, rewrites.flat()))
-            return { text, rewrites: rewrites.length, warnings }
-        }))
+                const text = await ensureSyncImport(applyEdits(entry.text, rewrites.flat()))
+                return { text, rewrites: rewrites.length, warnings }
+            }),
+        )
     } finally {
         await dispose()
     }
@@ -641,7 +749,10 @@ async function callsSync(text: string): Promise<boolean> {
     let found = false
     const visit = (n: ts.Node): void => {
         if (found) return
-        if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'sync') { found = true; return }
+        if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'sync') {
+            found = true
+            return
+        }
         n.forEachChild(visit)
     }
     visit(sf)
@@ -651,7 +762,7 @@ async function callsSync(text: string): Promise<boolean> {
 /** Add the import of `sync` when the live code calls it and nothing imports it. */
 export async function ensureSyncImport(text: string): Promise<string> {
     if (!(await callsSync(text))) return text
-    if ((await namedImports(text)).some(d => d.elements.some(e => localName(e) === 'sync'))) return text
+    if ((await namedImports(text)).some((d) => d.elements.some((e) => localName(e) === 'sync'))) return text
     const at = await lastImportEnd(text)
     return at ? text.slice(0, at) + '\n' + SYNC_IMPORT_LINE + text.slice(at) : SYNC_IMPORT_LINE + '\n' + text
 }
@@ -726,16 +837,19 @@ async function syncFilesOnDisk(files: readonly string[], each: (rel: string, tex
         list.push(rel)
     }
     for (const list of byCell.values()) {
-        const texts = list.map(rel => readFileSync(abs(rel), 'utf8'))
+        const texts = list.map((rel) => readFileSync(abs(rel), 'utf8'))
         const results = await syncTexts(list.map((rel, i) => ({ rel, text: texts[i]! })))
         for (let i = 0; i < list.length; i++) each(list[i]!, texts[i]!, results[i]!)
     }
 }
 
 /** The files of `files` in a -sync cell whose text the rewrite would change, or with a warning. */
-export async function pendingSyncRewrites(files: readonly string[]): Promise<{ file: string, rewrites: number, warnings: string[] }[]> {
-    const out: { file: string, rewrites: number, warnings: string[] }[] = []
-    const inSyncCells = files.filter(rel => { const cell = cellOfFile(rel); return !!cell && isSyncCell(cell) })
+export async function pendingSyncRewrites(files: readonly string[]): Promise<{ file: string; rewrites: number; warnings: string[] }[]> {
+    const out: { file: string; rewrites: number; warnings: string[] }[] = []
+    const inSyncCells = files.filter((rel) => {
+        const cell = cellOfFile(rel)
+        return !!cell && isSyncCell(cell)
+    })
     await syncFilesOnDisk(inSyncCells, (file, text, r) => {
         const rewrites = r.text === text ? 0 : Math.max(r.rewrites, 1)
         if (rewrites || r.warnings.length) out.push({ file, rewrites, warnings: r.warnings })
@@ -744,13 +858,19 @@ export async function pendingSyncRewrites(files: readonly string[]): Promise<{ f
 }
 
 async function main(argv: readonly string[]): Promise<number> {
-    if (argv.includes('-h') || argv.includes('--help') || argv.length === 0) { process.stdout.write(HELP); return argv.length ? 0 : 2 }
+    if (argv.includes('-h') || argv.includes('--help') || argv.length === 0) {
+        process.stdout.write(HELP)
+        return argv.length ? 0 : 2
+    }
     const dryRun = argv.includes('--dry-run')
     const check = argv.includes('--check')
     const anyCell = argv.includes('--any-cell')
-    const unknown = argv.filter(a => a.startsWith('--') && a !== '--dry-run' && a !== '--any-cell' && a !== '--check')
-    if (unknown.length) { console.error('unknown option ' + unknown.join(' ')); return 2 }
-    const targets = argv.filter(a => !a.startsWith('--'))
+    const unknown = argv.filter((a) => a.startsWith('--') && a !== '--dry-run' && a !== '--any-cell' && a !== '--check')
+    if (unknown.length) {
+        console.error('unknown option ' + unknown.join(' '))
+        return 2
+    }
+    const targets = argv.filter((a) => !a.startsWith('--'))
     if (check) {
         const files = resolveTestFiles(targets.length ? targets : [ALL_SYNC_CELLS])
         const pending = await pendingSyncRewrites(files)
@@ -758,16 +878,26 @@ async function main(argv: readonly string[]): Promise<number> {
             console.log(`pending ${p.file} (${p.rewrites} rewrites, ${p.warnings.length} warnings)`)
             for (const w of p.warnings) console.log(`  warning: ${w}`)
         }
-        console.log(pending.length
-            ? `${pending.length} file(s) of the -sync cells keep the asynchronous form or have a warning; rewrite them with tests:sync-transform <file>, or by hand`
-            : `${files.length} files, none keeps the asynchronous form`)
+        console.log(
+            pending.length
+                ? `${pending.length} file(s) of the -sync cells keep the asynchronous form or have a warning; rewrite them with tests:sync-transform <file>, or by hand`
+                : `${files.length} files, none keeps the asynchronous form`,
+        )
         return pending.length ? 1 : 0
     }
-    if (!targets.length) { process.stdout.write(HELP); return 2 }
+    if (!targets.length) {
+        process.stdout.write(HELP)
+        return 2
+    }
     const all = resolveTestFiles(targets)
-    const files = all.filter(rel => { const cell = cellOfFile(rel); return anyCell || (!!cell && isSyncCell(cell)) })
+    const files = all.filter((rel) => {
+        const cell = cellOfFile(rel)
+        return anyCell || (!!cell && isSyncCell(cell))
+    })
     const written: string[] = []
-    let changed = 0, rewrites = 0, warnings = 0
+    let changed = 0,
+        rewrites = 0,
+        warnings = 0
     await syncFilesOnDisk(files, (rel, text, r) => {
         for (const w of r.warnings) console.log(`warning ${rel}: ${w}`)
         warnings += r.warnings.length
@@ -775,11 +905,16 @@ async function main(argv: readonly string[]): Promise<number> {
         changed++
         rewrites += r.rewrites
         console.log(`${dryRun ? 'would change' : 'changed'} ${rel} (${r.rewrites} rewrites)`)
-        if (!dryRun) { writeFileSync(abs(rel), r.text); written.push(rel) }
+        if (!dryRun) {
+            writeFileSync(abs(rel), r.text)
+            written.push(rel)
+        }
     })
     formatFiles(written)
     const skipped = all.length - files.length
-    console.log(`${all.length} files, ${changed} ${dryRun ? 'to change' : 'changed'}, ${rewrites} rewrites, ${warnings} warnings${skipped ? `, ${skipped} skipped (not in a -sync cell; --any-cell to include them)` : ''}`)
+    console.log(
+        `${all.length} files, ${changed} ${dryRun ? 'to change' : 'changed'}, ${rewrites} rewrites, ${warnings} warnings${skipped ? `, ${skipped} skipped (not in a -sync cell; --any-cell to include them)` : ''}`,
+    )
     return 0
 }
 

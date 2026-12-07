@@ -72,7 +72,10 @@ function main(): number {
     const byEngine = new Map<string, Map<string, string>>()
     for (const c of cells) {
         let images = byEngine.get(c.engine)
-        if (!images) { images = new Map(); byEngine.set(c.engine, images) }
+        if (!images) {
+            images = new Map()
+            byEngine.set(c.engine, images)
+        }
         if (!images.has(c.image)) images.set(c.image, c.version)
     }
 

@@ -6,9 +6,31 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 
 import { coordMatch } from '../coords.js'
 import {
-    REFERENCE_CELLS, abs, blankLines, blankSnapshots, cellOf, cellOfFile, describeNonTestLines, diffLines,
-    formatFiles, gitHead, isEntryPoint, isSyncCell, listCells, mergeImports, parseTests, renameTest, renderTest, repoRel, sameTest,
-    testFileName, testsByName, topLevel, type Cell, type TestBlock, type TestShape,
+    REFERENCE_CELLS,
+    abs,
+    blankLines,
+    blankSnapshots,
+    cellOf,
+    cellOfFile,
+    describeNonTestLines,
+    diffLines,
+    formatFiles,
+    gitHead,
+    isEntryPoint,
+    isSyncCell,
+    listCells,
+    mergeImports,
+    parseTests,
+    renameTest,
+    renderTest,
+    repoRel,
+    sameTest,
+    testFileName,
+    testsByName,
+    topLevel,
+    type Cell,
+    type TestBlock,
+    type TestShape,
 } from './testFile.js'
 import { syncFile } from './syncTransform.js'
 import { closeSharedTsApi } from '../tsApi.js'
@@ -135,15 +157,19 @@ async function applyTopLevel(lines: string[], srcText: string, headText: string,
         const top = await topLevel(lines.join('\n'))
         if (!top) return lines
         const region = top.lines
-        const code = (ls: readonly string[]): string[] => ls.filter(l => l.trim() !== '')
+        const code = (ls: readonly string[]): string[] => ls.filter((l) => l.trim() !== '')
         if (h.oldLines.length) {
             const at = region.findIndex((_, k) => h.oldLines.every((l, j) => region[k + j] === l))
-            if (at >= 0) { lines.splice(top.from + at, h.oldLines.length, ...h.newLines); continue }
-            if (code(h.newLines).every(l => region.includes(l))) continue
-            if (code(h.oldLines).length || code(h.newLines).length) warn(`top-level change not applied (the target doesn't have the old lines): ${code(h.oldLines)[0] ?? ''} → ${code(h.newLines)[0] ?? ''}`)
+            if (at >= 0) {
+                lines.splice(top.from + at, h.oldLines.length, ...h.newLines)
+                continue
+            }
+            if (code(h.newLines).every((l) => region.includes(l))) continue
+            if (code(h.oldLines).length || code(h.newLines).length)
+                warn(`top-level change not applied (the target doesn't have the old lines): ${code(h.oldLines)[0] ?? ''} → ${code(h.newLines)[0] ?? ''}`)
             continue
         }
-        if (!code(h.newLines).length || code(h.newLines).every(l => region.includes(l))) continue
+        if (!code(h.newLines).length || code(h.newLines).every((l) => region.includes(l))) continue
         const after = h.before === undefined ? -1 : region.lastIndexOf(h.before)
         const at = after >= 0 ? top.from + after + 1 : top.to
         lines.splice(at, 0, ...h.newLines)
@@ -160,10 +186,19 @@ function removeTest(lines: string[], t: TestBlock): void {
 function insertTest(lines: string[], rendered: string[], name: string, srcOrder: readonly string[]): void {
     const tb = testsByName(parseTests(lines.join('\n')))
     const idx = srcOrder.indexOf(name)
-    const prev = srcOrder.slice(0, idx).reverse().find(n => tb.has(n))
-    if (prev) { lines.splice(tb.get(prev)!.end, 0, '', ...rendered); return }
-    const next = srcOrder.slice(idx + 1).find(n => tb.has(n))
-    if (next) { lines.splice(tb.get(next)!.start, 0, ...rendered, ''); return }
+    const prev = srcOrder
+        .slice(0, idx)
+        .reverse()
+        .find((n) => tb.has(n))
+    if (prev) {
+        lines.splice(tb.get(prev)!.end, 0, '', ...rendered)
+        return
+    }
+    const next = srcOrder.slice(idx + 1).find((n) => tb.has(n))
+    if (next) {
+        lines.splice(tb.get(next)!.start, 0, ...rendered, '')
+        return
+    }
     let close = lines.length - 1
     while (close >= 0 && lines[close] !== '})') close--
     if (close < 0) throw new Error('no closing `})` of the describe')
@@ -173,28 +208,40 @@ function insertTest(lines: string[], rendered: string[], name: string, srcOrder:
 function reorder(lines: string[], srcOrder: readonly string[], warn: (m: string) => void): string[] {
     const tests = parseTests(lines.join('\n'))
     if (!tests.length) return lines
-    const inSrc = tests.filter(t => srcOrder.includes(t.name))
+    const inSrc = tests.filter((t) => srcOrder.includes(t.name))
     const want = [...inSrc].sort((a, b) => srcOrder.indexOf(a.name) - srcOrder.indexOf(b.name))
     if (want.every((t, k) => t === inSrc[k])) return lines
-    const first = tests[0]!.start, last = tests[tests.length - 1]!.end
+    const first = tests[0]!.start,
+        last = tests[tests.length - 1]!.end
     const covered = new Set<number>()
     for (const t of tests) for (let k = t.start; k < t.end; k++) covered.add(k)
     for (let k = first; k < last; k++) {
-        if (!covered.has(k) && lines[k]!.trim() !== '') { warn(`tests not in the source's order, and not reordered: line ${k + 1} is outside any test`); return lines }
+        if (!covered.has(k) && lines[k]!.trim() !== '') {
+            warn(`tests not in the source's order, and not reordered: line ${k + 1} is outside any test`)
+            return lines
+        }
     }
-    const ordered = [...want, ...tests.filter(t => !srcOrder.includes(t.name))]
-    const body = ordered.map(t => lines.slice(t.start, t.end).join('\n')).join('\n\n').split('\n')
+    const ordered = [...want, ...tests.filter((t) => !srcOrder.includes(t.name))]
+    const body = ordered
+        .map((t) => lines.slice(t.start, t.end).join('\n'))
+        .join('\n\n')
+        .split('\n')
     return [...lines.slice(0, first), ...body, ...lines.slice(last)]
 }
 
 async function propagateTo(srcRel: string, srcText: string, headText: string | undefined, cell: Cell, opts: Options, report: Report): Promise<void> {
     const rel = `${cell.dir}/${srcRel.split('/').pop()}`
     const tag = fileCoord(rel)
-    const warn = (m: string): void => { report.warnings.push(`${tag}: ${m}`) }
+    const warn = (m: string): void => {
+        report.warnings.push(`${tag}: ${m}`)
+    }
     if (!existsSync(abs(rel))) {
         let text = blankSnapshots(srcText)
         if (isSyncCell(cell)) text = (await syncFile(text, rel)).text
-        if (!opts.dryRun) { writeFileSync(abs(rel), text); report.written.push(rel) }
+        if (!opts.dryRun) {
+            writeFileSync(abs(rel), text)
+            report.written.push(rel)
+        }
         report.changed.push(`${opts.dryRun ? 'would create' : 'created'} ${tag}`)
         report.bake.add(tag)
         return
@@ -202,16 +249,20 @@ async function propagateTo(srcRel: string, srcText: string, headText: string | u
     const original = read(rel)
     const srcWarnings: string[] = []
     const srcTests = parseTests(srcText, srcWarnings)
-    const srcOrder = srcTests.map(t => t.name)
+    const srcOrder = srcTests.map((t) => t.name)
     const headTests = headText === undefined ? new Map<string, TestBlock>() : testsByName(parseTests(headText))
     const srcByName = testsByName(srcTests)
-    const changed = srcTests.filter(t => { const h = headTests.get(t.name); return !h || !sameTest(h, t) })
-    const deleted = [...headTests.keys()].filter(n => !srcByName.has(n))
+    const changed = srcTests.filter((t) => {
+        const h = headTests.get(t.name)
+        return !h || !sameTest(h, t)
+    })
+    const deleted = [...headTests.keys()].filter((n) => !srcByName.has(n))
 
     let lines = original.split('\n')
     if (headText !== undefined) {
         lines = await applyTopLevel(lines, srcText, headText, warn)
-        if (describeNonTestLines(headText).join('\n') !== describeNonTestLines(srcText).join('\n')) warn('the describe body outside the tests changed in the source; not propagated')
+        if (describeNonTestLines(headText).join('\n') !== describeNonTestLines(srcText).join('\n'))
+            warn('the describe body outside the tests changed in the source; not propagated')
     }
     // In a -sync cell, a test goes in the -sync form of the source, decided over the whole source file as if
     // it were the file of this cell (syncTransform.ts reads it with the checker).
@@ -220,12 +271,17 @@ async function propagateTo(srcRel: string, srcText: string, headText: string | u
     let live = false
     for (const n of deleted) {
         const t = testsByName(parseTests(lines.join('\n'))).get(n)
-        if (t) { removeTest(lines, t); touched.push(`-${n}`) }
+        if (t) {
+            removeTest(lines, t)
+            touched.push(`-${n}`)
+        }
     }
     for (const s of changed) {
         const existing = testsByName(parseTests(lines.join('\n'))).get(s.name)
         const notes: string[] = []
-        const shape = targetShape(srcInCell?.get(s.name) ?? s, existing, m => { notes.push(m) })
+        const shape = targetShape(srcInCell?.get(s.name) ?? s, existing, (m) => {
+            notes.push(m)
+        })
         if (existing && sameTest(blankShape(existing), shape)) continue
         notes.forEach(warn)
         const rendered = renderTest(shape)
@@ -235,21 +291,29 @@ async function propagateTo(srcRel: string, srcText: string, headText: string | u
         if (shape.form === 'live') live = true
     }
     const reordered = reorder(lines, srcOrder, warn)
-    if (reordered !== lines) { touched.push('reordered'); lines = reordered }
+    if (reordered !== lines) {
+        touched.push('reordered')
+        lines = reordered
+    }
     let text = lines.join('\n')
     const merged = await mergeImports(text, srcText)
     text = merged.text
     // The -sync form is decided over the whole file, with the checker (syncTransform.ts).
     if (isSyncCell(cell)) text = (await syncFile(text, rel)).text
     if (text === original) return
-    if (!opts.dryRun) { writeFileSync(abs(rel), text); report.written.push(rel) }
-    const imports = [...merged.added.map(n => '+' + n), ...merged.removed.map(n => '-' + n)]
-    report.changed.push(`${opts.dryRun ? 'would change' : 'changed'} ${tag}: ${touched.join(', ') || 'top level'}${imports.length ? ` (imports ${imports.join(' ')})` : ''}`)
+    if (!opts.dryRun) {
+        writeFileSync(abs(rel), text)
+        report.written.push(rel)
+    }
+    const imports = [...merged.added.map((n) => '+' + n), ...merged.removed.map((n) => '-' + n)]
+    report.changed.push(
+        `${opts.dryRun ? 'would change' : 'changed'} ${tag}: ${touched.join(', ') || 'top level'}${imports.length ? ` (imports ${imports.join(' ')})` : ''}`,
+    )
     if (live) report.bake.add(tag)
 }
 
 function matchesCoords(c: Cell, coords: readonly string[]): boolean {
-    return coords.length === 0 || coords.some(p => coordMatch(c, p))
+    return coords.length === 0 || coords.some((p) => coordMatch(c, p))
 }
 
 async function propagateFrom(srcRel: string, targets: readonly Cell[], opts: Options, report: Report): Promise<void> {
@@ -257,10 +321,13 @@ async function propagateFrom(srcRel: string, targets: readonly Cell[], opts: Opt
     const srcText = read(srcRel)
     const headText = gitHead(srcRel)
     if (headText === undefined) report.warnings.push(`${fileCoord(srcRel)} is not in HEAD: every test of it counts as new`)
-    else if (headText === srcText) { report.warnings.push(`${fileCoord(srcRel)} doesn't differ from HEAD: nothing to propagate from it`); return }
+    else if (headText === srcText) {
+        report.warnings.push(`${fileCoord(srcRel)} doesn't differ from HEAD: nothing to propagate from it`)
+        return
+    }
     const warnings: string[] = []
     parseTests(srcText, warnings)
-    report.warnings.push(...warnings.map(w => `${fileCoord(srcRel)}: ${w}`))
+    report.warnings.push(...warnings.map((w) => `${fileCoord(srcRel)}: ${w}`))
     for (const c of targets) await propagateTo(srcRel, srcText, headText, c, opts, report)
 }
 
@@ -280,15 +347,15 @@ function printReport(report: Report): void {
         const coords: string[] = []
         for (const [key, list] of groups) {
             const [db, , , file] = key.split('/')
-            const all = listCells().filter(c => c.db === db && existsSync(abs(`${c.dir}/${file}`))).length
+            const all = listCells().filter((c) => c.db === db && existsSync(abs(`${c.dir}/${file}`))).length
             coords.push(...(list.length === all && list.length > 1 ? [key] : list))
         }
         console.log(`\nto bake (${report.bake.size} files):`)
-        console.log(`  bun run tests ${coords.map(c => `'${c}'`).join(' ')} --update-snapshots`)
+        console.log(`  bun run tests ${coords.map((c) => `'${c}'`).join(' ')} --update-snapshots`)
     }
 }
 
-function parseArgs(argv: readonly string[]): { positional: string[], opts: Options } {
+function parseArgs(argv: readonly string[]): { positional: string[]; opts: Options } {
     const positional: string[] = []
     const opts: Options = { dryRun: false, coords: [], from: REFERENCE_CELLS['postgres']! }
     for (let i = 0; i < argv.length; i++) {
@@ -306,7 +373,10 @@ function parseArgs(argv: readonly string[]): { positional: string[], opts: Optio
 }
 
 async function main(argv: readonly string[]): Promise<number> {
-    if (argv.length === 0 || argv.includes('-h') || argv.includes('--help')) { process.stdout.write(HELP); return argv.length ? 0 : 2 }
+    if (argv.length === 0 || argv.includes('-h') || argv.includes('--help')) {
+        process.stdout.write(HELP)
+        return argv.length ? 0 : 2
+    }
     const { positional, opts } = parseArgs(argv)
     const [cmd, ...rest] = positional
     const report: Report = { changed: [], written: [], bake: new Set(), warnings: [] }
@@ -317,13 +387,15 @@ async function main(argv: readonly string[]): Promise<number> {
         if (cmd === 'seed') {
             const src = cellOf(opts.from)
             if (!src) throw new Error(`--from ${opts.from} is not a cell`)
-            const targets = Object.values(REFERENCE_CELLS).map(c => cellOf(c)!).filter(c => c.db !== src.db && matchesCoords(c, opts.coords))
+            const targets = Object.values(REFERENCE_CELLS)
+                .map((c) => cellOf(c)!)
+                .filter((c) => c.db !== src.db && matchesCoords(c, opts.coords))
             await propagateFrom(`${src.dir}/${file}`, targets, opts, report)
         } else {
             for (const ref of Object.values(REFERENCE_CELLS)) {
                 const src = cellOf(ref)!
                 if (!existsSync(abs(`${src.dir}/${file}`))) continue
-                const targets = cells.filter(c => c.db === src.db && c !== src && matchesCoords(c, opts.coords))
+                const targets = cells.filter((c) => c.db === src.db && c !== src && matchesCoords(c, opts.coords))
                 await propagateFrom(`${src.dir}/${file}`, targets, opts, report)
             }
         }
@@ -334,21 +406,24 @@ async function main(argv: readonly string[]): Promise<number> {
         if (!src) throw new Error(`${srcRel} is not a file of a cell`)
         const coords = rest.slice(1)
         const name = srcRel.split('/').pop()!
-        const targets = cells.filter(c => c !== src && (coords.length ? matchesCoords(c, coords) : existsSync(abs(`${c.dir}/${name}`))))
+        const targets = cells.filter((c) => c !== src && (coords.length ? matchesCoords(c, coords) : existsSync(abs(`${c.dir}/${name}`))))
         if (!targets.length) throw new Error('no target cell: give the coords of the cells to propagate to')
         await propagateFrom(srcRel, targets, opts, report)
     } else if (cmd === 'rename') {
         if (rest.length < 3) throw new Error('rename takes <file> <old name> <new name>')
         const [f, oldName, newName, ...coords] = rest as [string, string, string, ...string[]]
         const file = testFileName(f)
-        for (const c of cells.filter(x => matchesCoords(x, coords))) {
+        for (const c of cells.filter((x) => matchesCoords(x, coords))) {
             const rel = `${c.dir}/${file}`
             if (!existsSync(abs(rel))) continue
             const text = read(rel)
             if (testsByName(parseTests(text)).has(newName)) report.warnings.push(`${fileCoord(rel)} already has a test '${newName}'`)
             const out = renameTest(text, oldName, newName)
             if (out === undefined) continue
-            if (!opts.dryRun) { writeFileSync(abs(rel), out); report.written.push(rel) }
+            if (!opts.dryRun) {
+                writeFileSync(abs(rel), out)
+                report.written.push(rel)
+            }
             report.changed.push(`${opts.dryRun ? 'would rename' : 'renamed'} in ${fileCoord(rel)}`)
         }
     } else {

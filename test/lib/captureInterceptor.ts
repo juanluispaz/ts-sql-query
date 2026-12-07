@@ -20,7 +20,11 @@ import { InterceptorQueryRunner, type BeginTransactionOpts, type QueryRunner, ty
 // A type is the class of a data type, with its type name and its `is`: a built-in one, one of the user, or one only
 // the library uses (the boolean of a condition, an aggregated array)
 function isKnownType(typeClass: unknown): boolean {
-    return typeof typeClass === 'function' && typeof (typeClass as { type?: unknown }).type === 'string' && typeof (typeClass as { is?: unknown }).is === 'function'
+    return (
+        typeof typeClass === 'function' &&
+        typeof (typeClass as { type?: unknown }).type === 'string' &&
+        typeof (typeClass as { is?: unknown }).is === 'function'
+    )
 }
 
 // Every parameter the library adds goes with its original type, the one requested for it and its forceTypeCast, kept
@@ -30,22 +34,47 @@ function checkParamTypes(query: string, params: unknown[]): void {
     for (let index = 0; index < params.length; index++) {
         const param = getQueryContext(query, params as any[]).getParam(index)
         if (!param || !isKnownType(param.originalType) || !isKnownType(param.requestedType) || typeof param.forceTypeCast !== 'boolean') {
-            throw new Error('The parameter ' + index + ' of the query has no type (original: ' + String(param?.originalType?.type) + ', requested: ' + String(param?.requestedType?.type) + ', forceTypeCast: ' + String(param?.forceTypeCast) + '): ' + query)
+            throw new Error(
+                'The parameter ' +
+                    index +
+                    ' of the query has no type (original: ' +
+                    String(param?.originalType?.type) +
+                    ', requested: ' +
+                    String(param?.requestedType?.type) +
+                    ', forceTypeCast: ' +
+                    String(param?.forceTypeCast) +
+                    '): ' +
+                    query,
+            )
         }
     }
 }
 
 // The queries that return one value without its column name, and the ones that return no columns
 const SINGLE_VALUE_QUERY_TYPES = new Set<QueryType>([
-    'selectOneColumnOneRow', 'selectOneColumnManyRows', 'insertReturningLastInsertedId', 'insertReturningMultipleLastInsertedId',
-    'insertReturningOneColumnOneRow', 'insertReturningOneColumnManyRows', 'updateReturningOneColumnOneRow', 'updateReturningOneColumnManyRows',
-    'deleteReturningOneColumnOneRow', 'deleteReturningOneColumnManyRows', 'executeFunction',
+    'selectOneColumnOneRow',
+    'selectOneColumnManyRows',
+    'insertReturningLastInsertedId',
+    'insertReturningMultipleLastInsertedId',
+    'insertReturningOneColumnOneRow',
+    'insertReturningOneColumnManyRows',
+    'updateReturningOneColumnOneRow',
+    'updateReturningOneColumnManyRows',
+    'deleteReturningOneColumnOneRow',
+    'deleteReturningOneColumnManyRows',
+    'executeFunction',
 ])
 const NO_COLUMNS_QUERY_TYPES = new Set<QueryType>(['insert', 'update', 'delete', 'executeProcedure', 'beginTransaction', 'commit', 'rollback'])
 // The queries whose result is rows, each an object keyed by the names of the columns
 const ROWS_QUERY_TYPES = new Set<QueryType>([
-    'selectOneRow', 'selectManyRows', 'insertReturningOneRow', 'insertReturningManyRows', 'updateReturningOneRow', 'updateReturningManyRows',
-    'deleteReturningOneRow', 'deleteReturningManyRows',
+    'selectOneRow',
+    'selectManyRows',
+    'insertReturningOneRow',
+    'insertReturningManyRows',
+    'updateReturningOneRow',
+    'updateReturningManyRows',
+    'deleteReturningOneRow',
+    'deleteReturningManyRows',
 ])
 
 // Every query the library builds (the ones with the place where they were executed) goes with the columns of its
@@ -65,9 +94,8 @@ function checkResultColumns(queryType: QueryType, query: string, params: unknown
         throw new Error('The query has no result columns: ' + query)
     }
     for (const column of columns) {
-        const valid = typeof column.name === 'string' && typeof column.path === 'string'
-            && isKnownType(column.originalType)
-            && isKnownType(column.requestedType)
+        const valid =
+            typeof column.name === 'string' && typeof column.path === 'string' && isKnownType(column.originalType) && isKnownType(column.requestedType)
         if (!valid) {
             throw new Error('A result column of the query has no type (' + JSON.stringify(column) + '): ' + query)
         }
@@ -93,9 +121,16 @@ function checkResultColumnNames(queryType: QueryType, query: string, params: unk
         return
     }
     const columns = queryContext.resultColumns ?? []
-    const missing = columns.map(column => column.name).filter(name => !(name in row))
+    const missing = columns.map((column) => column.name).filter((name) => !(name in row))
     if (missing.length > 0) {
-        throw new Error('The result columns ' + JSON.stringify(missing) + ' of the query are not keys of the row returned by the database (' + JSON.stringify(Object.keys(row)) + '): ' + query)
+        throw new Error(
+            'The result columns ' +
+                JSON.stringify(missing) +
+                ' of the query are not keys of the row returned by the database (' +
+                JSON.stringify(Object.keys(row)) +
+                '): ' +
+                query,
+        )
     }
 }
 
@@ -106,11 +141,7 @@ type CapturedType = QueryType | 'isTransactionActive' | ''
 // the operation kind. Identifying them by type (not by "is the SQL
 // empty?") keeps the rule explicit even if a future runner ever surfaces
 // a non-empty query for one of them.
-const TRANSACTION_CONTROL_TYPES = new Set<CapturedType>([
-    'beginTransaction',
-    'commit',
-    'rollback',
-])
+const TRANSACTION_CONTROL_TYPES = new Set<CapturedType>(['beginTransaction', 'commit', 'rollback'])
 
 export class CaptureInterceptor extends InterceptorQueryRunner<undefined, QueryRunner> {
     public lastSql: string = ''

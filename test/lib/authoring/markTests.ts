@@ -5,8 +5,22 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 
 import {
-    REFERENCE_CELLS, abs, blankLines, cellOfFile, formatFiles, gitHead, isEntryPoint, isSyncCell, mergeImports, parseTests, renderTest,
-    resolveTestFiles, testsByName, MARKER_LINE, INDENT, type TestBlock,
+    REFERENCE_CELLS,
+    abs,
+    blankLines,
+    cellOfFile,
+    formatFiles,
+    gitHead,
+    isEntryPoint,
+    isSyncCell,
+    mergeImports,
+    parseTests,
+    renderTest,
+    resolveTestFiles,
+    testsByName,
+    MARKER_LINE,
+    INDENT,
+    type TestBlock,
 } from './testFile.js'
 import { syncFile } from './syncTransform.js'
 import { closeSharedTsApi } from '../tsApi.js'
@@ -102,15 +116,15 @@ function parseArgs(argv: readonly string[]): Args {
 }
 
 function markerOf(t: TestBlock): string {
-    return t.pre.find(l => MARKER_LINE.test(l))?.trim() ?? '(no marker)'
+    return t.pre.find((l) => MARKER_LINE.test(l))?.trim() ?? '(no marker)'
 }
 
 /** `void <name>` before describe( for each import the commented code still names. */
 function keepImportsUsed(text: string, dropped: readonly string[]): string {
     if (!dropped.length) return text
     const ls = text.split('\n')
-    const d = ls.findIndex(l => l.startsWith('describe('))
-    ls.splice(d, 0, `// Used by the commented-out tests below; the cells where they run use them for real.`, ...dropped.map(n => `void ${n}`), '')
+    const d = ls.findIndex((l) => l.startsWith('describe('))
+    ls.splice(d, 0, `// Used by the commented-out tests below; the cells where they run use them for real.`, ...dropped.map((n) => `void ${n}`), '')
     return ls.join('\n')
 }
 
@@ -118,8 +132,14 @@ async function mark(text: string, a: Args, log: (m: string) => void): Promise<st
     const lines = text.split('\n')
     for (const name of a.names) {
         const t = testsByName(parseTests(lines.join('\n'))).get(name)
-        if (!t) { log(`no test '${name}'`); continue }
-        if (t.form !== 'live') { log(`'${name}' is already commented out: ${markerOf(t)}`); continue }
+        if (!t) {
+            log(`no test '${name}'`)
+            continue
+        }
+        if (t.form !== 'live') {
+            log(`'${name}' is already commented out: ${markerOf(t)}`)
+            continue
+        }
         const rendered = renderTest({ pre: [`${INDENT}// ${a.marker}: ${a.reason}`], inner: [...t.pre, ...t.inner], form: 'block' })
         lines.splice(t.start, t.end - t.start, ...rendered)
         log(`marked '${name}'`)
@@ -140,9 +160,15 @@ async function unmark(text: string, rel: string, a: Args, log: (m: string) => vo
     const lines = text.split('\n')
     for (const name of a.names) {
         const t = testsByName(parseTests(lines.join('\n'))).get(name)
-        if (!t) { log(`no test '${name}'`); continue }
-        if (t.form === 'live') { log(`'${name}' is live already`); continue }
-        const k = t.pre.findIndex(l => MARKER_LINE.test(l))
+        if (!t) {
+            log(`no test '${name}'`)
+            continue
+        }
+        if (t.form === 'live') {
+            log(`'${name}' is live already`)
+            continue
+        }
+        const k = t.pre.findIndex((l) => MARKER_LINE.test(l))
         const pre = k >= 0 ? t.pre.slice(0, k) : t.pre
         const inner = a.keepSnapshots ? t.inner : blankLines(t.inner)
         lines.splice(t.start, t.end - t.start, ...renderTest({ pre, inner, form: 'live' }))
@@ -153,10 +179,10 @@ async function unmark(text: string, rel: string, a: Args, log: (m: string) => vo
     const file = rel.split('/').pop()!
     const refs = [cell ? REFERENCE_CELLS[cell.db] : undefined, REFERENCE_CELLS['postgres']]
         .filter((c): c is string => c !== undefined)
-        .map(c => `test/db/${c}/${file}`)
-        .filter(r => r !== rel && existsSync(abs(r)))
+        .map((c) => `test/db/${c}/${file}`)
+        .filter((r) => r !== rel && existsSync(abs(r)))
     const head = gitHead(rel)
-    for (const r of [...refs.map(x => readFileSync(abs(x), 'utf8')), ...(head === undefined ? [] : [head])]) {
+    for (const r of [...refs.map((x) => readFileSync(abs(x), 'utf8')), ...(head === undefined ? [] : [head])]) {
         const merged = await mergeImports(out, r)
         out = merged.text
         if (merged.added.length) log(`imports added: ${merged.added.join(', ')}`)
@@ -166,7 +192,10 @@ async function unmark(text: string, rel: string, a: Args, log: (m: string) => vo
 }
 
 async function main(argv: readonly string[]): Promise<number> {
-    if (argv.length === 0 || argv.includes('-h') || argv.includes('--help')) { process.stdout.write(HELP); return argv.length ? 0 : 2 }
+    if (argv.length === 0 || argv.includes('-h') || argv.includes('--help')) {
+        process.stdout.write(HELP)
+        return argv.length ? 0 : 2
+    }
     const a = parseArgs(argv)
     const bake: string[] = []
     const written: string[] = []
@@ -174,16 +203,21 @@ async function main(argv: readonly string[]): Promise<number> {
     for (const rel of resolveTestFiles(a.targets)) {
         const text = readFileSync(abs(rel), 'utf8')
         const tag = rel.replace(/^test\/db\//, '')
-        const log = (m: string): void => { console.log(`${tag}: ${m}`) }
+        const log = (m: string): void => {
+            console.log(`${tag}: ${m}`)
+        }
         const out = a.unmark ? await unmark(text, rel, a, log) : await mark(text, a, log)
         if (out === text) continue
         changed++
         if (a.unmark && !a.keepSnapshots) bake.push(tag)
-        if (!a.dryRun) { writeFileSync(abs(rel), out); written.push(rel) }
+        if (!a.dryRun) {
+            writeFileSync(abs(rel), out)
+            written.push(rel)
+        }
     }
     formatFiles(written)
     console.log(`${changed} files ${a.dryRun ? 'to change' : 'changed'}`)
-    if (bake.length) console.log(`to bake:\n  bun run tests ${bake.map(c => `'${c}'`).join(' ')} --update-snapshots`)
+    if (bake.length) console.log(`to bake:\n  bun run tests ${bake.map((c) => `'${c}'`).join(' ')} --update-snapshots`)
     return 0
 }
 

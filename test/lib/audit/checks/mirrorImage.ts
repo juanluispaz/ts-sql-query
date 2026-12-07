@@ -94,17 +94,32 @@ const DEEP = new Set(['toEqual', 'toStrictEqual', 'toMatchObject', 'toContainEqu
 const SCALAR_VALUE = new Set(['toBe', 'toHaveProperty', 'toBeNull', 'toBeUndefined'])
 const APPROX_VALUE = new Set(['toBeCloseTo', 'toMatch'])
 const WEAK = new Set([
-    'toBeGreaterThan', 'toBeGreaterThanOrEqual', 'toBeLessThan', 'toBeLessThanOrEqual',
-    'toHaveLength', 'toBeDefined', 'toBeTruthy', 'toBeFalsy', 'toBeInstanceOf',
+    'toBeGreaterThan',
+    'toBeGreaterThanOrEqual',
+    'toBeLessThan',
+    'toBeLessThanOrEqual',
+    'toHaveLength',
+    'toBeDefined',
+    'toBeTruthy',
+    'toBeFalsy',
+    'toBeInstanceOf',
 ])
 const SQL_GETTERS = new Set([
-    'lastSql', 'lastParams', 'lastType',
-    'lastNoTransactionSql', 'lastNoTransactionParams', 'lastNoTransactionType',
+    'lastSql',
+    'lastParams',
+    'lastType',
+    'lastNoTransactionSql',
+    'lastNoTransactionParams',
+    'lastNoTransactionType',
     'lastTransactionOpts',
 ])
 
 type AssertKind = 'deep' | 'value' | 'weak'
-interface Counts { deep: number, value: number, weak: number }
+interface Counts {
+    deep: number
+    value: number
+    weak: number
+}
 
 export function checkMirrorImage(sf: ts.SourceFile, file: string): Finding[] {
     const out: Finding[] = []
@@ -137,7 +152,8 @@ function inspectCatch(cc: ts.CatchClause, sf: ts.SourceFile, file: string, out: 
         rule: 'mock-only',
         file,
         line: lineOf(sf, cc),
-        message: 'catch rethrows only under the mock (`if (!ctx.realDbEnabled) throw e`) — a real-DB error is silently swallowed, so a real-engine failure passes as green. Fix: let the real error surface and assert the result on the real engine; if the test is ABOUT the exception, assert it in both modes (`toThrow` / `expect(String(e)).toMatch(...)`) instead of swallowing on real. If this dialect deliberately cannot run it on a real engine, mark the test `// NOT-APPLICABLE: <reason>` (it runs in the dialects that support it); if it is a known reproducible bug, mark it `// TODO[BUG]: <reason>`',
+        message:
+            'catch rethrows only under the mock (`if (!ctx.realDbEnabled) throw e`) — a real-DB error is silently swallowed, so a real-engine failure passes as green. Fix: let the real error surface and assert the result on the real engine; if the test is ABOUT the exception, assert it in both modes (`toThrow` / `expect(String(e)).toMatch(...)`) instead of swallowing on real. If this dialect deliberately cannot run it on a real engine, mark the test `// NOT-APPLICABLE: <reason>` (it runs in the dialects that support it); if it is a known reproducible bug, mark it `// TODO[BUG]: <reason>`',
     })
 }
 
@@ -153,8 +169,13 @@ function inspectIf(ifStmt: ts.IfStatement, sf: ts.SourceFile, file: string, out:
     // --- A: two-sided guard (if/else) — `mirror-image` ---
     if (elseB) {
         let mockStmts: ts.Statement[], realStmts: ts.Statement[]
-        if (guard === 'whenFalse') { mockStmts = stmtsOf(thenB); realStmts = stmtsOf(elseB) }
-        else { realStmts = stmtsOf(thenB); mockStmts = stmtsOf(elseB) }
+        if (guard === 'whenFalse') {
+            mockStmts = stmtsOf(thenB)
+            realStmts = stmtsOf(elseB)
+        } else {
+            realStmts = stmtsOf(thenB)
+            mockStmts = stmtsOf(elseB)
+        }
         const mock = countByClass(mockStmts)
         const real = countByClass(realStmts)
         const mockValidates = mock.deep + mock.value > 0
@@ -171,12 +192,30 @@ function inspectIf(ifStmt: ts.IfStatement, sf: ts.SourceFile, file: string, out:
             // AUDIT.md § mirror-image.
             if (usesRandom(ifStmt)) {
                 if (hasBoundedCheck(realStmts)) return
-                out.push({ rule: 'mirror-image', file, line, message: '`random()` is non-deterministic but bounded — the real-DB branch must bound the value to `[0, 1)` (`expect(r).toBeGreaterThanOrEqual(0)` and `expect(r).toBeLessThan(1)`), not just check its type. A bare `typeof` hides a real bug (a wrong function emitted, or a value out of range) — it once did (DESIGN §1)' })
+                out.push({
+                    rule: 'mirror-image',
+                    file,
+                    line,
+                    message:
+                        '`random()` is non-deterministic but bounded — the real-DB branch must bound the value to `[0, 1)` (`expect(r).toBeGreaterThanOrEqual(0)` and `expect(r).toBeLessThan(1)`), not just check its type. A bare `typeof` hides a real bug (a wrong function emitted, or a value out of range) — it once did (DESIGN §1)',
+                })
             } else {
-                out.push({ rule: 'mirror-image', file, line, message: 'mock branch asserts the value (deep equality) but the real-DB branch only checks shape (length/range) — a value regression slips through under --docker while the test stays green. Fix: give the real-DB branch the SAME value assertion — sort the unstable dimension in JS so one `expect(rows.slice().sort()).toEqual([...])` holds in both modes (DESIGN §1 / ANTIPATTERNS #1)' })
+                out.push({
+                    rule: 'mirror-image',
+                    file,
+                    line,
+                    message:
+                        'mock branch asserts the value (deep equality) but the real-DB branch only checks shape (length/range) — a value regression slips through under --docker while the test stays green. Fix: give the real-DB branch the SAME value assertion — sort the unstable dimension in JS so one `expect(rows.slice().sort()).toEqual([...])` holds in both modes (DESIGN §1 / ANTIPATTERNS #1)',
+                })
             }
         } else if (real.deep > 0 && !mockValidates && mock.weak > 0) {
-            out.push({ rule: 'mirror-image', file, line, message: 'real-DB branch asserts the value (deep equality) but the mock branch only checks shape — the fast mock loop never validates the value, so a regression only surfaces under --docker. Fix: give the mock branch the SAME value assertion (the mock returns exactly `mockNext(...)`, so it can assert it precisely) (DESIGN §1)' })
+            out.push({
+                rule: 'mirror-image',
+                file,
+                line,
+                message:
+                    'real-DB branch asserts the value (deep equality) but the mock branch only checks shape — the fast mock loop never validates the value, so a regression only surfaces under --docker. Fix: give the mock branch the SAME value assertion (the mock returns exactly `mockNext(...)`, so it can assert it precisely) (DESIGN §1)',
+            })
         }
         return
     }
@@ -194,13 +233,25 @@ function inspectIf(ifStmt: ts.IfStatement, sf: ts.SourceFile, file: string, out:
             // `ctx.mockOnlyConnection()` (checks/mockOnlyConnection.ts) and keeps
             // running, so skipping is never the right shape.
             if (hasAnyAssertion(fall)) {
-                out.push({ rule: 'mock-only', file, line, message: '`if (ctx.realDbEnabled) return` makes the test mock-only — it never executes against the real engine, so a real failure passes as green and the SQL/param/type assertions are validated only in the mocked run. Drive it on real (synthesise an off-shape input with fragmentWithType / rawFragment if the engine cannot produce it naturally) — DESIGN § Real-DB validation. If the scenario genuinely needs the mock as its INPUT (a value no real driver returns, an injected fault), do NOT skip: call `ctx.mockOnlyConnection()` so the body still runs and asserts in every mode, and license it with `// MOCK-ONLY: <reason>`' })
+                out.push({
+                    rule: 'mock-only',
+                    file,
+                    line,
+                    message:
+                        '`if (ctx.realDbEnabled) return` makes the test mock-only — it never executes against the real engine, so a real failure passes as green and the SQL/param/type assertions are validated only in the mocked run. Drive it on real (synthesise an off-shape input with fragmentWithType / rawFragment if the engine cannot produce it naturally) — DESIGN § Real-DB validation. If the scenario genuinely needs the mock as its INPUT (a value no real driver returns, an injected fault), do NOT skip: call `ctx.mockOnlyConnection()` so the body still runs and asserts in every mode, and license it with `// MOCK-ONLY: <reason>`',
+                })
             }
         } else {
             // `if (!ctx.realDbEnabled) return` — real-only; the mock never validates.
             const c = countByClass(fall)
             if (c.deep + c.value > 0) {
-                out.push({ rule: 'one-sided-guard', file, line, message: 'real-only (`if (!ctx.realDbEnabled) return`): the mock never validates the value — assert in both modes unless the mock genuinely cannot model the behaviour (DESIGN §1)' })
+                out.push({
+                    rule: 'one-sided-guard',
+                    file,
+                    line,
+                    message:
+                        'real-only (`if (!ctx.realDbEnabled) return`): the mock never validates the value — assert in both modes unless the mock genuinely cannot model the behaviour (DESIGN §1)',
+                })
             }
         }
         return
@@ -209,18 +260,21 @@ function inspectIf(ifStmt: ts.IfStatement, sf: ts.SourceFile, file: string, out:
     const thenStmts = stmtsOf(thenB)
     const branch = countByClass(thenStmts)
     if (branch.deep + branch.value === 0) return // branch only checks shape / no value
-    if (hasUnconditionalValue(ifStmt)) return    // an unconditional assertion already covers both modes
+    if (hasUnconditionalValue(ifStmt)) return // an unconditional assertion already covers both modes
     if (isNonDeterministicResult(ifStmt, thenStmts)) return // value depends on real-DB state (autogen id / affected-row count): mock-only by nature
     const missing = guard === 'whenTrue' ? 'the mock' : 'the real DB'
-    out.push({ rule: 'one-sided-guard', file, line, message: `one-sided ctx.realDbEnabled guard: ${missing} never validates the value. Assert it unconditionally (sort/ORDER BY for determinism), or give both modes a branch (DESIGN §1)` })
+    out.push({
+        rule: 'one-sided-guard',
+        file,
+        line,
+        message: `one-sided ctx.realDbEnabled guard: ${missing} never validates the value. Assert it unconditionally (sort/ORDER BY for determinism), or give both modes a branch (DESIGN §1)`,
+    })
 }
 
 type Guard = 'whenTrue' | 'whenFalse' | null
 function classify(expr: ts.Expression): Guard {
     if (isRealDbEnabled(expr)) return 'whenTrue'
-    if (ts.isPrefixUnaryExpression(expr)
-        && expr.operator === ts.SyntaxKind.ExclamationToken
-        && isRealDbEnabled(expr.operand)) return 'whenFalse'
+    if (ts.isPrefixUnaryExpression(expr) && expr.operator === ts.SyntaxKind.ExclamationToken && isRealDbEnabled(expr.operand)) return 'whenFalse'
     if (ts.isParenthesizedExpression(expr)) return classify(expr.expression)
     return null
 }
@@ -237,8 +291,7 @@ function isBareExit(branch: ts.Statement): boolean {
     const stmts = stmtsOf(branch)
     if (stmts.length !== 1) return false
     const s = stmts[0]!
-    return ts.isReturnStatement(s) || ts.isThrowStatement(s)
-        || ts.isContinueStatement(s) || ts.isBreakStatement(s)
+    return ts.isReturnStatement(s) || ts.isThrowStatement(s) || ts.isContinueStatement(s) || ts.isBreakStatement(s)
 }
 
 function followingSiblings(ifStmt: ts.IfStatement): ts.Statement[] {
@@ -263,7 +316,10 @@ function hasUnconditionalValue(ifStmt: ts.IfStatement): boolean {
         if (ts.isIfStatement(n) && classify(n.expression)) return // skip guarded subtrees
         if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)) {
             const k = classifyAssertion(n.expression)
-            if (k === 'deep' || k === 'value') { found = true; return }
+            if (k === 'deep' || k === 'value') {
+                found = true
+                return
+            }
         }
         n.forEachChild(visit)
     }
@@ -274,8 +330,7 @@ function hasUnconditionalValue(ifStmt: ts.IfStatement): boolean {
 function enclosingFunctionBody(node: ts.Node): ts.Node | undefined {
     let p: ts.Node | undefined = node.parent
     while (p) {
-        if (ts.isArrowFunction(p) || ts.isFunctionExpression(p)
-            || ts.isFunctionDeclaration(p) || ts.isMethodDeclaration(p)) return p.body
+        if (ts.isArrowFunction(p) || ts.isFunctionExpression(p) || ts.isFunctionDeclaration(p) || ts.isMethodDeclaration(p)) return p.body
         p = p.parent
     }
     return undefined
@@ -289,9 +344,7 @@ function enclosingFunctionBody(node: ts.Node): ts.Node | undefined {
 // affected-/inserted-row count); the many sibling terminals
 // (`executeInsertMany`, `executeUpdateNoneOrOne`, every `…Returning…`) return
 // rows/values and must NOT match.
-const TOLERATED_RESULT_PRODUCERS = new Set([
-    'returningLastInsertedId', 'executeInsert', 'executeUpdate', 'executeDelete',
-])
+const TOLERATED_RESULT_PRODUCERS = new Set(['returningLastInsertedId', 'executeInsert', 'executeUpdate', 'executeDelete'])
 
 function isNonDeterministicResult(ifStmt: ts.IfStatement, thenStmts: ts.Statement[]): boolean {
     const { names, impure } = guardedValueTargets(thenStmts)
@@ -305,7 +358,7 @@ function isNonDeterministicResult(ifStmt: ts.IfStatement, thenStmts: ts.Statemen
 // value/deep assertion targets something other than a plain identifier (a
 // member access, a literal, an inline expression) — then we cannot trace it to
 // a producer, so the carve-out must not apply.
-function guardedValueTargets(stmts: ts.Statement[]): { names: string[], impure: boolean } {
+function guardedValueTargets(stmts: ts.Statement[]): { names: string[]; impure: boolean } {
     const names: string[] = []
     let impure = false
     const visit = (n: ts.Node): void => {
@@ -329,11 +382,20 @@ function bindsToleratedResult(body: ts.Node, name: string): boolean {
     let found = false
     const visit = (n: ts.Node): void => {
         if (found) return
-        if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.name.text === name
-            && n.initializer && callsToleratedProducer(n.initializer)) { found = true; return }
-        if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken
-            && ts.isIdentifier(n.left) && n.left.text === name
-            && callsToleratedProducer(n.right)) { found = true; return }
+        if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.name.text === name && n.initializer && callsToleratedProducer(n.initializer)) {
+            found = true
+            return
+        }
+        if (
+            ts.isBinaryExpression(n) &&
+            n.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+            ts.isIdentifier(n.left) &&
+            n.left.text === name &&
+            callsToleratedProducer(n.right)
+        ) {
+            found = true
+            return
+        }
         n.forEachChild(visit)
     }
     visit(body)
@@ -341,14 +403,17 @@ function bindsToleratedResult(body: ts.Node, name: string): boolean {
 }
 
 function callsToleratedProducer(node: ts.Node): boolean {
-    let direct = false       // returningLastInsertedId / exact executeInsert|Update|Delete
-    let hasInsert = false     // chain calls insertInto(...)
+    let direct = false // returningLastInsertedId / exact executeInsert|Update|Delete
+    let hasInsert = false // chain calls insertInto(...)
     let returnsIdOnly = false // returningOneColumn(t.id) / returning({ id: t.id })
     const visit = (n: ts.Node): void => {
         if (direct) return
         if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)) {
             const m = n.expression.name.text
-            if (TOLERATED_RESULT_PRODUCERS.has(m)) { direct = true; return }
+            if (TOLERATED_RESULT_PRODUCERS.has(m)) {
+                direct = true
+                return
+            }
             if (m === 'insertInto') hasInsert = true
             else if (m === 'returningOneColumn' && isIdColumnRef(n.arguments[0])) returnsIdOnly = true
             else if (m === 'returning' && isOnlyIdColumn(n.arguments[0])) returnsIdOnly = true
@@ -390,8 +455,10 @@ function usesRandom(node: ts.Node): boolean {
     let found = false
     const visit = (n: ts.Node): void => {
         if (found) return
-        if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)
-            && n.expression.name.text === 'random') { found = true; return }
+        if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'random') {
+            found = true
+            return
+        }
         n.forEachChild(visit)
     }
     visit(body)
@@ -436,7 +503,12 @@ export function validatesOnlyExceptions(nodes: ts.Node[], throwHelpers: Set<stri
     return exceptions >= 1 && realWorthy === 0
 }
 
-function isExceptionAssertion(matcherAccess: ts.PropertyAccessExpression, expectCall: ts.CallExpression, errVars: Set<string>, throwHelpers: Set<string>): boolean {
+function isExceptionAssertion(
+    matcherAccess: ts.PropertyAccessExpression,
+    expectCall: ts.CallExpression,
+    errVars: Set<string>,
+    throwHelpers: Set<string>,
+): boolean {
     if (THROW_MATCHERS.has(matcherAccess.name.text)) return true
     if (chainHasRejects(matcherAccess.expression)) return true
     const arg = expectCall.arguments[0]
@@ -477,8 +549,12 @@ export function collectErrorVars(nodes: ts.Node[], throwHelpers: Set<string>): S
         if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer && callsThrowHelper(n.initializer, throwHelpers)) {
             vars.add(n.name.text)
         }
-        if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken
-            && ts.isIdentifier(n.left) && callsThrowHelper(n.right, throwHelpers)) {
+        if (
+            ts.isBinaryExpression(n) &&
+            n.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+            ts.isIdentifier(n.left) &&
+            callsThrowHelper(n.right, throwHelpers)
+        ) {
             vars.add(n.left.text)
         }
         n.forEachChild(seedCatch)
@@ -487,13 +563,19 @@ export function collectErrorVars(nodes: ts.Node[], throwHelpers: Set<string>): S
     for (let pass = 0; pass < 3; pass++) {
         let grew = false
         const propagate = (n: ts.Node): void => {
-            if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken
-                && ts.isIdentifier(n.left) && !vars.has(n.left.text) && referencesAny(n.right, vars)) {
-                vars.add(n.left.text); grew = true
+            if (
+                ts.isBinaryExpression(n) &&
+                n.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+                ts.isIdentifier(n.left) &&
+                !vars.has(n.left.text) &&
+                referencesAny(n.right, vars)
+            ) {
+                vars.add(n.left.text)
+                grew = true
             }
-            if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && !vars.has(n.name.text)
-                && n.initializer && referencesAny(n.initializer, vars)) {
-                vars.add(n.name.text); grew = true
+            if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && !vars.has(n.name.text) && n.initializer && referencesAny(n.initializer, vars)) {
+                vars.add(n.name.text)
+                grew = true
             }
             n.forEachChild(propagate)
         }
@@ -507,7 +589,10 @@ function referencesAny(node: ts.Node, names: Set<string>): boolean {
     let found = false
     const visit = (n: ts.Node): void => {
         if (found) return
-        if (ts.isIdentifier(n) && names.has(n.text)) { found = true; return }
+        if (ts.isIdentifier(n) && names.has(n.text)) {
+            found = true
+            return
+        }
         n.forEachChild(visit)
     }
     visit(node)
@@ -523,9 +608,13 @@ export function collectThrowHelpers(sf: ts.SourceFile): Set<string> {
         if (ts.isFunctionDeclaration(n) && n.name && n.body && functionSurfacesError(n.body)) {
             names.add(n.name.text)
         }
-        if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer
-            && (ts.isArrowFunction(n.initializer) || ts.isFunctionExpression(n.initializer))
-            && functionSurfacesError(n.initializer.body)) {
+        if (
+            ts.isVariableDeclaration(n) &&
+            ts.isIdentifier(n.name) &&
+            n.initializer &&
+            (ts.isArrowFunction(n.initializer) || ts.isFunctionExpression(n.initializer)) &&
+            functionSurfacesError(n.initializer.body)
+        ) {
             names.add(n.name.text)
         }
         n.forEachChild(visit)
@@ -543,11 +632,17 @@ export function functionSurfacesError(body: ts.Node): boolean {
             let returnsErr = false
             const scan = (m: ts.Node): void => {
                 if (returnsErr) return
-                if (ts.isReturnStatement(m) && m.expression && referencesAny(m.expression, new Set([ev]))) { returnsErr = true; return }
+                if (ts.isReturnStatement(m) && m.expression && referencesAny(m.expression, new Set([ev]))) {
+                    returnsErr = true
+                    return
+                }
                 m.forEachChild(scan)
             }
             scan(n.block)
-            if (returnsErr) { found = true; return }
+            if (returnsErr) {
+                found = true
+                return
+            }
         }
         n.forEachChild(visit)
     }
@@ -588,8 +683,7 @@ function countByClass(nodes: ts.Node[]): Counts {
 // validates the value. Returns null for non-assertions and SQL-snapshot ones.
 function classifyAssertion(matcherAccess: ts.PropertyAccessExpression): AssertKind | null {
     const matcher = matcherAccess.name.text
-    if (!DEEP.has(matcher) && !SCALAR_VALUE.has(matcher)
-        && !APPROX_VALUE.has(matcher) && !WEAK.has(matcher)) return null
+    if (!DEEP.has(matcher) && !SCALAR_VALUE.has(matcher) && !APPROX_VALUE.has(matcher) && !WEAK.has(matcher)) return null
 
     const expectCall = findExpectCall(matcherAccess.expression)
     if (!expectCall) return null
@@ -599,7 +693,7 @@ function classifyAssertion(matcherAccess: ts.PropertyAccessExpression): AssertKi
     const argIsShape = arg ? isShapeArg(arg) : false
 
     if (WEAK.has(matcher)) return 'weak'
-    if (APPROX_VALUE.has(matcher)) return 'value'   // approximate comparison still validates the value
+    if (APPROX_VALUE.has(matcher)) return 'value' // approximate comparison still validates the value
     if (DEEP.has(matcher)) return argIsShape ? 'weak' : 'deep'
     // SCALAR_VALUE (toBe / toHaveProperty)
     return argIsShape ? 'weak' : 'value'
@@ -610,8 +704,7 @@ function classifyAssertion(matcherAccess: ts.PropertyAccessExpression): AssertKi
 function isShapeArg(arg: ts.Expression): boolean {
     if (ts.isPropertyAccessExpression(arg) && arg.name.text === 'length') return true
     if (ts.isTypeOfExpression(arg)) return true
-    if (ts.isCallExpression(arg) && ts.isPropertyAccessExpression(arg.expression)
-        && arg.expression.name.text === 'isArray') return true
+    if (ts.isCallExpression(arg) && ts.isPropertyAccessExpression(arg.expression) && arg.expression.name.text === 'isArray') return true
     return false
 }
 

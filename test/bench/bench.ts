@@ -50,9 +50,9 @@ interface CaseResult {
     nsPerOp?: Stats | undefined
     bytesPerOp?: Stats | undefined
     bytesSource?: string | undefined
-    gcPerRound?: { count: Stats, ms: Stats } | undefined
+    gcPerRound?: { count: Stats; ms: Stats } | undefined
     /** A retain.* case: the bytes of the heap still alive after each operation, and its limit */
-    retained?: { bytesPerOp: Stats, ops: number, maxBytesPerOp: number, exceeded: boolean } | undefined
+    retained?: { bytesPerOp: Stats; ops: number; maxBytesPerOp: number; exceeded: boolean } | undefined
 }
 
 interface BenchReport {
@@ -156,7 +156,7 @@ function stats(values: readonly number[]): Stats {
 
 /** Half of the range of the rounds, in % of the median */
 function spread(value: Stats): number {
-    return value.median ? (value.max - value.min) / value.median * 50 : 0
+    return value.median ? ((value.max - value.min) / value.median) * 50 : 0
 }
 
 let sink: unknown
@@ -191,7 +191,7 @@ async function runFor(op: () => unknown, isAsync: boolean, ms: number): Promise<
  */
 async function measureRetained(benchCase: BenchCase, retain: NonNullable<BenchCase['retain']>, options: Options, probe: Probe): Promise<CaseResult> {
     if (probe.liveHeapBytes() === undefined) {
-        return { name: benchCase.name, description: benchCase.description, skipped: 'the runtime can\'t force a full collection (run node with --expose-gc)' }
+        return { name: benchCase.name, description: benchCase.description, skipped: "the runtime can't force a full collection (run node with --expose-gc)" }
     }
     const op = benchCase.setup()
     // A round not measured: what is created once (the code the JIT optimizes, the caches of the first query) is not
@@ -207,7 +207,7 @@ async function measureRetained(benchCase: BenchCase, retain: NonNullable<BenchCa
         const end = now()
         const after = probe.liveHeapBytes()!
         bytes.push((after - before) / retain.ops)
-        ns.push((end - start) * 1e6 / retain.ops)
+        ns.push(((end - start) * 1e6) / retain.ops)
     }
     const bytesPerOp = stats(bytes)
     return {
@@ -247,7 +247,7 @@ async function measureCase(benchCase: BenchCase, options: Options, probe: Probe)
         await runOps(op, benchCase.async, opsPerRound)
         const end = now()
         const allocatedAfter = probe.allocatedBytes()
-        ns.push((end - start) * 1e6 / opsPerRound)
+        ns.push(((end - start) * 1e6) / opsPerRound)
         if (allocatedBefore !== undefined && allocatedAfter !== undefined) {
             bytes.push((allocatedAfter - allocatedBefore) / opsPerRound)
         }
@@ -306,21 +306,21 @@ function formatDelta(current: number, base: number, significant: boolean): strin
     if (!base) {
         return '-'
     }
-    const delta = (current - base) / base * 100
+    const delta = ((current - base) / base) * 100
     return (delta >= 0 ? '+' : '') + delta.toFixed(1) + '%' + (significant ? (delta > 0 ? ' ▲' : ' ▼') : '')
 }
 
 /** A time difference is out of the noise when it exceeds 10% and the spread of both runs added: between runs the
  * machine drifts more than within one (see README.md § Noise) */
 function timeIsSignificant(current: Stats, base: Stats): boolean {
-    const delta = Math.abs(current.median - base.median) / base.median * 100
+    const delta = (Math.abs(current.median - base.median) / base.median) * 100
     return delta > Math.max(10, spread(current) + spread(base))
 }
 
 /** A bytes difference is out of the noise when it exceeds 2%, 64 bytes and the spread of both runs added */
 function bytesIsSignificant(current: Stats, base: Stats): boolean {
     const difference = Math.abs(current.median - base.median)
-    const delta = base.median ? difference / base.median * 100 : Infinity
+    const delta = base.median ? (difference / base.median) * 100 : Infinity
     return difference > 64 && delta > Math.max(2, spread(current) + spread(base))
 }
 
@@ -365,16 +365,23 @@ function printTable(report: BenchReport, baseline: BenchReport | undefined): voi
         rows.push(row)
     }
     const widths = header.map((_, column) => Math.max(...rows.filter((row) => row.length > 2).map((row) => (row[column] ?? '').length)))
-    const line = (row: string[]) => row.length <= 2
-        ? row.join('  ')
-        : row.map((cell, column) => column === 0 ? cell.padEnd(widths[column]!) : cell.padStart(widths[column]!)).join('  ')
+    const line = (row: string[]) =>
+        row.length <= 2 ? row.join('  ') : row.map((cell, column) => (column === 0 ? cell.padEnd(widths[column]!) : cell.padStart(widths[column]!))).join('  ')
     process.stdout.write('\n' + line(rows[0]!) + '\n' + widths.map((width) => '-'.repeat(width)).join('  ') + '\n')
     for (const row of rows.slice(1)) {
         process.stdout.write(line(row) + '\n')
     }
     if (baseline) {
-        process.stdout.write('\nΔ against the baseline of ' + baseline.date + ' (' + baseline.runtime + ' ' + baseline.runtimeVersion
-            + (baseline.quick ? ', quick' : '') + '); ▲ ▼ = out of the noise\n')
+        process.stdout.write(
+            '\nΔ against the baseline of ' +
+                baseline.date +
+                ' (' +
+                baseline.runtime +
+                ' ' +
+                baseline.runtimeVersion +
+                (baseline.quick ? ', quick' : '') +
+                '); ▲ ▼ = out of the noise\n',
+        )
     }
 }
 
@@ -398,9 +405,14 @@ function printRetained(report: BenchReport): void {
         ])
     }
     const widths = rows[0]!.map((_, column) => Math.max(...rows.map((row) => row[column]!.length)))
-    const line = (row: string[]) => row.map((cell, column) => column === 0 ? cell.padEnd(widths[column]!) : cell.padStart(widths[column]!)).join('  ')
-    process.stdout.write('\nRetained memory (heap alive after a full collection, per operation)\n' + line(rows[0]!) + '\n'
-        + widths.map((width) => '-'.repeat(width)).join('  ') + '\n')
+    const line = (row: string[]) => row.map((cell, column) => (column === 0 ? cell.padEnd(widths[column]!) : cell.padStart(widths[column]!))).join('  ')
+    process.stdout.write(
+        '\nRetained memory (heap alive after a full collection, per operation)\n' +
+            line(rows[0]!) +
+            '\n' +
+            widths.map((width) => '-'.repeat(width)).join('  ') +
+            '\n',
+    )
     for (const row of rows.slice(1)) {
         process.stdout.write(line(row) + '\n')
     }
@@ -450,8 +462,21 @@ async function main(): Promise<void> {
     for (const warning of probe.warnings) {
         process.stderr.write('bench: ' + warning + '\n')
     }
-    process.stdout.write('bench: ' + probe.runtime + ' ' + probe.runtimeVersion + ', ' + selected.length + ' cases, '
-        + options.rounds + ' rounds of ~' + options.roundMs + ' ms' + (options.quick ? ' (quick)' : '') + '\n')
+    process.stdout.write(
+        'bench: ' +
+            probe.runtime +
+            ' ' +
+            probe.runtimeVersion +
+            ', ' +
+            selected.length +
+            ' cases, ' +
+            options.rounds +
+            ' rounds of ~' +
+            options.roundMs +
+            ' ms' +
+            (options.quick ? ' (quick)' : '') +
+            '\n',
+    )
 
     const results: CaseResult[] = []
     for (const benchCase of selected) {

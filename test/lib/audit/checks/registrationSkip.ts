@@ -93,7 +93,7 @@ export function checkRegistrationSkip(sf: ts.SourceFile, file: string): Finding[
                     // Flag only when the gate references realDbEnabled (mock-only evasion).
                     const call = n.parent
                     const args = ts.isCallExpression(call) && call.expression === n ? call.arguments : undefined
-                    const refsRealDb = args?.some(a => a.getText(sf).includes('realDbEnabled')) ?? false
+                    const refsRealDb = args?.some((a) => a.getText(sf).includes('realDbEnabled')) ?? false
                     // NOT-APPLICABLE / TODO[BUG] carve-out: a dialect that
                     // deliberately cannot validate against the real engine
                     // (NOT-APPLICABLE), or a reproducible bug pending a fix

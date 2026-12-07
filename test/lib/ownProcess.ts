@@ -38,10 +38,17 @@ export function resultOfOwnProcess<T>(script: string, options: OwnProcessOptions
     for (const key of Object.keys(env)) {
         if (env[key] === undefined) delete env[key]
     }
-    const run = spawnSync(process.execPath, [...probeArguments(script), ...options.args ?? []], { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024, timeout: options.timeout ?? 60_000 })
+    const run = spawnSync(process.execPath, [...probeArguments(script), ...(options.args ?? [])], {
+        encoding: 'utf8',
+        env,
+        maxBuffer: 64 * 1024 * 1024,
+        timeout: options.timeout ?? 60_000,
+    })
     const marker = run.stdout?.lastIndexOf(RESULT_MARKER) ?? -1
     if (run.status !== 0 || marker < 0) {
-        throw new Error(`The own process ${script} ended with ${run.error?.message ?? `status ${run.status} (signal ${run.signal})`} and ${marker < 0 ? 'no result' : 'a result'}\nstdout: ${String(run.stdout).slice(-4000)}\nstderr: ${String(run.stderr).slice(-4000)}`)
+        throw new Error(
+            `The own process ${script} ended with ${run.error?.message ?? `status ${run.status} (signal ${run.signal})`} and ${marker < 0 ? 'no result' : 'a result'}\nstdout: ${String(run.stdout).slice(-4000)}\nstderr: ${String(run.stderr).slice(-4000)}`,
+        )
     }
     return JSON.parse(run.stdout.slice(marker + RESULT_MARKER.length)) as T
 }

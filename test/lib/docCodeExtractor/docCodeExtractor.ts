@@ -131,7 +131,7 @@ function outputFor(tpl: string): string {
         ? join(DB_OUT_DIR, DB_FOLDER[tpl] ?? tpl, 'newest', 'documentation', 'doc-code.generated.test.ts')
         : join(DB_OUT_DIR, 'general', 'newest', 'documentation', tpl + '.generated.test.ts')
 }
-const DEFAULT_DB = 'postgresql'                  // ts snippets with no dialect tab
+const DEFAULT_DB = 'postgresql' // ts snippets with no dialect tab
 const SIMPLIFIED_TEMPLATE = 'simplifiedDefinition' // default target for typescript snippets
 
 // Invisible (post-render) per-file directive pinning a whole doc page to one
@@ -167,7 +167,8 @@ const RESULT_DIRECTIVE = /<!--\s*doc-code-snippet-result:\s*(.+?)\s*-->/g
 // types (a trailing `;` is tolerated).
 function parseTsObjectFields(body: string): { key: string; optional: boolean; type: string }[] {
     const fields: { key: string; optional: boolean; type: string }[] = []
-    let depth = 0, start = 0
+    let depth = 0,
+        start = 0
     const push = (seg: string): void => {
         const m = /^\s*([A-Za-z_$][\w$]*)\s*(\??)\s*:\s*([\s\S]+?)\s*$/.exec(seg)
         if (m) fields.push({ key: m[1]!, optional: m[2] === '?', type: m[3]! })
@@ -176,7 +177,10 @@ function parseTsObjectFields(body: string): { key: string; optional: boolean; ty
         const c = body[i]!
         if (c === '{' || c === '[' || c === '<') depth++
         else if (c === '}' || c === ']' || c === '>') depth--
-        else if (c === ';' && depth === 0) { push(body.slice(start, i)); start = i + 1 }
+        else if (c === ';' && depth === 0) {
+            push(body.slice(start, i))
+            start = i + 1
+        }
     }
     push(body.slice(start))
     return fields
@@ -189,7 +193,7 @@ function leafDummy(type: string): string {
     if (/\bbigint\b/.test(type)) return '0n'
     if (/\bnumber\b/.test(type)) return '0'
     if (/\bboolean\b/.test(type)) return 'false'
-    if (/\bstring\b/.test(type)) return "'x'"   // non-empty: an empty string reads as null and a required column would throw
+    if (/\bstring\b/.test(type)) return "'x'" // non-empty: an empty string reads as null and a required column would throw
     return 'null'
 }
 
@@ -200,7 +204,10 @@ function leafDummy(type: string): string {
 // column → `[]`; optional fields are skipped (their column may be absent/null).
 function collectRow(type: string, path: string, out: [string, string][]): void {
     type = type.trim()
-    if (/\[\]\s*$/.test(type) || /^readonly\b/.test(type) || /^Array\s*</.test(type)) { out.push([path, '[]']); return }
+    if (/\[\]\s*$/.test(type) || /^readonly\b/.test(type) || /^Array\s*</.test(type)) {
+        out.push([path, '[]'])
+        return
+    }
     if (type.startsWith('{')) {
         const body = type.slice(type.indexOf('{') + 1, type.lastIndexOf('}'))
         for (const f of parseTsObjectFields(body)) {
@@ -249,7 +256,10 @@ function defaultSeeds(body: string, resultType: string | null): string[] {
     if (!last) return []
     if (last === 'executeSelectPage') return ['[]', '0']
     if (last.endsWith('NoneOrOne')) return ['null']
-    if (last.endsWith('One')) { const d = dummyFromResultType(resultType); if (d) return [d] }
+    if (last.endsWith('One')) {
+        const d = dummyFromResultType(resultType)
+        if (d) return [d]
+    }
     return []
 }
 
@@ -271,7 +281,10 @@ function collapseWs(sql: string): string {
 // A dialect fence whose body is only blank lines / SQL comments (`-- …`) means
 // the query does not apply to that db (so there is no SQL to test there).
 function hasSql(body: string): boolean {
-    return body.split('\n').some(l => { const t = l.trim(); return t !== '' && !t.startsWith('--') })
+    return body.split('\n').some((l) => {
+        const t = l.trim()
+        return t !== '' && !t.startsWith('--')
+    })
 }
 
 // Once a fence is known to contain SQL (hasSql), drop the full-line `-- …`
@@ -280,7 +293,10 @@ function hasSql(body: string): boolean {
 // assertion. Only WHOLE-LINE comments are removed — a `--` inside a string literal
 // stays, since it isn't line-leading.
 function stripSqlComments(body: string): string {
-    return body.split('\n').filter(l => !l.trim().startsWith('--')).join('\n')
+    return body
+        .split('\n')
+        .filter((l) => !l.trim().startsWith('--'))
+        .join('\n')
 }
 
 // A ```ts whose body is only blank lines / `//` line comments (multiple allowed)
@@ -289,7 +305,10 @@ function stripSqlComments(body: string): string {
 // become a test/function NOR absorb the SQL fences that follow it, so it's dropped
 // before routing.
 function hasTsCode(body: string): boolean {
-    return body.split('\n').some(l => { const t = l.trim(); return t !== '' && !t.startsWith('//') })
+    return body.split('\n').some((l) => {
+        const t = l.trim()
+        return t !== '' && !t.startsWith('//')
+    })
 }
 
 // tab label → db template basename (a ```ts inside that tab is db-specific)
@@ -307,30 +326,69 @@ const LABEL_TO_DB: Record<string, string> = {
 const SUBSTITUTIONS: { from: string; to: string }[] = [
     // Example:
     // { from: `// return a BooleanValueSource based on the value`, to: `return connection.true()` },
-    { from: `// TsSqlError's constructor implementation ...`, to: `constructor(errorReason: TsSqlErrorReason, messageOrCause: any, cause?: any) { super(messageOrCause, cause); this.errorReason = errorReason; /* dummy implementation*/ }` },
-    { from: `// TsSqlQueryExecutionError's constructor implementation ...`, to: `constructor(source: QueryExecutionSource, errorReason: TsSqlErrorReason, messageOrCause: any, cause?: any) { super(errorReason, messageOrCause, cause); this.source = source; /* dummy implementation*/ }` },
+    {
+        from: `// TsSqlError's constructor implementation ...`,
+        to: `constructor(errorReason: TsSqlErrorReason, messageOrCause: any, cause?: any) { super(messageOrCause, cause); this.errorReason = errorReason; /* dummy implementation*/ }`,
+    },
+    {
+        from: `// TsSqlQueryExecutionError's constructor implementation ...`,
+        to: `constructor(source: QueryExecutionSource, errorReason: TsSqlErrorReason, messageOrCause: any, cause?: any) { super(errorReason, messageOrCause, cause); this.source = source; /* dummy implementation*/ }`,
+    },
     { from: `// TsSqlQueryExecutionError's attachTransactionSource implementation ...`, to: `{ void source; return this; /* dummy implementation*/ }` },
     { from: `// TsSqlQueryExecutionError's attachRollbackError implementation ...`, to: `{ void error; return this; /* dummy implementation*/ }` },
     { from: `// TsSqlQueryExecutionError's attachTransactionError implementation ...`, to: `{ void error; return this; /* dummy implementation*/ }` },
-    { from: `// TsSqlQueryExecutionError's attachAdditionalError implementation ...`, to: `{ void additional; void name; return this; /* dummy implementation*/ }` },
+    {
+        from: `// TsSqlQueryExecutionError's attachAdditionalError implementation ...`,
+        to: `{ void additional; void name; return this; /* dummy implementation*/ }`,
+    },
     { from: `// QueryExecutionSource's constructor implementation ...`, to: `{ super(message); /* dummy implementation*/ }` },
-    { from: `// TsSqlProcessingError's constructor implementation ...`, to: `constructor(errorReason: TsSqlErrorReason, messageOrCause: any, cause?: any) { super(errorReason, messageOrCause, cause); /* dummy implementation*/ }` },
-    { from: `// CustomBooleanTypeAdapter's constructor implementation ...`, to: `constructor(trueValue: any, falseValue: any) { this.trueValue = trueValue; this.falseValue = falseValue; /* dummy implementation*/ }` },
-    { from: `// CustomBooleanTypeAdapter's transformValueFromDB implementation ...`, to: `{ return next.transformValueFromDB(value, context); /* dummy implementation*/ }` },
-    { from: `// CustomBooleanTypeAdapter's transformValueToDB implementation ...`, to: `{ return next.transformValueToDB(value, context); /* dummy implementation*/ }` },
-    { from: `// ForceTypeCast's transformValueFromDB implementation ...`, to: `{ return next.transformValueFromDB(value, context); /* dummy implementation*/ }` },
-    { from: `// withSqlDataType's implementation ...`, to: `function withSqlDataType(sqlDataType: any, adapter?: any): any { void sqlDataType; return adapter; /* dummy implementation*/ }` },
+    {
+        from: `// TsSqlProcessingError's constructor implementation ...`,
+        to: `constructor(errorReason: TsSqlErrorReason, messageOrCause: any, cause?: any) { super(errorReason, messageOrCause, cause); /* dummy implementation*/ }`,
+    },
+    {
+        from: `// CustomBooleanTypeAdapter's constructor implementation ...`,
+        to: `constructor(trueValue: any, falseValue: any) { this.trueValue = trueValue; this.falseValue = falseValue; /* dummy implementation*/ }`,
+    },
+    {
+        from: `// CustomBooleanTypeAdapter's transformValueFromDB implementation ...`,
+        to: `{ return next.transformValueFromDB(value, context); /* dummy implementation*/ }`,
+    },
+    {
+        from: `// CustomBooleanTypeAdapter's transformValueToDB implementation ...`,
+        to: `{ return next.transformValueToDB(value, context); /* dummy implementation*/ }`,
+    },
+    {
+        from: `// ForceTypeCast's transformValueFromDB implementation ...`,
+        to: `{ return next.transformValueFromDB(value, context); /* dummy implementation*/ }`,
+    },
+    {
+        from: `// withSqlDataType's implementation ...`,
+        to: `function withSqlDataType(sqlDataType: any, adapter?: any): any { void sqlDataType; return adapter; /* dummy implementation*/ }`,
+    },
     { from: `// NoExecutionQueryRunner's constructor implementation ...`, to: `constructor() { /* dummy implementation*/ }` },
-    { from: `// ForceTypeCast's transformValueToDB implementation ...`, to: `{ context.forceTypeCast = true; return next.transformValueToDB(value, context); /* dummy implementation*/ }` },
+    {
+        from: `// ForceTypeCast's transformValueToDB implementation ...`,
+        to: `{ context.forceTypeCast = true; return next.transformValueToDB(value, context); /* dummy implementation*/ }`,
+    },
     { from: `new NodeSqliteQueryRunner(db`, to: `new NodeSqliteQueryRunner(db as any` },
     { from: `new BetterSqlite3QueryRunner(db`, to: `new BetterSqlite3QueryRunner(db as any` },
     { from: `new BunSqliteQueryRunner(db`, to: `new BunSqliteQueryRunner(db as any` },
     { from: `new Sqlite3WasmOO1QueryRunner(db`, to: `new Sqlite3WasmOO1QueryRunner(db as any` },
     { from: `const db: Database = new sqlite3.oo1.DB()`, to: `const db = new sqlite3.oo1.DB()` },
-    { from: `// Your DurationLogginQueryRunner's onQueryResult implementation ...`, to: `void queryType; void query; void params; void result; void playload; /* dummy implementation*/` },
-    { from: `// Your DurationLogginQueryRunner's onQueryError implementation ...`, to: `void queryType; void query; void params; void error; void playload; /* dummy implementation*/` },
+    {
+        from: `// Your DurationLogginQueryRunner's onQueryResult implementation ...`,
+        to: `void queryType; void query; void params; void result; void playload; /* dummy implementation*/`,
+    },
+    {
+        from: `// Your DurationLogginQueryRunner's onQueryError implementation ...`,
+        to: `void queryType; void query; void params; void error; void playload; /* dummy implementation*/`,
+    },
     { from: `// Use customerForUpdate as a view in your query`, to: `void customerForUpdate; // Use customerForUpdate as a view in your query` },
-    { from: `// MockQueryRunner: verify your queries here`, to: `void type; void query; void params; void index; // MockQueryRunner: verify your queries here` },
+    {
+        from: `// MockQueryRunner: verify your queries here`,
+        to: `void type; void query; void params; void index; // MockQueryRunner: verify your queries here`,
+    },
     { from: `test(`, to: `_test(` },
     { from: `expect(`, to: `_expect(` },
     { from: `beforeEach(`, to: `_beforeEach(` },
@@ -351,7 +409,14 @@ const SUBSTITUTIONS: { from: string; to: string }[] = [
 // lines IMMEDIATELY above the fence (they may stack, in any order). `resultExprs`
 // is in DOCUMENT order (top → bottom), so successive entries seed successive
 // queries of a multi-query snippet.
-interface Block { lang: string; body: string[]; tabLabel: string | null; startLine: number; snippetTemplates: string[]; resultExprs: string[] }
+interface Block {
+    lang: string
+    body: string[]
+    tabLabel: string | null
+    startLine: number
+    snippetTemplates: string[]
+    resultExprs: string[]
+}
 
 function scanBlocks(text: string): Block[] {
     const lines = text.split('\n')
@@ -361,22 +426,35 @@ function scanBlocks(text: string): Block[] {
     while (i < lines.length) {
         const line = lines[i]!
         const tab = /^={3}\+?\s+"(.+?)"/.exec(line)
-        if (tab) { lastTab = tab[1]!; i++; continue }
+        if (tab) {
+            lastTab = tab[1]!
+            i++
+            continue
+        }
         const m = /^(\s*)```([\w-]+)\s*$/.exec(line)
         if (m) {
-            const indent = m[1]!, lang = m[2]!
+            const indent = m[1]!,
+                lang = m[2]!
             const startLine = i + 1
             // per-snippet directives stack on the run of HTML-comment lines
             // immediately above the fence (any order). `.` doesn't cross newlines,
             // so each regex still matches its own single-line comment.
             let p = i - 1
             const directiveLines: string[] = []
-            while (p >= 0 && /^\s*<!--.*-->\s*$/.test(lines[p]!)) { directiveLines.push(lines[p]!); p-- }
-            directiveLines.reverse()   // scanned bottom-up → restore document order
+            while (p >= 0 && /^\s*<!--.*-->\s*$/.test(lines[p]!)) {
+                directiveLines.push(lines[p]!)
+                p--
+            }
+            directiveLines.reverse() // scanned bottom-up → restore document order
             const directives = directiveLines.join('\n')
             const snip = SNIPPET_DIRECTIVE.exec(directives)?.[1]
-            const snippetTemplates = snip ? snip.split(',').map(s => s.trim()).filter(Boolean) : []
-            const resultExprs = [...directives.matchAll(RESULT_DIRECTIVE)].map(mm => mm[1]!)
+            const snippetTemplates = snip
+                ? snip
+                      .split(',')
+                      .map((s) => s.trim())
+                      .filter(Boolean)
+                : []
+            const resultExprs = [...directives.matchAll(RESULT_DIRECTIVE)].map((mm) => mm[1]!)
             const closer = new RegExp('^' + indent + '```\\s*$')
             const body: string[] = []
             i++
@@ -386,7 +464,7 @@ function scanBlocks(text: string): Block[] {
             }
             i++
             blocks.push({ lang, body, tabLabel: indent ? lastTab : null, startLine, snippetTemplates, resultExprs })
-            if (!indent) lastTab = null   // a column-0 fence ends the tab group
+            if (!indent) lastTab = null // a column-0 fence ends the tab group
             continue
         }
         // any column-0 non-blank, non-tab line closes the current tab group
@@ -404,7 +482,10 @@ function stripImports(code: string): string {
     const lines = code.split('\n')
     const out: string[] = []
     for (let i = 0; i < lines.length; i++) {
-        if (!/^\s*import\b/.test(lines[i]!)) { out.push(lines[i]!); continue }
+        if (!/^\s*import\b/.test(lines[i]!)) {
+            out.push(lines[i]!)
+            continue
+        }
         // consume until the line that closes the import statement
         while (i < lines.length && !/from\s+['"][^'"]+['"]|^\s*import\s+['"][^'"]+['"]/.test(lines[i]!)) i++
         // current line (with `from '…'`) is part of the import → skip it too
@@ -446,21 +527,26 @@ function declaredNames(code: string): string[] {
     for (const l of lines) {
         if (depth === 0) {
             let m = /^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*[=:;]/.exec(l)
-            if (m) { names.add(m[1]!) }
-            else if ((m = /^\s*(?:export\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/.exec(l))) { names.add(m[1]!) }
-            else if ((m = /^\s*(?:export\s+)?(?:abstract\s+)?class\s+([A-Za-z_$][\w$]*)/.exec(l))) { names.add(m[1]!) }
-            else if ((m = /^\s*(?:export\s+)?(?:const\s+)?enum\s+([A-Za-z_$][\w$]*)/.exec(l))) { names.add(m[1]!) }
+            if (m) {
+                names.add(m[1]!)
+            } else if ((m = /^\s*(?:export\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/.exec(l))) {
+                names.add(m[1]!)
+            } else if ((m = /^\s*(?:export\s+)?(?:abstract\s+)?class\s+([A-Za-z_$][\w$]*)/.exec(l))) {
+                names.add(m[1]!)
+            } else if ((m = /^\s*(?:export\s+)?(?:const\s+)?enum\s+([A-Za-z_$][\w$]*)/.exec(l))) {
+                names.add(m[1]!)
+            }
             // destructuring: const { a, b: c, d = 1 } = …   /   const [a, , b] = …
             else if ((m = /^\s*(?:export\s+)?(?:const|let|var)\s+([{[][^=]*[}\]])\s*=/.exec(l))) {
                 const inner = m[1]!.slice(1, -1)
                 for (const part of inner.split(',')) {
                     const id = /([A-Za-z_$][\w$]*)\s*(?::\s*([A-Za-z_$][\w$]*))?/.exec(part.trim())
-                    if (id) names.add(id[2] ?? id[1]!)   // renamed → use the local (rhs) name
+                    if (id) names.add(id[2] ?? id[1]!) // renamed → use the local (rhs) name
                 }
             }
         }
         depth += netDepth(l)
-        if (depth < 0) depth = 0   // tolerate unbalanced text
+        if (depth < 0) depth = 0 // tolerate unbalanced text
     }
     return [...names]
 }
@@ -477,18 +563,28 @@ function declaredTypeRefs(code: string): string[] {
     const re = /(?:^|\n)[ \t]*(?:export[ \t]+)?(?:type|interface)[ \t]+([A-Za-z_$][\w$]*)/g
     let m: RegExpExecArray | null
     while ((m = re.exec(code))) {
-        if (netDepth(code.slice(0, m.index)) !== 0) continue   // first level only
+        if (netDepth(code.slice(0, m.index)) !== 0) continue // first level only
         const name = m[1]!
         let idx = m.index + m[0].length
         while (idx < code.length && /\s/.test(code[idx]!)) idx++
         let typeParams = 0
         if (code[idx] === '<') {
             // balance angle brackets; count top-level commas (ignoring (), [], {})
-            let angle = 0, other = 0, commas = 0, hasContent = false
+            let angle = 0,
+                other = 0,
+                commas = 0,
+                hasContent = false
             for (; idx < code.length; idx++) {
                 const ch = code[idx]!
-                if (ch === '<') { angle++; continue }
-                if (ch === '>') { angle--; if (angle === 0) break; continue }
+                if (ch === '<') {
+                    angle++
+                    continue
+                }
+                if (ch === '>') {
+                    angle--
+                    if (angle === 0) break
+                    continue
+                }
                 if (ch === '(' || ch === '[' || ch === '{') other++
                 else if (ch === ')' || ch === ']' || ch === '}') other--
                 else if (ch === ',' && angle === 1 && other === 0) commas++
@@ -507,7 +603,13 @@ function declaredTypeRefs(code: string): string[] {
 // used for the comment and the generated identifier, so they point back to the
 // exact fence). `endLine` is the CLOSING fence's line, so [line, endLine] brackets
 // the whole snippet in the markdown — BEGIN carries `line`, END carries `endLine`.
-interface Snippet { code: string; page: string; line: number; endLine: number; libraryFunctions?: boolean }
+interface Snippet {
+    code: string
+    page: string
+    line: number
+    endLine: number
+    libraryFunctions?: boolean
+}
 
 // The statements that mark a snippet's FIRST-LEVEL declarations as used, so
 // noUnusedLocals stays happy — used by BOTH emission paths (inside the function
@@ -517,7 +619,7 @@ interface Snippet { code: string; page: string; line: number; endLine: number; l
 //     parameter position; params are `_`-prefixed so noUnusedParameters ignores
 //     them, and the function expression is `void`-ed so it counts as used itself.
 function usageMarks(body: string): string[] {
-    const marks = declaredNames(body).map(n => `void ${n};`)
+    const marks = declaredNames(body).map((n) => `void ${n};`)
     const typeRefs = declaredTypeRefs(body)
     if (typeRefs.length) {
         marks.push(`void function (${typeRefs.map((t, i) => `_${i}: ${t}`).join(', ')}) {};`)
@@ -529,12 +631,16 @@ function usageMarks(body: string): string[] {
 // source page:line) so a reader can tell EXACTLY which lines are the extracted
 // doc code and which are generated scaffolding — the function wrapper, the
 // `void` usage marks, and the noop type function all sit OUTSIDE BEGIN…END.
-function beginMark(s: Snippet): string { return `// BEGIN ${s.page}:${s.line}` }
-function endMark(s: Snippet): string { return `// END ${s.page}:${s.endLine}` }
+function beginMark(s: Snippet): string {
+    return `// BEGIN ${s.page}:${s.line}`
+}
+function endMark(s: Snippet): string {
+    return `// END ${s.page}:${s.endLine}`
+}
 
 function emitFunction(s: Snippet, id: string): string {
     const body = applySubstitutions(stripImports(s.code))
-    const tail = usageMarks(body).map(l => '    ' + l)
+    const tail = usageMarks(body).map((l) => '    ' + l)
     const tailStr = tail.length ? tail.join('\n') + '\n' : ''
     // wrapper · BEGIN · body · END · usage marks · close · void id  (marks outside)
     return `async function ${id}() {\n${beginMark(s)}\n${body}\n${endMark(s)}\n${tailStr}}\nvoid ${id};`
@@ -576,7 +682,7 @@ function snapshotLiteral(sql: string): string {
 // `{}` (which would break its projection).
 function emitTest(s: Snippet, expectedSqls: string[], resultExprs: string[], resultType: string | null): string {
     const body = applySubstitutions(stripImports(s.code))
-    const marks = usageMarks(body).map(l => '    ' + l)
+    const marks = usageMarks(body).map((l) => '    ' + l)
     const seeds = resultExprs.length ? resultExprs : defaultSeeds(body, resultType)
     const multi = expectedSqls.length > 1
     const out: string[] = []
@@ -616,7 +722,7 @@ const UNIQUE_SYMBOL_DECLARATION = /^declare const [A-Za-z_$][\w$]*: unique symbo
 
 function hoistDeclarations(code: string): { code: string; declarations: string } {
     const found = new Set<string>()
-    const replaced = code.replace(UNIQUE_SYMBOL_DECLARATION, line => {
+    const replaced = code.replace(UNIQUE_SYMBOL_DECLARATION, (line) => {
         found.add(line.replace(/;$/, ''))
         return '// (at the end of the file) ' + line
     })
@@ -656,7 +762,8 @@ export function extractDocCode(): DocCodeResult {
     //   ```typescript          → per-snippet directive › override › simplifiedDefinition
     // Several pages feed the SAME template; entries combine, ordered by (page,line).
     const byTemplate = new Map<string, TemplateEntry[]>()
-    let tsx = 0, tsr = 0
+    let tsx = 0,
+        tsr = 0
 
     const add = (tpl: string, entry: TemplateEntry): void => {
         const list = byTemplate.get(tpl) ?? []
@@ -671,11 +778,17 @@ export function extractDocCode(): DocCodeResult {
         // Drop ```ts blocks that are only `//` comments (a "no query for this db"
         // tab): they must not become tests/functions NOR absorb the SQL fences that
         // follow. Removing them here also stops them acting as a lookahead boundary.
-        const blocks = scanBlocks(text).filter(b => !(b.lang === 'ts' && !hasTsCode(b.body.join('\n'))))
+        const blocks = scanBlocks(text).filter((b) => !(b.lang === 'ts' && !hasTsCode(b.body.join('\n'))))
         for (let i = 0; i < blocks.length; i++) {
             const b = blocks[i]!
-            if (b.lang === 'tsx') { tsx++; continue }
-            if (b.lang === 'typescriptreact') { tsr++; continue }
+            if (b.lang === 'tsx') {
+                tsx++
+                continue
+            }
+            if (b.lang === 'typescriptreact') {
+                tsr++
+                continue
+            }
             // endLine = closing-fence line: startLine (open fence) + body lines + 1.
             const snippet: Snippet = { code: b.body.join('\n'), page: f, line: b.startLine, endLine: b.startLine + b.body.length + 1, libraryFunctions }
             if (b.lang === 'typescript') {
@@ -683,7 +796,7 @@ export function extractDocCode(): DocCodeResult {
                 for (const t of targets) add(t, { kind: 'typescript', snippet })
                 continue
             }
-            if (b.lang !== 'ts') continue   // dialect SQL fences are consumed via lookahead
+            if (b.lang !== 'ts') continue // dialect SQL fences are consumed via lookahead
             // Each dialect SQL fence that follows this ```ts (until the next code
             // fence) turns it into a SQL test in THAT db, asserting that db's SQL.
             // A db may show MORE THAN ONE fence (in document order) when the snippet
@@ -710,7 +823,7 @@ export function extractDocCode(): DocCodeResult {
                     break
                 }
                 if (DIALECT_LANGS.has(nb.lang)) {
-                    if (tsDb !== null && nb.lang !== tsDb) continue   // tabbed ts → only its own db
+                    if (tsDb !== null && nb.lang !== tsDb) continue // tabbed ts → only its own db
                     const sql = nb.body.join('\n')
                     if (hasSql(sql)) (sqlByDb.get(nb.lang) ?? sqlByDb.set(nb.lang, []).get(nb.lang)!).push(stripSqlComments(sql))
                 }
@@ -720,8 +833,11 @@ export function extractDocCode(): DocCodeResult {
             let resultType: string | null = null
             for (let j = i + 1; j < blocks.length; j++) {
                 const nb = blocks[j]!
-                if (nb.lang === 'tsx') { resultType = nb.body.join('\n'); break }
-                if (tsDb !== null && nb.lang === 'ts' && nb.tabLabel !== null) continue   // skip sibling query tabs
+                if (nb.lang === 'tsx') {
+                    resultType = nb.body.join('\n')
+                    break
+                }
+                if (tsDb !== null && nb.lang === 'ts' && nb.tabLabel !== null) continue // skip sibling query tabs
                 if (nb.lang === 'ts' || nb.lang === 'typescript') break
             }
             if (sqlByDb.size > 0) {
@@ -742,18 +858,17 @@ export function extractDocCode(): DocCodeResult {
 
     // Wipe the generated docs cells — a `documentation` connector in each db's
     // `newest` version plus the synthetic `general` db — then regenerate.
-    const docCells = [...new Set([...DIALECT_LANGS].map(d => DB_FOLDER[d] ?? d)), 'general']
-        .map(db => join(DB_OUT_DIR, db, 'newest', 'documentation'))
+    const docCells = [...new Set([...DIALECT_LANGS].map((d) => DB_FOLDER[d] ?? d)), 'general'].map((db) => join(DB_OUT_DIR, db, 'newest', 'documentation'))
     for (const dir of docCells) rmSync(dir, { recursive: true, force: true })
 
     const files: string[] = []
     const perTemplate: Record<string, { tests: number; fns: number; typescript: number }> = {}
 
     for (const tpl of [...byTemplate.keys()].sort()) {
-        const entries = byTemplate.get(tpl)!.slice().sort((a, b) =>
-            a.snippet.page === b.snippet.page
-                ? a.snippet.line - b.snippet.line
-                : a.snippet.page.localeCompare(b.snippet.page))
+        const entries = byTemplate
+            .get(tpl)!
+            .slice()
+            .sort((a, b) => (a.snippet.page === b.snippet.page ? a.snippet.line - b.snippet.line : a.snippet.page.localeCompare(b.snippet.page)))
         const counts = { tests: 0, fns: 0, typescript: 0 }
         const safe = tpl.replace(/[^A-Za-z0-9]/g, '_')
         // Only the snippet CONTENT is emitted; the template owns the surrounding
@@ -762,9 +877,16 @@ export function extractDocCode(): DocCodeResult {
         // emitted test()/function/declaration content nests under it.
         const parts: string[] = []
         for (const e of entries) {
-            if (e.kind === 'ts-test') { counts.tests++; parts.push(emitTest(e.snippet, e.expectedSqls, e.resultExprs, e.resultType)) }
-            else if (e.kind === 'ts-fn') { counts.fns++; parts.push(emitFunction(e.snippet, `ex_${safe}_${ident(e.snippet.page, e.snippet.line)}`)) }
-            else { counts.typescript++; parts.push(emitModuleLevel(e.snippet)) }
+            if (e.kind === 'ts-test') {
+                counts.tests++
+                parts.push(emitTest(e.snippet, e.expectedSqls, e.resultExprs, e.resultType))
+            } else if (e.kind === 'ts-fn') {
+                counts.fns++
+                parts.push(emitFunction(e.snippet, `ex_${safe}_${ident(e.snippet.page, e.snippet.line)}`))
+            } else {
+                counts.typescript++
+                parts.push(emitModuleLevel(e.snippet))
+            }
         }
         perTemplate[tpl] = counts
         const out = outputFor(tpl)
@@ -780,13 +902,14 @@ export function extractDocCode(): DocCodeResult {
 // Standalone entry. `import.meta.main` covers bun (and Node ≥24); the argv
 // fallback covers tsx / Node < 24, where `import.meta.main` is undefined.
 const entryArg = process.argv[1]
-const runDirectly = import.meta.main === true
-    || (!!entryArg && import.meta.url === pathToFileURL(entryArg).href)
+const runDirectly = import.meta.main === true || (!!entryArg && import.meta.url === pathToFileURL(entryArg).href)
 if (runDirectly) {
     const r = extractDocCode()
     console.log('documentation code extracted into ' + DB_OUT_DIR + '/<db>/newest/documentation/')
     for (const [tpl, c] of Object.entries(r.perTemplate)) {
-        const parts = [c.tests ? `${c.tests} sql tests` : '', c.fns ? `${c.fns} compile-only` : '', c.typescript ? `${c.typescript} typescript` : ''].filter(Boolean).join(', ')
+        const parts = [c.tests ? `${c.tests} sql tests` : '', c.fns ? `${c.fns} compile-only` : '', c.typescript ? `${c.typescript} typescript` : '']
+            .filter(Boolean)
+            .join(', ')
         console.log(`  ${outputFor(tpl)}: ${parts || 'empty'}`)
     }
     console.log(`  skipped: ${r.skipped.tsx} tsx, ${r.skipped.tsr} typescriptreact`)

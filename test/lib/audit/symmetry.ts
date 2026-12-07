@@ -51,18 +51,26 @@ const NON_CELL_CONNECTORS = new Set(['documentation'])
 const NON_CELL_DATABASES = new Set(['general'])
 
 interface Cell {
-    label: string                    // e.g. "newest/pg"
-    files: Map<string, string[]>     // file name → ordered test names
+    label: string // e.g. "newest/pg"
+    files: Map<string, string[]> // file name → ordered test names
 }
 
 function isDir(p: string): boolean {
-    try { return statSync(p).isDirectory() } catch { return false }
+    try {
+        return statSync(p).isDirectory()
+    } catch {
+        return false
+    }
 }
 function isFile(p: string): boolean {
-    try { return statSync(p).isFile() } catch { return false }
+    try {
+        return statSync(p).isFile()
+    } catch {
+        return false
+    }
 }
 function dirs(p: string): string[] {
-    return readdirSync(p).filter(n => isDir(join(p, n)))
+    return readdirSync(p).filter((n) => isDir(join(p, n)))
 }
 // A file whose name embeds a database name as a `.`/`-`-delimited token (e.g.
 // `select.postgres-const-force-type-cast.test.ts` → `postgres`) is inherently
@@ -70,7 +78,7 @@ function dirs(p: string): string[] {
 // in the other cells. Whole-token match (split on `.` and `-`), so `postgresql`
 // or a substring never trips it. `dbNames` is the set of real database dirs.
 function embedsDatabaseName(fileName: string, dbNames: ReadonlySet<string>): boolean {
-    return fileName.split(/[.-]/).some(tok => dbNames.has(tok))
+    return fileName.split(/[.-]/).some((tok) => dbNames.has(tok))
 }
 
 function testFiles(p: string, dbNames: ReadonlySet<string>): string[] {
@@ -81,12 +89,9 @@ function testFiles(p: string, dbNames: ReadonlySet<string>): string[] {
     //     specific (project decision), so not required in every cell;
     //   - a name embedding a database name (e.g. `select.postgres-…`) — inherently
     //     dialect-specific (see embedsDatabaseName).
-    return readdirSync(p).filter(n =>
-        isFile(join(p, n))
-        && n.endsWith('.test.ts')
-        && !n.endsWith('.generated.test.ts')
-        && !n.startsWith('config.')
-        && !embedsDatabaseName(n, dbNames))
+    return readdirSync(p).filter(
+        (n) => isFile(join(p, n)) && n.endsWith('.test.ts') && !n.endsWith('.generated.test.ts') && !n.startsWith('config.') && !embedsDatabaseName(n, dbNames),
+    )
 }
 
 /**
@@ -124,7 +129,7 @@ function loadAllCells(): Cell[] {
     const cells: Cell[] = []
     // The real database names (top-level dirs minus the synthetic `general`) —
     // used both to iterate and to spot a database name embedded in a file name.
-    const databaseNames = new Set(dirs(TEST_DB_DIR).filter(d => !NON_CELL_DATABASES.has(d)))
+    const databaseNames = new Set(dirs(TEST_DB_DIR).filter((d) => !NON_CELL_DATABASES.has(d)))
     for (const database of [...databaseNames].sort()) {
         const databaseDir = join(TEST_DB_DIR, database)
         for (const version of dirs(databaseDir).sort()) {
@@ -160,7 +165,7 @@ function pathOf(label: string, fileName: string): string {
 // Join cell labels, capped so a "missing in 20 cells" line stays readable.
 function labelList(cells: Cell[]): string {
     const max = 12
-    const ls = cells.map(c => c.label)
+    const ls = cells.map((c) => c.label)
     return ls.length <= max ? ls.join(', ') : `${ls.slice(0, max).join(', ')}, +${ls.length - max} more`
 }
 
@@ -179,17 +184,18 @@ function checkAllCells(cells: Cell[]): Finding[] {
     for (const c of cells) for (const f of c.files.keys()) allFiles.add(f)
 
     for (const fileName of [...allFiles].sort()) {
-        const present = cells.filter(c => c.files.has(fileName))
-        const missing = cells.filter(c => !c.files.has(fileName))
+        const present = cells.filter((c) => c.files.has(fileName))
+        const missing = cells.filter((c) => !c.files.has(fileName))
 
         if (missing.length > 0) {
             // A file must exist in EVERY cell. Anchor on a present cell (a real
             // file) and report the shorter side so a db-specific straggler reads
             // as "present only in …" rather than a wall of cell labels.
             const anchor = pathOf(present[0]!.label, fileName)
-            const msg = present.length <= missing.length
-                ? `present only in ${present.length} cell(s) (${labelList(present)}) but every cell must declare it — missing from ${missing.length} other(s). Add a commented-out stub with a NOT-APPLICABLE/TODO marker to the rest, or exclude it (rename to config.* if it is connection-config-specific).`
-                : `present in ${present.length} cells but missing from: ${labelList(missing)}. Every cell must declare it — add a commented-out stub with a NOT-APPLICABLE/TODO marker where it does not apply.`
+            const msg =
+                present.length <= missing.length
+                    ? `present only in ${present.length} cell(s) (${labelList(present)}) but every cell must declare it — missing from ${missing.length} other(s). Add a commented-out stub with a NOT-APPLICABLE/TODO marker to the rest, or exclude it (rename to config.* if it is connection-config-specific).`
+                    : `present in ${present.length} cells but missing from: ${labelList(missing)}. Every cell must declare it — add a commented-out stub with a NOT-APPLICABLE/TODO marker where it does not apply.`
             out.push(symFinding(anchor, msg))
             continue
         }
@@ -205,18 +211,28 @@ function checkAllCells(cells: Cell[]): Finding[] {
 
             const refSet = new Set(refTests)
             const testSet = new Set(tests)
-            const missingHere = refTests.filter(t => !testSet.has(t))
-            const extraHere = tests.filter(t => !refSet.has(t))
+            const missingHere = refTests.filter((t) => !testSet.has(t))
+            const extraHere = tests.filter((t) => !refSet.has(t))
             const anchor = pathOf(cell.label, fileName)
 
             if (missingHere.length === 0 && extraHere.length === 0) {
-                out.push(symFinding(anchor, `test order differs from the reference cell ${ref.label} (same names, different order) — every cell must list the tests in the same order.`))
+                out.push(
+                    symFinding(
+                        anchor,
+                        `test order differs from the reference cell ${ref.label} (same names, different order) — every cell must list the tests in the same order.`,
+                    ),
+                )
                 continue
             }
             const parts: string[] = []
-            if (missingHere.length) parts.push(`missing vs ${ref.label}: ${missingHere.map(s => `"${s}"`).join(', ')}`)
-            if (extraHere.length) parts.push(`extra vs ${ref.label}: ${extraHere.map(s => `"${s}"`).join(', ')}`)
-            out.push(symFinding(anchor, `test set differs from the reference cell ${ref.label} — ${parts.join('; ')}. Every cell must declare the same tests (comment out non-applicable ones, do not drop them).`))
+            if (missingHere.length) parts.push(`missing vs ${ref.label}: ${missingHere.map((s) => `"${s}"`).join(', ')}`)
+            if (extraHere.length) parts.push(`extra vs ${ref.label}: ${extraHere.map((s) => `"${s}"`).join(', ')}`)
+            out.push(
+                symFinding(
+                    anchor,
+                    `test set differs from the reference cell ${ref.label} — ${parts.join('; ')}. Every cell must declare the same tests (comment out non-applicable ones, do not drop them).`,
+                ),
+            )
         }
     }
 
@@ -266,7 +282,9 @@ function emitGithubSummary(findings: Finding[], cells: Cell[], sev: Severity): v
     } else if (sev === 'error') {
         lines.push(`❌ FAILED — ${findings.length} divergence(s) across ${cellCount} cells. See the audit log for the breakdown.`)
     } else {
-        lines.push(`⚠️ ${findings.length} symmetry warning(s) across ${cellCount} cells (migration backlog — not blocking). See the audit log for the breakdown.`)
+        lines.push(
+            `⚠️ ${findings.length} symmetry warning(s) across ${cellCount} cells (migration backlog — not blocking). See the audit log for the breakdown.`,
+        )
     }
     lines.push('')
     lines.push('### Round details')

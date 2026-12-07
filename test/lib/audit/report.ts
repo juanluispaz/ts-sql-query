@@ -21,30 +21,30 @@ export function resolveSeverity(rule: string, strict: boolean): Severity {
 const WARN_LIST_LIMIT = 50
 
 const useColor = Boolean(process.stdout.isTTY) && !process.env['NO_COLOR']
-const paint = (code: string, s: string): string => useColor ? `\x1b[${code}m${s}\x1b[0m` : s
+const paint = (code: string, s: string): string => (useColor ? `\x1b[${code}m${s}\x1b[0m` : s)
 const dim = (s: string): string => paint('2', s)
 const red = (s: string): string => paint('31', s)
 const yellow = (s: string): string => paint('33', s)
 const boldRed = (s: string): string => paint('1;31', s)
 const underline = (s: string): string => paint('4', s)
 
-export function reportFindings(findings: Finding[], opts: ReportOpts): { errors: number, warnings: number } {
-    const withSev = findings.map(f => ({ f, sev: resolveSeverity(f.rule, opts.strict) }))
-    const errors = withSev.filter(x => x.sev === 'error')
-    const warns = withSev.filter(x => x.sev !== 'error')
+export function reportFindings(findings: Finding[], opts: ReportOpts): { errors: number; warnings: number } {
+    const withSev = findings.map((f) => ({ f, sev: resolveSeverity(f.rule, opts.strict) }))
+    const errors = withSev.filter((x) => x.sev === 'error')
+    const warns = withSev.filter((x) => x.sev !== 'error')
 
     // Errors always in full; warnings capped unless --all or under the limit.
-    const shownWarns = (opts.all || warns.length <= WARN_LIST_LIMIT) ? warns : warns.slice(0, WARN_LIST_LIMIT)
+    const shownWarns = opts.all || warns.length <= WARN_LIST_LIMIT ? warns : warns.slice(0, WARN_LIST_LIMIT)
     const shown = [...errors, ...shownWarns]
 
     if (shown.length) {
         console.log('')
         for (const [file, group] of groupByFile(shown)) {
             console.log(underline(file))
-            const lineWidth = Math.max(...group.map(g => String(g.f.line).length))
+            const lineWidth = Math.max(...group.map((g) => String(g.f.line).length))
             for (const { f, sev } of group) {
                 const loc = String(f.line).padStart(lineWidth)
-                const sevWord = (sev === 'error' ? red('error  ') : yellow('warning'))
+                const sevWord = sev === 'error' ? red('error  ') : yellow('warning')
                 console.log(`  ${dim(loc)}  ${sevWord}  ${f.message}  ${dim(f.rule)}`)
                 if (opts.explain) {
                     const hint = RULE_HINT[f.rule]
@@ -71,14 +71,14 @@ export function reportFindings(findings: Finding[], opts: ReportOpts): { errors:
 
     const total = errors.length + warns.length
     const summary = `✖ ${total} problem${total === 1 ? '' : 's'} (${errors.length} error${errors.length === 1 ? '' : 's'}, ${warns.length} warning${warns.length === 1 ? '' : 's'})`
-    console.log(errors.length ? boldRed(summary) : (warns.length ? yellow(summary) : summary))
+    console.log(errors.length ? boldRed(summary) : warns.length ? yellow(summary) : summary)
 
     return { errors: errors.length, warnings: warns.length }
 }
 
-function groupByFile(findings: { f: Finding, sev: Severity }[]): Map<string, { f: Finding, sev: Severity }[]> {
-    const sorted = [...findings].sort((a, b) => a.f.file === b.f.file ? a.f.line - b.f.line : a.f.file.localeCompare(b.f.file))
-    const map = new Map<string, { f: Finding, sev: Severity }[]>()
+function groupByFile(findings: { f: Finding; sev: Severity }[]): Map<string, { f: Finding; sev: Severity }[]> {
+    const sorted = [...findings].sort((a, b) => (a.f.file === b.f.file ? a.f.line - b.f.line : a.f.file.localeCompare(b.f.file)))
+    const map = new Map<string, { f: Finding; sev: Severity }[]>()
     for (const x of sorted) {
         const list = map.get(x.f.file) ?? []
         list.push(x)

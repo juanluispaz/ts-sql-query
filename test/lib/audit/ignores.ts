@@ -13,8 +13,8 @@ import { isContentRule, CONTENT_RULES } from './rules.js'
 
 export interface IgnoreDirective {
     rule: string
-    line: number        // the comment's own line
-    targetLine: number  // the code line it suppresses (-1 if none)
+    line: number // the comment's own line
+    targetLine: number // the code line it suppresses (-1 if none)
     used: boolean
 }
 
@@ -43,7 +43,9 @@ export function scanIgnores(content: string, file: string): IgnoreScan {
 
         if (!rr) {
             meta.push({
-                rule: 'disable-without-reason', file, line,
+                rule: 'disable-without-reason',
+                file,
+                line,
                 message: `tests-audit-disable-${variant} needs "<rule> -- <reason>" (known rules: ${CONTENT_RULES.join(', ')})`,
             })
             continue
@@ -52,14 +54,18 @@ export function scanIgnores(content: string, file: string): IgnoreScan {
         const reason = (rr[2] ?? '').trim()
         if (!isContentRule(rule)) {
             meta.push({
-                rule: 'unknown-rule', file, line,
+                rule: 'unknown-rule',
+                file,
+                line,
                 message: `unknown audit rule "${rule}" (known: ${CONTENT_RULES.join(', ')})`,
             })
             continue
         }
         if (reason === '') {
             meta.push({
-                rule: 'disable-without-reason', file, line,
+                rule: 'disable-without-reason',
+                file,
+                line,
                 message: `tests-audit-disable-${variant} ${rule} needs a non-empty reason after "--"`,
             })
             continue
@@ -86,8 +92,11 @@ function nextCodeLine(lines: string[], from: number): number {
 export function applyIgnores(findings: Finding[], directives: IgnoreDirective[]): Finding[] {
     const kept: Finding[] = []
     for (const f of findings) {
-        const d = directives.find(d => d.rule === f.rule && d.targetLine === f.line)
-        if (d) { d.used = true; continue }
+        const d = directives.find((d) => d.rule === f.rule && d.targetLine === f.line)
+        if (d) {
+            d.used = true
+            continue
+        }
         kept.push(f)
     }
     return kept

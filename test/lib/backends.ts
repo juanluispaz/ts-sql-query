@@ -50,20 +50,16 @@ interface Selection {
  * `newest` (version) and `<cell-list>` (db/version/connector) selections;
  * `all` / `none` ignore them. The `create*TestContext` factories pass both.
  */
-export function isRealDbEnabled(
-    database: string,
-    requires: RealDbBackend | boolean,
-    version?: string,
-    connector?: string,
-): boolean {
-    const kind: RealDbBackend = typeof requires === 'boolean'
-        ? (requires ? 'docker' : 'native')
-        : requires
+export function isRealDbEnabled(database: string, requires: RealDbBackend | boolean, version?: string, connector?: string): boolean {
+    const kind: RealDbBackend = typeof requires === 'boolean' ? (requires ? 'docker' : 'native') : requires
     const sel = kind === 'docker' ? DOCKER_SEL : kind === 'wasm' ? WASM_SEL : NATIVE_SEL
     switch (sel.mode) {
-        case 'none': return false
-        case 'all': return true
-        case 'newest': return version === 'newest'
+        case 'none':
+            return false
+        case 'all':
+            return true
+        case 'newest':
+            return version === 'newest'
         case 'cells':
             if (version === undefined || connector === undefined || sel.cells === undefined) return false
             return sel.cells.has(`${database}/${version}/${connector}`)

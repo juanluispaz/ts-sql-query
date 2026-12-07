@@ -24,8 +24,16 @@ export interface NegTypeExtract {
 
 const DIRECTIVE_RE = /^\s*\/\/\s*@ts-expect-error\b\s*(.*)$/
 
-interface Span { start: number, end: number, node: ts.Node }
-interface NamedSpan { start: number, end: number, name: string }
+interface Span {
+    start: number
+    end: number
+    node: ts.Node
+}
+interface NamedSpan {
+    start: number
+    end: number
+    name: string
+}
 
 async function processFile(relPath: string, ids: Ids, negTypes: NegTypeRow[], refs: NegTypeRefRow[], ip: IndexProgram, resolver: Resolver): Promise<void> {
     const cell = cellOf(relPath)
@@ -53,12 +61,12 @@ async function processFile(relPath: string, ids: Ids, negTypes: NegTypeRow[], re
     // Smallest statement / scope whose span contains a 1-based line.
     const smallestContaining = (spans: Span[], line: number): Span | null => {
         let best: Span | null = null
-        for (const s of spans) if (s.start <= line && line <= s.end && (!best || (s.end - s.start) < (best.end - best.start))) best = s
+        for (const s of spans) if (s.start <= line && line <= s.end && (!best || s.end - s.start < best.end - best.start)) best = s
         return best
     }
     const scopeOf = (line: number): string | null => {
         let best: NamedSpan | null = null
-        for (const s of scopes) if (s.start <= line && line <= s.end && (!best || (s.end - s.start) < (best.end - best.start))) best = s
+        for (const s of scopes) if (s.start <= line && line <= s.end && (!best || s.end - s.start < best.end - best.start)) best = s
         return best ? best.name : null
     }
 
@@ -71,13 +79,18 @@ async function processFile(relPath: string, ids: Ids, negTypes: NegTypeRow[], re
         for (let j = i + 1; j < fileLines.length; j++) {
             const t = fileLines[j]!.trim()
             if (t === '' || t.startsWith('//')) continue
-            targetLine = j + 1; break
+            targetLine = j + 1
+            break
         }
-        if (targetLine < 0) continue   // dangling directive (shouldn't happen)
+        if (targetLine < 0) continue // dangling directive (shouldn't happen)
 
         const negId = ids.next()
         negTypes.push({
-            id: negId, file: relPath, db: cell.db, marker_line: markerLine, target_line: targetLine,
+            id: negId,
+            file: relPath,
+            db: cell.db,
+            marker_line: markerLine,
+            target_line: targetLine,
             description: m[1]!.trim() || null,
             snippet: fileLines[targetLine - 1]!.trim().slice(0, 400) || null,
             scope: scopeOf(markerLine),
@@ -101,7 +114,7 @@ async function processFile(relPath: string, ids: Ids, negTypes: NegTypeRow[], re
 }
 
 export async function extractNegTypeTests(ip: IndexProgram, resolver: Resolver, ids: Ids): Promise<NegTypeExtract> {
-    const files = walkFiles('test/db', '.test.ts').filter(f => f.includes('/types.negative/'))
+    const files = walkFiles('test/db', '.test.ts').filter((f) => f.includes('/types.negative/'))
     const negTypes: NegTypeRow[] = []
     const negTypeRefs: NegTypeRefRow[] = []
     for (const f of files.sort()) await processFile(f, ids, negTypes, negTypeRefs, ip, resolver)

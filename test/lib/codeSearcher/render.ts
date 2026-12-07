@@ -17,33 +17,33 @@ export type SignatureLevel = 'none' | 'summary' | 'public-interface' | 'public-i
 export type TestsLevel = 'none' | 'summary' | 'detail' | 'gaps'
 export type DocsLevel = 'none' | 'summary' | 'by-page' | 'full'
 export type NameSearchLevel = 'none' | 'full'
-export type SurfaceLevel = 'none' | 'own' | 'all' | 'full'   // own = direct; all = +inherited/implemented (flat); full = broken down by source
+export type SurfaceLevel = 'none' | 'own' | 'all' | 'full' // own = direct; all = +inherited/implemented (flat); full = broken down by source
 
 export interface Sections {
     classification: Level
     declared: Level
     signature: SignatureLevel
     chain: ChainLevel
-    refReturn: Level        // references to this element AS A RETURN TYPE (the "how to obtain a receiver" view)
-    refImplements: Level    // references to this element IN AN implements/extends clause
-    refTypeArg: Level       // references to this type AS A TYPE ARGUMENT (Outer<This>)
-    refParam: Level         // references to this type AS A PARAMETER TYPE
-    refField: Level         // references to this type AS A FIELD/PROPERTY TYPE
-    refNew: Level           // references to this class IN A CONSTRUCTION (new X(...))
-    refProperty: Level      // references to this member VIA PROPERTY ACCESS (read/write, not a call)
-    refBrand: Level         // references to this unique-symbol AS A BRAND KEY ([sym]: T — phantom/branded types)
-    surface: SurfaceLevel   // members of the declaring type(s); level = inheritance scope (own/all/full)
+    refReturn: Level // references to this element AS A RETURN TYPE (the "how to obtain a receiver" view)
+    refImplements: Level // references to this element IN AN implements/extends clause
+    refTypeArg: Level // references to this type AS A TYPE ARGUMENT (Outer<This>)
+    refParam: Level // references to this type AS A PARAMETER TYPE
+    refField: Level // references to this type AS A FIELD/PROPERTY TYPE
+    refNew: Level // references to this class IN A CONSTRUCTION (new X(...))
+    refProperty: Level // references to this member VIA PROPERTY ACCESS (read/write, not a call)
+    refBrand: Level // references to this unique-symbol AS A BRAND KEY ([sym]: T — phantom/branded types)
+    surface: SurfaceLevel // members of the declaring type(s); level = inheritance scope (own/all/full)
     versionGates: Level
     docs: DocsLevel
     simplified: Level
     emittedSql: Level
     tests: TestsLevel
     negTypes: Level
-    bugs: Level             // // TODO[BUG] markers naming the symbol — a src/ defect, re-enabled when fixed
-    limitation: Level       // // TODO[LIMITATION] markers naming the symbol — not covered yet / env
-    notApplicable: Level    // // NOT-APPLICABLE markers naming the symbol — a permanent dialect boundary
-    notSupported: Level     // // NOT-SUPPORTED markers naming the symbol — the engine / version / build / driver can't run it
-    mockOnly: Level         // // MOCK-ONLY markers naming the symbol — a LIVE test whose scenario needs the mock as its INPUT
+    bugs: Level // // TODO[BUG] markers naming the symbol — a src/ defect, re-enabled when fixed
+    limitation: Level // // TODO[LIMITATION] markers naming the symbol — not covered yet / env
+    notApplicable: Level // // NOT-APPLICABLE markers naming the symbol — a permanent dialect boundary
+    notSupported: Level // // NOT-SUPPORTED markers naming the symbol — the engine / version / build / driver can't run it
+    mockOnly: Level // // MOCK-ONLY markers naming the symbol — a LIVE test whose scenario needs the mock as its INPUT
     cellCaveats: Level
     nameSearch: NameSearchLevel
 }
@@ -56,11 +56,11 @@ export interface Filters {
     // just the db segment. db-agnostic `general` docs are always kept.
     coord: string[]
     // Within-section narrowing (orthogonal to the matrix axes).
-    testNamePattern: RegExp | null    // tests by name
-    fileNamePattern: RegExp | null    // any file dimension (tests files, doc pages)
-    ownerKind: string | null          // interface | class | type — declared/signature/impl
-    owner: string | null              // a specific owner name
-    breakpoint: string | null         // version-gates to one breakpoint
+    testNamePattern: RegExp | null // tests by name
+    fileNamePattern: RegExp | null // any file dimension (tests files, doc pages)
+    ownerKind: string | null // interface | class | type — declared/signature/impl
+    owner: string | null // a specific owner name
+    breakpoint: string | null // version-gates to one breakpoint
 }
 
 export interface SearchOptions {
@@ -69,14 +69,40 @@ export interface SearchOptions {
 }
 
 export const DEFAULT_SECTIONS: Sections = {
-    classification: 'summary', declared: 'summary', signature: 'summary', chain: 'strict',
-    refReturn: 'none', refImplements: 'summary', refTypeArg: 'none', refParam: 'none', refField: 'none', refNew: 'none', refProperty: 'none', refBrand: 'none', surface: 'none', versionGates: 'none', docs: 'summary',
-    simplified: 'summary', emittedSql: 'none', tests: 'summary',
-    negTypes: 'summary', bugs: 'none', limitation: 'none', notApplicable: 'none', notSupported: 'none', mockOnly: 'none', cellCaveats: 'none', nameSearch: 'none',
+    classification: 'summary',
+    declared: 'summary',
+    signature: 'summary',
+    chain: 'strict',
+    refReturn: 'none',
+    refImplements: 'summary',
+    refTypeArg: 'none',
+    refParam: 'none',
+    refField: 'none',
+    refNew: 'none',
+    refProperty: 'none',
+    refBrand: 'none',
+    surface: 'none',
+    versionGates: 'none',
+    docs: 'summary',
+    simplified: 'summary',
+    emittedSql: 'none',
+    tests: 'summary',
+    negTypes: 'summary',
+    bugs: 'none',
+    limitation: 'none',
+    notApplicable: 'none',
+    notSupported: 'none',
+    mockOnly: 'none',
+    cellCaveats: 'none',
+    nameSearch: 'none',
 }
 export const DEFAULT_FILTERS: Filters = {
     coord: [],
-    testNamePattern: null, fileNamePattern: null, ownerKind: null, owner: null, breakpoint: null,
+    testNamePattern: null,
+    fileNamePattern: null,
+    ownerKind: null,
+    owner: null,
+    breakpoint: null,
 }
 
 // ── small helpers ────────────────────────────────────────────────────────────
@@ -107,7 +133,7 @@ function ownerBreakdown(mems: Q.MemberHit[]): string {
     }
     const order = ['interface', 'class', 'type']
     const bits: string[] = []
-    for (const k of [...order, ...[...byKind.keys()].filter(k => !order.includes(k))]) {
+    for (const k of [...order, ...[...byKind.keys()].filter((k) => !order.includes(k))]) {
         const set = byKind.get(k)
         if (!set || set.size === 0) continue
         const plural = set.size > 1 ? (k === 'class' ? 'es' : 's') : ''
@@ -126,14 +152,16 @@ function classify(name: string, ex: Q.Existence, syms: Q.SymbolHit[], mems: Q.Me
         return `**not found** — no symbol or member named \`${name}\` is indexed (likely a typo or hallucination).`
     }
     const parts: string[] = []
-    const publicSym = syms.find(s => s.is_public)
-    const surfSym = syms.find(s => s.is_public_surface === 1)
+    const publicSym = syms.find((s) => s.is_public)
+    const surfSym = syms.find((s) => s.is_public_surface === 1)
     if (publicSym) {
-        const v2 = paths.filter(p => p.version === 'v2')
-        const v1 = paths.filter(p => p.version === 'v1')
+        const v2 = paths.filter((p) => p.version === 'v2')
+        const v1 = paths.filter((p) => p.version === 'v1')
         const from = v2.length
-            ? `, imported from ${v2.map(p => `\`${importPath(p.subpath)}\``).join(', ')}${v1.length ? ` (also through v1, deprecated: ${v1.map(p => `\`${importPath(p.subpath)}\``).join(', ')})` : ''}`
-            : v1.length ? `, only through v1, deprecated: ${v1.map(p => `\`${importPath(p.subpath)}\``).join(', ')}` : ''
+            ? `, imported from ${v2.map((p) => `\`${importPath(p.subpath)}\``).join(', ')}${v1.length ? ` (also through v1, deprecated: ${v1.map((p) => `\`${importPath(p.subpath)}\``).join(', ')})` : ''}`
+            : v1.length
+              ? `, only through v1, deprecated: ${v1.map((p) => `\`${importPath(p.subpath)}\``).join(', ')}`
+              : ''
         parts.push(`**public** ${publicSym.kind}${from}`)
     } else if (surfSym) {
         parts.push(`**public-surface** ${surfSym.kind} (used through the fluent API; not directly importable)`)
@@ -143,7 +171,10 @@ function classify(name: string, ex: Q.Existence, syms: Q.SymbolHit[], mems: Q.Me
     if (ex.any_member > 0 && !publicSym && !surfSym) {
         const breakdown = ownerBreakdown(mems)
         if (pubIfaces.length) {
-            const names = pubIfaces.slice(0, 4).map(i => `\`${i.owner}\``).join(', ')
+            const names = pubIfaces
+                .slice(0, 4)
+                .map((i) => `\`${i.owner}\``)
+                .join(', ')
             const more = pubIfaces.length > 4 ? `, +${pubIfaces.length - 4} more` : ''
             parts.push(`a **public-surface member**, exposed by ${names}${more} (declared on ${breakdown})`)
         } else {
@@ -156,7 +187,7 @@ function classify(name: string, ex: Q.Existence, syms: Q.SymbolHit[], mems: Q.Me
 function dedupPublicHops(hops: Q.ChainHop[]): Q.ChainHop[] {
     const seen = new Set<string>()
     const out: Q.ChainHop[] = []
-    for (const h of hops.filter(h => h.is_public_hop === 1)) {
+    for (const h of hops.filter((h) => h.is_public_hop === 1)) {
         const key = `${h.caller}@${h.path}`
         if (seen.has(key)) continue
         seen.add(key)
@@ -168,18 +199,15 @@ function dedupPublicHops(hops: Q.ChainHop[]): Q.ChainHop[] {
 // ── --coord matrix coordinates — moved to the shared test/lib/coords.ts so the
 //    audit (tests:audit positional coords) reuses the same matcher. Re-exported
 //    here so search.ts / verify.ts keep importing them from './render.js'.
-import {
-    coordMatch, coordMatchAny, coordDbMatchAny, coordDbMatches, cellFromPath,
-    type CellLike,
-} from '../coords.js'
+import { coordMatch, coordMatchAny, coordDbMatchAny, coordDbMatches, cellFromPath, type CellLike } from '../coords.js'
 export { coordMatch, coordMatchAny, coordDbMatchAny, coordDbMatches, cellFromPath }
 export type { CellLike }
 
 // Filter a member list by the owner-kind / owner result filters (declared/signature).
 function applyOwnerFilter(mems: Q.MemberHit[], f: Filters): Q.MemberHit[] {
     let out = mems
-    if (f.ownerKind) out = out.filter(m => m.owner_kind === f.ownerKind)
-    if (f.owner) out = out.filter(m => m.owner === f.owner)
+    if (f.ownerKind) out = out.filter((m) => m.owner_kind === f.ownerKind)
+    if (f.owner) out = out.filter((m) => m.owner === f.owner)
     return out
 }
 
@@ -187,14 +215,16 @@ function applyOwnerFilter(mems: Q.MemberHit[], f: Filters): Q.MemberHit[] {
 // `focus` (set when the door was a SOURCE --search-location) pins the report to the EXACT declaration
 // at that path:line — the concrete overload you landed on — instead of the whole by-name family. Without
 // it (a by-name --search) the declared/signature sections show the WHOLE function (every overload).
-export function render(db: QueryDb, name: string, opts: SearchOptions, meta: MetaInfo, focus?: { path: string, line: number }): string {
-    const atFocus = <T extends { path: string, start_line: number, end_line: number }>(rows: T[]): T[] => {
+export function render(db: QueryDb, name: string, opts: SearchOptions, meta: MetaInfo, focus?: { path: string; line: number }): string {
+    const atFocus = <T extends { path: string; start_line: number; end_line: number }>(rows: T[]): T[] => {
         if (!focus) return rows
-        const at = rows.filter(r => r.path === focus.path && r.start_line <= focus.line && r.end_line >= focus.line)
+        const at = rows.filter((r) => r.path === focus.path && r.start_line <= focus.line && r.end_line >= focus.line)
         return at.length ? at : rows
     }
     const out: string[] = []
-    const push = (s = ''): void => { out.push(s) }
+    const push = (s = ''): void => {
+        out.push(s)
+    }
     const S = opts.sections
     const F = opts.filters
 
@@ -204,7 +234,9 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
     // Provenance + staleness banner (always shown so the answer carries its trust level).
     const builtAt = meta.map['built_at'] ?? '(unknown)'
     const rev = meta.map['git_rev'] ? meta.map['git_rev'].slice(0, 8) : '(no git)'
-    push(`> index: built ${builtAt} · ${rev}${meta.map['git_dirty'] === '1' ? '-dirty' : ''} · ${meta.resolved ? 'resolved' : 'name-based'} · schema v${meta.map['schema_version'] ?? '?'}`)
+    push(
+        `> index: built ${builtAt} · ${rev}${meta.map['git_dirty'] === '1' ? '-dirty' : ''} · ${meta.resolved ? 'resolved' : 'name-based'} · schema v${meta.map['schema_version'] ?? '?'}`,
+    )
     for (const w of meta.warnings) push(`> ⚠️  ${w}`)
     push()
 
@@ -219,7 +251,7 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
         push()
     }
     if (ex.any_sym === 0 && ex.any_member === 0) {
-        return out.join('\n') + '\n'   // nothing else to say
+        return out.join('\n') + '\n' // nothing else to say
     }
 
     // Declared (symbol declaration sites). A SOURCE-line focus pins it to the declaration at that line
@@ -236,18 +268,22 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
             if (doc) push(`  - ${doc}`)
         }
         if (shownSyms.length > cap) push(`- …and ${shownSyms.length - cap} more`)
-        if (focus && shownSyms.length < syms.length) push(`  (focused on ${focus.path}:${focus.line} — \`--search ${name}\` for all ${syms.length} declarations)`)
+        if (focus && shownSyms.length < syms.length)
+            push(`  (focused on ${focus.path}:${focus.line} — \`--search ${name}\` for all ${syms.length} declarations)`)
         // members: one line per (owner, file) — the overloads of an owner are one declaration
         const byOwner = new Map<string, Q.MemberHit[]>()
         for (const m of atFocus(declaredMems)) {
             const key = `${m.owner}\u0000${m.path}`
-            const l = byOwner.get(key) ?? []; if (!l.length) byOwner.set(key, l); l.push(m)
+            const l = byOwner.get(key) ?? []
+            if (!l.length) byOwner.set(key, l)
+            l.push(m)
         }
         const owners = [...byOwner.values()]
         const mcap = S.declared === 'full' ? owners.length : 12
         for (const list of owners.slice(0, mcap)) {
             const m = list[0]!
-            const start = Math.min(...list.map(x => x.start_line)), end = Math.max(...list.map(x => x.end_line))
+            const start = Math.min(...list.map((x) => x.start_line)),
+                end = Math.max(...list.map((x) => x.end_line))
             const overloads = list.length > 1 ? ` (${list.length} declarations)` : ''
             const access = m.access === 'public' ? '' : ` ${m.access}`
             push(`- ${m.visibility}${access} ${m.kind} \`${m.owner}.${m.name}\`${overloads} — ${m.path}:${start}${block('spans', start, end)}`)
@@ -259,11 +295,13 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
     // 2. Signature + JSDoc (members; simplified map first). Visibility levels filter the set.
     if (S.signature !== 'none' && mems.length) {
         const visFilter: Record<string, string | null> = {
-            'public-interface': 'public', 'public-impl': 'public_impl', 'internal': 'internal',
+            'public-interface': 'public',
+            'public-impl': 'public_impl',
+            internal: 'internal',
         }
         const wantVis = visFilter[S.signature] ?? null
         let shownMems = applyOwnerFilter(mems, F)
-        if (wantVis) shownMems = shownMems.filter(m => m.visibility === wantVis)
+        if (wantVis) shownMems = shownMems.filter((m) => m.visibility === wantVis)
         // An owner is OVERLOADED when it declares this name more than once (signatures + the impl). Only
         // THEN is the impl a `: any` catch-all (not a callable overload). A method with NO overloads has
         // exactly one declaration per owner — its impl IS the visible definition (don't treat it special).
@@ -274,7 +312,10 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
         // catch-all body) isn't "a specific overload" → show the whole function instead.
         let focusedMems = atFocus(shownMems)
         let landedOnImpl = false
-        if (focus && focusedMems.length && focusedMems.every(isOverloadImpl)) { focusedMems = shownMems; landedOnImpl = true }
+        if (focus && focusedMems.length && focusedMems.every(isOverloadImpl)) {
+            focusedMems = shownMems
+            landedOnImpl = true
+        }
         // Dedup by SIGNATURE (not owner.name) so distinct overloads all show — by name you get the
         // whole function; located on a line you get that one. True duplicates still collapse.
         const distinct: Q.MemberHit[] = []
@@ -283,22 +324,26 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
             const sig = m.signature ? m.signature.replace(/\s+/g, ' ').trim() : m.name
             const key = `${m.owner}.${sig}`
             if (seen.has(key)) continue
-            seen.add(key); distinct.push(m)
+            seen.add(key)
+            distinct.push(m)
         }
         if (distinct.length) {
             push('## Signature')
-            const cap = (S.signature === 'summary') ? 10 : distinct.length
+            const cap = S.signature === 'summary' ? 10 : distinct.length
             for (const m of distinct.slice(0, cap)) {
                 const sig = m.signature ? m.signature.replace(/\s+/g, ' ').trim() : m.name
                 const mark = m.visibility === 'public_impl' ? 'public impl' : m.visibility
                 const implNote = isOverloadImpl(m) ? '  — _(implementation catch-all, not a callable overload)_' : ''
-                push(`- [${mark}] ${m.owner_kind} \`${m.owner}.${sig}\`  — ${m.path}:${m.start_line}${block('definition spans', m.start_line, m.end_line)}${implNote}`)
+                push(
+                    `- [${mark}] ${m.owner_kind} \`${m.owner}.${sig}\`  — ${m.path}:${m.start_line}${block('definition spans', m.start_line, m.end_line)}${implNote}`,
+                )
                 const doc = firstLine(m.jsdoc)
                 if (doc) push(`  - ${doc}`)
             }
             if (distinct.length > cap) push(`- …and ${distinct.length - cap} more overload(s)`)
             if (landedOnImpl) push(`  (landed on the implementation catch-all — showing the whole function, all overloads)`)
-            else if (focus && focusedMems.length < shownMems.length) push(`  (focused on the overload at ${focus.path}:${focus.line} — \`--search ${name}\` for all ${shownMems.length} declarations)`)
+            else if (focus && focusedMems.length < shownMems.length)
+                push(`  (focused on the overload at ${focus.path}:${focus.line} — \`--search ${name}\` for all ${shownMems.length} declarations)`)
             push()
         }
     }
@@ -317,7 +362,9 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
             push(`Members whose return type produces an object you can call \`${name}\` on:`)
             const cap = S.refReturn === 'full' ? producers.length : 12
             for (const p of producers.slice(0, cap)) {
-                push(`- \`${p.owner}.${p.producer}\` → returns \`${p.produces}\` — ${p.path}:${p.start_line}${block('definition spans', p.start_line, p.end_line)}`)
+                push(
+                    `- \`${p.owner}.${p.producer}\` → returns \`${p.produces}\` — ${p.path}:${p.start_line}${block('definition spans', p.start_line, p.end_line)}`,
+                )
             }
             if (producers.length > cap) push(`- …and ${producers.length - cap} more`)
             push()
@@ -334,7 +381,9 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
             const cap = S.refImplements === 'full' ? impls.length : 20
             for (const c of impls.slice(0, cap)) {
                 if (c.impl_start !== null) {
-                    push(`- class \`${c.cls}\` — ${c.path}:${c.impl_start} (implementation spans lines ${c.impl_start}–${c.impl_end}; class spans lines ${c.class_start}–${c.class_end})`)
+                    push(
+                        `- class \`${c.cls}\` — ${c.path}:${c.impl_start} (implementation spans lines ${c.impl_start}–${c.impl_end}; class spans lines ${c.class_start}–${c.class_end})`,
+                    )
                 } else {
                     const from = c.inherited_from ? ` from \`${c.inherited_from}\`` : ''
                     push(`- class \`${c.cls}\` — ${c.path} (**inherits it${from}, does not override**; class spans lines ${c.class_start}–${c.class_end})`)
@@ -374,32 +423,43 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
     refRoleSection(S.refField, 'field', 'Referenced as a field type', `Where \`${name}\` is the declared type of a property/field:`)
     refRoleSection(S.refNew, 'new', 'Referenced in a construction (new)', `Where \`${name}\` is constructed (\`new ${name}(…)\`):`)
     refRoleSection(S.refProperty, 'property', 'Referenced via property access', `Where \`${name}\` is read/written as a property (not called):`)
-    refRoleSection(S.refBrand, 'brand', 'Used as a brand key (branded/phantom types)', `Types branded by \`${name}\` — declared as the computed key \`[${name}]: T\` (the compiler discriminates on it):`)
+    refRoleSection(
+        S.refBrand,
+        'brand',
+        'Used as a brand key (branded/phantom types)',
+        `Types branded by \`${name}\` — declared as the computed key \`[${name}]: T\` (the compiler discriminates on it):`,
+    )
 
     // Surface — the members of the declaring type(s). Seed a TYPE → its own members (its surface); seed a
     // MEMBER → its siblings (the other members of its owner(s), the fluent state's surface). Both from one
     // query (Q.surfaceOf). summary = the member NAMES per owner; full = signature + visibility + location.
     if (S.surface !== 'none') {
-        const scope = S.surface   // 'own' | 'all' | 'full'
+        const scope = S.surface // 'own' | 'all' | 'full'
         const mem = Q.surfaceOf(db, name, scope)
         if (mem.length) {
-            const typeSeed = mem.some(m => m.is_own === 1 && m.owner === name)
+            const typeSeed = mem.some((m) => m.is_own === 1 && m.owner === name)
             // every member line carries path:line + span, so a caller can extract the code directly
             const line = (m: Q.SurfaceMember): string => {
                 const vis = m.visibility === 'public' ? '' : ` [${m.visibility}]`
                 return `  - ${m.signature ? `\`${m.signature}\`` : `\`${m.name}\``}${vis} — ${m.path}:${m.start_line}${block('spans', m.start_line, m.end_line)}`
             }
-            const scopeNote = scope === 'own' ? 'declared directly (no inheritance)'
-                : scope === 'all' ? 'everything it has — own + inherited + implemented'
-                : 'broken down by declaring type — own + every inherited/implemented source'
+            const scopeNote =
+                scope === 'own'
+                    ? 'declared directly (no inheritance)'
+                    : scope === 'all'
+                      ? 'everything it has — own + inherited + implemented'
+                      : 'broken down by declaring type — own + every inherited/implemented source'
             push(`## ${typeSeed ? 'Surface — members of the type' : 'Sibling API — the surface around it'} (${scope}: ${scopeNote})`)
 
             if (scope === 'full') {
                 // grouped by the contributing type, own owners first, each member with its span
                 const byOwner = new Map<string, Q.SurfaceMember[]>()
-                for (const m of mem) { const l = byOwner.get(m.owner) ?? []; if (!l.length) byOwner.set(m.owner, l); l.push(m) }
-                const owners = [...byOwner.keys()].sort((a, b) =>
-                    (byOwner.get(b)![0]!.is_own - byOwner.get(a)![0]!.is_own) || a.localeCompare(b))
+                for (const m of mem) {
+                    const l = byOwner.get(m.owner) ?? []
+                    if (!l.length) byOwner.set(m.owner, l)
+                    l.push(m)
+                }
+                const owners = [...byOwner.keys()].sort((a, b) => byOwner.get(b)![0]!.is_own - byOwner.get(a)![0]!.is_own || a.localeCompare(b))
                 const OWNER_CAP = 20
                 for (const owner of owners.slice(0, OWNER_CAP)) {
                     const list = byOwner.get(owner)!
@@ -412,7 +472,11 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
             } else {
                 // own / all: a flat list, deduped by member name (own declaration wins)
                 const seen = new Set<string>()
-                const flat = mem.filter(m => { if (seen.has(m.name)) return false; seen.add(m.name); return true })
+                const flat = mem.filter((m) => {
+                    if (seen.has(m.name)) return false
+                    seen.add(m.name)
+                    return true
+                })
                 push(`${flat.length} member${flat.length === 1 ? '' : 's'}${scope === 'all' ? ' (across the heritage closure)' : ''}:`)
                 const CAP = 120
                 for (const m of flat.slice(0, CAP)) push(line(m))
@@ -428,9 +492,16 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
         const gates = scoped.length ? scoped : Q.versionGatesAll(db, F.breakpoint)
         if (gates.length) {
             push('## Version gates')
-            if (!scoped.length) push(`No gate inside \`${name}\` — all the compatibility-version branches across the SqlBuilders follow${F.breakpoint ? ` (breakpoint ${F.breakpoint})` : ''}:`)
+            if (!scoped.length)
+                push(
+                    `No gate inside \`${name}\` — all the compatibility-version branches across the SqlBuilders follow${F.breakpoint ? ` (breakpoint ${F.breakpoint})` : ''}:`,
+                )
             const byBp = new Map<string, typeof gates>()
-            for (const g of gates) { const l = byBp.get(g.breakpoint) ?? []; if (!l.length) byBp.set(g.breakpoint, l); l.push(g) }
+            for (const g of gates) {
+                const l = byBp.get(g.breakpoint) ?? []
+                if (!l.length) byBp.set(g.breakpoint, l)
+                l.push(g)
+            }
             for (const [bp, list] of byBp) {
                 push(`- breakpoint **${bp}** (${list.length}):`)
                 for (const g of list.slice(0, S.versionGates === 'full' ? list.length : 12)) {
@@ -445,14 +516,18 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
 
     // 4. Where explained / reflected in the docs
     if (S.docs !== 'none') {
-        let docs = Q.docHits(db, name).filter(d => d.dbs.split(',').some(x => coordDbMatchAny(x, F.coord)))
-        if (F.fileNamePattern) docs = docs.filter(d => F.fileNamePattern!.test(d.page))
+        let docs = Q.docHits(db, name).filter((d) => d.dbs.split(',').some((x) => coordDbMatchAny(x, F.coord)))
+        if (F.fileNamePattern) docs = docs.filter((d) => F.fileNamePattern!.test(d.page))
         if (docs.length) {
             push('## Explained in docs')
             if (S.docs === 'by-page') {
                 const byPage = new Map<string, Q.DocHit[]>()
-                for (const d of docs) { const l = byPage.get(d.page) ?? []; if (!l.length) byPage.set(d.page, l); l.push(d) }
-                for (const [page, hits] of byPage) push(`- ${page} — ${hits.length} occurrence(s) [${[...new Set(hits.map(h => h.kind))].join(', ')}]`)
+                for (const d of docs) {
+                    const l = byPage.get(d.page) ?? []
+                    if (!l.length) byPage.set(d.page, l)
+                    l.push(d)
+                }
+                for (const [page, hits] of byPage) push(`- ${page} — ${hits.length} occurrence(s) [${[...new Set(hits.map((h) => h.kind))].join(', ')}]`)
             } else {
                 const cap = S.docs === 'full' ? docs.length : 20
                 for (const d of docs.slice(0, cap)) {
@@ -477,7 +552,7 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
             }
             push()
         }
-        const inDef = Q.memberShownInSimplified(db, name).filter(h => coordDbMatchAny(h.db, F.coord))
+        const inDef = Q.memberShownInSimplified(db, name).filter((h) => coordDbMatchAny(h.db, F.coord))
         if (inDef.length) {
             push('## Shown in simplified-def docs')
             const seen = new Set<string>()
@@ -485,7 +560,10 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
                 const key = `${h.simplified_def}@${h.page}:${h.md_line}`
                 if (seen.has(key)) continue
                 seen.add(key)
-                if (seen.size > 15) { push('- …'); break }
+                if (seen.size > 15) {
+                    push('- …')
+                    break
+                }
                 push(`- \`${h.simplified_def}\` — ${h.page}:${h.md_line}${block('snippet spans', h.block_start, h.block_end)}`)
             }
             push()
@@ -495,25 +573,28 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
     // Emitted SQL — the SQL a symbol's tests/docs assert (cases C/D/F). Across two sources,
     // labelled by how each refreshes (test snapshots auto; docs are user-owned regen).
     if (S.emittedSql !== 'none') {
-        const sqls = Q.emittedSqlForName(db, name).filter(r => {
-            if (r.source === 'doc') return coordDbMatchAny(r.db, F.coord)   // doc cells are db-only
-            const p = r.cell.split('/')   // 'db/version/connector' (test row)
+        const sqls = Q.emittedSqlForName(db, name).filter((r) => {
+            if (r.source === 'doc') return coordDbMatchAny(r.db, F.coord) // doc cells are db-only
+            const p = r.cell.split('/') // 'db/version/connector' (test row)
             return coordMatchAny({ db: r.db, version: p[1] ?? '', connector: p[2] ?? '', file: r.file }, F.coord)
         })
         if (sqls.length) {
             push('## Emitted SQL (asserted snapshots)')
             // De-dup identical SQL strings; track which cells assert each.
-            const bySql = new Map<string, { source: string, cells: Set<string> }>()
+            const bySql = new Map<string, { source: string; cells: Set<string> }>()
             for (const r of sqls) {
                 const e = bySql.get(r.sql) ?? { source: r.source, cells: new Set() }
                 e.cells.add(r.cell)
                 bySql.set(r.sql, e)
             }
-            const refresh = (src: string): string => src === 'doc' ? 'docs — user-owned, regen via codegen:doc-code' : 'tests — auto via --update-snapshots'
+            const refresh = (src: string): string => (src === 'doc' ? 'docs — user-owned, regen via codegen:doc-code' : 'tests — auto via --update-snapshots')
             const cap = S.emittedSql === 'full' ? bySql.size : 12
             let shown = 0
             for (const [sql, e] of bySql) {
-                if (shown++ >= cap) { push(`- …and ${bySql.size - cap} more distinct snapshot(s)`); break }
+                if (shown++ >= cap) {
+                    push(`- …and ${bySql.size - cap} more distinct snapshot(s)`)
+                    break
+                }
                 const cells = [...e.cells]
                 const cellNote = cells.length <= 3 ? cells.join(', ') : `${cells.slice(0, 3).join(', ')} +${cells.length - 3}`
                 push(`- \`${sql.length > 160 ? sql.slice(0, 160) + '…' : sql}\``)
@@ -528,14 +609,14 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
         renderTests(push, db, name, S.tests, F)
     }
     if (S.negTypes !== 'none') {
-        const neg = Q.negCoverage(db, name).filter(r => coordDbMatchAny(r.db, F.coord))
+        const neg = Q.negCoverage(db, name).filter((r) => coordDbMatchAny(r.db, F.coord))
         if (neg.length) {
             push('## Negative-type assertions')
             const total = neg.reduce((a, r) => a + r.assertions, 0)
-            push(`- ${total} (${neg.map(r => `${r.db} ${r.assertions}`).join(', ')})`)
+            push(`- ${total} (${neg.map((r) => `${r.db} ${r.assertions}`).join(', ')})`)
             if (S.negTypes === 'full') {
                 // The actual rules — what an author needs to model a new @ts-expect-error lock on (H/I).
-                const rows = Q.negAssertions(db, name).filter(r => coordDbMatchAny(r.db, F.coord))
+                const rows = Q.negAssertions(db, name).filter((r) => coordDbMatchAny(r.db, F.coord))
                 const cap = Math.min(rows.length, 40)
                 for (const r of rows.slice(0, cap)) {
                     push(`  · ${r.file.replace(/^test\/db\//, '')}:${r.line} — ${r.description ?? '(no rule comment)'}`)
@@ -600,7 +681,7 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
         if (markers.length) {
             push('## External-runtime boundaries (// NOT-SUPPORTED)')
             if (S.notSupported === 'summary') {
-                const byText = new Map<string, { count: number, first: { file: string, line: number } }>()
+                const byText = new Map<string, { count: number; first: { file: string; line: number } }>()
                 for (const m of markers) {
                     const e = byText.get(m.text)
                     if (e) e.count++
@@ -634,7 +715,7 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
                 // The matrix is symmetric, so the same marker repeats across every cell. Group by
                 // REASON and report how many cells carry it — one line per distinct scenario instead
                 // of 67 identical ones.
-                const byText = new Map<string, { count: number, first: { file: string, line: number } }>()
+                const byText = new Map<string, { count: number; first: { file: string; line: number } }>()
                 for (const m of markers) {
                     const e = byText.get(m.text)
                     if (e) e.count++
@@ -662,7 +743,7 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
     //   summary → the per-cell MAP (each cell + its caveat counts);  full → the MARKERS, cell-prefixed.
     if (S.cellCaveats !== 'none') {
         const scoped = Q.caveatMarkers(db)
-            .map(m => ({ ...m, cell: cellFromPath(m.file) }))
+            .map((m) => ({ ...m, cell: cellFromPath(m.file) }))
             .filter((m): m is typeof m & { cell: CellLike } => !!m.cell && coordMatchAny(m.cell, F.coord))
         const cellKey = (c: CellLike): string => `${c.db}/${c.version}/${c.connector}`
         const matrix = F.coord.length ? '' : ' (whole matrix)'
@@ -671,21 +752,31 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
             // four categories are counted SEPARATELY (neither NOT-APPLICABLE nor NOT-SUPPORTED is ever
             // folded into LIMITATION — only BUG + LIMITATION are actionable debt).
             push(`## Cell caveats — per-cell map${matrix}`)
-            const byCell = new Map<string, { bug: number, lim: number, na: number, ns: number }>()
+            const byCell = new Map<string, { bug: number; lim: number; na: number; ns: number }>()
             for (const m of scoped) {
                 const k = cellKey(m.cell)
                 let c = byCell.get(k)
-                if (!c) { c = { bug: 0, lim: 0, na: 0, ns: 0 }; byCell.set(k, c) }
+                if (!c) {
+                    c = { bug: 0, lim: 0, na: 0, ns: 0 }
+                    byCell.set(k, c)
+                }
                 if (m.tag === 'BUG') c.bug++
                 else if (m.tag === 'NOT-APPLICABLE') c.na++
                 else if (m.tag === 'NOT-SUPPORTED') c.ns++
                 else c.lim++
             }
-            const total = (c: { bug: number, lim: number, na: number, ns: number }): number => c.bug + c.lim + c.na + c.ns
+            const total = (c: { bug: number; lim: number; na: number; ns: number }): number => c.bug + c.lim + c.na + c.ns
             const cells = [...byCell.entries()].sort((a, b) => total(b[1]) - total(a[1]))
             const cap = Math.min(cells.length, 40)
             for (const [k, c] of cells.slice(0, cap)) {
-                const parts = [c.bug ? `${c.bug} BUG` : '', c.lim ? `${c.lim} LIMITATION` : '', c.ns ? `${c.ns} NOT-SUPPORTED` : '', c.na ? `${c.na} NOT-APPLICABLE` : ''].filter(Boolean).join(', ')
+                const parts = [
+                    c.bug ? `${c.bug} BUG` : '',
+                    c.lim ? `${c.lim} LIMITATION` : '',
+                    c.ns ? `${c.ns} NOT-SUPPORTED` : '',
+                    c.na ? `${c.na} NOT-APPLICABLE` : '',
+                ]
+                    .filter(Boolean)
+                    .join(', ')
                 push(`- ${k} — ${total(c)} (${parts})`)
             }
             if (cells.length > cap) push(`- …and ${cells.length - cap} more cells`)
@@ -703,14 +794,16 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
                 push(`- ${cellKey(m.cell)} · [${m.tag}] ${m.file.split('/').pop()}:${m.line} — ${text}`)
             }
             if (sorted.length > cap) push(`- …and ${sorted.length - cap} more markers`)
-            push('_(caveats apply to the CELL, not your symbol. BUG→test/BUGS.md · LIMITATION→test/LIMITATIONS.md · NOT-SUPPORTED→test/ENGINE_SUPPORT.md · NOT-APPLICABLE = permanent dialect boundary.)_')
+            push(
+                '_(caveats apply to the CELL, not your symbol. BUG→test/BUGS.md · LIMITATION→test/LIMITATIONS.md · NOT-SUPPORTED→test/ENGINE_SUPPORT.md · NOT-APPLICABLE = permanent dialect boundary.)_',
+            )
             push()
         }
     }
 
     // 6. Search — NAME strategy (name-based discovery; ignores the call-chain).
     if (S.nameSearch !== 'none') {
-        const disc = Q.discovery(db, name).filter(r => r.count > 0)
+        const disc = Q.discovery(db, name).filter((r) => r.count > 0)
         push('## Search: name (name-based discovery, low precision)')
         if (disc.length) {
             for (const r of disc) push(`- ${r.where_}: ${r.count}`)
@@ -720,7 +813,12 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
         push()
     }
 
-    return out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n'
+    return (
+        out
+            .join('\n')
+            .replace(/\n{3,}/g, '\n\n')
+            .trimEnd() + '\n'
+    )
 }
 
 // ── chain section (strict | broad | full) ────────────────────────────────────
@@ -737,7 +835,11 @@ function renderChain(push: (s?: string) => void, db: QueryDb, name: string, leve
         // The WHOLE internal stack — every hop, grouped by depth (not just public callers).
         push('Full call stack — every recorded hop up from the seed, by depth:')
         const byDepth = new Map<number, Q.ChainHop[]>()
-        for (const h of chain.hops) { const l = byDepth.get(h.depth) ?? []; if (!l.length) byDepth.set(h.depth, l); l.push(h) }
+        for (const h of chain.hops) {
+            const l = byDepth.get(h.depth) ?? []
+            if (!l.length) byDepth.set(h.depth, l)
+            l.push(h)
+        }
         const seen = new Set<string>()
         for (const depth of [...byDepth.keys()].sort((a, b) => a - b)) {
             push(`- depth ${depth}:`)
@@ -746,7 +848,9 @@ function renderChain(push: (s?: string) => void, db: QueryDb, name: string, leve
                 if (seen.has(key)) continue
                 seen.add(key)
                 const pub = h.is_public_hop ? ' [public]' : ''
-                push(`  - \`${h.caller}\`${pub} (${h.area}) invokes \`${h.callee}\` at ${h.path}:${h.call_line}${block('caller body', h.caller_start_line, h.caller_end_line)}`)
+                push(
+                    `  - \`${h.caller}\`${pub} (${h.area}) invokes \`${h.callee}\` at ${h.path}:${h.call_line}${block('caller body', h.caller_start_line, h.caller_end_line)}`,
+                )
             }
         }
         if (chain.truncated) push(`\n_(call graph truncated — too many edges; narrow the seed.)_`)
@@ -758,7 +862,11 @@ function renderChain(push: (s?: string) => void, db: QueryDb, name: string, leve
     if (publicHops.length) {
         push('Public API reached (public callers that reach it, grouped by area):')
         const byArea = new Map<string, Q.ChainHop[]>()
-        for (const h of publicHops) { const l = byArea.get(h.area) ?? []; if (!l.length) byArea.set(h.area, l); l.push(h) }
+        for (const h of publicHops) {
+            const l = byArea.get(h.area) ?? []
+            if (!l.length) byArea.set(h.area, l)
+            l.push(h)
+        }
         for (const [area, hs] of [...byArea].sort((a, b) => b[1].length - a[1].length)) {
             push(`- **${area}** (${hs.length}):`)
             for (const h of hs.slice(0, 8)) {
@@ -769,7 +877,7 @@ function renderChain(push: (s?: string) => void, db: QueryDb, name: string, leve
     } else {
         push(`No public caller reached within ${chain.hops.length} edge(s). ${broad ? '' : 'Try `--chain broad` or `--chain full`.'}`)
     }
-    const direct = chain.hops.filter(h => h.depth === 1)
+    const direct = chain.hops.filter((h) => h.depth === 1)
     if (direct.length) {
         push('')
         push(`Direct callers (invoke \`${name}\`):`)
@@ -778,7 +886,10 @@ function renderChain(push: (s?: string) => void, db: QueryDb, name: string, leve
             const key = `${h.caller}@${h.path}:${h.call_line}`
             if (seen.has(key)) continue
             seen.add(key)
-            if (seen.size > 15) { push('- …'); break }
+            if (seen.size > 15) {
+                push('- …')
+                break
+            }
             push(`- \`${h.caller}\` (${h.area}) — invoked at ${h.path}:${h.call_line}${block('caller body', h.caller_start_line, h.caller_end_line)}`)
         }
     }
@@ -804,10 +915,17 @@ const isSuiteRow = (r: Q.TestDetailRow): boolean => r.version in SUITES
 
 function pushTestsByFile(push: (s?: string) => void, rows: Q.TestDetailRow[], limit: number): void {
     const byFile = new Map<string, Q.TestDetailRow[]>()
-    for (const r of rows) { const l = byFile.get(r.file) ?? []; if (!l.length) byFile.set(r.file, l); l.push(r) }
+    for (const r of rows) {
+        const l = byFile.get(r.file) ?? []
+        if (!l.length) byFile.set(r.file, l)
+        l.push(r)
+    }
     let shown = 0
     for (const [file, list] of byFile) {
-        if (shown >= limit) { push(`- …and ${rows.length - shown} more tests`); break }
+        if (shown >= limit) {
+            push(`- …and ${rows.length - shown} more tests`)
+            break
+        }
         const where = isSuiteRow(list[0]!) ? `suite ${list[0]!.version}, db ${list[0]!.db}` : `cell ${list[0]!.db}/${list[0]!.version}/${list[0]!.connector}`
         push(`- ${file}  (${where}, ${list.length} test(s))`)
         for (const r of list) {
@@ -820,32 +938,36 @@ function pushTestsByFile(push: (s?: string) => void, rows: Q.TestDetailRow[], li
 function suitesLine(rows: Q.TestDetailRow[]): string[] {
     const out: string[] = []
     for (const [suite, label] of Object.entries(SUITES)) {
-        const list = rows.filter(r => r.version === suite)
+        const list = rows.filter((r) => r.version === suite)
         if (!list.length) continue
         const byDb = new Map<string, number>()
         for (const r of list) byDb.set(r.db, (byDb.get(r.db) ?? 0) + 1)
-        out.push(`- ${label}: ${list.length} in ${new Set(list.map(r => r.file)).size} file(s) — by db: ${[...byDb].map(([d, n]) => `${d} ${n}`).join(', ')}`)
+        out.push(`- ${label}: ${list.length} in ${new Set(list.map((r) => r.file)).size} file(s) — by db: ${[...byDb].map(([d, n]) => `${d} ${n}`).join(', ')}`)
     }
     return out
 }
 
 function renderTests(push: (s?: string) => void, db: QueryDb, name: string, level: TestsLevel, F: Filters): void {
-    const all = Q.testCoverageDetail(db, name).filter(r => testRowMatches(r, F))
-    const rows = all.filter(r => !isSuiteRow(r))
+    const all = Q.testCoverageDetail(db, name).filter((r) => testRowMatches(r, F))
+    const rows = all.filter((r) => !isSuiteRow(r))
     const suites = all.filter(isSuiteRow)
 
     if (level === 'summary') {
         if (!all.length) return
         push('## Coverage')
         if (rows.length) {
-            const byDb = new Map<string, { total: number, newest: number }>()
+            const byDb = new Map<string, { total: number; newest: number }>()
             for (const r of rows) {
                 const e = byDb.get(r.db) ?? { total: 0, newest: 0 }
-                e.total++; if (r.version === 'newest') e.newest++
+                e.total++
+                if (r.version === 'newest') e.newest++
                 byDb.set(r.db, e)
             }
-            const total = rows.length, newest = rows.filter(r => r.version === 'newest').length
-            push(`- matrix tests: ${total} total, ${newest} on newest — by db as newest/total: ${[...byDb].map(([d, c]) => `${d} ${c.newest}/${c.total}`).join(', ')}`)
+            const total = rows.length,
+                newest = rows.filter((r) => r.version === 'newest').length
+            push(
+                `- matrix tests: ${total} total, ${newest} on newest — by db as newest/total: ${[...byDb].map(([d, c]) => `${d} ${c.newest}/${c.total}`).join(', ')}`,
+            )
         } else {
             push('- matrix tests: none')
         }
@@ -855,7 +977,11 @@ function renderTests(push: (s?: string) => void, db: QueryDb, name: string, leve
     }
     if (level === 'detail') {
         push('## Coverage — per-test detail')
-        if (!all.length) { push('No tests match the filters.'); push(); return }
+        if (!all.length) {
+            push('No tests match the filters.')
+            push()
+            return
+        }
         if (rows.length) pushTestsByFile(push, rows, 60)
         else push('No matrix tests match the filters.')
         if (suites.length) {
@@ -868,14 +994,18 @@ function renderTests(push: (s?: string) => void, db: QueryDb, name: string, leve
     }
     // gaps: per db, which newest connectors are MISSING the name. The full newest matrix
     // is filtered by the same global + coord cell filters (version pinned to newest here).
-    const newestCells = Q.newestConnectorsByDb(db).filter(c => coordMatchAny({ db: c.db, version: 'newest', connector: c.connector }, F.coord))
-    const have = new Set(rows.filter(r => r.version === 'newest').map(r => `${r.db}/${r.connector}`))
+    const newestCells = Q.newestConnectorsByDb(db).filter((c) => coordMatchAny({ db: c.db, version: 'newest', connector: c.connector }, F.coord))
+    const have = new Set(rows.filter((r) => r.version === 'newest').map((r) => `${r.db}/${r.connector}`))
     const byDb = new Map<string, string[]>()
-    for (const c of newestCells) { const l = byDb.get(c.db) ?? []; if (!l.length) byDb.set(c.db, l); l.push(c.connector) }
+    for (const c of newestCells) {
+        const l = byDb.get(c.db) ?? []
+        if (!l.length) byDb.set(c.db, l)
+        l.push(c.connector)
+    }
     push('## Coverage — gaps per db (newest cells)')
     for (const [dbName, connectors] of byDb) {
-        const marks = connectors.map(c => `${c} ${have.has(`${dbName}/${c}`) ? '✓' : '✗'}`)
-        const missing = connectors.filter(c => !have.has(`${dbName}/${c}`))
+        const marks = connectors.map((c) => `${c} ${have.has(`${dbName}/${c}`) ? '✓' : '✗'}`)
+        const missing = connectors.filter((c) => !have.has(`${dbName}/${c}`))
         const tag = missing.length === 0 ? 'ok' : missing.length === connectors.length ? '**MISSING entirely**' : `add to ${missing.length}`
         push(`- ${dbName}: ${marks.join('  ')}  → ${tag}`)
     }

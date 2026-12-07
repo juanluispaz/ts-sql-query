@@ -108,8 +108,8 @@ export function closestImage(database: string, version: string): string {
     if (image === undefined) {
         throw new Error(
             `--docker-version closest: no docker image mapped for ${database}/${version}. ` +
-            `Add it to ENGINE_IMAGES['${database}'] in test/lib/dockerImages.ts. ` +
-            `See test/ENGINE_LIFECYCLE.md § Version-specific docker.`,
+                `Add it to ENGINE_IMAGES['${database}'] in test/lib/dockerImages.ts. ` +
+                `See test/ENGINE_LIFECYCLE.md § Version-specific docker.`,
         )
     }
     return image

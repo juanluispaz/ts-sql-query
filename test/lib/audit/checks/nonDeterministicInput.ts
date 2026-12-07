@@ -65,10 +65,11 @@ function enclosingVarName(node: ts.Node): string | null {
 // The non-deterministic constructors: `new Date()` (no args), `Date.now()`,
 // `Math.random()`.
 function nonDeterministicKind(n: ts.Node): string | null {
-    if (ts.isNewExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'Date'
-        && (!n.arguments || n.arguments.length === 0)) return 'new Date()'
+    if (ts.isNewExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'Date' && (!n.arguments || n.arguments.length === 0))
+        return 'new Date()'
     if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression)) {
-        const obj = n.expression.expression.text, m = n.expression.name.text
+        const obj = n.expression.expression.text,
+            m = n.expression.name.text
         if (obj === 'Date' && m === 'now') return 'Date.now()'
         if (obj === 'Math' && m === 'random') return 'Math.random()'
     }

@@ -24,7 +24,7 @@ function short(rev: string): string {
     return rev.slice(0, 8)
 }
 
-function gitHead(): { rev: string | null, dirty: boolean } {
+function gitHead(): { rev: string | null; dirty: boolean } {
     try {
         const rev = execSync('git rev-parse HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
         const dirty = execSync('git status --porcelain', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().length > 0
@@ -35,7 +35,7 @@ function gitHead(): { rev: string | null, dirty: boolean } {
 }
 
 export function readMeta(db: QueryDb): MetaInfo {
-    const rows = db.all<{ key: string, value: string | null }>('SELECT key, value FROM meta')
+    const rows = db.all<{ key: string; value: string | null }>('SELECT key, value FROM meta')
     const map: Record<string, string> = {}
     for (const r of rows) map[r.key] = r.value ?? ''
 
@@ -54,7 +54,9 @@ export function readMeta(db: QueryDb): MetaInfo {
     const head = gitHead()
     const builtRev = map['git_rev']
     if (head.rev && builtRev && head.rev !== builtRev) {
-        warnings.push(`index built at ${short(builtRev)}, working tree is at ${short(head.rev)} — likely STALE; rebuild with \`tests:index:newest\` (or \`tests:index\` for every version tier)`)
+        warnings.push(
+            `index built at ${short(builtRev)}, working tree is at ${short(head.rev)} — likely STALE; rebuild with \`tests:index:newest\` (or \`tests:index\` for every version tier)`,
+        )
     }
     if (head.rev && head.dirty) {
         warnings.push('working tree is dirty — the index may not reflect uncommitted edits')

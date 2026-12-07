@@ -50,16 +50,27 @@ function headingAbove(mdLines: string[], line: number): string | null {
     return null
 }
 
-interface TestSpan { start: number, end: number, name: string, active: boolean }
-interface Span { start: number, end: number }
-interface DeclAt { line: number, name: string }
+interface TestSpan {
+    start: number
+    end: number
+    name: string
+    active: boolean
+}
+interface Span {
+    start: number
+    end: number
+}
+interface DeclAt {
+    line: number
+    name: string
+}
 
 // Pre-collect the test() and function spans so each BEGIN/END region can be
 // classified by what encloses it: inside a test() → 'test'; inside an
 // `async function …` → 'fn'; module top-level → 'decl'. Also collect the
 // interface/class declarations + their lines, so a snippet that declares a
 // SIMPLIFIED def (e.g. `interface SelectExpression { … }`) can be tagged with it.
-function collectSpans(sf: ts.SourceFile): { tests: TestSpan[], fns: Span[], decls: DeclAt[] } {
+function collectSpans(sf: ts.SourceFile): { tests: TestSpan[]; fns: Span[]; decls: DeclAt[] } {
     const tests: TestSpan[] = []
     const fns: Span[] = []
     const decls: DeclAt[] = []
@@ -73,7 +84,7 @@ function collectSpans(sf: ts.SourceFile): { tests: TestSpan[], fns: Span[], decl
             const dn = describeName(node)
             if (dn !== null) {
                 stack.push(dn)
-                const cb = node.arguments.find(a => ts.isArrowFunction(a) || ts.isFunctionExpression(a))
+                const cb = node.arguments.find((a) => ts.isArrowFunction(a) || ts.isFunctionExpression(a))
                 if (cb) cb.forEachChild(visit)
                 stack.pop()
                 return
@@ -81,7 +92,8 @@ function collectSpans(sf: ts.SourceFile): { tests: TestSpan[], fns: Span[], decl
             const tc = asTestCall(node)
             if (tc) {
                 const tname = firstStringArg(node)
-                if (tname !== null) tests.push({ start: lineOf(node.getStart(sf)), end: lineOf(node.getEnd()), name: [...stack, tname].join(' > '), active: tc.active })
+                if (tname !== null)
+                    tests.push({ start: lineOf(node.getStart(sf)), end: lineOf(node.getEnd()), name: [...stack, tname].join(' > '), active: tc.active })
                 return
             }
         }
@@ -93,8 +105,13 @@ function collectSpans(sf: ts.SourceFile): { tests: TestSpan[], fns: Span[], decl
 }
 
 async function processFile(
-    relPath: string, ids: Ids, blocks: DocTestBlockRow[], refs: DocTestRefRow[],
-    ip: IndexProgram, resolver: Resolver, mdCache: Map<string, string[]>,
+    relPath: string,
+    ids: Ids,
+    blocks: DocTestBlockRow[],
+    refs: DocTestRefRow[],
+    ip: IndexProgram,
+    resolver: Resolver,
+    mdCache: Map<string, string[]>,
 ): Promise<void> {
     const cell = cellOf(relPath)
     if (!cell || cell.connector !== 'documentation') return
@@ -108,7 +125,10 @@ async function processFile(
 
     const mdOf = (page: string): string[] => {
         let l = mdCache.get(page)
-        if (!l) { l = readFileSync(page, 'utf8').split('\n'); mdCache.set(page, l) }
+        if (!l) {
+            l = readFileSync(page, 'utf8').split('\n')
+            mdCache.set(page, l)
+        }
         return l
     }
     const containing = <T extends Span>(spans: T[], line: number): T | null => {
@@ -124,27 +144,48 @@ async function processFile(
     let i = 0
     while (i < fileLines.length) {
         const mb = MARKER_RE.exec(fileLines[i]!)
-        if (!mb || mb[1] !== 'BEGIN') { i++; continue }
-        const page = mb[2]!, mdStart = Number(mb[3])
+        if (!mb || mb[1] !== 'BEGIN') {
+            i++
+            continue
+        }
+        const page = mb[2]!,
+            mdStart = Number(mb[3])
         const beginFileLine = i + 1
-        let endFileLine = -1, mdEnd = mdStart, j = i + 1
+        let endFileLine = -1,
+            mdEnd = mdStart,
+            j = i + 1
         for (; j < fileLines.length; j++) {
             const me = MARKER_RE.exec(fileLines[j]!)
-            if (me && me[1] === 'END' && me[2] === page) { endFileLine = j + 1; mdEnd = Number(me[3]); break }
+            if (me && me[1] === 'END' && me[2] === page) {
+                endFileLine = j + 1
+                mdEnd = Number(me[3])
+                break
+            }
         }
-        if (endFileLine < 0) { i++; continue }   // unmatched BEGIN (shouldn't happen)
+        if (endFileLine < 0) {
+            i++
+            continue
+        } // unmatched BEGIN (shouldn't happen)
 
         const t = containing(tests, beginFileLine)
-        const kind: DocTestBlockRow['kind'] = t ? 'test' : (containing(fns, beginFileLine) ? 'fn' : 'decl')
+        const kind: DocTestBlockRow['kind'] = t ? 'test' : containing(fns, beginFileLine) ? 'fn' : 'decl'
         // The simplified def this snippet declares, if any: an interface/class decl INSIDE the region.
-        const declared = decls.find(d => d.line > beginFileLine && d.line < endFileLine)
+        const declared = decls.find((d) => d.line > beginFileLine && d.line < endFileLine)
         const blockId = ids.next()
         blocks.push({
-            id: blockId, page, area: areaOf(page), heading: headingAbove(mdOf(page), mdStart),
-            db: cell.db, kind, simplified_def: declared ? declared.name : null,
-            start_line: mdStart, end_line: mdEnd,
+            id: blockId,
+            page,
+            area: areaOf(page),
+            heading: headingAbove(mdOf(page), mdStart),
+            db: cell.db,
+            kind,
+            simplified_def: declared ? declared.name : null,
+            start_line: mdStart,
+            end_line: mdEnd,
             name: t ? t.name : `${page}:${mdStart}`,
-            gen_file: relPath, gen_start_line: beginFileLine, gen_end_line: endFileLine,
+            gen_file: relPath,
+            gen_start_line: beginFileLine,
+            gen_end_line: endFileLine,
             is_active: t ? (t.active ? 1 : 0) : 1,
         })
         // In-region copy is verbatim line-for-line; map gen → .md coordinates.
@@ -152,9 +193,12 @@ async function processFile(
         for (const r of allRefs) {
             if (r.line <= beginFileLine || r.line >= endFileLine) continue
             fileRefs.push({
-                doc_test_block_id: blockId, symbol_name: r.name,
-                md_line: r.line + offset, md_col: r.col,
-                resolved_symbol_id: null, resolved_member_id: null,
+                doc_test_block_id: blockId,
+                symbol_name: r.name,
+                md_line: r.line + offset,
+                md_col: r.col,
+                resolved_symbol_id: null,
+                resolved_member_id: null,
             })
             tokens.push(r.node)
         }
@@ -170,7 +214,7 @@ async function processFile(
 
 export async function extractDocTests(ip: IndexProgram, resolver: Resolver, ids: Ids): Promise<DocTestExtract> {
     // Only the documentation cells — cheap walk, a handful of generated files.
-    const files = walkFiles('test/db', '.test.ts').filter(f => f.includes('/documentation/'))
+    const files = walkFiles('test/db', '.test.ts').filter((f) => f.includes('/documentation/'))
     const docTestBlocks: DocTestBlockRow[] = []
     const docTestRefs: DocTestRefRow[] = []
     const mdCache = new Map<string, string[]>()

@@ -31,12 +31,14 @@ export function tsServerFromArgs(argv: readonly string[]): TsServer {
 async function tsrsBinary(): Promise<string> {
     const require = createRequire(import.meta.url)
     const root = dirname(require.resolve('tsrs/package.json'))
-    const mod = await import(pathToFileURL(join(root, 'lib', 'getExePath.js')).href) as {
+    const mod = (await import(pathToFileURL(join(root, 'lib', 'getExePath.js')).href)) as {
         default: (modules: object) => string
     }
     return mod.default({
-        fs: await import('node:fs'), module: await import('node:module'),
-        path: await import('node:path'), url: await import('node:url'),
+        fs: await import('node:fs'),
+        module: await import('node:module'),
+        path: await import('node:path'),
+        url: await import('node:url'),
     })
 }
 
@@ -76,16 +78,26 @@ function watchServer(api: API, server: TsServer, client: ClientInternals): void 
     let closing = false
     let death: Error | undefined
     const send = client.sendRequestWithTiming.bind(client)
-    client.sendRequestWithTiming = (type, params) => death ? Promise.reject(death) : send(type, params).catch((e: unknown) => { throw death ?? e })
+    client.sendRequestWithTiming = (type, params) =>
+        death
+            ? Promise.reject(death)
+            : send(type, params).catch((e: unknown) => {
+                  throw death ?? e
+              })
     child.once('exit', (code, signal) => {
         if (closing) return
-        death = new Error(`The server of the TypeScript API (${server}, pid ${child.pid}) exited during the work (${signal ? `signal ${signal}` : `exit code ${code}`}); its pending requests are rejected`)
+        death = new Error(
+            `The server of the TypeScript API (${server}, pid ${child.pid}) exited during the work (${signal ? `signal ${signal}` : `exit code ${code}`}); its pending requests are rejected`,
+        )
         process.exitCode = 1
         console.error(death.message)
         client.connection?.dispose()
     })
     const close = api.close.bind(api)
-    api.close = () => { closing = true; return close() }
+    api.close = () => {
+        closing = true
+        return close()
+    }
 }
 
 /** Start the server and its client. Close it with `api.close()` when done: the server is a child process. */
@@ -139,7 +151,7 @@ export async function parseSourceFiles(api: API, fileNames: readonly string[], t
  * reading of the tsconfig (`parseConfigFile`): options written by hand as text (`module: 'nodenext'`)
  * make the 7.1 RC panic. `keep` filters the root files.
  */
-export async function openProgram(api: API, tsconfig: string, keep?: (fileName: string) => boolean): Promise<{ program: Program, checker: Checker }> {
+export async function openProgram(api: API, tsconfig: string, keep?: (fileName: string) => boolean): Promise<{ program: Program; checker: Checker }> {
     const parsed = await api.parseConfigFile(resolve(tsconfig))
     const fileNames = keep ? parsed.fileNames.filter(keep) : parsed.fileNames
     const program = await api.createProgram(fileNames, { ...parsed.options, skipLibCheck: true, noEmit: true })
@@ -151,10 +163,15 @@ export async function openProgram(api: API, tsconfig: string, keep?: (fileName: 
  * are read from there and not from the disk: a text not yet written, or a file that doesn't exist. Dispose
  * it when done.
  */
-export async function openProgramOverTexts(api: API, tsconfig: string, roots: readonly string[], texts: ReadonlyMap<string, string>): Promise<{ program: Program, checker: Checker, dispose: () => Promise<void> }> {
+export async function openProgramOverTexts(
+    api: API,
+    tsconfig: string,
+    roots: readonly string[],
+    texts: ReadonlyMap<string, string>,
+): Promise<{ program: Program; checker: Checker; dispose: () => Promise<void> }> {
     const parsed = await api.parseConfigFile(resolve(tsconfig))
     const snapshot = await api.createSnapshot({
-        createPrograms: [{ rootFiles: roots.map(f => resolve(f)), compilerOptions: { ...parsed.options, skipLibCheck: true, noEmit: true } }],
+        createPrograms: [{ rootFiles: roots.map((f) => resolve(f)), compilerOptions: { ...parsed.options, skipLibCheck: true, noEmit: true } }],
         fileSystem: createFileSystemLayer([...texts].map(([f, t]) => [resolve(f), t] as const)),
     })
     const program = snapshot.operation.createdPrograms[0]

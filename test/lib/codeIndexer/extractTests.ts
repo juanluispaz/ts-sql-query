@@ -14,7 +14,11 @@ import type { IndexProgram, Resolver } from './resolve.js'
 import type { Ids, TestBlockRow, TestRefRow } from './model.js'
 import type { RowSink } from './db.js'
 
-export interface Cell { db: string, version: string, connector: string }
+export interface Cell {
+    db: string
+    version: string
+    connector: string
+}
 
 export function cellOf(relPath: string): Cell | null {
     // test/db/<db>/<version>/<connector>/<file>.test.ts
@@ -90,7 +94,7 @@ function describeHelperBlockName(call: ts.CallExpression, sf: ts.SourceFile): st
     const first = call.arguments[0]
     let label: ts.Node | undefined = first
     if (first && ts.isObjectLiteralExpression(first)) {
-        const prop = first.properties.find(p => ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === 'label')
+        const prop = first.properties.find((p) => ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === 'label')
         label = prop && ts.isPropertyAssignment(prop) ? prop.initializer : undefined
     }
     const text = !label ? '' : ts.isStringLiteralLikeNode(label) ? label.text : label.getText(sf)
@@ -116,12 +120,17 @@ export function importAliasesOf(sf: ts.SourceFile): Map<string, string> {
 // whole file the coordinates are file-absolute. Filtering to real API names happens
 // at query time via the join (name-based) or via the resolved FK (exact). A local alias
 // of an import is recorded under the name it imports.
-export interface RefPos { name: string, line: number, col: number, node: ts.Node }
+export interface RefPos {
+    name: string
+    line: number
+    col: number
+    node: ts.Node
+}
 export function collectRefPositions(node: ts.Node, sf: ts.SourceFile, knownNames?: ReadonlySet<string>): RefPos[] {
     const out: RefPos[] = []
     const aliases = importAliasesOf(sf)
     const at = (token: ts.Node, name: string): void => {
-        if (knownNames && !knownNames.has(name)) return   // nothing in the index has that name: no query can use the ref
+        if (knownNames && !knownNames.has(name)) return // nothing in the index has that name: no query can use the ref
         const lc = sf.getLineAndCharacterOfPosition(token.getStart(sf))
         out.push({ name, line: lc.line + 1, col: lc.character + 1, node: token })
     }
@@ -139,7 +148,11 @@ export function collectRefPositions(node: ts.Node, sf: ts.SourceFile, knownNames
 }
 
 // The rows of one file, with the tokens of its refs to resolve.
-interface FileRows { blocks: TestBlockRow[], refs: TestRefRow[], tokens: ts.Node[] }
+interface FileRows {
+    blocks: TestBlockRow[]
+    refs: TestRefRow[]
+    tokens: ts.Node[]
+}
 
 function processFile(relPath: string, sf: ts.SourceFile, ids: Ids, out: FileRows, knownNames: ReadonlySet<string>): void {
     const cell = cellOf(relPath) ?? suiteCellOf(relPath)!
@@ -150,9 +163,15 @@ function processFile(relPath: string, sf: ts.SourceFile, ids: Ids, out: FileRows
         const e = sf.getLineAndCharacterOfPosition(node.getEnd())
         const blockId = ids.next()
         out.blocks.push({
-            id: blockId, file: relPath, db: cell.db, version: cell.version,
-            connector: cell.connector, name: [...stack, name].join(' > '),
-            start_line: s.line + 1, end_line: e.line + 1, is_active: active ? 1 : 0,
+            id: blockId,
+            file: relPath,
+            db: cell.db,
+            version: cell.version,
+            connector: cell.connector,
+            name: [...stack, name].join(' > '),
+            start_line: s.line + 1,
+            end_line: e.line + 1,
+            is_active: active ? 1 : 0,
         })
         if (!refsOf) return
         for (const r of collectRefPositions(refsOf, sf, knownNames)) {
@@ -170,7 +189,7 @@ function processFile(relPath: string, sf: ts.SourceFile, ids: Ids, out: FileRows
             const dn = describeName(node)
             if (dn !== null) {
                 stack.push(dn)
-                const cb = node.arguments.find(a => ts.isArrowFunction(a) || ts.isFunctionExpression(a))
+                const cb = node.arguments.find((a) => ts.isArrowFunction(a) || ts.isFunctionExpression(a))
                 if (cb) cb.forEachChild(visit)
                 stack.pop()
                 return
@@ -178,7 +197,13 @@ function processFile(relPath: string, sf: ts.SourceFile, ids: Ids, out: FileRows
             const tc = asTestCall(node)
             if (tc) {
                 const tname = testNameOf(node, sf)
-                if (tname !== null) pushBlock(node, tname, tc.active, node.arguments.find(a => ts.isArrowFunction(a) || ts.isFunctionExpression(a)))
+                if (tname !== null)
+                    pushBlock(
+                        node,
+                        tname,
+                        tc.active,
+                        node.arguments.find((a) => ts.isArrowFunction(a) || ts.isFunctionExpression(a)),
+                    )
                 return
             }
         }
@@ -195,7 +220,13 @@ function processFile(relPath: string, sf: ts.SourceFile, ids: Ids, out: FileRows
  * Per file the block is pushed before its own refs, so a sink pair that flushes blocks
  * before refs never writes a ref whose test_block parent is missing.
  */
-export async function extractTests(ip: IndexProgram, resolver: Resolver, ids: Ids, testBlocks: RowSink<TestBlockRow>, testRefs: RowSink<TestRefRow>): Promise<void> {
+export async function extractTests(
+    ip: IndexProgram,
+    resolver: Resolver,
+    ids: Ids,
+    testBlocks: RowSink<TestBlockRow>,
+    testRefs: RowSink<TestRefRow>,
+): Promise<void> {
     // The autogenerated documentation cells are a SEPARATE world (extractDocTests.ts,
     // doc_test_block/doc_test_ref) — keep them out of the hand-written matrix dimension.
     // A file the program left out as the twin of another (same database, same text) gets the
@@ -203,10 +234,12 @@ export async function extractTests(ip: IndexProgram, resolver: Resolver, ids: Id
     const twinFiles = new Set<string>()
     for (const list of ip.twins.values()) for (const t of list) twinFiles.add(t)
     const files = [
-        ...walkFiles('test/db', '.test.ts').sort().filter(f => {
-            const cell = cellOf(f)
-            return cell !== null && cell.connector !== 'documentation' && !twinFiles.has(f)
-        }),
+        ...walkFiles('test/db', '.test.ts')
+            .sort()
+            .filter((f) => {
+                const cell = cellOf(f)
+                return cell !== null && cell.connector !== 'documentation' && !twinFiles.has(f)
+            }),
         ...walkFiles('test/runners', '.test.ts').sort(),
         ...walkFiles('test/environments', '.test.ts').sort(),
     ]
@@ -220,7 +253,7 @@ export async function extractTests(ip: IndexProgram, resolver: Resolver, ids: Id
             processFile(rel, sf, ids, out, resolver.knownNames)
             return out
         })
-        const resolved = await Promise.all(rows.map(r => resolver.resolveMany(r.tokens)))
+        const resolved = await Promise.all(rows.map((r) => resolver.resolveMany(r.tokens)))
         for (let k = 0; k < rows.length; k++) {
             const { blocks, refs } = rows[k]!
             const res = resolved[k]!

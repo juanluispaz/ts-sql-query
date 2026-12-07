@@ -52,12 +52,15 @@ async function parseGeneratedDecls(ip: IndexProgram, cellPath: string): Promise<
     let begin = -1
     for (let i = 0; i < lines.length; i++) {
         if (lines[i]!.startsWith('// BEGIN ')) begin = i + 1
-        else if (begin > 0 && lines[i]!.startsWith('// END ')) { regions.push([begin, i + 1]); begin = -1 }
+        else if (begin > 0 && lines[i]!.startsWith('// END ')) {
+            regions.push([begin, i + 1])
+            begin = -1
+        }
     }
     const inRegion = (line: number): boolean => regions.some(([a, b]) => line > a && line < b)
     // The decl snippets are emitted nested inside the cell (not all top-level), so recurse.
     const visit = (node: ts.Node): void => {
-        const decl = ts.isInterfaceDeclaration(node) ? node : (ts.isClassDeclaration(node) && node.name ? node : null)
+        const decl = ts.isInterfaceDeclaration(node) ? node : ts.isClassDeclaration(node) && node.name ? node : null
         if (decl && inRegion(sf.getLineAndCharacterOfPosition(decl.getStart(sf)).line + 1)) {
             const members = out.get(decl.name!.text) ?? new Set<string>()
             for (const m of decl.members) {
@@ -87,11 +90,11 @@ async function parseGeneratedDecls(ip: IndexProgram, cellPath: string): Promise<
 // class of its data type in `src/typeSystem/` (`NumberType`, `StringType`, ...), so these
 // defs find no real counterpart and get no `reconcile` row today.
 export const SIMPLIFIED_TO_ROOT: Record<string, string> = {
-    SelectExpression: 'AbstractSelect',          // → SelectQueryBuilder, CompoundSelectQueryBuilder
+    SelectExpression: 'AbstractSelect', // → SelectQueryBuilder, CompoundSelectQueryBuilder
     InsertExpression: 'InsertQueryBuilder',
     UpdateExpression: 'UpdateQueryBuilder',
     DeleteExpression: 'DeleteQueryBuilder',
-    Connection: 'AbstractConnection',            // → every per-db connection
+    Connection: 'AbstractConnection', // → every per-db connection
     FragmentExpression: 'FragmentQueryBuilder',
     Sequence: 'SequenceQueryBuilder',
     DynamicConditionExpression: 'DynamicConditionBuilder',
@@ -116,7 +119,8 @@ const isNamedMember = (m: MemberRow): boolean => isCleanMember(m.name) && !m.nam
 // (`visibility` public or public_impl): a field of a class without modifier
 // (`DynamicConditionBuilder.definition`) is public to TypeScript but no interface the class
 // implements declares it. A member of a simplified def is its own contract.
-const isContractMember = (m: MemberRow, simplified: boolean): boolean => isNamedMember(m) && m.access === 'public' && (simplified || m.visibility !== 'internal')
+const isContractMember = (m: MemberRow, simplified: boolean): boolean =>
+    isNamedMember(m) && m.access === 'public' && (simplified || m.visibility !== 'internal')
 // What a def may document besides the contract: the protected members a subclass overrides or reads
 // (the simplified `Connection` lists `compatibilityVersion`, `transformValueToDB`…; `Table` lists
 // `column`, `primaryKey`…, without a modifier). Shown in a def, they aren't drift.
@@ -133,7 +137,9 @@ export async function reconcileSimplified(src: SrcExtract, ip: IndexProgram): Pr
 
     const byName = new Map<string, SymbolRow[]>()
     for (const s of src.symbols) {
-        const a = byName.get(s.name); if (a) a.push(s); else byName.set(s.name, [s])
+        const a = byName.get(s.name)
+        if (a) a.push(s)
+        else byName.set(s.name, [s])
     }
     const membersOf = new Map<number, Set<string>>()
     const protectedOf = new Map<number, Set<string>>()
@@ -143,21 +149,31 @@ export async function reconcileSimplified(src: SrcExtract, ip: IndexProgram): Pr
         const owner = symbolOf.get(m.symbol_id)
         const target = isContractMember(m, !!owner && isSimplified(owner)) ? membersOf : isProtectedMember(m) ? protectedOf : null
         if (!target) continue
-        const set = target.get(m.symbol_id); if (set) set.add(m.name); else target.set(m.symbol_id, new Set([m.name]))
+        const set = target.get(m.symbol_id)
+        if (set) set.add(m.name)
+        else target.set(m.symbol_id, new Set([m.name]))
     }
     const nameOfId = new Map<number, string>()
     const kindOfId = new Map<number, string>()
-    for (const s of src.symbols) { nameOfId.set(s.id, s.name); kindOfId.set(s.id, s.kind) }
+    for (const s of src.symbols) {
+        nameOfId.set(s.id, s.name)
+        kindOfId.set(s.id, s.kind)
+    }
     // name → base names, from REAL heritage only (a synthesised/commented edge mustn't feed the closure).
     const basesOf = new Map<string, Set<string>>()
     // parent class name → child CLASS names (downward `extends` edges) — to expand a subtree.
     const childrenOf = new Map<string, string[]>()
     for (const h of src.heritage) {
         if (h.commented || h.simplified) continue
-        const child = nameOfId.get(h.symbol_id); if (!child) continue
-        const set = basesOf.get(child); if (set) set.add(h.base_name); else basesOf.set(child, new Set([h.base_name]))
+        const child = nameOfId.get(h.symbol_id)
+        if (!child) continue
+        const set = basesOf.get(child)
+        if (set) set.add(h.base_name)
+        else basesOf.set(child, new Set([h.base_name]))
         if (h.relation === 'extends' && kindOfId.get(h.symbol_id) === 'class') {
-            const arr = childrenOf.get(h.base_name); if (arr) arr.push(child); else childrenOf.set(h.base_name, [child])
+            const arr = childrenOf.get(h.base_name)
+            if (arr) arr.push(child)
+            else childrenOf.set(h.base_name, [child])
         }
     }
 
@@ -167,9 +183,13 @@ export async function reconcileSimplified(src: SrcExtract, ip: IndexProgram): Pr
         return s.kind === 'class' && a !== 'simplified'
     }
     const subtreeClasses = (root: string): SymbolRow[] => {
-        const out: SymbolRow[] = []; const seen = new Set<string>(); const stack = [root]
+        const out: SymbolRow[] = []
+        const seen = new Set<string>()
+        const stack = [root]
         while (stack.length) {
-            const n = stack.pop()!; if (seen.has(n)) continue; seen.add(n)
+            const n = stack.pop()!
+            if (seen.has(n)) continue
+            seen.add(n)
             const cls = (byName.get(n) ?? []).find(isLibraryClass)
             if (cls) out.push(cls)
             for (const c of childrenOf.get(n) ?? []) if (!seen.has(c)) stack.push(c)
@@ -182,9 +202,13 @@ export async function reconcileSimplified(src: SrcExtract, ip: IndexProgram): Pr
     // one when a name exists in both worlds — the base-name walk is shared, the filter is
     // applied at member collection.
     const reachable = (start: string, wantSimplified: boolean, of: Map<number, Set<string>> = membersOf): Set<string> => {
-        const out = new Set<string>(); const seen = new Set<string>(); const stack = [start]
+        const out = new Set<string>()
+        const seen = new Set<string>()
+        const stack = [start]
         while (stack.length) {
-            const n = stack.pop()!; if (seen.has(n)) continue; seen.add(n)
+            const n = stack.pop()!
+            if (seen.has(n)) continue
+            seen.add(n)
             for (const s of byName.get(n) ?? []) {
                 if (isSimplified(s) !== wantSimplified) continue
                 for (const mm of of.get(s.id) ?? []) out.add(mm)
@@ -209,15 +233,28 @@ export async function reconcileSimplified(src: SrcExtract, ip: IndexProgram): Pr
     const protectedOwnByName = ownByName(protectedOf)
 
     // The real side of a def: its contract (`real`) and the protected members it may document too.
-    interface RealSide { via: ReconcileRow['via'], real: Set<string>, documented: Set<string> }
+    interface RealSide {
+        via: ReconcileRow['via']
+        real: Set<string>
+        documented: Set<string>
+    }
 
     // missing = the contract has it, the def doesn't; extra = the def shows it and the real side has it
     // neither in its contract nor as a protected member.
     const emit = (name: string, source: ReconcileSource, simp: Set<string>, side: RealSide, partial: 0 | 1): void => {
         const { via, real, documented } = side
-        const missing = [...real].filter(m => !simp.has(m)).sort()
-        const extra = [...simp].filter(m => !real.has(m) && !documented.has(m)).sort()
-        reconcile.push({ simplified_name: name, via, source, partial, simplified_members: simp.size, real_members: real.size, missing_in_simplified: missing.length, extra_in_simplified: extra.length })
+        const missing = [...real].filter((m) => !simp.has(m)).sort()
+        const extra = [...simp].filter((m) => !real.has(m) && !documented.has(m)).sort()
+        reconcile.push({
+            simplified_name: name,
+            via,
+            source,
+            partial,
+            simplified_members: simp.size,
+            real_members: real.size,
+            missing_in_simplified: missing.length,
+            extra_in_simplified: extra.length,
+        })
         // For a partial source the `missing` list is the WHOLE rest of the def (by design) — keep
         // it out of the gap detail; `extra` (shown but not real) is still a genuine error signal.
         if (!partial) for (const m of missing) gaps.push({ simplified_name: name, member_name: m, side: 'missing_in_simplified', source })
@@ -241,7 +278,7 @@ export async function reconcileSimplified(src: SrcExtract, ip: IndexProgram): Pr
             const classes = subtreeClasses(root)
             if (classes.length) return { via: 'class', real: unionOver(classes, membersOf), documented: unionOver(classes, protectedOf) }
         }
-        const hasRealType = (byName.get(name) ?? []).some(x => !isSimplified(x) && (x.kind === 'interface' || x.kind === 'class'))
+        const hasRealType = (byName.get(name) ?? []).some((x) => !isSimplified(x) && (x.kind === 'interface' || x.kind === 'class'))
         if (!hasRealType) return null
         const isInMaster = (byName.get(name) ?? []).some(isSimplified)
         return isInMaster
@@ -250,14 +287,14 @@ export async function reconcileSimplified(src: SrcExtract, ip: IndexProgram): Pr
     }
 
     // ── source='master' ──────────────────────────────────────────────────────
-    const done = new Set<string>()   // master uniqueness only (pass 1 → pass 2)
+    const done = new Set<string>() // master uniqueness only (pass 1 → pass 2)
 
     // Pass 1 — CLASS-SUBTREE (the collapsing query defs): root + whole descendant subtree,
     // union coverage, + synthesised heritage edges (discoverability — the def NAME bridge).
     for (const [simpName, root] of Object.entries(SIMPLIFIED_TO_ROOT)) {
         if (!(byName.get(simpName) ?? []).some(isSimplified)) continue
         const classes = subtreeClasses(root)
-        if (!classes.length) continue   // root not found → curate the table
+        if (!classes.length) continue // root not found → curate the table
         for (const c of classes) heritage.push({ symbol_id: c.id, base_name: simpName, relation: 'implements', commented: 0, simplified: 1 })
         emit(simpName, 'master', reachable(simpName, true), realFor(simpName)!, 0)
         done.add(simpName)
@@ -267,24 +304,27 @@ export async function reconcileSimplified(src: SrcExtract, ip: IndexProgram): Pr
     // real interface/class. Already name-discoverable, so just the member diff.
     for (const s of src.symbols) {
         if (!isSimplified(s) || (s.kind !== 'interface' && s.kind !== 'class') || done.has(s.name)) continue
-        if (!(byName.get(s.name) ?? []).some(x => !isSimplified(x) && (x.kind === 'interface' || x.kind === 'class'))) continue
+        if (!(byName.get(s.name) ?? []).some((x) => !isSimplified(x) && (x.kind === 'interface' || x.kind === 'class'))) continue
         const simp = reachable(s.name, true)
         const side: RealSide = { via: 'name', real: reachable(s.name, false), documented: reachable(s.name, false, protectedOf) }
-        if (simp.size || side.real.size) { emit(s.name, 'master', simp, side, 0); done.add(s.name) }
+        if (simp.size || side.real.size) {
+            emit(s.name, 'master', simp, side, 0)
+            done.add(s.name)
+        }
     }
 
     // ── source='doc' / 'doc-inquery' ─────────────────────────────────────────
     // EVERY def each generated cell shows gets its own per-source row (no `done` gating — the
     // point is to record presence per source). simplified_members = what THAT cell shows
     // (the in-query subset shows fewer → its `missing` is expected, partial=1).
-    const cells: { path: string, source: ReconcileSource, partial: 0 | 1 }[] = [
+    const cells: { path: string; source: ReconcileSource; partial: 0 | 1 }[] = [
         { path: GENERATED_SIMPLIFIED, source: 'doc', partial: 0 },
         { path: GENERATED_SIMPLIFIED_INQUERY, source: 'doc-inquery', partial: 1 },
     ]
     for (const cell of cells) {
         for (const [name, docMembers] of await parseGeneratedDecls(ip, cell.path)) {
             const rf = realFor(name)
-            if (!rf || (!docMembers.size && !rf.real.size)) continue   // no real counterpart → skip
+            if (!rf || (!docMembers.size && !rf.real.size)) continue // no real counterpart → skip
             emit(name, cell.source, docMembers, rf, cell.partial)
         }
     }

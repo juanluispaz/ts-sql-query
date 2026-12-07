@@ -66,11 +66,15 @@ const DBS: readonly (readonly [string, string, string])[] = [
 
 const EXEC = /\.execute(Select|Insert|Update|Delete)\w*\(|await \w+\(connection|await \w+\(\d|await get\w+\(|\bgetCustomers\(/
 
-interface Block { start: number, end: number, id: string }
+interface Block {
+    start: number
+    end: number
+    id: string
+}
 
 /** The ```ts blocks (fence line indexes) that run a query and have no tabs after them. */
-export function blocksWithoutSql(lines: readonly string[]): { start: number, end: number }[] {
-    const out: { start: number, end: number }[] = []
+export function blocksWithoutSql(lines: readonly string[]): { start: number; end: number }[] {
+    const out: { start: number; end: number }[] = []
     for (let i = 0; i < lines.length; i++) {
         if (!/^```ts\s*$/.test(lines[i]!)) continue
         const s = i
@@ -79,7 +83,10 @@ export function blocksWithoutSql(lines: readonly string[]): { start: number, end
         const body = lines.slice(s + 1, i).join('\n')
         let found = false
         for (let j = i + 1; j < lines.length && j < i + 8; j++) {
-            if (/^===\+? "/.test(lines[j]!)) { found = true; break }
+            if (/^===\+? "/.test(lines[j]!)) {
+                found = true
+                break
+            }
             if (lines[j]!.startsWith('```')) break
         }
         if (!found && EXEC.test(body) && !body.includes('try {') && !body.includes('.catch(')) out.push({ start: s, end: i })
@@ -92,7 +99,8 @@ export function blocksWithoutSql(lines: readonly string[]): { start: number, end
 // group by / set / returning one per line, the conditions of where / having one
 // per line aligned on their and / or, a with's queries indented.
 
-const TOP_KEYWORDS = 'union all|union|intersect all|intersect|except all|except|minus all|minus|start with|connect by nocycle|connect by|with recursive|with|select distinct|select|from|(?:inner |left outer |left |right outer |right |full outer |cross )?join|where|group by|having|order by|limit|offset|fetch next|returning|set|update|delete from|insert into|values'
+const TOP_KEYWORDS =
+    'union all|union|intersect all|intersect|except all|except|minus all|minus|start with|connect by nocycle|connect by|with recursive|with|select distinct|select|from|(?:inner |left outer |left |right outer |right |full outer |cross )?join|where|group by|having|order by|limit|offset|fetch next|returning|set|update|delete from|insert into|values'
 
 function splitTop(sql: string): string[] {
     const rx = new RegExp('\\b(' + TOP_KEYWORDS + ')\\b', 'iy')
@@ -101,14 +109,26 @@ function splitTop(sql: string): string[] {
     let quote: string | undefined
     for (let i = 0; i < sql.length;) {
         const c = sql[i]!
-        if (quote) { if (c === quote) quote = undefined; i++; continue }
-        if (c === "'" || c === '"' || c === '`') { quote = c; i++; continue }
+        if (quote) {
+            if (c === quote) quote = undefined
+            i++
+            continue
+        }
+        if (c === "'" || c === '"' || c === '`') {
+            quote = c
+            i++
+            continue
+        }
         if (c === '(') depth++
         else if (c === ')') depth--
         else if (depth === 0 && (i === 0 || !/[\w.$@:]/.test(sql[i - 1]!))) {
             rx.lastIndex = i
             const m = rx.exec(sql)
-            if (m) { cuts.push(i); i += m[0].length; continue }
+            if (m) {
+                cuts.push(i)
+                i += m[0].length
+                continue
+            }
         }
         i++
     }
@@ -131,13 +151,29 @@ function splitDepth0(s: string, seps: readonly string[]): [string | undefined, s
     let conn: string | undefined
     for (let i = 0; i < s.length;) {
         const c = s[i]!
-        if (quote) { cur += c; if (c === quote) quote = undefined; i++; continue }
-        if (c === "'" || c === '"' || c === '`') { quote = c; cur += c; i++; continue }
+        if (quote) {
+            cur += c
+            if (c === quote) quote = undefined
+            i++
+            continue
+        }
+        if (c === "'" || c === '"' || c === '`') {
+            quote = c
+            cur += c
+            i++
+            continue
+        }
         if (c === '(') depth++
         else if (c === ')') depth--
         if (depth === 0) {
-            const hit = seps.find(sep => s.startsWith(sep, i))
-            if (hit) { out.push([conn, cur.trim()]); conn = hit.trim(); cur = ''; i += hit.length; continue }
+            const hit = seps.find((sep) => s.startsWith(sep, i))
+            if (hit) {
+                out.push([conn, cur.trim()])
+                conn = hit.trim()
+                cur = ''
+                i += hit.length
+                continue
+            }
         }
         cur += c
         i++
@@ -149,7 +185,10 @@ function splitDepth0(s: string, seps: readonly string[]): [string | undefined, s
 function formatLines(sql: string): string[] {
     const L: string[] = []
     for (const sec of splitTop(sql)) {
-        if (/^(union all|union|intersect all|intersect|except all|except|minus all|minus)$/i.test(sec)) { L.push('', sec, ''); continue }
+        if (/^(union all|union|intersect all|intersect|except all|except|minus all|minus)$/i.test(sec)) {
+            L.push('', sec, '')
+            continue
+        }
         let m = /^(with recursive|with)\s+(.*)$/is.exec(sec)
         if (m) {
             L.push(m[1]!)
@@ -157,9 +196,12 @@ function formatLines(sql: string): string[] {
             items.forEach((x, k) => {
                 const comma = k < items.length - 1 ? ',' : ''
                 const mm = /^([^(]*?(?:\([^)]*\))? as )\((.*)\)(.*)$/s.exec(x)
-                if (!mm) { L.push('    ' + x + comma); return }
+                if (!mm) {
+                    L.push('    ' + x + comma)
+                    return
+                }
                 L.push('    ' + mm[1]! + '(')
-                L.push(...formatLines(mm[2]!).map(y => y.trim() ? '        ' + y : y))
+                L.push(...formatLines(mm[2]!).map((y) => (y.trim() ? '        ' + y : y)))
                 L.push('    )' + mm[3]! + comma)
             })
             continue
@@ -188,19 +230,24 @@ function formatLines(sql: string): string[] {
         L.push(sec)
     }
     // The docs end every line but the last with a space (the SQL reads the same joined back).
-    return L.map((l, k) => k < L.length - 1 && l && !l.endsWith(' ') ? l + ' ' : l)
+    return L.map((l, k) => (k < L.length - 1 && l && !l.endsWith(' ') ? l + ' ' : l))
 }
 
 /** Format one statement of the builder (one line) for a docs tab. */
 export function formatSql(sql: string): string[] {
-    return formatLines(sql.replace(/ for update/g, ' for\0update')).map(l => l.replace(/\0/g, ' '))
+    return formatLines(sql.replace(/ for update/g, ' for\0update')).map((l) => l.replace(/\0/g, ' '))
 }
 
 // ---------------------------------------------------------------------------
 
-interface Recorded { id: string, database: string, sqls: string[], params: string[] }
+interface Recorded {
+    id: string
+    database: string
+    sqls: string[]
+    params: string[]
+}
 
-function run(cmd: string, args: readonly string[], env: typeof process.env): { status: number, output: string } {
+function run(cmd: string, args: readonly string[], env: typeof process.env): { status: number; output: string } {
     const r = spawnSync(cmd, args, { cwd: REPO_ROOT, env, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
     return { status: r.status ?? 1, output: (r.stdout ?? '') + (r.stderr ?? '') }
 }
@@ -209,13 +256,13 @@ function escapeRegex(s: string): string {
     return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-function docTests(pages: readonly string[], env: typeof process.env): { status: number, output: string } {
+function docTests(pages: readonly string[], env: typeof process.env): { status: number; output: string } {
     const pattern = '(' + pages.map(escapeRegex).join('|') + '):[0-9]'
     return run('bash', ['scripts/tests.sh', '*/newest/documentation', '--no-color', '--test-name-pattern', pattern], env)
 }
 
 function tabsFor(body: string, res: ReadonlyMap<string, Recorded>): string[] | string {
-    const n = Math.max(...[...res.values()].map(d => d.sqls.length))
+    const n = Math.max(...[...res.values()].map((d) => d.sqls.length))
     if (n > 1 && !body.includes('executeSelectPage')) return `${n} queries`
     const ins: string[] = []
     for (let q = 0; q < n; q++) {
@@ -223,8 +270,11 @@ function tabsFor(body: string, res: ReadonlyMap<string, Recorded>): string[] | s
         for (const [label, fence, db] of DBS) {
             const head = (label === 'PostgreSQL' ? '===+ ' : '=== ') + `"${label}"`
             const d = res.get(db)
-            if (!d) { ins.push(head, `    \`\`\`${fence}`, `    -- Not available on ${label}`, '    ```'); continue }
-            ins.push(head, `    \`\`\`${fence}`, ...formatSql(d.sqls[q] ?? '').map(x => '    ' + x), '    ```')
+            if (!d) {
+                ins.push(head, `    \`\`\`${fence}`, `    -- Not available on ${label}`, '    ```')
+                continue
+            }
+            ins.push(head, `    \`\`\`${fence}`, ...formatSql(d.sqls[q] ?? '').map((x) => '    ' + x), '    ```')
         }
         const ps = new Map<string, string>()
         for (const [, , db] of DBS) {
@@ -245,10 +295,14 @@ function tabsFor(body: string, res: ReadonlyMap<string, Recorded>): string[] | s
 }
 
 function main(argv: readonly string[]): number {
-    if (argv.length === 0 || argv.includes('-h') || argv.includes('--help')) { process.stdout.write(HELP); return argv.length ? 0 : 2 }
+    if (argv.length === 0 || argv.includes('-h') || argv.includes('--help')) {
+        process.stdout.write(HELP)
+        return argv.length ? 0 : 2
+    }
     const pages: string[] = []
     const partial = new Set<string>()
-    let dryRun = false, verify = true
+    let dryRun = false,
+        verify = true
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i]!
         if (a === '--dry-run') dryRun = true
@@ -266,7 +320,7 @@ function main(argv: readonly string[]): number {
         }
     }
 
-    const texts = new Map(pages.map(p => [p, readFileSync(abs(p), 'utf8')]))
+    const texts = new Map(pages.map((p) => [p, readFileSync(abs(p), 'utf8')]))
     const plan = new Map<string, Block[]>()
     for (const p of pages) {
         const blocks = blocksWithoutSql(texts.get(p)!.split('\n')).map((b, k) => ({ ...b, id: `${p}#${k}` }))
@@ -316,12 +370,21 @@ function main(argv: readonly string[]): number {
         for (const b of [...plan.get(p)!].reverse()) {
             const where = `${p}:${b.start + 1}`
             const res = got.get(b.id) ?? new Map<string, Recorded>()
-            const empty = [...res.values()].filter(d => d.sqls.length === 0).map(d => d.database)
+            const empty = [...res.values()].filter((d) => d.sqls.length === 0).map((d) => d.database)
             const absent = DBS.filter(([, , db]) => !res.has(db)).map(([label]) => label)
-            if (!res.size || empty.length) { missing.push(`${where}: no SQL recorded${empty.length ? ' on ' + empty.join(', ') : ''} (executeSelectOne? add a doc-code-snippet-result)`); continue }
-            if (absent.length && !partial.has(where)) { missing.push(`${where}: nothing recorded on ${absent.join(', ')} (--partial ${where} to write them as not available)`); continue }
+            if (!res.size || empty.length) {
+                missing.push(`${where}: no SQL recorded${empty.length ? ' on ' + empty.join(', ') : ''} (executeSelectOne? add a doc-code-snippet-result)`)
+                continue
+            }
+            if (absent.length && !partial.has(where)) {
+                missing.push(`${where}: nothing recorded on ${absent.join(', ')} (--partial ${where} to write them as not available)`)
+                continue
+            }
             const ins = tabsFor(lines.slice(b.start, b.end).join('\n'), res)
-            if (typeof ins === 'string') { missing.push(`${where}: ${ins}, and it isn't executeSelectPage`); continue }
+            if (typeof ins === 'string') {
+                missing.push(`${where}: ${ins}, and it isn't executeSelectPage`)
+                continue
+            }
             if (dryRun) console.log(`--- ${where}\n${ins.join('\n')}\n`)
             lines.splice(b.end + 1, 0, ...ins)
             written++
@@ -336,7 +399,11 @@ function main(argv: readonly string[]): number {
     for (const m of missing) console.log('left without tabs ' + m)
     if (verify && !dryRun && written) {
         const r = docTests(pages, process.env)
-        const summary = r.output.split('\n').filter(l => /\b(pass|fail)\b/.test(l)).slice(-2).join('\n')
+        const summary = r.output
+            .split('\n')
+            .filter((l) => /\b(pass|fail)\b/.test(l))
+            .slice(-2)
+            .join('\n')
         console.log(r.status === 0 ? `doc-code tests of the pages pass\n${summary}` : `doc-code tests of the pages FAIL:\n${r.output.slice(-3000)}`)
         return r.status === 0 ? 0 : 1
     }

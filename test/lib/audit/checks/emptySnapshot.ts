@@ -26,10 +26,10 @@ export function checkEmptySnapshots(sf: ts.SourceFile, file: string): Finding[] 
     const out: Finding[] = []
     const visit = (n: ts.Node): void => {
         if (
-            ts.isCallExpression(n)
-            && ts.isPropertyAccessExpression(n.expression)
-            && SNAPSHOT_MATCHERS.has(n.expression.name.text)
-            && n.arguments.length === 0
+            ts.isCallExpression(n) &&
+            ts.isPropertyAccessExpression(n.expression) &&
+            SNAPSHOT_MATCHERS.has(n.expression.name.text) &&
+            n.arguments.length === 0
         ) {
             const matcher = n.expression.name.text
             out.push({

@@ -17,16 +17,7 @@
 //     `imports` map in `package.json` resolve at parse time, so there is
 //     no top-level await and no TDZ window.
 
-export {
-    describe,
-    test,
-    it,
-    expect,
-    beforeAll,
-    afterAll,
-    beforeEach,
-    afterEach,
-} from '#test-runtime'
+export { describe, test, it, expect, beforeAll, afterAll, beforeEach, afterEach } from '#test-runtime'
 
 // A user/application error sentinel for transaction-body tests. Defined at the
 // mock level (testContext) so the MockQueryRunner's `isSqlError` can recognise
@@ -38,5 +29,4 @@ declare global {
     var Bun: { version: string } | undefined
 }
 
-export const TEST_RUNTIME: 'bun' | 'vitest' =
-    typeof globalThis.Bun !== 'undefined' ? 'bun' : 'vitest'
+export const TEST_RUNTIME: 'bun' | 'vitest' = typeof globalThis.Bun !== 'undefined' ? 'bun' : 'vitest'

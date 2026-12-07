@@ -11,13 +11,21 @@ const NON_CELL_CONNECTORS = new Set(['documentation'])
 const NON_CELL_DATABASES = new Set(['general'])
 
 function isDir(p: string): boolean {
-    try { return statSync(p).isDirectory() } catch { return false }
+    try {
+        return statSync(p).isDirectory()
+    } catch {
+        return false
+    }
 }
 function isFile(p: string): boolean {
-    try { return statSync(p).isFile() } catch { return false }
+    try {
+        return statSync(p).isFile()
+    } catch {
+        return false
+    }
 }
 function dirs(p: string): string[] {
-    return readdirSync(p).filter(n => isDir(join(p, n)))
+    return readdirSync(p).filter((n) => isDir(join(p, n)))
 }
 
 export function cellTestFiles(): string[] {
@@ -61,7 +69,10 @@ export function typesNegativeTestFiles(): string[] {
         const walk = (d: string): void => {
             for (const fn of readdirSync(d)) {
                 const p = join(d, fn)
-                if (isDir(p)) { walk(p); continue }
+                if (isDir(p)) {
+                    walk(p)
+                    continue
+                }
                 if (fn.endsWith('.test.ts') && isFile(p)) out.push(p)
             }
         }
@@ -79,7 +90,10 @@ export function outsideMatrixTestFiles(): string[] {
     const walk = (d: string): void => {
         for (const fn of readdirSync(d)) {
             const p = join(d, fn)
-            if (isDir(p)) { walk(p); continue }
+            if (isDir(p)) {
+                walk(p)
+                continue
+            }
             if (fn.endsWith('.test.ts') && isFile(p)) out.push(p)
         }
     }
@@ -99,7 +113,10 @@ export function supportFiles(): string[] {
         if (NOT_WALKED_TOOLS.has(d)) return
         for (const fn of readdirSync(d)) {
             const p = join(d, fn)
-            if (isDir(p)) { walk(p); continue }
+            if (isDir(p)) {
+                walk(p)
+                continue
+            }
             if (fn.endsWith('.ts') && !fn.endsWith('.test.ts') && !fn.endsWith('.d.ts') && isFile(p)) out.push(p)
         }
     }

@@ -38,8 +38,11 @@ function literalKey(n: ts.Expression): string | null {
     if (n.kind === ts.SyntaxKind.FalseKeyword) return 'bool:false'
     if (n.kind === ts.SyntaxKind.NullKeyword) return 'null'
     // `-1`, `+2` etc. — a unary on a numeric literal is still a fixed value.
-    if (ts.isPrefixUnaryExpression(n) && ts.isNumericLiteral(n.operand)
-        && (n.operator === ts.SyntaxKind.MinusToken || n.operator === ts.SyntaxKind.PlusToken)) {
+    if (
+        ts.isPrefixUnaryExpression(n) &&
+        ts.isNumericLiteral(n.operand) &&
+        (n.operator === ts.SyntaxKind.MinusToken || n.operator === ts.SyntaxKind.PlusToken)
+    ) {
         return 'num:' + (n.operator === ts.SyntaxKind.MinusToken ? '-' : '') + n.operand.text
     }
     return null
@@ -83,15 +86,29 @@ export function checkTautologies(sf: ts.SourceFile, file: string): Finding[] {
             if (actual) {
                 if (EQ_MATCHERS.has(matcher) && n.arguments.length === 1) {
                     const expected = n.arguments[0]!
-                    const ak = literalKey(actual), ek = literalKey(expected)
+                    const ak = literalKey(actual),
+                        ek = literalKey(expected)
                     if (ak !== null && ek !== null && ak === ek) {
-                        flag(n, `\`expect(${actual.getText(sf)}).${matcher}(${expected.getText(sf)})\` compares a literal to the same literal — it always passes and validates nothing. Assert the actual computed value instead`)
+                        flag(
+                            n,
+                            `\`expect(${actual.getText(sf)}).${matcher}(${expected.getText(sf)})\` compares a literal to the same literal — it always passes and validates nothing. Assert the actual computed value instead`,
+                        )
                     } else if (isPureRef(actual) && isPureRef(expected) && actual.getText(sf) === expected.getText(sf)) {
-                        flag(n, `\`expect(${actual.getText(sf)}).${matcher}(${expected.getText(sf)})\` compares a value to itself — it always passes and pins nothing. Assert against the expected value, not the same expression`)
+                        flag(
+                            n,
+                            `\`expect(${actual.getText(sf)}).${matcher}(${expected.getText(sf)})\` compares a value to itself — it always passes and pins nothing. Assert against the expected value, not the same expression`,
+                        )
                     }
-                } else if (matcher === 'toBeGreaterThanOrEqual' && n.arguments.length === 1
-                    && literalKey(n.arguments[0]!) === 'num:0' && isLengthAccess(actual)) {
-                    flag(n, `\`expect(${actual.getText(sf)}).toBeGreaterThanOrEqual(0)\` is vacuous — a \`.length\` is always ≥ 0. Assert the exact length (\`.toBe(n)\`) or the actual contents`)
+                } else if (
+                    matcher === 'toBeGreaterThanOrEqual' &&
+                    n.arguments.length === 1 &&
+                    literalKey(n.arguments[0]!) === 'num:0' &&
+                    isLengthAccess(actual)
+                ) {
+                    flag(
+                        n,
+                        `\`expect(${actual.getText(sf)}).toBeGreaterThanOrEqual(0)\` is vacuous — a \`.length\` is always ≥ 0. Assert the exact length (\`.toBe(n)\`) or the actual contents`,
+                    )
                 }
             }
         }

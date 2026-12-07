@@ -54,9 +54,18 @@ function isDiagnosticContext(node: ts.Expression): boolean {
     let found = false
     const scan = (n: ts.Node): void => {
         if (found) return
-        if (ts.isPropertyAccessExpression(n) && DIAG_PROP.has(n.name.text)) { found = true; return }
-        if (ts.isIdentifier(n) && DIAG_IDENT.test(n.text)) { found = true; return }
-        if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && DIAG_CALL.test(n.expression.text)) { found = true; return }
+        if (ts.isPropertyAccessExpression(n) && DIAG_PROP.has(n.name.text)) {
+            found = true
+            return
+        }
+        if (ts.isIdentifier(n) && DIAG_IDENT.test(n.text)) {
+            found = true
+            return
+        }
+        if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && DIAG_CALL.test(n.expression.text)) {
+            found = true
+            return
+        }
         n.forEachChild(scan)
     }
     scan(node)

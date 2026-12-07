@@ -33,7 +33,11 @@ const TEST_IT = new Set(['test', 'it'])
 // matched closing quote + a trailing `,`/`)` so prose like `it (\`x\`)` is not one).
 const COMMENT_TEST_CALL = /\b(?:test|it)\s*(?:\.\s*(?:only|skip|todo|fails|skipIf|runIf|each|concurrent|sequential))?\s*\(\s*(['"`])(?:\\.|(?!\1).)*\1\s*[,)]/
 
-interface Cmt { startLine: number, endLine: number, text: string }
+interface Cmt {
+    startLine: number
+    endLine: number
+    text: string
+}
 
 function lineAt(sf: ts.SourceFile, pos: number): number {
     return sf.getLineAndCharacterOfPosition(pos).line + 1
@@ -61,7 +65,7 @@ function isOutermostRunnerCall(call: ts.CallExpression): boolean {
 // parsed tree) rather than a raw scanner loop — see its docstring: a bare
 // scanner goes blind past the first template literal in the file.
 function scanComments(sf: ts.SourceFile): Cmt[] {
-    return allComments(sf).map(c => ({
+    return allComments(sf).map((c) => ({
         startLine: lineAt(sf, c.pos),
         endLine: lineAt(sf, c.end),
         text: sf.text.slice(c.pos, c.end),
@@ -100,7 +104,7 @@ function validLines(sf: ts.SourceFile): Set<number> {
         let j = i
         while (j + 1 < comments.length && comments[j + 1]!.startLine - comments[j]!.endLine <= 2) j++
         const run = comments.slice(i, j + 1)
-        if (run.some(c => COMMENT_TEST_CALL.test(c.text))) {
+        if (run.some((c) => COMMENT_TEST_CALL.test(c.text))) {
             for (const c of run) for (let l = c.startLine; l <= c.endLine; l++) valid.add(l)
         }
         i = j + 1
@@ -119,7 +123,8 @@ export function checkMarkerPlacement(sf: ts.SourceFile, file: string): Finding[]
                 rule: 'misplaced-marker',
                 file,
                 line: c.startLine,
-                message: 'a `// TODO[BUG]:` / `// TODO[LIMITATION]:` / `// NOT-APPLICABLE:` marker must sit AT a test — in the comment block directly above a `test(...)` / `it(...)` / `describe(...)` (the test may itself be commented out), or inside a test body. This one is not attached to any test (file scope, a helper, or floating prose). Move it to the test it explains, or remove it',
+                message:
+                    'a `// TODO[BUG]:` / `// TODO[LIMITATION]:` / `// NOT-APPLICABLE:` marker must sit AT a test — in the comment block directly above a `test(...)` / `it(...)` / `describe(...)` (the test may itself be commented out), or inside a test body. This one is not attached to any test (file scope, a helper, or floating prose). Move it to the test it explains, or remove it',
             })
         }
     }

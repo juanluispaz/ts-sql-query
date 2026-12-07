@@ -297,7 +297,9 @@ export interface TestContextOptions<CONN> {
 // re-throws it instead of wrapping it in a TsSqlQueryExecutionError.
 class RollbackSignal extends Error {
     override readonly name = 'RollbackSignal'
-    constructor() { super('rollback') }
+    constructor() {
+        super('rollback')
+    }
 }
 
 // A user/application error thrown from a transaction body — NOT a SQL/driver
@@ -324,8 +326,11 @@ class TestMockQueryRunner extends MockQueryRunner {
 }
 
 const NON_CONSUMING_TYPES = new Set<string>([
-    'beginTransaction', 'commit', 'rollback',
-    'executeProcedure', 'executeDatabaseSchemaModification',
+    'beginTransaction',
+    'commit',
+    'rollback',
+    'executeProcedure',
+    'executeDatabaseSchemaModification',
     'executeConnectionConfiguration',
 ])
 
@@ -340,18 +345,21 @@ export function createTestContext<CONN>(opts: TestContextOptions<CONN>): TestCon
     // only "data query" calls (selects/inserts/updates/deletes/function)
     // consume from `mockQueue`, and use FIFO `shift()` so the queue index
     // stays decoupled from the runner's index.
-    const mockRunner = new TestMockQueryRunner((type, _query, _params) => {
-        if (NON_CONSUMING_TYPES.has(type)) return undefined
-        return mockQueue.shift()
-    }, {
-        database: opts.database,
-        ...(opts.mockQueryRunner ? { queryRunner: opts.mockQueryRunner } : {}),
-        // Sync cells hand results back through SynchronousPromise so `sync()`
-        // can unwrap them in the mock loop; every other cell omits it (native
-        // Promise). Conditional spread because `exactOptionalPropertyTypes`
-        // forbids assigning `undefined` to the optional `promise` field.
-        ...(opts.promiseProvider ? { promise: opts.promiseProvider } : {}),
-    })
+    const mockRunner = new TestMockQueryRunner(
+        (type, _query, _params) => {
+            if (NON_CONSUMING_TYPES.has(type)) return undefined
+            return mockQueue.shift()
+        },
+        {
+            database: opts.database,
+            ...(opts.mockQueryRunner ? { queryRunner: opts.mockQueryRunner } : {}),
+            // Sync cells hand results back through SynchronousPromise so `sync()`
+            // can unwrap them in the mock loop; every other cell omits it (native
+            // Promise). Conditional spread because `exactOptionalPropertyTypes`
+            // forbids assigning `undefined` to the optional `promise` field.
+            ...(opts.promiseProvider ? { promise: opts.promiseProvider } : {}),
+        },
+    )
 
     let shutdownReal: (() => Promise<void>) | null = null
     // Sits between the capture interceptor and the runner it wraps, so a
@@ -551,7 +559,9 @@ export function createTestContext<CONN>(opts: TestContextOptions<CONN>): TestCon
                 transaction(inner: () => Promise<void>): Promise<void>
             }
             try {
-                await c.transaction(async () => { await fn() })
+                await c.transaction(async () => {
+                    await fn()
+                })
             } finally {
                 try {
                     if (opts.realDbEnabled && opts.onReseed && realRunner) {

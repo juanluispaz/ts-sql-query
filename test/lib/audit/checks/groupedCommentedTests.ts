@@ -28,7 +28,10 @@ import { allComments } from '../ast.js'
 // matches (capture groups ignored), so its length is the call count.
 const TEST_CALL_G = /\b(?:test|it)\s*(?:\.\s*(?:only|skip|todo|fails|skipIf|runIf|each|concurrent|sequential))?\s*\(\s*(['"`])(?:\\.|(?!\1).)*\1\s*[,)]/g
 
-interface Cmt { startLine: number, text: string }
+interface Cmt {
+    startLine: number
+    text: string
+}
 
 export function checkGroupedCommentedTests(sf: ts.SourceFile, file: string): Finding[] {
     const out: Finding[] = []

@@ -13,7 +13,16 @@ import type { QueryDb } from '../codeIndexer/db.js'
 // `decl_kind`/`abstract` describe the DECLARING type (for a member: its owner; for a
 // symbol: itself), so a caller can prefer a sample on an implementation class — best if
 // abstract — over an interface.
-export interface NameRow { name: string, src: 'symbol' | 'member', kind: string, decl_kind: string, abstract: number, path: string, line: number, vis: string }
+export interface NameRow {
+    name: string
+    src: 'symbol' | 'member'
+    kind: string
+    decl_kind: string
+    abstract: number
+    path: string
+    line: number
+    vis: string
+}
 export function nameIndex(db: QueryDb): NameRow[] {
     const syms = db.all<NameRow>(
         `SELECT s.name, 'symbol' AS src, s.kind, s.kind AS decl_kind, s.is_abstract AS abstract, m.path, s.start_line AS line,
@@ -29,7 +38,14 @@ export function nameIndex(db: QueryDb): NameRow[] {
 
 // The INNERMOST declared element whose span contains `line` in the module at `path` — the
 // function/method (or symbol) that encloses that source line, for `--search-location`.
-export interface Enclosing { name: string, kind: string, owner: string | null, path: string, start_line: number, end_line: number }
+export interface Enclosing {
+    name: string
+    kind: string
+    owner: string | null
+    path: string
+    start_line: number
+    end_line: number
+}
 export function enclosingAt(db: QueryDb, path: string, line: number): Enclosing | null {
     const [row] = db.all<Enclosing>(
         `SELECT name, kind, owner, path, start_line, end_line FROM (
@@ -49,10 +65,10 @@ export function enclosingAt(db: QueryDb, path: string, line: number): Enclosing 
 
 // ── R1: existence + classification ───────────────────────────────────────────
 export interface Existence {
-    in_simplified: number   // members with this name on a simplified-map def
-    public_sym: number      // top-level exported symbols with this name
-    any_sym: number         // any symbol (public or internal) with this name
-    any_member: number      // any member with this name
+    in_simplified: number // members with this name on a simplified-map def
+    public_sym: number // top-level exported symbols with this name
+    any_sym: number // any symbol (public or internal) with this name
+    any_member: number // any member with this name
 }
 
 export function existence(db: QueryDb, name: string): Existence {
@@ -72,20 +88,24 @@ export function existence(db: QueryDb, name: string): Existence {
 export interface SymbolHit {
     name: string
     kind: string
-    is_public: number          // directly importable through package exports
-    is_public_surface: number  // part of the public surface (importable OR fluent-API/simplified interface)
+    is_public: number // directly importable through package exports
+    is_public_surface: number // part of the public surface (importable OR fluent-API/simplified interface)
     is_exported: number
     path: string
     area: string
     export_subpath: string | null
     start_line: number
     start_col: number
-    end_line: number       // enclosing scope: the symbol declaration spans start_line..end_line
+    end_line: number // enclosing scope: the symbol declaration spans start_line..end_line
     jsdoc: string | null
 }
 
 // The paths of the package a symbol is imported from (v2 first), for the classification.
-export interface ExportPathHit { subpath: string, version: string, deprecated: number }
+export interface ExportPathHit {
+    subpath: string
+    version: string
+    deprecated: number
+}
 export function exportPathsOf(db: QueryDb, name: string): ExportPathHit[] {
     return db.all<ExportPathHit>(
         `SELECT DISTINCT e.subpath, e.version, e.deprecated FROM export_path e JOIN symbol s ON s.id=e.symbol_id
@@ -107,8 +127,8 @@ export function symbols(db: QueryDb, name: string): SymbolHit[] {
 export interface MemberHit {
     name: string
     kind: string
-    visibility: string        // public | public_impl | internal (materialised in the index)
-    access: string            // public | protected | private | #private
+    visibility: string // public | public_impl | internal (materialised in the index)
+    access: string // public | protected | private | #private
     is_implementation: number // 1 = the impl declaration (has a body); 0 = an overload/interface signature
     signature: string | null
     jsdoc: string | null
@@ -118,7 +138,7 @@ export interface MemberHit {
     path: string
     start_line: number
     start_col: number
-    end_line: number       // enclosing scope: the member declaration spans start_line..end_line
+    end_line: number // enclosing scope: the member declaration spans start_line..end_line
 }
 
 export function members(db: QueryDb, name: string): MemberHit[] {
@@ -137,7 +157,10 @@ export function members(db: QueryDb, name: string): MemberHit[] {
 // for the "exposed by X, Y" detail. (The public/internal verdict itself is materialised
 // on member.visibility; this just names the interfaces.) A public interface is one with
 // is_public_surface=1 and kind='interface'.
-export interface PublicIface { owner: string, area: string }
+export interface PublicIface {
+    owner: string
+    area: string
+}
 export function publicInterfacesDeclaring(db: QueryDb, memberName: string): PublicIface[] {
     return db.all<PublicIface>(
         `SELECT DISTINCT s.name AS owner, m.area
@@ -158,9 +181,9 @@ export interface ImplHit {
     path: string
     class_start: number
     class_end: number
-    impl_start: number | null   // this class's own declaration of the member (null = inherited)
+    impl_start: number | null // this class's own declaration of the member (null = inherited)
     impl_end: number | null
-    inherited_from: string | null  // when inherited: the nearest ancestor class that declares it
+    inherited_from: string | null // when inherited: the nearest ancestor class that declares it
 }
 // Every class that has the member: one whose heritage closure (extends/implements, through classes,
 // interfaces and composing aliases; synthesised and commented edges left out) reaches a type that
@@ -169,40 +192,60 @@ export interface ImplHit {
 // class of the chain that implements it and each dialect, overriding or not; a protected method that
 // no interface declares starts from the first class that declares it.
 export function implementedBy(db: QueryDb, memberName: string): ImplHit[] {
-    const declaring = new Set(db.all<{ id: number }>(
-        `SELECT DISTINCT mb.symbol_id AS id FROM member mb JOIN symbol s ON s.id=mb.symbol_id JOIN module m ON m.id=s.module_id
-         WHERE mb.name=? AND m.area!='simplified'`, [memberName]).map(r => r.id))
+    const declaring = new Set(
+        db
+            .all<{ id: number }>(
+                `SELECT DISTINCT mb.symbol_id AS id FROM member mb JOIN symbol s ON s.id=mb.symbol_id JOIN module m ON m.id=s.module_id
+         WHERE mb.name=? AND m.area!='simplified'`,
+                [memberName],
+            )
+            .map((r) => r.id),
+    )
     if (!declaring.size) return []
-    const classes = db.all<{ id: number, name: string, path: string, start_line: number, end_line: number }>(
+    const classes = db.all<{ id: number; name: string; path: string; start_line: number; end_line: number }>(
         `SELECT s.id, s.name, m.path, s.start_line, s.end_line FROM symbol s JOIN module m ON m.id=s.module_id
-         WHERE s.kind='class' AND m.area!='simplified'`)
+         WHERE s.kind='class' AND m.area!='simplified'`,
+    )
     const idsByName = new Map<string, number[]>()
-    for (const s of db.all<{ id: number, name: string }>(`SELECT s.id, s.name FROM symbol s JOIN module m ON m.id=s.module_id WHERE m.area!='simplified'`)) {
-        const l = idsByName.get(s.name) ?? []; if (!l.length) idsByName.set(s.name, l); l.push(s.id)
+    for (const s of db.all<{ id: number; name: string }>(`SELECT s.id, s.name FROM symbol s JOIN module m ON m.id=s.module_id WHERE m.area!='simplified'`)) {
+        const l = idsByName.get(s.name) ?? []
+        if (!l.length) idsByName.set(s.name, l)
+        l.push(s.id)
     }
-    const bases = new Map<number, { id: number, extendsClass: boolean }[]>()
-    const kindOf = new Map<number, string>(db.all<{ id: number, kind: string }>(`SELECT id, kind FROM symbol`).map(r => [r.id, r.kind]))
-    for (const h of db.all<{ symbol_id: number, base_name: string, relation: string }>(`SELECT symbol_id, base_name, relation FROM heritage WHERE commented=0 AND simplified=0`)) {
-        const l = bases.get(h.symbol_id) ?? []; if (!l.length) bases.set(h.symbol_id, l)
+    const bases = new Map<number, { id: number; extendsClass: boolean }[]>()
+    const kindOf = new Map<number, string>(db.all<{ id: number; kind: string }>(`SELECT id, kind FROM symbol`).map((r) => [r.id, r.kind]))
+    for (const h of db.all<{ symbol_id: number; base_name: string; relation: string }>(
+        `SELECT symbol_id, base_name, relation FROM heritage WHERE commented=0 AND simplified=0`,
+    )) {
+        const l = bases.get(h.symbol_id) ?? []
+        if (!l.length) bases.set(h.symbol_id, l)
         for (const b of idsByName.get(h.base_name) ?? []) l.push({ id: b, extendsClass: h.relation === 'extends' && kindOf.get(b) === 'class' })
     }
-    const own = new Map<number, { start_line: number, end_line: number }>()
-    for (const r of db.all<{ symbol_id: number, start_line: number, end_line: number }>(
-        `SELECT symbol_id, min(start_line) AS start_line, max(end_line) AS end_line FROM member WHERE name=? GROUP BY symbol_id`, [memberName])) own.set(r.symbol_id, r)
+    const own = new Map<number, { start_line: number; end_line: number }>()
+    for (const r of db.all<{ symbol_id: number; start_line: number; end_line: number }>(
+        `SELECT symbol_id, min(start_line) AS start_line, max(end_line) AS end_line FROM member WHERE name=? GROUP BY symbol_id`,
+        [memberName],
+    ))
+        own.set(r.symbol_id, r)
     const reaches = (id: number): boolean => {
-        const seen = new Set<number>([id]); const stack = [id]
+        const seen = new Set<number>([id])
+        const stack = [id]
         while (stack.length) {
             const s = stack.pop()!
             if (declaring.has(s)) return true
-            for (const b of bases.get(s) ?? []) if (!seen.has(b.id)) { seen.add(b.id); stack.push(b.id) }
+            for (const b of bases.get(s) ?? [])
+                if (!seen.has(b.id)) {
+                    seen.add(b.id)
+                    stack.push(b.id)
+                }
         }
         return false
     }
-    const nameOf = new Map(classes.map(c => [c.id, c.name]))
+    const nameOf = new Map(classes.map((c) => [c.id, c.name]))
     const inheritedFrom = (id: number): string | null => {
         let cur: number | undefined = id
         for (let guard = 0; cur !== undefined && guard < 50; guard++) {
-            const parent: number | undefined = (bases.get(cur) ?? []).find(b => b.extendsClass)?.id
+            const parent: number | undefined = (bases.get(cur) ?? []).find((b) => b.extendsClass)?.id
             if (parent === undefined) return null
             if (own.has(parent)) return nameOf.get(parent) ?? null
             cur = parent
@@ -214,8 +257,12 @@ export function implementedBy(db: QueryDb, memberName: string): ImplHit[] {
         if (!reaches(c.id)) continue
         const o = own.get(c.id)
         out.push({
-            cls: c.name, path: c.path, class_start: c.start_line, class_end: c.end_line,
-            impl_start: o?.start_line ?? null, impl_end: o?.end_line ?? null,
+            cls: c.name,
+            path: c.path,
+            class_start: c.start_line,
+            class_end: c.end_line,
+            impl_start: o?.start_line ?? null,
+            impl_end: o?.end_line ?? null,
             inherited_from: o ? null : inheritedFrom(c.id),
         })
     }
@@ -224,7 +271,12 @@ export function implementedBy(db: QueryDb, memberName: string): ImplHit[] {
 
 // The simplified-map defs that declare `memberName`, with their location (the curated
 // public contract the implementing classes realize).
-export interface DefLoc { name: string, path: string, start_line: number, end_line: number }
+export interface DefLoc {
+    name: string
+    path: string
+    start_line: number
+    end_line: number
+}
 export function simplifiedDefsDeclaring(db: QueryDb, memberName: string): DefLoc[] {
     return db.all<DefLoc>(
         `SELECT DISTINCT s.name, m.path, s.start_line, s.end_line
@@ -239,17 +291,17 @@ export function simplifiedDefsDeclaring(db: QueryDb, memberName: string): DefLoc
 // strict (default): stop climbing a branch as soon as it reaches the public
 // queryBuilders layer (record that hop). broad: keep climbing the whole graph.
 export interface ChainHop {
-    callee: string          // the name being called at this edge
-    caller: string          // the enclosing scope that calls it
+    callee: string // the name being called at this edge
+    caller: string // the enclosing scope that calls it
     caller_kind: string
-    area: string            // module area of the caller (queryBuilders | connections | expressions | …) — for classifying the public entry point
+    area: string // module area of the caller (queryBuilders | connections | expressions | …) — for classifying the public entry point
     path: string
-    call_line: number       // the EXACT line where `caller` invokes `callee`
+    call_line: number // the EXACT line where `caller` invokes `callee`
     call_col: number
-    caller_start_line: number | null   // the caller's body span (open this to read the calling function)
+    caller_start_line: number | null // the caller's body span (open this to read the calling function)
     caller_end_line: number | null
-    depth: number           // hops away from the seed
-    is_public_hop: number   // 1 when the CALLER is itself public (a public/public_impl member, or a public-surface symbol) — a public entry point, in ANY area
+    depth: number // hops away from the seed
+    is_public_hop: number // 1 when the CALLER is itself public (a public/public_impl member, or a public-surface symbol) — a public entry point, in ANY area
 }
 
 const CHAIN_MAX_DEPTH = 8
@@ -272,7 +324,11 @@ export function callChain(db: QueryDb, seed: string, broad: boolean, resolved: b
 // The caller scope of an invocation, resolved to its declaration ID (member or top-level symbol) by
 // (module, name, span-start). ~98% of caller scopes map; the rest (arrow/anonymous scopes with no
 // declMap row) return null → the precise walk records the hop but does not climb past them.
-interface ScopeRef { kind: 'm' | 's', id: number, isPublic: boolean }
+interface ScopeRef {
+    kind: 'm' | 's'
+    id: number
+    isPublic: boolean
+}
 function scopeIdResolver(db: QueryDb): (moduleId: number, name: string, startLine: number) => ScopeRef | null {
     const cache = new Map<string, ScopeRef | null>()
     return (moduleId, name, startLine) => {
@@ -280,14 +336,17 @@ function scopeIdResolver(db: QueryDb): (moduleId: number, name: string, startLin
         const hit = cache.get(key)
         if (hit !== undefined) return hit
         let res: ScopeRef | null = null
-        const [mb] = db.all<{ id: number, visibility: string }>(
+        const [mb] = db.all<{ id: number; visibility: string }>(
             `SELECT mb.id, mb.visibility FROM member mb JOIN symbol s ON s.id=mb.symbol_id
-             WHERE s.module_id=? AND mb.start_line=? AND mb.name=? LIMIT 1`, [moduleId, startLine, name])
+             WHERE s.module_id=? AND mb.start_line=? AND mb.name=? LIMIT 1`,
+            [moduleId, startLine, name],
+        )
         if (mb) res = { kind: 'm', id: mb.id, isPublic: mb.visibility === 'public' || mb.visibility === 'public_impl' }
         else {
-            const [sy] = db.all<{ id: number, is_public_surface: number }>(
+            const [sy] = db.all<{ id: number; is_public_surface: number }>(
                 `SELECT id, is_public_surface FROM symbol WHERE module_id=? AND start_line=? AND name=? LIMIT 1`,
-                [moduleId, startLine, name])
+                [moduleId, startLine, name],
+            )
             if (sy) res = { kind: 's', id: sy.id, isPublic: sy.is_public_surface === 1 }
         }
         cache.set(key, res)
@@ -296,14 +355,18 @@ function scopeIdResolver(db: QueryDb): (moduleId: number, name: string, startLin
 }
 
 function callChainResolved(db: QueryDb, seed: string, broad: boolean): ChainResult {
-    interface Node { kind: 'm' | 's', id: number, name: string }
+    interface Node {
+        kind: 'm' | 's'
+        id: number
+        name: string
+    }
     const seedNodes: Node[] = [
-        ...db.all<{ id: number }>(`SELECT id FROM member WHERE name=?`, [seed]).map(r => ({ kind: 'm' as const, id: r.id, name: seed })),
-        ...db.all<{ id: number }>(`SELECT id FROM symbol WHERE name=?`, [seed]).map(r => ({ kind: 's' as const, id: r.id, name: seed })),
+        ...db.all<{ id: number }>(`SELECT id FROM member WHERE name=?`, [seed]).map((r) => ({ kind: 'm' as const, id: r.id, name: seed })),
+        ...db.all<{ id: number }>(`SELECT id FROM symbol WHERE name=?`, [seed]).map((r) => ({ kind: 's' as const, id: r.id, name: seed })),
     ]
     const scopeOf = scopeIdResolver(db)
     const hops: ChainHop[] = []
-    const visited = new Set<string>(seedNodes.map(n => `${n.kind}:${n.id}`))
+    const visited = new Set<string>(seedNodes.map((n) => `${n.kind}:${n.id}`))
     let frontier = seedNodes
     let truncated = false
 
@@ -312,29 +375,51 @@ function callChainResolved(db: QueryDb, seed: string, broad: boolean): ChainResu
         for (const node of frontier) {
             const col = node.kind === 'm' ? 'resolved_member_id' : 'resolved_symbol_id'
             const rows = db.all<{
-                caller_name: string, caller_kind: string, call_line: number, call_col: number,
-                caller_start_line: number | null, caller_end_line: number | null,
-                path: string, area: string, module_id: number,
-            }>(`SELECT i.caller_name, i.caller_kind, i.line AS call_line, i.col AS call_col,
+                caller_name: string
+                caller_kind: string
+                call_line: number
+                call_col: number
+                caller_start_line: number | null
+                caller_end_line: number | null
+                path: string
+                area: string
+                module_id: number
+            }>(
+                `SELECT i.caller_name, i.caller_kind, i.line AS call_line, i.col AS call_col,
                        i.caller_start_line, i.caller_end_line, m.path, m.area, i.module_id
                 FROM invocation i JOIN module m ON m.id=i.module_id
-                WHERE i.${col}=? AND i.caller_name IS NOT NULL`, [node.id])
+                WHERE i.${col}=? AND i.caller_name IS NOT NULL`,
+                [node.id],
+            )
             for (const r of rows) {
-                if (hops.length >= CHAIN_MAX_EDGES) { truncated = true; break }
+                if (hops.length >= CHAIN_MAX_EDGES) {
+                    truncated = true
+                    break
+                }
                 const caller = r.caller_start_line !== null ? scopeOf(r.module_id, r.caller_name, r.caller_start_line) : null
                 const isPublic = caller?.isPublic ? 1 : 0
                 hops.push({
-                    callee: node.name, caller: r.caller_name, caller_kind: r.caller_kind, area: r.area,
-                    path: r.path, call_line: r.call_line, call_col: r.call_col,
-                    caller_start_line: r.caller_start_line, caller_end_line: r.caller_end_line,
-                    depth, is_public_hop: isPublic,
+                    callee: node.name,
+                    caller: r.caller_name,
+                    caller_kind: r.caller_kind,
+                    area: r.area,
+                    path: r.path,
+                    call_line: r.call_line,
+                    call_col: r.call_col,
+                    caller_start_line: r.caller_start_line,
+                    caller_end_line: r.caller_end_line,
+                    depth,
+                    is_public_hop: isPublic,
                 })
                 // strict: a PUBLIC hop is a stopping point; only climb when we can map the caller to an ID
                 // (an unmapped arrow/anonymous scope is a leaf for the precise walk).
                 const stopHere = !broad && isPublic === 1
                 if (caller && !stopHere) {
                     const key = `${caller.kind}:${caller.id}`
-                    if (!visited.has(key)) { visited.add(key); next.push({ kind: caller.kind, id: caller.id, name: r.caller_name }) }
+                    if (!visited.has(key)) {
+                        visited.add(key)
+                        next.push({ kind: caller.kind, id: caller.id, name: r.caller_name })
+                    }
                 }
             }
             if (truncated) break
@@ -369,17 +454,33 @@ function callChainByName(db: QueryDb, seed: string, broad: boolean): ChainResult
         const next: string[] = []
         for (const callee of frontier) {
             const rows = db.all<{
-                caller_name: string, caller_kind: string, call_line: number, call_col: number,
-                caller_start_line: number | null, caller_end_line: number | null,
-                path: string, area: string, caller_public: number,
+                caller_name: string
+                caller_kind: string
+                call_line: number
+                call_col: number
+                caller_start_line: number | null
+                caller_end_line: number | null
+                path: string
+                area: string
+                caller_public: number
             }>(stmt, [callee])
             for (const r of rows) {
-                if (hops.length >= CHAIN_MAX_EDGES) { truncated = true; break }
+                if (hops.length >= CHAIN_MAX_EDGES) {
+                    truncated = true
+                    break
+                }
                 hops.push({
-                    callee, caller: r.caller_name, caller_kind: r.caller_kind, area: r.area,
-                    path: r.path, call_line: r.call_line, call_col: r.call_col,
+                    callee,
+                    caller: r.caller_name,
+                    caller_kind: r.caller_kind,
+                    area: r.area,
+                    path: r.path,
+                    call_line: r.call_line,
+                    call_col: r.call_col,
                     caller_start_line: r.caller_start_line,
-                    caller_end_line: r.caller_end_line, depth, is_public_hop: r.caller_public,
+                    caller_end_line: r.caller_end_line,
+                    depth,
+                    is_public_hop: r.caller_public,
                 })
                 // strict: a PUBLIC hop is a stopping point (we reached the public API) — don't climb past it.
                 const stopHere = !broad && r.caller_public === 1
@@ -397,7 +498,10 @@ function callChainByName(db: QueryDb, seed: string, broad: boolean): ChainResult
 }
 
 // ── neg_type (§11.2): which negative assertions guard the name, by db ────────
-export interface NegCoverageRow { db: string, assertions: number }
+export interface NegCoverageRow {
+    db: string
+    assertions: number
+}
 export function negCoverage(db: QueryDb, name: string): NegCoverageRow[] {
     return db.all<NegCoverageRow>(
         `SELECT nt.db, count(DISTINCT nt.id) AS assertions
@@ -408,7 +512,13 @@ export function negCoverage(db: QueryDb, name: string): NegCoverageRow[] {
 }
 // --neg-types full: the actual assertions (the rule comment + rejected snippet + file:line), not a
 // count — what a negative-test author needs to model a new @ts-expect-error lock on (cases H/I).
-export interface NegAssertion { db: string, file: string, line: number, description: string | null, snippet: string | null }
+export interface NegAssertion {
+    db: string
+    file: string
+    line: number
+    description: string | null
+    snippet: string | null
+}
 export function negAssertions(db: QueryDb, name: string): NegAssertion[] {
     return db.all<NegAssertion>(
         `SELECT nt.db, nt.file, nt.marker_line AS line, nt.description, nt.snippet
@@ -426,7 +536,7 @@ export interface DocHit {
     md_col: number
     kind: string
     dbs: string
-    block_start: number    // enclosing scope: the doc snippet's markdown fence spans block_start..block_end
+    block_start: number // enclosing scope: the doc snippet's markdown fence spans block_start..block_end
     block_end: number
 }
 // `dbs` is a comma-list of the databases the snippet is copied into; the searcher's --coord
@@ -471,7 +581,7 @@ export interface DefDocHit {
     page: string
     md_line: number
     db: string
-    block_start: number    // enclosing scope: the simplified-def snippet's markdown fence
+    block_start: number // enclosing scope: the simplified-def snippet's markdown fence
     block_end: number
 }
 export function memberShownInSimplified(db: QueryDb, memberName: string): DefDocHit[] {
@@ -488,21 +598,17 @@ export function memberShownInSimplified(db: QueryDb, memberName: string): DefDoc
 
 // ── global-filter / coord validation: known axis values + the matrix cells ───
 export function knownDbs(db: QueryDb): string[] {
-    return db.all<{ db: string }>(
-        `SELECT DISTINCT db FROM test_block UNION SELECT DISTINCT db FROM doc_test_block ORDER BY db`,
-    ).map(r => r.db)
+    return db.all<{ db: string }>(`SELECT DISTINCT db FROM test_block UNION SELECT DISTINCT db FROM doc_test_block ORDER BY db`).map((r) => r.db)
 }
 // The compatibility-version breakpoints that appear in the SqlBuilders — to validate --breakpoint.
 export function knownBreakpoints(db: QueryDb): string[] {
-    return db.all<{ breakpoint: string }>(`SELECT DISTINCT breakpoint FROM version_gate ORDER BY breakpoint`).map(r => r.breakpoint)
+    return db.all<{ breakpoint: string }>(`SELECT DISTINCT breakpoint FROM version_gate ORDER BY breakpoint`).map((r) => r.breakpoint)
 }
 // Every distinct cell+file the searcher can address with --coord — the matrix test files.
 // `file` lets a 4th-level coord (db/version/connector/file) be nullglob-validated; coordMatch
 // ignores it for shorter coords.
-export function distinctCells(db: QueryDb): { db: string, version: string, connector: string, file: string }[] {
-    return db.all<{ db: string, version: string, connector: string, file: string }>(
-        `SELECT DISTINCT db, version, connector, file FROM test_block`,
-    )
+export function distinctCells(db: QueryDb): { db: string; version: string; connector: string; file: string }[] {
+    return db.all<{ db: string; version: string; connector: string; file: string }>(`SELECT DISTINCT db, version, connector, file FROM test_block`)
 }
 
 // ── tests: per-test DETAIL (one row per matrix test exercising the name) ─────
@@ -513,9 +619,9 @@ export interface TestDetailRow {
     version: string
     connector: string
     file: string
-    name: string          // full 'describe > … > test' name
+    name: string // full 'describe > … > test' name
     start_line: number
-    is_active: number     // 0 when .skip/.todo/commented
+    is_active: number // 0 when .skip/.todo/commented
 }
 export function testCoverageDetail(db: QueryDb, name: string): TestDetailRow[] {
     return db.all<TestDetailRow>(
@@ -530,15 +636,20 @@ export function testCoverageDetail(db: QueryDb, name: string): TestDetailRow[] {
 // ── tests: GAPS per db — which `newest` connectors are MISSING a test ────────
 // The full set of newest cells in the matrix vs the ones that actually test the name;
 // render.ts diffs them per db to print "covered ✓ / MISSING ✗" per connector.
-export interface CellRow { db: string, connector: string }
+export interface CellRow {
+    db: string
+    connector: string
+}
 export function newestConnectorsByDb(db: QueryDb): CellRow[] {
-    return db.all<CellRow>(
-        `SELECT DISTINCT db, connector FROM test_block WHERE version='newest' ORDER BY db, connector`,
-    )
+    return db.all<CellRow>(`SELECT DISTINCT db, connector FROM test_block WHERE version='newest' ORDER BY db, connector`)
 }
 
 // ── --location-target callees: the function(s) INVOKED on a given src line ───
-export interface CalleeAt { callee_name: string, kind: string, col: number }
+export interface CalleeAt {
+    callee_name: string
+    kind: string
+    col: number
+}
 export function calleesAt(db: QueryDb, path: string, line: number): CalleeAt[] {
     return db.all<CalleeAt>(
         `SELECT DISTINCT i.callee_name, i.kind, i.col
@@ -570,7 +681,12 @@ export function enclosingTestBlock(db: QueryDb, file: string, line: number): Tes
     return row ?? null
 }
 // The public API names a test_block exercises (for the inverse-search report).
-export interface ApiInBlock { symbol_name: string, owner: string | null, line: number, uses: number }
+export interface ApiInBlock {
+    symbol_name: string
+    owner: string | null
+    line: number
+    uses: number
+}
 export function testBlockApi(db: QueryDb, blockId: number): ApiInBlock[] {
     // Only what resolved to the library: a name that binds to a local, a helper or a global isn't its API.
     return db.all<ApiInBlock>(
@@ -614,7 +730,14 @@ export function versionGatesAll(db: QueryDb, breakpoint: string | null): Version
 }
 
 // ── sql_emit (schema v4): emission sites for --emits-keyword ──────────────────
-export interface SqlEmitRow { path: string, scope_name: string | null, scope_start_line: number | null, scope_end_line: number | null, literal: string, line: number }
+export interface SqlEmitRow {
+    path: string
+    scope_name: string | null
+    scope_start_line: number | null
+    scope_end_line: number | null
+    literal: string
+    line: number
+}
 export function sqlEmitsMatching(db: QueryDb, fragment: string): SqlEmitRow[] {
     return db.all<SqlEmitRow>(
         `SELECT m.path, e.scope_name, e.scope_start_line, e.scope_end_line, e.literal, e.line
@@ -627,7 +750,15 @@ export function sqlEmitsMatching(db: QueryDb, fragment: string): SqlEmitRow[] {
 // ── producer (schema v4): public calls whose RETURN TYPE yields a receiver ────
 // Given a searched member name, find the interfaces that declare it, then the members
 // whose return type produces one of those interfaces (the receiver one calls it on).
-export interface ProducerRow { producer: string, owner: string, owner_kind: string, path: string, start_line: number, end_line: number, produces: string }
+export interface ProducerRow {
+    producer: string
+    owner: string
+    owner_kind: string
+    path: string
+    start_line: number
+    end_line: number
+    produces: string
+}
 export function producersOf(db: QueryDb, memberName: string): ProducerRow[] {
     return db.all<ProducerRow>(
         `SELECT pm.name AS producer, ps.name AS owner, ps.kind AS owner_kind,
@@ -648,7 +779,15 @@ export function producersOf(db: QueryDb, memberName: string): ProducerRow[] {
 // Forward read of the `producer` dimension (the dual of producersOf): the innermost member
 // whose span contains the line and whose RETURN type resolves to an indexed symbol → that
 // type's name + definition site. The "go to type definition" of the produced value.
-export interface ProducedType { type_name: string, type_kind: string, def_path: string, def_line: number, def_end: number, via_owner: string, via_member: string }
+export interface ProducedType {
+    type_name: string
+    type_kind: string
+    def_path: string
+    def_line: number
+    def_end: number
+    via_owner: string
+    via_member: string
+}
 export function producedTypeAt(db: QueryDb, path: string, line: number): ProducedType | null {
     const [row] = db.all<ProducedType>(
         `SELECT prod_s.name AS type_name, prod_s.kind AS type_kind, prod_m.path AS def_path,
@@ -671,7 +810,14 @@ export function producedTypeAt(db: QueryDb, path: string, line: number): Produce
 // The reverse "references by role" views: where the searched element (a type for type-arg, a
 // member for property) is referenced in that role. Name-keyed (resolution-scatter convention),
 // the resolved FK is available in the row but the searcher queries by ref_name.
-export interface ReferenceHit { path: string, line: number, col: number | null, enclosing_member: string | null, enclosing_owner: string | null, enclosing_symbol: string | null }
+export interface ReferenceHit {
+    path: string
+    line: number
+    col: number | null
+    enclosing_member: string | null
+    enclosing_owner: string | null
+    enclosing_symbol: string | null
+}
 export function referencesByRole(db: QueryDb, name: string, role: string): ReferenceHit[] {
     // The enclosing is a FK (member or top-level symbol); join to recover its name + owner — so the
     // result is traceable to a real declaration, not a free-text scope name.
@@ -700,13 +846,13 @@ const TYPE_ROLES = "('type-arg','param','field','new')"
 export interface TypeRefHit {
     role: string
     ref_name: string
-    sites: number              // occurrences (1 on a single line; N across a function's overloads/body)
-    col: number                // first column on the line (reading order); 0 for the types-all view
+    sites: number // occurrences (1 on a single line; N across a function's overloads/body)
+    col: number // first column on the line (reading order); 0 for the types-all view
     def_name: string | null
     def_kind: string | null
     def_path: string | null
     def_line: number | null
-    def_end: number | null     // def span end — so a caller can extract the whole definition
+    def_end: number | null // def span end — so a caller can extract the whole definition
 }
 // `types`: the type references on the EXACT line (the concrete overload's composed types).
 export function typesReferencedAt(db: QueryDb, path: string, line: number): TypeRefHit[] {
@@ -769,9 +915,9 @@ export function typesReferencedIn(db: QueryDb, path: string, name: string, owner
 // Every row carries `path` + `start_line` + `end_line` (the span) so a caller can extract the code.
 export type SurfaceScope = 'own' | 'all' | 'full'
 export interface SurfaceMember {
-    owner: string             // the type that DECLARES this member (own type or an ancestor)
+    owner: string // the type that DECLARES this member (own type or an ancestor)
     owner_kind: string
-    is_own: number            // 1 = declared on a seed owner; 0 = inherited/implemented from an ancestor
+    is_own: number // 1 = declared on a seed owner; 0 = inherited/implemented from an ancestor
     name: string
     kind: string
     visibility: string
@@ -780,14 +926,17 @@ export interface SurfaceMember {
     start_line: number
     end_line: number
 }
-function placeholders(n: number): string { return Array.from({ length: n }, () => '?').join(',') }
+function placeholders(n: number): string {
+    return Array.from({ length: n }, () => '?').join(',')
+}
 export function surfaceOf(db: QueryDb, name: string, scope: SurfaceScope): SurfaceMember[] {
     // seed owners: symbols named `name` ∪ owners of members named `name`
     const seed = db.all<{ id: number }>(
         `SELECT s.id FROM symbol s WHERE s.name=?
          UNION SELECT s.id FROM symbol s JOIN member m ON m.symbol_id=s.id WHERE m.name=?`,
-        [name, name])
-    const seedIds = new Set(seed.map(r => r.id))
+        [name, name],
+    )
+    const seedIds = new Set(seed.map((r) => r.id))
     if (!seedIds.size) return []
     const typeIds = new Set(seedIds)
     if (scope !== 'own') {
@@ -798,9 +947,10 @@ export function surfaceOf(db: QueryDb, name: string, scope: SurfaceScope): Surfa
             const bases = db.all<{ id: number }>(
                 `SELECT DISTINCT b.id FROM heritage h JOIN symbol b ON b.name=h.base_name
                  WHERE h.symbol_id IN (${placeholders(frontier.length)}) AND h.commented=0`,
-                frontier)
-            const next = bases.map(r => r.id).filter(id => !typeIds.has(id))
-            next.forEach(id => typeIds.add(id))
+                frontier,
+            )
+            const next = bases.map((r) => r.id).filter((id) => !typeIds.has(id))
+            next.forEach((id) => typeIds.add(id))
             frontier = next
         }
     }
@@ -812,15 +962,20 @@ export function surfaceOf(db: QueryDb, name: string, scope: SurfaceScope): Surfa
          WHERE mb.symbol_id IN (${placeholders(ids.length)}) AND mb.name != ?
            AND (mb.symbol_id IN (${placeholders(seedIds.size)}) OR mb.access NOT IN ('private', '#private'))
          ORDER BY (mb.visibility='public') DESC, (mb.visibility='public_impl') DESC, s.name, mb.name`,
-        [...ids, name, ...seedIds])
-    return rows.map(r => ({ ...r, is_own: seedIds.has(r.source_id) ? 1 : 0 }))
+        [...ids, name, ...seedIds],
+    )
+    return rows.map((r) => ({ ...r, is_own: seedIds.has(r.source_id) ? 1 : 0 }))
 }
 
 // ── --location-target brand: the marker symbol(s) a computed key `[sym]: T` on a line keys on ──
 // From a brand-declaration line → the unique-symbol const it brands with (resolved off the FK), so the
 // searcher can jump to that marker and (with --ref-brand) its whole branded family. The forward dual of
 // --ref-brand. One brand per line is the norm; ≥1 → a pick-list, like --location-target callees.
-export interface BrandKeyHit { ref_name: string, def_path: string | null, def_line: number | null }
+export interface BrandKeyHit {
+    ref_name: string
+    def_path: string | null
+    def_line: number | null
+}
 export function brandKeysAt(db: QueryDb, path: string, line: number): BrandKeyHit[] {
     return db.all<BrandKeyHit>(
         `SELECT DISTINCT r.ref_name, dm.path AS def_path, rs.start_line AS def_line
@@ -838,12 +993,13 @@ export function brandKeysAt(db: QueryDb, path: string, line: number): BrandKeyHi
 // --bugs surfaces tag='BUG' (the generator→fixer channel); --limitation surfaces
 // tag='LIMITATION'; --not-supported surfaces tag='NOT-SUPPORTED' (the external-runtime
 // boundary). Other indexed TODO tags aren't consumed by a section yet.
-export interface TodoMarkerHit { file: string, line: number, text: string }
+export interface TodoMarkerHit {
+    file: string
+    line: number
+    text: string
+}
 export function todoMarkersMatching(db: QueryDb, name: string, tag: string): TodoMarkerHit[] {
-    return db.all<TodoMarkerHit>(
-        `SELECT file, line, text FROM todo_marker WHERE tag=? AND text LIKE ? ORDER BY file, line`,
-        [tag, `%${name}%`],
-    )
+    return db.all<TodoMarkerHit>(`SELECT file, line, text FROM todo_marker WHERE tag=? AND text LIKE ? ORDER BY file, line`, [tag, `%${name}%`])
 }
 
 // --cell-caveats (case G): every first-class disabled-test marker — BUG, LIMITATION, the permanent
@@ -852,7 +1008,12 @@ export function todoMarkersMatching(db: QueryDb, name: string, tag: string): Tod
 // caveat declared on a cell (e.g. MariaDB UPDATE…RETURNING, or a dialect boundary like Oracle-only CONNECT
 // BY) surfaces for any work in that cell. The `tag` keeps the four CATEGORIES distinct in the view: neither
 // NOT-APPLICABLE nor NOT-SUPPORTED is ever merged into LIMITATION — only LIMITATION and BUG are debt.
-export interface CaveatMarker { file: string, line: number, tag: string, text: string }
+export interface CaveatMarker {
+    file: string
+    line: number
+    tag: string
+    text: string
+}
 export function caveatMarkers(db: QueryDb): CaveatMarker[] {
     return db.all<CaveatMarker>(
         `SELECT file, line, tag, text FROM todo_marker WHERE tag IN ('BUG','LIMITATION','NOT-APPLICABLE','NOT-SUPPORTED') ORDER BY file, line`,
@@ -862,7 +1023,14 @@ export function caveatMarkers(db: QueryDb): CaveatMarker[] {
 // ── emitted_sql (schema v4): the SQL a symbol's tests/docs assert ────────────
 // Joined by file + line-containment against the block spans (no block FK stored). 'test'
 // rows match the matrix cell span; 'doc' rows match the generated-cell gen_* span.
-export interface EmittedSqlHit { source: string, db: string, cell: string, file: string, line: number, sql: string }
+export interface EmittedSqlHit {
+    source: string
+    db: string
+    cell: string
+    file: string
+    line: number
+    sql: string
+}
 export function emittedSqlForName(db: QueryDb, name: string): EmittedSqlHit[] {
     return db.all<EmittedSqlHit>(
         `SELECT DISTINCT 'test' AS source, tb.db AS db, tb.db||'/'||tb.version||'/'||tb.connector AS cell,
@@ -882,7 +1050,10 @@ export function emittedSqlForName(db: QueryDb, name: string): EmittedSqlHit[] {
 }
 
 // ── R6: name-based discovery — every place the name appears, by dimension ────
-export interface DiscoveryRow { where_: string, count: number }
+export interface DiscoveryRow {
+    where_: string
+    count: number
+}
 export function discovery(db: QueryDb, name: string): DiscoveryRow[] {
     return db.all<DiscoveryRow>(
         `SELECT 'src-symbol'  AS where_, count(*) AS count FROM symbol     WHERE name=?

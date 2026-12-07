@@ -24,7 +24,10 @@ function rootedInExpect(expr: ts.Expression): boolean {
     let cur: ts.Expression = expr
     while (true) {
         if (ts.isCallExpression(cur) && ts.isIdentifier(cur.expression) && cur.expression.text === 'expect') return true
-        if (ts.isPropertyAccessExpression(cur) || ts.isCallExpression(cur)) { cur = cur.expression; continue }
+        if (ts.isPropertyAccessExpression(cur) || ts.isCallExpression(cur)) {
+            cur = cur.expression
+            continue
+        }
         return false
     }
 }
@@ -44,7 +47,8 @@ export function checkNoOpExpect(sf: ts.SourceFile, file: string): Finding[] {
                     rule: 'no-op-expect',
                     file,
                     line: lineOf(sf, n),
-                    message: 'this `expect(...)` invokes no matcher — it builds a matcher object and does nothing, so it asserts nothing and always passes (the "forgot the matcher" footgun). Call a matcher (`toEqual`, `toThrow`, `rejects.toThrow`, …) or remove it',
+                    message:
+                        'this `expect(...)` invokes no matcher — it builds a matcher object and does nothing, so it asserts nothing and always passes (the "forgot the matcher" footgun). Call a matcher (`toEqual`, `toThrow`, `rejects.toThrow`, …) or remove it',
                 })
             }
         }

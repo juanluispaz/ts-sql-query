@@ -82,14 +82,20 @@ export function isOlderTierTestFile(fileName: string): boolean {
 export function findTwins(fileNames: readonly string[]): Map<string, string[]> {
     const twins = new Map<string, string[]>()
     const repOf = new Map<string, string>()
-    const cells = fileNames.map(f => relative(process.cwd(), f)).filter(rel => {
-        const parts = rel.split('/')
-        return parts[0] === 'test' && parts[1] === 'db' && parts.length >= 6 && rel.endsWith('.test.ts') && parts[4] !== 'documentation'
-    }).sort()
+    const cells = fileNames
+        .map((f) => relative(process.cwd(), f))
+        .filter((rel) => {
+            const parts = rel.split('/')
+            return parts[0] === 'test' && parts[1] === 'db' && parts.length >= 6 && rel.endsWith('.test.ts') && parts[4] !== 'documentation'
+        })
+        .sort()
     for (const rel of cells) {
         const key = rel.split('/')[2] + ' ' + createHash('sha1').update(readFileSync(rel)).digest('hex')
         const rep = repOf.get(key)
-        if (rep === undefined) { repOf.set(key, rel); continue }
+        if (rep === undefined) {
+            repOf.set(key, rel)
+            continue
+        }
         const list = twins.get(rep) ?? []
         if (!list.length) twins.set(rep, list)
         list.push(rel)
@@ -118,33 +124,43 @@ async function ctxTypeOf(program: Program, checker: Checker, cellDir: string): P
 export async function checkTwinsShareCtx(program: Program, checker: Checker, twins: Map<string, string[]>): Promise<void> {
     const cellDir = (rel: string): string => rel.split('/').slice(0, 5).join('/')
     const cells = new Set<string>()
-    for (const [rep, list] of twins) { cells.add(cellDir(rep)); for (const t of list) cells.add(cellDir(t)) }
+    for (const [rep, list] of twins) {
+        cells.add(cellDir(rep))
+        for (const t of list) cells.add(cellDir(t))
+    }
     const dirs = [...cells]
-    const types = await mapConcurrent(dirs, 16, dir => ctxTypeOf(program, checker, dir))
+    const types = await mapConcurrent(dirs, 16, (dir) => ctxTypeOf(program, checker, dir))
     const typeOf = new Map<string, string>()
     for (let i = 0; i < dirs.length; i++) typeOf.set(dirs[i]!, types[i]!)
     const mismatches = new Set<string>()
     for (const [rep, list] of twins) {
         for (const t of list) {
-            const a = cellDir(rep), b = cellDir(t)
+            const a = cellDir(rep),
+                b = cellDir(t)
             if (typeOf.get(a) !== typeOf.get(b)) mismatches.add(`${a} (${typeOf.get(a)}) and ${b} (${typeOf.get(b)})`)
         }
     }
     if (mismatches.size) {
-        throw new Error('The code index resolves a test file once for every file of its database with the same text, which ' +
-            'requires the setup.ts of each cell of a database to export a `ctx` of the same type (test/lib/codeIndexer/CODE_INDEXER.md). ' +
-            `These cells don't:\n  ${[...mismatches].join('\n  ')}`)
+        throw new Error(
+            'The code index resolves a test file once for every file of its database with the same text, which ' +
+                'requires the setup.ts of each cell of a database to export a `ctx` of the same type (test/lib/codeIndexer/CODE_INDEXER.md). ' +
+                `These cells don't:\n  ${[...mismatches].join('\n  ')}`,
+        )
     }
 }
 
 /** Build the single program over src/ + test/ from test/tsconfig.json. */
 export async function buildProgram(api: API, opts: BuildProgramOptions = {}): Promise<IndexProgram> {
     const parsed = await api.parseConfigFile(resolvePath('test/tsconfig.json'))
-    const candidates = opts.newestOnly ? parsed.fileNames.filter(f => !isOlderTierTestFile(f)) : parsed.fileNames
+    const candidates = opts.newestOnly ? parsed.fileNames.filter((f) => !isOlderTierTestFile(f)) : parsed.fileNames
     const twins = findTwins(candidates)
     const twinAbs = new Set<string>()
     for (const list of twins.values()) for (const t of list) twinAbs.add(resolvePath(t))
-    const { program, checker } = await openProgram(api, 'test/tsconfig.json', f => !twinAbs.has(resolvePath(f)) && (!opts.newestOnly || !isOlderTierTestFile(f)))
+    const { program, checker } = await openProgram(
+        api,
+        'test/tsconfig.json',
+        (f) => !twinAbs.has(resolvePath(f)) && (!opts.newestOnly || !isOlderTierTestFile(f)),
+    )
     await checkTwinsShareCtx(program, checker, twins)
     const relFiles: string[] = []
     const absByRel = new Map<string, string>()
@@ -156,15 +172,18 @@ export async function buildProgram(api: API, opts: BuildProgramOptions = {}): Pr
         absByRel.set(rel, abs)
     }
     return {
-        program, checker, relFiles, twins,
-        sourceFile: rel => program.getSourceFile(absByRel.get(rel) ?? resolvePath(rel)),
+        program,
+        checker,
+        relFiles,
+        twins,
+        sourceFile: (rel) => program.getSourceFile(absByRel.get(rel) ?? resolvePath(rel)),
     }
 }
 
 /** The source files of `rels` (those the program holds), fetched a few at a time, in the order given. */
-export async function sourceFilesOf(ip: IndexProgram, rels: readonly string[]): Promise<{ rel: string, sf: ts.SourceFile }[]> {
-    const sfs = await mapConcurrent(rels, 16, rel => ip.sourceFile(rel))
-    const out: { rel: string, sf: ts.SourceFile }[] = []
+export async function sourceFilesOf(ip: IndexProgram, rels: readonly string[]): Promise<{ rel: string; sf: ts.SourceFile }[]> {
+    const sfs = await mapConcurrent(rels, 16, (rel) => ip.sourceFile(rel))
+    const out: { rel: string; sf: ts.SourceFile }[] = []
     for (let i = 0; i < rels.length; i++) if (sfs[i]) out.push({ rel: rels[i]!, sf: sfs[i]! })
     return out
 }
@@ -186,8 +205,12 @@ export type DeclMap = Map<ts.Node, RowRef>
 // every `resolved_*_id` FK is NULL (name-based search still works). Set once in build.ts
 // before extraction.
 let resolveEnabled = true
-export function setResolveEnabled(on: boolean): void { resolveEnabled = on }
-export function isResolveEnabled(): boolean { return resolveEnabled }
+export function setResolveEnabled(on: boolean): void {
+    resolveEnabled = on
+}
+export function isResolveEnabled(): boolean {
+    return resolveEnabled
+}
 
 /**
  * Resolves reference tokens to the row(s) of the declarations they bind to, a batch at a
@@ -213,7 +236,7 @@ export class Resolver {
     async resolveMany(tokens: readonly ts.Node[]): Promise<(RowRef | null)[]> {
         if (!resolveEnabled || tokens.length === 0) return tokens.map(() => null)
         const syms = await this.checker.getSymbolAtLocation(tokens)
-        return Promise.all(syms.map(s => s ? this.rowOfSymbol(s) : null))
+        return Promise.all(syms.map((s) => (s ? this.rowOfSymbol(s) : null)))
     }
 
     async resolveOne(token: ts.Node): Promise<RowRef | null> {

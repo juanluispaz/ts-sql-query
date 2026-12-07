@@ -31,7 +31,11 @@ import { DISABLED_TEST_REASON } from '../reasons.js'
 // commented-out test (test/BUGS.md documented that false positive).
 const TEST_CALL = /\b(?:test|it)\s*(?:\.\s*(?:only|skip|todo|fails|skipIf|runIf|each|concurrent|sequential))?\s*\(\s*(['"`])(?:\\.|(?!\1).)*\1\s*[,)]/
 
-interface Cmt { startLine: number, endLine: number, text: string }
+interface Cmt {
+    startLine: number
+    endLine: number
+    text: string
+}
 
 export function checkCommentedTests(sf: ts.SourceFile, file: string): Finding[] {
     const comments = scanComments(sf)
@@ -39,14 +43,14 @@ export function checkCommentedTests(sf: ts.SourceFile, file: string): Finding[] 
     const out: Finding[] = []
     for (const c of comments) {
         if (!TEST_CALL.test(c.text)) continue
-        const hasReason = DISABLED_TEST_REASON.test(c.text)
-            || reasons.some((t) => t.startLine >= c.startLine - 3 && t.startLine <= c.endLine)
+        const hasReason = DISABLED_TEST_REASON.test(c.text) || reasons.some((t) => t.startLine >= c.startLine - 3 && t.startLine <= c.endLine)
         if (!hasReason) {
             out.push({
                 rule: 'commented-test-reason',
                 file,
                 line: c.startLine,
-                message: 'a commented-out test must carry a `// TODO[BUG]: <reason>`, `// TODO[LIMITATION]: <reason>`, or `// NOT-APPLICABLE: <reason>` saying why it is disabled — it still counts for symmetry, so it cannot be silently dropped, and the reason must be stated',
+                message:
+                    'a commented-out test must carry a `// TODO[BUG]: <reason>`, `// TODO[LIMITATION]: <reason>`, or `// NOT-APPLICABLE: <reason>` saying why it is disabled — it still counts for symmetry, so it cannot be silently dropped, and the reason must be stated',
             })
         }
     }

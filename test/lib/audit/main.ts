@@ -60,14 +60,17 @@ function parseArgs(argv: string[]): Args {
 
 // Scope the cell files (and the databases for the symmetry check) to the
 // positional coords, mirroring the `tests` CLI. Unmatched coords are an error.
-function scopeByCoords(allFiles: string[], coords: string[]): { files: string[], dbs: Set<string>, unmatched: string[] } {
-    const cells = allFiles.map(f => ({ f, cell: cellFromPath(f) }))
+function scopeByCoords(allFiles: string[], coords: string[]): { files: string[]; dbs: Set<string>; unmatched: string[] } {
+    const cells = allFiles.map((f) => ({ f, cell: cellFromPath(f) }))
     const files: string[] = []
     const dbs = new Set<string>()
     for (const { f, cell } of cells) {
-        if (cell && coordMatchAny(cell, coords)) { files.push(f); dbs.add(cell.db) }
+        if (cell && coordMatchAny(cell, coords)) {
+            files.push(f)
+            dbs.add(cell.db)
+        }
     }
-    const unmatched = coords.filter(c => !isOutsideMatrixCoord(c) && !cells.some(({ cell }) => cell !== null && coordMatch(cell, c)))
+    const unmatched = coords.filter((c) => !isOutsideMatrixCoord(c) && !cells.some(({ cell }) => cell !== null && coordMatch(cell, c)))
     return { files, dbs, unmatched }
 }
 
@@ -78,8 +81,11 @@ function isOutsideMatrixCoord(coord: string): boolean {
     return /^(runners|environments)(\/|$)/.test(coord)
 }
 function outsideMatrixCoordMatch(file: string, coord: string): boolean {
-    const pattern = coord.replace(/\/+$/, '').replace(/[.+^$()|[\]\\]/g, '\\$&')
-        .replace(/\{([^}]*)\}/g, (_, alts: string) => `(${alts.split(',').join('|')})`).replace(/\*/g, '[^/]*')
+    const pattern = coord
+        .replace(/\/+$/, '')
+        .replace(/[.+^$()|[\]\\]/g, '\\$&')
+        .replace(/\{([^}]*)\}/g, (_, alts: string) => `(${alts.split(',').join('|')})`)
+        .replace(/\*/g, '[^/]*')
     return new RegExp(`^test/${pattern}(/|$)`).test(file)
 }
 
@@ -88,9 +94,8 @@ function outsideMatrixCoordMatch(file: string, coord: string): boolean {
 // directives). Shared by the walked-cell pass and the negative-type ts-ignore
 // pass below.
 function auditFile(file: string, content: string, sf: ts.SourceFile, only: string | null, produce: (sf: ts.SourceFile) => Finding[]): Finding[] {
-
     let raw = produce(sf)
-    if (only) raw = raw.filter(f => f.rule === only)
+    if (only) raw = raw.filter((f) => f.rule === only)
 
     const { directives, meta } = scanIgnores(content, file)
     const kept = applyIgnores(raw, directives)
@@ -99,7 +104,9 @@ function auditFile(file: string, content: string, sf: ts.SourceFile, only: strin
         const ran = !only || only === d.rule
         if (ran && !d.used) {
             meta.push({
-                rule: 'unused-ignore', file, line: d.line,
+                rule: 'unused-ignore',
+                file,
+                line: d.line,
                 message: `stale tests-audit-disable for ${d.rule}: matches no ${d.rule} finding on the target line`,
             })
         }
@@ -109,20 +116,34 @@ function auditFile(file: string, content: string, sf: ts.SourceFile, only: strin
 
 // Parse the files a chunk at a time (the parses of a chunk in flight together), and audit each one in
 // order: the trees of one chunk are all that is held at once.
-async function auditFiles(api: API, files: string[], only: string | null, produce: (sf: ts.SourceFile, file: string) => Finding[], findings: Finding[]): Promise<void> {
+async function auditFiles(
+    api: API,
+    files: string[],
+    only: string | null,
+    produce: (sf: ts.SourceFile, file: string) => Finding[],
+    findings: Finding[],
+): Promise<void> {
     const CHUNK = 256
     for (let start = 0; start < files.length; start += CHUNK) {
         const chunk = files.slice(start, start + CHUNK)
-        const texts = chunk.map(f => readFileSync(f, 'utf8'))
+        const texts = chunk.map((f) => readFileSync(f, 'utf8'))
         const trees = await parseSourceFiles(api, chunk, texts)
         for (let i = 0; i < chunk.length; i++) {
             const file = chunk[i]!
-            findings.push(...auditFile(file, texts[i]!, trees[i]!, only, sf => produce(sf, file)))
+            findings.push(...auditFile(file, texts[i]!, trees[i]!, only, (sf) => produce(sf, file)))
         }
     }
 }
 
-async function runContentChecks(api: API, only: string | null, files: string[], negativeFiles: string[], outsideMatrixFiles: string[], support: string[], testingModules: boolean): Promise<Finding[]> {
+async function runContentChecks(
+    api: API,
+    only: string | null,
+    files: string[],
+    negativeFiles: string[],
+    outsideMatrixFiles: string[],
+    support: string[],
+    testingModules: boolean,
+): Promise<Finding[]> {
     const findings: Finding[] = []
     await loadPublicEntries(api)
 
@@ -145,26 +166,50 @@ async function runContentChecks(api: API, only: string | null, files: string[], 
     // `close-to`; checkNoOpExpect emits `no-op-expect`; checkNonDeterministicInput
     // emits `non-deterministic-input`; checkManualConnection emits
     // `manual-connection`.
-    await auditFiles(api, files, only, (sf, file) => [
-        ...checkMirrorImage(sf, file), ...checkMockOnlyConnection(sf, file),
-        ...checkUuidLiterals(sf, file), ...checkAsAny(sf, file),
-        ...checkAnyType(sf, file), ...checkAsUnknownAs(sf, file), ...checkMeaninglessCast(sf, file),
-        ...checkMeaninglessType(sf, file), ...checkTypeCast(sf, file), ...checkNonPublicApi(sf, file), ...checkCommentedTests(sf, file),
-        ...checkGroupedCommentedTests(sf, file),
-        ...checkFocusedTests(sf, file), ...checkEmptySnapshots(sf, file), ...checkSuppressions(sf, file),
-        ...checkRegistrationSkip(sf, file), ...checkMarkerPlacement(sf, file), ...checkTautologies(sf, file),
-        ...checkNoValidation(sf, file), ...checkWeakMatcher(sf, file), ...checkCloseTo(sf, file),
-        ...checkNoOpExpect(sf, file), ...checkNonDeterministicInput(sf, file),
-        ...checkManualConnection(sf, file),
-    ], findings)
+    await auditFiles(
+        api,
+        files,
+        only,
+        (sf, file) => [
+            ...checkMirrorImage(sf, file),
+            ...checkMockOnlyConnection(sf, file),
+            ...checkUuidLiterals(sf, file),
+            ...checkAsAny(sf, file),
+            ...checkAnyType(sf, file),
+            ...checkAsUnknownAs(sf, file),
+            ...checkMeaninglessCast(sf, file),
+            ...checkMeaninglessType(sf, file),
+            ...checkTypeCast(sf, file),
+            ...checkNonPublicApi(sf, file),
+            ...checkCommentedTests(sf, file),
+            ...checkGroupedCommentedTests(sf, file),
+            ...checkFocusedTests(sf, file),
+            ...checkEmptySnapshots(sf, file),
+            ...checkSuppressions(sf, file),
+            ...checkRegistrationSkip(sf, file),
+            ...checkMarkerPlacement(sf, file),
+            ...checkTautologies(sf, file),
+            ...checkNoValidation(sf, file),
+            ...checkWeakMatcher(sf, file),
+            ...checkCloseTo(sf, file),
+            ...checkNoOpExpect(sf, file),
+            ...checkNonDeterministicInput(sf, file),
+            ...checkManualConnection(sf, file),
+        ],
+        findings,
+    )
 
     // The negative-type cells run ONLY the `ts-ignore` rule (a `@ts-ignore` is
     // forbidden there too) and the `src/` arm of `non-public-api` (their imports
     // compile like any other); every other rule would false-positive on tests
     // that deliberately fail to compile. See walk.ts § typesNegativeTestFiles.
-    await auditFiles(api, negativeFiles, only, (sf, file) => [
-        ...checkSuppressions(sf, file, /*tsIgnoreOnly*/ true), ...checkNonPublicApi(sf, file, { srcOnly: true }),
-    ], findings)
+    await auditFiles(
+        api,
+        negativeFiles,
+        only,
+        (sf, file) => [...checkSuppressions(sf, file, /*tsIgnoreOnly*/ true), ...checkNonPublicApi(sf, file, { srcOnly: true })],
+        findings,
+    )
 
     // The tests outside the matrix (`test/runners/`, `test/environments/`) run
     // ONLY the `src/` arm of `non-public-api`. See walk.ts § outsideMatrixTestFiles.
@@ -177,7 +222,7 @@ async function runContentChecks(api: API, only: string | null, files: string[], 
 
     // The testing modules of src/undistributed/testing/: each export with its reason.
     if (testingModules && (!only || only === 'non-public-api')) {
-        findings.push(...await checkTestingModules(api))
+        findings.push(...(await checkTestingModules(api)))
     }
 
     return findings
@@ -204,7 +249,7 @@ async function main(): Promise<number> {
     // the same databases when coords are given (their db is the path segment
     // after `test/db/`; they have no connector cell, so coordMatch doesn't apply).
     let negFiles = typesNegativeTestFiles()
-    if (dbFilter) negFiles = negFiles.filter(f => dbFilter.has(f.split('/')[2] ?? ''))
+    if (dbFilter) negFiles = negFiles.filter((f) => dbFilter.has(f.split('/')[2] ?? ''))
 
     // The tests outside the matrix: all of them without coords, else those their
     // own coords (`runners/…`, `environments/…`) select.
@@ -214,9 +259,9 @@ async function main(): Promise<number> {
     let support = supportFiles()
     if (args.coords.length > 0) {
         const outsideCoords = args.coords.filter(isOutsideMatrixCoord)
-        outsideFiles = outsideFiles.filter(f => outsideCoords.some(c => outsideMatrixCoordMatch(f, c)))
-        const scopedCellDirs = new Set(files.map(f => f.slice(0, f.lastIndexOf('/') + 1)))
-        support = support.filter(f => scopedCellDirs.has(f.slice(0, f.lastIndexOf('/') + 1)) || outsideCoords.some(c => outsideMatrixCoordMatch(f, c)))
+        outsideFiles = outsideFiles.filter((f) => outsideCoords.some((c) => outsideMatrixCoordMatch(f, c)))
+        const scopedCellDirs = new Set(files.map((f) => f.slice(0, f.lastIndexOf('/') + 1)))
+        support = support.filter((f) => scopedCellDirs.has(f.slice(0, f.lastIndexOf('/') + 1)) || outsideCoords.some((c) => outsideMatrixCoordMatch(f, c)))
     }
 
     // Symmetry is a whole-matrix invariant; it always runs over every cell and
@@ -228,7 +273,7 @@ async function main(): Promise<number> {
     if (args.only && args.only !== 'symmetry') symFindings = []
     if (args.coords.length > 0) {
         const scoped = new Set(files)
-        symFindings = symFindings.filter(f => scoped.has(f.file))
+        symFindings = symFindings.filter((f) => scoped.has(f.file))
     }
 
     // A file of a -sync cell that `tests:sync-transform` would still rewrite (an `await` copied from an
@@ -237,7 +282,13 @@ async function main(): Promise<number> {
     const syncFindings: Finding[] = []
     if (!args.only || args.only === 'sync-pending') {
         for (const p of await pendingSyncRewrites(files).finally(closeSharedTsApi)) {
-            if (p.rewrites) syncFindings.push({ rule: 'sync-pending', file: p.file, line: 1, message: `${p.rewrites} rewrite(s) of the asynchronous form pending: run tests:sync-transform ${p.file}` })
+            if (p.rewrites)
+                syncFindings.push({
+                    rule: 'sync-pending',
+                    file: p.file,
+                    line: 1,
+                    message: `${p.rewrites} rewrite(s) of the asynchronous form pending: run tests:sync-transform ${p.file}`,
+                })
             for (const w of p.warnings) {
                 const line = /^line (\d+)/.exec(w)
                 syncFindings.push({ rule: 'sync-pending', file: p.file, line: line ? Number(line[1]) : 1, message: `tests:sync-transform warns: ${w}` })

@@ -3,13 +3,4 @@
 // `bun test --parallel=N` the importing test file sees a fully-initialised
 // binding even when worker isolation evaluates dependencies eagerly.
 
-export {
-    describe,
-    test,
-    it,
-    expect,
-    beforeAll,
-    afterAll,
-    beforeEach,
-    afterEach,
-} from 'bun:test'
+export { describe, test, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'bun:test'

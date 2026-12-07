@@ -17,7 +17,7 @@
 
 import { expect } from '../testRunner.js'
 import { MockQueryRunner, type DatabaseType, type QueryType } from '#ts-sql-query'
-import { SynchronousPromise } from 'synchronous-promise';
+import { SynchronousPromise } from 'synchronous-promise'
 import { appendFileSync } from 'node:fs'
 import { inspect } from 'node:util'
 
@@ -42,12 +42,15 @@ function recordForSqlTabs(runner: DocCodeMockRunner, expected: readonly string[]
     if (!SQL_TABS_LOG) return false
     const id = /@@(.+?)@@/.exec(expected.join(' '))?.[1]
     if (id === undefined) return false
-    appendFileSync(SQL_TABS_LOG, JSON.stringify({
-        id,
-        database: runner.database,
-        sqls: runner.history,
-        params: runner.paramsHistory.map(p => inspect(Array.isArray(p) ? p.map(readableTemporal) : p, { breakLength: Infinity, depth: 10 })),
-    }) + '\n')
+    appendFileSync(
+        SQL_TABS_LOG,
+        JSON.stringify({
+            id,
+            database: runner.database,
+            sqls: runner.history,
+            params: runner.paramsHistory.map((p) => inspect(Array.isArray(p) ? p.map(readableTemporal) : p, { breakLength: Infinity, depth: 10 })),
+        }) + '\n',
+    )
     return true
 }
 
@@ -58,9 +61,9 @@ function recordForSqlTabs(runner: DocCodeMockRunner, expected: readonly string[]
  */
 export function normalizeSql(sql: string): string {
     return sql
-        .replace(/\s+/g, ' ')   // collapse all whitespace runs to one space
-        .replace(/\(\s+/g, '(')  // drop the space the docs add after a line-broken (
-        .replace(/\s+\)/g, ')')  // …and before a line-broken )
+        .replace(/\s+/g, ' ') // collapse all whitespace runs to one space
+        .replace(/\(\s+/g, '(') // drop the space the docs add after a line-broken (
+        .replace(/\s+\)/g, ')') // …and before a line-broken )
         .trim()
 }
 
@@ -133,13 +136,16 @@ export class DocCodeMockRunner extends MockQueryRunner {
 
     constructor(database?: DatabaseType) {
         // The function runs on each query, after the constructor: `this` is the runner by then
-        super((type, query, params): unknown => {
-            this.lastSql = query
-            this.lastParams = params
-            this.history.push(query)
-            this.paramsHistory.push([...params])
-            return this.primed.length ? this.primed.shift() : heuristicResult(type)
-        }, { database, promise: SynchronousPromise })
+        super(
+            (type, query, params): unknown => {
+                this.lastSql = query
+                this.lastParams = params
+                this.history.push(query)
+                this.paramsHistory.push([...params])
+                return this.primed.length ? this.primed.shift() : heuristicResult(type)
+            },
+            { database, promise: SynchronousPromise },
+        )
     }
 
     /** Clear the captured SQL/history and any primed results (plus the base counters). Called at the start of each test. */

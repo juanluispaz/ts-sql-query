@@ -47,7 +47,11 @@ function typeRefRole(node: ts.TypeReferenceNode): 'type-arg' | 'param' | 'field'
 // from the joined row, never duplicated.
 function enclosingDecl(node: ts.Node, declMap: DeclMap): RowRef | null {
     let p = node.parent
-    while (p) { const r = declMap.get(p); if (r) return r; p = p.parent }
+    while (p) {
+        const r = declMap.get(p)
+        if (r) return r
+        p = p.parent
+    }
     return null
 }
 
@@ -66,7 +70,11 @@ const OP_TEXT: Partial<Record<ts.SyntaxKind, string>> = {
 // trailing name is one of these, compared against a numeric literal, is a version gate.
 const VERSION_FIELDS = new Set(['compatibilityVersion'])
 
-interface Scope { name: string | null, startLine: number | null, endLine: number | null }
+interface Scope {
+    name: string | null
+    startLine: number | null
+    endLine: number | null
+}
 
 // Track the nearest NAMED enclosing function/method/accessor while walking, and run
 // `onNode` for every node with that scope — the shared spine for version_gate + sql_emit.
@@ -117,7 +125,7 @@ function referenceTokensOf(sf: ts.SourceFile): ts.Node[] {
         }
         if (ts.isNewExpression(node)) {
             const expr = node.expression
-            const tok = ts.isIdentifier(expr) ? expr : (ts.isPropertyAccessExpression(expr) ? expr.name : null)
+            const tok = ts.isIdentifier(expr) ? expr : ts.isPropertyAccessExpression(expr) ? expr.name : null
             if (tok) tokens.push(tok)
         }
         if (ts.isPropertyAccessExpression(node) && !(ts.isCallExpression(node.parent) && node.parent.expression === node)) tokens.push(node.name)
@@ -129,17 +137,17 @@ function referenceTokensOf(sf: ts.SourceFile): ts.Node[] {
 }
 
 // version_gate + sql_emit + producer, over src/ (moduleIdByPath gives each file its module row).
-export async function extractExtras(
-    ip: IndexProgram, resolver: Resolver, declMap: DeclMap,
-    modules: ModuleRow[], ids: Ids,
-): Promise<ExtrasExtract> {
+export async function extractExtras(ip: IndexProgram, resolver: Resolver, declMap: DeclMap, modules: ModuleRow[], ids: Ids): Promise<ExtrasExtract> {
     const versionGates: VersionGateRow[] = []
     const sqlEmits: SqlEmitRow[] = []
     const producers: ProducerRow[] = []
     const references: ReferenceRow[] = []
-    const moduleByPath = new Map<string, ModuleRow>(modules.map(m => [m.path, m]))
+    const moduleByPath = new Map<string, ModuleRow>(modules.map((m) => [m.path, m]))
 
-    const files = ip.relFiles.filter(rel => { const mod = moduleByPath.get(rel); return mod !== undefined && mod.area !== 'simplified' })
+    const files = ip.relFiles.filter((rel) => {
+        const mod = moduleByPath.get(rel)
+        return mod !== undefined && mod.area !== 'simplified'
+    })
     for (const { rel, sf } of await sourceFilesOf(ip, files)) {
         const mod = moduleByPath.get(rel)!
         const isSqlBuilder = mod.area === 'sqlBuilders'
@@ -154,18 +162,33 @@ export async function extractExtras(
             if (ts.isBinaryExpression(node) && OP_TEXT[node.operatorToken.kind]) {
                 const sides: [ts.Expression, ts.Expression] = [node.left, node.right]
                 for (let s = 0; s < 2; s++) {
-                    const fieldExpr = sides[s]!, otherExpr = sides[1 - s]!
-                    if (ts.isPropertyAccessExpression(fieldExpr) && VERSION_FIELDS.has(fieldExpr.name.text)
-                        && ts.isNumericLiteral(otherExpr)) {
+                    const fieldExpr = sides[s]!,
+                        otherExpr = sides[1 - s]!
+                    if (ts.isPropertyAccessExpression(fieldExpr) && VERSION_FIELDS.has(fieldExpr.name.text) && ts.isNumericLiteral(otherExpr)) {
                         const pos = sf.getLineAndCharacterOfPosition(node.getStart(sf))
                         const op = OP_TEXT[node.operatorToken.kind]!
                         // operator is written as left<op>right; if the field is on the right, mirror it.
-                        const mirror: Record<string, string> = { '<': '>', '<=': '>=', '>': '<', '>=': '<=', '===': '===', '!==': '!==', '==': '==', '!=': '!=' }
+                        const mirror: Record<string, string> = {
+                            '<': '>',
+                            '<=': '>=',
+                            '>': '<',
+                            '>=': '<=',
+                            '===': '===',
+                            '!==': '!==',
+                            '==': '==',
+                            '!=': '!=',
+                        }
                         versionGates.push({
-                            id: ids.next(), module_id: mod.id, scope_name: scope.name,
-                            scope_start_line: scope.startLine, scope_end_line: scope.endLine,
-                            field: fieldExpr.name.text, operator: s === 0 ? op : (mirror[op] ?? op),
-                            breakpoint: otherExpr.getText(sf), line: pos.line + 1, col: pos.character + 1,
+                            id: ids.next(),
+                            module_id: mod.id,
+                            scope_name: scope.name,
+                            scope_start_line: scope.startLine,
+                            scope_end_line: scope.endLine,
+                            field: fieldExpr.name.text,
+                            operator: s === 0 ? op : (mirror[op] ?? op),
+                            breakpoint: otherExpr.getText(sf),
+                            line: pos.line + 1,
+                            col: pos.character + 1,
                         })
                         break
                     }
@@ -177,9 +200,15 @@ export async function extractExtras(
                 if (looksLikeSql(text)) {
                     const pos = sf.getLineAndCharacterOfPosition(node.getStart(sf))
                     sqlEmits.push({
-                        id: ids.next(), module_id: mod.id, scope_name: scope.name,
-                        scope_start_line: scope.startLine, scope_end_line: scope.endLine,
-                        literal: text, literal_lc: text.toLowerCase(), line: pos.line + 1, col: pos.character + 1,
+                        id: ids.next(),
+                        module_id: mod.id,
+                        scope_name: scope.name,
+                        scope_start_line: scope.startLine,
+                        scope_end_line: scope.endLine,
+                        literal: text,
+                        literal_lc: text.toLowerCase(),
+                        line: pos.line + 1,
+                        col: pos.character + 1,
                     })
                 }
             }
@@ -195,10 +224,16 @@ export async function extractExtras(
                         const pos = sf.getLineAndCharacterOfPosition(idTok.getStart(sf))
                         const enc = enclosingDecl(node, declMap)
                         references.push({
-                            id: ids.next(), role, ref_name: idTok.text,
-                            resolved_symbol_id: ref.symbol_id, resolved_member_id: null, module_id: mod.id,
-                            line: pos.line + 1, col: pos.character + 1,
-                            enclosing_member_id: enc?.member_id ?? null, enclosing_symbol_id: enc?.symbol_id ?? null,
+                            id: ids.next(),
+                            role,
+                            ref_name: idTok.text,
+                            resolved_symbol_id: ref.symbol_id,
+                            resolved_member_id: null,
+                            module_id: mod.id,
+                            line: pos.line + 1,
+                            col: pos.character + 1,
+                            enclosing_member_id: enc?.member_id ?? null,
+                            enclosing_symbol_id: enc?.symbol_id ?? null,
                         })
                     }
                 }
@@ -206,17 +241,23 @@ export async function extractExtras(
             // reference role='new': an indexed CLASS/symbol constructed via `new X(...)`.
             if (ts.isNewExpression(node)) {
                 const expr = node.expression
-                const tok = ts.isIdentifier(expr) ? expr : (ts.isPropertyAccessExpression(expr) ? expr.name : null)
+                const tok = ts.isIdentifier(expr) ? expr : ts.isPropertyAccessExpression(expr) ? expr.name : null
                 if (tok) {
                     const ref = resolveToken(tok)
                     if (ref && ref.symbol_id !== null && ref.member_id === null) {
                         const pos = sf.getLineAndCharacterOfPosition(tok.getStart(sf))
                         const enc = enclosingDecl(node, declMap)
                         references.push({
-                            id: ids.next(), role: 'new', ref_name: tok.text,
-                            resolved_symbol_id: ref.symbol_id, resolved_member_id: null, module_id: mod.id,
-                            line: pos.line + 1, col: pos.character + 1,
-                            enclosing_member_id: enc?.member_id ?? null, enclosing_symbol_id: enc?.symbol_id ?? null,
+                            id: ids.next(),
+                            role: 'new',
+                            ref_name: tok.text,
+                            resolved_symbol_id: ref.symbol_id,
+                            resolved_member_id: null,
+                            module_id: mod.id,
+                            line: pos.line + 1,
+                            col: pos.character + 1,
+                            enclosing_member_id: enc?.member_id ?? null,
+                            enclosing_symbol_id: enc?.symbol_id ?? null,
                         })
                     }
                 }
@@ -229,10 +270,16 @@ export async function extractExtras(
                     const pos = sf.getLineAndCharacterOfPosition(node.name.getStart(sf))
                     const enc = enclosingDecl(node, declMap)
                     references.push({
-                        id: ids.next(), role: 'property', ref_name: node.name.text,
-                        resolved_symbol_id: null, resolved_member_id: ref.member_id, module_id: mod.id,
-                        line: pos.line + 1, col: pos.character + 1,
-                        enclosing_member_id: enc?.member_id ?? null, enclosing_symbol_id: enc?.symbol_id ?? null,
+                        id: ids.next(),
+                        role: 'property',
+                        ref_name: node.name.text,
+                        resolved_symbol_id: null,
+                        resolved_member_id: ref.member_id,
+                        module_id: mod.id,
+                        line: pos.line + 1,
+                        col: pos.character + 1,
+                        enclosing_member_id: enc?.member_id ?? null,
+                        enclosing_symbol_id: enc?.symbol_id ?? null,
                     })
                 }
             }
@@ -248,10 +295,16 @@ export async function extractExtras(
                     const pos = sf.getLineAndCharacterOfPosition(idTok.getStart(sf))
                     const enc = enclosingDecl(node, declMap)
                     references.push({
-                        id: ids.next(), role: 'brand', ref_name: idTok.text,
-                        resolved_symbol_id: ref.symbol_id, resolved_member_id: null, module_id: mod.id,
-                        line: pos.line + 1, col: pos.character + 1,
-                        enclosing_member_id: enc?.member_id ?? null, enclosing_symbol_id: enc?.symbol_id ?? null,
+                        id: ids.next(),
+                        role: 'brand',
+                        ref_name: idTok.text,
+                        resolved_symbol_id: ref.symbol_id,
+                        resolved_member_id: null,
+                        module_id: mod.id,
+                        line: pos.line + 1,
+                        col: pos.character + 1,
+                        enclosing_member_id: enc?.member_id ?? null,
+                        enclosing_symbol_id: enc?.symbol_id ?? null,
                     })
                 }
             }
@@ -260,19 +313,28 @@ export async function extractExtras(
 
     // producer: member declarations with a return type that resolves to an indexed symbol
     // (the interface/class the caller gets back). Unresolved, `this`/primitive and self-returns are skipped.
-    const typed: { row: RowRef, typeNode: ts.TypeNode }[] = []
+    const typed: { row: RowRef; typeNode: ts.TypeNode }[] = []
     for (const [node, row] of declMap) {
         if (row.member_id === null) continue
         const typeNode = (node as { type?: ts.TypeNode }).type
         if (!typeNode || !ts.isTypeNode(typeNode)) continue
-        if (!(ts.isMethodDeclaration(node) || ts.isMethodSignatureDeclaration(node) || ts.isGetAccessorDeclaration(node) || ts.isPropertyDeclaration(node) || ts.isPropertySignatureDeclaration(node))) continue
+        if (!(
+            ts.isMethodDeclaration(node) ||
+            ts.isMethodSignatureDeclaration(node) ||
+            ts.isGetAccessorDeclaration(node) ||
+            ts.isPropertyDeclaration(node) ||
+            ts.isPropertySignatureDeclaration(node)
+        ))
+            continue
         typed.push({ row, typeNode })
     }
-    const types = await resolver.checker.getTypeAtLocation(typed.map(t => t.typeNode))
-    const produced = await Promise.all(types.map(async type => {
-        const sym = (await type.getAliasSymbol()) ?? (await type.getSymbol())
-        return sym ? resolver.symbolRowOf(sym) : null
-    }))
+    const types = await resolver.checker.getTypeAtLocation(typed.map((t) => t.typeNode))
+    const produced = await Promise.all(
+        types.map(async (type) => {
+            const sym = (await type.getAliasSymbol()) ?? (await type.getSymbol())
+            return sym ? resolver.symbolRowOf(sym) : null
+        }),
+    )
     for (let i = 0; i < typed.length; i++) {
         const { row } = typed[i]!
         const p = produced[i]
@@ -295,14 +357,18 @@ function sqlFromSnapshot(arg: ts.Node): string | null {
 }
 export async function extractEmittedSql(ip: IndexProgram, ids: Ids): Promise<EmittedSqlRow[]> {
     const out: EmittedSqlRow[] = []
-    const files = ip.relFiles.filter(rel => rel.endsWith('.test.ts') && cellOf(rel) !== null)
+    const files = ip.relFiles.filter((rel) => rel.endsWith('.test.ts') && cellOf(rel) !== null)
     for (const { rel, sf } of await sourceFilesOf(ip, files)) {
         const cell = cellOf(rel)!
         const first = out.length
         const source: EmittedSqlRow['source'] = cell.connector === 'documentation' ? 'doc' : 'test'
         const visit = (node: ts.Node): void => {
-            if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
-                && node.expression.name.text === 'toMatchInlineSnapshot' && node.arguments[0]) {
+            if (
+                ts.isCallExpression(node) &&
+                ts.isPropertyAccessExpression(node.expression) &&
+                node.expression.name.text === 'toMatchInlineSnapshot' &&
+                node.arguments[0]
+            ) {
                 const sql = sqlFromSnapshot(node.arguments[0]!)
                 if (sql) {
                     const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1

@@ -1,19 +1,17 @@
 import { describe, test } from '../../../../lib/testRunner.js'
-import type { DynamicCondition } from "#ts-sql-query"
+import type { DynamicCondition } from '#ts-sql-query'
 
-/******************** 
+/********************
  * Generated code
  */
 
 describe('simplifiedDefinitionInQuery documentation', () => {
+    test('snippets registered', () => {})
 
-test('snippets registered', () => {})
-
-// Generated code here
-
+    // Generated code here
 })
 
-/******************** 
+/********************
  * Noops to make the compiler happy
  */
 
@@ -25,12 +23,7 @@ type OptionalInsertSets = { [columnName: string]: any }
 type UpdateSets = { [columnName: string]: any }
 /** Columns required by the update, but marked as optional */
 type OptionalUpdateSets = { [columnName: string]: any }
-void function (
-    _is: InsertSets,
-    _ois: OptionalInsertSets,
-    _us: UpdateSets,
-    _ous: OptionalUpdateSets
-) {}
+void function (_is: InsertSets, _ois: OptionalInsertSets, _us: UpdateSets, _ous: OptionalUpdateSets) {}
 
 type RESULT = any
 type Default = any
@@ -47,7 +40,7 @@ type BooleanValueSource = ValueSource<boolean, 'boolean'>
 type TransactionIsolationLevel = any
 
 void function (
-    _c: Connection, 
+    _c: Connection,
     _v: Values,
     _r: RESULT,
     _d: Default,
@@ -67,9 +60,9 @@ interface ValueSource<T, TYPE_NAME extends string = string> {
     makeCompilerHappy_type: T
     makeCompilerHappy_typeName: TYPE_NAME
 }
-interface Connection { }
-interface Values { }
-interface SelectExpression { }
+interface Connection {}
+interface Values {}
+interface SelectExpression {}
 
 /**
  * Here we use the Subquery type to indicate that you can use any select as subquery
@@ -81,18 +74,10 @@ type Subquery = SelectExpression
  */
 type CompoundableSubquery = SelectExpression
 
-void function(
-    _s: Subquery,
-    _cs: CompoundableSubquery,
-    _dc: DynamicCondition<any>
-) {}
+void function (_s: Subquery, _cs: CompoundableSubquery, _dc: DynamicCondition<any>) {}
 
 type MyEnumType = any
 type MyEqualableType = any
 type MyComparableType = any
 
-void function(
-    _met: MyEnumType,
-    _meqt: MyEqualableType,
-    _mct: MyComparableType
-) {}
+void function (_met: MyEnumType, _meqt: MyEqualableType, _mct: MyComparableType) {}

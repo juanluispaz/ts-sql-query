@@ -70,20 +70,26 @@ interface RuleContext {
     readonly filename: string
     readonly options: readonly unknown[]
     readonly sourceCode: { getScope(node: Node): Scope }
-    report(diagnostic: { node: Node, message: string }): void
+    report(diagnostic: { node: Node; message: string }): void
 }
 
 type Visitor = Record<string, (node: Node) => void>
 
 interface Rule {
-    readonly meta: { readonly type: 'problem' | 'suggestion', readonly docs: { readonly description: string }, readonly schema?: unknown }
+    readonly meta: { readonly type: 'problem' | 'suggestion'; readonly docs: { readonly description: string }; readonly schema?: unknown }
     create(context: RuleContext): Visitor
 }
 
 function unwrap(node: Node): Node {
     let current = node
-    while (current.type === 'TSAsExpression' || current.type === 'TSSatisfiesExpression' || current.type === 'TSNonNullExpression'
-        || current.type === 'TSTypeAssertion' || current.type === 'TSInstantiationExpression' || current.type === 'ParenthesizedExpression') {
+    while (
+        current.type === 'TSAsExpression' ||
+        current.type === 'TSSatisfiesExpression' ||
+        current.type === 'TSNonNullExpression' ||
+        current.type === 'TSTypeAssertion' ||
+        current.type === 'TSInstantiationExpression' ||
+        current.type === 'ParenthesizedExpression'
+    ) {
         current = current.expression as Node
     }
     return current
@@ -129,7 +135,11 @@ const noExportAll: Rule = {
     create(context) {
         return {
             ExportAllDeclaration(node) {
-                context.report({ node, message: '`export *` re-exports whatever the module adds later, an implementation detail too: list the names, `export { A, type B } from \'…\'` (CLAUDE.md, "Adding a public symbol or file").' })
+                context.report({
+                    node,
+                    message:
+                        '`export *` re-exports whatever the module adds later, an implementation detail too: list the names, `export { A, type B } from \'…\'` (CLAUDE.md, "Adding a public symbol or file").',
+                })
             },
         }
     },
@@ -137,7 +147,20 @@ const noExportAll: Rule = {
 
 // Callbacks of arrays
 
-const ARRAY_CALLBACK_METHODS = ['map', 'filter', 'some', 'every', 'find', 'findIndex', 'findLast', 'findLastIndex', 'reduce', 'reduceRight', 'forEach', 'flatMap']
+const ARRAY_CALLBACK_METHODS = [
+    'map',
+    'filter',
+    'some',
+    'every',
+    'find',
+    'findIndex',
+    'findLast',
+    'findLastIndex',
+    'reduce',
+    'reduceRight',
+    'forEach',
+    'flatMap',
+]
 
 const noArrayCallback: Rule = {
     meta: { type: 'suggestion', docs: { description: 'No callback of an array method written as a function: an indexed loop' } },
@@ -150,7 +173,10 @@ const noArrayCallback: Rule = {
                 if (!isArrayFromWithCallback && (name === undefined || !ARRAY_CALLBACK_METHODS.includes(name) || !isFunction(node.arguments![0]))) {
                     return
                 }
-                context.report({ node, message: `\`${isArrayFromWithCallback ? 'Array.from' : '.' + name}(…)\` with a callback creates a function on each call, garbage on the code the library runs on each query: write an indexed \`for\` loop (\`for (let i = 0, length = a.length; i < length; i++)\`) (CLAUDE.md, "The code of src/ has no async nor await").` })
+                context.report({
+                    node,
+                    message: `\`${isArrayFromWithCallback ? 'Array.from' : '.' + name}(…)\` with a callback creates a function on each call, garbage on the code the library runs on each query: write an indexed \`for\` loop (\`for (let i = 0, length = a.length; i < length; i++)\`) (CLAUDE.md, "The code of src/ has no async nor await").`,
+                })
             },
         }
     },
@@ -218,7 +244,11 @@ const indexedLoops: Rule = {
                 const iterable = unwrap(node.right!)
                 const isArray = isArrayValue(iterable) || (iterable.type === 'Identifier' && isDeclaredAsArray(context, iterable))
                 if (isArray) {
-                    context.report({ node, message: '`for…of` over an array creates an iterator on each loop: write an indexed `for` loop (`for (let i = 0, length = a.length; i < length; i++)`); `for…of` stays for a Map, a Set, an iterator and the code points of a string (CLAUDE.md, "Loops are indexed for loops").' })
+                    context.report({
+                        node,
+                        message:
+                            '`for…of` over an array creates an iterator on each loop: write an indexed `for` loop (`for (let i = 0, length = a.length; i < length; i++)`); `for…of` stays for a Map, a Set, an iterator and the code points of a string (CLAUDE.md, "Loops are indexed for loops").',
+                    })
                 }
             },
         }
@@ -250,7 +280,11 @@ const noTemporarySpread: Rule = {
         return {
             SpreadElement(node) {
                 if (isTemporary(node.argument)) {
-                    context.report({ node, message: 'A spread of an object or an array written in place (`...(c ? { x } : {})`) builds an object only to copy it: write the property, `undefined` where it has no value, as the `?: T | undefined` of the types allows (CLAUDE.md, "No intermediate objects").' })
+                    context.report({
+                        node,
+                        message:
+                            'A spread of an object or an array written in place (`...(c ? { x } : {})`) builds an object only to copy it: write the property, `undefined` where it has no value, as the `?: T | undefined` of the types allows (CLAUDE.md, "No intermediate objects").',
+                    })
                 }
             },
         }
@@ -347,7 +381,7 @@ function declarationOf(context: RuleContext, identifier: Node): string | undefin
                 return undefined
             }
             const imported = (definition.node as { imported?: Node }).imported
-            const name = imported ? imported.name ?? String(imported.value) : identifier.name
+            const name = imported ? (imported.name ?? String(imported.value)) : identifier.name
             const folder = filename.slice(0, filename.lastIndexOf('/'))
             return normalizedPath(folder + '/' + specifier.replace(/\.js$/, '.ts')) + '#' + name
         }
@@ -372,14 +406,15 @@ function isCallAllowed(check: ModuleCheck, call: Node): boolean {
     const callee = unwrap(call.callee!)
     const args = call.arguments!
     if (callee.type === 'Identifier') {
-        return (callee.name === 'Symbol' && !variableOf(check.context, callee))
-            || isAllowedCall(check, callee)
+        return (callee.name === 'Symbol' && !variableOf(check.context, callee)) || isAllowedCall(check, callee)
     }
     const method = memberName(callee)
-    return isCallOf(call, 'Array', ['from', 'of'])
-        || ((method === 'keys' || method === 'values' || method === 'entries') && args.length === 0 && !effectOf(check, callee.object))
-        || (isCallOf(call, 'Object', ['create']) && args.length === 1 && unwrap(args[0]!).type === 'Literal' && unwrap(args[0]!).value === null)
-        || (isCallOf(call, 'Object', ['setPrototypeOf']) && args.length === 2 && unwrap(args[0]!).type === 'ObjectExpression')
+    return (
+        isCallOf(call, 'Array', ['from', 'of']) ||
+        ((method === 'keys' || method === 'values' || method === 'entries') && args.length === 0 && !effectOf(check, callee.object)) ||
+        (isCallOf(call, 'Object', ['create']) && args.length === 1 && unwrap(args[0]!).type === 'Literal' && unwrap(args[0]!).value === null) ||
+        (isCallOf(call, 'Object', ['setPrototypeOf']) && args.length === 2 && unwrap(args[0]!).type === 'ObjectExpression')
+    )
 }
 
 // The first expression that does something when the module is loaded, or undefined
@@ -407,9 +442,10 @@ function effectOf(check: ModuleCheck, node: Node | null | undefined): Node | und
             const properties = value.properties!
             for (let i = 0, length = properties.length; i < length; i++) {
                 const property = properties[i]!
-                const effect = property.type === 'SpreadElement'
-                    ? effectOf(check, property.argument)
-                    : (property.computed ? effectOf(check, property.key) : undefined) ?? effectOf(check, property.value as Node)
+                const effect =
+                    property.type === 'SpreadElement'
+                        ? effectOf(check, property.argument)
+                        : ((property.computed ? effectOf(check, property.key) : undefined) ?? effectOf(check, property.value as Node))
                 if (effect) {
                     return effect
                 }
@@ -434,8 +470,9 @@ function effectOf(check: ModuleCheck, node: Node | null | undefined): Node | und
             return isCallAllowed(check, value) ? firstEffect(check, value.arguments!) : value
         case 'NewExpression': {
             const callee = unwrap(value.callee!)
-            const allowed = callee.type === 'Identifier'
-                && ((CONSTRUCTORS_OF_VALUES.includes(callee.name!) && !variableOf(check.context, callee)) || isOfThisModule(check.context, callee, 'class'))
+            const allowed =
+                callee.type === 'Identifier' &&
+                ((CONSTRUCTORS_OF_VALUES.includes(callee.name!) && !variableOf(check.context, callee)) || isOfThisModule(check.context, callee, 'class'))
             return allowed ? firstEffect(check, value.arguments!) : value
         }
         default:
@@ -460,7 +497,13 @@ function effectOfStaticBlock(check: ModuleCheck, block: Node): Node | undefined 
     for (let i = 0, length = statements.length; i < length; i++) {
         const statement = statements[i]!
         const expression = statement.type === 'ExpressionStatement' ? unwrap(statement.expression as Node) : undefined
-        if (expression && expression.type === 'AssignmentExpression' && expression.operator === '=' && unwrap(expression.left!).type === 'MemberExpression' && isOwnClass(check, expression.left)) {
+        if (
+            expression &&
+            expression.type === 'AssignmentExpression' &&
+            expression.operator === '=' &&
+            unwrap(expression.left!).type === 'MemberExpression' &&
+            isOwnClass(check, expression.left)
+        ) {
             const effect = effectOf(check, expression.right)
             if (effect) {
                 return effect
@@ -488,10 +531,13 @@ function effectOfClass(check: ModuleCheck, node: Node): Node | undefined {
     const members = (node.body as Node).body as readonly Node[]
     for (let i = 0, length = members.length; i < length; i++) {
         const member = members[i]!
-        const effect = member.type === 'StaticBlock'
-            ? effectOfStaticBlock(check, member)
-            : (member.computed ? effectOf(check, member.key) : undefined)
-                ?? (member.static && (member.type === 'PropertyDefinition' || member.type === 'AccessorProperty') ? effectOf(check, member.value as Node | null) : undefined)
+        const effect =
+            member.type === 'StaticBlock'
+                ? effectOfStaticBlock(check, member)
+                : ((member.computed ? effectOf(check, member.key) : undefined) ??
+                  (member.static && (member.type === 'PropertyDefinition' || member.type === 'AccessorProperty')
+                      ? effectOf(check, member.value as Node | null)
+                      : undefined))
         if (effect) {
             return effect
         }
@@ -554,7 +600,11 @@ const moduleWithoutSideEffects: Rule = {
                 for (let i = 0, length = statements.length; i < length; i++) {
                     const effect = effectOfStatement(check, statements[i]!)
                     if (effect) {
-                        context.report({ node: effect, message: 'A module does nothing when it is loaded: `sideEffects` of package.json lets a bundler drop a module whose exports aren\'t used. At the top level only declare and create values of its own (constants, `Symbol(…)`, `new Map(…)`, classes and what they define on themselves, functions, calls to the functions of the `allowCalls` of this rule, named by their module and name (`src/x/y.ts#name`), which only build a value from their arguments: a call to another function, of this module too, is reported, since what it does is not read); patch, register, configure or read the environment in a function, at call time. The one exception is src/typeSystem/registerDataTypes.ts (CLAUDE.md, "A module does nothing when it is loaded").' })
+                        context.report({
+                            node: effect,
+                            message:
+                                'A module does nothing when it is loaded: `sideEffects` of package.json lets a bundler drop a module whose exports aren\'t used. At the top level only declare and create values of its own (constants, `Symbol(…)`, `new Map(…)`, classes and what they define on themselves, functions, calls to the functions of the `allowCalls` of this rule, named by their module and name (`src/x/y.ts#name`), which only build a value from their arguments: a call to another function, of this module too, is reported, since what it does is not read); patch, register, configure or read the environment in a function, at call time. The one exception is src/typeSystem/registerDataTypes.ts (CLAUDE.md, "A module does nothing when it is loaded").',
+                        })
                     }
                 }
             },
@@ -568,19 +618,30 @@ const noFieldInitializer: Rule = {
     meta: {
         type: 'suggestion',
         docs: { description: 'A field of a class has no initializer: a constant is a method of the prototype, state is set in the constructor' },
-        schema: [{ type: 'object', properties: { allowProtected: { type: 'boolean' }, allowBoundFunctions: { type: 'boolean' } }, additionalProperties: false }],
+        schema: [
+            { type: 'object', properties: { allowProtected: { type: 'boolean' }, allowBoundFunctions: { type: 'boolean' } }, additionalProperties: false },
+        ],
     },
     create(context) {
-        const options = context.options[0] as { allowProtected?: boolean, allowBoundFunctions?: boolean } | undefined
+        const options = context.options[0] as { allowProtected?: boolean; allowBoundFunctions?: boolean } | undefined
         const allowProtected = options?.allowProtected === true
         const allowBoundFunctions = options?.allowBoundFunctions === true
         const check = (node: Node): void => {
-            if (node.value === null || node.value === undefined || node.static || node.declare
-                || (allowBoundFunctions && unwrap(node.value as Node).type === 'ArrowFunctionExpression')
-                || (allowProtected && node.accessibility === 'protected')) {
+            if (
+                node.value === null ||
+                node.value === undefined ||
+                node.static ||
+                node.declare ||
+                (allowBoundFunctions && unwrap(node.value as Node).type === 'ArrowFunctionExpression') ||
+                (allowProtected && node.accessibility === 'protected')
+            ) {
                 return
             }
-            context.report({ node, message: 'A field with an initializer is created again in every instance, and a subclass can\'t override it with a method or a getter: a constant read from an instance is a method of the prototype (`_x(): T { return v }`), state a field set in the constructor, always in the same order (CLAUDE.md, "Constants, marks and state of a class").' })
+            context.report({
+                node,
+                message:
+                    'A field with an initializer is created again in every instance, and a subclass can\'t override it with a method or a getter: a constant read from an instance is a method of the prototype (`_x(): T { return v }`), state a field set in the constructor, always in the same order (CLAUDE.md, "Constants, marks and state of a class").',
+            })
         }
         return { PropertyDefinition: check, AccessorProperty: check }
     },
@@ -593,7 +654,11 @@ const noHashPrivate: Rule = {
     create(context) {
         const check = (node: Node): void => {
             if (node.key!.type === 'PrivateIdentifier') {
-                context.report({ node, message: 'A `#` member can\'t be written by a copy constructor that skips the constructor, nor read by the SQL builder, nor through a `Proxy`: mark it `private` (only the class reads it) or `protected` (a subclass does) (src/CONVENTIONS.md §3.2).' })
+                context.report({
+                    node,
+                    message:
+                        "A `#` member can't be written by a copy constructor that skips the constructor, nor read by the SQL builder, nor through a `Proxy`: mark it `private` (only the class reads it) or `protected` (a subclass does) (src/CONVENTIONS.md §3.2).",
+                })
             }
         }
         return { PropertyDefinition: check, MethodDefinition: check, AccessorProperty: check }
@@ -607,7 +672,10 @@ const noDunderNames: Rule = {
     create(context) {
         const check = (name: Node | null | undefined): void => {
             if (name && name.type === 'Identifier' && name.name!.startsWith('__')) {
-                context.report({ node: name, message: `\`${name.name}\`: no prefix says "internal" on a function, constant, type, field or method; what is public is what src/exports/ re-exports. Name it for what it does (src/CONVENTIONS.md §3.1).` })
+                context.report({
+                    node: name,
+                    message: `\`${name.name}\`: no prefix says "internal" on a function, constant, type, field or method; what is public is what src/exports/ re-exports. Name it for what it does (src/CONVENTIONS.md §3.1).`,
+                })
             }
         }
         const checkKey = (node: Node): void => {
@@ -616,11 +684,11 @@ const noDunderNames: Rule = {
             }
         }
         return {
-            FunctionDeclaration: node => check(node.id),
-            ClassDeclaration: node => check(node.id),
-            VariableDeclarator: node => check(node.id),
-            TSTypeAliasDeclaration: node => check(node.id),
-            TSInterfaceDeclaration: node => check(node.id),
+            FunctionDeclaration: (node) => check(node.id),
+            ClassDeclaration: (node) => check(node.id),
+            VariableDeclarator: (node) => check(node.id),
+            TSTypeAliasDeclaration: (node) => check(node.id),
+            TSInterfaceDeclaration: (node) => check(node.id),
             PropertyDefinition: checkKey,
             MethodDefinition: checkKey,
             AccessorProperty: checkKey,
@@ -669,7 +737,8 @@ function isWrittenByItsConstructor(object: Node | undefined, node: Node): boolea
 const implWrittenInConstructor: Rule = {
     meta: { type: 'problem', docs: { description: '`[impl]` is written only by the constructor of the object' } },
     create(context) {
-        const message = '`[impl]` is written once, in the constructor of the root class, on the object it creates (`this`), and never changes: an object whose `[impl]` changes isn\'t the object the user holds anymore. Assign it in the constructor (`this[impl] = node`), or with `Object.defineProperty(this, impl, { value })` for the objects created once (src/CONVENTIONS.md §2.2).'
+        const message =
+            "`[impl]` is written once, in the constructor of the root class, on the object it creates (`this`), and never changes: an object whose `[impl]` changes isn't the object the user holds anymore. Assign it in the constructor (`this[impl] = node`), or with `Object.defineProperty(this, impl, { value })` for the objects created once (src/CONVENTIONS.md §2.2)."
         // `impl`, and the names it is imported with (`import { impl as i }`)
         const names = ['impl']
         // The namespaces imported (`import * as symbols`), read as `symbols.impl`
@@ -690,12 +759,21 @@ const implWrittenInConstructor: Rule = {
             },
             AssignmentExpression(node) {
                 const target = unwrap(node.left!)
-                if (target.type === 'MemberExpression' && target.computed && isImplKey(names, namespaces, target.property) && !isWrittenByItsConstructor(target.object, node)) {
+                if (
+                    target.type === 'MemberExpression' &&
+                    target.computed &&
+                    isImplKey(names, namespaces, target.property) &&
+                    !isWrittenByItsConstructor(target.object, node)
+                ) {
                     context.report({ node, message })
                 }
             },
             CallExpression(node) {
-                if ((isCallOf(node, 'Object', ['defineProperty']) || isCallOf(node, 'Reflect', ['defineProperty'])) && isImplKey(names, namespaces, node.arguments![1]) && !isWrittenByItsConstructor(node.arguments![0], node)) {
+                if (
+                    (isCallOf(node, 'Object', ['defineProperty']) || isCallOf(node, 'Reflect', ['defineProperty'])) &&
+                    isImplKey(names, namespaces, node.arguments![1]) &&
+                    !isWrittenByItsConstructor(node.arguments![0], node)
+                ) {
                     context.report({ node, message })
                 }
             },
@@ -711,7 +789,10 @@ const noUnderscoreImport: Rule = {
         const check = (node: Node): void => {
             const local = (node as { local?: Node }).local
             if (local && local.name!.startsWith('_')) {
-                context.report({ node, message: `\`${local.name}\`: a name that starts with \`_\` hides an unused import from noUnusedLocals, and one in capitals from no-unused-vars, which reads it as a type parameter: import what the module uses, by its name, and remove the rest.` })
+                context.report({
+                    node,
+                    message: `\`${local.name}\`: a name that starts with \`_\` hides an unused import from noUnusedLocals, and one in capitals from no-unused-vars, which reads it as a type parameter: import what the module uses, by its name, and remove the rest.`,
+                })
             }
         }
         return { ImportSpecifier: check, ImportDefaultSpecifier: check, ImportNamespaceSpecifier: check }
@@ -735,7 +816,11 @@ const noVoidCall: Rule = {
                 // A name read for its documentation (`void query`), or a function written in place that only mentions types
                 // for the compiler (`void function (_c: Connection) {}`): neither calls anything
                 if (argument.type !== 'Identifier' && !isFunction(argument)) {
-                    context.report({ node, message: '`void` stays only for a name read for its documentation (`void query`, a parameter of the signature) and a function written in place that only mentions types for the compiler (`void function (_c: Connection) {}`): on anything else it silences what the expression returns or calls, and if it is a promise, its rejection is left unhandled, which ends the process on Node.js and on Bun. Return or await the promise, or handle its rejection explicitly (`.then(undefined, ignoreX)`, with a function of the module whose comment says why the failure can be ignored), after checking what the driver really does: its types are not that check (CLAUDE.md, "Lint").' })
+                    context.report({
+                        node,
+                        message:
+                            '`void` stays only for a name read for its documentation (`void query`, a parameter of the signature) and a function written in place that only mentions types for the compiler (`void function (_c: Connection) {}`): on anything else it silences what the expression returns or calls, and if it is a promise, its rejection is left unhandled, which ends the process on Node.js and on Bun. Return or await the promise, or handle its rejection explicitly (`.then(undefined, ignoreX)`, with a function of the module whose comment says why the failure can be ignored), after checking what the driver really does: its types are not that check (CLAUDE.md, "Lint").',
+                    })
                 }
             },
         }
@@ -747,9 +832,11 @@ const noVoidCall: Rule = {
 // The first word of a statement, in lower or in upper case (`SELECT`), followed by a space: a word alone ('insert',
 // 'delete') is a name of the library, and a capital and then lower case (`Set the session…`) a sentence of a message. In
 // a template, an expression stands as a word of the SQL (`select ${columns}`, `select${columns}`)
-const SQL_KEYWORDS = 'select|with|insert|update|delete|merge|do|pragma|set|declare|exec|execute|call|show|values|create|drop|alter|explain|begin|commit|rollback|savepoint|release|start'
+const SQL_KEYWORDS =
+    'select|with|insert|update|delete|merge|do|pragma|set|declare|exec|execute|call|show|values|create|drop|alter|explain|begin|commit|rollback|savepoint|release|start'
 const SQL_START = new RegExp('^(' + SQL_KEYWORDS + '|' + SQL_KEYWORDS.toUpperCase() + ')\\s')
-const TRANSACTION = /^(begin|commit|rollback|savepoint|release|start transaction|set transaction|set session characteristics as transaction|set (session )?transaction)\b/i
+const TRANSACTION =
+    /^(begin|commit|rollback|savepoint|release|start transaction|set transaction|set session characteristics as transaction|set (session )?transaction)\b/i
 // Whitespace that starts with a line break: the start of an SQL text written on its own lines
 const LEADING_LINES = /^[ \t]*\r?\n\s*/
 
@@ -779,19 +866,26 @@ const sqlLiteralInRunner: Rule = {
     meta: {
         type: 'problem',
         docs: { description: 'A query runner sends only the query the user asked for: no SQL of its own but the transaction' },
-        schema: [{
-            type: 'object',
-            properties: {
-                allow: {
-                    type: 'array',
-                    items: { type: 'object', properties: { file: { type: 'string' }, sql: { type: 'string' }, reason: { type: 'string' } }, required: ['file', 'sql', 'reason'], additionalProperties: false },
+        schema: [
+            {
+                type: 'object',
+                properties: {
+                    allow: {
+                        type: 'array',
+                        items: {
+                            type: 'object',
+                            properties: { file: { type: 'string' }, sql: { type: 'string' }, reason: { type: 'string' } },
+                            required: ['file', 'sql', 'reason'],
+                            additionalProperties: false,
+                        },
+                    },
                 },
+                additionalProperties: false,
             },
-            additionalProperties: false,
-        }],
+        ],
     },
     create(context) {
-        const allowed = ((context.options[0] as { allow?: readonly AllowedSql[] } | undefined)?.allow ?? [])
+        const allowed = (context.options[0] as { allow?: readonly AllowedSql[] } | undefined)?.allow ?? []
         const filename = context.filename.split('\\').join('/')
         const check = (node: Node, text: string): void => {
             const sql = statementNotOfATransaction(text)
@@ -803,7 +897,11 @@ const sqlLiteralInRunner: Rule = {
                     return
                 }
             }
-            context.report({ node, message: 'The library sends to the database only the query the user asked for (and the statements of a transaction): no probe, no `select changes()`, nothing to read a state. Read what you need from what the driver already gives; when it gives nothing, document the gap in test/LIMITATIONS.md. A known exception goes in the `allow` list of this rule in .oxlintrc.json, with its reason (CLAUDE.md, "The library\'s golden rule").' })
+            context.report({
+                node,
+                message:
+                    'The library sends to the database only the query the user asked for (and the statements of a transaction): no probe, no `select changes()`, nothing to read a state. Read what you need from what the driver already gives; when it gives nothing, document the gap in test/LIMITATIONS.md. A known exception goes in the `allow` list of this rule in .oxlintrc.json, with its reason (CLAUDE.md, "The library\'s golden rule").',
+            })
         }
         return {
             Literal(node) {
@@ -873,8 +971,12 @@ function isAliasDeclaration(variable: Variable, definition: Definition): boolean
 function isPrototypeOfAnInstance(context: RuleContext, node: Node): boolean {
     if (node.type === 'CallExpression') {
         const callee = unwrap(node.callee!)
-        return memberName(callee) === 'getPrototypeOf' && unwrap(callee.object!).type === 'Identifier'
-            && (unwrap(callee.object!).name === 'Object' || unwrap(callee.object!).name === 'Reflect') && isForeign(context, callee.object!)
+        return (
+            memberName(callee) === 'getPrototypeOf' &&
+            unwrap(callee.object!).type === 'Identifier' &&
+            (unwrap(callee.object!).name === 'Object' || unwrap(callee.object!).name === 'Reflect') &&
+            isForeign(context, callee.object!)
+        )
     }
     const name = memberName(node)
     return name === '__proto__' || (name === 'prototype' && memberName(unwrap(node.object!)) === 'constructor')
@@ -944,7 +1046,11 @@ function originOf(context: RuleContext, node: Node, depth = 0): Origin | undefin
     const names: string[] = []
     let current = unwrap(node)
     while (current.type === 'MemberExpression') {
-        const name = current.computed ? (unwrap(current.property!).type === 'Literal' && typeof unwrap(current.property!).value === 'string' ? String(unwrap(current.property!).value) : undefined) : current.property!.name
+        const name = current.computed
+            ? unwrap(current.property!).type === 'Literal' && typeof unwrap(current.property!).value === 'string'
+                ? String(unwrap(current.property!).value)
+                : undefined
+            : current.property!.name
         if (name === undefined) {
             return undefined
         }
@@ -1015,30 +1121,36 @@ const PROCESS_SETTINGS = ['setUncaughtExceptionCaptureCallback']
  * of any code of the process sees it. By package, the path from its import
  */
 const DRIVER_SETTINGS: Readonly<Record<string, readonly string[]>> = {
-    'pg': ['types.setTypeParser'],
+    pg: ['types.setTypeParser'],
     'pg-types': ['setTypeParser'],
-    'mysql2': ['setMaxParserCache', 'clearParserCache'],
+    mysql2: ['setMaxParserCache', 'clearParserCache'],
     'mysql2/promise': ['setMaxParserCache', 'clearParserCache'],
-    'mssql': ['map.register'],
-    'oracledb': ['initOracleClient', 'registerProcessConfigurationHook', 'registerConfigurationProviderHook', 'traceHandler.setTraceInstance'],
+    mssql: ['map.register'],
+    oracledb: ['initOracleClient', 'registerProcessConfigurationHook', 'registerConfigurationProviderHook', 'traceHandler.setTraceInstance'],
     'bun:sqlite': ['Database.setCustomSQLite'],
     'synchronous-promise': ['SynchronousPromise.installGlobally', 'SynchronousPromise.uninstallGlobally'],
 }
 
-const FOREIGN_MUTATION_MESSAGE = 'Not ours (a global, the runtime or a driver): changed here, any other test of the same worker sees it through an `await`, and the one that fails is not the one that changed it. Test the observable behaviour, use what the API lets inject, or run the case in a process of its own (test/lib/ownProcess.ts, with its script in an `ownProcess/` folder next to the test). An installation that gives the runtime what it lacks goes in .oxlintrc.json with its reason (test/lib/lint/README.md).'
+const FOREIGN_MUTATION_MESSAGE =
+    'Not ours (a global, the runtime or a driver): changed here, any other test of the same worker sees it through an `await`, and the one that fails is not the one that changed it. Test the observable behaviour, use what the API lets inject, or run the case in a process of its own (test/lib/ownProcess.ts, with its script in an `ownProcess/` folder next to the test). An installation that gives the runtime what it lacks goes in .oxlintrc.json with its reason (test/lib/lint/README.md).'
 
 const noForeignMutation: Rule = {
     meta: {
         type: 'problem',
-        docs: { description: 'No change of a global, of the runtime, of a prototype reached from an instance or of a setting of a driver for the whole process, nor a listener of the unhandled errors of the process' },
+        docs: {
+            description:
+                'No change of a global, of the runtime, of a prototype reached from an instance or of a setting of a driver for the whole process, nor a listener of the unhandled errors of the process',
+        },
         schema: [{ type: 'object', properties: { allow: { type: 'array', items: { type: 'string' } } }, additionalProperties: false }],
     },
     create(context) {
         // Members that the files of an override may change, written as a path (`process.exitCode`)
-        const allow = ((context.options[0] as { allow?: readonly string[] } | undefined)?.allow) ?? []
-        const report = (node: Node): void => { context.report({ node, message: FOREIGN_MUTATION_MESSAGE }) }
-        const isForeignMember = (node: Node | null | undefined): boolean => !!node && unwrap(node).type === 'MemberExpression'
-            && !allow.includes(pathOf(node)) && isForeign(context, unwrap(node).object!)
+        const allow = (context.options[0] as { allow?: readonly string[] } | undefined)?.allow ?? []
+        const report = (node: Node): void => {
+            context.report({ node, message: FOREIGN_MUTATION_MESSAGE })
+        }
+        const isForeignMember = (node: Node | null | undefined): boolean =>
+            !!node && unwrap(node).type === 'MemberExpression' && !allow.includes(pathOf(node)) && isForeign(context, unwrap(node).object!)
         return {
             AssignmentExpression(node) {
                 if (isForeignMember(node.left)) {
@@ -1074,8 +1186,12 @@ const noForeignMutation: Rule = {
                 }
                 const ofProcess = processPathOf(origin)
                 const method = origin.path[origin.path.length - 1]!
-                if (ofProcess !== undefined && ofProcess.length === 1 && (PROCESS_SETTINGS.includes(method)
-                    || (LISTENING_CALLS.includes(method) && first && first.type === 'Literal' && PROCESS_EVENTS.includes(String(first.value))))) {
+                if (
+                    ofProcess !== undefined &&
+                    ofProcess.length === 1 &&
+                    (PROCESS_SETTINGS.includes(method) ||
+                        (LISTENING_CALLS.includes(method) && first && first.type === 'Literal' && PROCESS_EVENTS.includes(String(first.value))))
+                ) {
                     report(node)
                     return
                 }

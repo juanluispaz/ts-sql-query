@@ -48,7 +48,7 @@ const BATCH_SIZE = 250_000
  * The figures of each (newest: node ~15 s / ~4.3 GB, bun ~12 s / ~5.2 GB) are in
  * scripts/tests-index.sh --help.
  */
-function parseArgs(argv: string[]): { out: string, resolve: boolean, batch: number, newestOnly: boolean } {
+function parseArgs(argv: string[]): { out: string; resolve: boolean; batch: number; newestOnly: boolean } {
     const i = argv.indexOf('--out')
     const s = argv.indexOf('--sink')
     let sink: boolean
@@ -71,24 +71,25 @@ function parseArgs(argv: string[]): { out: string, resolve: boolean, batch: numb
 
 type Resolvable = { resolved_symbol_id: number | null }
 const resolvedPct = (rows: Resolvable[]): string =>
-    rows.length ? `${(100 * rows.filter(r => r.resolved_symbol_id !== null).length / rows.length).toFixed(0)}% resolved` : '—'
+    rows.length ? `${((100 * rows.filter((r) => r.resolved_symbol_id !== null).length) / rows.length).toFixed(0)}% resolved` : '—'
 // Same figure for a streamed dimension: its rows are already written and freed, so the
 // counts come from the sink instead of a final `filter` over an array that no longer exists.
-const batchedPct = (b: { total: number, resolved: number }): string =>
-    b.total ? `${(100 * b.resolved / b.total).toFixed(0)}% resolved` : '—'
+const batchedPct = (b: { total: number; resolved: number }): string => (b.total ? `${((100 * b.resolved) / b.total).toFixed(0)}% resolved` : '—')
 
 // Git HEAD + dirty flag for the meta table (staleness detection). Null when not a git repo.
-function gitInfo(): { rev: string | null, dirty: boolean } {
+function gitInfo(): { rev: string | null; dirty: boolean } {
     try {
         const rev = execSync('git rev-parse HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
         const dirty = execSync('git status --porcelain', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().length > 0
         return { rev, dirty }
-    } catch { return { rev: null, dirty: false } }
+    } catch {
+        return { rev: null, dirty: false }
+    }
 }
 
 async function main(): Promise<void> {
     const { out, resolve, batch, newestOnly } = parseArgs(process.argv.slice(2))
-    setResolveEnabled(resolve)   // --no-resolve → name-based, low-memory build (resolved_*_id NULL)
+    setResolveEnabled(resolve) // --no-resolve → name-based, low-memory build (resolved_*_id NULL)
     const t0 = performance.now()
     const ids = new Ids()
 
@@ -106,7 +107,7 @@ async function main(): Promise<void> {
 }
 
 async function build(api: API, out: string, resolve: boolean, batch: number, newestOnly: boolean, t0: number, ids: Ids): Promise<void> {
-    const pct = (rows: Resolvable[]): string => resolve ? resolvedPct(rows) : 'name-based'
+    const pct = (rows: Resolvable[]): string => (resolve ? resolvedPct(rows) : 'name-based')
     const ip = await buildProgram(api, { newestOnly })
     const tProgram = performance.now()
 
@@ -168,13 +169,13 @@ async function build(api: API, out: string, resolve: boolean, batch: number, new
         db.insertMany(INSERTS.emittedSql.sql, emittedSql, INSERTS.emittedSql.row)
         lines.push(
             `  modules:     ${src.modules.length}`,
-            `  symbols:     ${src.symbols.length}  (public: ${src.symbols.filter(s => s.is_public).length})`,
+            `  symbols:     ${src.symbols.length}  (public: ${src.symbols.filter((s) => s.is_public).length})`,
             `  members:     ${src.members.length}`,
             `  heritage:    ${src.heritage.length}  (simplified edges: ${recon.heritage.length})`,
             `  reconcile:   ${recon.reconcile.length}  (gap members: ${recon.gaps.length})`,
             `  invocations: ${src.invocations.length}  (${pct(src.invocations)})`,
-            `  version gates:${extras.versionGates.length}  ·  sql emits: ${extras.sqlEmits.length}  ·  producers: ${extras.producers.length}  ·  todo markers: ${todos.length} (BUG: ${todos.filter(t => t.tag === 'BUG').length})  ·  emitted sql: ${emittedSql.length}`,
-            `  references:  ${extras.references.length}  (${['type-arg', 'param', 'field', 'new', 'property', 'brand'].map(role => `${role}: ${extras.references.filter(r => r.role === role).length}`).join('  ·  ')})`,
+            `  version gates:${extras.versionGates.length}  ·  sql emits: ${extras.sqlEmits.length}  ·  producers: ${extras.producers.length}  ·  todo markers: ${todos.length} (BUG: ${todos.filter((t) => t.tag === 'BUG').length})  ·  emitted sql: ${emittedSql.length}`,
+            `  references:  ${extras.references.length}  (${['type-arg', 'param', 'field', 'new', 'property', 'brand'].map((role) => `${role}: ${extras.references.filter((r) => r.role === role).length}`).join('  ·  ')})`,
         )
         return src.resolver
     })()
@@ -208,7 +209,9 @@ async function build(api: API, out: string, resolve: boolean, batch: number, new
     const tWrite = performance.now()
 
     console.log(`code index → ${out}  [${backend}]`)
-    console.log(`  build:       ${git.rev ? git.rev.slice(0, 8) : '(no git)'}${git.dirty ? '-dirty' : ''} · ${resolve ? 'resolved' : 'name-based'} · scope: ${newestOnly ? 'newest' : 'full'} · schema v${SCHEMA_VERSION}`)
+    console.log(
+        `  build:       ${git.rev ? git.rev.slice(0, 8) : '(no git)'}${git.dirty ? '-dirty' : ''} · ${resolve ? 'resolved' : 'name-based'} · scope: ${newestOnly ? 'newest' : 'full'} · schema v${SCHEMA_VERSION}`,
+    )
     for (const l of lines) console.log(l)
     console.log(`  program: ${(tProgram - t0).toFixed(0)} ms · extract+write: ${(tWrite - tProgram).toFixed(0)} ms · total: ${(tWrite - t0).toFixed(0)} ms`)
 }

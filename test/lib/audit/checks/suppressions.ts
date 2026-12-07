@@ -43,7 +43,10 @@ const ESLINT_DISABLE = /(?:eslint|oxlint)-disable(?:-next-line|-line)?\b([^*]*)/
 // `as-any` / `any-type` twin), as opposed to a stylistic lint like no-unused-vars.
 const TYPE_LINT = /\bno-explicit-any\b|\bno-unsafe-[a-z-]+\b|\bban-ts-comment\b/
 
-interface Cmt { line: number, text: string }
+interface Cmt {
+    line: number
+    text: string
+}
 
 function scanComments(sf: ts.SourceFile): Cmt[] {
     return allComments(sf).map((c) => ({
@@ -58,7 +61,10 @@ function eslintBucket(text: string): 'type' | 'other' | null {
     const m = ESLINT_DISABLE.exec(text)
     if (!m) return null
     // The rule list after the directive, minus a trailing `-- description`.
-    const rest = (m[1] ?? '').replace(/--.*$/s, '').replace(/\*\/\s*$/, '').trim()
+    const rest = (m[1] ?? '')
+        .replace(/--.*$/s, '')
+        .replace(/\*\/\s*$/, '')
+        .trim()
     if (rest === '') return 'type' // bare disable — turns off every lint, type rules included
     return TYPE_LINT.test(rest) ? 'type' : 'other'
 }
@@ -71,7 +77,8 @@ export function checkSuppressions(sf: ts.SourceFile, file: string, tsIgnoreOnly 
                 rule: 'ts-ignore',
                 file,
                 line: c.line,
-                message: '`@ts-ignore` / `@ts-nocheck` silences every type error on the next line — the bluntest checker bypass and the symptom of a test the public API does not actually support. It is forbidden everywhere in the tests; a negative-type assertion uses the line-scoped `@ts-expect-error` inside a `types.negative/` cell instead',
+                message:
+                    '`@ts-ignore` / `@ts-nocheck` silences every type error on the next line — the bluntest checker bypass and the symptom of a test the public API does not actually support. It is forbidden everywhere in the tests; a negative-type assertion uses the line-scoped `@ts-expect-error` inside a `types.negative/` cell instead',
             })
         }
         if (tsIgnoreOnly) continue
@@ -80,7 +87,8 @@ export function checkSuppressions(sf: ts.SourceFile, file: string, tsIgnoreOnly 
                 rule: 'ts-expect-error',
                 file,
                 line: c.line,
-                message: '`@ts-expect-error` outside a `types.negative/` cell asserts that this line has a type error where it should compile cleanly — usually a type-limitation bypass ("the runtime accepts this SQL"). Build the query through the public typed API; a genuine negative-type assertion belongs in a `types.negative/` cell',
+                message:
+                    '`@ts-expect-error` outside a `types.negative/` cell asserts that this line has a type error where it should compile cleanly — usually a type-limitation bypass ("the runtime accepts this SQL"). Build the query through the public typed API; a genuine negative-type assertion belongs in a `types.negative/` cell',
             })
         }
         const bucket = eslintBucket(c.text)
@@ -89,14 +97,16 @@ export function checkSuppressions(sf: ts.SourceFile, file: string, tsIgnoreOnly 
                 rule: 'eslint-disable-type',
                 file,
                 line: c.line,
-                message: 'an `eslint-disable` / `oxlint-disable` of a type-soundness lint (`no-explicit-any` / `no-unsafe-*` / `ban-ts-comment`, or a bare disable) is the lint twin of `as-any` / `any-type` — it silences the rule that would flag an unrealistic, type-dodging test. Build through the public typed API instead of disabling the lint',
+                message:
+                    'an `eslint-disable` / `oxlint-disable` of a type-soundness lint (`no-explicit-any` / `no-unsafe-*` / `ban-ts-comment`, or a bare disable) is the lint twin of `as-any` / `any-type` — it silences the rule that would flag an unrealistic, type-dodging test. Build through the public typed API instead of disabling the lint',
             })
         } else if (bucket === 'other') {
             out.push({
                 rule: 'eslint-disable-other',
                 file,
                 line: c.line,
-                message: 'an `eslint-disable` / `oxlint-disable` directive suppresses a lint rule — tracked so suppressions stay visible. If the lint is right, fix the code rather than disabling it (a deliberately-unused binding can often be expressed without a blanket disable)',
+                message:
+                    'an `eslint-disable` / `oxlint-disable` directive suppresses a lint rule — tracked so suppressions stay visible. If the lint is right, fix the code rather than disabling it (a deliberately-unused binding can often be expressed without a blanket disable)',
             })
         }
     }

@@ -77,8 +77,7 @@ function enclosingTestCall(node: ts.Node): ts.CallExpression | undefined {
     while (p) {
         if (ts.isCallExpression(p) && callRunnerRoot(p) !== null && RUNNER_ROOTS.has(callRunnerRoot(p)!)) {
             let call = p
-            while (call.parent && ts.isCallExpression(call.parent) && call.parent.expression === call
-                && callRunnerRoot(call.parent) !== null) {
+            while (call.parent && ts.isCallExpression(call.parent) && call.parent.expression === call && callRunnerRoot(call.parent) !== null) {
                 call = call.parent
             }
             return call
@@ -112,7 +111,10 @@ export function isNodeInMarkedTest(node: ts.Node, sf: ts.SourceFile, markerLineS
 function within(root: ts.Node | undefined, target: ts.Node): boolean {
     if (!root) return false
     let x: ts.Node | undefined = target
-    while (x) { if (x === root) return true; x = x.parent }
+    while (x) {
+        if (x === root) return true
+        x = x.parent
+    }
     return false
 }
 

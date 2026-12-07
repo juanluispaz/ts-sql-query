@@ -91,11 +91,7 @@ export const BASE_ORACLE_USER = 'tsapp'
  * IDs are 1-based across all three runners; we preserve that.
  */
 export function workerId(): number {
-    const candidates = [
-        process.env['BUN_TEST_WORKER_ID'],
-        process.env['VITEST_POOL_ID'],
-        process.env['JEST_WORKER_ID'],
-    ]
+    const candidates = [process.env['BUN_TEST_WORKER_ID'], process.env['VITEST_POOL_ID'], process.env['JEST_WORKER_ID']]
     for (const v of candidates) {
         if (v === undefined || v === '') continue
         const n = Number(v)
@@ -193,7 +189,9 @@ export function memoizeSharedRunner<ARG, RUNNER>(
                 // Swallow the original shutdown — the pool/connection
                 // is shared across every test file in this worker.
                 // The OS reclaims sockets at process exit.
-                shutdown: async () => { /* shared lifetime, intentional no-op */ },
+                shutdown: async () => {
+                    /* shared lifetime, intentional no-op */
+                },
             }
         }
         return cached
@@ -243,8 +241,16 @@ async function withCrossProcessLock<T>(name: string, fn: () => Promise<T>, stale
             try {
                 return await fn()
             } finally {
-                try { await handle.close() } catch { /* ignore */ }
-                try { await fsUnlink(lockPath) } catch { /* ignore */ }
+                try {
+                    await handle.close()
+                } catch {
+                    /* ignore */
+                }
+                try {
+                    await fsUnlink(lockPath)
+                } catch {
+                    /* ignore */
+                }
             }
         } catch (err) {
             const e = err as NodeJS.ErrnoException
@@ -255,8 +261,10 @@ async function withCrossProcessLock<T>(name: string, fn: () => Promise<T>, stale
                 if (Date.now() - st.mtimeMs > staleMs) {
                     await fsUnlink(lockPath).catch(() => undefined)
                 }
-            } catch { /* stat race — the holder may have just released; retry */ }
-            await new Promise(resolve => setTimeout(resolve, 50))
+            } catch {
+                /* stat race — the holder may have just released; retry */
+            }
+            await new Promise((resolve) => setTimeout(resolve, 50))
         }
     }
 }
@@ -283,9 +291,7 @@ export function createContainerHandle<C extends { stop: () => Promise<unknown> }
     return {
         async acquire(): Promise<C> {
             if (promise === null) {
-                promise = options.lockKey !== undefined && reuseEnabled()
-                    ? withCrossProcessLock(options.lockKey, factory)
-                    : factory()
+                promise = options.lockKey !== undefined && reuseEnabled() ? withCrossProcessLock(options.lockKey, factory) : factory()
             }
             return await promise
         },

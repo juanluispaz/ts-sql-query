@@ -110,11 +110,19 @@ async function addExportedNames(api: API, file: string, names: Set<string>, seen
             }
         } else if (ts.isExportAssignment(st)) {
             names.add('default')
-        } else if (ts.canHaveModifiers(st) && st.getModifiers()?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)) {
+        } else if (ts.canHaveModifiers(st) && st.getModifiers()?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) {
             if (ts.isVariableStatement(st)) {
                 for (const d of st.declarationList.declarations) if (ts.isIdentifier(d.name)) names.add(d.name.text)
-            } else if ((ts.isFunctionDeclaration(st) || ts.isClassDeclaration(st) || ts.isInterfaceDeclaration(st)
-                || ts.isTypeAliasDeclaration(st) || ts.isEnumDeclaration(st) || ts.isModuleDeclaration(st)) && st.name && ts.isIdentifier(st.name)) {
+            } else if (
+                (ts.isFunctionDeclaration(st) ||
+                    ts.isClassDeclaration(st) ||
+                    ts.isInterfaceDeclaration(st) ||
+                    ts.isTypeAliasDeclaration(st) ||
+                    ts.isEnumDeclaration(st) ||
+                    ts.isModuleDeclaration(st)) &&
+                st.name &&
+                ts.isIdentifier(st.name)
+            ) {
                 names.add(st.name.text)
             }
         }
@@ -141,8 +149,8 @@ function srcModuleOfAlias(spec: string): string | undefined {
             if (star < 0 || typeof value !== 'string') continue
             const prefix = key.slice(0, star)
             const suffix = key.slice(star + 1)
-            if (prefix.length <= bestPrefix.length || spec.length < prefix.length + suffix.length
-                || !spec.startsWith(prefix) || !spec.endsWith(suffix)) continue
+            if (prefix.length <= bestPrefix.length || spec.length < prefix.length + suffix.length || !spec.startsWith(prefix) || !spec.endsWith(suffix))
+                continue
             bestPrefix = prefix
             target = value.replace('*', spec.slice(prefix.length, spec.length - suffix.length))
         }
@@ -218,7 +226,12 @@ export function checkNonPublicApi(sf: ts.SourceFile, file: string, options: NonP
             for (const el of st.exportClause.elements) {
                 const local = (el.propertyName ?? el.name).text
                 if (fromTestingModules.has(local)) {
-                    out.push({ rule: 'non-public-api', file, line: lineOf(sf, st), message: `re-exports \`${local}\`, taken from a testing module — a file of the tests uses what it takes from \`#testing\` or \`#testing/infra\` and doesn't hand it on: a test that needs it imports it from the testing module itself` })
+                    out.push({
+                        rule: 'non-public-api',
+                        file,
+                        line: lineOf(sf, st),
+                        message: `re-exports \`${local}\`, taken from a testing module — a file of the tests uses what it takes from \`#testing\` or \`#testing/infra\` and doesn't hand it on: a test that needs it imports it from the testing module itself`,
+                    })
                 }
             }
         }
@@ -264,18 +277,16 @@ function classifySrc(mod: string, n: ts.Node, infrastructure: boolean): string |
         if (names === undefined) {
             return `imports \`${aliasOfSrcModule(mod)}\` without naming what it takes — import from a testing module only by name (\`import { a } from …\`, or a destructured \`const { a } = await import(…)\`), so each name can be checked against the public paths`
         }
-        const publicNames = names.filter(name => PUBLIC_NAMES.has(name))
+        const publicNames = names.filter((name) => PUBLIC_NAMES.has(name))
         if (publicNames.length > 0) {
-            return `imports ${publicNames.map(name => `\`${name}\``).join(', ')} from the testing module \`${aliasOfSrcModule(mod)}\`, but a path of the package exports it — import it from that entry (\`#ts-sql-query…\`); a testing module is only for the names no entry of the package.json \`exports\` exports`
+            return `imports ${publicNames.map((name) => `\`${name}\``).join(', ')} from the testing module \`${aliasOfSrcModule(mod)}\`, but a path of the package exports it — import it from that entry (\`#ts-sql-query…\`); a testing module is only for the names no entry of the package.json \`exports\` exports`
         }
         return undefined
     }
     if (mod === TESTING_INFRA_MODULE) {
         return `imports \`#testing/infra\`, the testing module of the infrastructure of the tests (the files of \`test/lib/\` and \`test/*/lib/\` that aren't tests) — a test imports from the public paths (\`#ts-sql-query…\`) and, for what no path exports, from \`#testing\`, or uses a helper of the infrastructure`
     }
-    const testing = infrastructure
-        ? '`#testing/infra` or `#testing`'
-        : '`#testing`'
+    const testing = infrastructure ? '`#testing/infra` or `#testing`' : '`#testing`'
     return `imports \`src/${mod}\`, not an entry of the package.json \`exports\` — import a public name from its entry (\`#ts-sql-query…\`), never from the module that entry re-exports from, and an internal name from the testing module ${testing}, which says why each name is there. If the public API can't do what the test needs, the gap belongs in the library, not behind a relative import`
 }
 
@@ -296,7 +307,7 @@ function importedNamesOf(n: ts.Node): string[] | undefined {
     }
     if (ts.isExportDeclaration(n)) {
         if (!n.exportClause || !ts.isNamedExports(n.exportClause)) return undefined
-        return n.exportClause.elements.map(el => (el.propertyName ?? el.name).text)
+        return n.exportClause.elements.map((el) => (el.propertyName ?? el.name).text)
     }
     if (isDynamicImport(n)) {
         const holder = ts.isAwaitExpression(n.parent) ? n.parent.parent : n.parent
@@ -336,7 +347,13 @@ export async function checkTestingModules(api: API): Promise<Finding[]> {
                 const startLine = sf.getLineAndCharacterOfPosition(st.getStart(sf)).line
                 const inGroup = previousEnd >= 0 && comments.length === 0 && sf.getLineAndCharacterOfPosition(previousEnd).line === startLine - 1
                 if (comments.length === 0 && !inGroup) {
-                    out.push({ rule: 'non-public-api', file: 'src/' + mod + '.ts', line: startLine + 1, message: 'an export of a testing module without its reason — write above it, in a short comment, what it is for and why the test can\'t see it through the public surface (a group of statements with no blank line between them shares the comment above the first)' })
+                    out.push({
+                        rule: 'non-public-api',
+                        file: 'src/' + mod + '.ts',
+                        line: startLine + 1,
+                        message:
+                            "an export of a testing module without its reason — write above it, in a short comment, what it is for and why the test can't see it through the public surface (a group of statements with no blank line between them shares the comment above the first)",
+                    })
                 }
                 previousEnd = st.getEnd()
             } else {

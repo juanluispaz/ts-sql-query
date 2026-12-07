@@ -40,14 +40,18 @@ export function checkMockOnlyConnection(sf: ts.SourceFile, file: string): Findin
     const out: Finding[] = []
     const licensed = markerLines(sf, MOCK_ONLY_LICENSE)
     const visit = (n: ts.Node): void => {
-        if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)
-            && n.expression.name.text === 'mockOnlyConnection'
-            && !isNodeInMarkedTest(n, sf, licensed)) {
+        if (
+            ts.isCallExpression(n) &&
+            ts.isPropertyAccessExpression(n.expression) &&
+            n.expression.name.text === 'mockOnlyConnection' &&
+            !isNodeInMarkedTest(n, sf, licensed)
+        ) {
             out.push({
                 rule: 'mock-only',
                 file,
                 line: lineOf(sf, n),
-                message: '`ctx.mockOnlyConnection()` opts this test out of real-DB INPUT (the body still runs and asserts in every mode, but the value under test comes from the mock, so nothing proves the engine can produce it). It needs a reason: put `// MOCK-ONLY: <reason>` in the comment block directly above the call, naming what the real engine cannot supply (e.g. "a real INSERT always produces the generated id, so a null id can only be forced through the mock"). If the engine CAN produce the case, drop the call and let the test run for real — synthesise an off-shape input with `fragmentWithType` / `rawFragment` if it takes one. A permanent dialect boundary (`// NOT-APPLICABLE: <reason>`) or a bug repro (`// TODO[BUG]: <reason>`) also licenses the call',
+                message:
+                    '`ctx.mockOnlyConnection()` opts this test out of real-DB INPUT (the body still runs and asserts in every mode, but the value under test comes from the mock, so nothing proves the engine can produce it). It needs a reason: put `// MOCK-ONLY: <reason>` in the comment block directly above the call, naming what the real engine cannot supply (e.g. "a real INSERT always produces the generated id, so a null id can only be forced through the mock"). If the engine CAN produce the case, drop the call and let the test run for real — synthesise an off-shape input with `fragmentWithType` / `rawFragment` if it takes one. A permanent dialect boundary (`// NOT-APPLICABLE: <reason>`) or a bug repro (`// TODO[BUG]: <reason>`) also licenses the call',
             })
         }
         n.forEachChild(visit)

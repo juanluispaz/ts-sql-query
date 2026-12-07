@@ -2,7 +2,25 @@
 // history in the baseline is lost. setup() prepares what the case needs and returns the operation that is measured.
 
 import type { DynamicCondition } from '#ts-sql-query'
-import { createConnection, createMssqlPoolConnection, createMySql2PoolConnection, createMySqlConnection, createOracleConnection, createPgPoolConnection, createSqliteConnection, TCustomerOf, tCompany, tCustomer, tMySqlCustomer, tOracleCompany, tOracleCustomer, tOrder, tSqliteCompany, tSqliteCustomer, tSqlServerCustomer } from './schema.js'
+import {
+    createConnection,
+    createMssqlPoolConnection,
+    createMySql2PoolConnection,
+    createMySqlConnection,
+    createOracleConnection,
+    createPgPoolConnection,
+    createSqliteConnection,
+    TCustomerOf,
+    tCompany,
+    tCustomer,
+    tMySqlCustomer,
+    tOracleCompany,
+    tOracleCustomer,
+    tOrder,
+    tSqliteCompany,
+    tSqliteCustomer,
+    tSqlServerCustomer,
+} from './schema.js'
 
 export interface BenchCase {
     /** Stable name, `<group>.<what>` */
@@ -17,7 +35,7 @@ export interface BenchCase {
      * A retain.* case: instead of time and allocation, the bytes of the heap still alive after a full collection, per
      * operation, over `ops` operations; the run fails when they exceed `maxBytesPerOp`
      */
-    readonly retain?: { readonly ops: number, readonly maxBytesPerOp: number } | undefined
+    readonly retain?: { readonly ops: number; readonly maxBytesPerOp: number } | undefined
 }
 
 const ROWS = 100
@@ -27,7 +45,7 @@ const RETAIN = { ops: 50_000, maxBytesPerOp: 16 } as const
 
 const oneCustomer = { id: 10, firstName: 'John', lastName: 'Smith', email: null }
 
-const temporalMissing = () => typeof Temporal === 'undefined' ? 'the runtime has no global Temporal' : undefined
+const temporalMissing = () => (typeof Temporal === 'undefined' ? 'the runtime has no global Temporal' : undefined)
 
 function dateAt(i: number): Date {
     return new Date(Date.UTC(2024, 0, 1 + (i % 365), i % 24, i % 60, i % 60, i % 1000))
@@ -57,7 +75,8 @@ export const cases: readonly BenchCase[] = [
         setup() {
             const conn = createConnection()
             return () => {
-                const query = conn.selectFrom(tCustomer)
+                const query = conn
+                    .selectFrom(tCustomer)
                     .where(tCustomer.companyId.equals(10))
                     .where(tCustomer.lastName.startsWith('Sm'))
                     .select({
@@ -80,9 +99,12 @@ export const cases: readonly BenchCase[] = [
             const conn = createConnection()
             const parent = tCompany.forUseInLeftJoinAs('parent')
             return () => {
-                const query = conn.selectFrom(tCustomer)
-                    .innerJoin(tCompany).on(tCompany.id.equals(tCustomer.companyId))
-                    .leftJoin(parent).on(parent.id.equals(tCompany.parentId))
+                const query = conn
+                    .selectFrom(tCustomer)
+                    .innerJoin(tCompany)
+                    .on(tCompany.id.equals(tCustomer.companyId))
+                    .leftJoin(parent)
+                    .on(parent.id.equals(tCompany.parentId))
                     .where(tCompany.country.equals('ES'))
                     .select({
                         id: tCustomer.id,
@@ -107,9 +129,12 @@ export const cases: readonly BenchCase[] = [
             const conn = createConnection()
             const parent = tCompany.forUseInLeftJoinAs('parent')
             return () => {
-                const query = conn.selectFrom(tCustomer)
-                    .innerJoin(tCompany).on(tCompany.id.equals(tCustomer.companyId))
-                    .leftJoin(parent).on(parent.id.equals(tCompany.parentId))
+                const query = conn
+                    .selectFrom(tCustomer)
+                    .innerJoin(tCompany)
+                    .on(tCompany.id.equals(tCustomer.companyId))
+                    .leftJoin(parent)
+                    .on(parent.id.equals(tCompany.parentId))
                     .where(tCustomer.id.greaterThan(3))
                     .select({
                         id: tCustomer.id,
@@ -138,10 +163,12 @@ export const cases: readonly BenchCase[] = [
         setup() {
             const conn = createConnection()
             return () => {
-                const customers = conn.selectFrom(tCustomer)
+                const customers = conn
+                    .selectFrom(tCustomer)
                     .where(tCustomer.companyId.equals(1))
                     .select({ id: tCustomer.id, name: tCustomer.firstName, kind: conn.const('customer', 'string') })
-                const companies = conn.selectFrom(tCompany)
+                const companies = conn
+                    .selectFrom(tCompany)
                     .where(tCompany.country.equals('ES'))
                     .select({ id: tCompany.id, name: tCompany.name, kind: conn.const('company', 'string') })
                 const query = customers.union(companies).orderBy('name').limit(50)
@@ -178,10 +205,11 @@ export const cases: readonly BenchCase[] = [
         async: false,
         setup() {
             const conn = createConnection()
-            const changes: { email?: string | null, companyId?: number | null } = { email: 'john@example.com', companyId: null }
+            const changes: { email?: string | null; companyId?: number | null } = { email: 'john@example.com', companyId: null }
             const birthday = dateAt(3)
             return () => {
-                const query = conn.update(tCustomer)
+                const query = conn
+                    .update(tCustomer)
                     .set({ firstName: 'John', lastName: 'Smith', birthday })
                     .setIfValue(changes)
                     .setIfNotSet({ balance: '0.00' })
@@ -199,7 +227,8 @@ export const cases: readonly BenchCase[] = [
         setup() {
             const conn = createMySqlConnection()
             return () => {
-                const query = conn.update(tMySqlCustomer)
+                const query = conn
+                    .update(tMySqlCustomer)
                     .set({ firstName: 'John', lastName: 'Smith', email: 'john@example.com', companyId: 3 })
                     .where(tMySqlCustomer.id.equals(10))
                 query.params()
@@ -209,12 +238,14 @@ export const cases: readonly BenchCase[] = [
     },
     {
         name: 'build.mysql-update-reading-columns',
-        description: 'update of 4 columns on MySQL, 3 of them computed from the column they write: the set is analysed for assignments that read each other, and none does',
+        description:
+            'update of 4 columns on MySQL, 3 of them computed from the column they write: the set is analysed for assignments that read each other, and none does',
         async: false,
         setup() {
             const conn = createMySqlConnection()
             return () => {
-                const query = conn.update(tMySqlCustomer)
+                const query = conn
+                    .update(tMySqlCustomer)
                     .set({
                         firstName: tMySqlCustomer.firstName.concat(' Jr'),
                         lastName: tMySqlCustomer.lastName.trim(),
@@ -234,8 +265,10 @@ export const cases: readonly BenchCase[] = [
         setup() {
             const conn = createSqliteConnection()
             return () => {
-                const query = conn.selectFrom(tSqliteCustomer)
-                    .innerJoin(tSqliteCompany).on(tSqliteCompany.id.equals(tSqliteCustomer.companyId))
+                const query = conn
+                    .selectFrom(tSqliteCustomer)
+                    .innerJoin(tSqliteCompany)
+                    .on(tSqliteCompany.id.equals(tSqliteCustomer.companyId))
                     .where(tSqliteCustomer.isActive.equals(true))
                     .where(tSqliteCustomer.isVip.notEquals(tSqliteCompany.isPartner))
                     .where(tSqliteCustomer.lastName.startsWith('Sm'))
@@ -259,8 +292,10 @@ export const cases: readonly BenchCase[] = [
         setup() {
             const conn = createOracleConnection()
             return () => {
-                const query = conn.selectFrom(tOracleCustomer)
-                    .innerJoin(tOracleCompany).on(tOracleCompany.id.equals(tOracleCustomer.companyId))
+                const query = conn
+                    .selectFrom(tOracleCustomer)
+                    .innerJoin(tOracleCompany)
+                    .on(tOracleCompany.id.equals(tOracleCustomer.companyId))
                     .where(tOracleCustomer.isActive.equals(true))
                     .where(tOracleCustomer.isVip.notEquals(tOracleCompany.isPartner))
                     .where(tOracleCustomer.lastName.startsWith('Sm'))
@@ -291,16 +326,14 @@ export const cases: readonly BenchCase[] = [
                 registeredAt: tCustomer.registeredAt,
             }
             const filter: DynamicCondition<typeof fields> = {
-                or: [
-                    { firstName: { startsWithInsensitive: 'jo' } },
-                    { lastName: { containsInsensitive: 'smi' } },
-                ],
+                or: [{ firstName: { startsWithInsensitive: 'jo' } }, { lastName: { containsInsensitive: 'smi' } }],
                 email: { isNotNull: true },
                 companyId: { in: [1, 2, 3, 5, 8] },
                 registeredAt: { lessThan: dateAt(10) },
             }
             return () => {
-                const query = conn.selectFrom(tCustomer)
+                const query = conn
+                    .selectFrom(tCustomer)
                     .where(conn.dynamicConditionFor(fields).withValues(filter))
                     .select({ id: tCustomer.id, firstName: tCustomer.firstName, lastName: tCustomer.lastName })
                 query.params()
@@ -318,7 +351,8 @@ export const cases: readonly BenchCase[] = [
             const from = dateAt(100)
             const to = dateAt(200)
             return () => {
-                const query = conn.selectFrom(tCustomer)
+                const query = conn
+                    .selectFrom(tCustomer)
                     .where(tCustomer.birthday.in(days))
                     .where(tCustomer.registeredAt.between(from, to))
                     .select({ id: tCustomer.id })
@@ -336,10 +370,7 @@ export const cases: readonly BenchCase[] = [
             const totals = Array.from({ length: 10 }, (_, i) => decimalText(i))
             const prices = Array.from({ length: 10 }, (_, i) => [BigInt(1500 + i * 7), 2] as const)
             return () => {
-                const query = conn.selectFrom(tOrder)
-                    .where(tOrder.total.in(totals))
-                    .where(tOrder.price.in(prices))
-                    .select({ id: tOrder.id })
+                const query = conn.selectFrom(tOrder).where(tOrder.total.in(totals)).where(tOrder.price.in(prices)).select({ id: tOrder.id })
                 query.params()
                 return query.query()
             }
@@ -357,7 +388,8 @@ export const cases: readonly BenchCase[] = [
             const from = Temporal.PlainDateTime.from('2024-01-01T00:00:00')
             const to = Temporal.PlainDateTime.from('2024-12-31T23:59:59.999999')
             return () => {
-                const query = conn.selectFrom(tOrder)
+                const query = conn
+                    .selectFrom(tOrder)
                     .where(tOrder.placedOn.in(days))
                     .where(tOrder.placedAt.in(instants))
                     .where(tOrder.shippedAt.between(from, to))
@@ -378,8 +410,7 @@ export const cases: readonly BenchCase[] = [
                 registeredAt: localDateTimeText(i),
             }))
             const conn = createConnection(() => rows)
-            const query = conn.selectFrom(tCustomer)
-                .select({ id: tCustomer.id, birthday: tCustomer.birthday, registeredAt: tCustomer.registeredAt })
+            const query = conn.selectFrom(tCustomer).select({ id: tCustomer.id, birthday: tCustomer.birthday, registeredAt: tCustomer.registeredAt })
             return () => query.executeSelectMany()
         },
     },
@@ -394,8 +425,7 @@ export const cases: readonly BenchCase[] = [
                 price: decimalText(i * 3),
             }))
             const conn = createConnection(() => rows)
-            const query = conn.selectFrom(tOrder)
-                .select({ id: tOrder.id, total: tOrder.total, price: tOrder.price })
+            const query = conn.selectFrom(tOrder).select({ id: tOrder.id, total: tOrder.total, price: tOrder.price })
             return () => query.executeSelectMany()
         },
     },
@@ -412,8 +442,7 @@ export const cases: readonly BenchCase[] = [
                 shippedAt: i % 4 === 0 ? null : localDateTimeText(i + 1),
             }))
             const conn = createConnection(() => rows)
-            const query = conn.selectFrom(tOrder)
-                .select({ id: tOrder.id, placedOn: tOrder.placedOn, placedAt: tOrder.placedAt, shippedAt: tOrder.shippedAt })
+            const query = conn.selectFrom(tOrder).select({ id: tOrder.id, placedOn: tOrder.placedOn, placedAt: tOrder.placedAt, shippedAt: tOrder.shippedAt })
             return () => query.executeSelectMany()
         },
     },
@@ -433,9 +462,12 @@ export const cases: readonly BenchCase[] = [
             }))
             const conn = createConnection(() => rows)
             const parent = tCompany.forUseInLeftJoinAs('parent')
-            const query = conn.selectFrom(tCustomer)
-                .innerJoin(tCompany).on(tCompany.id.equals(tCustomer.companyId))
-                .leftJoin(parent).on(parent.id.equals(tCompany.parentId))
+            const query = conn
+                .selectFrom(tCustomer)
+                .innerJoin(tCompany)
+                .on(tCompany.id.equals(tCustomer.companyId))
+                .leftJoin(parent)
+                .on(parent.id.equals(tCompany.parentId))
                 .select({
                     id: tCustomer.id,
                     name: {
@@ -462,17 +494,21 @@ export const cases: readonly BenchCase[] = [
             const rows = Array.from({ length: 20 }, (_, i) => ({
                 id: i,
                 name: 'Company ' + i,
-                customers: JSON.stringify(Array.from({ length: 10 }, (_, j) => ({
-                    id: i * 10 + j,
-                    firstName: 'First' + j,
-                    lastName: 'Last' + j,
-                    birthday: j % 4 === 0 ? null : localDateText(i + j),
-                }))),
+                customers: JSON.stringify(
+                    Array.from({ length: 10 }, (_, j) => ({
+                        id: i * 10 + j,
+                        firstName: 'First' + j,
+                        lastName: 'Last' + j,
+                        birthday: j % 4 === 0 ? null : localDateText(i + j),
+                    })),
+                ),
             }))
             const conn = createConnection(() => rows)
             const customer = tCustomer.forUseInLeftJoin()
-            const query = conn.selectFrom(tCompany)
-                .leftJoin(customer).on(customer.companyId.equals(tCompany.id))
+            const query = conn
+                .selectFrom(tCompany)
+                .leftJoin(customer)
+                .on(customer.companyId.equals(tCompany.id))
                 .select({
                     id: tCompany.id,
                     name: tCompany.name,
@@ -493,7 +529,8 @@ export const cases: readonly BenchCase[] = [
         async: true,
         setup() {
             const conn = createPgPoolConnection([{ id: 10, firstName: 'John', lastName: 'Smith', email: null }])
-            const query = conn.selectFrom(tCustomer)
+            const query = conn
+                .selectFrom(tCustomer)
                 .where(tCustomer.id.equals(10))
                 .select({ id: tCustomer.id, firstName: tCustomer.firstName, lastName: tCustomer.lastName, email: tCustomer.email })
             return () => query.executeSelectOne()
@@ -505,7 +542,8 @@ export const cases: readonly BenchCase[] = [
         async: true,
         setup() {
             const conn = createMySql2PoolConnection([oneCustomer])
-            const query = conn.selectFrom(tMySqlCustomer)
+            const query = conn
+                .selectFrom(tMySqlCustomer)
                 .where(tMySqlCustomer.id.equals(10))
                 .select({ id: tMySqlCustomer.id, firstName: tMySqlCustomer.firstName, lastName: tMySqlCustomer.lastName, email: tMySqlCustomer.email })
             return () => query.executeSelectOne()
@@ -517,9 +555,12 @@ export const cases: readonly BenchCase[] = [
         async: true,
         setup() {
             const conn = createMssqlPoolConnection([oneCustomer])
-            const query = conn.selectFrom(tSqlServerCustomer)
-                .where(tSqlServerCustomer.id.equals(10))
-                .select({ id: tSqlServerCustomer.id, firstName: tSqlServerCustomer.firstName, lastName: tSqlServerCustomer.lastName, email: tSqlServerCustomer.email })
+            const query = conn.selectFrom(tSqlServerCustomer).where(tSqlServerCustomer.id.equals(10)).select({
+                id: tSqlServerCustomer.id,
+                firstName: tSqlServerCustomer.firstName,
+                lastName: tSqlServerCustomer.lastName,
+                email: tSqlServerCustomer.email,
+            })
             return () => query.executeSelectOne()
         },
     },
@@ -529,9 +570,7 @@ export const cases: readonly BenchCase[] = [
         async: true,
         setup() {
             const conn = createPgPoolConnection(Array.from({ length: ROWS }, (_, i) => ({ result: 'Last' + i })))
-            const query = conn.selectFrom(tCustomer)
-                .where(tCustomer.companyId.equals(10))
-                .selectOneColumn(tCustomer.lastName)
+            const query = conn.selectFrom(tCustomer).where(tCustomer.companyId.equals(10)).selectOneColumn(tCustomer.lastName)
             return () => query.executeSelectMany()
         },
     },
@@ -542,10 +581,12 @@ export const cases: readonly BenchCase[] = [
         retain: RETAIN,
         setup() {
             const conn = createConnection(() => oneCustomer)
-            return () => conn.selectFrom(tCustomer)
-                .where(tCustomer.id.equals(10))
-                .select({ id: tCustomer.id, firstName: tCustomer.firstName, lastName: tCustomer.lastName, email: tCustomer.email })
-                .executeSelectNoneOrOne()
+            return () =>
+                conn
+                    .selectFrom(tCustomer)
+                    .where(tCustomer.id.equals(10))
+                    .select({ id: tCustomer.id, firstName: tCustomer.firstName, lastName: tCustomer.lastName, email: tCustomer.email })
+                    .executeSelectNoneOrOne()
         },
     },
     {
@@ -558,7 +599,8 @@ export const cases: readonly BenchCase[] = [
             let i = 0
             return () => {
                 const customer = tCustomer.as('c' + i++)
-                return conn.selectFrom(customer)
+                return conn
+                    .selectFrom(customer)
                     .where(customer.id.equals(10))
                     .select({ id: customer.id, firstName: customer.firstName, lastName: customer.lastName, email: customer.email })
                     .executeSelectNoneOrOne()
@@ -575,7 +617,8 @@ export const cases: readonly BenchCase[] = [
             let i = 0
             return () => {
                 const customer = new TCustomerOf('customer_' + i++)
-                return conn.selectFrom(customer)
+                return conn
+                    .selectFrom(customer)
                     .where(customer.id.equals(10))
                     .select({ id: customer.id, firstName: customer.firstName, lastName: customer.lastName, email: customer.email })
                     .executeSelectNoneOrOne()
@@ -589,10 +632,12 @@ export const cases: readonly BenchCase[] = [
         retain: RETAIN,
         setup() {
             const conn = createPgPoolConnection([oneCustomer])
-            return () => conn.selectFrom(tCustomer)
-                .where(tCustomer.id.equals(10))
-                .select({ id: tCustomer.id, firstName: tCustomer.firstName, lastName: tCustomer.lastName, email: tCustomer.email })
-                .executeSelectNoneOrOne()
+            return () =>
+                conn
+                    .selectFrom(tCustomer)
+                    .where(tCustomer.id.equals(10))
+                    .select({ id: tCustomer.id, firstName: tCustomer.firstName, lastName: tCustomer.lastName, email: tCustomer.email })
+                    .executeSelectNoneOrOne()
         },
     },
 ]

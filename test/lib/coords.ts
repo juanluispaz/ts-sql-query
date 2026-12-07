@@ -7,15 +7,26 @@ function coordSegmentRegex(seg: string): RegExp {
     let re = '^'
     for (let i = 0; i < seg.length;) {
         const ch = seg[i]!
-        if (ch === '*') { re += '.*'; i++ }
-        else if (ch === '{') {
+        if (ch === '*') {
+            re += '.*'
+            i++
+        } else if (ch === '{') {
             const end = seg.indexOf('}', i)
-            if (end < 0) { re += '\\{'; i++ }
-            else {
-                const opts = seg.slice(i + 1, end).split(',').map(s => s.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-                re += '(' + opts.join('|') + ')'; i = end + 1
+            if (end < 0) {
+                re += '\\{'
+                i++
+            } else {
+                const opts = seg
+                    .slice(i + 1, end)
+                    .split(',')
+                    .map((s) => s.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+                re += '(' + opts.join('|') + ')'
+                i = end + 1
             }
-        } else { re += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); i++ }
+        } else {
+            re += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+            i++
+        }
     }
     return new RegExp(re + '$')
 }
@@ -26,7 +37,12 @@ function coordSegmentRegex(seg: string): RegExp {
 // coordinate), --file-name-pattern is a regex over the full path (and doc pages); both AND.
 // Dimensions without a file (examples occurrences, the gaps connector list) carry no basename, so
 // a 4th-level coord naturally narrows to the test rows.
-export interface CellLike { db: string, version: string, connector: string, file?: string }
+export interface CellLike {
+    db: string
+    version: string
+    connector: string
+    file?: string
+}
 export function coordMatch(cell: CellLike, pattern: string): boolean {
     const segs = pattern.split('/')
     const fields = [cell.db, cell.version, cell.connector, (cell.file ?? '').split('/').pop() ?? '']
@@ -37,14 +53,14 @@ export function coordMatch(cell: CellLike, pattern: string): boolean {
 }
 // Full-cell match (tests + emitted-sql test rows): every present segment must match.
 export function coordMatchAny(cell: CellLike, patterns: string[]): boolean {
-    return patterns.length === 0 || patterns.some(p => coordMatch(cell, p))
+    return patterns.length === 0 || patterns.some((p) => coordMatch(cell, p))
 }
 // DB-only match (examples, docs, neg-type, shown-in-simplified-def, emitted-sql doc rows): only
 // the coord's db SEGMENT is honoured (best-effort — those dimensions have no version/connector).
 // db-agnostic `general` always matches (it applies to every database).
 export function coordDbMatchAny(rowDb: string, patterns: string[]): boolean {
     if (patterns.length === 0 || rowDb === 'general') return true
-    return patterns.some(p => coordDbMatches(rowDb, p))
+    return patterns.some((p) => coordDbMatches(rowDb, p))
 }
 // Whether a single coord's DB segment matches a database (for per-coord validation).
 export function coordDbMatches(rowDb: string, pattern: string): boolean {

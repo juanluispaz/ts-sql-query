@@ -141,7 +141,9 @@ export async function openIndexDbReadonly(path: string): Promise<QueryDb> {
             all<T>(sql: string, params: SqlValue[] = []) {
                 return db.query(sql).all(...(params as never[])) as T[]
             },
-            close() { db.close() },
+            close() {
+                db.close()
+            },
         }
     }
     try {
@@ -152,9 +154,13 @@ export async function openIndexDbReadonly(path: string): Promise<QueryDb> {
             all<T>(sql: string, params: SqlValue[] = []) {
                 return db.prepare(sql).all(...(params as never[])) as T[]
             },
-            close() { db.close() },
+            close() {
+                db.close()
+            },
         }
-    } catch { /* node:sqlite not exposed — fall through to better-sqlite3 */ }
+    } catch {
+        /* node:sqlite not exposed — fall through to better-sqlite3 */
+    }
     const { default: Database } = await import('better-sqlite3')
     const db = new Database(path, { readonly: true })
     return {
@@ -162,7 +168,9 @@ export async function openIndexDbReadonly(path: string): Promise<QueryDb> {
         all<T>(sql: string, params: SqlValue[] = []) {
             return db.prepare(sql).all(...(params as never[])) as T[]
         },
-        close() { db.close() },
+        close() {
+            db.close()
+        },
     }
 }
 

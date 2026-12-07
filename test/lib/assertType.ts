@@ -10,10 +10,7 @@
 // pass when the result type silently became wider/narrower than expected — the
 // exact regression this suite exists to catch.
 
-export type Exact<A, B> =
-    (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2)
-        ? true
-        : false
+export type Exact<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
 
 export type Extends<A, B> = A extends B ? true : false
 

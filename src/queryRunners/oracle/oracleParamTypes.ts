@@ -11,6 +11,8 @@ import { instantUtcDateTime, isInstantValue, isZonedDateTimeValue } from '../../
 import { temporalIfAvailable } from '../../values/temporal/temporal.js'
 import type { TemporalPlainDateTime, TemporalPlainTime } from '../../vocabulary/temporalTypes.js'
 import { isObjectLike } from '../../objects/plainObjects.js'
+import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
+import { valueForMessage } from '../../errors/valueForMessage.js'
 
 /**
  * Checks a parameter on Oracle, for every query runner of it: the number of the database keeps 38 significant
@@ -181,7 +183,14 @@ export function oraclePlaceholder(placeholder: string, params: any[], index: num
     }
     if (plain !== undefined && isZonedDateTimeValue(value)) {
         // A zoned date and time: the wall clock of its instant in UTC, in its zone, written by its name (Temporal checked
-        // it): the instant it is, without the ambiguity of a wall clock the zone repeats
+        // it, but a subclass can give any value): the instant it is, without the ambiguity of a wall clock the zone repeats
+        const zone: unknown = value.timeZoneId
+        if (typeof zone !== 'string') {
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: zone, typeName: 'zonedDateTime', paramIndex: index },
+                'Invalid time zone: ' + valueForMessage(zone),
+            )
+        }
         return (
             '(from_tz(' +
             plain.conversion +
@@ -190,7 +199,7 @@ export function oraclePlaceholder(placeholder: string, params: any[], index: num
             ", '" +
             plain.format +
             "', 'NLS_DATE_LANGUAGE=AMERICAN'), '+00:00') at time zone '" +
-            value.timeZoneId.replaceAll("'", "''") +
+            zone.replaceAll("'", "''") +
             "')"
         )
     }

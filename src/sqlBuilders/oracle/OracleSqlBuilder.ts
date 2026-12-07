@@ -1571,8 +1571,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         )
     }
     /**
-     * A time zone where Oracle takes it, after `at time zone`, which accepts no bind: a value (or a const) is written as
-     * its text, the name Temporal checked; a value source as it is
+     * A time zone where Oracle takes it, after `at time zone`, which accepts no bind: a text (a value, which Temporal
+     * checked where it was given, or a const of text, which nobody checks and Oracle rejects if it doesn't know it) is
+     * written as it is; a value source as it is
      */
     private _oracleTimeZoneSql(context: SqlBuildContext, value: unknown): string {
         const zone: unknown = value instanceof ConstNode ? value.value : value

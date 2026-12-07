@@ -213,6 +213,39 @@ describe('ZonedDateTimeValues', () => {
         )
     })
 
+    test('oracle-rejects-the-zone-of-a-value-that-is-not-a-text-when-the-query-is-built', async () => {
+        // Oracle writes the zone of a value as its text in the placeholder: the zone of a value that isn't a text (a
+        // subclass, from JavaScript or an any) is an invalid value of that parameter, and nothing is sent
+        let sent = 0
+        const connection = new OracleDBConnection(
+            new MockQueryRunner(() => {
+                sent++
+                return []
+            }),
+        )
+        const notAText: string = JSON.parse('{"a":1}')
+        class ZonedWithAZoneThatIsNotAText extends Temporal.ZonedDateTime {
+            override get timeZoneId(): string {
+                return notAText
+            }
+        }
+        let failure: unknown = 'no error'
+        try {
+            await connection
+                .selectFrom(tOracleEvent)
+                .where(tOracleEvent.at.equals(connection.const(new ZonedWithAZoneThatIsNotAText(0n, 'UTC'), 'zonedDateTime').toInstant()))
+                .selectOneColumn(tOracleEvent.id)
+                .executeSelectMany()
+        } catch (error) {
+            failure = [(error as { errorReason?: unknown }).errorReason, (error as { message?: unknown }).message]
+        }
+        expect(failure).toEqual([
+            { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: { a: 1 }, typeName: 'zonedDateTime', paramIndex: 0 },
+            'INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid time zone: {"a":1}',
+        ])
+        expect(sent).toBe(0)
+    })
+
     test('postgresql-knows-the-zone-of-a-zoned-date-and-time-only-where-the-query-computes-it', async () => {
         // A zoned date and time sent is its instant; a column keeps its RFC 9557 text, whose zone is in it, and a value
         // whose zone the query doesn't know (valueWhenNull of two, which may have different zones) can't be read: nothing

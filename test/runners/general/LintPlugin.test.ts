@@ -670,6 +670,10 @@ run('casts-only-in-bridges', {
         `const x = value as string`,
         `const x = value as unknown`,
         `function f(a: any) { return a }`,
+        `const x = value as Record<string, unknown>`,
+        `const x = value as ValueSource<any, BooleanType, any>`,
+        `function f(v: object) { const u: unknown = v; return typeof u === 'string' ? u : undefined }`,
+        `function f(v: object) { const u: object = v; return u as Row }`,
         {
             code: `export function nodeOf(v: object) { return (v as unknown as Node).impl }`,
             filename: 'src/nodes/Bridge.ts',
@@ -680,26 +684,42 @@ run('casts-only-in-bridges', {
             filename: 'src/nodes/Method.ts',
             options: [{ bridges: [{ file: 'src/nodes/Method.ts', function: 'A.m', reason: 'r' }] }],
         },
+    ],
+    invalid: [
         {
+            // A cast at the top level of a module is never a bridge, and the entry is left without a cast
             code: `const Root = Base as unknown as abstract new () => object`,
             filename: 'src/nodes/Module.ts',
             options: [{ bridges: [{ file: 'src/nodes/Module.ts', function: '<module>', reason: 'r' }] }],
+            errors: 2,
         },
-    ],
-    invalid: [
         { code: `const x = value as any` },
         { code: `const x = <any>value` },
         { code: `const x = value as unknown as Row` },
         { code: `function f(v: object) { return v as unknown as Row }` },
         {
+            // The cast outside the bridge, and the bridge without a cast
             code: `export function other(v: object) { return v as unknown as Node }`,
             filename: 'src/nodes/Other.ts',
             options: [{ bridges: [{ file: 'src/nodes/Other.ts', function: 'nodeOf', reason: 'r' }] }],
+            errors: 2,
         },
         {
             code: `class A { n(v: object) { return v as any } }`,
             filename: 'src/nodes/Method2.ts',
             options: [{ bridges: [{ file: 'src/nodes/Method2.ts', function: 'A.m', reason: 'r' }] }],
+            errors: 2,
         },
+        { code: `const x = value as any[]` },
+        { code: `const x = value as Record<string, any>` },
+        {
+            code: `export function nodeOf(v: object) { return v }`,
+            filename: 'src/nodes/Stale.ts',
+            options: [{ bridges: [{ file: 'src/nodes/Stale.ts', function: 'nodeOf', reason: 'r' }] }],
+        },
+        { code: `const x = value as readonly any[]` },
+        { code: `const x = value as Map<string, any>` },
+        { code: `function f(v: object) { const u: unknown = v; return u as Row }` },
+        { code: `function f(v: object) { const u: unknown = v; return (u) as Row }` },
     ],
 })

@@ -42,6 +42,7 @@ interface Node {
     readonly typeAnnotation?: Node | null
     readonly elementType?: Node
     readonly typeName?: Node
+    readonly typeArguments?: { readonly params: readonly Node[] } | null
     readonly superClass?: Node | null
     readonly imported?: Node
 }
@@ -1144,6 +1145,61 @@ function enclosingFunctionName(node: Node): string {
     return '<module>'
 }
 
+/** The expression inside its parentheses */
+function unwrapParentheses(node: Node): Node {
+    let current = node
+    while (current.type === 'ParenthesizedExpression') {
+        current = current.expression as Node
+    }
+    return current
+}
+
+const CONTAINERS = new Set(['Array', 'ReadonlyArray', 'Record', 'Map', 'ReadonlyMap'])
+
+/**
+ * Whether a type written is any or a container of any: `any`, `any[]`, `readonly any[]`, `Array<any>`,
+ * `Record<string, any>`, `Map<K, any>`. A type of the library with any as a wildcard argument (`ValueSource<any, …>`) is
+ * not: it keeps checking what isn't the wildcard
+ */
+function isAnyOrContainerOfAny(type: Node): boolean {
+    if (type.type === 'TSAnyKeyword') {
+        return true
+    }
+    if (type.type === 'TSTypeOperator' && type.typeAnnotation) {
+        return isAnyOrContainerOfAny(type.typeAnnotation)
+    }
+    if (type.type === 'TSArrayType') {
+        return type.elementType?.type === 'TSAnyKeyword'
+    }
+    if (type.type === 'TSTypeReference' && type.typeName?.type === 'Identifier' && CONTAINERS.has(type.typeName.name!)) {
+        const params = type.typeArguments?.params ?? []
+        for (let i = 0, length = params.length; i < length; i++) {
+            if (params[i]!.type === 'TSAnyKeyword') {
+                return true
+            }
+        }
+    }
+    return false
+}
+
+/**
+ * Whether the identifier is a variable declared unknown with a value (`const u: unknown = x`): a cast of it is a cast
+ * through unknown in two lines
+ */
+function isDeclaredUnknown(context: RuleContext, identifier: Node): boolean {
+    const variable = variableOf(context, identifier)
+    if (!variable) {
+        return false
+    }
+    for (let i = 0, length = variable.defs.length; i < length; i++) {
+        const declarator = variable.defs[i]!.node
+        if (declarator.type === 'VariableDeclarator' && declarator.init && declarator.id?.typeAnnotation?.typeAnnotation?.type === 'TSUnknownKeyword') {
+            return true
+        }
+    }
+    return false
+}
+
 const castsOnlyInBridges: Rule = {
     meta: {
         type: 'problem',
@@ -1169,30 +1225,45 @@ const castsOnlyInBridges: Rule = {
     create(context) {
         const bridges = (context.options[0] as { bridges?: readonly Bridge[] } | undefined)?.bridges ?? []
         const filename = normalizedPath(context.filename)
+        const used = new Set<number>()
         const check = (node: Node): void => {
             const target = node.typeAnnotation
-            const inner = node.expression as Node
-            const isAny = target?.type === 'TSAnyKeyword'
-            const isThroughUnknown = (inner.type === 'TSAsExpression' || inner.type === 'TSTypeAssertion') && inner.typeAnnotation?.type === 'TSUnknownKeyword'
+            const inner = unwrapParentheses(node.expression as Node)
+            const isAny = !!target && isAnyOrContainerOfAny(target)
+            const isThroughUnknown =
+                ((inner.type === 'TSAsExpression' || inner.type === 'TSTypeAssertion') && inner.typeAnnotation?.type === 'TSUnknownKeyword') ||
+                (inner.type === 'Identifier' && isDeclaredUnknown(context, inner))
             if (!isAny && !isThroughUnknown) {
                 return
             }
+            // A cast at the top level of a module is never a bridge: a bridge is a function, listed by its name
             const name = enclosingFunctionName(node)
             for (let i = 0, length = bridges.length; i < length; i++) {
-                if (filename.endsWith(bridges[i]!.file) && bridges[i]!.function === name) {
+                if (name !== '<module>' && filename.endsWith(bridges[i]!.file) && bridges[i]!.function === name) {
+                    used.add(i)
                     return
                 }
             }
             context.report({
                 node,
                 message:
-                    (isAny ? '`as any`' : '`as unknown as`') +
+                    (isAny ? '`as` a type with `any`' : '`as unknown as` (or `as` of a variable declared unknown)') +
                     ' in `' +
                     name +
                     '`, which is not a bridge: give the value the type it has, or call a named bridge (nodeOf, asNodeValueSource, asPublicValueSource, startedIn, tableOrViewOfLeftJoin…); a cast that stays goes in a function listed in the `bridges` of this rule in .oxlintrc.json, by its file and its name, with its reason (CLAUDE.md, "Lint").',
             })
         }
-        return { TSAsExpression: check, TSTypeAssertion: check }
+        const reportUnused = (program: Node): void => {
+            for (let i = 0, length = bridges.length; i < length; i++) {
+                if (filename.endsWith(bridges[i]!.file) && !used.has(i)) {
+                    context.report({
+                        node: program,
+                        message: 'The bridge `' + bridges[i]!.function + '` of this file in .oxlintrc.json has no cast left: remove it from the list.',
+                    })
+                }
+            }
+        }
+        return { TSAsExpression: check, TSTypeAssertion: check, 'Program:exit': reportUnused }
     },
 }
 

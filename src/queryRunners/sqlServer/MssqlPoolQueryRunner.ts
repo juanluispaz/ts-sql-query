@@ -355,7 +355,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
     private getTypeOfSqlDataType(params: any[], index: number): ISqlType | undefined {
         const param = existingParamContextOf(params, index)
         const sqlDataType = param?.requestedSqlDataType
-        if (sqlDataType === undefined || !sqlDataTypeDescribes(sqlDataType, param!.requestedType)) {
+        if (param === undefined || sqlDataType === undefined || !sqlDataTypeDescribes(sqlDataType, param.requestedType)) {
             return undefined
         }
         const value: unknown = params[index]

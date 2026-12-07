@@ -811,9 +811,10 @@ function oracleFetchTypeHandler(metadata: Metadata<any>): FetchTypeResponse {
 function isJsonSqlDataTypeOf(param: QueryParamContext | undefined): boolean {
     const sqlDataType = param?.requestedSqlDataType
     return (
+        param !== undefined &&
         sqlDataType !== undefined &&
         sqlDataType.family === 'document' &&
         sqlDataType.format === 'json' &&
-        sqlDataTypeDescribes(sqlDataType, param!.requestedType)
+        sqlDataTypeDescribes(sqlDataType, param.requestedType)
     )
 }

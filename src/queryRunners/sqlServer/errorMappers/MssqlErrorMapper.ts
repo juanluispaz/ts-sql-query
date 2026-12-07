@@ -20,9 +20,9 @@ type MssqlError = MssqlBaseError | MssqlConnectionError | MssqlPreparedStatement
  * server (`number`) and the error it wraps (`originalError`).
  */
 type PlainMssqlDriverError = Error & {
-    code?: unknown | undefined
-    number?: unknown | undefined
-    originalError?: unknown | undefined
+    code?: unknown
+    number?: unknown
+    originalError?: unknown
 }
 
 /** The code and the message of an error, as they are reported in a `TsSqlErrorReason`. */

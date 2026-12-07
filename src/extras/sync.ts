@@ -20,7 +20,7 @@ const unset: unique symbol = Symbol('ts-sql-query.unset')
  */
 export function sync<T>(promise: Promise<T>): T {
     let result: T | typeof unset = unset
-    let error: unknown | typeof unset = unset
+    let error: unknown = unset
 
     promise.then(
         (r) => (result = r),

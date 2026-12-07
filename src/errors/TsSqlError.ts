@@ -10,7 +10,7 @@ export class TsSqlError extends Error {
     constructor(errorReason: TsSqlErrorReason, message: string)
     constructor(errorReason: TsSqlErrorReason, message: string, cause: unknown)
     constructor(errorReason: TsSqlErrorReason, messageOrCause: unknown)
-    constructor(errorReason: TsSqlErrorReason, message: string | unknown, cause?: unknown) {
+    constructor(errorReason: TsSqlErrorReason, message: unknown, cause?: unknown) {
         const errorCause = cause !== undefined ? cause : typeof message === 'string' ? undefined : message
 
         if (message instanceof TsSqlError && message.errorReason.reason === errorReason.reason) {
@@ -50,7 +50,7 @@ export class TsSqlQueryExecutionError extends TsSqlError {
     constructor(source: QueryExecutionSource, errorReason: TsSqlErrorReason, message: string)
     constructor(source: QueryExecutionSource, errorReason: TsSqlErrorReason, message: string, cause: unknown)
     constructor(source: QueryExecutionSource, errorReason: TsSqlErrorReason, messageOrCause: unknown)
-    constructor(source: QueryExecutionSource, errorReason: TsSqlErrorReason, message: string | unknown, cause?: unknown) {
+    constructor(source: QueryExecutionSource, errorReason: TsSqlErrorReason, message: unknown, cause?: unknown) {
         super(errorReason, message as any, cause)
 
         defineHiddenProperty(this, 'source', source)
@@ -124,7 +124,7 @@ export class TsSqlProcessingError extends TsSqlError {
     constructor(errorReason: TsSqlErrorReason, message: string)
     constructor(errorReason: TsSqlErrorReason, message: string, cause: unknown)
     constructor(errorReason: TsSqlErrorReason, messageOrCause: unknown)
-    constructor(errorReason: TsSqlErrorReason, message: string | unknown, cause?: unknown) {
+    constructor(errorReason: TsSqlErrorReason, message: unknown, cause?: unknown) {
         super(errorReason, message as any, cause)
         this.name = "TsSqlProcessingError"
     }

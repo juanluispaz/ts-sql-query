@@ -59,7 +59,7 @@ export abstract class InterceptorQueryRunner<PAYLOAD, T extends QueryRunner = Qu
                     }
                     return r
                 },
-                (e) => {
+                (e: unknown) => {
                     if (!begun) {
                         // The transaction was refused: there is nothing to roll back
                         throw e
@@ -98,7 +98,7 @@ function intercepted<PAYLOAD, R>(
             }
             return r
         },
-        (e) => {
+        (e: unknown) => {
             runner.onQueryError(queryType, query, params, e, payload)
             throw e
         },

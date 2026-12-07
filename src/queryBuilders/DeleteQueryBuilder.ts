@@ -215,7 +215,7 @@ export class DeleteQueryBuilder
         try {
             this.query()
             const executionParams = executionParamsOf(source, this[impl].params, this[impl].sqlBuilder, [], this[impl].customization)
-            let result = this[impl].sqlBuilder.queryRunner.executeQuery('delete', this[impl].query, executionParams).catch((e) => {
+            let result = this[impl].sqlBuilder.queryRunner.executeQuery('delete', this[impl].query, executionParams).catch((e: unknown) => {
                 throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(e), e)
             })
             if (min !== undefined || max !== undefined) {

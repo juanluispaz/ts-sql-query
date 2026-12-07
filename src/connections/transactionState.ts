@@ -179,7 +179,7 @@ export class TransactionState {
                                     this.beforeCommit = null
                                     return callDeferredFunctionsStoppingOnError('before next commit', beforeCommit, fnResult, source)
                                 })
-                                .catch((e) => {
+                                .catch((e: unknown) => {
                                     throw this.executionErrorOf(source, e, true)
                                 })
                         } catch (e) {
@@ -201,7 +201,7 @@ export class TransactionState {
                             return this.queryRunner.createRejectedPromise<T>(e)
                         }
                     },
-                    (e) => {
+                    (e: unknown) => {
                         const throwError = this.executionErrorOf(source, e, true)
                         const onRollback = this.onRollback
                         this.onRollback = null
@@ -214,7 +214,7 @@ export class TransactionState {
                         this.popTransactionStack()
                         return result
                     },
-                    (e) => {
+                    (e: unknown) => {
                         this.popTransactionStack()
                         throw e
                     },
@@ -247,7 +247,7 @@ export class TransactionState {
                     this.pushTransactionStack()
                     return result
                 },
-                (e) => {
+                (e: unknown) => {
                     throw this.executionErrorOf(source, e, true)
                 },
             )
@@ -284,7 +284,7 @@ export class TransactionState {
                 }
                 if (isPromise(result)) {
                     return result
-                        .then(undefined, (e) => this.rollbackAfterFailedBeforeCommit(e))
+                        .then(undefined, (e: unknown) => this.rollbackAfterFailedBeforeCommit(e))
                         .then(() => {
                             try {
                                 return this.queryRunner.executeCommit(executionParams).then(
@@ -294,7 +294,7 @@ export class TransactionState {
                                         this.onCommit = null
                                         return callDeferredFunctions('after next commit', onCommit, undefined, source)
                                     },
-                                    (e) => {
+                                    (e: unknown) => {
                                         this.beforeCommit = false
                                         throw this.executionErrorOf(source, e, false)
                                     },
@@ -318,7 +318,7 @@ export class TransactionState {
                         this.onCommit = null
                         return callDeferredFunctions('after next commit', onCommit, undefined, source)
                     },
-                    (e) => {
+                    (e: unknown) => {
                         if (beforeCommit) {
                             this.beforeCommit = false
                         }
@@ -360,7 +360,7 @@ export class TransactionState {
             () => {
                 throw error
             },
-            (rollbackError) => {
+            (rollbackError: unknown) => {
                 // SynchronousPromise also calls this function when the one above throws the error
                 if (rollbackError !== error && error instanceof TsSqlQueryExecutionError) {
                     if (rollbackError instanceof TsSqlQueryExecutionError && rollbackError.errorReason.reason === 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION') {
@@ -391,7 +391,7 @@ export class TransactionState {
                         this.onRollback = null
                         return callDeferredFunctions('after next rollback', onRollback, undefined, source)
                     },
-                    (e) => {
+                    (e: unknown) => {
                         const throwError = this.executionErrorOf(source, e, false)
                         const onRollback = this.onRollback
                         this.onRollback = null
@@ -404,7 +404,7 @@ export class TransactionState {
                         this.popTransactionStack()
                         return result
                     },
-                    (e) => {
+                    (e: unknown) => {
                         this.popTransactionStack()
                         throw e
                     },

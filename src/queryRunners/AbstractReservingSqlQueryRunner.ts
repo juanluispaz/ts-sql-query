@@ -102,7 +102,7 @@ export abstract class AbstractReservingSqlQueryRunner<
                     this.lowLevelTransaction = reserved
                     return result.count
                 },
-                (error) => {
+                (error: unknown) => {
                     this.releaseReserved(reserved)
                     return this.createRejectedPromise(error)
                 },
@@ -138,7 +138,7 @@ export abstract class AbstractReservingSqlQueryRunner<
                 this.releaseReserved(transaction)
                 return result.count
             },
-            (error) => {
+            (error: unknown) => {
                 this.lowLevelTransaction = undefined
                 this.releaseReserved(transaction)
                 return this.createRejectedPromise(error)

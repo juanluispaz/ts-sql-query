@@ -310,7 +310,7 @@ export class UpdateQueryBuilder
                 // See README.md, "Executing a query and reading its rows" (nothing to send)
                 result = this[impl].sqlBuilder.queryRunner.createResolvedPromise(0)
             } else {
-                result = this[impl].sqlBuilder.queryRunner.executeQuery('update', this[impl].query, executionParams).catch((e) => {
+                result = this[impl].sqlBuilder.queryRunner.executeQuery('update', this[impl].query, executionParams).catch((e: unknown) => {
                     throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(e), e)
                 })
             }

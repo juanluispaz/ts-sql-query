@@ -24,7 +24,7 @@ export function sync<T>(promise: Promise<T>): T {
 
     promise.then(
         (r) => (result = r),
-        (e) => (error = e),
+        (e: unknown) => (error = e),
     )
 
     if (error !== unset) {

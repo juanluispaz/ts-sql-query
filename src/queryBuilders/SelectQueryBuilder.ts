@@ -172,7 +172,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
                 .then((value) => {
                     return transformValueFromDB(this, countAll, value, 'resultColumn', '', undefined, undefined, true)
                 })
-                .catch((e) => {
+                .catch((e: unknown) => {
                     throw new TsSqlQueryExecutionError(source, this.sqlBuilder.queryRunner.getErrorReason(e), e)
                 })
         } catch (e) {

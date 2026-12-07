@@ -184,7 +184,7 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
             () => {
                 this.transactionEnded()
             },
-            (error) => {
+            (error: unknown) => {
                 // A rollback that failed ends the transaction too: nothing else can be done with it
                 this.transactionEnded()
                 throw error

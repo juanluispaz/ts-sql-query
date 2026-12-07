@@ -49,12 +49,12 @@ export abstract class AbstractQueryRunner implements QueryRunner {
                 .then((r) => {
                     return outermostQueryRunner.executeCommit(noParamsWithTheHiddenPropertiesOf(opts)).then(() => r)
                 })
-                .catch((e) => {
+                .catch((e: unknown) => {
                     return outermostQueryRunner.executeRollback(noParamsWithTheHiddenPropertiesOf(opts)).then(
                         () => {
                             throw e
                         },
-                        (rollbackError) => {
+                        (rollbackError: unknown) => {
                             // SynchronousPromise also calls this function when the one above throws e
                             if (e instanceof TsSqlQueryExecutionError && rollbackError !== e) {
                                 e.attachRollbackError(rollbackError)

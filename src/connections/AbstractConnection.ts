@@ -812,7 +812,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             const queryParams: any[] = []
             query = sqlBuilder._buildCallProcedure(new SqlBuildContext(queryParams), procedureName, params)
             const executionParams = executionParamsOf(source, queryParams, sqlBuilder, [])
-            return sqlBuilder.queryRunner.executeQuery('executeProcedure', query, executionParams).catch((e) => {
+            return sqlBuilder.queryRunner.executeQuery('executeProcedure', query, executionParams).catch((e: unknown) => {
                 throw new TsSqlQueryExecutionError(source, sqlBuilder.queryRunner.getErrorReason(e), e)
             })
         } catch (e) {
@@ -919,7 +919,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
                     }
                     return result
                 })
-                .catch((e) => {
+                .catch((e: unknown) => {
                     throw new TsSqlQueryExecutionError(source, sqlBuilder.queryRunner.getErrorReason(e), e)
                 })
         } catch (e) {

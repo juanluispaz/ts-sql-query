@@ -10,7 +10,7 @@ export function callDeferredFunctions<T>(
     fns: Array<() => void | Promise<void>> | null | undefined,
     result: T,
     source: QueryExecutionSource,
-    transactionError?: Error,
+    transactionError?: unknown,
     throwError?: unknown,
 ): T | Promise<T> {
     return internalCallDeferredFunctions(false, name, fns, result, source, transactionError, throwError)
@@ -21,7 +21,7 @@ export function callDeferredFunctionsStoppingOnError<T>(
     fns: Array<() => void | Promise<void>> | null | false | undefined,
     result: T,
     source: QueryExecutionSource,
-    transactionError?: Error,
+    transactionError?: unknown,
     throwError?: unknown,
 ): T | Promise<T> {
     return internalCallDeferredFunctions(true, name, fns, result, source, transactionError, throwError)
@@ -33,7 +33,7 @@ function internalCallDeferredFunctions<T>(
     fns: Array<() => void | Promise<void>> | null | false | undefined,
     result: T,
     source: QueryExecutionSource,
-    transactionError?: Error,
+    transactionError?: unknown,
     throwError?: unknown,
 ): T | Promise<T> {
     if (!fns) {
@@ -78,7 +78,7 @@ function internalCallDeferredFunctions<T>(
     if (promise) {
         // Not then(onFulfilled, onRejected): SynchronousPromise also calls onRejected with what onFulfilled throws
         return promise
-            .then(undefined, (e) => {
+            .then(undefined, (e: unknown) => {
                 collectError(errorContainer, asDeferredError(errorContainer, e))
                 throw errorContainer.error!
             })
@@ -170,5 +170,5 @@ interface ErrorContainer {
     error: TsSqlQueryExecutionError | undefined
     readonly name: 'before next commit' | 'after next commit' | 'after next rollback'
     readonly source: QueryExecutionSource
-    readonly transactionError?: Error | undefined
+    readonly transactionError?: unknown
 }

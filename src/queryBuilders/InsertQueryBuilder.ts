@@ -607,7 +607,7 @@ export class InsertQueryBuilder
                     result = this[impl].sqlBuilder.queryRunner.createResolvedPromise(0)
                 }
             } else if (!idColumn) {
-                result = this[impl].sqlBuilder.queryRunner.executeQuery('insert', this[impl].query, executionParams).catch((e) => {
+                result = this[impl].sqlBuilder.queryRunner.executeQuery('insert', this[impl].query, executionParams).catch((e: unknown) => {
                     throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(e), e)
                 })
             } else if (!multiple && !this[impl].from) {
@@ -639,7 +639,7 @@ export class InsertQueryBuilder
                             return result
                         }
                     })
-                    .catch((e) => {
+                    .catch((e: unknown) => {
                         throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(e), e)
                     })
             } else {
@@ -666,7 +666,7 @@ export class InsertQueryBuilder
                         }
                         return output
                     })
-                    .catch((e) => {
+                    .catch((e: unknown) => {
                         throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(e), e)
                     })
             }

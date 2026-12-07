@@ -202,7 +202,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
                     this.watchTransactionConnection(transaction)
                 }
             },
-            (error) => {
+            (error: unknown) => {
                 if (this.transaction === transaction) {
                     this.transaction = undefined
                     this.restoreIsolationLevel = false

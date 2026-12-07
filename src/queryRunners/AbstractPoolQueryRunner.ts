@@ -203,7 +203,7 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
             use.begun = undefined
             return use
         }
-        use.begun = queryRunner.executeBeginTransaction(this.transactionOpts).then(undefined, (error) => {
+        use.begun = queryRunner.executeBeginTransaction(this.transactionOpts).then(undefined, (error: unknown) => {
             // No transaction began on this connection: it goes back to the pool (when the other queries already on it
             // end), so the rollback the caller issues next has nothing to roll back on it
             if (this.current === use) {

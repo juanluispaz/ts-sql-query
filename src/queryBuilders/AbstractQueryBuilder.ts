@@ -188,7 +188,7 @@ export function executeOneRow(
                 }
                 return transformOneColumnValue(data, valueSource, value, ++readNumber)
             })
-            .catch((e) => {
+            .catch((e: unknown) => {
                 throw new TsSqlQueryExecutionError(source, data.sqlBuilder.queryRunner.getErrorReason(e), e)
             })
     }
@@ -203,7 +203,7 @@ export function executeOneRow(
             }
             return null
         })
-        .catch((e) => {
+        .catch((e: unknown) => {
             throw new TsSqlQueryExecutionError(source, data.sqlBuilder.queryRunner.getErrorReason(e), e)
         })
 }
@@ -241,7 +241,7 @@ export function executeManyRows(
                 }
                 return output
             })
-            .catch((e) => {
+            .catch((e: unknown) => {
                 throw new TsSqlQueryExecutionError(source, data.sqlBuilder.queryRunner.getErrorReason(e), e)
             })
     }
@@ -256,7 +256,7 @@ export function executeManyRows(
             }
             return output
         })
-        .catch((e) => {
+        .catch((e: unknown) => {
             throw new TsSqlQueryExecutionError(source, data.sqlBuilder.queryRunner.getErrorReason(e), e)
         })
 }

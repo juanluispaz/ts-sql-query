@@ -137,6 +137,9 @@
                 // A switch over a union without default handles each member: a new member (a family of SQL, a mode)
                 // is reported in every switch that doesn't handle it
                 "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": true }],
+                // What useUnknownInCatchVariables does for a try/catch, for the .catch and the .then(undefined, …) the
+                // library chains: the error is unknown, never any
+                "typescript/use-unknown-in-catch-callback-variable": "error",
                 "typescript/only-throw-error": "error",
                 "typescript/require-array-sort-compare": "error",
                 "typescript/prefer-promise-reject-errors": "error",

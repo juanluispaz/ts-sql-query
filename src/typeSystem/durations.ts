@@ -14,6 +14,7 @@ import type {
 import type { DataTypeOf, AnyType, OperandOfType, OptionalityOf, SourceOf, ValueSource, DataTypeOfClass } from './base.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import { newSqlOperation2ValueSource, operation0, operation1 } from '../nodes/operations.js'
+import { valueForMessage } from '../values/plainObjects.js'
 import { DoubleType, IntType } from './number.js'
 import { getOptionalType2 } from '../nodes/operands.js'
 import { durationTotalOf } from './temporalOptions/durationTotal.js'
@@ -77,7 +78,7 @@ export function durationArgument(duration: unknown, allowed: readonly DurationFi
         if (typeof field !== 'number' || !Number.isInteger(field)) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: field, typeName: 'duration' },
-                'Invalid ' + name + ' of the duration to add or subtract, it must be an integer: ' + String(field as unknown),
+                'Invalid ' + name + ' of the duration to add or subtract, it must be an integer: ' + valueForMessage(field),
             )
         }
         if (field !== 0) {

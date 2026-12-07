@@ -27,6 +27,7 @@ import { temporalFor } from '../../values/temporal/temporal.js'
 import type { TemporalPlainDate, TemporalPlainDateTime, TemporalPlainTime } from '../../vocabulary/temporalTypes.js'
 import { isExactDecimalSql, sqlDataTypeDescribes, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isDateTimeTextOutOfCalendar, utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
+import { valueForMessage } from '../../values/plainObjects.js'
 import type { TypedValueSource } from '../../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../../typeSystem/aggregatedArrays.js'
 import type { ValueSourceLike, RemapValueSourceTypeWithOptionalType, ValueSource } from '../../typeSystem/base.js'
@@ -337,7 +338,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             }
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type },
-                'Invalid instant value received from the db: ' + String(value as unknown),
+                'Invalid instant value received from the db: ' + valueForMessage(value),
             )
         }
         if (isLocalDateClass(context.requestedType)) {
@@ -387,7 +388,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             }
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type },
-                'Invalid bigint value to send to the db: ' + String(value as unknown),
+                'Invalid bigint value to send to the db: ' + valueForMessage(value),
             )
         }
         if (isInstantClass(context.requestedType)) {
@@ -429,7 +430,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             }
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type },
-                `Invalid localDate value to send to the db: ${String(value as unknown)} (type ${typeof value})`,
+                `Invalid localDate value to send to the db: ${valueForMessage(value)} (type ${typeof value})`,
             )
         }
         if (isLocalTimeClass(context.requestedType)) {
@@ -452,7 +453,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             }
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type },
-                `Invalid localTime value to send to the db: ${String(value as unknown)} (type ${typeof value})`,
+                `Invalid localTime value to send to the db: ${valueForMessage(value)} (type ${typeof value})`,
             )
         }
         if (isLocalDateTimeClass(context.requestedType)) {
@@ -471,7 +472,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             }
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type },
-                `Invalid localDateTime value to send to the db: ${String(value as unknown)} (type ${typeof value})`,
+                `Invalid localDateTime value to send to the db: ${valueForMessage(value)} (type ${typeof value})`,
             )
         }
         return super.transformValueToDB(value, context)
@@ -549,13 +550,13 @@ class SqliteConnectionImpl extends ConnectionImpl {
         } else {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName },
-                `Invalid ${localTypeNameOf(kind)} value received from the db: ${String(value as unknown)} (type ${typeof value})`,
+                `Invalid ${localTypeNameOf(kind)} value received from the db: ${valueForMessage(value)} (type ${typeof value})`,
             )
         }
         if (isNaN(result.getTime())) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName },
-                `Invalid ${localTypeNameOf(kind)} value received from the db: ${String(value as unknown)} (.getTime() returns NaN)`,
+                `Invalid ${localTypeNameOf(kind)} value received from the db: ${valueForMessage(value)} (.getTime() returns NaN)`,
             )
         }
         return result

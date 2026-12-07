@@ -40,7 +40,7 @@ import { BooleanConditionType, type BooleanType } from './logical.js'
 import { PlainMonthDayType, PlainYearMonthType } from './plainYearMonths.js'
 import { computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { wallClockClassOf } from '../nodes/adaptedTypeClass.js'
-import { propertyOf } from '../values/plainObjects.js'
+import { propertyOf, valueForMessage } from '../values/plainObjects.js'
 
 /** The value plus or minus a duration, of the same data type */
 function withDuration(valueSource: AnyType, operation: '_addDuration' | '_subtractDuration', duration: unknown, options: unknown): any {
@@ -62,7 +62,7 @@ export function isRejectingOverflow(options: unknown): boolean {
     if (overflow !== undefined && overflow !== 'constrain' && overflow !== 'reject') {
         throw new TsSqlProcessingError(
             { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: overflow, typeName: 'overflow' },
-            'Invalid overflow option, it must be constrain or reject: ' + String(overflow as unknown),
+            'Invalid overflow option, it must be constrain or reject: ' + valueForMessage(overflow),
         )
     }
     return overflow === 'reject'

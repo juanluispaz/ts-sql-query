@@ -7,6 +7,7 @@ import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { isUsableValue } from '../tables/queryColumns.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { isTemporalValue } from '../values/temporal/temporal.js'
+import { valueForMessage } from '../values/plainObjects.js'
 import { isBooleanValueSource, valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import type { ValueSource } from '../typeSystem/base.js'
 import type { BooleanType } from '../typeSystem/logical.js'
@@ -42,7 +43,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
         if (typeof filter !== 'object' || filter instanceof Date || isTemporalValue(filter)) {
             throw new TsSqlProcessingError(
                 { reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value: filter, path: prefix },
-                'Invalid dynamic filter condition received; an object is expected. Received value: ' + String(filter as unknown),
+                'Invalid dynamic filter condition received; an object is expected. Received value: ' + valueForMessage(filter),
             )
         }
 

@@ -27,7 +27,7 @@ import { BigintType } from './bigint.js'
 import { PlainDateTimeType, PlainDateType, PlainTimeType } from './plainDates.js'
 import { LocalDateTimeType } from './localDates.js'
 import { ZonedDateTimeType, zonedOfInstant, type OfDatabaseWithZoneRules } from './zonedDateTimes.js'
-import { propertyOf } from '../values/plainObjects.js'
+import { propertyOf, valueForMessage } from '../values/plainObjects.js'
 
 /**
  * The date and time of the instant (or of the instant of a localDateTime) in the zone of the database: a plainDateTime
@@ -57,7 +57,7 @@ function withDuration(valueSource: AnyType, operation: '_instantAddDuration' | '
         // As Temporal: an instant has no calendar nor zone to give a day its length
         throw new TsSqlProcessingError(
             { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: duration, typeName: 'duration' },
-            'An instant only adds or subtracts hours and smaller units, as in Temporal: ' + String(duration),
+            'An instant only adds or subtracts hours and smaller units, as in Temporal: ' + valueForMessage(duration),
         )
     }
     return operation1(inUtcOf(valueSource), operation, durationArgument(duration, timeDurationFieldNames), computedTypeClassOf(valueSource))

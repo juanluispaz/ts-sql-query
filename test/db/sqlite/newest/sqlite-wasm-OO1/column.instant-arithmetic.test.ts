@@ -13,6 +13,16 @@ const deployed = Temporal.Instant.from('2024-01-14T09:15:30.123Z')
 const landed = Temporal.Instant.from('1969-07-20T20:17:40Z')
 const later = Temporal.Instant.from('2124-03-15T10:00:00.123Z')
 
+/** The message of the error the query building throws */
+function messageOf(build: () => unknown): string {
+    try {
+        build()
+        return 'no error'
+    } catch (error) {
+        return error instanceof Error ? error.message : 'not an error'
+    }
+}
+
 /** The reason of the error the query building throws */
 function rejectionOf(build: () => unknown): string {
     try {
@@ -69,6 +79,9 @@ describe(ctx.label, () => {
     test('a-duration-with-days-isnt-added-to-an-instant', () => {
         // As Temporal: a day has no fixed length without a zone
         expect(rejectionOf(() => tInstantValue.instantAt.add({ days: 1 } as never))).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
+        expect(messageOf(() => tInstantValue.instantAt.add({ days: 1 } as never))).toBe(
+            'INVALID_VALUE_TO_SEND_TO_DATABASE: An instant only adds or subtracts hours and smaller units, as in Temporal: {"days":1}',
+        )
         expect(rejectionOf(() => tInstantValue.instantAt.subtract(Temporal.Duration.from('P1W')))).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
         expect(rejectionOf(() => tInstantValue.instantAt.add(Temporal.Duration.from('PT48H')))).toBe('no error')
     })

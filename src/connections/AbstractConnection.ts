@@ -136,6 +136,7 @@ import type { TemporalDurationLike, TemporalDurationLikeOfQuery } from '../vocab
 import { PlainDateTimeType, PlainDateType, PlainTimeType } from '../typeSystem/plainDates.js'
 import { InstantType, instantFromEpoch } from '../typeSystem/instants.js'
 import { durationIsoText, durationOfArgument, isDurationValue } from '../values/temporal/durationValues.js'
+import { valueForMessage } from '../values/plainObjects.js'
 import { type DurationType, durationArgument } from '../typeSystem/durations.js'
 import { durationFieldNames } from '../nodes/durationOfFields.js'
 import type { BigintType } from '../typeSystem/bigint.js'
@@ -1964,7 +1965,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             }
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-                'Invalid uuid value received from the db: ' + String(value as unknown),
+                'Invalid uuid value received from the db: ' + valueForMessage(value),
             )
         }
         if (isLocalDateClass(requestedType)) {
@@ -2055,7 +2056,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             }
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-                'Invalid uuid value to send to the db: ' + String(value as unknown),
+                'Invalid uuid value to send to the db: ' + valueForMessage(value),
             )
         }
         if (isLocalDateClass(requestedType)) {
@@ -2089,7 +2090,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             if (!isDurationValue(value)) {
                 throw new TsSqlProcessingError(
                     { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-                    'Invalid duration value to send to the db: ' + String(value as unknown),
+                    'Invalid duration value to send to the db: ' + valueForMessage(value),
                 )
             }
             if (!connectionImplOf(this).isDurationKeptAsInterval(durationSqlDataTypeOf(context.requestedSqlDataType, requestedType))) {

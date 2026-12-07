@@ -2730,10 +2730,10 @@ type ConnectionConfiguration = any
 /** The type of a value in the database: its family with what refines it (see SqlDataType in TypeAdapter.ts) */
 type SqlDataType = any
 
-export type { Connection, Values, MariaDBConnectionConfiguration, MySqlConnectionConfiguration, OracleConnectionConfiguration, PostgreSqlConnectionConfiguration, SqliteConnectionConfiguration, SqlServerConnectionConfiguration }
+void function (_c: Connection, _v: Values, _config: MariaDBConnectionConfiguration | MySqlConnectionConfiguration | OracleConnectionConfiguration | PostgreSqlConnectionConfiguration | SqliteConnectionConfiguration | SqlServerConnectionConfiguration) { return null}
 interface ValueSource<T, TYPE_NAME extends string = string> {
     makeCompilerHappy_type: T
     makeCompilerHappy_typeName: TYPE_NAME
 }
 // The value sources of the data types, each one given by the methods that take a data type (see ValueSource<T>)
-export type { UuidValueSource, IntegersValueSource, DecimalsValueSource, ScaledBigIntsValueSource, RealsValueSource, UuidsValueSource, LocalDatesValueSource, LocalTimesValueSource, LocalDateTimesValueSource }
+void function (_uuid: UuidValueSource, _integers: IntegersValueSource<any, any>, _decimals: DecimalsValueSource<any, any>, _scaledBigInts: ScaledBigIntsValueSource<any, any>, _reals: RealsValueSource<any, any>, _uuids: UuidsValueSource<any, any>, _localDates: LocalDatesValueSource<any, any>, _localTimes: LocalTimesValueSource<any, any>, _localDateTimes: LocalDateTimesValueSource<any, any>) { return null }

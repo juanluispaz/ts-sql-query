@@ -651,8 +651,10 @@ unknown)`, recognised by the error-ish name like `weak-matcher`'s diagnostic
 context); a type-test arg (`assertType<…, never>`); inside an `Error & { … }`
 shape — the extra-property types of an error-inspection alias
 (`type DisallowError = Error & { x?: unknown }`, see `isInErrorShapeType`); what a
-public API requires — a `TypeAdapter` override (`transformValueToDB`/`transformValueFromDB`)
-or a `getQueryExecutionMetadata` result; `null` in a union with a real member;
+public API requires — a `TypeAdapter` override (`transformValueToDB`/`transformValueFromDB`),
+an override of a method of the query runner level (`executeQuery`, `addParam`, `onQuery*`, `logQuery*`,
+`executeMockedQuery`: the params, the value, the result and the error are `unknown` there), the `unknown[]` params a
+test fills for `addParam` (`const params: unknown[] = []`), or a `context.executionMetadata` result; `null` in a union with a real member;
 `void` as a function return. What stays flagged: a standalone meaningless
 annotation, and `unknown` **plumbing** that only makes a test less readable /
 realistic (a generic `capture(run: () => Promise<unknown>)`, `Set<unknown>`).

@@ -302,16 +302,16 @@ describe(ctx.label, () => {
             .executeSelectPage()
 
         expect(ctx.history.length).toBe(2)
-        const data = ctx.history[0]!
-        const count = ctx.history[1]!
+        const data = ctx.contextHistory[0]!
+        const count = ctx.contextHistory[1]!
         // data query: not the count, carries the name + metadata
-        expect(data.context.isSelectPageCount).toBe(false)
-        expect(data.context.executionName).toBe('projects-page')
-        expect(data.context.executionMetadata).toEqual({ tag: 'page-path' })
+        expect(data.isSelectPageCount).toBe(false)
+        expect(data.executionName).toBe('projects-page')
+        expect(data.executionMetadata).toEqual({ tag: 'page-path' })
         // count query: flagged as the page count AND carries the same name + metadata
-        expect(count.context.isSelectPageCount).toBe(true)
-        expect(count.context.executionName).toBe('projects-page')
-        expect(count.context.executionMetadata).toEqual({ tag: 'page-path' })
+        expect(count.isSelectPageCount).toBe(true)
+        expect(count.executionName).toBe('projects-page')
+        expect(count.executionMetadata).toEqual({ tag: 'page-path' })
     })
 
     test('docs-extra:query-execution-metadata/compound-select-carries-name-and-metadata', async () => {

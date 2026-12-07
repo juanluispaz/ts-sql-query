@@ -323,7 +323,7 @@ describe(ctx.label, () => {
             "select count(*) from organization",
           ]
         `)
-        expect(ctx.history.map((entry) => resultColumns(entry.context))).toMatchInlineSnapshot(`
+        expect(ctx.contextHistory.map((context) => resultColumns(context))).toMatchInlineSnapshot(`
           [
             [
               {

@@ -356,7 +356,7 @@ export function checkMeaninglessType(sf: ts.SourceFile, file: string): Finding[]
                 file,
                 line: lineOf(sf, n),
                 message:
-                    'this `unknown` / `null` / `never` / `void` type annotation conveys nothing here — it hides the real shape under test, or only makes the test less readable. Use the precise type. (Allowed: the same contexts as `as any` — an exception test / throw-helper / `fromDbValue` / `TODO[BUG]` repro; a caught-error variable; a type-test arg `assertType<…>`; what a public API requires — a `TypeAdapter` override or a `getQueryExecution*` result; `null` unioned with a real type like `string | null`; `void` as a function return.)',
+                    'this `unknown` / `null` / `never` / `void` type annotation conveys nothing here — it hides the real shape under test, or only makes the test less readable. Use the precise type. (Allowed: the same contexts as `as any` — an exception test / throw-helper / `fromDbValue` / `TODO[BUG]` repro; a caught-error variable; a type-test arg `assertType<…>`; what a public API requires — a `TypeAdapter` override, a method of a query runner, an interceptor, a logger or a mock, the params a test fills for `addParam`, or a `….executionMetadata` result; `null` unioned with a real type like `string | null`; `void` as a function return.)',
             })
         }
         n.forEachChild(visit)
@@ -400,6 +400,21 @@ const TYPE_ADAPTER_METHODS = new Set([
     'transformProjection',
     'setMetadata',
     'setQueryMetadata',
+])
+// The methods of a query runner, an interceptor, a logger and a mock whose `unknown` signature the library mandates
+// (the params of a query, the value of addParam, the result and the error of a query): an override of them, or a
+// function given in their place, is allowed to use `unknown`
+const QUERY_RUNNER_METHODS = new Set([
+    'executeQuery',
+    'addParam',
+    'addOutParam',
+    'onQuery',
+    'onQueryResult',
+    'onQueryError',
+    'logQuery',
+    'logQueryResult',
+    'logQueryError',
+    'executeMockedQuery',
 ])
 // Public-API functions whose result is typed `unknown` by the library, so a
 // `const x: unknown = api(...)` annotation is required, not meaningless. Minimal
@@ -445,8 +460,9 @@ function isExemptMeaninglessType(
     // Inside an `Error & { … }` shape — the extra-property types of an
     // error-inspection alias (`type DisallowError = Error & { x?: unknown }`).
     if (isInErrorShapeType(n)) return true
-    // What a public API requires: a TypeAdapter override, or a public-API result type.
-    if (inTypeAdapterMethod(n) || fromPublicApiResult(n)) return true
+    // What a public API requires: a TypeAdapter override, a method of the query runner level, the params a test fills
+    // for addParam, or a public-API result type.
+    if (inTypeAdapterMethod(n) || inQueryRunnerMethod(n) || isParamsForAddParam(n, sf) || fromPublicApiResult(n)) return true
     // A parameter of the footer `void function (_exact: Exact<unknown, unknown>) {}`, which keeps a name used only by
     // commented-out code for the compiler: it asserts nothing (WRITING_TESTS.md, "Imports used only from
     // commented-out blocks").
@@ -486,6 +502,33 @@ function inTypeAdapterMethod(n: ts.Node): boolean {
         p = p.parent
     }
     return false
+}
+
+// `n` is inside an override of a method of the query runner level (QUERY_RUNNER_METHODS), whose `unknown` the
+// library requires
+function inQueryRunnerMethod(n: ts.Node): boolean {
+    let p: ts.Node | undefined = n.parent
+    while (p) {
+        if (ts.isMethodDeclaration(p) || ts.isMethodSignatureDeclaration(p) || ts.isPropertyAssignment(p)) {
+            const name = p.name && ts.isIdentifier(p.name) ? p.name.text : undefined
+            if (name && QUERY_RUNNER_METHODS.has(name)) return true
+        }
+        p = p.parent
+    }
+    return false
+}
+
+// `const params: unknown[] = []` given as the params of `.addParam(params, …)` or `.addOutParam(params, …)` in the
+// file: the type addParam requires for the params of SQL written by hand
+function isParamsForAddParam(n: ts.Node, sf: ts.SourceFile): boolean {
+    const arrayType = n.parent
+    if (n.kind !== ts.SyntaxKind.UnknownKeyword || !ts.isArrayTypeNode(arrayType)) return false
+    const declaration = arrayType.parent
+    if (!ts.isVariableDeclaration(declaration) || declaration.type !== arrayType || !ts.isIdentifier(declaration.name)) return false
+    const init = declaration.initializer
+    if (!init || !ts.isArrayLiteralExpression(init) || init.elements.length > 0) return false
+    const name = declaration.name.text
+    return new RegExp('\\.add(?:Out)?Param\\(\\s*' + name + '\\b').test(sf.text)
 }
 
 // `const x: unknown = getQueryExecutionMetadata(...)` (or `….executionMetadata`) — the var's `unknown` is the

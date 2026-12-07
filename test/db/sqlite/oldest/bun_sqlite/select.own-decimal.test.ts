@@ -8,7 +8,7 @@ import { assertType, type Exact } from '../../../../lib/assertType.js'
 import type { ComparableType, FilterOf } from '#ts-sql-query'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { DecimalsType, Table, TsSqlError, type TsSqlErrorReason, type DynamicCondition } from '#ts-sql-query'
+import { DecimalsType, Table, TsSqlError, type TsSqlErrorReason, type DynamicCondition, type QueryResultOf } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class AmountType extends DecimalsType<Amount, 'Amount'> {
@@ -27,7 +27,7 @@ const tExactAmount = new (class TExactAmount extends Table<DBConnection, 'TExact
 })()
 
 /** The price and the extra_id of a row as the query runner gives it, which the runner level doesn't type */
-function priceAndExtraIdOf(row: unknown): unknown[] {
+function priceAndExtraIdOf(row: QueryResultOf<'selectManyRows'>[number]) {
     return typeof row === 'object' && row !== null && 'price' in row && 'extra_id' in row ? [row.price, row.extra_id] : [row]
 }
 

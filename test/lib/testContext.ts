@@ -71,7 +71,9 @@ export interface TestContext<CONN> {
     readonly lastNoTransactionParams: readonly unknown[]
     readonly lastNoTransactionContext: QueryContext
     readonly lastNoTransactionType: string
-    readonly history: ReadonlyArray<{ type: string; sql: string; params: readonly unknown[]; context: QueryContext }>
+    readonly history: ReadonlyArray<{ type: string; sql: string; params: readonly unknown[] }>
+    /** The context of each query of history, at the same index */
+    readonly contextHistory: readonly QueryContext[]
     /**
      * Most recent `BeginTransactionOpts` array passed through
      * `connection.transaction(fn, opts)` or `connection.beginTransaction(opts)`.
@@ -466,6 +468,9 @@ export function createTestContext<CONN extends TestConnection>(opts: TestContext
         },
         get history() {
             return capture?.history ?? []
+        },
+        get contextHistory(): readonly QueryContext[] {
+            return capture?.contextHistory ?? []
         },
         get lastTransactionOpts(): BeginTransactionOpts | undefined {
             return capture?.lastTransactionOpts

@@ -162,7 +162,9 @@ export class CaptureInterceptor extends InterceptorQueryRunner<undefined, QueryR
     public lastNoTransactionParams: readonly unknown[] = []
     public lastNoTransactionContext: QueryContext = createQueryContext()
     public lastNoTransactionType: CapturedType = ''
-    public history: Array<{ type: CapturedType; sql: string; params: readonly unknown[]; context: QueryContext }> = []
+    public history: Array<{ type: CapturedType; sql: string; params: readonly unknown[] }> = []
+    /** The context of each query of history, at the same index */
+    public contextHistory: QueryContext[] = []
     /**
      * The most recent `BeginTransactionOpts` array passed through
      * `connection.transaction(fn, opts)` or `connection.beginTransaction(opts)`.
@@ -225,7 +227,8 @@ export class CaptureInterceptor extends InterceptorQueryRunner<undefined, QueryR
             this.lastNoTransactionContext = context
             this.lastNoTransactionType = queryType
         }
-        this.history.push({ type: queryType, sql: effectiveQuery, params, context })
+        this.history.push({ type: queryType, sql: effectiveQuery, params })
+        this.contextHistory.push(context)
         return undefined
     }
 
@@ -257,6 +260,7 @@ export class CaptureInterceptor extends InterceptorQueryRunner<undefined, QueryR
         this.lastNoTransactionContext = createQueryContext()
         this.lastNoTransactionType = ''
         this.history.length = 0
+        this.contextHistory.length = 0
         this.lastTransactionOpts = undefined
         this.lastTransactionContext = undefined
     }

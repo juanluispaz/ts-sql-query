@@ -6,7 +6,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { type FilterOf, type StringDecimalType, Table, TsSqlError, type TsSqlErrorReason, type DynamicCondition, sync } from '#ts-sql-query'
+import { type FilterOf, type StringDecimalType, Table, TsSqlError, type TsSqlErrorReason, type DynamicCondition, sync, type QueryResultOf } from '#ts-sql-query'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
@@ -20,7 +20,7 @@ const tExactAmount = new (class TExactAmount extends Table<DBConnection, 'TExact
 })()
 
 /** The price and the extra_id of a row as the query runner gives it, which the runner level doesn't type */
-function priceAndExtraIdOf(row: unknown): unknown[] {
+function priceAndExtraIdOf(row: QueryResultOf<'selectManyRows'>[number]) {
     return typeof row === 'object' && row !== null && 'price' in row && 'extra_id' in row ? [row.price, row.extra_id] : [row]
 }
 

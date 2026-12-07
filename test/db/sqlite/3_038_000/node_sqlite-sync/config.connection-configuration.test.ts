@@ -73,7 +73,7 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 1 }])
         ctx.mockNext(2)
         const page = sync(conn.selectFrom(tOrganization).select({ id: tOrganization.id }).orderBy('id').limit(1).executeSelectPage())
-        expect(ctx.history.map((entry) => configurationOf(entry.context)?.compatibilityVersion)).toEqual([fieldVersion, fieldVersion])
+        expect(ctx.contextHistory.map((context) => configurationOf(context)?.compatibilityVersion)).toEqual([fieldVersion, fieldVersion])
         expect(page).toEqual({ data: [{ id: 1 }], count: 2 })
 
         // A transaction, whose params are its options

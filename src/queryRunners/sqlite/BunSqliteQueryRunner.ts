@@ -1,8 +1,10 @@
-/// <reference types="bun-types" />
-
 import type { DatabaseType } from '../QueryRunner.js'
-import type { Database } from 'bun:sqlite'
-import { AbstractSqliteStatementQueryRunner, type SqliteQueryRunnerOptions, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
+import {
+    AbstractSqliteStatementQueryRunner,
+    type SqliteExecConnection,
+    type SqliteQueryRunnerOptions,
+    type SqliteRunResult,
+} from './AbstractSqliteQueryRunner.js'
 import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
@@ -13,6 +15,36 @@ import type { SqliteFunctionsOptions } from '../../connections/sqlite/SqliteConf
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
+// What the query runner uses of bun:sqlite, declared here instead of imported from the types of Bun: those declare the
+// globals of Bun for the whole program of the library, which runs on Node too (src/queryRunners/README.md)
+
+/** A statement prepared by a `Database` of bun:sqlite */
+export interface BunSqliteStatement {
+    all(...params: unknown[]): unknown[]
+    run(...params: unknown[]): SqliteRunResult
+}
+
+/** A `Database` of bun:sqlite */
+export interface BunSqliteDatabase extends SqliteExecConnection {
+    readonly inTransaction: boolean
+    prepare(query: string): BunSqliteStatement
+    query(query: string): BunSqliteStatement
+    function(name: string, options: { readonly deterministic: boolean }, fn: (...args: unknown[]) => unknown): unknown
+    aggregate(name: string, options: BunSqliteAggregateOptions): unknown
+}
+
+/** An aggregate function as `aggregate` of a `Database` of bun:sqlite registers it */
+export interface BunSqliteAggregateOptions {
+    readonly deterministic: boolean
+    readonly start: null
+    readonly step: (state: unknown, value: unknown) => unknown
+    readonly inverse?: ((state: unknown, value: unknown) => unknown) | undefined
+    readonly result: (state: unknown) => BunSqliteFunctionResult
+}
+
+/** What a function registered in bun:sqlite gives back */
+export type BunSqliteFunctionResult = string | number | bigint | boolean | null | undefined
+
 /** The options of BunSqliteQueryRunner */
 export interface BunSqliteQueryRunnerConfig extends SqliteQueryRunnerOptions {}
 
@@ -20,8 +52,8 @@ export interface BunSqliteQueryRunnerConfig extends SqliteQueryRunnerOptions {}
  * The query runner of SQLite through `bun:sqlite`, over a `Database`. The driver is synchronous: with
  * `SynchronousPromise` as the promise provider, the whole query runs without deferring (see `sync`).
  */
-export class BunSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<Database> {
-    constructor(connection: Database, config?: BunSqliteQueryRunnerConfig) {
+export class BunSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<BunSqliteDatabase> {
+    constructor(connection: BunSqliteDatabase, config?: BunSqliteQueryRunnerConfig) {
         super(connection, config)
     }
 
@@ -75,20 +107,20 @@ export class BunSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<Dat
  * has (the uuid extension some platforms ship generates version 4 UUIDs). options.skip names functions not to register,
  * also to keep the uuid functions the database has.
  */
-export function registerSqliteFunctions(db: Database, options?: SqliteFunctionsOptions): void {
+export function registerSqliteFunctions(db: BunSqliteDatabase, options?: SqliteFunctionsOptions): void {
     const toRegister = sqliteFunctionsToRegister(() => db.query(sqliteFunctionListQuery).all(), options)
     for (let i = 0, length = toRegister.scalar.length; i < length; i++) {
         const sqlFunction = toRegister.scalar[i]!
-        db.function(sqlFunction.name, { deterministic: sqlFunction.deterministic }, sqlFunction.fn as (...args: any[]) => any)
+        db.function(sqlFunction.name, { deterministic: sqlFunction.deterministic }, sqlFunction.fn)
     }
     for (let i = 0, length = toRegister.aggregate.length; i < length; i++) {
         const sqlFunction = toRegister.aggregate[i]!
-        db.aggregate<any>(sqlFunction.name, {
+        db.aggregate(sqlFunction.name, {
             deterministic: true,
             start: null,
             step: sqlFunction.step,
             inverse: sqlFunction.inverse,
-            result: sqlFunction.result as (state: any) => any,
+            result: sqlFunction.result as (state: unknown) => BunSqliteFunctionResult,
         })
     }
 }

@@ -1,13 +1,14 @@
-/// <reference types="bun-types" />
-
-import { SQL } from 'bun'
 import type { TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import { getSqliteEngineErrorReason, getSqliteErrorCodeNumber } from './SqliteErrorMapper.js'
+import { isBunSqlErrorOf } from '../../bunSqlDriver.js'
 
-/** An error Bun SQL raises for SQLite (its `SQL.SQLiteError` class), with a code. */
-type BunSqliteError = InstanceType<typeof SQL.SQLiteError>
 /** A generic error of Bun SQL (its `SQL.SQLError` class). */
-type BunSqlError = InstanceType<typeof SQL.SQLError>
+type BunSqlError = Error
+/** An error Bun SQL raises for SQLite (its `SQL.SQLiteError` class), with a code. */
+interface BunSqliteError extends BunSqlError {
+    readonly code: string
+    readonly errno: number
+}
 
 /**
  * Gives the `TsSqlErrorReason` of an error raised through Bun SQL on SQLite: the engine's for a `SQLiteError`,
@@ -140,10 +141,10 @@ function isBunSqliteDriverError(error: unknown): error is Error {
 
 /** Tells whether the error is a `SQLiteError` of Bun SQL. */
 function isBunSqliteEngineError(error: unknown): error is BunSqliteError {
-    return error instanceof SQL.SQLiteError
+    return isBunSqlErrorOf(error, 'SQLiteError')
 }
 
 /** Tells whether the error is a `SQLError` of Bun SQL. */
 function isBunSqlError(error: unknown): error is BunSqlError {
-    return error instanceof SQL.SQLError
+    return isBunSqlErrorOf(error, 'SQLError')
 }

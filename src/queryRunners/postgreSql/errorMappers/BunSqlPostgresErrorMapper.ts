@@ -1,8 +1,6 @@
-/// <reference types="bun-types" />
-
-import { SQL } from 'bun'
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import { getPostgresEngineErrorReason, isPostgresSqlState } from './PostgresErrorMapper.js'
+import { isBunSqlErrorOf } from '../../bunSqlDriver.js'
 import {
     getStringOrNumberProperty,
     getStringProperty,
@@ -11,10 +9,13 @@ import {
     type TsSqlErrorReasonWithNumber,
 } from '../../errorMappers/errorReasonUtils.js'
 
-/** An error Bun SQL raises for PostgreSQL (its `SQL.PostgresError` class), with a SQLSTATE or a code of Bun. */
-type BunSqlPostgresError = InstanceType<typeof SQL.PostgresError>
 /** A generic error of Bun SQL (its `SQL.SQLError` class). */
-type BunSqlError = InstanceType<typeof SQL.SQLError>
+type BunSqlError = Error
+/** An error Bun SQL raises for PostgreSQL (its `SQL.PostgresError` class), with a SQLSTATE or a code of Bun. */
+interface BunSqlPostgresError extends BunSqlError {
+    readonly code: string
+    readonly errno?: string | undefined
+}
 
 /**
  * Gives the `TsSqlErrorReason` of an error raised through Bun SQL on PostgreSQL; `UNKNOWN` when it isn't an error of
@@ -29,7 +30,12 @@ export function getBunSqlPostgresErrorReason(error: unknown): TsSqlErrorReason {
 
 /** Tells whether the error comes from Bun SQL: a `PostgresError` or a `SQLError`. */
 export function isBunSqlPostgresError(error: unknown): error is BunSqlError {
-    return error instanceof SQL.PostgresError || error instanceof SQL.SQLError
+    return isBunSqlErrorOf(error, 'PostgresError') || isBunSqlErrorOf(error, 'SQLError')
+}
+
+/** Tells whether the error is a `PostgresError` of Bun SQL. */
+function isBunSqlPostgresEngineError(error: unknown): error is BunSqlPostgresError {
+    return isBunSqlErrorOf(error, 'PostgresError')
 }
 
 /**
@@ -38,7 +44,7 @@ export function isBunSqlPostgresError(error: unknown): error is BunSqlError {
  */
 function getPostgresErrorReason(error: BunSqlError): TsSqlErrorReason {
     const databaseErrorNumber = getBunPostgresDatabaseErrorNumber(error)
-    if (!(error instanceof SQL.PostgresError)) {
+    if (!isBunSqlPostgresEngineError(error)) {
         return withDatabaseErrorNumber(
             {
                 reason: 'SQL_UNKNOWN',

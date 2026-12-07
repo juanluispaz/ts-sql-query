@@ -1,8 +1,12 @@
-/// <reference types="bun-types" />
-
-import { SQLiteError } from 'bun:sqlite'
+import { propertyOf } from '../../../objects/plainObjects.js'
 import type { TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import { getSqliteEngineErrorReason, getSqliteErrorCodeNumber } from './SqliteErrorMapper.js'
+
+/** An error of bun:sqlite (its `SQLiteError` class), with the SQLite result code */
+interface BunSqliteError extends Error {
+    readonly errno: number
+    readonly code?: string | undefined
+}
 
 /**
  * Gives the `TsSqlErrorReason` of an error raised through `bun:sqlite`; `UNKNOWN` when it isn't an error of that
@@ -30,7 +34,7 @@ export function isBunSqliteError(error: unknown): boolean {
  * Gives the reason of a `SQLiteError`, mapping its SQLite result code, number and message with
  * `getSqliteEngineErrorReason`.
  */
-function getBunSqliteEngineErrorReason(error: SQLiteError): TsSqlErrorReason {
+function getBunSqliteEngineErrorReason(error: BunSqliteError): TsSqlErrorReason {
     return getSqliteEngineErrorReason({ code: error.code, databaseErrorNumber: getBunSqliteErrorNumber(error), message: error.message })
 }
 
@@ -38,7 +42,7 @@ function getBunSqliteEngineErrorReason(error: SQLiteError): TsSqlErrorReason {
  * Gives the SQLite result code number of the error: its `errno` when it is a positive number, otherwise the number of
  * its `code`.
  */
-function getBunSqliteErrorNumber(error: SQLiteError): number | undefined {
+function getBunSqliteErrorNumber(error: BunSqliteError): number | undefined {
     const errno = 'errno' in error ? error.errno : undefined
     if (typeof errno === 'number' && errno > 0) {
         return errno
@@ -137,7 +141,11 @@ function isBunSqliteDriverError(error: unknown): error is Error {
     return !!getKnownBunSqliteDriverErrorReason(error)
 }
 
-/** Tells whether the error is a `SQLiteError` of `bun:sqlite`, which carries the SQLite result code. */
-function isBunSqliteEngineError(error: unknown): error is SQLiteError {
-    return error instanceof SQLiteError
+/**
+ * Tells whether the error is a `SQLiteError` of `bun:sqlite`, which carries the SQLite result code. Its class is read
+ * from the module when the error is mapped: only the runner of bun:sqlite, which runs on Bun, maps one
+ */
+function isBunSqliteEngineError(error: unknown): error is BunSqliteError {
+    const errorClass = propertyOf(process.getBuiltinModule('bun:sqlite'), 'SQLiteError')
+    return typeof errorClass === 'function' && error instanceof errorClass
 }

@@ -1,11 +1,9 @@
-/// <reference types="bun-types" />
-
 import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
 import { AbstractBunSqlQueryRunner } from '../AbstractBunSqlQueryRunner.js'
 import type { BeginTransactionOpts, DatabaseType } from '../QueryRunner.js'
-import type { SQL, TransactionSQL } from 'bun'
+import type { BunSql, BunSqlTransaction } from '../bunSqlDriver.js'
 import { getBunSqlMySqlErrorReason, isBunSqlMySqlAnyError } from './errorMappers/BunSqlMySqlErrorMapper.js'
 import { isTransactionOpenAfterMySqlMariaDBError } from './mySqlMariaDBTransactionRollback.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
@@ -24,7 +22,7 @@ export interface BunSqlMySqlQueryRunnerConfig {
  * and `foundRows: true`.
  */
 export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
-    constructor(connection: SQL, config: BunSqlMySqlQueryRunnerConfig = {}) {
+    constructor(connection: BunSql, config: BunSqlMySqlQueryRunnerConfig = {}) {
         super(connection, config.database || 'mySql')
         const adapter = connection.options.adapter
         if (!(adapter === 'mysql' || adapter === 'mariadb')) {
@@ -81,7 +79,7 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
     protected override beginNativeTransaction<T>(
         opts: BeginTransactionOpts,
         options: string | undefined,
-        callback: (transaction: TransactionSQL) => Promise<T>,
+        callback: (transaction: BunSqlTransaction) => Promise<T>,
     ): Promise<T> {
         const level = this.getTransactionLevel(opts)
         if (!level) {

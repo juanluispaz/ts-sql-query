@@ -1,18 +1,20 @@
-/// <reference types="bun-types" />
-
-import { SQL } from 'bun'
 import type { TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import type { TsSqlErrorReasonWithNumber } from '../../errorMappers/errorReasonUtils.js'
 import type { DatabaseType } from '../../QueryRunner.js'
 import { getMySqlMariaDBEngineErrorReason, getMySqlMariaDBErrorCodeName, isMySqlMariaDBEngineErrorCode } from './MySqlMariaDBErrorMapper.js'
+import { isBunSqlErrorOf } from '../../bunSqlDriver.js'
 
 /**
  * An error Bun SQL raises for MySQL or MariaDB (its `SQL.MySQLError` class), with a code and, from the server, an error
  * number and a SQLSTATE.
  */
-type BunSqlMySqlError = InstanceType<typeof SQL.MySQLError>
+interface BunSqlMySqlError extends BunSqlError {
+    readonly code: string
+    readonly errno?: number | undefined
+    readonly sqlState?: string | undefined
+}
 /** A generic error of Bun SQL (its `SQL.SQLError` class). */
-type BunSqlError = InstanceType<typeof SQL.SQLError>
+type BunSqlError = Error
 
 /**
  * Gives the `TsSqlErrorReason` of an error raised through Bun SQL on MySQL or MariaDB (`database` picks the names of
@@ -256,10 +258,10 @@ function isBunSqlMySqlDriverError(error: unknown): error is Error {
 
 /** Tells whether the error is a `MySQLError` of Bun SQL. */
 function isBunSqlMySqlError(error: unknown): error is BunSqlMySqlError {
-    return error instanceof SQL.MySQLError
+    return isBunSqlErrorOf(error, 'MySQLError')
 }
 
 /** Tells whether the error is a `SQLError` of Bun SQL. */
 function isBunSqlError(error: unknown): error is BunSqlError {
-    return error instanceof SQL.SQLError
+    return isBunSqlErrorOf(error, 'SQLError')
 }

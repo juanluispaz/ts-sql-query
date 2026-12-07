@@ -519,3 +519,79 @@ run('valid-expect', {
         { code: `async function f() { expect(p).rejects.toThrow() }`, errors: 1 },
     ],
 })
+
+run('no-global-promise', {
+    valid: [
+        `queryRunner.createResolvedPromise(1)`,
+        `promise.then((value) => value)`,
+        `type R = typeof Promise.resolve`,
+        `import { Promise } from './promises.js'\nnew Promise(() => {})`,
+        `function f(Promise: PromiseConstructor) { return Promise.resolve(1) }`,
+    ],
+    invalid: [
+        { code: `new Promise((resolve) => resolve(1))`, errors: 1 },
+        { code: `Promise.resolve(1)`, errors: 1 },
+        { code: `Promise.reject(new Error('x'))`, errors: 1 },
+        { code: `Promise.all([a, b])`, errors: 1 },
+        { code: `const { resolve, promise } = Promise.withResolvers()`, errors: 1 },
+    ],
+})
+
+run('library-errors-only', {
+    valid: [`throw new TsSqlProcessingError({ reason: 'INTERNAL' }, 'x')`, `if (error instanceof Error) { f() }`, `class Error {}\nthrow new Error()`],
+    invalid: [
+        { code: `throw new Error('x')`, errors: 1 },
+        { code: `throw new TypeError('x')`, errors: 1 },
+        { code: `throw RangeError('x')`, errors: 1 },
+        { code: `reject(new Error('x'))`, errors: 1 },
+    ],
+})
+
+run('marks-in-vocabulary', {
+    valid: [
+        { code: `export declare const sourceKind: unique symbol`, filename: 'src/vocabulary/marks.ts' },
+        `import type { sourceKind } from '../vocabulary/marks.js'`,
+        `import { type sourceKind, type queryState } from '../vocabulary/marks.js'`,
+        `export const impl: unique symbol = Symbol('ts-sql-query.impl')`,
+        `declare const value: string`,
+    ],
+    invalid: [
+        { code: `declare const notCallable: unique symbol`, errors: 1 },
+        { code: `export declare const mark: unique symbol`, filename: 'src/typeSystem/marks.ts', errors: 1 },
+        { code: `import { sourceKind } from '../vocabulary/marks.js'`, errors: 1 },
+        { code: `import { type sourceKind, queryState } from '../vocabulary/marks.js'`, errors: 1 },
+    ],
+})
+
+run('one-spelling', {
+    valid: [
+        `if (isObjectLike(value)) { f() }`,
+        `if (typeof value === 'object' && other !== null) { f() }`,
+        `if (typeof value === 'string' && value !== null) { f() }`,
+        {
+            code: `export function isObjectLike(value: unknown) { return typeof value === 'object' && value !== null }\nconst p = Object.getPrototypeOf(value) === Object.prototype`,
+            filename: 'src/values/plainObjects.ts',
+        },
+        `if (value instanceof Date) { f() }`,
+        `if (error instanceof TsSqlError) { f() }`,
+        `if (typeClass.prototype instanceof base) { f() }`,
+    ],
+    invalid: [
+        { code: `if (typeof value === 'object' && value !== null) { f() }`, errors: 1 },
+        { code: `if (value !== null && 'object' === typeof value) { f() }`, errors: 1 },
+        { code: `if (typeof this.value === 'object' && this.value !== null) { f() }`, errors: 1 },
+        { code: `if (Object.getPrototypeOf(value) === Object.prototype) { f() }`, errors: 1 },
+        { code: `const plain = prototype === Object.prototype || prototype === null`, errors: 1 },
+        { code: `if (valueSource instanceof DoubleType) { f() }`, errors: 1 },
+        { code: `if (!(type instanceof ScaledBigIntsType)) { f() }`, errors: 1 },
+    ],
+})
+
+run('no-object-create', {
+    valid: [`const dictionary = Object.create(null)`, `const x = Object.create(null) as Record<string, number>`],
+    invalid: [
+        { code: `const copy = Object.create(Object.getPrototypeOf(node))`, errors: 1 },
+        { code: `const marked = Object.create(sqlBuilder)`, errors: 1 },
+        { code: `const empty = Object.create({})`, errors: 1 },
+    ],
+})

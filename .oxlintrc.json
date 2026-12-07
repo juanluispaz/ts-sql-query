@@ -124,6 +124,11 @@
                 "ts-sql-query/no-dunder-names": "error",
                 "ts-sql-query/impl-written-in-constructor": "error",
                 "ts-sql-query/no-underscore-import": "error",
+                "ts-sql-query/no-global-promise": "error",
+                "ts-sql-query/library-errors-only": "error",
+                "ts-sql-query/marks-in-vocabulary": "error",
+                "ts-sql-query/one-spelling": "error",
+                "ts-sql-query/no-object-create": "error",
                 // With types, only under `bun run lint:types` (oxlint --type-aware, tsrs as its engine)
                 "typescript/no-floating-promises": ["error", { "ignoreVoid": false }],
                 "typescript/no-misused-promises": "error",
@@ -158,8 +163,36 @@
             }
         },
         {
+            // What is deprecated re-exports what is deprecated; the encrypter of ids of version 1 throws the errors it
+            // always threw
             "files": ["src/exports/v1/**/*.ts"],
-            "rules": { "typescript/no-deprecated": "off" }
+            "rules": { "typescript/no-deprecated": "off", "ts-sql-query/library-errors-only": "off" }
+        },
+        {
+            // A function the library registers in SQLite throws for SQLite, which gives the message of the error to the
+            // query that called it
+            "files": ["src/queryRunners/sqlite/functions/*.ts"],
+            "rules": { "ts-sql-query/library-errors-only": "off" }
+        },
+        {
+            // Runners of drivers that are asynchronous: they adapt a callback of the driver to a promise (mysql2), wait
+            // for several reads of the driver (oracledb), give a resolved promise where nothing is left to do (mssql), or
+            // reject before the query reaches the driver (processTimeZone, called only by the runners of pg, postgres.js
+            // and oracledb). None runs with the promises of the -sync runners
+            "files": [
+                "src/queryRunners/mySqlMariaDB/MySql2QueryRunner.ts",
+                "src/queryRunners/mySqlMariaDB/MySql2PoolQueryRunner.ts",
+                "src/queryRunners/oracle/OracleDBQueryRunner.ts",
+                "src/queryRunners/sqlServer/MssqlPoolQueryRunner.ts",
+                "src/queryRunners/processTimeZone.ts"
+            ],
+            "rules": { "ts-sql-query/no-global-promise": "off" }
+        },
+        {
+            // The copy of a node of any class for the result of the function of a fragment: a node is an impl, without an
+            // [impl] of its own, and the copy takes its prototype and all its fields (src/nodes/README.md)
+            "files": ["src/nodes/ValueSourceNode.ts"],
+            "rules": { "ts-sql-query/no-object-create": "off" }
         },
         {
             // The one module that does something when it is loaded: it fills the registry of the data types
@@ -222,7 +255,9 @@
             "rules": {
                 "no-unused-vars": "off",
                 // A name of the simplified view that is any (OuterJoinSource…) goes in a union to read like the real one
-                "typescript/no-redundant-type-constituents": "off"
+                "typescript/no-redundant-type-constituents": "off",
+                // The simplified view is one file that reads on its own: it declares the marks it shows
+                "ts-sql-query/marks-in-vocabulary": "off"
             }
         },
         {

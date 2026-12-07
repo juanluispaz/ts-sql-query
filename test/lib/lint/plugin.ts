@@ -827,6 +827,242 @@ const noVoidCall: Rule = {
     },
 }
 
+// A promise of the global Promise in the library
+
+const PROMISE_STATICS = ['resolve', 'reject', 'all', 'allSettled', 'race', 'any', 'withResolvers', 'try']
+
+/** Whether the identifier is the global of that name, not a declaration of the module that hides it */
+function isGlobal(context: RuleContext, identifier: Node, name: string): boolean {
+    return identifier.type === 'Identifier' && identifier.name === name && variableOf(context, identifier) === undefined
+}
+
+const noGlobalPromise: Rule = {
+    meta: { type: 'problem', docs: { description: 'No promise of the global Promise in the library' } },
+    create(context) {
+        const report = (node: Node): void => {
+            context.report({
+                node,
+                message:
+                    'A promise of the global Promise: the same code runs with the promises of the query runner (`SynchronousPromise` in the -sync runners), and a global promise in its chain breaks `sync()` without the compiler seeing it. Create it with the query runner (`createResolvedPromise`, `createRejectedPromise`, `executeCombined`…) or chain on the promise you have. Only a runner of a driver that is asynchronous may use it, as an exception of .oxlintrc.json with its reason (CLAUDE.md, "The code of src/ has no async nor await").',
+            })
+        }
+        return {
+            NewExpression(node) {
+                if (isGlobal(context, unwrap(node.callee!), 'Promise')) {
+                    report(node)
+                }
+            },
+            MemberExpression(node) {
+                const name = memberName(node)
+                if (name !== undefined && PROMISE_STATICS.includes(name) && isGlobal(context, unwrap(node.object!), 'Promise')) {
+                    report(node)
+                }
+            },
+        }
+    },
+}
+
+// The errors of the library
+
+const NATIVE_ERRORS = ['Error', 'TypeError', 'RangeError', 'SyntaxError', 'ReferenceError', 'EvalError', 'URIError', 'AggregateError']
+
+const libraryErrorsOnly: Rule = {
+    meta: { type: 'problem', docs: { description: 'The library creates its own errors, a TsSqlError, never an Error of the platform' } },
+    create(context) {
+        const check = (node: Node): void => {
+            const callee = unwrap(node.callee!)
+            if (callee.type === 'Identifier' && NATIVE_ERRORS.includes(callee.name!) && variableOf(context, callee) === undefined) {
+                context.report({
+                    node,
+                    message: `\`${callee.name}\`: an error of the library is a \`TsSqlError\` with its reason (\`TsSqlProcessingError\`, …), which the documentation promises and the user recognises with \`instanceof\` and its reason (src/CONVENTIONS.md §5). A function the library registers in SQLite throws for SQLite, and its folder is an exception of .oxlintrc.json.`,
+                })
+            }
+        }
+        return { NewExpression: check, CallExpression: check }
+    },
+}
+
+// The marks of the types
+
+function isUniqueSymbolType(node: Node | null | undefined): boolean {
+    const type = node?.typeAnnotation?.typeAnnotation
+    return !!type && type.type === 'TSTypeOperator' && (type as { operator?: string }).operator === 'unique' && type.typeAnnotation?.type === 'TSSymbolKeyword'
+}
+
+const MARKS_MODULE = 'src/vocabulary/marks.ts'
+
+const marksInVocabulary: Rule = {
+    meta: { type: 'problem', docs: { description: 'A mark only for TypeScript is declared in vocabulary/marks.ts and imported with import type' } },
+    create(context) {
+        const inMarks = normalizedPath(context.filename).endsWith(MARKS_MODULE)
+        return {
+            VariableDeclaration(node) {
+                if (inMarks || !node.declare) {
+                    return
+                }
+                const declarations = node.declarations!
+                for (let i = 0, length = declarations.length; i < length; i++) {
+                    if (isUniqueSymbolType(declarations[i]!.id)) {
+                        context.report({
+                            node: declarations[i]!,
+                            message:
+                                "A mark that exists only for TypeScript (`declare const x: unique symbol`) goes in src/vocabulary/marks.ts, a module of types only imported with `import type`: there the file says it doesn't exist at run time, and a value import of it fails on load instead of reading undefined (src/CONVENTIONS.md §4.1).",
+                        })
+                    }
+                }
+            },
+            ImportDeclaration(node) {
+                const from = String((node as { source?: Node }).source?.value ?? '')
+                if (!from.endsWith('/vocabulary/marks.js') || (node as { importKind?: string }).importKind === 'type') {
+                    return
+                }
+                const specifiers = (node as { specifiers?: readonly Node[] }).specifiers ?? []
+                for (let i = 0, length = specifiers.length; i < length; i++) {
+                    if ((specifiers[i] as { importKind?: string }).importKind !== 'type') {
+                        context.report({
+                            node: specifiers[i]!,
+                            message:
+                                "src/vocabulary/marks.ts has only types: import its marks with `import type`, so the import says they don't exist at run time (src/CONVENTIONS.md §4.1).",
+                        })
+                    }
+                }
+            },
+        }
+    },
+}
+
+// One spelling for each question
+
+const PLAIN_OBJECTS_MODULE = 'src/values/plainObjects.ts'
+
+function sourceTextOf(node: Node): string | undefined {
+    const current = unwrap(node)
+    if (current.type === 'Identifier') {
+        return current.name
+    }
+    if (current.type === 'ThisExpression') {
+        return 'this'
+    }
+    if (current.type === 'MemberExpression' && !current.computed) {
+        const object = sourceTextOf(current.object!)
+        return object === undefined ? undefined : object + '.' + current.property!.name
+    }
+    return undefined
+}
+
+/** The value of `typeof x === 'object'` (or `'object' === typeof x`) */
+function typeofObjectOperand(node: Node): string | undefined {
+    const current = unwrap(node)
+    if (current.type !== 'BinaryExpression' || (current.operator !== '===' && current.operator !== '==')) {
+        return undefined
+    }
+    const left = unwrap(current.left!)
+    const right = unwrap(current.right!)
+    const typeofSide = left.type === 'UnaryExpression' ? left : right
+    const literalSide = typeofSide === left ? right : left
+    if (typeofSide.type !== 'UnaryExpression' || typeofSide.operator !== 'typeof' || literalSide.type !== 'Literal' || literalSide.value !== 'object') {
+        return undefined
+    }
+    return sourceTextOf(typeofSide.argument!)
+}
+
+/** The value of `x !== null` (or `null !== x`) */
+function notNullOperand(node: Node): string | undefined {
+    const current = unwrap(node)
+    if (current.type !== 'BinaryExpression' || (current.operator !== '!==' && current.operator !== '!=')) {
+        return undefined
+    }
+    const left = unwrap(current.left!)
+    const right = unwrap(current.right!)
+    if (right.type === 'Literal' && right.value === null && right.raw === 'null') {
+        return sourceTextOf(left)
+    }
+    if (left.type === 'Literal' && left.value === null && left.raw === 'null') {
+        return sourceTextOf(right)
+    }
+    return undefined
+}
+
+function isObjectPrototype(node: Node): boolean {
+    const current = unwrap(node)
+    return memberName(current) === 'prototype' && unwrap(current.object!).type === 'Identifier' && unwrap(current.object!).name === 'Object'
+}
+
+/** The class of a data type, by its name: `IntType`, `ScaledBigIntsType` */
+const DATA_TYPE_CLASS = /^[A-Z][A-Za-z0-9]*Type$/
+
+const oneSpelling: Rule = {
+    meta: { type: 'problem', docs: { description: 'One spelling for each question of src/CONVENTIONS.md §5' } },
+    create(context) {
+        if (normalizedPath(context.filename).endsWith(PLAIN_OBJECTS_MODULE)) {
+            return {}
+        }
+        return {
+            LogicalExpression(node) {
+                if (node.operator !== '&&') {
+                    return
+                }
+                const left = node.left!
+                const right = node.right!
+                const value = typeofObjectOperand(left) ?? typeofObjectOperand(right)
+                if (value !== undefined && (notNullOperand(left) === value || notNullOperand(right) === value)) {
+                    context.report({
+                        node,
+                        message:
+                            "`typeof x === 'object' && x !== null`: an object that can have properties is asked with the one helper, `isObjectLike` (src/values/plainObjects.ts), which also counts a function as JavaScript does (src/CONVENTIONS.md §5, one spelling per question).",
+                    })
+                }
+            },
+            BinaryExpression(node) {
+                if (
+                    (node.operator === '===' || node.operator === '!==' || node.operator === '==' || node.operator === '!=') &&
+                    (isObjectPrototype(node.left!) || isObjectPrototype(node.right!))
+                ) {
+                    context.report({
+                        node,
+                        message:
+                            'A comparison with `Object.prototype`: a plain object is asked with the one helper, `isPlainObject` (src/values/plainObjects.ts), which also accepts `Object.create(null)` (src/CONVENTIONS.md §5, one spelling per question).',
+                    })
+                    return
+                }
+                if (node.operator === 'instanceof') {
+                    const right = unwrap(node.right!)
+                    if (right.type === 'Identifier' && DATA_TYPE_CLASS.test(right.name!)) {
+                        context.report({
+                            node,
+                            message: `\`instanceof ${right.name}\`: the data type of a value source is asked with the family bits of its class, \`isIntClass(classOf(vs))\` (src/typeSystem/familyQuestions.ts), which answer for a data type of the user and an adapted subclass; if the question is missing, add its bit. \`instanceof\` of a data type class is only where the bits are computed and in the public \`static is\` (src/CONVENTIONS.md §5).`,
+                        })
+                    }
+                }
+            },
+        }
+    },
+}
+
+// Object.create of an object
+
+const noObjectCreate: Rule = {
+    meta: { type: 'problem', docs: { description: '`Object.create` only of null' } },
+    create(context) {
+        return {
+            CallExpression(node) {
+                if (!isCallOf(node, 'Object', ['create'])) {
+                    return
+                }
+                const first = node.arguments![0]
+                if (first && unwrap(first).type === 'Literal' && (unwrap(first) as { raw?: string }).raw === 'null') {
+                    return
+                }
+                context.report({
+                    node,
+                    message:
+                        '`Object.create` of an object: the new one inherits what the other has, its `[impl]` too, and reads it through the prototype. A part that refers to another is created as a part of its own (`new …Node(other)`), and a dictionary is `Object.create(null)` (src/CONVENTIONS.md §1.8, §2.7).',
+                })
+            },
+        }
+    },
+}
+
 // The tests: what the rules of the vitest plugin of oxlint would check, if they saw a `test` or an `expect` imported
 // from another module than vitest (the tests import them from test/lib/testRunner.ts)
 
@@ -1321,6 +1557,11 @@ const plugin = {
         'no-foreign-mutation': noForeignMutation,
         'no-focused-tests': noFocusedTests,
         'valid-expect': validExpect,
+        'no-global-promise': noGlobalPromise,
+        'library-errors-only': libraryErrorsOnly,
+        'marks-in-vocabulary': marksInVocabulary,
+        'one-spelling': oneSpelling,
+        'no-object-create': noObjectCreate,
     },
 }
 

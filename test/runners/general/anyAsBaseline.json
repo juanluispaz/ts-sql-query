@@ -133,7 +133,7 @@
     "tables/Values.ts": { "any": 6, "as": 13 },
     "tables/View.ts": { "any": 5, "as": 2 },
     "tables/WithViewImpl.ts": { "any": 2, "as": 6 },
-    "tables/columnPaths.ts": { "any": 19, "as": 1 },
+    "tables/columnPaths.ts": { "any": 5, "as": 1 },
     "tables/queryColumns.ts": { "any": 2, "as": 0 },
     "tables/tableOrViewMembers.ts": { "any": 5, "as": 3 },
     "tables/tableOrViewTypes.ts": { "any": 24, "as": 0 },

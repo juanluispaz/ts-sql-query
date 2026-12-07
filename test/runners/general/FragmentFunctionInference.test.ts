@@ -875,6 +875,15 @@ describe('The calls of a fragment built with arguments', () => {
         assertType<Exact<typeof r342, ValueSource<S2, IntType, 'optional'>>>()
         const r343 = conn.maybe2(t1.req, anything)
         assertType<Exact<typeof r343, ValueSource<S1, IntType, 'optional'>>>()
+        // A constant is a value source: its source joins the others
+        const r344 = conn.args1(constant)
+        assertType<Exact<typeof r344, ValueSource<S0, IntType, 'required'>>>()
+        const r345 = conn.args2(constant, t2.req)
+        assertType<Exact<typeof r345, ValueSource<S0 | S2, IntType, 'required'>>>()
+        const r346 = conn.ifValue2(t1.opt, constant)
+        assertType<Exact<typeof r346, IfValueSource<S1 | S0, 'required'>>>()
+        const r347 = conn.maybe2(constant, t2.opt)
+        assertType<Exact<typeof r347, ValueSource<S0 | S2, IntType, 'optional'>>>()
         expect(
             [
                 r1,
@@ -1220,8 +1229,12 @@ describe('The calls of a fragment built with arguments', () => {
                 r341,
                 r342,
                 r343,
+                r344,
+                r345,
+                r346,
+                r347,
             ].length,
-        ).toBe(343)
+        ).toBe(347)
     })
 
     test('a-call-rejects-an-argument-of-another-data-type-or-optionality', () => {

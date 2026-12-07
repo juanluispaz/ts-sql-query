@@ -628,3 +628,39 @@ run('no-as-any', {
         },
     ],
 })
+
+run('non-null-where-proven', {
+    valid: [
+        `for (let i = 0, length = items.length; i < length; i++) { use(items[i]!) }`,
+        `for (let i = 0; i < items.length; i++) { use(items[i]!) }`,
+        `for (let i = 1, length = this.items.length; i < length; i++) { use(this.items[i]!) }`,
+        `for (let i = 0, length = items.length; ok && i < length; i++) { use(items[i]!) }`,
+        `const length = items.length\nfor (let i = 0; i < length; i++) { use(items[i]!) }`,
+        `for (const key in object) { use(object[key]!) }`,
+        `for (let i = 0, length = items.length; i < length; i += 2) { use(items[i]!) }`,
+        {
+            code: `const value = map.get(key)!`,
+            filename: 'src/x/Allowed.ts',
+            options: [{ allow: [{ file: 'src/x/Allowed.ts', expression: 'map.get(key)', reason: 'r' }] }],
+        },
+    ],
+    invalid: [
+        { code: `const value = map.get(key)!` },
+        { code: `const first = items[0]!` },
+        { code: `for (let i = 0, length = items.length; i < length; i++) { use(others[i]!) }` },
+        { code: `for (let i = 0, length = items.length; i < length; i++) { i++; use(items[i]!) }` },
+        { code: `for (let i = 0, length = items.length; i < length; i++) { items.pop(); use(items[i]!) }` },
+        { code: `for (let i = 0, length = items.length; i < length; i++) { items = other; use(items[i]!) }` },
+        { code: `for (let i = 0, length = items.length; i <= length; i++) { use(items[i]!) }` },
+        { code: `for (let i = start, length = items.length; i < length; i++) { use(items[i]!) }` },
+        { code: `for (let i = 0, length = items.length; i < length; i--) { use(items[i]!) }` },
+        { code: `for (let i = 0, length = items.length; i < length; i++) { later(() => items[i]!) }` },
+        { code: `for (const key in object) { use(other[key]!) }` },
+        { code: `let length = items.length\nfor (let i = 0; i < length; i++) { use(items[i]!) }` },
+        {
+            code: `const value = map.get(key)!`,
+            filename: 'src/x/Other.ts',
+            options: [{ allow: [{ file: 'src/x/Allowed.ts', expression: 'map.get(key)', reason: 'r' }] }],
+        },
+    ],
+})

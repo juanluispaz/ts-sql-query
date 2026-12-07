@@ -31,6 +31,7 @@ interface Node {
     readonly left?: Node
     readonly right?: Node
     readonly test?: Node
+    readonly update?: Node | null
     readonly consequent?: Node
     readonly alternate?: Node | null
     readonly elements?: readonly (Node | null)[]
@@ -1117,6 +1118,224 @@ const noAsAny: Rule = {
     },
 }
 
+// A non-null assertion only where the code around it proves it: the element of an indexed loop over the same array,
+// or the property of a for…in over the same object
+
+/** Whether an assignment, an update or a delete writes the name, or a call or an assignment shrinks the array, in the node */
+function writesOrShrinks(node: Node, name: string | undefined, arrayText: string, context: RuleContext): boolean {
+    let found = false
+    const visit = (current: unknown): void => {
+        if (found || current === null || typeof current !== 'object') {
+            return
+        }
+        if (Array.isArray(current)) {
+            for (let i = 0, length = current.length; i < length; i++) {
+                visit(current[i])
+            }
+            return
+        }
+        const n = current as Node
+        if (
+            (n.type === 'AssignmentExpression' && n.left?.type === 'Identifier' && n.left.name === name) ||
+            (n.type === 'UpdateExpression' && n.argument?.type === 'Identifier' && n.argument.name === name)
+        ) {
+            found = true
+            return
+        }
+        if (
+            n.type === 'AssignmentExpression' &&
+            n.left?.type === 'MemberExpression' &&
+            !n.left.computed &&
+            n.left.property?.name === 'length' &&
+            context.sourceCode.getText(n.left.object!) === arrayText
+        ) {
+            found = true
+            return
+        }
+        if (
+            n.type === 'CallExpression' &&
+            n.callee?.type === 'MemberExpression' &&
+            !n.callee.computed &&
+            (n.callee.property?.name === 'pop' || n.callee.property?.name === 'shift' || n.callee.property?.name === 'splice') &&
+            context.sourceCode.getText(n.callee.object!) === arrayText
+        ) {
+            found = true
+            return
+        }
+        for (const key of Object.keys(n)) {
+            if (key !== 'parent') {
+                visit((n as unknown as Record<string, unknown>)[key])
+            }
+        }
+    }
+    visit(node)
+    return found
+}
+
+function isNonNegativeIntegerLiteral(node: Node | null | undefined): boolean {
+    return node?.type === 'Literal' && typeof node.value === 'number' && Number.isInteger(node.value) && node.value >= 0
+}
+
+/** The upper bound of `i < bound` (also as an operand of `&&`), or undefined */
+function upperBoundOf(test: Node | undefined, index: string): Node | undefined {
+    if (!test) {
+        return undefined
+    }
+    if (test.type === 'LogicalExpression' && test.operator === '&&') {
+        return upperBoundOf(test.left, index) ?? upperBoundOf(test.right, index)
+    }
+    if (test.type === 'BinaryExpression' && test.operator === '<' && test.left?.type === 'Identifier' && test.left.name === index) {
+        return test.right
+    }
+    return undefined
+}
+
+/** Whether the expression is `<array>.length`, directly or through a name declared with it in the declarations */
+function isLengthOf(node: Node | undefined, arrayText: string, declarations: readonly Node[], context: RuleContext): boolean {
+    let bound = node
+    if (bound?.type === 'Identifier') {
+        const identifier = bound
+        bound = undefined
+        for (let i = 0, length = declarations.length; i < length; i++) {
+            if (declarations[i]!.id?.name === identifier.name) {
+                bound = declarations[i]!.init ?? undefined
+            }
+        }
+        if (bound === undefined) {
+            // A const declared before the loop: `const length = a.length`
+            const definition = variableOf(context, identifier)?.defs[0]
+            const declarator = definition?.node
+            if (declarator?.type === 'VariableDeclarator' && declarator.parent?.type === 'VariableDeclaration' && declarator.parent.kind === 'const') {
+                bound = declarator.init ?? undefined
+            }
+        }
+    }
+    return bound?.type === 'MemberExpression' && !bound.computed && bound.property?.name === 'length' && context.sourceCode.getText(bound.object!) === arrayText
+}
+
+/** Whether the update only increases the index: `i++`, `++i`, `i += <a positive literal>` */
+function isIncrease(update: Node | null | undefined, index: string): boolean {
+    if (update?.type === 'UpdateExpression') {
+        return update.operator === '++' && update.argument?.type === 'Identifier' && update.argument.name === index
+    }
+    return (
+        update?.type === 'AssignmentExpression' &&
+        update.operator === '+=' &&
+        update.left?.type === 'Identifier' &&
+        update.left.name === index &&
+        update.right?.type === 'Literal' &&
+        typeof update.right.value === 'number' &&
+        update.right.value > 0
+    )
+}
+
+/** Whether the loop is `for (let i = <n ≥ 0>, length = a.length; i < length; i++)` over the array, or `i < a.length` */
+function isIndexedLoopOver(loop: Node, index: string, arrayText: string, context: RuleContext): boolean {
+    const init = loop.init
+    if (init?.type !== 'VariableDeclaration') {
+        return false
+    }
+    const declarations = init.declarations ?? []
+    let counter: Node | undefined
+    for (let i = 0, length = declarations.length; i < length; i++) {
+        if (declarations[i]!.id?.name === index) {
+            counter = declarations[i]
+        }
+    }
+    if (!counter || !isNonNegativeIntegerLiteral(counter.init) || !isIncrease(loop.update, index)) {
+        return false
+    }
+    return isLengthOf(upperBoundOf(loop.test, index), arrayText, declarations, context)
+}
+
+const nonNullWhereProven: Rule = {
+    meta: {
+        type: 'problem',
+        docs: { description: 'A non-null assertion only where the code proves it, or in the allow list of the rule with its reason' },
+        schema: [
+            {
+                type: 'object',
+                properties: {
+                    allow: {
+                        type: 'array',
+                        items: {
+                            type: 'object',
+                            properties: { file: { type: 'string' }, expression: { type: 'string' }, reason: { type: 'string' } },
+                            required: ['file', 'expression', 'reason'],
+                            additionalProperties: false,
+                        },
+                    },
+                },
+                additionalProperties: false,
+            },
+        ],
+    },
+    create(context) {
+        const allowed = (context.options[0] as { allow?: readonly AllowedCast[] } | undefined)?.allow ?? []
+        const filename = normalizedPath(context.filename)
+        const isProven = (member: Node): boolean => {
+            const index = member.property
+            if (member.type !== 'MemberExpression' || !member.computed || index?.type !== 'Identifier') {
+                return false
+            }
+            const arrayText = context.sourceCode.getText(member.object!)
+            const arrayName = member.object!.type === 'Identifier' ? member.object!.name : undefined
+            for (let current = member.parent; current; current = current.parent) {
+                if (current.type === 'FunctionDeclaration' || current.type === 'FunctionExpression' || current.type === 'ArrowFunctionExpression') {
+                    return false
+                }
+                if (current.type === 'ForStatement' && current.init?.type === 'VariableDeclaration') {
+                    const declarations = current.init.declarations ?? []
+                    let declaresIndex = false
+                    for (let i = 0, length = declarations.length; i < length; i++) {
+                        if (declarations[i]!.id?.name === index.name) {
+                            declaresIndex = true
+                        }
+                    }
+                    if (!declaresIndex) {
+                        continue
+                    }
+                    return (
+                        isIndexedLoopOver(current, index.name!, arrayText, context) &&
+                        !writesOrShrinks(current.body as Node, index.name, arrayText, context) &&
+                        (arrayName === undefined || !writesOrShrinks(current.body as Node, arrayName, arrayText, context))
+                    )
+                }
+                if (current.type === 'ForInStatement') {
+                    const left = current.left?.type === 'VariableDeclaration' ? current.left.declarations?.[0]?.id : current.left
+                    if (left?.type === 'Identifier' && left.name === index.name) {
+                        return (
+                            context.sourceCode.getText(current.right!) === arrayText &&
+                            !writesOrShrinks(current.body as Node, index.name, '', context) &&
+                            (arrayName === undefined || !writesOrShrinks(current.body as Node, arrayName, '', context))
+                        )
+                    }
+                }
+            }
+            return false
+        }
+        return {
+            TSNonNullExpression(node) {
+                const expression = node.expression as Node
+                if (isProven(expression)) {
+                    return
+                }
+                const text = context.sourceCode.getText(expression).replace(/\s+/g, ' ')
+                for (let i = 0, length = allowed.length; i < length; i++) {
+                    if (filename.endsWith(allowed[i]!.file) && allowed[i]!.expression === text) {
+                        return
+                    }
+                }
+                context.report({
+                    node,
+                    message:
+                        'A `!` tells the compiler a value is there without proving it. Give the value a type that says it (a field that is never undefined, a check the compiler reads), or read the element in an indexed loop over the same array (`for (let i = 0, length = a.length; i < length; i++)`, `a[i]!`) or the property in a `for…in` over the same object; a `!` that stays goes in the `allow` list of this rule in .oxlintrc.json, with the file, the expression and its reason (CLAUDE.md, "Lint").',
+                })
+            },
+        }
+    },
+}
+
 // The tests: what the rules of the vitest plugin of oxlint would check, if they saw a `test` or an `expect` imported
 // from another module than vitest (the tests import them from test/lib/testRunner.ts)
 
@@ -1617,6 +1836,7 @@ const plugin = {
         'one-spelling': oneSpelling,
         'no-object-create': noObjectCreate,
         'no-as-any': noAsAny,
+        'non-null-where-proven': nonNullWhereProven,
     },
 }
 

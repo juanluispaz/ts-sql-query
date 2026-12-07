@@ -114,11 +114,28 @@ function isFunction(node: Node | null | undefined): boolean {
     return !!node && (node.type === 'ArrowFunctionExpression' || node.type === 'FunctionExpression')
 }
 
+/** The name of a member, written `x.name` or `x['name']` (a literal text, also a template without expressions) */
 function memberName(node: Node): string | undefined {
-    if (node.type !== 'MemberExpression' || node.computed) {
+    if (node.type !== 'MemberExpression') {
         return undefined
     }
-    return node.property!.name
+    if (!node.computed) {
+        return node.property!.name
+    }
+    return literalTextOf(node.property!)
+}
+
+/** The text of a literal text or of a template without expressions */
+function literalTextOf(node: Node): string | undefined {
+    const current = unwrap(node)
+    if (current.type === 'Literal' && typeof current.value === 'string') {
+        return current.value
+    }
+    if (current.type === 'TemplateLiteral' && current.expressions!.length === 0) {
+        const cooked = (current.quasis![0]?.value as { cooked?: unknown } | undefined)?.cooked
+        return typeof cooked === 'string' ? cooked : undefined
+    }
+    return undefined
 }
 
 function isCallOf(node: Node, object: string, properties: readonly string[]): boolean {
@@ -838,6 +855,32 @@ function isGlobal(context: RuleContext, identifier: Node, name: string): boolean
     return identifier.type === 'Identifier' && identifier.name === name && variableOf(context, identifier) === undefined
 }
 
+/**
+ * Whether the expression is the global of that name: the name (`Promise`), read from `globalThis`
+ * (`globalThis.Promise`, `globalThis['Promise']`), or a `const` that holds one of them (`const P = Promise`)
+ */
+function isGlobalValue(context: RuleContext, node: Node, name: string, depth = 0): boolean {
+    const current = unwrap(node)
+    if (isGlobal(context, current, name)) {
+        return true
+    }
+    if (current.type === 'MemberExpression') {
+        return memberName(current) === name && isGlobal(context, unwrap(current.object!), 'globalThis')
+    }
+    if (current.type !== 'Identifier' || depth > 8) {
+        return false
+    }
+    const definition = variableOf(context, current)?.defs[0]?.node
+    return (
+        definition?.type === 'VariableDeclarator' &&
+        definition.parent?.type === 'VariableDeclaration' &&
+        definition.parent.kind === 'const' &&
+        definition.id?.type === 'Identifier' &&
+        !!definition.init &&
+        isGlobalValue(context, definition.init, name, depth + 1)
+    )
+}
+
 const noGlobalPromise: Rule = {
     meta: { type: 'problem', docs: { description: 'No promise of the global Promise in the library' } },
     create(context) {
@@ -850,13 +893,19 @@ const noGlobalPromise: Rule = {
         }
         return {
             NewExpression(node) {
-                if (isGlobal(context, unwrap(node.callee!), 'Promise')) {
+                if (isGlobalValue(context, node.callee!, 'Promise')) {
                     report(node)
                 }
             },
             MemberExpression(node) {
                 const name = memberName(node)
-                if (name !== undefined && PROMISE_STATICS.includes(name) && isGlobal(context, unwrap(node.object!), 'Promise')) {
+                if (name !== undefined && PROMISE_STATICS.includes(name) && isGlobalValue(context, node.object!, 'Promise')) {
+                    report(node)
+                }
+            },
+            VariableDeclarator(node) {
+                // `const { resolve } = Promise`: a static taken out of the global Promise
+                if (node.id?.type === 'ObjectPattern' && !!node.init && isGlobalValue(context, node.init, 'Promise')) {
                     report(node)
                 }
             },
@@ -871,13 +920,38 @@ const NATIVE_ERRORS = ['Error', 'TypeError', 'RangeError', 'SyntaxError', 'Refer
 const libraryErrorsOnly: Rule = {
     meta: { type: 'problem', docs: { description: 'The library creates its own errors, a TsSqlError, never an Error of the platform' } },
     create(context) {
+        const nativeErrorOf = (node: Node): string | undefined => {
+            for (let i = 0, length = NATIVE_ERRORS.length; i < length; i++) {
+                if (isGlobalValue(context, node, NATIVE_ERRORS[i]!)) {
+                    return NATIVE_ERRORS[i]
+                }
+            }
+            return undefined
+        }
+        const report = (node: Node, name: string): void => {
+            context.report({
+                node,
+                message: `\`${name}\`: an error of the library is a \`TsSqlError\` with its reason (\`TsSqlProcessingError\`, …), which the documentation promises and the user recognises with \`instanceof\` and its reason (src/CONVENTIONS.md §5). A function the library registers in SQLite throws for SQLite, and its module is an exception of .oxlintrc.json.`,
+            })
+        }
         const check = (node: Node): void => {
-            const callee = unwrap(node.callee!)
-            if (callee.type === 'Identifier' && NATIVE_ERRORS.includes(callee.name!) && variableOf(context, callee) === undefined) {
-                context.report({
-                    node,
-                    message: `\`${callee.name}\`: an error of the library is a \`TsSqlError\` with its reason (\`TsSqlProcessingError\`, …), which the documentation promises and the user recognises with \`instanceof\` and its reason (src/CONVENTIONS.md §5). A function the library registers in SQLite throws for SQLite, and its folder is an exception of .oxlintrc.json.`,
-                })
+            const name = nativeErrorOf(node.callee!)
+            if (name !== undefined) {
+                report(node, name)
+                return
+            }
+            // Reflect.construct(Error, [message])
+            const first = node.arguments?.[0]
+            if (
+                node.type === 'CallExpression' &&
+                first &&
+                memberName(unwrap(node.callee!)) === 'construct' &&
+                isGlobalValue(context, unwrap(node.callee!).object!, 'Reflect')
+            ) {
+                const constructed = nativeErrorOf(first)
+                if (constructed !== undefined) {
+                    report(node, constructed)
+                }
             }
         }
         return { NewExpression: check, CallExpression: check }
@@ -911,6 +985,16 @@ const marksInVocabulary: Rule = {
                                 "A mark that exists only for TypeScript (`declare const x: unique symbol`) goes in src/vocabulary/marks.ts, a module of types only imported with `import type`: there the file says it doesn't exist at run time, and a value import of it fails on load instead of reading undefined (src/CONVENTIONS.md §4.1).",
                         })
                     }
+                }
+            },
+            PropertyDefinition(node) {
+                // `declare static readonly mark: unique symbol`: the same mark, declared in a class
+                if (!inMarks && node.declare && isUniqueSymbolType(node)) {
+                    context.report({
+                        node,
+                        message:
+                            "A mark that exists only for TypeScript (`declare static readonly x: unique symbol`) goes in src/vocabulary/marks.ts as `declare const x: unique symbol`, a module of types only imported with `import type`: there the file says it doesn't exist at run time (src/CONVENTIONS.md §4.1).",
+                    })
                 }
             },
             ImportDeclaration(node) {
@@ -986,6 +1070,39 @@ function notNullOperand(node: Node): string | undefined {
     return undefined
 }
 
+/** The value of `x` or `!!x` used as an operand of `&&`: true, it isn't null */
+function truthyOperand(node: Node): string | undefined {
+    let current = unwrap(node)
+    if (current.type === 'UnaryExpression' && current.operator === '!') {
+        const inner = unwrap(current.argument!)
+        if (inner.type !== 'UnaryExpression' || inner.operator !== '!') {
+            return undefined
+        }
+        current = unwrap(inner.argument!)
+    }
+    return current.type === 'Identifier' || current.type === 'ThisExpression' || current.type === 'MemberExpression' ? sourceTextOf(current) : undefined
+}
+
+/** Whether the node is an operand of a `&&` (through parentheses) */
+function isAndOperand(node: Node): boolean {
+    let parent = node.parent
+    while (parent && parent.type === 'ParenthesizedExpression') {
+        parent = parent.parent
+    }
+    return !!parent && parent.type === 'LogicalExpression' && parent.operator === '&&'
+}
+
+/** The operands of a chain of `&&`, through parentheses */
+function andOperandsOf(node: Node, operands: Node[]): void {
+    const current = unwrapParentheses(node)
+    if (current.type === 'LogicalExpression' && current.operator === '&&') {
+        andOperandsOf(current.left!, operands)
+        andOperandsOf(current.right!, operands)
+        return
+    }
+    operands.push(current)
+}
+
 function isObjectPrototype(node: Node): boolean {
     const current = unwrap(node)
     return memberName(current) === 'prototype' && unwrap(current.object!).type === 'Identifier' && unwrap(current.object!).name === 'Object'
@@ -1002,17 +1119,30 @@ const oneSpelling: Rule = {
         }
         return {
             LogicalExpression(node) {
-                if (node.operator !== '&&') {
+                // The whole chain of `&&` once, from its top: `a && typeof x === 'object' && b && x !== null`
+                if (node.operator !== '&&' || isAndOperand(node)) {
                     return
                 }
-                const left = node.left!
-                const right = node.right!
-                const value = typeofObjectOperand(left) ?? typeofObjectOperand(right)
-                if (value !== undefined && (notNullOperand(left) === value || notNullOperand(right) === value)) {
+                const operands: Node[] = []
+                andOperandsOf(node, operands)
+                let found = false
+                for (let i = 0, length = operands.length; i < length && !found; i++) {
+                    const value = typeofObjectOperand(operands[i]!)
+                    if (value === undefined) {
+                        continue
+                    }
+                    for (let j = 0; j < length; j++) {
+                        if (j !== i && (notNullOperand(operands[j]!) === value || truthyOperand(operands[j]!) === value)) {
+                            found = true
+                            break
+                        }
+                    }
+                }
+                if (found) {
                     context.report({
                         node,
                         message:
-                            "`typeof x === 'object' && x !== null`: an object that can have properties is asked with the one helper, `isObjectLike` (src/objects/plainObjects.ts), which also counts a function as JavaScript does (src/CONVENTIONS.md §5, one spelling per question).",
+                            "`typeof x === 'object' && x !== null` (or `x && typeof x === 'object'`): an object that can have properties is asked with the one helper, `isObjectLike` (src/objects/plainObjects.ts), which also counts a function as JavaScript does (src/CONVENTIONS.md §5, one spelling per question).",
                     })
                 }
             },
@@ -1066,63 +1196,6 @@ const noObjectCreate: Rule = {
     },
 }
 
-// as any
-
-interface AllowedCast {
-    readonly file: string
-    readonly expression: string
-    readonly reason: string
-}
-
-interface AllowedAssertion extends AllowedCast {
-    readonly function: string
-}
-
-const noAsAny: Rule = {
-    meta: {
-        type: 'problem',
-        docs: { description: 'No `as any`: a cast to any only with its reason, in the allow list of the rule' },
-        schema: [
-            {
-                type: 'object',
-                properties: {
-                    allow: {
-                        type: 'array',
-                        items: {
-                            type: 'object',
-                            properties: { file: { type: 'string' }, expression: { type: 'string' }, reason: { type: 'string' } },
-                            required: ['file', 'expression', 'reason'],
-                            additionalProperties: false,
-                        },
-                    },
-                },
-                additionalProperties: false,
-            },
-        ],
-    },
-    create(context) {
-        const allowed = (context.options[0] as { allow?: readonly AllowedCast[] } | undefined)?.allow ?? []
-        const filename = normalizedPath(context.filename)
-        const check = (node: Node): void => {
-            if (node.typeAnnotation?.type !== 'TSAnyKeyword') {
-                return
-            }
-            const expression = context.sourceCode.getText(node.expression as Node).replace(/\s+/g, ' ')
-            for (let i = 0, length = allowed.length; i < length; i++) {
-                if (filename.endsWith(allowed[i]!.file) && allowed[i]!.expression === expression) {
-                    return
-                }
-            }
-            context.report({
-                node,
-                message:
-                    '`as any` turns the compiler off for this value and for everything computed from it. Give the value its type, or cast to the type it really has (`as unknown as T` only when T is what it is at run time); a cast to any that stays goes in the `allow` list of this rule in .oxlintrc.json, with the file, the expression cast and its reason (CLAUDE.md, "Lint").',
-            })
-        }
-        return { TSAsExpression: check, TSTypeAssertion: check }
-    },
-}
-
 // A cast that turns the compiler off (`as any`, `as unknown as`) only inside a named bridge of the allow list
 
 interface Bridge {
@@ -1162,28 +1235,64 @@ const CONTAINERS = new Set(['Array', 'ReadonlyArray', 'Record', 'Map', 'Readonly
 
 /**
  * Whether a type written is any or a container of any: `any`, `any[]`, `readonly any[]`, `Array<any>`,
- * `Record<string, any>`, `Map<K, any>`. A type of the library with any as a wildcard argument (`ValueSource<any, …>`) is
- * not: it keeps checking what isn't the wildcard
+ * `Record<string, any>`, `Map<K, any>`, or an alias of the module that is one of them (`type Anything = any`). A type of
+ * the library with any as a wildcard argument (`ValueSource<any, …>`) is not: it keeps checking what isn't the wildcard
  */
-function isAnyOrContainerOfAny(type: Node): boolean {
-    if (type.type === 'TSAnyKeyword') {
+function isAnyOrContainerOfAny(type: Node, anyAliases: ReadonlySet<string>): boolean {
+    if (isAny(type, anyAliases)) {
         return true
     }
     if (type.type === 'TSTypeOperator' && type.typeAnnotation) {
-        return isAnyOrContainerOfAny(type.typeAnnotation)
+        return isAnyOrContainerOfAny(type.typeAnnotation, anyAliases)
     }
     if (type.type === 'TSArrayType') {
-        return type.elementType?.type === 'TSAnyKeyword'
+        return isAny(type.elementType!, anyAliases)
     }
     if (type.type === 'TSTypeReference' && type.typeName?.type === 'Identifier' && CONTAINERS.has(type.typeName.name!)) {
         const params = type.typeArguments?.params ?? []
         for (let i = 0, length = params.length; i < length; i++) {
-            if (params[i]!.type === 'TSAnyKeyword') {
+            if (isAny(params[i]!, anyAliases)) {
                 return true
             }
         }
     }
     return false
+}
+
+/** Whether a type written is `any` or the name of an alias of the module that is a type with any */
+function isAny(type: Node, anyAliases: ReadonlySet<string>): boolean {
+    return (
+        type.type === 'TSAnyKeyword' ||
+        (type.type === 'TSTypeReference' && type.typeName?.type === 'Identifier' && !type.typeArguments && anyAliases.has(type.typeName.name!))
+    )
+}
+
+/** The aliases of the module that are any or a container of any (`type Anything = any`), also through another alias */
+function anyAliasesOf(program: Node): Set<string> {
+    const aliases: Node[] = []
+    const body = program.body as readonly Node[]
+    for (let i = 0, length = body.length; i < length; i++) {
+        let statement = body[i]!
+        if ((statement.type === 'ExportNamedDeclaration' || statement.type === 'ExportDefaultDeclaration') && statement.declaration) {
+            statement = statement.declaration
+        }
+        if (statement.type === 'TSTypeAliasDeclaration' && statement.id?.name && !(statement as { typeParameters?: unknown }).typeParameters) {
+            aliases.push(statement)
+        }
+    }
+    const found = new Set<string>()
+    // Until no alias is added: an alias of an alias of any
+    for (let changed = true; changed;) {
+        changed = false
+        for (let i = 0, length = aliases.length; i < length; i++) {
+            const alias = aliases[i]!
+            if (!found.has(alias.id!.name!) && isAnyOrContainerOfAny(alias.typeAnnotation!, found)) {
+                found.add(alias.id!.name!)
+                changed = true
+            }
+        }
+    }
+    return found
 }
 
 /**
@@ -1230,10 +1339,11 @@ const castsOnlyInBridges: Rule = {
         const bridges = (context.options[0] as { bridges?: readonly Bridge[] } | undefined)?.bridges ?? []
         const filename = normalizedPath(context.filename)
         const used = new Set<number>()
+        let anyAliases: ReadonlySet<string> = new Set()
         const check = (node: Node): void => {
             const target = node.typeAnnotation
             const inner = unwrapParentheses(node.expression as Node)
-            const isAny = !!target && isAnyOrContainerOfAny(target)
+            const isAny = !!target && isAnyOrContainerOfAny(target, anyAliases)
             const isThroughUnknown =
                 ((inner.type === 'TSAsExpression' || inner.type === 'TSTypeAssertion') && inner.typeAnnotation?.type === 'TSUnknownKeyword') ||
                 (inner.type === 'Identifier' && isDeclaredUnknown(context, inner))
@@ -1267,8 +1377,22 @@ const castsOnlyInBridges: Rule = {
                 }
             }
         }
-        return { TSAsExpression: check, TSTypeAssertion: check, 'Program:exit': reportUnused }
+        return {
+            Program(program) {
+                anyAliases = anyAliasesOf(program)
+            },
+            TSAsExpression: check,
+            TSTypeAssertion: check,
+            'Program:exit': reportUnused,
+        }
     },
+}
+
+interface AllowedAssertion {
+    readonly file: string
+    readonly function: string
+    readonly expression: string
+    readonly reason: string
 }
 
 // A non-null assertion only where the code around it proves it: the element of an indexed loop over the same array,
@@ -1614,6 +1738,20 @@ function isAwaitedOrReturned(node: Node): boolean {
     while (parent && (parent.type === 'ParenthesizedExpression' || parent.type === 'TSAsExpression' || parent.type === 'TSNonNullExpression')) {
         current = parent
         parent = current.parent
+    }
+    if (parent?.type === 'ArrayExpression') {
+        // An element of the array of `Promise.all([…])` or `Promise.allSettled([…])`, when that promise is awaited
+        const call = parent.parent
+        const callee = call?.type === 'CallExpression' ? unwrap(call.callee!) : undefined
+        const name = callee ? memberName(callee) : undefined
+        return (
+            !!call &&
+            call.arguments?.[0] === parent &&
+            (name === 'all' || name === 'allSettled') &&
+            unwrap(callee!.object!).type === 'Identifier' &&
+            unwrap(callee!.object!).name === 'Promise' &&
+            isAwaitedOrReturned(call)
+        )
     }
     return (
         !!parent &&
@@ -2064,7 +2202,6 @@ const plugin = {
         'marks-in-vocabulary': marksInVocabulary,
         'one-spelling': oneSpelling,
         'no-object-create': noObjectCreate,
-        'no-as-any': noAsAny,
         'non-null-where-proven': nonNullWhereProven,
         'casts-only-in-bridges': castsOnlyInBridges,
     },

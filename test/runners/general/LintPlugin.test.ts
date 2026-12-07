@@ -497,6 +497,8 @@ run('no-focused-tests', {
         { code: `import { describe } from '../../lib/testRunner.js'\ndescribe.only('a', () => {})`, errors: 1 },
         { code: `it.only('a', () => {})`, errors: 1 },
         { code: `test.only.each([1])('a', () => {})`, errors: 1 },
+        { code: `test['only']('a', () => {})`, errors: 1 },
+        { code: "describe[`only`]('a', () => {})", errors: 1 },
     ],
 })
 
@@ -509,6 +511,8 @@ run('valid-expect', {
         `const f = () => expect(p).resolves.toBe(1)`,
         `expect.assertions(1)`,
         `expect(value).toEqual(expect.any(Number))`,
+        `async function f() { await Promise.all([expect(p).resolves.toBe(1), expect(q).rejects.toThrow()]) }`,
+        `function f() { return Promise.allSettled([expect(p).resolves.toBe(1)]) }`,
     ],
     invalid: [
         { code: `import { expect } from '../../lib/testRunner.js'\nexpect(1)`, errors: 1 },
@@ -517,6 +521,8 @@ run('valid-expect', {
         { code: `async function f() { await expect(p).rejects }`, errors: 1 },
         { code: `expect(p).resolves.toBe(1)`, errors: 1 },
         { code: `async function f() { expect(p).rejects.toThrow() }`, errors: 1 },
+        { code: `async function f() { Promise.all([expect(p).resolves.toBe(1)]) }`, errors: 1 },
+        { code: `async function f() { await other([expect(p).resolves.toBe(1)]) }`, errors: 1 },
     ],
 })
 
@@ -527,6 +533,8 @@ run('no-global-promise', {
         `type R = typeof Promise.resolve`,
         `import { Promise } from './promises.js'\nnew Promise(() => {})`,
         `function f(Promise: PromiseConstructor) { return Promise.resolve(1) }`,
+        `const P = SynchronousPromise\nP.resolve(1)`,
+        `globalThis.other.resolve(1)`,
     ],
     invalid: [
         { code: `new Promise((resolve) => resolve(1))`, errors: 1 },
@@ -534,16 +542,32 @@ run('no-global-promise', {
         { code: `Promise.reject(new Error('x'))`, errors: 1 },
         { code: `Promise.all([a, b])`, errors: 1 },
         { code: `const { resolve, promise } = Promise.withResolvers()`, errors: 1 },
+        { code: `new globalThis.Promise(() => {})`, errors: 1 },
+        { code: `globalThis.Promise.resolve(1)`, errors: 1 },
+        { code: `globalThis['Promise'].all([a])`, errors: 1 },
+        { code: `Promise['resolve'](1)`, errors: 1 },
+        { code: `const P = Promise\nP.resolve(1)`, errors: 1 },
+        { code: `const P = globalThis.Promise\nnew P(() => {})`, errors: 1 },
+        { code: `const { resolve } = Promise`, errors: 1 },
     ],
 })
 
 run('library-errors-only', {
-    valid: [`throw new TsSqlProcessingError({ reason: 'INTERNAL' }, 'x')`, `if (error instanceof Error) { f() }`, `class Error {}\nthrow new Error()`],
+    valid: [
+        `throw new TsSqlProcessingError({ reason: 'INTERNAL' }, 'x')`,
+        `if (error instanceof Error) { f() }`,
+        `class Error {}\nthrow new Error()`,
+        `throw Reflect.construct(TsSqlProcessingError, [reason, 'x'])`,
+    ],
     invalid: [
         { code: `throw new Error('x')`, errors: 1 },
         { code: `throw new TypeError('x')`, errors: 1 },
         { code: `throw RangeError('x')`, errors: 1 },
         { code: `reject(new Error('x'))`, errors: 1 },
+        { code: `throw new globalThis.Error('x')`, errors: 1 },
+        { code: `throw globalThis['TypeError']('x')`, errors: 1 },
+        { code: `throw Reflect.construct(Error, ['x'])`, errors: 1 },
+        { code: `const E = RangeError\nthrow new E('x')`, errors: 1 },
     ],
 })
 
@@ -554,12 +578,15 @@ run('marks-in-vocabulary', {
         `import { type sourceKind, type queryState } from '../vocabulary/marks.js'`,
         `export const impl: unique symbol = Symbol('ts-sql-query.impl')`,
         `declare const value: string`,
+        `class A { static readonly key: unique symbol = Symbol('ts-sql-query.key') }`,
+        `class A { declare readonly value: string }`,
     ],
     invalid: [
         { code: `declare const notCallable: unique symbol`, errors: 1 },
         { code: `export declare const mark: unique symbol`, filename: 'src/typeSystem/marks.ts', errors: 1 },
         { code: `import { sourceKind } from '../vocabulary/marks.js'`, errors: 1 },
         { code: `import { type sourceKind, queryState } from '../vocabulary/marks.js'`, errors: 1 },
+        { code: `class A { declare static readonly notCallable: unique symbol }`, errors: 1 },
     ],
 })
 
@@ -575,6 +602,9 @@ run('one-spelling', {
         `if (value instanceof Date) { f() }`,
         `if (error instanceof TsSqlError) { f() }`,
         `if (typeClass.prototype instanceof base) { f() }`,
+        `if (value && typeof value === 'string') { f() }`,
+        `if (other && typeof value === 'object') { f() }`,
+        `if (typeof value === 'object' || value !== null) { f() }`,
     ],
     invalid: [
         { code: `if (typeof value === 'object' && value !== null) { f() }`, errors: 1 },
@@ -584,6 +614,12 @@ run('one-spelling', {
         { code: `const plain = prototype === Object.prototype || prototype === null`, errors: 1 },
         { code: `if (valueSource instanceof DoubleType) { f() }`, errors: 1 },
         { code: `if (!(type instanceof ScaledBigIntsType)) { f() }`, errors: 1 },
+        // Inside a chain of &&, and the truthy form, which is the same question
+        { code: `if (typeof value === 'object' && ok && value !== null) { f() }`, errors: 1 },
+        { code: `if (a && (b && typeof value === 'object') && value !== null) { f() }`, errors: 1 },
+        { code: `if (value && typeof value === 'object') { f() }`, errors: 1 },
+        { code: `if (typeof this.value === 'object' && !!this.value) { f() }`, errors: 1 },
+        { code: `if (a && b && typeof a === 'object' && typeof b === 'object') { f() }`, errors: 1 },
     ],
 })
 
@@ -593,39 +629,7 @@ run('no-object-create', {
         { code: `const copy = Object.create(Object.getPrototypeOf(node))`, errors: 1 },
         { code: `const marked = Object.create(sqlBuilder)`, errors: 1 },
         { code: `const empty = Object.create({})`, errors: 1 },
-    ],
-})
-
-run('no-as-any', {
-    valid: [
-        `const x = value as unknown as Row`,
-        `const x = value as string`,
-        `function f(a: any) { return a }`,
-        {
-            code: `const copy = this.forUseInLeftJoinAs('') as any`,
-            filename: 'src/tables/Table.ts',
-            options: [{ allow: [{ file: 'src/tables/Table.ts', expression: "this.forUseInLeftJoinAs('')", reason: 'r' }] }],
-        },
-        {
-            code: `const copy = this.forUseInLeftJoinAs(\n    '',\n) as any`,
-            filename: 'src/tables/View.ts',
-            options: [{ allow: [{ file: 'src/tables/View.ts', expression: "this.forUseInLeftJoinAs( '', )", reason: 'r' }] }],
-        },
-    ],
-    invalid: [
-        { code: `const x = value as any`, errors: 1 },
-        { code: `const x = <any>value`, errors: 1 },
-        { code: `f(a as any, b as any)`, errors: 2 },
-        {
-            code: `const copy = this.forUseInLeftJoinAs('x') as any`,
-            filename: 'src/tables/Values.ts',
-            options: [{ allow: [{ file: 'src/tables/Values.ts', expression: "this.forUseInLeftJoinAs('')", reason: 'r' }] }],
-        },
-        {
-            code: `const copy = this.forUseInLeftJoinAs('') as any`,
-            filename: 'src/tables/Other.ts',
-            options: [{ allow: [{ file: 'src/tables/Values.ts', expression: "this.forUseInLeftJoinAs('')", reason: 'r' }] }],
-        },
+        { code: `const copy = Object['create'](node)`, errors: 1 },
     ],
 })
 
@@ -700,6 +704,8 @@ run('casts-only-in-bridges', {
         `const x = value as ValueSource<any, BooleanType, any>`,
         `function f(v: object) { const u: unknown = v; return typeof u === 'string' ? u : undefined }`,
         `function f(v: object) { const u: object = v; return u as Row }`,
+        `type Row = { a: number }\nconst x = value as Row`,
+        `type Rows<T> = T[]\nconst x = value as Rows<number>`,
         {
             code: `export function nodeOf(v: object) { return (v as unknown as Node).impl }`,
             filename: 'src/nodes/Bridge.ts',
@@ -747,5 +753,11 @@ run('casts-only-in-bridges', {
         { code: `const x = value as Map<string, any>` },
         { code: `function f(v: object) { const u: unknown = v; return u as Row }` },
         { code: `function f(v: object) { const u: unknown = v; return (u) as Row }` },
+        { code: `f(a as any, b as any)`, errors: 2 },
+        // An alias of the module that is any, or a container of any, also through another alias
+        { code: `type Anything = any\nconst x = value as Anything` },
+        { code: `export type Anything = Record<string, any>\nconst x = value as Anything` },
+        { code: `type A = any\ntype B = A\nconst x = value as B[]` },
+        { code: `type A = any\nconst x = value as Map<string, A>` },
     ],
 })

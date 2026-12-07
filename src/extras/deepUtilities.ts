@@ -149,7 +149,11 @@ export function deepPick<TYPE extends object, PATHS extends DeepPickPaths<TYPE>>
     }
 
     for (let i = 0, length = paths.length; i < length; i++) {
-        const segments = paths[i]!.split('.')
+        const path = paths[i]!
+        if (isUnderAnotherPath(path, paths)) {
+            continue
+        }
+        const segments = path.split('.')
         let src: unknown = obj
         let dst = result
         let reachable = true
@@ -186,6 +190,20 @@ export function deepPick<TYPE extends object, PATHS extends DeepPickPaths<TYPE>>
     }
 
     return deepPickedAs(result)
+}
+
+/**
+ * Whether another of the paths leads to an object that holds this path: that one is picked whole, so this one adds
+ * nothing (and following it would write in the object picked, which is the user's)
+ */
+function isUnderAnotherPath(path: string, paths: readonly string[]): boolean {
+    for (let i = 0, length = paths.length; i < length; i++) {
+        const other = paths[i]!
+        if (other.length < path.length && path[other.length] === '.' && path.startsWith(other)) {
+            return true
+        }
+    }
+    return false
 }
 
 /**

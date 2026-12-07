@@ -120,7 +120,7 @@
     "sqlBuilders/TypeAdapterContextImpl.ts": { "any": 0, "as": 4 },
     "sqlBuilders/mySqlMariaDB/AbstractMySqlMariaDBSqlBuilder.ts": { "any": 1, "as": 3 },
     "sqlBuilders/oracle/OracleSqlBuilder.ts": { "any": 1, "as": 6 },
-    "sqlBuilders/postgreSql/PostgreSqlSqlBuilder.ts": { "any": 2, "as": 6 },
+    "sqlBuilders/postgreSql/PostgreSqlSqlBuilder.ts": { "any": 2, "as": 5 },
     "sqlBuilders/queryData.ts": { "any": 1, "as": 1 },
     "sqlBuilders/sqlServer/SqlServerSqlBuilder.ts": { "any": 2, "as": 1 },
     "sqlBuilders/sqlite/SqliteSqlBuilder.ts": { "any": 1, "as": 2 },

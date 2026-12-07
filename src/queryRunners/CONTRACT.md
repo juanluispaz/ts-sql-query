@@ -560,13 +560,20 @@ and `…Z` (JSON aggregates). pg and PGlite parse a `date` and a `timestamp` ins
 
 The context of the query (`QueryContext`) is what the query runner receives besides the SQL and the params: the last
 argument of `executeQuery`, of the statements of a transaction (the commit and the rollback of `executeInTransaction`
-receive the context of its begin), of `addParam` and `addOutParam`, and of the functions of an interceptor, a logger
+receive the context of its begin), of `addParam`, `addOutParam` and `addResultColumn`, and of the functions of an interceptor, a logger
 and a mock. A wrapper passes it on as it received it. It is never sent, and a copy of the params changes nothing of it.
 Each execution gets a context of its own and the same params, which no execution changes: what the construction wrote
 is the same, where it was executed is its own, so a query executed again before an execution ends doesn't change what
 the first reads. The type is read-only, and all of it is optional information, so a runner must still work with SQL
-written by hand: its context is the one of `createQueryContext()`, empty but for the type of each parameter added with
-one, or one the user implemented, which the library only reads.
+written by hand: its context is the one of `createQueryContext()` of the connection, with its configuration, or of the
+loose `createQueryContext()`, empty; either has only the type of each parameter added with one and the columns declared
+with `addResultColumn`. Or one the user implemented, which the library only reads.
+
+`addResultColumn(name, type, context)` is the `addParam` of the result, for SQL written by hand: the runner adds the
+column, with the type given as its original and requested type and `name` as its `path`, to the context, and returns
+its alias quoted the way its database quotes a name, its closing quote doubled inside, so the key of the column in the
+row is `name` on every database. With an undefined type, or a context the user implemented, it only returns the alias.
+The runner then reads the column as one of that type of a query the library builds.
 
 | Of | Field | Written by | What it is for |
 |---|---|---|---|
@@ -575,8 +582,8 @@ one, or one the user implemented, which the library only reads.
 | each parameter | `isValueForColumn` | the library before `addParam`, inside an insert's values or an update's set | the column gives the type: no decimal cast on MySQL/MariaDB and SQL Server; on Oracle with a database outside UTC, a bare placeholder (§7.3) |
 | each parameter | `getMetadata(key)`: a key of a type adapter or of the library | `transformValueToDB` of the type adapter and of the connection (`setMetadata`), before `addParam`, also for a `null` | `OracleDateAsTimestampTypeAdapter` marks its `localDateTime`/`localTime` parameters, which the Oracle runners bind as a `DATE` when of whole seconds, and as a `DATE` when `null` (§2.4); the connection marks the temporal values of a database outside UTC (§7.3) |
 | the query | `getMetadata(key)`: a key of a type adapter | `setQueryMetadata` in the context of `transformValueToDB`, `transformPlaceholder` and `transformProjection` of a type adapter or of the connection, while the query is built (a value only looked at, or a projection called only to learn what it says, writes nothing) | what an adapter knows of the whole query, for the query runner |
-| the query | `resultColumns`, `getResultColumn(name)` | the library | the expected type of each result column (`name` = key in the row, `path`, the original and the requested type, the original and the requested SQL data type when its adapter says one; `aggregatedArray` for an aggregated array): Oracle fetches decimals and bigints as text. `[]` when the query returns no columns, `undefined` for a query the library didn't build |
-| the query | `connectionConfiguration` | the library | the connection's settings (`ConnectionConfiguration`: `allowEmptyString`, `compatibilityVersion`, `uuidStrategy`, `decimalStrategy`, `databaseTimeZone`, `booleanStorage`, the SQLite date formats, …), read live from the connection |
+| the query | `resultColumns`, `getResultColumn(name)` | the library; `addResultColumn` for SQL written by hand | the expected type of each result column (`name` = key in the row, `path`, the original and the requested type, the original and the requested SQL data type when its adapter says one; `aggregatedArray` for an aggregated array): Oracle fetches decimals and bigints as text. `[]` when the query returns no columns, `undefined` for a query the library didn't build without columns declared with `addResultColumn` |
+| the query | `connectionConfiguration` | the library; `createQueryContext()` of the connection for SQL written by hand | the connection's settings (`ConnectionConfiguration`: `allowEmptyString`, `compatibilityVersion`, `uuidStrategy`, `decimalStrategy`, `databaseTimeZone`, `booleanStorage`, the SQLite date formats, …), read live from the connection |
 | each execution | `executionSource`, `executionStack`, `functionExecutingQuery`, `executionName`, `executionMetadata` | the library | logging and errors |
 | each execution | `isSelectPageCount` | `executeSelectPage` | tells the count query apart |
 

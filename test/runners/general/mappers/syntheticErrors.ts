@@ -14,7 +14,7 @@ export interface SyntheticErrorCase {
     /** Where the shape comes from: `pg/lib/client.js`, `SQLite result codes`, ... */
     readonly source: string
     readonly error: () => unknown
-    readonly expected: { reason: string, [field: string]: unknown }
+    readonly expected: { reason: string; [field: string]: unknown }
     /** An error the driver didn't raise: not recognised as a SQL error. */
     readonly notSqlError?: boolean
 }
@@ -29,7 +29,12 @@ export function driverError(message: string, properties: Record<string, unknown>
     return Object.assign(new ErrorClass(message), properties)
 }
 
-export function describeSyntheticErrors(label: string, mapper: () => Promise<SyntheticErrorMapper> | SyntheticErrorMapper, cases: readonly SyntheticErrorCase[], enabled = true): void {
+export function describeSyntheticErrors(
+    label: string,
+    mapper: () => Promise<SyntheticErrorMapper> | SyntheticErrorMapper,
+    cases: readonly SyntheticErrorCase[],
+    enabled = true,
+): void {
     describe.skipIf(!enabled)(label + ' (synthetic driver errors)', () => {
         for (const c of cases) {
             test('synthetic.' + c.name, async () => {

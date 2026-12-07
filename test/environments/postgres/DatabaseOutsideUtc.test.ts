@@ -78,13 +78,37 @@ function checkScenario(out: ScenarioResult): void {
     // A wall clock that Madrid repeats is taken in winter time by PostgreSQL
     expect(out.instant.repeated).toBe('2024-10-27T01:30:00Z')
     // Its epoch, its date and time in Madrid, and a wall clock of Madrid as an instant
-    expect(out.instant.methods).toEqual({ milliseconds: 1705223730123, nanoseconds: '1705223730123000000', wall: '2024-01-14T10:15:30.123', zonedWall: '2024-01-14T10:15:30.123', hour: 10, instant: '2024-01-14T09:15:30.123Z', plainHour: 10, plainDay: '2024-01-14', plusAnHour: '2024-01-14T10:15:30.123Z', hourOf: '2024-01-14T09:00:00Z', ofItsEpoch: '2024-01-14T09:15:30.123Z' })
-    expect(out.instant.declared).toEqual({ milliseconds: 1705223730123, wall: '2024-01-14T10:15:30.123', plusAnHour: '2024-01-14T10:15:30.123Z', localWall: '2024-01-14T10:15:30.123', localHour: 9, localHourUndeclared: 9, localInstant: '2024-01-14T09:15:30.123Z', localPlusAnHour: '2024-01-14T10:15:30.123Z' })
+    expect(out.instant.methods).toEqual({
+        milliseconds: 1705223730123,
+        nanoseconds: '1705223730123000000',
+        wall: '2024-01-14T10:15:30.123',
+        zonedWall: '2024-01-14T10:15:30.123',
+        hour: 10,
+        instant: '2024-01-14T09:15:30.123Z',
+        plainHour: 10,
+        plainDay: '2024-01-14',
+        plusAnHour: '2024-01-14T10:15:30.123Z',
+        hourOf: '2024-01-14T09:00:00Z',
+        ofItsEpoch: '2024-01-14T09:15:30.123Z',
+    })
+    expect(out.instant.declared).toEqual({
+        milliseconds: 1705223730123,
+        wall: '2024-01-14T10:15:30.123',
+        plusAnHour: '2024-01-14T10:15:30.123Z',
+        localWall: '2024-01-14T10:15:30.123',
+        localHour: 9,
+        localHourUndeclared: 9,
+        localInstant: '2024-01-14T09:15:30.123Z',
+        localPlusAnHour: '2024-01-14T10:15:30.123Z',
+    })
     // The arithmetic of a zoned date and time in New York, by the rules of New York, with the functions of the library
     const newYork = Temporal.ZonedDateTime.from('2024-11-02T01:30:00-04:00[America/New_York]')
     expect(out.zoned).toEqual({
-        nextDay: newYork.add({ days: 1 }).toString(), dayAfter: newYork.add({ hours: 24 }).toString(), rounded: newYork.add({ days: 1, hours: 11 }).round('day').toString(),
-        start: newYork.add({ days: 1, hours: 3 }).startOfDay().toString(), hours: newYork.add({ days: 1 }).hoursInDay,
+        nextDay: newYork.add({ days: 1 }).toString(),
+        dayAfter: newYork.add({ hours: 24 }).toString(),
+        rounded: newYork.add({ days: 1, hours: 11 }).round('day').toString(),
+        start: newYork.add({ days: 1, hours: 3 }).startOfDay().toString(),
+        hours: newYork.add({ days: 1 }).hoursInDay,
         with: newYork.add({ days: 1 }).with({ minute: 45 }, { offset: 'ignore', disambiguation: 'later' }).toString(),
         days: newYork.until(newYork.add({ days: 2 }), { largestUnit: 'day' }).toString(),
     })
@@ -96,7 +120,12 @@ function checkScenario(out: ScenarioResult): void {
 // A localDateTime and a localTime with a type driverTypeOf gives them (a timestamp and a time; postgres.js and PGlite,
 // which send the parameter with its type): the type given doesn't change the zone they are stored with, the one of the
 // database (they go as a timestamptz, the type given isn't used)
-interface DeclaredTypesResult { sql: string[], stored: unknown[], where: number[], read: Record<string, unknown> }
+interface DeclaredTypesResult {
+    sql: string[]
+    stored: unknown[]
+    where: number[]
+    read: Record<string, unknown>
+}
 function checkDeclaredTypes(out: DeclaredTypesResult, table: string): void {
     expect(out.sql).toEqual([
         `insert into ${table} (id, ts, t) values ($1, $2, $3::time)`,
@@ -115,67 +144,118 @@ for (const { version, compatibilityVersion, label } of await environmentVersions
         { runner: 'PostgresQueryRunner', enabled: isRealDbEnabled('postgres', 'docker', version, 'postgres') },
         { runner: 'BunSqlPostgresQueryRunner', enabled: isBun && isRealDbEnabled('postgres', 'docker', version, 'bun_sql_postgres') },
     ]
-    describe.skipIf(!runners.some(r => r.enabled))('PostgreSQL: a database in Europe/Madrid, declared in the connection, with the session in Europe/Madrid' + label, () => {
-        let db: Awaited<ReturnType<typeof acquireRunnerTestDatabase>> | undefined
-        beforeAll(async () => {
-            db = await acquireRunnerTestDatabase(undefined, version)
-        }, TIMEOUT)
-        afterAll(async () => {
-            await db?.release()
-        }, TIMEOUT)
+    describe.skipIf(!runners.some((r) => r.enabled))(
+        'PostgreSQL: a database in Europe/Madrid, declared in the connection, with the session in Europe/Madrid' + label,
+        () => {
+            let db: Awaited<ReturnType<typeof acquireRunnerTestDatabase>> | undefined
+            beforeAll(async () => {
+                db = await acquireRunnerTestDatabase(undefined, version)
+            }, TIMEOUT)
+            afterAll(async () => {
+                await db?.release()
+            }, TIMEOUT)
 
-        for (const { runner, enabled } of runners) {
-            for (const zone of ZONES) {
-                test.skipIf(!enabled)(`${runner}-the-values-without-zone-are-wall-clocks-of-madrid-with-the-process-in-${zone.replace('/', '-')}`, async () => {
-                    const options = { table: 'rt_madrid_' + runner.toLowerCase().replace('queryrunner', ''), compatibilityVersion }
-                    checkScenario(await runProbe(probe, 'scenario', { runner, options, zone }, { uri: db!.uri }) as ScenarioResult)
-                }, TIMEOUT)
+            for (const { runner, enabled } of runners) {
+                for (const zone of ZONES) {
+                    test.skipIf(!enabled)(
+                        `${runner}-the-values-without-zone-are-wall-clocks-of-madrid-with-the-process-in-${zone.replace('/', '-')}`,
+                        async () => {
+                            const options = { table: 'rt_madrid_' + runner.toLowerCase().replace('queryrunner', ''), compatibilityVersion }
+                            checkScenario((await runProbe(probe, 'scenario', { runner, options, zone }, { uri: db!.uri })) as ScenarioResult)
+                        },
+                        TIMEOUT,
+                    )
+                }
             }
-        }
 
-        // The session must be in the declared zone. It is read from the configuration of pg and postgres.js, and
-        // a session in Madrid is rejected when the connection declares UTC; Bun SQL keeps it where it can't be read
-        const sessions = [
-            { runner: 'PgQueryRunner', declaredZone: 'UTC', expected: /^rejected: INVALID_CONFIGURATION/ },
-            { runner: 'PgPoolQueryRunner', declaredZone: 'UTC', expected: /^rejected: INVALID_CONFIGURATION/ },
-            { runner: 'PostgresQueryRunner', declaredZone: 'UTC', expected: /^rejected: INVALID_CONFIGURATION/ },
-            { runner: 'BunSqlPostgresQueryRunner', declaredZone: 'UTC', expected: /^executed$/ },
-            { runner: 'PgQueryRunner', declaredZone: 'Europe/Madrid', expected: /^executed$/ },
-            { runner: 'PostgresQueryRunner', declaredZone: 'Europe/Madrid', expected: /^executed$/ },
-        ]
-        for (const { runner, enabled } of runners.filter(r => r.runner === 'PostgresQueryRunner')) {
-            test.skipIf(!enabled)(`${runner}-a-type-given-by-driver-type-of-keeps-the-zone-of-the-database`, async () => {
-                const options = { table: 'rt_declared_' + runner.toLowerCase().replace('queryrunner', ''), compatibilityVersion, declaredTypes: true }
-                checkDeclaredTypes(await runProbe(probe, 'declaredTypes', { runner, options, zone: 'Asia/Tokyo' }, { uri: db!.uri }) as DeclaredTypesResult, options.table)
-            }, TIMEOUT)
-        }
+            // The session must be in the declared zone. It is read from the configuration of pg and postgres.js, and
+            // a session in Madrid is rejected when the connection declares UTC; Bun SQL keeps it where it can't be read
+            const sessions = [
+                { runner: 'PgQueryRunner', declaredZone: 'UTC', expected: /^rejected: INVALID_CONFIGURATION/ },
+                { runner: 'PgPoolQueryRunner', declaredZone: 'UTC', expected: /^rejected: INVALID_CONFIGURATION/ },
+                { runner: 'PostgresQueryRunner', declaredZone: 'UTC', expected: /^rejected: INVALID_CONFIGURATION/ },
+                { runner: 'BunSqlPostgresQueryRunner', declaredZone: 'UTC', expected: /^executed$/ },
+                { runner: 'PgQueryRunner', declaredZone: 'Europe/Madrid', expected: /^executed$/ },
+                { runner: 'PostgresQueryRunner', declaredZone: 'Europe/Madrid', expected: /^executed$/ },
+            ]
+            for (const { runner, enabled } of runners.filter((r) => r.runner === 'PostgresQueryRunner')) {
+                test.skipIf(!enabled)(
+                    `${runner}-a-type-given-by-driver-type-of-keeps-the-zone-of-the-database`,
+                    async () => {
+                        const options = { table: 'rt_declared_' + runner.toLowerCase().replace('queryrunner', ''), compatibilityVersion, declaredTypes: true }
+                        checkDeclaredTypes(
+                            (await runProbe(probe, 'declaredTypes', { runner, options, zone: 'Asia/Tokyo' }, { uri: db!.uri })) as DeclaredTypesResult,
+                            options.table,
+                        )
+                    },
+                    TIMEOUT,
+                )
+            }
 
-        for (const { runner, enabled } of runners) {
-            test.skipIf(!enabled)(`${runner}-a-time-with-time-zone-with-the-database-in-utc`, async () => {
-                const options = { table: 'rt_utc_' + runner.toLowerCase().replace('queryrunner', ''), compatibilityVersion, utc: true }
-                expect(await runProbe(probe, 'timeWithTimeZone', { runner, options, zone: 'Asia/Tokyo' }, { uri: db!.uri })).toEqual(timeWithTimeZoneInUtc)
-            }, TIMEOUT)
-        }
+            for (const { runner, enabled } of runners) {
+                test.skipIf(!enabled)(
+                    `${runner}-a-time-with-time-zone-with-the-database-in-utc`,
+                    async () => {
+                        const options = { table: 'rt_utc_' + runner.toLowerCase().replace('queryrunner', ''), compatibilityVersion, utc: true }
+                        expect(await runProbe(probe, 'timeWithTimeZone', { runner, options, zone: 'Asia/Tokyo' }, { uri: db!.uri })).toEqual(
+                            timeWithTimeZoneInUtc,
+                        )
+                    },
+                    TIMEOUT,
+                )
+            }
 
-        for (const { runner, declaredZone, expected } of version === 'newest' ? sessions : []) {
-            const enabled = runners.find(r => r.runner === runner)!.enabled
-            test.skipIf(!enabled)(`${runner}-a-session-in-madrid-with-the-connection-declaring-${declaredZone.replace('/', '-')}`, async () => {
-                expect(await runProbe(probe, 'firstQuery', { runner, options: { declaredZone }, zone: 'Asia/Tokyo' }, { uri: db!.uri })).toMatch(expected)
-            }, TIMEOUT)
-        }
-    })
+            for (const { runner, declaredZone, expected } of version === 'newest' ? sessions : []) {
+                const enabled = runners.find((r) => r.runner === runner)!.enabled
+                test.skipIf(!enabled)(
+                    `${runner}-a-session-in-madrid-with-the-connection-declaring-${declaredZone.replace('/', '-')}`,
+                    async () => {
+                        expect(await runProbe(probe, 'firstQuery', { runner, options: { declaredZone }, zone: 'Asia/Tokyo' }, { uri: db!.uri })).toMatch(
+                            expected,
+                        )
+                    },
+                    TIMEOUT,
+                )
+            }
+        },
+    )
 }
 
-describe.skipIf(!isRealDbEnabled('postgres', 'wasm', 'newest', 'pglite') || !isEnvironmentVersionSelected('postgres', 'newest'))('PGlite: a database created in Europe/Madrid, declared in the connection', () => {
-    for (const zone of ZONES) {
-        test(`the-values-without-zone-are-wall-clocks-of-madrid-with-the-process-in-${zone.replace('/', '-')}`, async () => {
-            checkScenario(await runProbe(probe, 'scenario', { runner: 'PgLiteQueryRunner', zone }, undefined) as ScenarioResult)
-        }, TIMEOUT)
-    }
-    test('a-type-given-by-driver-type-of-keeps-the-zone-of-the-database', async () => {
-        checkDeclaredTypes(await runProbe(probe, 'declaredTypes', { runner: 'PgLiteQueryRunner', options: { declaredTypes: true }, zone: 'Asia/Tokyo' }, undefined) as DeclaredTypesResult, 'rt_madrid_moment')
-    }, TIMEOUT)
-    test('a-time-with-time-zone-with-the-database-in-utc', async () => {
-        expect(await runProbe(probe, 'timeWithTimeZone', { runner: 'PgLiteQueryRunner', options: { utc: true }, zone: 'Asia/Tokyo' }, undefined)).toEqual(timeWithTimeZoneInUtc)
-    }, TIMEOUT)
-})
+describe.skipIf(!isRealDbEnabled('postgres', 'wasm', 'newest', 'pglite') || !isEnvironmentVersionSelected('postgres', 'newest'))(
+    'PGlite: a database created in Europe/Madrid, declared in the connection',
+    () => {
+        for (const zone of ZONES) {
+            test(
+                `the-values-without-zone-are-wall-clocks-of-madrid-with-the-process-in-${zone.replace('/', '-')}`,
+                async () => {
+                    checkScenario((await runProbe(probe, 'scenario', { runner: 'PgLiteQueryRunner', zone }, undefined)) as ScenarioResult)
+                },
+                TIMEOUT,
+            )
+        }
+        test(
+            'a-type-given-by-driver-type-of-keeps-the-zone-of-the-database',
+            async () => {
+                checkDeclaredTypes(
+                    (await runProbe(
+                        probe,
+                        'declaredTypes',
+                        { runner: 'PgLiteQueryRunner', options: { declaredTypes: true }, zone: 'Asia/Tokyo' },
+                        undefined,
+                    )) as DeclaredTypesResult,
+                    'rt_madrid_moment',
+                )
+            },
+            TIMEOUT,
+        )
+        test(
+            'a-time-with-time-zone-with-the-database-in-utc',
+            async () => {
+                expect(
+                    await runProbe(probe, 'timeWithTimeZone', { runner: 'PgLiteQueryRunner', options: { utc: true }, zone: 'Asia/Tokyo' }, undefined),
+                ).toEqual(timeWithTimeZoneInUtc)
+            },
+            TIMEOUT,
+        )
+    },
+)

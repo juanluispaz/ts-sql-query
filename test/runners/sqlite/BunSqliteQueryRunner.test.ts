@@ -21,7 +21,13 @@ for (const sync of [false, true]) {
             const { Database } = await import('bun:sqlite')
             const db = new Database(':memory:')
             const runner = sync ? new BunSqliteQueryRunner(db, { promise: SynchronousPromise }) : new BunSqliteQueryRunner(db)
-            return { runnerClass: BunSqliteQueryRunner, runner, close: async () => { db.close() } }
+            return {
+                runnerClass: BunSqliteQueryRunner,
+                runner,
+                close: async () => {
+                    db.close()
+                },
+            }
         },
     })
 }

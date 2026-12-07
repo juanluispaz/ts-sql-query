@@ -13,32 +13,38 @@ const FILE = 'test/db/postgres/newest/pg/meaningless-type.test.ts'
 
 async function linesReported(text: string): Promise<number[]> {
     const sf = await parseSourceText(await sharedTsApi(), FILE, text)
-    return checkMeaninglessType(sf, FILE).map(finding => finding.line)
+    return checkMeaninglessType(sf, FILE).map((finding) => finding.line)
 }
 
 describe('tests:audit meaningless-type', () => {
     test('the-parameters-of-a-void-footer-are-not-reported', async () => {
-        expect(await linesReported(`import type { Exact } from './x.js'
+        expect(
+            await linesReported(`import type { Exact } from './x.js'
 void function (_exact: Exact<unknown, unknown>) {}
 void (function (_exact: Exact<unknown, unknown>, _tag: unknown) {})
-`)).toEqual([])
+`),
+        ).toEqual([])
     })
 
     test('an-unknown-elsewhere-is-reported', async () => {
-        expect(await linesReported(`import type { Exact } from './x.js'
+        expect(
+            await linesReported(`import type { Exact } from './x.js'
 const value: unknown = 1
 void function (_exact: Exact<unknown, unknown>) { console.log(_exact) }
 const footer = function (_exact: Exact<unknown, unknown>) {}
 function named(_exact: Exact<unknown, unknown>) {}
-`)).toEqual([2, 3, 3, 4, 4, 5, 5])
+`),
+        ).toEqual([2, 3, 3, 4, 4, 5, 5])
     })
 
     test('a-void-function-that-is-not-the-footer-is-reported', async () => {
-        expect(await linesReported(`import type { Exact } from './x.js'
+        expect(
+            await linesReported(`import type { Exact } from './x.js'
 test('a case', () => {
     void function (_exact: Exact<unknown, unknown>) {}
 })
 if (process.env.X) void function (_exact: Exact<unknown, unknown>) {}
-`)).toEqual([3, 3, 5, 5])
+`),
+        ).toEqual([3, 3, 5, 5])
     })
 })

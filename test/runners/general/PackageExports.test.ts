@@ -23,7 +23,7 @@ interface Specifier {
 }
 
 function filesOf(dir: string): string[] {
-    return readdirSync(dir).flatMap(name => {
+    return readdirSync(dir).flatMap((name) => {
         const path = join(dir, name)
         return statSync(path).isDirectory() ? filesOf(path) : path.endsWith('.ts') ? [path] : []
     })
@@ -68,7 +68,10 @@ function specifiersOf(file: string): Specifier[] {
         rest = rest.replace(match[0], '')
         const from = relative(join(root, 'src'), resolve(dirname(file), match[2]!)).replace(/\.js$/, '')
         let deprecated = false
-        for (const line of match[1]!.split('\n').map(l => l.trim()).filter(l => l)) {
+        for (const line of match[1]!
+            .split('\n')
+            .map((l) => l.trim())
+            .filter((l) => l)) {
             if (/^\/\*\* @deprecated .+ \*\/$/.test(line)) {
                 deprecated = true
                 continue
@@ -89,13 +92,13 @@ function specifiersOf(file: string): Specifier[] {
 /** The names version 2 keeps, changed so that the code of version 1 no longer compiles with them: version 1 has its form */
 const changedInVersion2 = ['DynamicCondition']
 
-const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { exports: Record<string, { types: string, default: string }> }
-const entryPaths = Object.keys(packageJson.exports).filter(key => key !== './package.json' && key !== './__UNSUPPORTED__/*')
+const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { exports: Record<string, { types: string; default: string }> }
+const entryPaths = Object.keys(packageJson.exports).filter((key) => key !== './package.json' && key !== './__UNSUPPORTED__/*')
 /** The entry file in src of a path of the exports map */
 const sourceOf = (key: string) => join(root, 'src', packageJson.exports[key]!.default.replace(/\.js$/, '.ts'))
-const v2Entries = entryPaths.filter(key => sourceOf(key).startsWith(join(exportsDir, 'v2') + '/'))
-const v1Entries = entryPaths.filter(key => sourceOf(key).startsWith(join(exportsDir, 'v1') + '/'))
-const specifiers = new Map(entryPaths.map(key => [key, specifiersOf(sourceOf(key))]))
+const v2Entries = entryPaths.filter((key) => sourceOf(key).startsWith(join(exportsDir, 'v2') + '/'))
+const v1Entries = entryPaths.filter((key) => sourceOf(key).startsWith(join(exportsDir, 'v1') + '/'))
+const specifiers = new Map(entryPaths.map((key) => [key, specifiersOf(sourceOf(key))]))
 
 describe('The exports of the package', () => {
     test('the-exports-map-lists-exactly-the-files-of-src-exports', () => {
@@ -123,27 +126,38 @@ describe('The exports of the package', () => {
 
     test('a-path-of-version-2-is-not-deprecated-and-each-name-of-version-1-is', () => {
         for (const key of v2Entries) {
-            expect(specifiers.get(key)!.filter(spec => spec.deprecated).map(spec => spec.exported)).toEqual([])
+            expect(
+                specifiers
+                    .get(key)!
+                    .filter((spec) => spec.deprecated)
+                    .map((spec) => spec.exported),
+            ).toEqual([])
         }
         for (const key of v1Entries) {
             for (const spec of specifiers.get(key)!) {
                 expect({ key, name: spec.exported, deprecated: spec.deprecated }).toEqual({ key, name: spec.exported, deprecated: true })
                 if (spec.from.startsWith('exports/v2/')) {
                     // It comes from a path of version 2, so it is the same object or type
-                    expect(specifiers.get(v2Entries.find(v2 => sourceOf(v2) === join(root, 'src', spec.from + '.ts'))!)!.some(v2 => v2.exported === spec.name)).toBe(true)
+                    expect(
+                        specifiers.get(v2Entries.find((v2) => sourceOf(v2) === join(root, 'src', spec.from + '.ts'))!)!.some((v2) => v2.exported === spec.name),
+                    ).toBe(true)
                 } else {
                     // A name version 2 dropped, kept for the code of version 1: no path of version 2 exports it; or one
                     // version 2 changed so that the code of version 1 no longer compiles with it, with its form of
                     // version 1
-                    const inVersion2 = v2Entries.some(v2 => specifiers.get(v2)!.some(v2Spec => v2Spec.exported === spec.exported))
-                    expect({ key, name: spec.exported, inVersion2 }).toEqual({ key, name: spec.exported, inVersion2: changedInVersion2.includes(spec.exported) })
+                    const inVersion2 = v2Entries.some((v2) => specifiers.get(v2)!.some((v2Spec) => v2Spec.exported === spec.exported))
+                    expect({ key, name: spec.exported, inVersion2 }).toEqual({
+                        key,
+                        name: spec.exported,
+                        inVersion2: changedInVersion2.includes(spec.exported),
+                    })
                 }
             }
         }
     })
 
     test('each-import-of-the-documentation-is-of-a-path-and-a-name-the-package-exports', () => {
-        const docs = readdirRecursive(join(root, 'docs')).filter(file => file.endsWith('.md'))
+        const docs = readdirRecursive(join(root, 'docs')).filter((file) => file.endsWith('.md'))
         const missing: string[] = []
         for (const file of docs) {
             const text = readFileSync(file, 'utf8')
@@ -160,8 +174,16 @@ describe('The exports of the package', () => {
                     missing.push(where)
                     continue
                 }
-                for (const name of match[2]!.split(',').map(n => n.trim().replace(/^type\s+/, '').replace(/\s+as\s+\w+$/, '')).filter(n => n)) {
-                    if (!entry.some(spec => spec.exported === name)) {
+                for (const name of match[2]!
+                    .split(',')
+                    .map((n) =>
+                        n
+                            .trim()
+                            .replace(/^type\s+/, '')
+                            .replace(/\s+as\s+\w+$/, ''),
+                    )
+                    .filter((n) => n)) {
+                    if (!entry.some((spec) => spec.exported === name)) {
                         missing.push(where + ' { ' + name + ' }')
                     }
                 }
@@ -172,7 +194,7 @@ describe('The exports of the package', () => {
 })
 
 function readdirRecursive(dir: string): string[] {
-    return readdirSync(dir).flatMap(name => {
+    return readdirSync(dir).flatMap((name) => {
         const path = join(dir, name)
         return statSync(path).isDirectory() ? readdirRecursive(path) : [path]
     })

@@ -14,7 +14,7 @@ const durationPart = sqlFn('tsq_duration_part')
 /** A sequence of numbers that is the same on every run */
 function numbers(seed: number): (n: number) => number {
     let state = seed
-    return n => {
+    return (n) => {
         state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff
         return (state >>> 8) % n
     }
@@ -35,8 +35,23 @@ function durationOf(next: (n: number) => number): Temporal.Duration {
 
 describe('DurationSum', () => {
     test('the-largest-field-of-a-duration-kept-as-text', () => {
-        const texts = ['P1Y', 'P2M', '-P1W', 'P3D', 'PT4H', 'PT90M', '-PT5S', 'PT1.5S', 'PT0.5S', 'PT0.0005S', 'PT0.000000005S', 'PT0S', 'P0DT0S', 'P1DT0.000001S']
-        expect(texts.map(text => durationPart(text, 'largest'))).toEqual([0, 1, 2, 3, 4, 5, 6, 6, 7, 8, 9, 10, 10, 3])
+        const texts = [
+            'P1Y',
+            'P2M',
+            '-P1W',
+            'P3D',
+            'PT4H',
+            'PT90M',
+            '-PT5S',
+            'PT1.5S',
+            'PT0.5S',
+            'PT0.0005S',
+            'PT0.000000005S',
+            'PT0S',
+            'P0DT0S',
+            'P1DT0.000001S',
+        ]
+        expect(texts.map((text) => durationPart(text, 'largest'))).toEqual([0, 1, 2, 3, 4, 5, 6, 6, 7, 8, 9, 10, 10, 3])
         expect(durationPart(null, 'largest')).toBeNull()
     })
 

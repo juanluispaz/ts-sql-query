@@ -10,8 +10,8 @@ import { describe, expect, test } from '../../lib/testRunner.js'
 import { resultOfOwnProcess } from '../../lib/ownProcess.js'
 
 const script = fileURLToPath(new URL('./ownProcess/reservedReleaseFailure.ts', import.meta.url))
-let result: Record<string, { value?: unknown, unhandled: string[] }> | undefined
-const resultOf = (name: string) => (result ??= resultOfOwnProcess<Record<string, { value?: unknown, unhandled: string[] }>>(script))[name]
+let result: Record<string, { value?: unknown; unhandled: string[] }> | undefined
+const resultOf = (name: string) => (result ??= resultOfOwnProcess<Record<string, { value?: unknown; unhandled: string[] }>>(script))[name]
 
 // Only on Bun: the runners of Bun SQL import the module `bun`, which a process of Node can't load
 describe.skipIf(typeof globalThis.Bun === 'undefined')('ReservedReleaseFailure', () => {

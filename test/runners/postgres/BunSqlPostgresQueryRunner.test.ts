@@ -21,7 +21,10 @@ describeRunnerContract({
         return {
             runnerClass: BunSqlPostgresQueryRunner,
             runner: new BunSqlPostgresQueryRunner(sql),
-            close: async () => { await sql.close(); await db.release() },
+            close: async () => {
+                await sql.close()
+                await db.release()
+            },
         }
     },
 })
@@ -43,7 +46,11 @@ describeRunnerContract({
         return {
             runnerClass: BunSqlPostgresQueryRunner,
             runner: new BunSqlPostgresQueryRunner(reserved),
-            close: async () => { await reserved.release(); await sql.close(); await db.release() },
+            close: async () => {
+                await reserved.release()
+                await sql.close()
+                await db.release()
+            },
         }
     },
 })

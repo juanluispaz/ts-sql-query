@@ -33,7 +33,11 @@ function oracleLimitOf(zone: string, caseName: string): string | undefined {
         return 'Oracle computes the dates before 1582-10-15 in the Julian calendar'
     }
     const gap = springForwardGapOf[zone]
-    if (gap && /^(read|round trip equals|round trip update set|send const in the select list) \| (dt|dtx) /.test(caseName) && caseName.includes('(' + gap + ')')) {
+    if (
+        gap &&
+        /^(read|round trip equals|round trip update set|send const in the select list) \| (dt|dtx) /.test(caseName) &&
+        caseName.includes('(' + gap + ')')
+    ) {
         return 'oracledb moves a time (stored, or a constant of the select list, a TIMESTAMP) that does not exist in the zone of the process'
     }
     return undefined
@@ -49,7 +53,13 @@ for (const { version, compatibilityVersion, label } of await environmentVersions
         probe,
         acquire: () => acquireOn(version),
         // ORA_SDTZ = UTC is what the runners require when the process isn't in UTC (see the requirements below)
-        runners: runners.map(runner => ({ runner, enabled: enabledOn, needsConnection: true, envFor: (zone: string) => zone === 'UTC' ? {} : { ORA_SDTZ: 'UTC' }, limitOf: oracleLimitOf })),
+        runners: runners.map((runner) => ({
+            runner,
+            enabled: enabledOn,
+            needsConnection: true,
+            envFor: (zone: string) => (zone === 'UTC' ? {} : { ORA_SDTZ: 'UTC' }),
+            limitOf: oracleLimitOf,
+        })),
     })
 }
 
@@ -62,15 +72,56 @@ describeRunnerRequirements({
     probe,
     acquire,
     enabled: enabled && isEnvironmentVersionSelected('oracle', 'newest'),
-    requirements: runners.flatMap(runner => [
+    requirements: runners.flatMap((runner) => [
         { title: `${runner} without ORA_SDTZ is rejected in Europe/Madrid`, runner, zone: 'Europe/Madrid', expected: 'rejected at its first query' as const },
-        { title: `${runner} without ORA_SDTZ is rejected in America/New_York`, runner, zone: 'America/New_York', expected: 'rejected at its first query' as const },
-        { title: `${runner} with ORA_SDTZ = Europe/Madrid is rejected in Europe/Madrid`, runner, zone: 'Europe/Madrid', env: { ORA_SDTZ: 'Europe/Madrid' }, expected: 'rejected at its first query' as const },
-        { title: `${runner} with ORA_SDTZ = Europe/Madrid is rejected in UTC`, runner, zone: 'UTC', env: { ORA_SDTZ: 'Europe/Madrid' }, expected: 'rejected at its first query' as const },
-        { title: `${runner} with ORA_SDTZ = DBTIMEZONE is rejected in UTC`, runner, zone: 'UTC', env: { ORA_SDTZ: 'DBTIMEZONE' }, expected: 'rejected at its first query' as const },
-        { title: `${runner} with ORA_SDTZ = LOCAL is rejected in UTC`, runner, zone: 'UTC', env: { ORA_SDTZ: 'LOCAL' }, expected: 'rejected at its first query' as const },
-        { title: `${runner} with ORA_SDTZ = UTC is accepted in Europe/Madrid`, runner, zone: 'Europe/Madrid', env: { ORA_SDTZ: 'UTC' }, expected: 'created' as const },
-        { title: `${runner} with ORA_SDTZ = +00:00 is accepted in Europe/Madrid`, runner, zone: 'Europe/Madrid', env: { ORA_SDTZ: '+00:00' }, expected: 'created' as const },
+        {
+            title: `${runner} without ORA_SDTZ is rejected in America/New_York`,
+            runner,
+            zone: 'America/New_York',
+            expected: 'rejected at its first query' as const,
+        },
+        {
+            title: `${runner} with ORA_SDTZ = Europe/Madrid is rejected in Europe/Madrid`,
+            runner,
+            zone: 'Europe/Madrid',
+            env: { ORA_SDTZ: 'Europe/Madrid' },
+            expected: 'rejected at its first query' as const,
+        },
+        {
+            title: `${runner} with ORA_SDTZ = Europe/Madrid is rejected in UTC`,
+            runner,
+            zone: 'UTC',
+            env: { ORA_SDTZ: 'Europe/Madrid' },
+            expected: 'rejected at its first query' as const,
+        },
+        {
+            title: `${runner} with ORA_SDTZ = DBTIMEZONE is rejected in UTC`,
+            runner,
+            zone: 'UTC',
+            env: { ORA_SDTZ: 'DBTIMEZONE' },
+            expected: 'rejected at its first query' as const,
+        },
+        {
+            title: `${runner} with ORA_SDTZ = LOCAL is rejected in UTC`,
+            runner,
+            zone: 'UTC',
+            env: { ORA_SDTZ: 'LOCAL' },
+            expected: 'rejected at its first query' as const,
+        },
+        {
+            title: `${runner} with ORA_SDTZ = UTC is accepted in Europe/Madrid`,
+            runner,
+            zone: 'Europe/Madrid',
+            env: { ORA_SDTZ: 'UTC' },
+            expected: 'created' as const,
+        },
+        {
+            title: `${runner} with ORA_SDTZ = +00:00 is accepted in Europe/Madrid`,
+            runner,
+            zone: 'Europe/Madrid',
+            env: { ORA_SDTZ: '+00:00' },
+            expected: 'created' as const,
+        },
         { title: `${runner} without ORA_SDTZ is accepted in UTC`, runner, zone: 'UTC', expected: 'created' as const },
         { title: `${runner} without ORA_SDTZ is accepted in Etc/UTC`, runner, zone: 'Etc/UTC', expected: 'created' as const },
     ]),

@@ -17,7 +17,7 @@ const units = ['year', 'month', 'week', 'day', 'hour', 'minute', 'second', 'mill
 /** A sequence of numbers that is the same on every run */
 function numbers(seed: number): (n: number) => number {
     let state = seed
-    return n => {
+    return (n) => {
         state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff
         return (state >>> 8) % n
     }
@@ -26,7 +26,21 @@ function numbers(seed: number): (n: number) => number {
 describe('DurationTotal', () => {
     test('the-options-temporal-accepts-and-rejects', () => {
         const duration = Temporal.Duration.from('P1DT12H')
-        const names = ['years', 'month', 'week', 'days', 'hour', 'minutes', 'second', 'millisecond', 'microseconds', 'nanosecond', 'auto', 'fortnight', undefined]
+        const names = [
+            'years',
+            'month',
+            'week',
+            'days',
+            'hour',
+            'minutes',
+            'second',
+            'millisecond',
+            'microseconds',
+            'nanosecond',
+            'auto',
+            'fortnight',
+            undefined,
+        ]
         const references = [undefined, Temporal.PlainDate.from('2024-01-31'), Temporal.PlainDateTime.from('2024-01-31T10:00')]
         const differences: string[] = []
         for (const unit of names) {
@@ -52,7 +66,10 @@ describe('DurationTotal', () => {
         // Temporal takes a text or the fields of a date too: a date of reference is a date or a date and time here
         expect(durationTotalOf({ unit: 'month', relativeTo: '2024-01-31' })).toBeUndefined()
         expect(durationTotalOf({ unit: 'month', relativeTo: { year: 2024, month: 1, day: 31 } })).toBeUndefined()
-        expect(durationTotalOf({ unit: 'months', relativeTo: Temporal.PlainDateTime.from('2024-01-31T10:00') })).toEqual({ unit: 'month', relativeTo: { year: 2024, month: 1, day: 31 } })
+        expect(durationTotalOf({ unit: 'months', relativeTo: Temporal.PlainDateTime.from('2024-01-31T10:00') })).toEqual({
+            unit: 'month',
+            relativeTo: { year: 2024, month: 1, day: 31 },
+        })
     })
 
     // Its values are the ones of Temporal: compared where the Temporal of the runtime gives the ones of the specification
@@ -77,7 +94,10 @@ describe('DurationTotal', () => {
             if (next(10) < 3) fields['nanoseconds'] = sign * next(1000)
             const duration = Temporal.Duration.from(Object.keys(fields).length ? fields : { days: 0 })
             const unit = units[next(10)]!
-            const relativeTo = next(4) === 0 ? undefined : Temporal.PlainDate.from({ year: 1800 + next(400), month: 1 + next(12), day: next(5) < 3 ? [1, 28, 29, 30, 31][next(5)]! : 1 + next(31) })
+            const relativeTo =
+                next(4) === 0
+                    ? undefined
+                    : Temporal.PlainDate.from({ year: 1800 + next(400), month: 1 + next(12), day: next(5) < 3 ? [1, 28, 29, 30, 31][next(5)]! : 1 + next(31) })
             let expected: number | 'rejected'
             try {
                 expected = duration.total(relativeTo ? { unit: unit as any, relativeTo } : { unit: unit as any })
@@ -87,7 +107,17 @@ describe('DurationTotal', () => {
             const text = duration.toString()
             let got: unknown
             try {
-                got = durationTotal(durationPart(text, 'M'), durationPart(text, 'weeks'), durationPart(text, 'days'), durationPart(text, 'S'), durationPart(text, 'N'), relativeTo?.year ?? 0, relativeTo?.month ?? 0, relativeTo?.day ?? 0, unit)
+                got = durationTotal(
+                    durationPart(text, 'M'),
+                    durationPart(text, 'weeks'),
+                    durationPart(text, 'days'),
+                    durationPart(text, 'S'),
+                    durationPart(text, 'N'),
+                    relativeTo?.year ?? 0,
+                    relativeTo?.month ?? 0,
+                    relativeTo?.day ?? 0,
+                    unit,
+                )
             } catch {
                 got = 'rejected'
             }

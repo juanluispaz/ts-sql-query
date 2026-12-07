@@ -16,7 +16,7 @@ const isBun = typeof globalThis.Bun !== 'undefined'
 
 const Token = EqualableType.of<unknown, 'Token'>('Token')
 
-class DBConnection extends MySqlConnection<'DBConnection'> { }
+class DBConnection extends MySqlConnection<'DBConnection'> {}
 
 class TUsers extends Table<DBConnection, 'TUsers'> {
     id = this.column('id', 'int')
@@ -34,8 +34,8 @@ class ParamsOfTheLog extends InterceptorQueryRunner<undefined> {
         this.seen.push(params.slice())
         return undefined
     }
-    onQueryResult(): void { }
-    onQueryError(): void { }
+    onQueryResult(): void {}
+    onQueryError(): void {}
 }
 
 /** What the driver receives for each query */
@@ -69,7 +69,11 @@ function bunSqlMySql(received: Received[]): SQL {
 function selectWithTokens(runner: QueryRunner, body: string): Promise<unknown> {
     const conn = new DBConnection(runner)
     const condition = conn.dynamicConditionFor({ token: tUsers.token })
-    return conn.selectFrom(tUsers).where(condition.withValues(JSON.parse(body))).select({ id: tUsers.id }).executeSelectMany()
+    return conn
+        .selectFrom(tUsers)
+        .where(condition.withValues(JSON.parse(body)))
+        .select({ id: tUsers.id })
+        .executeSelectMany()
 }
 
 describe('MySql2QueryRunner: an array or an object of a type of the user', () => {
@@ -112,7 +116,8 @@ describe('MySql2QueryRunner: an array or an object of a type of the user', () =>
         const buffer = Buffer.from([1, 2])
         const runner = new MySql2QueryRunner(mySql2Connection(received))
         const conn = new DBConnection(runner)
-        await conn.selectFrom(tUsers)
+        await conn
+            .selectFrom(tUsers)
             .where(tUsers.token.in([date, buffer, 'x']))
             .select({ id: tUsers.id })
             .executeSelectMany()
@@ -127,6 +132,6 @@ describe.skipIf(!isBun)('BunSqlMySqlQueryRunner: an array or an object of a type
         const runner = new BunSqlMySqlQueryRunner(bunSqlMySql(received))
         await selectWithTokens(runner, '{"token":{"equals":["a","b"]}}')
         await selectWithTokens(runner, '{"token":{"equals":{"email":1}}}')
-        expect(received.map(it => it.values)).toEqual([['["a","b"]'], ['{"email":1}']])
+        expect(received.map((it) => it.values)).toEqual([['["a","b"]'], ['{"email":1}']])
     })
 })

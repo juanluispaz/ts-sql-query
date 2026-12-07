@@ -34,7 +34,11 @@ for (const { version, compatibilityVersion, label } of await environmentVersions
             { runner: 'PgQueryRunner', enabled: isRealDbEnabled('postgres', 'docker', version, 'pg'), needsConnection: true },
             { runner: 'PostgresQueryRunner', enabled: isRealDbEnabled('postgres', 'docker', version, 'postgres'), needsConnection: true },
             { runner: 'PgLiteQueryRunner', enabled: version === 'newest' && isRealDbEnabled('postgres', 'wasm', 'newest', 'pglite'), needsConnection: false },
-            { runner: 'BunSqlPostgresQueryRunner', enabled: isBun && isRealDbEnabled('postgres', 'docker', version, 'bun_sql_postgres'), needsConnection: true },
+            {
+                runner: 'BunSqlPostgresQueryRunner',
+                enabled: isBun && isRealDbEnabled('postgres', 'docker', version, 'bun_sql_postgres'),
+                needsConnection: true,
+            },
         ],
     })
 }
@@ -46,10 +50,22 @@ describeRunnerRequirements({
     probe,
     acquire,
     enabled: pgEnabled && isEnvironmentVersionSelected('postgres', 'newest'),
-    requirements: ['PgPoolQueryRunner', 'PgQueryRunner'].flatMap(runner => [
+    requirements: ['PgPoolQueryRunner', 'PgQueryRunner'].flatMap((runner) => [
         { title: `${runner} with binary: true is rejected in UTC`, runner, options: { binary: true }, zone: 'UTC', expected: 'rejected' as const },
-        { title: `${runner} with binary: true is rejected in Europe/Madrid`, runner, options: { binary: true }, zone: 'Europe/Madrid', expected: 'rejected' as const },
-        { title: `${runner} with binary: false is accepted in Europe/Madrid`, runner, options: { binary: false }, zone: 'Europe/Madrid', expected: 'created' as const },
+        {
+            title: `${runner} with binary: true is rejected in Europe/Madrid`,
+            runner,
+            options: { binary: true },
+            zone: 'Europe/Madrid',
+            expected: 'rejected' as const,
+        },
+        {
+            title: `${runner} with binary: false is accepted in Europe/Madrid`,
+            runner,
+            options: { binary: false },
+            zone: 'Europe/Madrid',
+            expected: 'created' as const,
+        },
         { title: `${runner} without binary is accepted in Europe/Madrid`, runner, zone: 'Europe/Madrid', expected: 'created' as const },
     ]),
 })
@@ -62,8 +78,20 @@ describeRunnerRequirements({
     acquire,
     enabled: isRealDbEnabled('postgres', 'docker', 'newest', 'postgres') && isEnvironmentVersionSelected('postgres', 'newest'),
     requirements: [
-        { title: 'PostgresQueryRunner with infer: true is rejected in Europe/Madrid', runner: 'PostgresQueryRunner', options: { infer: true }, zone: 'Europe/Madrid', expected: 'rejected' },
-        { title: 'PostgresQueryRunner with infer: true is accepted in UTC', runner: 'PostgresQueryRunner', options: { infer: true }, zone: 'UTC', expected: 'created' },
+        {
+            title: 'PostgresQueryRunner with infer: true is rejected in Europe/Madrid',
+            runner: 'PostgresQueryRunner',
+            options: { infer: true },
+            zone: 'Europe/Madrid',
+            expected: 'rejected',
+        },
+        {
+            title: 'PostgresQueryRunner with infer: true is accepted in UTC',
+            runner: 'PostgresQueryRunner',
+            options: { infer: true },
+            zone: 'UTC',
+            expected: 'created',
+        },
         { title: 'PostgresQueryRunner without infer is accepted in Europe/Madrid', runner: 'PostgresQueryRunner', zone: 'Europe/Madrid', expected: 'created' },
     ],
 })

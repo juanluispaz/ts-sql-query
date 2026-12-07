@@ -19,7 +19,7 @@ interface FakeState {
 
 type Callback = (error: null, result?: unknown) => void
 
-function fakeMySql2Pool(options: { frozen?: boolean } = {}): { pool: MySql2Pool, state: FakeState } {
+function fakeMySql2Pool(options: { frozen?: boolean } = {}): { pool: MySql2Pool; state: FakeState } {
     const state: FakeState = { configReads: 0, released: 0, statements: [] }
     const connection = {
         get config() {
@@ -57,12 +57,11 @@ function fakeMySql2Pool(options: { frozen?: boolean } = {}): { pool: MySql2Pool,
     return { pool: pool as unknown as MySql2Pool, state }
 }
 
-function fakeMssqlPool(): { pool: ConnectionPool, state: FakeState } {
+function fakeMssqlPool(): { pool: ConnectionPool; state: FakeState } {
     const state: FakeState = { configReads: 0, released: 0, statements: [] }
     const request = (on: string) => ({
         arrayRowMode: false,
-        input() {
-        },
+        input() {},
         query(sql: string) {
             state.statements.push(on + ': ' + sql)
             return Promise.resolve({ recordset: [{ value: 1 }], rowsAffected: [1] })
@@ -88,8 +87,7 @@ function fakeMssqlPool(): { pool: ConnectionPool, state: FakeState } {
                     state.statements.push('rollback')
                     return Promise.resolve()
                 },
-                on() {
-                },
+                on() {},
                 request: () => request('transaction'),
             }
         },
@@ -109,7 +107,7 @@ interface PendingConnection {
 type ErrorCallback = (error: Error | null, result?: unknown) => void
 
 /** A pool of mysql2 that gives a new connection on each request, whose statements answer when the test says */
-function fakeMySql2PoolOfPendingQueries(): { pool: MySql2Pool, connections: PendingConnection[] } {
+function fakeMySql2PoolOfPendingQueries(): { pool: MySql2Pool; connections: PendingConnection[] } {
     const connections: PendingConnection[] = []
     const pool = {
         getConnection(callback: (error: null, connection: unknown) => void) {
@@ -150,7 +148,10 @@ async function settle(): Promise<void> {
 }
 
 function reasonOfTheRejection(promise: Promise<unknown>): Promise<string | undefined> {
-    return promise.then(() => undefined, (error: TsSqlError) => error.errorReason.reason)
+    return promise.then(
+        () => undefined,
+        (error: TsSqlError) => error.errorReason.reason,
+    )
 }
 
 function answerNextQuery(connection: PendingConnection | undefined): void {
@@ -158,7 +159,7 @@ function answerNextQuery(connection: PendingConnection | undefined): void {
 }
 
 function failNextStatement(connection: PendingConnection | undefined, error: Error): void {
-    (connection!.pending.shift()! as ErrorCallback)(error)
+    ;(connection!.pending.shift()! as ErrorCallback)(error)
 }
 
 describe('PoolQueryRunnerReuse', () => {
@@ -218,10 +219,10 @@ describe('PoolQueryRunnerReuse', () => {
         const first = runner.executeQuery('selectManyRows', 'select 1 as value', [])
         const second = runner.executeQuery('selectManyRows', 'select 2 as value', [])
         expect(await reasonOfTheRejection(second)).toBe('FORBIDDEN_CONCURRENT_USAGE')
-        expect(connections.map(connection => connection.released)).toEqual([0, 1])
+        expect(connections.map((connection) => connection.released)).toEqual([0, 1])
         answerNextQuery(connections[0])
         expect(await first).toEqual([{ value: 'connection1' }])
-        expect(connections.map(connection => connection.released)).toEqual([1, 1])
+        expect(connections.map((connection) => connection.released)).toEqual([1, 1])
     })
 
     test('MySql2PoolQueryRunner/two-queries-on-the-same-connection-give-it-back-when-the-last-one-ends', async () => {
@@ -249,10 +250,10 @@ describe('PoolQueryRunnerReuse', () => {
         const first = runner.executeQuery('selectManyRows', 'select 1 as value', [])
         const second = runner.execute(() => Promise.resolve('done'))
         expect(await reasonOfTheRejection(second)).toBe('FORBIDDEN_CONCURRENT_USAGE')
-        expect(connections.map(connection => connection.released)).toEqual([0, 1])
+        expect(connections.map((connection) => connection.released)).toEqual([0, 1])
         answerNextQuery(connections[0])
         expect(await first).toEqual([{ value: 'connection1' }])
-        expect(connections.map(connection => connection.released)).toEqual([1, 1])
+        expect(connections.map((connection) => connection.released)).toEqual([1, 1])
     })
 
     test('MySql2PoolQueryRunner/a-transaction-begun-while-a-query-still-runs-on-the-connection-of-the-last-one-begins-on-a-connection-of-its-own', async () => {
@@ -290,7 +291,7 @@ describe('PoolQueryRunnerReuse', () => {
         await settle()
         answerNextQuery(connections[1])
         await commitOfTheSecond
-        expect(connections.map(connection => connection.released)).toEqual([1, 1])
+        expect(connections.map((connection) => connection.released)).toEqual([1, 1])
     })
 
     test('MySql2PoolQueryRunner/a-begin-that-fails-gives-back-the-connection-when-the-query-already-on-it-ends', async () => {
@@ -304,7 +305,12 @@ describe('PoolQueryRunnerReuse', () => {
         await settle()
         expect(connections[0]!.statements).toEqual(['begin', 'select 2 as value'])
         failNextStatement(connections[0], new Error('begin failed'))
-        expect(await first.then(() => 'resolved', (error: Error) => error.message)).toContain('begin failed')
+        expect(
+            await first.then(
+                () => 'resolved',
+                (error: Error) => error.message,
+            ),
+        ).toContain('begin failed')
         expect(connections[0]!.released).toBe(0)
         answerNextQuery(connections[0])
         expect(await second).toEqual([{ value: 'connection1' }])
@@ -335,7 +341,14 @@ describe('PoolQueryRunnerReuse', () => {
         await runner.executeRollback()
         expect(runner.isTransactionActive()).toBe(false)
         await runner.executeQuery('selectManyRows', 'select 4 as value', [])
-        expect(state.statements).toEqual(['pool: select 1 as value', 'begin', 'transaction: select 2 as value', 'transaction: select 3 as value', 'rollback', 'pool: select 4 as value'])
+        expect(state.statements).toEqual([
+            'pool: select 1 as value',
+            'begin',
+            'transaction: select 2 as value',
+            'transaction: select 3 as value',
+            'rollback',
+            'pool: select 4 as value',
+        ])
         expect(state.configReads).toBe(readsOfTheFirstQuery)
     })
 

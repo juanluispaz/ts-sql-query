@@ -16,7 +16,10 @@ const runtimeArguments = probeArguments(probe)
 const zones = ['UTC', 'Europe/Madrid', 'America/New_York', 'Asia/Kolkata', 'Europe/London', 'Pacific/Pago_Pago', 'Pacific/Kiritimati']
 
 function run(zone: string, mode: 'with-option' | 'without-option', compatibilityVersion = Number.POSITIVE_INFINITY, driver = 'native'): string[] {
-    const result = spawnSync(process.execPath, [...runtimeArguments, mode, String(compatibilityVersion), driver], { encoding: 'utf8', env: { ...process.env, TZ: zone } })
+    const result = spawnSync(process.execPath, [...runtimeArguments, mode, String(compatibilityVersion), driver], {
+        encoding: 'utf8',
+        env: { ...process.env, TZ: zone },
+    })
     expect(result.stderr).toBe('')
     expect(result.status).toBe(0)
     return JSON.parse(result.stdout)

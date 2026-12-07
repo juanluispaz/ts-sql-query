@@ -32,7 +32,7 @@ interface FileTypes {
     readonly aliases: Map<string, ts.TypeAliasDeclaration>
     readonly interfaces: Map<string, ts.InterfaceDeclaration[]>
     /** A name imported from a module of src/: the module and the name there */
-    readonly imports: Map<string, { readonly file: string, readonly name: string }>
+    readonly imports: Map<string, { readonly file: string; readonly name: string }>
     /** A namespace imported from a module of src/ (`import * as m`): the module */
     readonly namespaces: Map<string, string>
 }
@@ -44,14 +44,14 @@ function resolvedFile(file: string, specifier: string): string {
 function typesOf(file: string, source: ts.SourceFile): FileTypes {
     const aliases = new Map<string, ts.TypeAliasDeclaration>()
     const interfaces = new Map<string, ts.InterfaceDeclaration[]>()
-    const imports = new Map<string, { file: string, name: string }>()
+    const imports = new Map<string, { file: string; name: string }>()
     const namespaces = new Map<string, string>()
     for (const statement of source.statements) {
         if (ts.isTypeAliasDeclaration(statement)) {
             aliases.set(statement.name.text, statement)
         } else if (ts.isInterfaceDeclaration(statement)) {
             // An interface may be declared in several pieces that merge
-            interfaces.set(statement.name.text, [...interfaces.get(statement.name.text) ?? [], statement])
+            interfaces.set(statement.name.text, [...(interfaces.get(statement.name.text) ?? []), statement])
         } else if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier) && statement.moduleSpecifier.text.startsWith('.')) {
             const target = resolvedFile(file, statement.moduleSpecifier.text)
             const bindings = statement.importClause?.namedBindings
@@ -91,8 +91,14 @@ function referencesOf(file: string, declarations: readonly (ts.TypeAliasDeclarat
             named(node.typeName)
         } else if (ts.isExpressionWithTypeArguments(node)) {
             named(node.expression)
-        } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal)
-            && node.argument.literal.text.startsWith('.') && node.qualifier && ts.isIdentifier(node.qualifier)) {
+        } else if (
+            ts.isImportTypeNode(node) &&
+            ts.isLiteralTypeNode(node.argument) &&
+            ts.isStringLiteral(node.argument.literal) &&
+            node.argument.literal.text.startsWith('.') &&
+            node.qualifier &&
+            ts.isIdentifier(node.qualifier)
+        ) {
             references.push({ name: node.qualifier.text, file: resolvedFile(file, node.argument.literal.text) })
         }
         node.forEachChild(visit)
@@ -137,7 +143,10 @@ interface Graph {
 /** The graph of references of the type aliases and interfaces of the files (paths relative to the root) */
 async function graphOf(files: readonly string[]): Promise<Graph> {
     const api = await openTsApi()
-    const sources = await parseSourceFiles(api, files.map(file => join(ROOT, file))).finally(() => api.close())
+    const sources = await parseSourceFiles(
+        api,
+        files.map((file) => join(ROOT, file)),
+    ).finally(() => api.close())
     const types = new Map<string, FileTypes>()
     for (let i = 0; i < files.length; i++) {
         types.set(files[i]!, typesOf(files[i]!, sources[i]!))
@@ -175,7 +184,10 @@ async function graphOf(files: readonly string[]): Promise<Graph> {
             }
             graph.edges.set(key, [...targets])
             if (isAlias) {
-                graph.aliasEdges.set(key, [...targets].filter(target => declared(target.slice(0, target.lastIndexOf(':')), target.slice(target.lastIndexOf(':') + 1)) === 'alias'))
+                graph.aliasEdges.set(
+                    key,
+                    [...targets].filter((target) => declared(target.slice(0, target.lastIndexOf(':')), target.slice(target.lastIndexOf(':') + 1)) === 'alias'),
+                )
             } else {
                 graph.interfaceKeys.add(key)
             }
@@ -248,8 +260,8 @@ function recursiveAliases(graph: Graph): AliasKey[] {
 function walkingAliasesInCyclesThroughInterfaces(graph: Graph): AliasKey[] {
     const result: AliasKey[] = []
     for (const component of cyclesOf(graph.edges)) {
-        if (component.some(key => graph.interfaceKeys.has(key))) {
-            result.push(...component.filter(key => graph.walking.has(key)))
+        if (component.some((key) => graph.interfaceKeys.has(key))) {
+            result.push(...component.filter((key) => graph.walking.has(key)))
         }
     }
     return result.sort()
@@ -260,7 +272,9 @@ const FIXTURE = 'test/runners/general/recursiveTypes'
 describe('The detection finds each kind of recursive type in the fixture', () => {
     let graph: Graph
     beforeAll(async () => {
-        const files = readdirSync(join(ROOT, FIXTURE)).filter(file => file.endsWith('.ts')).map(file => `${FIXTURE}/${file}`)
+        const files = readdirSync(join(ROOT, FIXTURE))
+            .filter((file) => file.endsWith('.ts'))
+            .map((file) => `${FIXTURE}/${file}`)
         graph = await graphOf(files)
     }, 60_000)
 
@@ -278,34 +292,35 @@ describe('The detection finds each kind of recursive type in the fixture', () =>
     })
 
     test('the-fluent-pair-is-not-reported', () => {
-        const fluent = [...graph.edges.keys()].filter(key => key.startsWith(`${FIXTURE}/fluent.ts:`)).sort()
+        const fluent = [...graph.edges.keys()].filter((key) => key.startsWith(`${FIXTURE}/fluent.ts:`)).sort()
         expect(fluent).toEqual([`${FIXTURE}/fluent.ts:NextOf`, `${FIXTURE}/fluent.ts:Select`, `${FIXTURE}/fluent.ts:Where`])
         // a cycle it is, but of interfaces and an alias that walks nothing
-        expect(cyclesOf(graph.edges).some(component => component.includes(`${FIXTURE}/fluent.ts:Select`))).toBe(true)
+        expect(cyclesOf(graph.edges).some((component) => component.includes(`${FIXTURE}/fluent.ts:Select`))).toBe(true)
         const reported = new Set([...recursiveAliases(graph), ...walkingAliasesInCyclesThroughInterfaces(graph)])
-        expect(fluent.filter(key => reported.has(key))).toEqual([])
+        expect(fluent.filter((key) => reported.has(key))).toEqual([])
     })
 })
 
 describe('The types of the library are not recursive', () => {
     let graph: Graph
     beforeAll(async () => {
-        const files = execSync("git ls-files 'src/*.ts'", { cwd: ROOT, encoding: 'utf8' }).split('\n')
-            .filter(file => file !== '' && !file.endsWith('.d.ts') && !file.startsWith('src/undistributed/'))
+        const files = execSync("git ls-files 'src/*.ts'", { cwd: ROOT, encoding: 'utf8' })
+            .split('\n')
+            .filter((file) => file !== '' && !file.endsWith('.d.ts') && !file.startsWith('src/undistributed/'))
         graph = await graphOf(files)
     }, 60_000)
 
     test('no-type-alias-refers-to-itself', () => {
-        expect(recursiveAliases(graph).filter(key => EXCEPTIONS[key] === undefined)).toEqual([])
+        expect(recursiveAliases(graph).filter((key) => EXCEPTIONS[key] === undefined)).toEqual([])
     })
 
     test('no-type-alias-that-walks-a-structure-refers-to-itself-through-an-interface', () => {
-        expect(walkingAliasesInCyclesThroughInterfaces(graph).filter(key => EXCEPTIONS[key] === undefined)).toEqual([])
+        expect(walkingAliasesInCyclesThroughInterfaces(graph).filter((key) => EXCEPTIONS[key] === undefined)).toEqual([])
     })
 
     test('every-exception-is-still-needed', () => {
         const recursive = new Set([...recursiveAliases(graph), ...walkingAliasesInCyclesThroughInterfaces(graph)])
-        expect(Object.keys(EXCEPTIONS).filter(key => !recursive.has(key))).toEqual([])
+        expect(Object.keys(EXCEPTIONS).filter((key) => !recursive.has(key))).toEqual([])
     })
 
     test('the-aliases-and-their-references-are-read', () => {
@@ -313,9 +328,9 @@ describe('The types of the library are not recursive', () => {
         // next level, of the same file
         expect(graph.aliasEdges.size).toBeGreaterThan(500)
         const levels = [...graph.aliasEdges.entries()].filter(([key]) => key.startsWith('src/complexProjections/'))
-        expect(levels.some(([key, targets]) => targets.some(target => target !== key && target.startsWith('src/complexProjections/')))).toBe(true)
+        expect(levels.some(([key, targets]) => targets.some((target) => target !== key && target.startsWith('src/complexProjections/')))).toBe(true)
         // and the interfaces, with what they extend
         expect(graph.interfaceKeys.size).toBeGreaterThan(100)
-        expect([...graph.interfaceKeys].some(key => graph.edges.get(key)!.length > 0)).toBe(true)
+        expect([...graph.interfaceKeys].some((key) => graph.edges.get(key)!.length > 0)).toBe(true)
     })
 })

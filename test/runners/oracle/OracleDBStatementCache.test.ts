@@ -10,7 +10,7 @@ import { OracleDBQueryRunner } from '#ts-sql-query/oracle/oracledb'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 
-class DBConnection extends OracleConnection<'DBConnection'> { }
+class DBConnection extends OracleConnection<'DBConnection'> {}
 
 describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Oracle: the statement cache of oracledb, with binds of other types', () => {
     let db: Awaited<ReturnType<typeof acquireRunnerTestDatabase>> | undefined
@@ -59,15 +59,22 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
     })
 
     test('a-case-of-binds-and-a-union-of-constants-are-read-with-their-own-type', async () => {
-        const caseOf = (value: number | string) => conn.selectFromNoTable()
-            .selectOneColumn(conn.fragmentWithType('string', 'required').sql`case when 1 = 1 then ${conn.const(String(value), 'string')} end`)
-            .executeSelectOne()
+        const caseOf = (value: number | string) =>
+            conn
+                .selectFromNoTable()
+                .selectOneColumn(conn.fragmentWithType('string', 'required').sql`case when 1 = 1 then ${conn.const(String(value), 'string')} end`)
+                .executeSelectOne()
         expect(await caseOf(1)).toBe('1')
-        const unionOf = (first: number, second: number) => conn.selectFromNoTable().select({ v: conn.const(first, 'int') })
-            .unionAll(conn.selectFromNoTable().select({ v: conn.const(second, 'int') }))
-            .executeSelectMany()
+        const unionOf = (first: number, second: number) =>
+            conn
+                .selectFromNoTable()
+                .select({ v: conn.const(first, 'int') })
+                .unionAll(conn.selectFromNoTable().select({ v: conn.const(second, 'int') }))
+                .executeSelectMany()
         expect(await unionOf(1, 2)).toEqual([{ v: 1 }, { v: 2 }])
-        const textUnion = await conn.selectFromNoTable().select({ v: conn.const('a', 'string') })
+        const textUnion = await conn
+            .selectFromNoTable()
+            .select({ v: conn.const('a', 'string') })
             .unionAll(conn.selectFromNoTable().select({ v: conn.const('b', 'string') }))
             .executeSelectMany()
         expect(textUnion).toEqual([{ v: 'a' }, { v: 'b' }])
@@ -75,10 +82,18 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
     })
 
     test('a-statement-without-binds-has-no-comment-and-repeated-binds-are-counted', async () => {
-        expect(await conn.selectFromNoTable().selectOneColumn(conn.fragmentWithType('int', 'required').sql`1`).executeSelectOne()).toBe(1)
+        expect(
+            await conn
+                .selectFromNoTable()
+                .selectOneColumn(conn.fragmentWithType('int', 'required').sql`1`)
+                .executeSelectOne(),
+        ).toBe(1)
         expect(sent.at(-1)).toBe('select 1 as "result" from dual')
         await conn.selectFromNoTable().selectOneColumn(conn.const(1, 'int').equals(1)).executeSelectOne()
-        await conn.selectFromNoTable().selectOneColumn(conn.const(1, 'int').in([1, 2, 3, 4])).executeSelectOne()
+        await conn
+            .selectFromNoTable()
+            .selectOneColumn(conn.const(1, 'int').in([1, 2, 3, 4]))
+            .executeSelectOne()
         expect(sent.slice(-2)).toEqual([
             'select case when :0 = :1 then 1 else 0 end as "result" from dual /* binds: nn */',
             'select case when :0 in (:1, :2, :3, :4) then 1 else 0 end as "result" from dual /* binds: n5 */',

@@ -5,12 +5,21 @@
 
 import { SqlServerConnection } from '#ts-sql-query/sqlserver'
 import { Table, type QueryRunner } from '#ts-sql-query'
-import { creationOutcome, dateGetterOf, sqlServerTemporalDialect, printResult, probeConfig, runTemporalProbe, timeGetterOf, type TemporalColumnOps } from '../../lib/localTemporalValuesProbe.js'
+import {
+    creationOutcome,
+    dateGetterOf,
+    sqlServerTemporalDialect,
+    printResult,
+    probeConfig,
+    runTemporalProbe,
+    timeGetterOf,
+    type TemporalColumnOps,
+} from '../../lib/localTemporalValuesProbe.js'
 
 interface Config {
     mode: 'cases' | 'create'
     runner: string
-    options: { useUTC?: boolean, compatibilityVersion?: number }
+    options: { useUTC?: boolean; compatibilityVersion?: number }
     connection: { config: import('mssql').config } | undefined
 }
 
@@ -25,7 +34,7 @@ const poolConfig: import('mssql').config = {
     pool: { max: 2, min: 0 },
 }
 
-async function createRunner(): Promise<{ runner: QueryRunner, close: () => Promise<unknown> }> {
+async function createRunner(): Promise<{ runner: QueryRunner; close: () => Promise<unknown> }> {
     switch (config.runner) {
         case 'MssqlPoolQueryRunner': {
             const { MssqlPoolQueryRunner } = await import('#ts-sql-query/sqlserver/mssql')
@@ -72,9 +81,21 @@ function opsFor(conn: DBConnection): Partial<Record<'d' | 't' | DateTimeName, Te
             update: (id, value) => conn.update(tValues).setIfValue(sets(value)).where(tValues.id.equals(id)).executeUpdate(),
             insertFromSelectOfConsts: (id, value) => {
                 switch (name) {
-                    case 'dt': return conn.insertInto(tValues).from(conn.selectFromNoTable().select({ id: conn.const(id, 'int'), dt: conn.const(value, 'localDateTime') })).executeInsert()
-                    case 'dtx': return conn.insertInto(tValues).from(conn.selectFromNoTable().select({ id: conn.const(id, 'int'), dtx: conn.const(value, 'localDateTime') })).executeInsert()
-                    case 'dtz': return conn.insertInto(tValues).from(conn.selectFromNoTable().select({ id: conn.const(id, 'int'), dtz: conn.const(value, 'localDateTime') })).executeInsert()
+                    case 'dt':
+                        return conn
+                            .insertInto(tValues)
+                            .from(conn.selectFromNoTable().select({ id: conn.const(id, 'int'), dt: conn.const(value, 'localDateTime') }))
+                            .executeInsert()
+                    case 'dtx':
+                        return conn
+                            .insertInto(tValues)
+                            .from(conn.selectFromNoTable().select({ id: conn.const(id, 'int'), dtx: conn.const(value, 'localDateTime') }))
+                            .executeInsert()
+                    case 'dtz':
+                        return conn
+                            .insertInto(tValues)
+                            .from(conn.selectFromNoTable().select({ id: conn.const(id, 'int'), dtz: conn.const(value, 'localDateTime') }))
+                            .executeInsert()
                 }
             },
             equals: (id, value) => byId(id).where(column.equals(value)).selectOneColumn(tValues.id).executeSelectMany(),
@@ -83,7 +104,11 @@ function opsFor(conn: DBConnection): Partial<Record<'d' | 't' | DateTimeName, Te
             selectConst: (value) => conn.selectFromNoTable().selectOneColumn(conn.const(value, 'localDateTime')).executeSelectOne(),
             selectConstGetter: (value, getter) => conn.selectFromNoTable().selectOneColumn(conn.const(value, 'localDateTime')[getter]()).executeSelectOne(),
             read: (id) => byId(id).selectOneColumn(column).executeSelectOne(),
-            readAggregateAsArray: (id) => byId(id).select({ values: conn.aggregateAsArray({ v: column }) }).executeSelectOne().then(row => row.values.map(element => element.v ?? null)),
+            readAggregateAsArray: (id) =>
+                byId(id)
+                    .select({ values: conn.aggregateAsArray({ v: column }) })
+                    .executeSelectOne()
+                    .then((row) => row.values.map((element) => element.v ?? null)),
             readGetter: (id, getter) => byId(id).selectOneColumn(column[getter]()).executeSelectOne(),
         }
     }
@@ -91,27 +116,45 @@ function opsFor(conn: DBConnection): Partial<Record<'d' | 't' | DateTimeName, Te
         d: {
             insert: (id, value) => conn.insertInto(tValues).set({ id, d: value }).executeInsert(),
             update: (id, value) => conn.update(tValues).set({ d: value }).where(tValues.id.equals(id)).executeUpdate(),
-            insertFromSelectOfConsts: (id, value) => conn.insertInto(tValues).from(conn.selectFromNoTable().select({ id: conn.const(id, 'int'), d: conn.const(value, 'localDate') })).executeInsert(),
+            insertFromSelectOfConsts: (id, value) =>
+                conn
+                    .insertInto(tValues)
+                    .from(conn.selectFromNoTable().select({ id: conn.const(id, 'int'), d: conn.const(value, 'localDate') }))
+                    .executeInsert(),
             equals: (id, value) => byId(id).where(tValues.d.equals(value)).selectOneColumn(tValues.id).executeSelectMany(),
             in: (id, values) => byId(id).where(tValues.d.in(values)).selectOneColumn(tValues.id).executeSelectMany(),
             between: (id, from, to) => byId(id).where(tValues.d.between(from, to)).selectOneColumn(tValues.id).executeSelectMany(),
             selectConst: (value) => conn.selectFromNoTable().selectOneColumn(conn.const(value, 'localDate')).executeSelectOne(),
-            selectConstGetter: (value, getter) => conn.selectFromNoTable().selectOneColumn(conn.const(value, 'localDate')[dateGetterOf(getter)]()).executeSelectOne(),
+            selectConstGetter: (value, getter) =>
+                conn.selectFromNoTable().selectOneColumn(conn.const(value, 'localDate')[dateGetterOf(getter)]()).executeSelectOne(),
             read: (id) => byId(id).selectOneColumn(tValues.d).executeSelectOne(),
-            readAggregateAsArray: (id) => byId(id).select({ values: conn.aggregateAsArray({ v: tValues.d }) }).executeSelectOne().then(row => row.values.map(element => element.v ?? null)),
+            readAggregateAsArray: (id) =>
+                byId(id)
+                    .select({ values: conn.aggregateAsArray({ v: tValues.d }) })
+                    .executeSelectOne()
+                    .then((row) => row.values.map((element) => element.v ?? null)),
             readGetter: (id, getter) => byId(id).selectOneColumn(tValues.d[dateGetterOf(getter)]()).executeSelectOne(),
         },
         t: {
             insert: (id, value) => conn.insertInto(tValues).set({ id, t: value }).executeInsert(),
             update: (id, value) => conn.update(tValues).set({ t: value }).where(tValues.id.equals(id)).executeUpdate(),
-            insertFromSelectOfConsts: (id, value) => conn.insertInto(tValues).from(conn.selectFromNoTable().select({ id: conn.const(id, 'int'), t: conn.const(value, 'localTime') })).executeInsert(),
+            insertFromSelectOfConsts: (id, value) =>
+                conn
+                    .insertInto(tValues)
+                    .from(conn.selectFromNoTable().select({ id: conn.const(id, 'int'), t: conn.const(value, 'localTime') }))
+                    .executeInsert(),
             equals: (id, value) => byId(id).where(tValues.t.equals(value)).selectOneColumn(tValues.id).executeSelectMany(),
             in: (id, values) => byId(id).where(tValues.t.in(values)).selectOneColumn(tValues.id).executeSelectMany(),
             between: (id, from, to) => byId(id).where(tValues.t.between(from, to)).selectOneColumn(tValues.id).executeSelectMany(),
             selectConst: (value) => conn.selectFromNoTable().selectOneColumn(conn.const(value, 'localTime')).executeSelectOne(),
-            selectConstGetter: (value, getter) => conn.selectFromNoTable().selectOneColumn(conn.const(value, 'localTime')[timeGetterOf(getter)]()).executeSelectOne(),
+            selectConstGetter: (value, getter) =>
+                conn.selectFromNoTable().selectOneColumn(conn.const(value, 'localTime')[timeGetterOf(getter)]()).executeSelectOne(),
             read: (id) => byId(id).selectOneColumn(tValues.t).executeSelectOne(),
-            readAggregateAsArray: (id) => byId(id).select({ values: conn.aggregateAsArray({ v: tValues.t }) }).executeSelectOne().then(row => row.values.map(element => element.v ?? null)),
+            readAggregateAsArray: (id) =>
+                byId(id)
+                    .select({ values: conn.aggregateAsArray({ v: tValues.t }) })
+                    .executeSelectOne()
+                    .then((row) => row.values.map((element) => element.v ?? null)),
             readGetter: (id, getter) => byId(id).selectOneColumn(tValues.t[timeGetterOf(getter)]()).executeSelectOne(),
         },
         dt: localDateTime('dt'),
@@ -122,11 +165,13 @@ function opsFor(conn: DBConnection): Partial<Record<'d' | 't' | DateTimeName, Te
 
 if (config.mode === 'create') {
     let close: (() => Promise<unknown>) | undefined
-    printResult(await creationOutcome(async () => {
-        const created = await createRunner()
-        close = created.close
-        return created.runner
-    }, sqlServerTemporalDialect.selectOne))
+    printResult(
+        await creationOutcome(async () => {
+            const created = await createRunner()
+            close = created.close
+            return created.runner
+        }, sqlServerTemporalDialect.selectOne),
+    )
     await close?.()
 } else {
     const { runner, close } = await createRunner()

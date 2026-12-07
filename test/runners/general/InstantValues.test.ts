@@ -18,28 +18,35 @@ class DBConnectionInMadrid extends PostgreSqlConnection<'DBConnectionInMadrid'> 
 }
 class MySqlDBConnection extends MySqlConnection<'MySqlDBConnection'> {}
 
-const tEvent = new class TEvent extends Table<DBConnection, 'TEvent'> {
+const tEvent = new (class TEvent extends Table<DBConnection, 'TEvent'> {
     id = this.primaryKey('id', 'int')
     at = this.column('at', 'instant')
     moment = this.column('moment', 'localDateTime')
-    constructor() { super('event') }
-}()
-const tEventInMadrid = new class TEventInMadrid extends Table<DBConnectionInMadrid, 'TEventInMadrid'> {
+    constructor() {
+        super('event')
+    }
+})()
+const tEventInMadrid = new (class TEventInMadrid extends Table<DBConnectionInMadrid, 'TEventInMadrid'> {
     at = this.column('at', 'instant')
-    constructor() { super('event') }
-}()
-const tMySqlEvent = new class TMySqlEvent extends Table<MySqlDBConnection, 'TMySqlEvent'> {
+    constructor() {
+        super('event')
+    }
+})()
+const tMySqlEvent = new (class TMySqlEvent extends Table<MySqlDBConnection, 'TMySqlEvent'> {
     id = this.primaryKey('id', 'int')
     at = this.column('at', 'instant')
-    constructor() { super('event') }
-}()
+    constructor() {
+        super('event')
+    }
+})()
 
 let rowsToReturn: any[] = []
 let lastParams: any[] = []
-const mock = () => new MockQueryRunner((type, _query, params) => {
-    lastParams = params
-    return type === 'insert' ? 1 : type === 'selectOneRow' ? rowsToReturn[0] : rowsToReturn
-})
+const mock = () =>
+    new MockQueryRunner((type, _query, params) => {
+        lastParams = params
+        return type === 'insert' ? 1 : type === 'selectOneRow' ? rowsToReturn[0] : rowsToReturn
+    })
 const conn = new DBConnection(mock())
 const connInMadrid = new DBConnectionInMadrid(mock())
 const mySqlConn = new MySqlDBConnection(mock())
@@ -56,7 +63,11 @@ async function readAt(value: unknown): Promise<string> {
 async function sendAt(value: unknown): Promise<string> {
     rowsToReturn = []
     try {
-        await conn.selectFrom(tEvent).where(tEvent.at.equals(value as Temporal.Instant)).select({ id: tEvent.id }).executeSelectMany()
+        await conn
+            .selectFrom(tEvent)
+            .where(tEvent.at.equals(value as Temporal.Instant))
+            .select({ id: tEvent.id })
+            .executeSelectMany()
         return 'no error'
     } catch (error) {
         return error instanceof TsSqlError ? error.errorReason.reason : String(error)
@@ -72,11 +83,13 @@ function sqliteConnection(format: SqliteDateTimeFormat) {
     }
     return new Connection(mock())
 }
-const tSqliteEvent = new class TSqliteEvent extends Table<SqliteConnection<'SqliteDBConnection'>, 'TSqliteEvent'> {
+const tSqliteEvent = new (class TSqliteEvent extends Table<SqliteConnection<'SqliteDBConnection'>, 'TSqliteEvent'> {
     id = this.primaryKey('id', 'int')
     at = this.column('at', 'instant')
-    constructor() { super('event') }
-}()
+    constructor() {
+        super('event')
+    }
+})()
 
 describe('InstantValues', () => {
     test('an-instant-is-read-as-it-is', async () => {
@@ -99,7 +112,7 @@ describe('InstantValues', () => {
         // With a database in Madrid (UTC+1 in January, +2 in July)
         rowsToReturn = [{ at: '2024-01-14 10:15:30.123' }, { at: '2024-07-14 11:15:30.123' }, { at: '2024-01-14 18:15:30+09' }]
         const rows = await connInMadrid.selectFrom(tEventInMadrid).select({ at: tEventInMadrid.at }).executeSelectMany()
-        expect(rows.map(row => row.at.toString())).toEqual(['2024-01-14T09:15:30.123Z', '2024-07-14T09:15:30.123Z', '2024-01-14T09:15:30Z'])
+        expect(rows.map((row) => row.at.toString())).toEqual(['2024-01-14T09:15:30.123Z', '2024-07-14T09:15:30.123Z', '2024-01-14T09:15:30Z'])
     })
 
     test('a-date-of-a-driver-gives-its-instant', async () => {
@@ -129,7 +142,11 @@ describe('InstantValues', () => {
         rowsToReturn = []
         let reason = 'no error'
         try {
-            await conn.selectFrom(tEvent).where(tEvent.moment.equals(Temporal.Instant.from('2024-01-14T09:15:30Z') as unknown as Date)).select({ id: tEvent.id }).executeSelectMany()
+            await conn
+                .selectFrom(tEvent)
+                .where(tEvent.moment.equals(Temporal.Instant.from('2024-01-14T09:15:30Z') as unknown as Date))
+                .select({ id: tEvent.id })
+                .executeSelectMany()
         } catch (error) {
             reason = error instanceof TsSqlError ? error.message : String(error)
         }
@@ -138,7 +155,8 @@ describe('InstantValues', () => {
 
     test('each-database-receives-the-wall-clock-of-the-instant-in-utc', async () => {
         const instant = Temporal.Instant.from('2024-01-14T18:15:30.123456789+09:00')
-        await conn.selectFrom(tEvent)
+        await conn
+            .selectFrom(tEvent)
             .where(tEvent.at.equals(instant).or(tEvent.at.equals(Temporal.Instant.from('-000043-03-15T09:15:30.1Z'))))
             .select({ id: tEvent.id })
             .executeSelectMany()
@@ -151,7 +169,11 @@ describe('InstantValues', () => {
         const date = sqlServerTemporalDate(instant) as Date & { nanosecondDelta: number }
         expect([date.toISOString(), date.nanosecondDelta]).toEqual(['2024-01-14T09:15:30.123Z', 0.000456789])
         // Oracle: its text, converted with a format of its own
-        expect(oraclePlainTemporalForm(instant, false)).toEqual({ text: '2024-01-14 09:15:30.123456789 AD', conversion: 'to_timestamp', format: 'YYYY-MM-DD HH24:MI:SS.FF9 BC' })
+        expect(oraclePlainTemporalForm(instant, false)).toEqual({
+            text: '2024-01-14 09:15:30.123456789 AD',
+            conversion: 'to_timestamp',
+            format: 'YYYY-MM-DD HH24:MI:SS.FF9 BC',
+        })
     })
 
     test('sqlite-keeps-an-instant-as-a-local-date-time', async () => {
@@ -159,8 +181,12 @@ describe('InstantValues', () => {
         const sent: Record<string, unknown> = {}
         const read: Record<string, string> = {}
         const formats: SqliteDateTimeFormat[] = [
-            'localdate milliseconds as text', 'UTC seconds as text', 'UTC milliseconds as text using T separator and Z timezone',
-            'Julian day as real number', 'Unix time seconds as integer', 'Unix time milliseconds as integer',
+            'localdate milliseconds as text',
+            'UTC seconds as text',
+            'UTC milliseconds as text using T separator and Z timezone',
+            'Julian day as real number',
+            'Unix time seconds as integer',
+            'Unix time milliseconds as integer',
         ]
         for (const format of formats) {
             const sqlite = sqliteConnection(format)
@@ -190,13 +216,17 @@ describe('InstantValues', () => {
         // A text with an offset, written by another program, is that instant; a year before 1 keeps its sign
         const sqlite = sqliteConnection('localdate milliseconds as text')
         rowsToReturn = [{ at: '2024-01-14T18:15:30.123+09:00' }, { at: '-0043-03-15 09:15:30.000' }]
-        expect((await sqlite.selectFrom(tSqliteEvent).select({ at: tSqliteEvent.at }).executeSelectMany()).map(row => row.at.toString()))
-            .toEqual(['2024-01-14T09:15:30.123Z', '-000043-03-15T09:15:30Z'])
+        expect((await sqlite.selectFrom(tSqliteEvent).select({ at: tSqliteEvent.at }).executeSelectMany()).map((row) => row.at.toString())).toEqual([
+            '2024-01-14T09:15:30.123Z',
+            '-000043-03-15T09:15:30Z',
+        ])
     })
 
     test('a-runtime-without-temporal-fails-converting-a-value', () => {
         // Temporal is removed in a process of its own, never in the process of the tests
-        const read = resultOfOwnProcess<Record<'without' | 'withTemporalAgain', Record<'plainDateTime' | 'instant', string>>>(fileURLToPath(new URL('./ownProcess/runtimeWithoutTemporal.ts', import.meta.url)))
+        const read = resultOfOwnProcess<Record<'without' | 'withTemporalAgain', Record<'plainDateTime' | 'instant', string>>>(
+            fileURLToPath(new URL('./ownProcess/runtimeWithoutTemporal.ts', import.meta.url)),
+        )
         expect(read.without.instant).toBe('TEMPORAL_NOT_AVAILABLE')
         expect(read.withTemporalAgain.instant).toBe('2024-01-14T09:15:30Z')
     }, 60_000)

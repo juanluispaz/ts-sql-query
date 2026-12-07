@@ -24,10 +24,13 @@ describeOverADriverTransaction({
                     throw error
                 }
             },
-            run: sql => pool.request().query(sql),
+            run: (sql) => pool.request().query(sql),
             count: async () => Number((await pool.request().query('select count(*) as n from rt_given')).recordset[0].n),
-            close: async () => { await pool.close(); await db.release() },
+            close: async () => {
+                await pool.close()
+                await db.release()
+            },
         }
     },
-    createRunner: transaction => new MssqlPoolQueryRunner(transaction),
+    createRunner: (transaction) => new MssqlPoolQueryRunner(transaction),
 })

@@ -22,7 +22,10 @@ describeRunnerContract({
         connection.on('error', () => undefined)
         return {
             runner: new MariaDBQueryRunner(connection),
-            close: async () => { await connection.end(); await db.release() },
+            close: async () => {
+                await connection.end()
+                await db.release()
+            },
         }
     },
 })

@@ -26,10 +26,12 @@ function pool(): SQL {
 }
 
 let unhandled: string[] = []
-process.on('unhandledRejection', (reason: unknown) => { unhandled.push(reason instanceof Error ? reason.message : String(reason)) })
-const settled = () => new Promise(resolve => setTimeout(resolve, 20))
+process.on('unhandledRejection', (reason: unknown) => {
+    unhandled.push(reason instanceof Error ? reason.message : String(reason))
+})
+const settled = () => new Promise((resolve) => setTimeout(resolve, 20))
 
-const result: Record<string, { value?: unknown, unhandled: string[] }> = {}
+const result: Record<string, { value?: unknown; unhandled: string[] }> = {}
 
 // The listener sees a rejection left unhandled
 const leftUnhandled = Promise.reject(new Error('left unhandled'))
@@ -39,7 +41,7 @@ result['control'] = { unhandled }
 
 unhandled = []
 const executed = new BunSqlPostgresQueryRunner(pool())
-const rows = await executed.execute(connection => (connection as { unsafe(query: string): Promise<unknown> }).unsafe('select 1 as value'))
+const rows = await executed.execute((connection) => (connection as { unsafe(query: string): Promise<unknown> }).unsafe('select 1 as value'))
 await settled()
 result['execute'] = { value: rows, unhandled }
 

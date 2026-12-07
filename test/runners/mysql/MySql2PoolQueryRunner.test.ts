@@ -12,7 +12,8 @@ describeRunnerContract({
     schemaScriptRejected: true,
     pool: true,
     dialect: mysqlDialect,
-    nativeExecute: (connection, sql) => new Promise((resolve, reject) => connection.query(sql, (error: unknown, result: unknown) => error ? reject(error) : resolve(result))),
+    nativeExecute: (connection, sql) =>
+        new Promise((resolve, reject) => connection.query(sql, (error: unknown, result: unknown) => (error ? reject(error) : resolve(result)))),
     runnerClass: MySql2PoolQueryRunner,
     realEnabled: isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'),
     errorFields: ['code', 'errno', 'sqlState', 'sqlMessage'],
@@ -21,7 +22,10 @@ describeRunnerContract({
         const pool = mysql2.createPool({ host: db.host, port: db.port, user: db.user, password: db.password, database: db.database, connectionLimit: 2 })
         return {
             runner: new MySql2PoolQueryRunner(pool),
-            close: async () => { await new Promise<void>(resolve => pool.end(() => resolve())); await db.release() },
+            close: async () => {
+                await new Promise<void>((resolve) => pool.end(() => resolve()))
+                await db.release()
+            },
         }
     },
 })

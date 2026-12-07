@@ -31,13 +31,20 @@ function walk(dir: string): string[] {
 }
 
 const SRC = walk('src')
-const UNDISTRIBUTED = SRC.filter(f => f.startsWith('src/undistributed/'))
-const MEASURED = SRC.filter(f => !f.startsWith('src/undistributed/'))
+const UNDISTRIBUTED = SRC.filter((f) => f.startsWith('src/undistributed/'))
+const MEASURED = SRC.filter((f) => !f.startsWith('src/undistributed/'))
 
 afterAll(closeSharedTsApi)
 
 // Read by the parser: a text that looks like an import inside a comment (`@deprecated Import it from '…'`) is none.
-const PARSED = new Map((await parseSourceFiles(await sharedTsApi(), MEASURED.map(f => join(ROOT, f)))).map((sf, i) => [MEASURED[i]!, sf]))
+const PARSED = new Map(
+    (
+        await parseSourceFiles(
+            await sharedTsApi(),
+            MEASURED.map((f) => join(ROOT, f)),
+        )
+    ).map((sf, i) => [MEASURED[i]!, sf]),
+)
 
 /** The files of `known` a file imports or re-exports from, where it runs: `import type` and `export type` load nothing. */
 function importsOf(file: string, known: ReadonlySet<string>): string[] {
@@ -57,12 +64,13 @@ function importsOf(file: string, known: ReadonlySet<string>): string[] {
 function derivedScopes(): Map<string, Scope> {
     const known = new Set(MEASURED)
     const isMapper = (f: string): boolean => f.includes('/errorMappers/')
-    const isRunner = (f: string): boolean => f.startsWith('src/queryRunners/') && (f.endsWith('QueryRunner.ts') || f.startsWith('src/queryRunners/sqlite/functions/'))
+    const isRunner = (f: string): boolean =>
+        f.startsWith('src/queryRunners/') && (f.endsWith('QueryRunner.ts') || f.startsWith('src/queryRunners/sqlite/functions/'))
     const inDatabaseFolder = (f: string): boolean => f.startsWith('src/queryRunners/') && f.split('/').length > 3
     // What runs on every query: the files outside src/queryRunners/ and those of its root that aren't a runner
     // (QueryContextImpl, queryRunnerParams…), and what they import, never through a runner nor a mapper.
     const library = new Set<string>()
-    const pending = MEASURED.filter(f => !isMapper(f) && !isRunner(f) && !inDatabaseFolder(f))
+    const pending = MEASURED.filter((f) => !isMapper(f) && !isRunner(f) && !inDatabaseFolder(f))
     while (pending.length) {
         const f = pending.pop()!
         if (library.has(f)) continue
@@ -76,7 +84,7 @@ function derivedScopes(): Map<string, Scope> {
 
 /** The files of src/ a list of ignore patterns of bun leaves in. */
 function keptByBun(patterns: readonly string[]): Set<string> {
-    return new Set(SRC.filter(f => !patterns.some(p => matchesGlob(f, p))))
+    return new Set(SRC.filter((f) => !patterns.some((p) => matchesGlob(f, p))))
 }
 
 function ignorePatternsOf(bunfig: string): string[] {
@@ -103,14 +111,14 @@ function loadWithScope<T>(file: string, scope: Scope, pick: string): T {
 }
 
 function keptByVitest(scope: Scope): Set<string> {
-    const { include = ['**'], exclude = [] } = loadWithScope<{ include?: string[], exclude?: string[] }>('vitest.config.ts', scope, '.test.coverage')
-    return new Set(SRC.filter(f => include.some(p => matchesGlob(f, p)) && !exclude.some(p => matchesGlob(f, p))))
+    const { include = ['**'], exclude = [] } = loadWithScope<{ include?: string[]; exclude?: string[] }>('vitest.config.ts', scope, '.test.coverage')
+    return new Set(SRC.filter((f) => include.some((p) => matchesGlob(f, p)) && !exclude.some((p) => matchesGlob(f, p))))
 }
 
 // The filter of monocart-coverage-reports: the first pattern that matches decides.
 function keptByMonocart(scope: Scope): Set<string> {
     const entries = Object.entries(loadWithScope<Record<string, boolean>>('mcr.config.mjs', scope, '.sourceFilter'))
-    return new Set(SRC.filter(f => entries.find(([p]) => matchesGlob(f, p))?.[1] === true))
+    return new Set(SRC.filter((f) => entries.find(([p]) => matchesGlob(f, p))?.[1] === true))
 }
 
 function sorted(files: Iterable<string>): string[] {
@@ -119,7 +127,7 @@ function sorted(files: Iterable<string>): string[] {
 
 describe('CoveragePartition', () => {
     const derived = derivedScopes()
-    const expected = (scope: Scope): string[] => sorted(MEASURED.filter(f => derived.get(f) === scope))
+    const expected = (scope: Scope): string[] => sorted(MEASURED.filter((f) => derived.get(f) === scope))
 
     test('the-imports-are-read-by-the-parser-not-in-the-comments', () => {
         // Its names are all types, each with a comment that says `… from 'ts-sql-query'`: `export { type … }` still
@@ -136,8 +144,8 @@ describe('CoveragePartition', () => {
         expect(derived.get('src/queryRunners/postgreSql/pgConfiguration.ts')).toBe('runners')
     })
 
-    const sources: { name: string, kept: (scope: Scope) => Set<string> }[] = [
-        { name: 'bun', kept: scope => keptByBun(ignorePatternsOf(scopedBunfig(scope))) },
+    const sources: { name: string; kept: (scope: Scope) => Set<string> }[] = [
+        { name: 'bun', kept: (scope) => keptByBun(ignorePatternsOf(scopedBunfig(scope))) },
         { name: 'vitest', kept: keptByVitest },
         { name: 'monocart', kept: keptByMonocart },
     ]
@@ -153,8 +161,8 @@ describe('CoveragePartition', () => {
             const count = new Map<string, Scope[]>()
             for (const scope of SCOPES) for (const f of source.kept(scope)) count.set(f, [...(count.get(f) ?? []), scope])
             expect(sorted([...count].filter(([, s]) => s.length > 1).map(([f, s]) => `${f}: ${s.join(', ')}`))).toEqual([])
-            expect(sorted(MEASURED.filter(f => !count.has(f)))).toEqual([])
-            expect(sorted(UNDISTRIBUTED.filter(f => count.has(f)))).toEqual([])
+            expect(sorted(MEASURED.filter((f) => !count.has(f)))).toEqual([])
+            expect(sorted(UNDISTRIBUTED.filter((f) => count.has(f)))).toEqual([])
         })
     }
 })

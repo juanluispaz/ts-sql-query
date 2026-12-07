@@ -16,7 +16,7 @@ class DBConnection extends SqliteConnection<'DBConnection'> {
     }
 }
 
-const tEvent = new class TEvent extends Table<DBConnection, 'TEvent'> {
+const tEvent = new (class TEvent extends Table<DBConnection, 'TEvent'> {
     id = this.primaryKey('id', 'int')
     day = this.optionalColumn('day', 'plainDate')
     time = this.optionalColumn('time', 'plainTime')
@@ -25,20 +25,25 @@ const tEvent = new class TEvent extends Table<DBConnection, 'TEvent'> {
     constructor() {
         super('event')
     }
-}()
+})()
 
-const conn = new DBConnection(new MockQueryRunner((_type, _query, params) => {
-    lastParams = params
-    return 1
-}))
+const conn = new DBConnection(
+    new MockQueryRunner((_type, _query, params) => {
+        lastParams = params
+        return 1
+    }),
+)
 
-type Values = { day?: Temporal.PlainDate, time?: Temporal.PlainTime, moment?: Temporal.PlainDateTime, localMoment?: Date }
+type Values = { day?: Temporal.PlainDate; time?: Temporal.PlainTime; moment?: Temporal.PlainDateTime; localMoment?: Date }
 
 /** The value sent in the format, or the reason of the error */
 async function sent(dateTimeFormat: SqliteDateTimeFormat, values: Values): Promise<unknown> {
     format = dateTimeFormat
     try {
-        await conn.insertInto(tEvent).set({ id: 1, ...values }).executeInsert()
+        await conn
+            .insertInto(tEvent)
+            .set({ id: 1, ...values })
+            .executeInsert()
         return lastParams[1]
     } catch (error) {
         return error instanceof TsSqlError ? error.errorReason.reason : String(error)

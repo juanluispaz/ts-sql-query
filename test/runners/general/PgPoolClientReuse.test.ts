@@ -12,7 +12,7 @@ interface FakeClient {
     queries: string[]
 }
 
-function fakePool(options: { frozen?: boolean } = {}): { pool: Pool, client: FakeClient } {
+function fakePool(options: { frozen?: boolean } = {}): { pool: Pool; client: FakeClient } {
     const state: FakeClient = { timesPrepared: 0, released: 0, queries: [] }
     const client = {
         connectionParameters: {},

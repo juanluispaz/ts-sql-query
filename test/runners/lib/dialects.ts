@@ -36,7 +36,7 @@ export interface RunnerDialect {
     readonly updateReturningId?: (runner: QueryRunner, params: any[], name: string, minId: number) => string
     readonly deleteReturningId?: (runner: QueryRunner, params: any[], minId: number) => string
     /** rt_probe rows inserted returning `id` and `name`. */
-    readonly insertReturningRows?: (runner: QueryRunner, params: any[], rows: readonly { id: number, name: string }[]) => string
+    readonly insertReturningRows?: (runner: QueryRunner, params: any[], rows: readonly { id: number; name: string }[]) => string
     /** `executeInsertReturningLastInsertedId` SQL that reads the id with a RETURNING clause, where the runner also has another way. */
     readonly insertReturningIdWithClause?: (runner: QueryRunner, params: any[], name: string) => string
     /** An rt_auto insert of an existing id that inserts nothing. */
@@ -59,7 +59,7 @@ export interface RunnerDialect {
      * A script of several statements for one executeDatabaseSchemaModification call, whose last statement creates the
      * table rt_script_b, and the statements that remove what it creates (they may fail when it doesn't exist).
      */
-    readonly schemaScript: { readonly script: string, readonly cleanup: readonly string[] }
+    readonly schemaScript: { readonly script: string; readonly cleanup: readonly string[] }
 }
 
 function returningClause(names: readonly string[]) {
@@ -89,13 +89,21 @@ export const postgresDialect: RunnerDialect = {
     },
     sleep: 'select pg_sleep(2)',
     insertReturningId: (r, p, name) => `insert into rt_auto (name) values (${addParam(r, p, name, 'string', false)}) returning id`,
-    insertReturningIds: (r, p, names) => `insert into rt_auto (name) values ${names.map(n => '(' + addParam(r, p, n, 'string', false) + ')').join(', ')} returning id`,
-    insertReturningRow: (r, p, id, name) => `insert into rt_probe (id, name) values (${addParam(r, p, id, 'int', false)}, ${addParam(r, p, name, 'string', false)})` + returningClause(['id', 'name']),
-    updateReturningRow: (r, p, name, minId) => `update rt_probe set name = ${addParam(r, p, name, 'string', false)} where id >= ${addParam(r, p, minId, 'int', false)}` + returningClause(['id', 'name']),
+    insertReturningIds: (r, p, names) =>
+        `insert into rt_auto (name) values ${names.map((n) => '(' + addParam(r, p, n, 'string', false) + ')').join(', ')} returning id`,
+    insertReturningRow: (r, p, id, name) =>
+        `insert into rt_probe (id, name) values (${addParam(r, p, id, 'int', false)}, ${addParam(r, p, name, 'string', false)})` +
+        returningClause(['id', 'name']),
+    updateReturningRow: (r, p, name, minId) =>
+        `update rt_probe set name = ${addParam(r, p, name, 'string', false)} where id >= ${addParam(r, p, minId, 'int', false)}` +
+        returningClause(['id', 'name']),
     deleteReturningRow: (r, p, minId) => `delete from rt_probe where id >= ${addParam(r, p, minId, 'int', false)}` + returningClause(['id', 'name']),
-    updateReturningId: (r, p, name, minId) => `update rt_probe set name = ${addParam(r, p, name, 'string', false)} where id >= ${addParam(r, p, minId, 'int', false)}` + returningClause(['id']),
+    updateReturningId: (r, p, name, minId) =>
+        `update rt_probe set name = ${addParam(r, p, name, 'string', false)} where id >= ${addParam(r, p, minId, 'int', false)}` + returningClause(['id']),
     deleteReturningId: (r, p, minId) => `delete from rt_probe where id >= ${addParam(r, p, minId, 'int', false)}` + returningClause(['id']),
-    insertReturningRows: (r, p, rows) => `insert into rt_probe (id, name) values ${rows.map(row => '(' + addParam(r, p, row.id, 'int', false) + ', ' + addParam(r, p, row.name, 'string', false) + ')').join(', ')}` + returningClause(['id', 'name']),
+    insertReturningRows: (r, p, rows) =>
+        `insert into rt_probe (id, name) values ${rows.map((row) => '(' + addParam(r, p, row.id, 'int', false) + ', ' + addParam(r, p, row.name, 'string', false) + ')').join(', ')}` +
+        returningClause(['id', 'name']),
     procedureCall: 'call rt_touch()',
     functionCall: 'select rt_answer()',
     isolationLevels: ['read committed', 'snapshot', 'serializable'],
@@ -120,7 +128,8 @@ export const sqliteDialect: RunnerDialect = {
         cleanup: ['drop table if exists rt_script_a', 'drop table if exists rt_script_b'],
     },
     ...sqliteLike,
-    insertReturningIds: (r, p, names) => `insert into rt_auto (name) values ${names.map(n => '(' + addParam(r, p, n, 'string', false) + ')').join(', ')} returning id`,
+    insertReturningIds: (r, p, names) =>
+        `insert into rt_auto (name) values ${names.map((n) => '(' + addParam(r, p, n, 'string', false) + ')').join(', ')} returning id`,
     insertReturningRow: postgresDialect.insertReturningRow!,
     updateReturningRow: postgresDialect.updateReturningRow!,
     deleteReturningRow: postgresDialect.deleteReturningRow!,
@@ -128,7 +137,8 @@ export const sqliteDialect: RunnerDialect = {
     deleteReturningId: postgresDialect.deleteReturningId!,
     insertReturningRows: postgresDialect.insertReturningRows!,
     insertReturningIdWithClause: (r, p, name) => `insert into rt_auto (name) values (${addParam(r, p, name, 'string', false)}) returning id`,
-    insertNothing: (r, p, id) => `insert into rt_auto (id, name) values (${addParam(r, p, id, 'int', false)}, ${addParam(r, p, 'again', 'string', false)}) on conflict do nothing`,
+    insertNothing: (r, p, id) =>
+        `insert into rt_auto (id, name) values (${addParam(r, p, id, 'int', false)}, ${addParam(r, p, 'again', 'string', false)}) on conflict do nothing`,
     isolationLevels: [],
     levelWithAccessMode: false,
     accessModeAlone: false,
@@ -158,7 +168,8 @@ export const mysqlDialect: RunnerDialect = {
     ...sqliteLike,
     procedureCall: 'call rt_touch()',
     functionCall: 'select rt_answer()',
-    insertNothing: (r, p, id) => `insert ignore into rt_auto (id, name) values (${addParam(r, p, id, 'int', false)}, ${addParam(r, p, 'again', 'string', false)})`,
+    insertNothing: (r, p, id) =>
+        `insert ignore into rt_auto (id, name) values (${addParam(r, p, id, 'int', false)}, ${addParam(r, p, 'again', 'string', false)})`,
     isolationLevels: ['read uncommitted', 'read committed', 'snapshot', 'serializable'],
     levelWithAccessMode: true,
     accessModeAlone: true,
@@ -178,7 +189,7 @@ export const mariadbDialect: RunnerDialect = {
 }
 
 function oracleReturningInto(r: QueryRunner, p: any[], names: readonly string[]) {
-    return ' returning ' + names.join(', ') + ' into ' + names.map(n => addOutParam(r, p, n, '', false)).join(', ')
+    return ' returning ' + names.join(', ') + ' into ' + names.map((n) => addOutParam(r, p, n, '', false)).join(', ')
 }
 
 export const oracleDialect: RunnerDialect = {
@@ -200,11 +211,18 @@ export const oracleDialect: RunnerDialect = {
         cleanup: ['drop table rt_script_a', 'drop table rt_script_b'],
     },
     sleep: 'begin dbms_session.sleep(2); end;',
-    insertReturningId: (r, p, name) => `insert into rt_auto (name) values (${addParam(r, p, name, 'string', false)}) returning id into ${addOutParam(r, p, '', 'int', false)}`,
-    insertReturningRow: (r, p, id, name) => `insert into rt_probe (id, name) values (${addParam(r, p, id, 'int', false)}, ${addParam(r, p, name, 'string', false)})` + oracleReturningInto(r, p, ['id', 'name']),
-    updateReturningRow: (r, p, name, minId) => `update rt_probe set name = ${addParam(r, p, name, 'string', false)} where id >= ${addParam(r, p, minId, 'int', false)}` + oracleReturningInto(r, p, ['id', 'name']),
+    insertReturningId: (r, p, name) =>
+        `insert into rt_auto (name) values (${addParam(r, p, name, 'string', false)}) returning id into ${addOutParam(r, p, '', 'int', false)}`,
+    insertReturningRow: (r, p, id, name) =>
+        `insert into rt_probe (id, name) values (${addParam(r, p, id, 'int', false)}, ${addParam(r, p, name, 'string', false)})` +
+        oracleReturningInto(r, p, ['id', 'name']),
+    updateReturningRow: (r, p, name, minId) =>
+        `update rt_probe set name = ${addParam(r, p, name, 'string', false)} where id >= ${addParam(r, p, minId, 'int', false)}` +
+        oracleReturningInto(r, p, ['id', 'name']),
     deleteReturningRow: (r, p, minId) => `delete from rt_probe where id >= ${addParam(r, p, minId, 'int', false)}` + oracleReturningInto(r, p, ['id', 'name']),
-    updateReturningId: (r, p, name, minId) => `update rt_probe set name = ${addParam(r, p, name, 'string', false)} where id >= ${addParam(r, p, minId, 'int', false)}` + oracleReturningInto(r, p, ['id']),
+    updateReturningId: (r, p, name, minId) =>
+        `update rt_probe set name = ${addParam(r, p, name, 'string', false)} where id >= ${addParam(r, p, minId, 'int', false)}` +
+        oracleReturningInto(r, p, ['id']),
     deleteReturningId: (r, p, minId) => `delete from rt_probe where id >= ${addParam(r, p, minId, 'int', false)}` + oracleReturningInto(r, p, ['id']),
     procedureCall: 'begin rt_touch(); end;',
     functionCall: 'select rt_answer() from dual',
@@ -214,7 +232,7 @@ export const oracleDialect: RunnerDialect = {
 }
 
 function mssqlOutput(prefix: 'inserted' | 'deleted', names: readonly string[]) {
-    return ' output ' + names.map(n => prefix + '.' + n).join(', ')
+    return ' output ' + names.map((n) => prefix + '.' + n).join(', ')
 }
 
 export const sqlServerDialect: RunnerDialect = {
@@ -237,13 +255,18 @@ export const sqlServerDialect: RunnerDialect = {
     },
     sleep: "waitfor delay '00:00:02'",
     insertReturningId: (r, p, name) => `insert into rt_auto (name)${mssqlOutput('inserted', ['id'])} values (${addParam(r, p, name, 'string', false)})`,
-    insertReturningIds: (r, p, names) => `insert into rt_auto (name)${mssqlOutput('inserted', ['id'])} values ${names.map(n => '(' + addParam(r, p, n, 'string', false) + ')').join(', ')}`,
-    insertReturningRow: (r, p, id, name) => `insert into rt_probe (id, name)${mssqlOutput('inserted', ['id', 'name'])} values (${addParam(r, p, id, 'int', false)}, ${addParam(r, p, name, 'string', false)})`,
-    updateReturningRow: (r, p, name, minId) => `update rt_probe set name = ${addParam(r, p, name, 'string', false)}${mssqlOutput('inserted', ['id', 'name'])} where id >= ${addParam(r, p, minId, 'int', false)}`,
+    insertReturningIds: (r, p, names) =>
+        `insert into rt_auto (name)${mssqlOutput('inserted', ['id'])} values ${names.map((n) => '(' + addParam(r, p, n, 'string', false) + ')').join(', ')}`,
+    insertReturningRow: (r, p, id, name) =>
+        `insert into rt_probe (id, name)${mssqlOutput('inserted', ['id', 'name'])} values (${addParam(r, p, id, 'int', false)}, ${addParam(r, p, name, 'string', false)})`,
+    updateReturningRow: (r, p, name, minId) =>
+        `update rt_probe set name = ${addParam(r, p, name, 'string', false)}${mssqlOutput('inserted', ['id', 'name'])} where id >= ${addParam(r, p, minId, 'int', false)}`,
     deleteReturningRow: (r, p, minId) => `delete from rt_probe${mssqlOutput('deleted', ['id', 'name'])} where id >= ${addParam(r, p, minId, 'int', false)}`,
-    updateReturningId: (r, p, name, minId) => `update rt_probe set name = ${addParam(r, p, name, 'string', false)}${mssqlOutput('inserted', ['id'])} where id >= ${addParam(r, p, minId, 'int', false)}`,
+    updateReturningId: (r, p, name, minId) =>
+        `update rt_probe set name = ${addParam(r, p, name, 'string', false)}${mssqlOutput('inserted', ['id'])} where id >= ${addParam(r, p, minId, 'int', false)}`,
     deleteReturningId: (r, p, minId) => `delete from rt_probe${mssqlOutput('deleted', ['id'])} where id >= ${addParam(r, p, minId, 'int', false)}`,
-    insertReturningRows: (r, p, rows) => `insert into rt_probe (id, name)${mssqlOutput('inserted', ['id', 'name'])} values ${rows.map(row => '(' + addParam(r, p, row.id, 'int', false) + ', ' + addParam(r, p, row.name, 'string', false) + ')').join(', ')}`,
+    insertReturningRows: (r, p, rows) =>
+        `insert into rt_probe (id, name)${mssqlOutput('inserted', ['id', 'name'])} values ${rows.map((row) => '(' + addParam(r, p, row.id, 'int', false) + ', ' + addParam(r, p, row.name, 'string', false) + ')').join(', ')}`,
     procedureCall: 'exec rt_touch',
     functionCall: 'select dbo.rt_answer()',
     isolationLevels: ['read uncommitted', 'read committed', 'repeatable read', 'snapshot', 'serializable'],

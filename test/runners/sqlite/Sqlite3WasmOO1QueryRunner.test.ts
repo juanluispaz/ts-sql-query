@@ -13,7 +13,7 @@ for (const sync of [false, true]) {
         errorScenarios: !sync,
         ...(sync ? {} : { errorFields: ['resultCode'] }),
         dialect: sqliteDialect,
-    rolledBackTransactionUndetected: true,
+        rolledBackTransactionUndetected: true,
         nativeExecute: async (connection, sql) => connection.exec(sql),
         runnerClass: Sqlite3WasmOO1QueryRunner,
         realEnabled: isRealDbEnabled('sqlite', 'wasm', 'newest', sync ? 'sqlite-wasm-OO1-sync' : 'sqlite-wasm-OO1'),
@@ -22,7 +22,12 @@ for (const sync of [false, true]) {
             const sqlite3 = await sqlite3InitModule()
             const db = new sqlite3.oo1.DB(':memory:', 'c')
             const runner = sync ? new Sqlite3WasmOO1QueryRunner(db, { promise: SynchronousPromise }) : new Sqlite3WasmOO1QueryRunner(db)
-            return { runner, close: async () => { db.close() } }
+            return {
+                runner,
+                close: async () => {
+                    db.close()
+                },
+            }
         },
     })
 }

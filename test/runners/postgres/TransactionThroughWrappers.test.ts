@@ -16,10 +16,23 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('A
         const sql = postgres(db.uri, { max: 2, onnotice: () => {} })
         try {
             const log: QueryType[] = []
-            const connection = new DBConnection(new LoggingQueryRunner({ onQuery(type) { log.push(type) } }, new PostgresQueryRunner(sql)))
+            const connection = new DBConnection(
+                new LoggingQueryRunner(
+                    {
+                        onQuery(type) {
+                            log.push(type)
+                        },
+                    },
+                    new PostgresQueryRunner(sql),
+                ),
+            )
 
             await connection.transaction(async () => {})
-            await expect(connection.transaction(async () => { throw new Error('body') })).rejects.toThrow('body')
+            await expect(
+                connection.transaction(async () => {
+                    throw new Error('body')
+                }),
+            ).rejects.toThrow('body')
 
             expect(log).toEqual(['beginTransaction', 'commit', 'beginTransaction', 'rollback'])
         } finally {
@@ -34,7 +47,16 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('A
         const reserved = await sql.reserve()
         try {
             const log: QueryType[] = []
-            const connection = new DBConnection(new LoggingQueryRunner({ onQuery(type) { log.push(type) } }, new PostgresQueryRunner(reserved)))
+            const connection = new DBConnection(
+                new LoggingQueryRunner(
+                    {
+                        onQuery(type) {
+                            log.push(type)
+                        },
+                    },
+                    new PostgresQueryRunner(reserved),
+                ),
+            )
 
             await connection.transaction(async () => {})
 

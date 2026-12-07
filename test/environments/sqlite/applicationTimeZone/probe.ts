@@ -38,18 +38,33 @@ async function createDriver(): Promise<Driver> {
         const { Sqlite3WasmOO1QueryRunner } = await import('#ts-sql-query/sqlite/sqlite-wasm')
         const sqlite3 = await sqlite3InitModule()
         const db = new sqlite3.oo1.DB(':memory:', 'c')
-        return { exec: (sql) => { db.exec(sql) }, runner: new Sqlite3WasmOO1QueryRunner(db) }
+        return {
+            exec: (sql) => {
+                db.exec(sql)
+            },
+            runner: new Sqlite3WasmOO1QueryRunner(db),
+        }
     }
     if (typeof globalThis.Bun !== 'undefined') {
         const { Database } = await import('bun:sqlite')
         const { BunSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sqlite')
         const db = new Database(':memory:')
-        return { exec: (sql) => { db.run(sql) }, runner: new BunSqliteQueryRunner(db) }
+        return {
+            exec: (sql) => {
+                db.run(sql)
+            },
+            runner: new BunSqliteQueryRunner(db),
+        }
     }
     const { default: BetterSqlite3 } = await import('better-sqlite3')
     const { BetterSqlite3QueryRunner } = await import('#ts-sql-query/sqlite/better-sqlite3')
     const db = new BetterSqlite3(':memory:')
-    return { exec: (sql) => { db.exec(sql) }, runner: new BetterSqlite3QueryRunner(db) }
+    return {
+        exec: (sql) => {
+            db.exec(sql)
+        },
+        runner: new BetterSqlite3QueryRunner(db),
+    }
 }
 
 const driver = await createDriver()
@@ -98,7 +113,8 @@ for (const format of formats) {
         driver.exec('delete from moment')
         const atInstant = Temporal.Instant.fromEpochMilliseconds(at.getTime())
         await connection.insertInto(tMoment).set({ id: 1, onDate, atTime, at, atInstant }).executeInsert()
-        const row = await connection.selectFrom(tMoment)
+        const row = await connection
+            .selectFrom(tMoment)
             .select({
                 onDate: tMoment.onDate,
                 atTime: tMoment.atTime,
@@ -146,7 +162,8 @@ for (const format of formats) {
 
         // The arithmetic of an instant is the one of its wall clock in UTC, as Temporal's: the value kept is the instant
         // of the local wall clock where SQLite runs in the zone of the application
-        const instantRow = await connection.selectFrom(tMoment)
+        const instantRow = await connection
+            .selectFrom(tMoment)
             .select({
                 atInstant: tMoment.atInstant,
                 epoch: tMoment.atInstant.epochMilliseconds(),
@@ -167,10 +184,7 @@ for (const format of formats) {
 
     driver.exec('delete from moment')
     await connection.insertInto(tMoment).set({ id: 1, onDate: new Date(), atTime, at: new Date(), atInstant: Temporal.Now.instant() }).executeInsert()
-    const today = await connection.selectFrom(tMoment)
-        .where(tMoment.onDate.equals(connection.currentDate()))
-        .selectOneColumn(tMoment.id)
-        .executeSelectMany()
+    const today = await connection.selectFrom(tMoment).where(tMoment.onDate.equals(connection.currentDate())).selectOneColumn(tMoment.id).executeSelectMany()
     check(format + ' currentDate finds what was written today', today.length, 1)
 }
 

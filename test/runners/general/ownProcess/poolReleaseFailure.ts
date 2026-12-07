@@ -29,24 +29,29 @@ function mariaDBConnection(): MariaDBConnection {
 
 const runners: Array<[string, () => QueryRunner]> = [
     ['OracleDBPoolQueryRunner', () => new OracleDBPoolQueryRunner({ getConnection: () => Promise.resolve(oracleConnection()) } as unknown as OraclePool)],
-    ['OracleDBPoolPromiseQueryRunner', () => new OracleDBPoolPromiseQueryRunner(Promise.resolve({ getConnection: () => Promise.resolve(oracleConnection()) } as unknown as OraclePool))],
+    [
+        'OracleDBPoolPromiseQueryRunner',
+        () => new OracleDBPoolPromiseQueryRunner(Promise.resolve({ getConnection: () => Promise.resolve(oracleConnection()) } as unknown as OraclePool)),
+    ],
     ['MariaDBPoolQueryRunner', () => new MariaDBPoolQueryRunner({ getConnection: () => Promise.resolve(mariaDBConnection()) } as unknown as MariaDBPool)],
 ]
 
 let unhandled: string[] = []
-process.on('unhandledRejection', (reason: unknown) => { unhandled.push(reason instanceof Error ? reason.message : String(reason)) })
+process.on('unhandledRejection', (reason: unknown) => {
+    unhandled.push(reason instanceof Error ? reason.message : String(reason))
+})
 
-const result: Record<string, { rows: unknown, unhandled: string[] }> = {}
+const result: Record<string, { rows: unknown; unhandled: string[] }> = {}
 // The listener sees a rejection left unhandled
 unhandled = []
 const leftUnhandled = Promise.reject(new Error('left unhandled'))
-await new Promise(resolve => setTimeout(resolve, 20))
+await new Promise((resolve) => setTimeout(resolve, 20))
 leftUnhandled.catch(() => undefined)
 result['control'] = { rows: undefined, unhandled }
 for (const [name, create] of runners) {
     unhandled = []
     const rows = await create().executeQuery('selectManyRows', 'select 1 as value', [])
-    await new Promise(resolve => setTimeout(resolve, 20))
+    await new Promise((resolve) => setTimeout(resolve, 20))
     result[name] = { rows, unhandled }
 }
 printResult(result)

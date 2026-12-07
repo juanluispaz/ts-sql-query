@@ -9,9 +9,8 @@ import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/sqlserver/runners.js'
 import { checkCatalog, type CatalogCase } from '../lib/sqlDataTypeCatalog.js'
 
-
 // A connection made only to convert the types: it executes nothing
-class IntrospectionConnection extends SqlServerConnection<'IntrospectionConnection'> { }
+class IntrospectionConnection extends SqlServerConnection<'IntrospectionConnection'> {}
 const introspection = new IntrospectionConnection(new NoExecutionQueryRunner())
 
 const cases: CatalogCase[] = [
@@ -53,15 +52,22 @@ const cases: CatalogCase[] = [
 ]
 
 /** The type of a column as a generator writes it from sys.types and sys.columns */
-function typeOfColumn(row: { type: string, max_length: number, precision: number, scale: number }): string {
+function typeOfColumn(row: { type: string; max_length: number; precision: number; scale: number }): string {
     switch (row.type) {
-        case 'char': case 'varchar': case 'binary': case 'varbinary':
+        case 'char':
+        case 'varchar':
+        case 'binary':
+        case 'varbinary':
             return row.type + '(' + (row.max_length === -1 ? 'max' : row.max_length) + ')'
-        case 'nchar': case 'nvarchar':
+        case 'nchar':
+        case 'nvarchar':
             return row.type + '(' + (row.max_length === -1 ? 'max' : row.max_length / 2) + ')'
-        case 'decimal': case 'numeric':
+        case 'decimal':
+        case 'numeric':
             return row.type + '(' + row.precision + ',' + row.scale + ')'
-        case 'time': case 'datetime2': case 'datetimeoffset':
+        case 'time':
+        case 'datetime2':
+        case 'datetimeoffset':
             return row.type + '(' + row.scale + ')'
         default:
             return row.type
@@ -81,13 +87,28 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('SQL
     }, 300_000)
 
     test('every-type-and-back', async () => {
-        await checkCatalog({
-            database: 'sqlServer',
-            from: name => introspection.sqlDataTypeFrom(name),
-            of: type => introspection.nativeSqlDataTypeOf(type),
-            createTable: async (table, columns) => { await pool!.request().query(`create table ${table} (${columns.join(', ')})`) },
-            catalogTypes: async (table) => (await pool!.request().query(`select t.name as type, c.max_length, c.precision, c.scale from sys.columns c join sys.types t on c.user_type_id = t.user_type_id where c.object_id = object_id('${table}') order by c.column_id`)).recordset.map(typeOfColumn),
-            dropTable: async (table) => { await pool!.request().query(`drop table if exists ${table}`) },
-        }, cases, 'rt_sql_data_types')
+        await checkCatalog(
+            {
+                database: 'sqlServer',
+                from: (name) => introspection.sqlDataTypeFrom(name),
+                of: (type) => introspection.nativeSqlDataTypeOf(type),
+                createTable: async (table, columns) => {
+                    await pool!.request().query(`create table ${table} (${columns.join(', ')})`)
+                },
+                catalogTypes: async (table) =>
+                    (
+                        await pool!
+                            .request()
+                            .query(
+                                `select t.name as type, c.max_length, c.precision, c.scale from sys.columns c join sys.types t on c.user_type_id = t.user_type_id where c.object_id = object_id('${table}') order by c.column_id`,
+                            )
+                    ).recordset.map(typeOfColumn),
+                dropTable: async (table) => {
+                    await pool!.request().query(`drop table if exists ${table}`)
+                },
+            },
+            cases,
+            'rt_sql_data_types',
+        )
     })
 })

@@ -16,7 +16,7 @@ import type { DatabaseType, QueryRunner, TsSqlErrorReason } from '#ts-sql-query'
 import type { RunnerConnectionFailure } from '../../lib/containerLifecycle.js'
 import { addParam } from './params.js'
 
-type Expected = { reason: TsSqlErrorReason['reason'], [field: string]: unknown }
+type Expected = { reason: TsSqlErrorReason['reason']; [field: string]: unknown }
 
 export interface ErrorScenarioContext {
     readonly runner: QueryRunner
@@ -70,7 +70,12 @@ function queryWithParameters(count: number, placeholder: (index: number) => stri
  * attached at once: the rejection may arrive before the test awaits it.
  */
 function failureOf(statement: Promise<unknown>): Promise<unknown> {
-    return statement.then(() => { throw new Error('Expected the statement to be interrupted') }, (error: unknown) => error)
+    return statement.then(
+        () => {
+            throw new Error('Expected the statement to be interrupted')
+        },
+        (error: unknown) => error,
+    )
 }
 
 /**
@@ -81,11 +86,11 @@ function failureOf(statement: Promise<unknown>): Promise<unknown> {
  */
 export async function waitForTheEngine(what: string, isReady: () => Promise<boolean>, intervalMs = 10, limitMs = 10_000): Promise<void> {
     const deadline = Date.now() + limitMs
-    while (!await isReady()) {
+    while (!(await isReady())) {
         if (Date.now() > deadline) {
             throw new Error('The engine did not show ' + what + ' within ' + limitMs + ' ms')
         }
-        await new Promise(resolve => setTimeout(resolve, intervalMs))
+        await new Promise((resolve) => setTimeout(resolve, intervalMs))
     }
 }
 
@@ -112,17 +117,19 @@ async function deadlock(ctx: ErrorScenarioContext, lockRow: (id: number) => stri
     await b.executeBeginTransaction()
     // The failed session rolls back at once: Oracle only undoes the failed
     // statement, so the other session would wait for its lock otherwise.
-    const failureOf = (runner: QueryRunner, sql: string) => runner.executeQuery('update', sql, []).then(
-        () => undefined,
-        async (error: unknown) => {
-            await runner.executeRollback().catch(() => undefined)
-            return { error }
-        })
+    const failureOf = (runner: QueryRunner, sql: string) =>
+        runner.executeQuery('update', sql, []).then(
+            () => undefined,
+            async (error: unknown) => {
+                await runner.executeRollback().catch(() => undefined)
+                return { error }
+            },
+        )
     try {
         await a.executeQuery('update', lockRow(1), [])
         await b.executeQuery('update', lockRow(2), [])
         const failures = await Promise.all([failureOf(a, lockRow(2)), failureOf(b, lockRow(1))])
-        const failure = failures.find(f => f !== undefined)
+        const failure = failures.find((f) => f !== undefined)
         if (!failure) throw new Error('Expected a deadlock')
         throw failure.error
     } finally {
@@ -139,7 +146,7 @@ async function deadlock(ctx: ErrorScenarioContext, lockRow: (id: number) => stri
 const postgresScenarios: readonly ErrorScenario[] = [
     {
         name: 'more-parameters-than-allowed',
-        run: queryWithParameters(65536, index => '$' + (index + 1)),
+        run: queryWithParameters(65536, (index) => '$' + (index + 1)),
         expected: { reason: 'SQL_RESOURCE_LIMIT_REACHED', resourceType: 'parameters' },
     },
     {
@@ -160,9 +167,10 @@ const postgresScenarios: readonly ErrorScenario[] = [
     {
         name: 'transaction-whose-failed-statement-was-caught',
         onlyRunners: ['PgQueryRunner', 'PgPoolQueryRunner', 'PgLiteQueryRunner', 'BunSqlPostgresQueryRunner', 'PostgresQueryRunner'],
-        run: ({ runner }) => runner.executeInTransaction(async () => {
-            await runner.executeQuery('insert', `insert into rt_probe (id, name) values (1, 'dup')`, []).catch(() => undefined)
-        }, runner),
+        run: ({ runner }) =>
+            runner.executeInTransaction(async () => {
+                await runner.executeQuery('insert', `insert into rt_probe (id, name) values (1, 'dup')`, []).catch(() => undefined)
+            }, runner),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'transaction rolled back' },
     },
     {
@@ -170,10 +178,11 @@ const postgresScenarios: readonly ErrorScenario[] = [
         // transaction rejects with that refusal
         name: 'statement-after-the-driver-rolled-back-the-transaction',
         onlyRunners: ['PostgresQueryRunner'],
-        run: ({ runner }) => runner.executeInTransaction(async () => {
-            await runner.execute(transaction => (transaction as { rollback(): Promise<void> }).rollback())
-            await runner.executeQuery('selectManyRows', 'select 1', [])
-        }, runner),
+        run: ({ runner }) =>
+            runner.executeInTransaction(async () => {
+                await runner.execute((transaction) => (transaction as { rollback(): Promise<void> }).rollback())
+                await runner.executeQuery('selectManyRows', 'select 1', [])
+            }, runner),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'transaction rolled back', databaseErrorCode: 'TRANSACTION_ROLLED_BACK' },
     },
     {
@@ -186,7 +195,13 @@ const postgresScenarios: readonly ErrorScenario[] = [
     {
         name: 'duplicate-primary-key',
         run: mutation(`insert into rt_probe (id, name) values (1, 'dup')`),
-        expected: { reason: 'SQL_CONSTRAINT_VIOLATED', constraintType: 'unique', constraintName: 'rt_probe_pkey', tableName: 'rt_probe', databaseErrorNumber: '23505' },
+        expected: {
+            reason: 'SQL_CONSTRAINT_VIOLATED',
+            constraintType: 'unique',
+            constraintName: 'rt_probe_pkey',
+            tableName: 'rt_probe',
+            databaseErrorNumber: '23505',
+        },
     },
     {
         name: 'null-in-a-not-null-column',
@@ -400,18 +415,20 @@ const postgresScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'statement-in-an-aborted-transaction',
-        run: ({ runner }) => inTransaction(runner, async () => {
-            await runner.executeQuery('selectManyRows', 'select 1 / 0', []).catch(() => undefined)
-            return runner.executeQuery('selectManyRows', 'select 1', [])
-        }),
+        run: ({ runner }) =>
+            inTransaction(runner, async () => {
+                await runner.executeQuery('selectManyRows', 'select 1 / 0', []).catch(() => undefined)
+                return runner.executeQuery('selectManyRows', 'select 1', [])
+            }),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'aborted' },
     },
     {
         name: 'isolation-level-set-after-a-query',
-        run: ({ runner }) => inTransaction(runner, async () => {
-            await runner.executeQuery('selectManyRows', 'select 1', [])
-            return runner.executeQuery('update', 'set transaction isolation level serializable', [])
-        }),
+        run: ({ runner }) =>
+            inTransaction(runner, async () => {
+                await runner.executeQuery('selectManyRows', 'select 1', [])
+                return runner.executeQuery('update', 'set transaction isolation level serializable', [])
+            }),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'active transaction' },
     },
     {
@@ -459,10 +476,11 @@ const postgresScenarios: readonly ErrorScenario[] = [
     {
         name: 'statement-timeout',
         serverOnly: true,
-        run: ({ runner }) => inTransaction(runner, async () => {
-            await runner.executeQuery('update', `set local statement_timeout = 100`, [])
-            return runner.executeQuery('selectManyRows', 'select pg_sleep(2)', [])
-        }),
+        run: ({ runner }) =>
+            inTransaction(runner, async () => {
+                await runner.executeQuery('update', `set local statement_timeout = 100`, [])
+                return runner.executeQuery('selectManyRows', 'select pg_sleep(2)', [])
+            }),
         expected: { reason: 'SQL_TIMEOUT', timeoutType: 'statement' },
     },
     {
@@ -486,7 +504,7 @@ const postgresScenarios: readonly ErrorScenario[] = [
     {
         name: 'deadlock',
         serverOnly: true,
-        run: (ctx) => deadlock(ctx, id => `update rt_probe set name = 'deadlock' where id = ${id}`),
+        run: (ctx) => deadlock(ctx, (id) => `update rt_probe set name = 'deadlock' where id = ${id}`),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'deadlock' },
     },
     {
@@ -514,7 +532,17 @@ const postgresScenarios: readonly ErrorScenario[] = [
             return inTransaction(ctx.runner, async () => {
                 const pid = await ctx.runner.executeQuery('selectOneColumnOneRow', 'select pg_backend_pid()', [])
                 const sleeping = failureOf(ctx.runner.executeQuery('selectManyRows', 'select pg_sleep(5)', []))
-                await waitForTheEngine('pg_sleep running', async () => Number(await other.executeQuery('selectOneColumnOneRow', `select count(*) from pg_stat_activity where pid = ${Number(pid)} and state = 'active' and query = 'select pg_sleep(5)'`, [])) === 1)
+                await waitForTheEngine(
+                    'pg_sleep running',
+                    async () =>
+                        Number(
+                            await other.executeQuery(
+                                'selectOneColumnOneRow',
+                                `select count(*) from pg_stat_activity where pid = ${Number(pid)} and state = 'active' and query = 'select pg_sleep(5)'`,
+                                [],
+                            ),
+                        ) === 1,
+                )
                 await other.executeQuery('selectManyRows', `select pg_cancel_backend(${Number(pid)})`, [])
                 throw await sleeping
             })
@@ -527,10 +555,11 @@ const postgresScenarios: readonly ErrorScenario[] = [
             // Roles belong to the cluster: the runners of other files may be creating it at the same time
             `do $$ begin create role rt_err_limited; exception when duplicate_object or unique_violation then null; end $$`,
         ],
-        run: ({ runner }) => inTransaction(runner, async () => {
-            await runner.executeQuery('update', 'set local role rt_err_limited', [])
-            return runner.executeQuery('selectManyRows', 'select * from rt_probe', [])
-        }),
+        run: ({ runner }) =>
+            inTransaction(runner, async () => {
+                await runner.executeQuery('update', 'set local role rt_err_limited', [])
+                return runner.executeQuery('selectManyRows', 'select * from rt_probe', [])
+            }),
         expected: { reason: 'SQL_PERMISSION_DENIED' },
     },
     {
@@ -545,27 +574,29 @@ const postgresScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'role-already-exists',
-        run: mutation('do $$ begin execute format(\'create role %I\', current_user); end $$'),
+        run: mutation("do $$ begin execute format('create role %I', current_user); end $$"),
         expected: { reason: 'SQL_OBJECT_ALREADY_EXISTS' },
     },
     {
         name: 'prepared-statement-already-exists',
-        run: ({ runner }) => inTransaction(runner, async () => {
-            await runner.executeQuery('update', 'prepare rt_err_statement as select 1', [])
-            try {
-                return await runner.executeQuery('update', 'prepare rt_err_statement as select 1', [])
-            } finally {
-                await runner.executeQuery('update', 'deallocate rt_err_statement', []).catch(() => undefined)
-            }
-        }),
+        run: ({ runner }) =>
+            inTransaction(runner, async () => {
+                await runner.executeQuery('update', 'prepare rt_err_statement as select 1', [])
+                try {
+                    return await runner.executeQuery('update', 'prepare rt_err_statement as select 1', [])
+                } finally {
+                    await runner.executeQuery('update', 'deallocate rt_err_statement', []).catch(() => undefined)
+                }
+            }),
         expected: { reason: 'SQL_OBJECT_ALREADY_EXISTS', objectType: 'prepared statement' },
     },
     {
         name: 'cursor-already-exists',
-        run: ({ runner }) => inTransaction(runner, async () => {
-            await runner.executeQuery('update', 'declare rt_err_cursor cursor for select 1', [])
-            return runner.executeQuery('update', 'declare rt_err_cursor cursor for select 1', [])
-        }),
+        run: ({ runner }) =>
+            inTransaction(runner, async () => {
+                await runner.executeQuery('update', 'declare rt_err_cursor cursor for select 1', [])
+                return runner.executeQuery('update', 'declare rt_err_cursor cursor for select 1', [])
+            }),
         expected: { reason: 'SQL_OBJECT_ALREADY_EXISTS', objectType: 'cursor' },
     },
     {
@@ -829,7 +860,17 @@ const mysqlLikeScenarios: readonly ErrorScenario[] = [
             return inTransaction(victim, async () => {
                 const id = await victim.executeQuery('selectOneColumnOneRow', 'select connection_id()', [])
                 const sleeping = failureOf(victim.executeQuery('selectManyRows', 'select count(*) from rt_probe where sleep(5) = 0', []))
-                await waitForTheEngine('the sleep running', async () => Number(await ctx.runner.executeQuery('selectOneColumnOneRow', `select count(*) from information_schema.processlist where id = ${Number(id)} and info like 'select count(*) from rt_probe where sleep(5) = 0%'`, [])) === 1)
+                await waitForTheEngine(
+                    'the sleep running',
+                    async () =>
+                        Number(
+                            await ctx.runner.executeQuery(
+                                'selectOneColumnOneRow',
+                                `select count(*) from information_schema.processlist where id = ${Number(id)} and info like 'select count(*) from rt_probe where sleep(5) = 0%'`,
+                                [],
+                            ),
+                        ) === 1,
+                )
                 await ctx.runner.executeQuery('update', `kill query ${Number(id)}`, [])
                 throw await sleeping
             })
@@ -857,7 +898,7 @@ const mysqlLikeScenarios: readonly ErrorScenario[] = [
     {
         name: 'deadlock',
         serverOnly: true,
-        run: (ctx) => deadlock(ctx, id => `update rt_probe set name = 'deadlock' where id = ${id}`),
+        run: (ctx) => deadlock(ctx, (id) => `update rt_probe set name = 'deadlock' where id = ${id}`),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'deadlock' },
     },
     {
@@ -877,7 +918,12 @@ const mysqlLikeScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'database-already-exists',
-        run: async ({ runner }) => runner.executeQuery('executeDatabaseSchemaModification', 'create database ' + await runner.executeQuery('selectOneColumnOneRow', 'select database()', []), []),
+        run: async ({ runner }) =>
+            runner.executeQuery(
+                'executeDatabaseSchemaModification',
+                'create database ' + (await runner.executeQuery('selectOneColumnOneRow', 'select database()', [])),
+                [],
+            ),
         expected: { reason: 'SQL_OBJECT_ALREADY_EXISTS', objectType: 'database' },
     },
     {
@@ -907,18 +953,16 @@ const mysqlLikeScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'isolation-level-changed-inside-a-transaction',
-        run: ({ runner }) => inTransaction(runner, async () => {
-            await runner.executeQuery('selectManyRows', 'select 1', [])
-            return runner.executeQuery('update', 'set transaction isolation level serializable', [])
-        }),
+        run: ({ runner }) =>
+            inTransaction(runner, async () => {
+                await runner.executeQuery('selectManyRows', 'select 1', [])
+                return runner.executeQuery('update', 'set transaction isolation level serializable', [])
+            }),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'active transaction' },
     },
     {
         name: 'cursor-closed-before-being-opened',
-        setup: [
-            'drop procedure if exists rt_err_cursor',
-            'create procedure rt_err_cursor() begin declare c cursor for select id from rt_probe; close c; end',
-        ],
+        setup: ['drop procedure if exists rt_err_cursor', 'create procedure rt_err_cursor() begin declare c cursor for select id from rt_probe; close c; end'],
         cleanup: ['drop procedure if exists rt_err_cursor'],
         run: mutation('call rt_err_cursor()'),
         expected: { reason: 'SQL_OBJECT_STATE_ERROR', objectType: 'cursor', objectStateErrorType: 'invalid state' },
@@ -953,7 +997,9 @@ const mysqlScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'statement-timeout',
-        run: query('select /*+ MAX_EXECUTION_TIME(100) */ count(*) from information_schema.columns a, information_schema.columns b, information_schema.columns c'),
+        run: query(
+            'select /*+ MAX_EXECUTION_TIME(100) */ count(*) from information_schema.columns a, information_schema.columns b, information_schema.columns c',
+        ),
         expected: { reason: 'SQL_TIMEOUT', timeoutType: 'statement' },
     },
     {
@@ -997,7 +1043,9 @@ const mariadbScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'statement-timeout',
-        run: query('set statement max_statement_time = 0.1 for select count(*) from information_schema.columns a, information_schema.columns b, information_schema.columns c'),
+        run: query(
+            'set statement max_statement_time = 0.1 for select count(*) from information_schema.columns a, information_schema.columns b, information_schema.columns c',
+        ),
         expected: { reason: 'SQL_TIMEOUT', timeoutType: 'statement' },
     },
     {
@@ -1184,7 +1232,11 @@ const sqlServerScenarios: readonly ErrorScenario[] = [
         run: async (ctx) => {
             // On its own session: the batch leaves XACT_ABORT on and the transaction open
             const other = await ctx.otherSession()
-            return other.executeQuery('update', `set xact_abort on; begin transaction; begin try insert into rt_probe (id, name) values (1, 'dup') end try begin catch insert into rt_probe (id, name) values (11, 'x') end catch`, [])
+            return other.executeQuery(
+                'update',
+                `set xact_abort on; begin transaction; begin try insert into rt_probe (id, name) values (1, 'dup') end try begin catch insert into rt_probe (id, name) values (11, 'x') end catch`,
+                [],
+            )
         },
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'aborted' },
     },
@@ -1229,7 +1281,7 @@ const sqlServerScenarios: readonly ErrorScenario[] = [
     {
         name: 'deadlock',
         serverOnly: true,
-        run: (ctx) => deadlock(ctx, id => `update rt_probe set name = 'deadlock' where id = ${id}`),
+        run: (ctx) => deadlock(ctx, (id) => `update rt_probe set name = 'deadlock' where id = ${id}`),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'deadlock' },
     },
     {
@@ -1270,7 +1322,7 @@ const sqlServerScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'more-parameters-than-allowed',
-        run: queryWithParameters(2101, index => '@' + index),
+        run: queryWithParameters(2101, (index) => '@' + index),
         expected: { reason: 'SQL_RESOURCE_LIMIT_REACHED', resourceType: 'parameters', limit: 2100 },
     },
     {
@@ -1355,10 +1407,21 @@ function oracleDrop(kind: 'table' | 'sequence' | 'procedure', name: string): str
 const oracleScenarios: readonly ErrorScenario[] = [
     {
         name: 'duplicate-in-a-unique-constraint',
-        setup: [oracleDrop('table', 'rt_err_unique'), 'create table rt_err_unique (n number(10) constraint rt_err_unique_n unique)', 'insert into rt_err_unique (n) values (1)'],
+        setup: [
+            oracleDrop('table', 'rt_err_unique'),
+            'create table rt_err_unique (n number(10) constraint rt_err_unique_n unique)',
+            'insert into rt_err_unique (n) values (1)',
+        ],
         cleanup: [oracleDrop('table', 'rt_err_unique')],
         run: mutation(`insert into rt_err_unique (n) values (1)`),
-        expected: { reason: 'SQL_CONSTRAINT_VIOLATED', constraintType: 'unique', constraintName: 'RT_ERR_UNIQUE_N', tableName: 'RT_ERR_UNIQUE', columnName: 'N', databaseErrorNumber: 1 },
+        expected: {
+            reason: 'SQL_CONSTRAINT_VIOLATED',
+            constraintType: 'unique',
+            constraintName: 'RT_ERR_UNIQUE_N',
+            tableName: 'RT_ERR_UNIQUE',
+            columnName: 'N',
+            databaseErrorNumber: 1,
+        },
     },
     {
         name: 'null-in-a-not-null-column',
@@ -1367,7 +1430,10 @@ const oracleScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'foreign-key-without-parent',
-        setup: [oracleDrop('table', 'rt_err_child'), 'create table rt_err_child (id number(10) primary key, probe_id number(10) constraint rt_err_child_fk references rt_probe (id))'],
+        setup: [
+            oracleDrop('table', 'rt_err_child'),
+            'create table rt_err_child (id number(10) primary key, probe_id number(10) constraint rt_err_child_fk references rt_probe (id))',
+        ],
         cleanup: [oracleDrop('table', 'rt_err_child')],
         run: mutation(`insert into rt_err_child (id, probe_id) values (1, 99)`),
         expected: { reason: 'SQL_CONSTRAINT_VIOLATED', constraintType: 'foreign key', constraintName: 'RT_ERR_CHILD_FK' },
@@ -1504,10 +1570,11 @@ const oracleScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'rollback-to-a-missing-savepoint',
-        run: ({ runner }) => inTransaction(runner, async () => {
-            await runner.executeQuery('update', `update rt_probe set name = 'x' where id = 1`, [])
-            return runner.executeQuery('update', 'rollback to savepoint rt_err_missing', [])
-        }),
+        run: ({ runner }) =>
+            inTransaction(runner, async () => {
+                await runner.executeQuery('update', `update rt_probe set name = 'x' where id = 1`, [])
+                return runner.executeQuery('update', 'rollback to savepoint rt_err_missing', [])
+            }),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'invalid savepoint' },
     },
     {
@@ -1518,7 +1585,9 @@ const oracleScenarios: readonly ErrorScenario[] = [
             await other.executeBeginTransaction()
             try {
                 await other.executeQuery('update', `update rt_probe set name = 'locked' where id = 1`, [])
-                return await inTransaction(ctx.runner, () => ctx.runner.executeQuery('selectManyRows', 'select id from rt_probe where id = 1 for update nowait', []))
+                return await inTransaction(ctx.runner, () =>
+                    ctx.runner.executeQuery('selectManyRows', 'select id from rt_probe where id = 1 for update nowait', []),
+                )
             } finally {
                 await other.executeRollback().catch(() => undefined)
             }
@@ -1528,7 +1597,7 @@ const oracleScenarios: readonly ErrorScenario[] = [
     {
         name: 'deadlock',
         serverOnly: true,
-        run: (ctx) => deadlock(ctx, id => `update rt_probe set name = 'deadlock' where id = ${id}`),
+        run: (ctx) => deadlock(ctx, (id) => `update rt_probe set name = 'deadlock' where id = ${id}`),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'deadlock' },
     },
     {
@@ -1618,10 +1687,11 @@ const oracleScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'set-transaction-after-a-statement',
-        run: ({ runner }) => inTransaction(runner, async () => {
-            await runner.executeQuery('update', `update rt_probe set name = 'x' where id = 1`, [])
-            return runner.executeQuery('update', 'set transaction read only', [])
-        }),
+        run: ({ runner }) =>
+            inTransaction(runner, async () => {
+                await runner.executeQuery('update', `update rt_probe set name = 'x' where id = 1`, [])
+                return runner.executeQuery('update', 'set transaction read only', [])
+            }),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'invalid state' },
     },
     {
@@ -1662,7 +1732,17 @@ const oracleScenarios: readonly ErrorScenario[] = [
             const sid = await ctx.runner.executeQuery('selectOneColumnOneRow', `select sys_context('USERENV', 'SID') from dual`, [])
             const sleeping = failureOf(ctx.runner.executeQuery('update', 'begin dbms_session.sleep(5); end;', []))
             // The user of the tests reads v$session through SELECT_CATALOG_ROLE
-            await waitForTheEngine('dbms_session.sleep running', async () => Number(await other.executeQuery('selectOneColumnOneRow', `select count(*) from v$session where sid = ${Number(sid)} and status = 'ACTIVE' and event = 'PL/SQL lock timer'`, [])) === 1)
+            await waitForTheEngine(
+                'dbms_session.sleep running',
+                async () =>
+                    Number(
+                        await other.executeQuery(
+                            'selectOneColumnOneRow',
+                            `select count(*) from v$session where sid = ${Number(sid)} and status = 'ACTIVE' and event = 'PL/SQL lock timer'`,
+                            [],
+                        ),
+                    ) === 1,
+            )
             await connection.break()
             throw await sleeping
         },
@@ -1687,7 +1767,11 @@ const sqliteScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'duplicate-in-a-unique-index',
-        setup: ['create table rt_err_unique (n integer)', 'create unique index rt_err_unique_n on rt_err_unique (n)', 'insert into rt_err_unique (n) values (1)'],
+        setup: [
+            'create table rt_err_unique (n integer)',
+            'create unique index rt_err_unique_n on rt_err_unique (n)',
+            'insert into rt_err_unique (n) values (1)',
+        ],
         cleanup: ['drop table if exists rt_err_unique'],
         run: mutation(`insert into rt_err_unique (n) values (1)`),
         expected: { reason: 'SQL_CONSTRAINT_VIOLATED', constraintType: 'unique', tableName: 'rt_err_unique', columnName: 'n' },
@@ -1959,27 +2043,27 @@ const sqliteScenarios: readonly ErrorScenario[] = [
 export const CONNECTION_FAILURES: Partial<Record<DatabaseType, Partial<Record<RunnerConnectionFailure, Expected>>>> = {
     postgreSql: {
         'wrong password': { reason: 'SQL_AUTHENTICATION_ERROR' },
-        'unreachable': { reason: 'SQL_CONNECTION_ERROR' },
+        unreachable: { reason: 'SQL_CONNECTION_ERROR' },
         'unknown database': { reason: 'SQL_OBJECT_NOT_FOUND', objectType: 'database' },
     },
     mySql: {
         'wrong password': { reason: 'SQL_AUTHENTICATION_ERROR' },
-        'unreachable': { reason: 'SQL_CONNECTION_ERROR' },
+        unreachable: { reason: 'SQL_CONNECTION_ERROR' },
         'unknown database': { reason: 'SQL_OBJECT_NOT_FOUND', objectType: 'database' },
     },
     mariaDB: {
         'wrong password': { reason: 'SQL_AUTHENTICATION_ERROR' },
-        'unreachable': { reason: 'SQL_CONNECTION_ERROR' },
+        unreachable: { reason: 'SQL_CONNECTION_ERROR' },
         'unknown database': { reason: 'SQL_OBJECT_NOT_FOUND', objectType: 'database' },
     },
     oracle: {
         'wrong password': { reason: 'SQL_AUTHENTICATION_ERROR' },
-        'unreachable': { reason: 'SQL_CONNECTION_ERROR' },
+        unreachable: { reason: 'SQL_CONNECTION_ERROR' },
         'unknown database': { reason: 'SQL_CONNECTION_ERROR' },
     },
     sqlServer: {
         'wrong password': { reason: 'SQL_AUTHENTICATION_ERROR' },
-        'unreachable': { reason: 'SQL_CONNECTION_ERROR' },
+        unreachable: { reason: 'SQL_CONNECTION_ERROR' },
         // The login fails (18456) without saying the database doesn't exist
         'unknown database': { reason: 'SQL_AUTHENTICATION_ERROR' },
     },

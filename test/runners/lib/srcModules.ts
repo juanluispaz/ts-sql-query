@@ -53,8 +53,11 @@ export function statementsOf(path: string, packages = false): Statement[] {
         if (isPackage && !packages) {
             continue
         }
-        const names = (match[4] ?? '').split(',').map(name => name.trim()).filter(name => name !== '')
-        const ofAValue = !match[2] && (match[3] !== undefined || names.length === 0 || names.some(name => !name.startsWith('type ')))
+        const names = (match[4] ?? '')
+            .split(',')
+            .map((name) => name.trim())
+            .filter((name) => name !== '')
+        const ofAValue = !match[2] && (match[3] !== undefined || names.length === 0 || names.some((name) => !name.startsWith('type ')))
         const to = isPackage ? specifier : srcPath(normalize(join(dirname(path), specifier.replace(/\.js$/, '.ts'))))
         const unassigned = match[1] === 'import' && !match[2] && match[3] === undefined && match[4] === undefined
         result.push({ from: srcPath(path), to, isPackage, reExport: match[1] === 'export', ofAValue, unassigned })

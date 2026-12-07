@@ -52,11 +52,17 @@ export const QUERY_CALLS: readonly RunnerCall[] = [
 /** A value of the given shape, as a mock would return it. */
 export function sampleResult(shape: ResultShape): unknown {
     switch (shape) {
-        case 'row': return { id: 1 }
-        case 'rows': return [{ id: 1 }, { id: 2 }]
-        case 'value': return 7
-        case 'values': return [1, 2]
-        case 'count': return 3
-        case 'none': return undefined
+        case 'row':
+            return { id: 1 }
+        case 'rows':
+            return [{ id: 1 }, { id: 2 }]
+        case 'value':
+            return 7
+        case 'values':
+            return [1, 2]
+        case 'count':
+            return 3
+        case 'none':
+            return undefined
     }
 }

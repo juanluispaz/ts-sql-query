@@ -15,48 +15,57 @@ import { SqliteConnection } from '#ts-sql-query/sqlite'
 import { CustomBooleanTypeAdapter, MockQueryRunner, Table } from '#ts-sql-query'
 import { reasonOf } from '../lib/runnerContract.js'
 
-class PostgreSqlDB extends PostgreSqlConnection<'PostgreSqlDB'> { }
-class OracleDB extends OracleConnection<'OracleDB'> { }
-class SqlServerDB extends SqlServerConnection<'SqlServerDB'> { }
-class MySqlDB extends MySqlConnection<'MySqlDB'> { }
-class MariaDB extends MariaDBConnection<'MariaDB'> { }
-class SqliteDB extends SqliteConnection<'SqliteDB'> { }
+class PostgreSqlDB extends PostgreSqlConnection<'PostgreSqlDB'> {}
+class OracleDB extends OracleConnection<'OracleDB'> {}
+class SqlServerDB extends SqlServerConnection<'SqlServerDB'> {}
+class MySqlDB extends MySqlConnection<'MySqlDB'> {}
+class MariaDB extends MariaDBConnection<'MariaDB'> {}
+class SqliteDB extends SqliteConnection<'SqliteDB'> {}
 class SqlServer2022DB extends SqlServerConnection<'SqlServer2022DB'> {
     protected override compatibilityVersion = 16_000_000
 }
 
 const databases = ['postgreSql', 'oracle', 'sqlServer', 'mySql', 'mariaDB', 'sqlite'] as const
-type Database = typeof databases[number]
+type Database = (typeof databases)[number]
 
 let lastQuery = ''
 function queryRunnerFor(database: Database) {
-    return new MockQueryRunner((_type, query) => {
-        lastQuery = query
-        return 1
-    }, { database })
+    return new MockQueryRunner(
+        (_type, query) => {
+            lastQuery = query
+            return 1
+        },
+        { database },
+    )
 }
 
 function connectionFor(database: Database): any {
     const queryRunner = queryRunnerFor(database)
     switch (database) {
-        case 'postgreSql': return new PostgreSqlDB(queryRunner)
-        case 'oracle': return new OracleDB(queryRunner)
-        case 'sqlServer': return new SqlServerDB(queryRunner)
-        case 'mySql': return new MySqlDB(queryRunner)
-        case 'mariaDB': return new MariaDB(queryRunner)
-        case 'sqlite': return new SqliteDB(queryRunner)
+        case 'postgreSql':
+            return new PostgreSqlDB(queryRunner)
+        case 'oracle':
+            return new OracleDB(queryRunner)
+        case 'sqlServer':
+            return new SqlServerDB(queryRunner)
+        case 'mySql':
+            return new MySqlDB(queryRunner)
+        case 'mariaDB':
+            return new MariaDB(queryRunner)
+        case 'sqlite':
+            return new SqliteDB(queryRunner)
     }
 }
 
 // A table of any of the connections: the names are the point, not the database of the type
 function tableNamed(tableName: string, columnName: string) {
-    return new class TNamed extends Table<PostgreSqlDB, 'TNamed'> {
+    return new (class TNamed extends Table<PostgreSqlDB, 'TNamed'> {
         id = this.primaryKey('id', 'int')
         value = this.column(columnName, 'string')
         constructor() {
             super(tableName)
         }
-    }()
+    })()
 }
 
 // The name of the table as the select writes it
@@ -72,12 +81,20 @@ describe('Names with the quote of the database inside', () => {
             const t = tableNamed('my"ta`b]le', 'we"ird`col]').as('a"`]; drop table x; --')
             return connectionFor(database).selectFrom(t).select({ 'x"`] from users; --': t.value }).query()
         }
-        expect(sqlOf('postgreSql')).toBe('select "a""`]; drop table x; --"."we""ird`col]" as "x""`] from users; --" from "my""ta`b]le" as "a""`]; drop table x; --"')
+        expect(sqlOf('postgreSql')).toBe(
+            'select "a""`]; drop table x; --"."we""ird`col]" as "x""`] from users; --" from "my""ta`b]le" as "a""`]; drop table x; --"',
+        )
         expect(sqlOf('oracle')).toBe('select "a""`]; drop table x; --"."we""ird`col]" as "x""`] from users; --" from "my""ta`b]le" "a""`]; drop table x; --"')
-        expect(sqlOf('sqlServer')).toBe('select [a"`]]; drop table x; --].[we"ird`col]]] as [x"`]] from users; --] from [my"ta`b]]le] as [a"`]]; drop table x; --]')
+        expect(sqlOf('sqlServer')).toBe(
+            'select [a"`]]; drop table x; --].[we"ird`col]]] as [x"`]] from users; --] from [my"ta`b]]le] as [a"`]]; drop table x; --]',
+        )
         expect(sqlOf('mySql')).toBe('select `a"``]; drop table x; --`.`we"ird``col]` as `x"``] from users; --` from `my"ta``b]le` as `a"``]; drop table x; --`')
-        expect(sqlOf('mariaDB')).toBe('select `a"``]; drop table x; --`.`we"ird``col]` as `x"``] from users; --` from `my"ta``b]le` as `a"``]; drop table x; --`')
-        expect(sqlOf('sqlite')).toBe('select "a""`]; drop table x; --"."we""ird`col]" as "x""`] from users; --" from "my""ta`b]le" as "a""`]; drop table x; --"')
+        expect(sqlOf('mariaDB')).toBe(
+            'select `a"``]; drop table x; --`.`we"ird``col]` as `x"``] from users; --` from `my"ta``b]le` as `a"``]; drop table x; --`',
+        )
+        expect(sqlOf('sqlite')).toBe(
+            'select "a""`]; drop table x; --"."we""ird`col]" as "x""`] from users; --" from "my""ta`b]le" as "a""`]; drop table x; --"',
+        )
     })
 
     test('a-name-that-starts-and-ends-with-the-quote-but-is-not-quoted-well-is-quoted', () => {
@@ -170,13 +187,18 @@ describe('Literals', () => {
     test('a-key-of-the-object-of-aggregateAsArray-is-a-literal-with-its-quotes-doubled', () => {
         const sqlOf = (conn: any) => {
             const t = tableNamed('t', 'value')
-            return conn.selectFrom(t).select({ list: conn.aggregateAsArray({ "it's": t.id, 'a\\b': t.value }) }).query()
+            return conn
+                .selectFrom(t)
+                .select({ list: conn.aggregateAsArray({ "it's": t.id, 'a\\b': t.value }) })
+                .query()
         }
         expect(sqlOf(connectionFor('postgreSql'))).toBe("select (json_agg(json_build_object('it''s', id, 'a\\b', value)))::text as list from t")
         expect(sqlOf(connectionFor('oracle'))).toBe("select json_arrayagg(json_object('it''s' value id, 'a\\b' value value)) as \"list\" from t")
         expect(sqlOf(connectionFor('sqlServer'))).toBe("select json_arrayagg(json_object('it''s':id, 'a\\b':value)) as list from t")
         // Below SQL Server 2025 the JSON is written as text: the key goes in it as a JSON string
-        expect(sqlOf(new SqlServer2022DB(queryRunnerFor('sqlServer')))).toBe("select concat('[', string_agg(concat('{', '\"it''s\": ', convert(nvarchar(41), id), ', \"a\\\\b\": ', '\"' + string_escape(convert(nvarchar(max), value), 'json') + '\"', '}'), ','), ']') as list from t")
+        expect(sqlOf(new SqlServer2022DB(queryRunnerFor('sqlServer')))).toBe(
+            "select concat('[', string_agg(concat('{', '\"it''s\": ', convert(nvarchar(41), id), ', \"a\\\\b\": ', '\"' + string_escape(convert(nvarchar(max), value), 'json') + '\"', '}'), ','), ']') as list from t",
+        )
         expect(sqlOf(connectionFor('mySql'))).toBe("select cast(json_arrayagg(json_object('it''s', id, 'a\\\\b', value)) as char) as list from t")
         expect(sqlOf(connectionFor('mariaDB'))).toBe("select cast(json_arrayagg(json_object('it''s', id, 'a\\\\b', `value`)) as char) as list from t")
         expect(sqlOf(connectionFor('sqlite'))).toBe("select json_group_array(json_object('it''s', id, 'a\\b', value)) as list from t")
@@ -184,13 +206,13 @@ describe('Literals', () => {
 
     test('a-text-value-of-a-CustomBooleanTypeAdapter-is-a-literal-with-its-quotes-doubled', () => {
         const sqlOf = (database: Database) => {
-            const t = new class TFlag extends Table<PostgreSqlDB, 'TFlag'> {
+            const t = new (class TFlag extends Table<PostgreSqlDB, 'TFlag'> {
                 id = this.primaryKey('id', 'int')
                 flag = this.column('flag', 'boolean', new CustomBooleanTypeAdapter("Y'", "N\\'"))
                 constructor() {
                     super('t')
                 }
-            }()
+            })()
             return connectionFor(database).selectFrom(t).where(t.flag).select({ flag: t.flag }).query()
         }
         expect(sqlOf('postgreSql')).toBe("select (flag = 'Y''') as flag from t where flag = 'Y'''")
@@ -225,17 +247,26 @@ describe('Names of collations', () => {
         }
         expect(sqlOf(new PostgreSqlInsensitiveDB(queryRunnerFor('postgreSql')))).toBe('select id as id from t where value = $1 collate "und""-x-icu"')
         expect(sqlOf(new MySqlInsensitiveDB(queryRunnerFor('mySql')))).toBe("select id as id from t where value = ? collate `utf8mb4_bin' or 1 = 1 --`")
-        expect(sqlOf(new SqlServerInsensitiveDB(queryRunnerFor('sqlServer')))).toBe('select id as id from t where value = @0 collate [Latin1_General_CI_AS; drop table x; --]')
+        expect(sqlOf(new SqlServerInsensitiveDB(queryRunnerFor('sqlServer')))).toBe(
+            'select id as id from t where value = @0 collate [Latin1_General_CI_AS; drop table x; --]',
+        )
         expect(sqlOf(new OracleInsensitiveDB(queryRunnerFor('oracle')))).toBe('select id as "id" from t where value = :0 collate BINARY_CI')
     })
 
     test('the-collation-of-replace-and-of-collate-are-checked-the-same-way', () => {
         const replaceOf = (conn: any) => {
             const t = tableNamed('t', 'value')
-            return conn.selectFrom(t).select({ value: t.value.replaceAll('a', 'b') }).query()
+            return conn
+                .selectFrom(t)
+                .select({ value: t.value.replaceAll('a', 'b') })
+                .query()
         }
-        expect(replaceOf(new SqlServerInsensitiveDB(queryRunnerFor('sqlServer')))).toBe('select replace(value collate [Latin1 General], @0 collate [Latin1 General], @1) collate DATABASE_DEFAULT as value from t')
-        expect(replaceOf(new OracleInsensitiveDB(queryRunnerFor('oracle')))).toBe('select replace(value collate "BINARY""; --", :0 collate "BINARY""; --", :1) collate USING_NLS_COMP as "value" from t')
+        expect(replaceOf(new SqlServerInsensitiveDB(queryRunnerFor('sqlServer')))).toBe(
+            'select replace(value collate [Latin1 General], @0 collate [Latin1 General], @1) collate DATABASE_DEFAULT as value from t',
+        )
+        expect(replaceOf(new OracleInsensitiveDB(queryRunnerFor('oracle')))).toBe(
+            'select replace(value collate "BINARY""; --", :0 collate "BINARY""; --", :1) collate USING_NLS_COMP as "value" from t',
+        )
         const collateOf = (database: Database, collation: string) => {
             const t = tableNamed('t', 'value')
             return connectionFor(database).selectFrom(t).where(t.value.collate(collation).equals('a')).select({ id: t.id }).query()
@@ -260,9 +291,11 @@ describe('Keys of a dynamic filter', () => {
                 return value ? t.value.isNotNull() : t.value.isNull()
             }
         }
-        const extension = ofAClass ? new Rules() : {
-            hasValue: (value: boolean) => value ? t.value.isNotNull() : t.value.isNull(),
-        }
+        const extension = ofAClass
+            ? new Rules()
+            : {
+                  hasValue: (value: boolean) => (value ? t.value.isNotNull() : t.value.isNull()),
+              }
         try {
             conn.dynamicConditionFor({ id: t.id, value: t.value }, extension).withValues(filter)
             return 'no error'

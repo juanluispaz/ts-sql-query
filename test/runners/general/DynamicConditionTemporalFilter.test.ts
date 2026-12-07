@@ -6,7 +6,7 @@ import { describe, expect, test } from '../../lib/testRunner.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { MockQueryRunner, Table, TsSqlError } from '#ts-sql-query'
 
-class DB extends PostgreSqlConnection<'DB'> { }
+class DB extends PostgreSqlConnection<'DB'> {}
 
 class TEvent extends Table<DB, 'TEvent'> {
     id = this.column('id', 'int')

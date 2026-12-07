@@ -13,7 +13,7 @@ import { EqualableType, InterceptorQueryRunner, Table, type QueryRunner, type Qu
 
 const Token = EqualableType.of<unknown, 'Token'>('Token')
 
-class DBConnection extends MariaDBConnection<'DBConnection'> { }
+class DBConnection extends MariaDBConnection<'DBConnection'> {}
 
 class TUsers extends Table<DBConnection, 'TUsers'> {
     id = this.column('id', 'int')
@@ -31,8 +31,8 @@ class ParamsOfTheLog extends InterceptorQueryRunner<undefined> {
         this.seen.push(params.slice())
         return undefined
     }
-    onQueryResult(): void { }
-    onQueryError(): void { }
+    onQueryResult(): void {}
+    onQueryError(): void {}
 }
 
 /** A connection of mariadb that keeps the values it receives and answers with no rows */
@@ -48,7 +48,11 @@ function mariaDBConnection(received: unknown[][]): Connection {
 function selectWithTokens(runner: QueryRunner, body: string): Promise<unknown> {
     const conn = new DBConnection(runner)
     const condition = conn.dynamicConditionFor({ token: tUsers.token })
-    return conn.selectFrom(tUsers).where(condition.withValues(JSON.parse(body))).select({ id: tUsers.id }).executeSelectMany()
+    return conn
+        .selectFrom(tUsers)
+        .where(condition.withValues(JSON.parse(body)))
+        .select({ id: tUsers.id })
+        .executeSelectMany()
 }
 
 describe('MariaDBQueryRunner: an array or an object of a type of the user', () => {
@@ -80,7 +84,8 @@ describe('MariaDBQueryRunner: an array or an object of a type of the user', () =
         const date = new Date(Date.UTC(2026, 0, 2))
         const buffer = Buffer.from([1, 2])
         const conn = new DBConnection(new MariaDBQueryRunner(mariaDBConnection(received)))
-        await conn.selectFrom(tUsers)
+        await conn
+            .selectFrom(tUsers)
             .where(tUsers.token.in([date, buffer, 'x']))
             .select({ id: tUsers.id })
             .executeSelectMany()

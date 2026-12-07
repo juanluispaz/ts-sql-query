@@ -41,7 +41,7 @@ export async function environmentVersions(database: string, connector: string): 
             result.push({ version, compatibilityVersion: undefined, label: '' })
             continue
         }
-        const setup = await import(`../../db/${database}/${version}/${connector}/setup.js`) as { ctx: { compatibilityVersion: number | undefined } }
+        const setup = (await import(`../../db/${database}/${version}/${connector}/setup.js`)) as { ctx: { compatibilityVersion: number | undefined } }
         result.push({ version, compatibilityVersion: setup.ctx.compatibilityVersion, label: ` (${version})` })
     }
     return result

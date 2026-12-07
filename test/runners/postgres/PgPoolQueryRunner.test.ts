@@ -24,7 +24,10 @@ for (const nested of [false, true]) {
             const pool = new pg.Pool({ connectionString: db.uri, max: 2, ...(failure === 'client timeout' ? { query_timeout: 300 } : {}) })
             return {
                 runner: new PgPoolQueryRunner(pool, { allowNestedTransactions: nested }),
-                close: async () => { await pool.end(); await db.release() },
+                close: async () => {
+                    await pool.end()
+                    await db.release()
+                },
             }
         },
     })

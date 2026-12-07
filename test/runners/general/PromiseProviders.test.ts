@@ -11,38 +11,50 @@ import { InterceptorQueryRunner, MockQueryRunner, type PromiseProvider, TsSqlPro
 class DBConnection extends SqliteConnection<'DBConnection'> {}
 
 function connectionWith(promise: PromiseProvider): DBConnection {
-    return new DBConnection(new MockQueryRunner((type, query) => {
-        if (query === 'fail') {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'fail')
-        }
-        return type === 'selectOneColumnOneRow' ? 1 : undefined
-    }, { database: 'sqlite', promise }))
+    return new DBConnection(
+        new MockQueryRunner(
+            (type, query) => {
+                if (query === 'fail') {
+                    throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'fail')
+                }
+                return type === 'selectOneColumnOneRow' ? 1 : undefined
+            },
+            { database: 'sqlite', promise },
+        ),
+    )
 }
 
 function queryOf(conn: DBConnection, query: string): Promise<unknown> {
     return conn.queryRunner.executeQuery('selectOneColumnOneRow', query, [])
 }
 
-const providers: Array<[string, PromiseProvider]> = [['Promise', Promise], ['SynchronousPromise', SynchronousPromise as unknown as PromiseProvider]]
+const providers: Array<[string, PromiseProvider]> = [
+    ['Promise', Promise],
+    ['SynchronousPromise', SynchronousPromise as unknown as PromiseProvider],
+]
 
 for (const [name, promise] of providers) {
     describe(`deferred functions with ${name}`, () => {
         test('an-error-of-the-body-arrives-as-it-is-when-an-after-rollback-function-executes-a-query', async () => {
             const conn = connectionWith(promise)
             const bodyError = new Error('body')
-            const caught = await rejectionOf(conn.transaction(() => {
-                conn.executeAfterNextRollback(() => queryOf(conn, 'q') as Promise<any>)
-                throw bodyError
-            }))
+            const caught = await rejectionOf(
+                conn.transaction(() => {
+                    conn.executeAfterNextRollback(() => queryOf(conn, 'q') as Promise<any>)
+                    throw bodyError
+                }),
+            )
             expect(caught).toBe(bodyError)
         })
 
         test('an-error-of-the-database-in-the-body-has-no-additional-error-when-an-after-rollback-function-executes-a-query', async () => {
             const conn = connectionWith(promise)
-            const caught = await rejectionOf(conn.transaction(() => {
-                conn.executeAfterNextRollback(() => queryOf(conn, 'q') as Promise<any>)
-                return queryOf(conn, 'fail')
-            }))
+            const caught = await rejectionOf(
+                conn.transaction(() => {
+                    conn.executeAfterNextRollback(() => queryOf(conn, 'q') as Promise<any>)
+                    return queryOf(conn, 'fail')
+                }),
+            )
             expect(caught).toBeInstanceOf(TsSqlQueryExecutionError)
             expect(reasonOf(caught)).toBe('UNSUPPORTED_QUERY')
             expect((caught as TsSqlQueryExecutionError).additionalErrors).toBeUndefined()
@@ -51,10 +63,14 @@ for (const [name, promise] of providers) {
         test('a-failed-after-commit-function-after-one-that-executes-a-query-is-not-its-own-additional-error', async () => {
             const conn = connectionWith(promise)
             const failure = new Error('after commit')
-            const caught = await rejectionOf(conn.transaction(() => {
-                conn.executeAfterNextCommit(() => queryOf(conn, 'q') as Promise<any>)
-                conn.executeAfterNextCommit(() => { throw failure })
-            }))
+            const caught = await rejectionOf(
+                conn.transaction(() => {
+                    conn.executeAfterNextCommit(() => queryOf(conn, 'q') as Promise<any>)
+                    conn.executeAfterNextCommit(() => {
+                        throw failure
+                    })
+                }),
+            )
             expect(reasonOf(caught)).toBe('ERROR_EXECUTING_DEFERRED_IN_TRANSACTION')
             expect((caught as TsSqlQueryExecutionError).cause).toBe(failure)
             expect((caught as TsSqlQueryExecutionError).additionalErrors).toBeUndefined()
@@ -64,10 +80,16 @@ for (const [name, promise] of providers) {
             const conn = connectionWith(promise)
             const failure = new Error('after commit')
             const events: string[] = []
-            const caught = await rejectionOf(conn.transaction(() => {
-                conn.executeAfterNextCommit(() => { throw failure })
-                conn.executeAfterNextRollback(() => { events.push('after rollback') })
-            }))
+            const caught = await rejectionOf(
+                conn.transaction(() => {
+                    conn.executeAfterNextCommit(() => {
+                        throw failure
+                    })
+                    conn.executeAfterNextRollback(() => {
+                        events.push('after rollback')
+                    })
+                }),
+            )
             expect(reasonOf(caught)).toBe('ERROR_EXECUTING_DEFERRED_IN_TRANSACTION')
             expect((caught as TsSqlQueryExecutionError).cause).toBe(failure)
             expect(events).toEqual([])

@@ -5,25 +5,28 @@ import { describe, expect, test } from '../../lib/testRunner.js'
 import { MockQueryRunner, Table } from '#ts-sql-query'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 
-class DBConnection extends PostgreSqlConnection<'DBConnection'> { }
+class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 
-const tItem = new class TItem extends Table<DBConnection, 'TItem'> {
+const tItem = new (class TItem extends Table<DBConnection, 'TItem'> {
     id = this.primaryKey('id', 'int')
     name = this.column('name', 'string')
     constructor() {
         super('item')
     }
-}()
+})()
 
 let lastQuery = ''
-const conn = new DBConnection(new MockQueryRunner((_type, query) => {
-    lastQuery = query
-    return [{ constructor: 1, toString: 'a', 'valueOf.hasOwnProperty': 'b' }]
-}))
+const conn = new DBConnection(
+    new MockQueryRunner((_type, query) => {
+        lastQuery = query
+        return [{ constructor: 1, toString: 'a', 'valueOf.hasOwnProperty': 'b' }]
+    }),
+)
 
 describe('ProjectionPropertyNames', () => {
     test('a-property-named-as-one-every-object-inherits-is-a-column', async () => {
-        const result = await conn.selectFrom(tItem)
+        const result = await conn
+            .selectFrom(tItem)
             .select({ constructor: tItem.id, toString: tItem.name, valueOf: { hasOwnProperty: tItem.name } })
             .executeSelectMany()
         expect(result).toEqual([{ constructor: 1, toString: 'a', valueOf: { hasOwnProperty: 'b' } }])
@@ -31,7 +34,9 @@ describe('ProjectionPropertyNames', () => {
     })
 
     test('a-property-named-as-one-every-object-inherits-in-a-compound-select-and-its-order-by', async () => {
-        const result = await conn.selectFrom(tItem).select({ constructor: tItem.id })
+        const result = await conn
+            .selectFrom(tItem)
+            .select({ constructor: tItem.id })
             .union(conn.selectFrom(tItem).select({ constructor: tItem.id }))
             .orderBy('constructor')
             .executeSelectMany()

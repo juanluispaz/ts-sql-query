@@ -5,30 +5,30 @@ import { describe, expect, test } from '../../lib/testRunner.js'
 import { MockQueryRunner, Table } from '#ts-sql-query'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 
-class DBConnection extends PostgreSqlConnection<'DBConnection'> { }
+class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 
-const tCustomer = new class TCustomer extends Table<DBConnection, 'TCustomer'> {
+const tCustomer = new (class TCustomer extends Table<DBConnection, 'TCustomer'> {
     id = this.primaryKey('id', 'int')
     firstName = this.column('first_name', 'string')
     constructor() {
         super('customer')
     }
-}()
+})()
 
 let lastQuery = ''
-const conn = new DBConnection(new MockQueryRunner((_type, query) => {
-    lastQuery = query
-    return []
-}))
+const conn = new DBConnection(
+    new MockQueryRunner((_type, query) => {
+        lastQuery = query
+        return []
+    }),
+)
 
 describe('OrderByOfWrapper', () => {
     test('a-select-in-the-order-by-of-a-compound-select-orders-by-its-own-columns', async () => {
-        const firstName = conn.selectFrom(tCustomer)
-            .selectOneColumn(tCustomer.firstName)
-            .orderBy('result', 'insensitive')
-            .limit(1)
-            .forUseAsInlineQueryValue()
-        await conn.selectFrom(tCustomer).select({ id: tCustomer.id })
+        const firstName = conn.selectFrom(tCustomer).selectOneColumn(tCustomer.firstName).orderBy('result', 'insensitive').limit(1).forUseAsInlineQueryValue()
+        await conn
+            .selectFrom(tCustomer)
+            .select({ id: tCustomer.id })
             .union(conn.selectFrom(tCustomer).select({ id: tCustomer.id }))
             .orderBy(firstName)
             .executeSelectMany()

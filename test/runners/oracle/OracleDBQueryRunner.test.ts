@@ -23,7 +23,10 @@ describeRunnerContract({
         if (failure === 'client timeout') connection.callTimeout = 300
         return {
             runner: new OracleDBQueryRunner(connection),
-            close: async () => { await connection.close(); await db.release() },
+            close: async () => {
+                await connection.close()
+                await db.release()
+            },
         }
     },
 })

@@ -16,9 +16,10 @@ const isBun = typeof globalThis.Bun !== 'undefined'
 for (const { version, compatibilityVersion, label } of await environmentVersions('mariadb', 'mariadb')) {
     const enabled = isRealDbEnabled('mariadb', 'docker', version, 'mariadb')
     // MariaDB before 10.5 has no json_arrayagg, which aggregateAsArray writes (test/ENGINE_SUPPORT.md)
-    const limitOf = compatibilityVersion !== undefined && compatibilityVersion < 10_005_000
-        ? (_zone: string, caseName: string) => caseName.startsWith('read aggregateAsArray |') ? 'MariaDB before 10.5 has no json_arrayagg' : undefined
-        : undefined
+    const limitOf =
+        compatibilityVersion !== undefined && compatibilityVersion < 10_005_000
+            ? (_zone: string, caseName: string) => (caseName.startsWith('read aggregateAsArray |') ? 'MariaDB before 10.5 has no json_arrayagg' : undefined)
+            : undefined
     describeLocalTemporalValuesInAnyZone({
         database: 'MariaDB' + label,
         compatibilityVersion,
@@ -33,7 +34,12 @@ for (const { version, compatibilityVersion, label } of await environmentVersions
             { runner: 'MySql2PoolQueryRunner', enabled, needsConnection: true, limitOf },
             { runner: 'MariaDBQueryRunner', enabled, needsConnection: true, limitOf },
             { runner: 'MariaDBPoolQueryRunner', enabled, needsConnection: true, limitOf },
-            { runner: 'BunSqlMySqlQueryRunner', enabled: isBun && isRealDbEnabled('mariadb', 'docker', version, 'bun_sql_mysql'), needsConnection: true, limitOf },
+            {
+                runner: 'BunSqlMySqlQueryRunner',
+                enabled: isBun && isRealDbEnabled('mariadb', 'docker', version, 'bun_sql_mysql'),
+                needsConnection: true,
+                limitOf,
+            },
         ],
     })
 }

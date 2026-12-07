@@ -22,7 +22,9 @@ for (const nested of [false, true]) {
             const db = await PGlite.create('memory://')
             return {
                 runner: new PgLiteQueryRunner(db, { allowNestedTransactions: nested }),
-                close: async () => { await db.close() },
+                close: async () => {
+                    await db.close()
+                },
             }
         },
     })

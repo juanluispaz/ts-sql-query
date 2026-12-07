@@ -28,7 +28,24 @@ if ('reason' in extension) {
     console.warn('SqliteDecimalFunctions: the decimal extension of SQLite could not be built, so the comparison is skipped: ' + extension.reason)
 }
 
-const values = ['1.50', '1.5', '-0.25', '0', '0.00', '-0', '.5', '007.10', '12345678901234567890.1234567891', '-98765432109876543210.0000000001', '0.0000000001', '3', '-3', '1e3', '2.5E-2', '10']
+const values = [
+    '1.50',
+    '1.5',
+    '-0.25',
+    '0',
+    '0.00',
+    '-0',
+    '.5',
+    '007.10',
+    '12345678901234567890.1234567891',
+    '-98765432109876543210.0000000001',
+    '0.0000000001',
+    '3',
+    '-3',
+    '1e3',
+    '2.5E-2',
+    '10',
+]
 const nonNull = (a: string, b: string) => [a, b]
 const pairs: [string | null, string | null][] = []
 for (const a of values) {
@@ -82,7 +99,18 @@ describe.skipIf('reason' in extension)('SQLite: the JavaScript decimal functions
     })
 
     test('decimal_sum', () => {
-        const cases: (string | null)[][] = [[], [null], [null, null], ['1.5', null], ['1.50', '-1.50'], ['-1.50', '1.50'], ['0.1', '0.2'], ['12345678901234567890.1234567891', '98765432109876543210.9876543210', '-0.25'], ['1.5', '1.5', '1.50'], ['3', '0.000']]
+        const cases: (string | null)[][] = [
+            [],
+            [null],
+            [null, null],
+            ['1.5', null],
+            ['1.50', '-1.50'],
+            ['-1.50', '1.50'],
+            ['0.1', '0.2'],
+            ['12345678901234567890.1234567891', '98765432109876543210.9876543210', '-0.25'],
+            ['1.5', '1.5', '1.50'],
+            ['3', '0.000'],
+        ]
         for (const rows of cases) {
             const union = rows.length === 0 ? "select '1' as v where 0" : rows.map(() => 'select ? as v').join(' union all ')
             for (const sql of [`select decimal_sum(v) as v from (${union})`, `select decimal_sum(distinct v) as v from (${union})`]) {
@@ -93,7 +121,8 @@ describe.skipIf('reason' in extension)('SQLite: the JavaScript decimal functions
     })
 
     test('decimal_sum-as-a-window-function', () => {
-        const rows = "select 1 as i, '123456789012345678901234567890.1' as v union all select 2, '0.0000000001' union all select 3, '-5.25' union all select 4, null union all select 5, '99999999999999999999.99' union all select 6, '1.50'"
+        const rows =
+            "select 1 as i, '123456789012345678901234567890.1' as v union all select 2, '0.0000000001' union all select 3, '-5.25' union all select 4, null union all select 5, '99999999999999999999.99' union all select 6, '1.50'"
         for (const frame of ['order by i', 'order by i rows between 2 preceding and current row', 'order by i rows between 1 preceding and 1 following']) {
             const sql = `select i, decimal_sum(v) over (${frame}) as v from (${rows}) order by i`
             expect([frame, javaScript.prepare(sql).all()]).toEqual([frame, real.prepare(sql).all()])
@@ -109,12 +138,15 @@ describe.skipIf('reason' in extension)('SQLite: the JavaScript decimal functions
         expect(both.prepare("select decimal_cmp('.5', '2.5E-2') as c, tsq_decimal_key('1.50') = tsq_decimal_key('1.5') as k").get()).toEqual({ c: -1, k: 1 })
         expect(javaScript.prepare("select decimal_cmp('.5', '2.5E-2') as c").get()).toEqual({ c: 1 })
         // The extension's decimal_sum is the one listed, as a window function of the extension
-        expect(both.prepare("select type from pragma_function_list where name = 'decimal_sum'").all()).toEqual(real.prepare("select type from pragma_function_list where name = 'decimal_sum'").all())
+        expect(both.prepare("select type from pragma_function_list where name = 'decimal_sum'").all()).toEqual(
+            real.prepare("select type from pragma_function_list where name = 'decimal_sum'").all(),
+        )
         both.close()
     })
 
     test('decimal_sum-by-group', () => {
-        const sql = "select g, decimal_sum(v) as v from (select 1 as g, '1.5' as v union all select 1, '2.25' union all select 2, null union all select 2, '-0.5') group by g order by g"
+        const sql =
+            "select g, decimal_sum(v) as v from (select 1 as g, '1.5' as v union all select 1, '2.25' union all select 2, null union all select 2, '-0.5') group by g order by g"
         expect(javaScript.prepare(sql).all()).toEqual(real.prepare(sql).all())
     })
 })

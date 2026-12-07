@@ -71,7 +71,7 @@ export function describeReservedConnectionBack(config: ReservedConnectionBackCon
 
         test('after-execute', async () => {
             let held: unknown
-            const rows = await u().runner.execute(connection => {
+            const rows = await u().runner.execute((connection) => {
                 held = connection
                 return (connection as { unsafe(sql: string): Promise<unknown> }).unsafe('select 1 as value')
             })
@@ -108,10 +108,14 @@ export function describeReservedConnectionBack(config: ReservedConnectionBackCon
 
         test.skipIf(!config.isolationLevelReserves)('after-a-transaction-with-an-isolation-level', async () => {
             let held: unknown
-            const value = await u().runner.executeInTransaction(() => {
-                held = u().runner.getCurrentNativeConnection()
-                return u().runner.executeQuery('selectOneColumnOneRow', 'select 1', [])
-            }, u().runner, ['serializable'])
+            const value = await u().runner.executeInTransaction(
+                () => {
+                    held = u().runner.getCurrentNativeConnection()
+                    return u().runner.executeQuery('selectOneColumnOneRow', 'select 1', [])
+                },
+                u().runner,
+                ['serializable'],
+            )
             expect(Number(value)).toBe(1)
             await nextQueryRuns(held)
         })
@@ -119,10 +123,16 @@ export function describeReservedConnectionBack(config: ReservedConnectionBackCon
         test.skipIf(!config.isolationLevelReserves)('after-a-transaction-with-an-isolation-level-that-failed', async () => {
             const failure = new Error('the transaction failed')
             let held: unknown
-            const error = await rejectionOf(u().runner.executeInTransaction(() => {
-                held = u().runner.getCurrentNativeConnection()
-                return Promise.reject(failure)
-            }, u().runner, ['serializable']))
+            const error = await rejectionOf(
+                u().runner.executeInTransaction(
+                    () => {
+                        held = u().runner.getCurrentNativeConnection()
+                        return Promise.reject(failure)
+                    },
+                    u().runner,
+                    ['serializable'],
+                ),
+            )
             expect(error).toBe(failure)
             await nextQueryRuns(held)
         })

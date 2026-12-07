@@ -9,9 +9,16 @@ import { addParam, typeNameOf } from '../lib/params.js'
 import { ComparableType, EnumType, EqualableType, type DataTypeClass, NoopQueryRunner, Table, type DatabaseType, TsSqlProcessingError } from '#ts-sql-query'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
-abstract class BigType extends EqualableType<unknown, 'Big'> { static override readonly type = 'Big' }
-abstract class RatioType extends ComparableType<unknown, 'Ratio'> { static override readonly type = 'Ratio' }
-abstract class StatusType extends EnumType<unknown, 'Status'> { static override readonly type = 'Status'; static override readonly values = null }
+abstract class BigType extends EqualableType<unknown, 'Big'> {
+    static override readonly type = 'Big'
+}
+abstract class RatioType extends ComparableType<unknown, 'Ratio'> {
+    static override readonly type = 'Ratio'
+}
+abstract class StatusType extends EnumType<unknown, 'Status'> {
+    static override readonly type = 'Status'
+    static override readonly values = null
+}
 
 describe('NoopQueryRunner', () => {
     for (const { type, shape, call } of QUERY_CALLS) {
@@ -49,12 +56,20 @@ describe('NoopQueryRunner', () => {
 
     test('execute-in-transaction', async () => {
         const runner = new NoopQueryRunner()
-        expect(await runner.executeInTransaction(async () => {
-            expect(runner.isTransactionActive()).toBe(true)
-            return 'r'
-        }, runner)).toBe('r')
+        expect(
+            await runner.executeInTransaction(async () => {
+                expect(runner.isTransactionActive()).toBe(true)
+                return 'r'
+            }, runner),
+        ).toBe('r')
         const failure = new Error('body')
-        expect(await rejectionOf(runner.executeInTransaction(async () => { throw failure }, runner))).toBe(failure)
+        expect(
+            await rejectionOf(
+                runner.executeInTransaction(async () => {
+                    throw failure
+                }, runner),
+            ),
+        ).toBe(failure)
         expect(runner.isTransactionActive()).toBe(false)
     })
 
@@ -62,7 +77,13 @@ describe('NoopQueryRunner', () => {
         const failure = new Error('body')
         const runner = new NoopQueryRunner()
         runner.executeRollback = () => Promise.reject(new Error('rollback'))
-        expect(await rejectionOf(runner.executeInTransaction(async () => { throw failure }, runner))).toBe(failure)
+        expect(
+            await rejectionOf(
+                runner.executeInTransaction(async () => {
+                    throw failure
+                }, runner),
+            ),
+        ).toBe(failure)
     })
 
     test('nested-transactions', () => {
@@ -71,8 +92,12 @@ describe('NoopQueryRunner', () => {
     })
 
     const PLACEHOLDERS: [DatabaseType, string, string][] = [
-        ['mariaDB', '?', '?'], ['mySql', '?', '?'], ['oracle', ':0', ':1'],
-        ['postgreSql', '$1', '$2'], ['sqlite', '?1', '?2'], ['sqlServer', '@0', '@1'],
+        ['mariaDB', '?', '?'],
+        ['mySql', '?', '?'],
+        ['oracle', ':0', ':1'],
+        ['postgreSql', '$1', '$2'],
+        ['sqlite', '?1', '?2'],
+        ['sqlServer', '@0', '@1'],
     ]
     for (const [database, first, second] of PLACEHOLDERS) {
         test(`params-on-${database}`, () => {
@@ -85,7 +110,12 @@ describe('NoopQueryRunner', () => {
 
     // The type a parameter is forced to have: a cast on PostgreSQL, as pg writes it; nothing on the others
     const FORCED: [DatabaseType, string][] = [
-        ['mariaDB', '?'], ['mySql', '?'], ['oracle', ':0'], ['postgreSql', '$1::int4'], ['sqlite', '?1'], ['sqlServer', '@0'],
+        ['mariaDB', '?'],
+        ['mySql', '?'],
+        ['oracle', ':0'],
+        ['postgreSql', '$1::int4'],
+        ['sqlite', '?1'],
+        ['sqlServer', '@0'],
     ]
     for (const [database, placeholder] of FORCED) {
         test(`forced-type-on-${database}`, () => {
@@ -96,8 +126,12 @@ describe('NoopQueryRunner', () => {
     test('forced-type-on-postgreSql-by-the-value', () => {
         const runner = new NoopQueryRunner({ database: 'postgreSql' })
         const cases: [unknown, string | DataTypeClass, string][] = [
-            [1, StatusType, '$1::int4'], [5000000000, BigType, '$1::int8'], [1.5, RatioType, '$1::float8'],
-            [5n, 'Count', '$1::int8'], ['open', StatusType, '$1'], [null, StatusType, '$1'],
+            [1, StatusType, '$1::int4'],
+            [5000000000, BigType, '$1::int8'],
+            [1.5, RatioType, '$1::float8'],
+            [5n, 'Count', '$1::int8'],
+            ['open', StatusType, '$1'],
+            [null, StatusType, '$1'],
         ]
         for (const [value, type, placeholder] of cases) {
             expect([typeNameOf(type), value, addParam(runner, [], value, type, true)]).toEqual([typeNameOf(type), value, placeholder])
@@ -108,7 +142,11 @@ describe('NoopQueryRunner', () => {
         const runner = new NoopQueryRunner()
         runner.useDatabase('dbase' as any)
         let error: unknown
-        try { addParam(runner, [], 1, 'int', false) } catch (e) { error = e }
+        try {
+            addParam(runner, [], 1, 'int', false)
+        } catch (e) {
+            error = e
+        }
         expect(reasonOf(error)).toBe('UNSUPPORTED_DATABASE')
     })
 
@@ -118,7 +156,11 @@ describe('NoopQueryRunner', () => {
         expect(new NoopQueryRunner({ database: 'oracle' }).addOutParam(params, 'id', 'int')).toBe(':0')
         expect(params).toEqual([{ dir: 3003, as: 'id' }])
         let error: unknown
-        try { new NoopQueryRunner().addOutParam([], 'id', 'int') } catch (e) { error = e }
+        try {
+            new NoopQueryRunner().addOutParam([], 'id', 'int')
+        } catch (e) {
+            error = e
+        }
         expect(reasonOf(error)).toBe('OUT_PARAMS_NOT_SUPPORTED')
     })
 
@@ -129,7 +171,12 @@ describe('NoopQueryRunner', () => {
         expect(runner.getNativeRunner()).toBeNull()
         expect(runner.getCurrentNativeConnection()).toBeUndefined()
         expect(await runner.execute(async (connection) => connection)).toBeNull()
-        expect(await runner.executeCombined(async () => 1, async () => 2)).toEqual([1, 2])
+        expect(
+            await runner.executeCombined(
+                async () => 1,
+                async () => 2,
+            ),
+        ).toEqual([1, 2])
         expect(await runner.createResolvedPromise(3)).toBe(3)
         const failure = new Error('x')
         expect(await rejectionOf(runner.createRejectedPromise(failure))).toBe(failure)
@@ -144,10 +191,12 @@ describe('NoopQueryRunner', () => {
 
     test('a-page-of-no-rows', async () => {
         class DBConnection extends SqliteConnection<'DBConnection'> {}
-        const tThing = new class TThing extends Table<DBConnection, 'TThing'> {
+        const tThing = new (class TThing extends Table<DBConnection, 'TThing'> {
             id = this.autogeneratedPrimaryKey('id', 'int')
-            constructor() { super('thing') }
-        }()
+            constructor() {
+                super('thing')
+            }
+        })()
         const connection = new DBConnection(new NoopQueryRunner())
 
         const page = await connection.selectFrom(tThing).select({ id: tThing.id }).executeSelectPage()
@@ -158,7 +207,9 @@ describe('NoopQueryRunner', () => {
     test('begin-transaction-on-a-query-runner-without-low-level-transactions', async () => {
         class DBConnection extends SqliteConnection<'DBConnection'> {}
         class OnlyFunctionsRunner extends NoopQueryRunner {
-            override get lowLevelTransactionManagementSupported(): boolean { return false }
+            override get lowLevelTransactionManagementSupported(): boolean {
+                return false
+            }
         }
         const connection = new DBConnection(new OnlyFunctionsRunner())
 

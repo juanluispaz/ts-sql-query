@@ -25,7 +25,11 @@ describe('The zone of the process', () => {
 
     test('a-change-of-process-env-tz-while-running-is-seen', () => {
         // The zone changes in a process of its own, never in the process of the tests
-        expect(resultOfOwnProcess(fileURLToPath(new URL('./ownProcess/processTimeZoneChange.ts', import.meta.url)), { env: { TZ: 'Europe/Lisbon' } }))
-            .toEqual({ inUtc: true, inMadrid: false, hourInMadrid: 10, inEtcUtc: true })
+        expect(resultOfOwnProcess(fileURLToPath(new URL('./ownProcess/processTimeZoneChange.ts', import.meta.url)), { env: { TZ: 'Europe/Lisbon' } })).toEqual({
+            inUtc: true,
+            inMadrid: false,
+            hourInMadrid: 10,
+            inEtcUtc: true,
+        })
     }, 60_000)
 })

@@ -10,7 +10,7 @@ import { MssqlPoolQueryRunner } from '#ts-sql-query/sqlserver/mssql'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/sqlserver/runners.js'
 
-class DBConnection extends SqlServerConnection<'DBConnection'> { }
+class DBConnection extends SqlServerConnection<'DBConnection'> {}
 class TCode extends Table<DBConnection, 'TCode'> {
     id = this.primaryKey('id', 'int')
     code = this.column('code', 'string', withSqlDataType({ family: 'character string', length: 50, national: false }))
@@ -22,7 +22,11 @@ class TCode extends Table<DBConnection, 'TCode'> {
 const tCode = new TCode()
 class TUtf8 extends Table<DBConnection, 'TUtf8'> {
     id = this.primaryKey('id', 'int')
-    code = this.column('code', 'string', withSqlDataType({ family: 'character string', length: 50, national: false, collation: 'Latin1_General_100_CI_AS_SC_UTF8' }))
+    code = this.column(
+        'code',
+        'string',
+        withSqlDataType({ family: 'character string', length: 50, national: false, collation: 'Latin1_General_100_CI_AS_SC_UTF8' }),
+    )
     constructor() {
         super('rt_sql_type_utf8')
     }
@@ -61,15 +65,18 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('SQL
     }, 300_000)
 
     /** The declaration of the parameters and the operators of the plan of the cached query that has that text */
-    async function cached(sqlText: string): Promise<{ declaration: string, operators: string[] }> {
-        const rows = (await pool!.request().input('text', db!.mssql.NVarChar, '%' + sqlText + '%').query(`select st.text as text, cast(qp.query_plan as nvarchar(max)) as plan_xml
+    async function cached(sqlText: string): Promise<{ declaration: string; operators: string[] }> {
+        const rows = (
+            await pool!.request().input('text', db!.mssql.NVarChar, '%' + sqlText + '%')
+                .query(`select st.text as text, cast(qp.query_plan as nvarchar(max)) as plan_xml
             from sys.dm_exec_query_stats qs cross apply sys.dm_exec_sql_text(qs.sql_handle) st cross apply sys.dm_exec_query_plan(qs.plan_handle) qp
-            where st.text like @text and st.text not like '%dm_exec_query_stats%'`)).recordset
+            where st.text like @text and st.text not like '%dm_exec_query_stats%'`)
+        ).recordset
         const row = rows[0]
         return {
             // The text of the query sent with sp_executesql starts with the declaration of its parameters
             declaration: String(row?.text ?? '').replace(/\s*select .*$/is, ''),
-            operators: [...String(row?.plan_xml ?? '').matchAll(/PhysicalOp="([^"]+)"/g)].map(m => m[1]!).filter((op, i, all) => all.indexOf(op) === i),
+            operators: [...String(row?.plan_xml ?? '').matchAll(/PhysicalOp="([^"]+)"/g)].map((m) => m[1]!).filter((op, i, all) => all.indexOf(op) === i),
         }
     }
 
@@ -98,12 +105,22 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('SQL
     test('a-text-longer-than-the-column-goes-as-a-varchar-max', async () => {
         await pool!.request().query('dbcc freeproccache')
         const conn = new DBConnection(new MssqlPoolQueryRunner(pool!))
-        expect(await conn.selectFrom(tCode).where(tCode.code.equals('x'.repeat(60))).selectOneColumn(tCode.id).executeSelectMany()).toEqual([])
+        expect(
+            await conn
+                .selectFrom(tCode)
+                .where(tCode.code.equals('x'.repeat(60)))
+                .selectOneColumn(tCode.id)
+                .executeSelectMany(),
+        ).toEqual([])
         expect((await cached('where code = @0')).declaration).toBe('(@0 varchar(max))')
     })
     test('a-text-outside-ascii-is-kept-also-in-a-column-of-a-utf8-collation', async () => {
         // As a varchar, tedious would write it in the code page of the database: '中文' would be stored as '??'
-        await pool!.request().query('drop table if exists rt_sql_type_utf8; create table rt_sql_type_utf8 (id int primary key, code varchar(50) collate Latin1_General_100_CI_AS_SC_UTF8)')
+        await pool!
+            .request()
+            .query(
+                'drop table if exists rt_sql_type_utf8; create table rt_sql_type_utf8 (id int primary key, code varchar(50) collate Latin1_General_100_CI_AS_SC_UTF8)',
+            )
         try {
             const conn = new DBConnection(new MssqlPoolQueryRunner(pool!))
             await conn.insertInto(tUtf8).set({ id: 1, code: '中文ñ€' }).executeInsert()
@@ -115,11 +132,15 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('SQL
     test('a-date-and-time-of-a-datetime-column-goes-as-a-datetime', async () => {
         // As a datetime2, SQL Server compares the column with its exact fraction of 1/300 of a second, and an equality
         // doesn't find a value with milliseconds
-        await pool!.request().query(`drop table if exists rt_sql_type_moment; create table rt_sql_type_moment (id int primary key, at datetime not null, plain datetime not null);
+        await pool!.request()
+            .query(`drop table if exists rt_sql_type_moment; create table rt_sql_type_moment (id int primary key, at datetime not null, plain datetime not null);
             insert into rt_sql_type_moment values (1, '2024-01-01T10:00:00.003', '2024-01-01T10:00:00.003'), (2, '2024-01-01T10:00:00.123', '2024-01-01T10:00:00.123')`)
         try {
             const conn = new DBConnection(new MssqlPoolQueryRunner(pool!))
-            for (const [id, ms] of [[1, '003'], [2, '123']] as const) {
+            for (const [id, ms] of [
+                [1, '003'],
+                [2, '123'],
+            ] as const) {
                 const value = new Date(`2024-01-01T10:00:00.${ms}Z`)
                 expect(await conn.selectFrom(tMoment).where(tMoment.at.equals(value)).selectOneColumn(tMoment.id).executeSelectMany()).toEqual([id])
                 // Without its SQL data type, the limit: sent as a datetime2, not found

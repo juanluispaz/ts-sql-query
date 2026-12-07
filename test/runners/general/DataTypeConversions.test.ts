@@ -5,7 +5,20 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
-import { IntegersType, IntType, StringType, Table, MockQueryRunner, getQueryContext, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterPlaceholderContext, type TypeAdapterProjectionContext, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '#ts-sql-query'
+import {
+    IntegersType,
+    IntType,
+    StringType,
+    Table,
+    MockQueryRunner,
+    getQueryContext,
+    type DefaultTypeAdapter,
+    type TypeAdapter,
+    type TypeAdapterPlaceholderContext,
+    type TypeAdapterProjectionContext,
+    type TypeAdapterValueFromDBContext,
+    type TypeAdapterValueToDBContext,
+} from '#ts-sql-query'
 
 // Writes what each step of the chain does, in the order it happens; a projection only when it receives SQL (the
 // library also calls it with an empty one, to know whether it converts the value)
@@ -27,7 +40,9 @@ const asText: TypeAdapter = {
         return next.transformPlaceholder(placeholder, context) + '::text'
     },
     transformProjection(sql: string, context: TypeAdapterProjectionContext, next: DefaultTypeAdapter): string {
-        if (sql !== '') { steps.push('asText projection') }
+        if (sql !== '') {
+            steps.push('asText projection')
+        }
         const result = next.transformProjection(sql, context)
         return result === '' ? '' : result + '::text'
     },
@@ -53,7 +68,9 @@ abstract class TracedType extends IntegersType<number, 'Traced'> {
         return '(' + next.transformPlaceholder(placeholder, context) + ')'
     }
     static override transformProjection(sql: string, context: TypeAdapterProjectionContext, next: DefaultTypeAdapter): string {
-        if (sql !== '') { steps.push('type projection') }
+        if (sql !== '') {
+            steps.push('type projection')
+        }
         context.setRequestedType(StringType, asText)
         const result = next.transformProjection(sql, context)
         return result === '' ? '' : '(' + result + ')'
@@ -76,7 +93,9 @@ const tenTimes: TypeAdapter = {
         return 'abs' + next.transformPlaceholder(placeholder, context)
     },
     transformProjection(sql: string, context: TypeAdapterProjectionContext, next: DefaultTypeAdapter): string {
-        if (sql !== '') { steps.push('adapter projection') }
+        if (sql !== '') {
+            steps.push('adapter projection')
+        }
         const result = next.transformProjection(sql, context)
         return result === '' ? '' : 'abs' + result
     },
@@ -96,22 +115,26 @@ const twice: TypeAdapter = {
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 
-const tThing = new class TThing extends Table<DBConnection, 'TThing'> {
+const tThing = new (class TThing extends Table<DBConnection, 'TThing'> {
     id = this.column('id', IntType)
     traced = this.column('traced', TracedType)
     tracedAdapted = this.column('traced_adapted', TracedType, tenTimes)
     tracedTwice = this.column('traced_twice', TracedType, twice)
-    constructor() { super('thing') }
-}()
+    constructor() {
+        super('thing')
+    }
+})()
 
 let lastQuery = ''
 let lastParams: any[] = []
 let rowsToReturn: any[] = []
-const conn = new DBConnection(new MockQueryRunner((_type, query, params) => {
-    lastQuery = query
-    lastParams = params
-    return rowsToReturn
-}))
+const conn = new DBConnection(
+    new MockQueryRunner((_type, query, params) => {
+        lastQuery = query
+        lastParams = params
+        return rowsToReturn
+    }),
+)
 
 describe('DataTypeConversions', () => {
     test('a-value-goes-through-its-class-then-the-requested-adapter-then-the-connection', async () => {
@@ -122,9 +145,14 @@ describe('DataTypeConversions', () => {
         expect(lastParams).toEqual(['6'])
         expect(rows).toEqual([{ traced: 8 }])
         expect(steps).toEqual([
-            'type projection', 'asText projection',
-            'type to 5', 'asText to 6', 'type placeholder', 'asText placeholder',
-            'asText from 7', 'type from 7',
+            'type projection',
+            'asText projection',
+            'type to 5',
+            'asText to 6',
+            'type placeholder',
+            'asText placeholder',
+            'asText from 7',
+            'type from 7',
         ])
         expect(getQueryContext(lastQuery, lastParams).getParam(0)?.requestedType).toBe(StringType)
     })
@@ -137,9 +165,18 @@ describe('DataTypeConversions', () => {
         expect(lastParams).toEqual(['51'])
         expect(rows).toEqual([{ tracedAdapted: 80 }])
         expect(steps).toEqual([
-            'adapter projection', 'type projection', 'asText projection',
-            'adapter to 5', 'type to 50', 'asText to 51', 'adapter placeholder', 'type placeholder', 'asText placeholder',
-            'asText from 7', 'type from 7', 'adapter from 8',
+            'adapter projection',
+            'type projection',
+            'asText projection',
+            'adapter to 5',
+            'type to 50',
+            'asText to 51',
+            'adapter placeholder',
+            'type placeholder',
+            'asText placeholder',
+            'asText from 7',
+            'type from 7',
+            'adapter from 8',
         ])
     })
 

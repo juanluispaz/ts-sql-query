@@ -36,18 +36,33 @@ async function createDriver(): Promise<Driver> {
         const { Sqlite3WasmOO1QueryRunner } = await import('#ts-sql-query/sqlite/sqlite-wasm')
         const sqlite3 = await sqlite3InitModule()
         const db = new sqlite3.oo1.DB(':memory:', 'c')
-        return { exec: (sql) => { db.exec(sql) }, runner: new Sqlite3WasmOO1QueryRunner(db) }
+        return {
+            exec: (sql) => {
+                db.exec(sql)
+            },
+            runner: new Sqlite3WasmOO1QueryRunner(db),
+        }
     }
     if (typeof globalThis.Bun !== 'undefined') {
         const { Database } = await import('bun:sqlite')
         const { BunSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sqlite')
         const db = new Database(':memory:')
-        return { exec: (sql) => { db.run(sql) }, runner: new BunSqliteQueryRunner(db) }
+        return {
+            exec: (sql) => {
+                db.run(sql)
+            },
+            runner: new BunSqliteQueryRunner(db),
+        }
     }
     const { default: BetterSqlite3 } = await import('better-sqlite3')
     const { BetterSqlite3QueryRunner } = await import('#ts-sql-query/sqlite/better-sqlite3')
     const db = new BetterSqlite3(':memory:')
-    return { exec: (sql) => { db.exec(sql) }, runner: new BetterSqlite3QueryRunner(db) }
+    return {
+        exec: (sql) => {
+            db.exec(sql)
+        },
+        runner: new BetterSqlite3QueryRunner(db),
+    }
 }
 
 const driver = await createDriver()
@@ -70,7 +85,10 @@ class TDayValue extends Table<DBConnection, 'TDayValue'> {
 const tDayValue = new TDayValue()
 
 // A day in winter and one in summer, as the library reads a localDate: 10:00 UTC of the day
-const days = [{ text: '2024-01-15', read: Date.UTC(2024, 0, 15, 10) }, { text: '2024-07-15', read: Date.UTC(2024, 6, 15, 10) }]
+const days = [
+    { text: '2024-01-15', read: Date.UTC(2024, 0, 15, 10) },
+    { text: '2024-07-15', read: Date.UTC(2024, 6, 15, 10) },
+]
 
 // Texts of a day another program may write: without the zeros of the month and the day, with spaces around it
 const otherTexts = [
@@ -93,7 +111,10 @@ for (const format of formats) {
     connection.format = format
     for (const day of days) {
         driver.exec('delete from day_value')
-        await connection.insertInto(tDayValue).set({ id: 1, onDate: new Date(day.read) }).executeInsert()
+        await connection
+            .insertInto(tDayValue)
+            .set({ id: 1, onDate: new Date(day.read) })
+            .executeInsert()
         const written = await connection.selectFrom(tDayValue).selectOneColumn(tDayValue.onDate).executeSelectOne()
         check(`${format} ${day.text} written and read`, written, day.read)
 

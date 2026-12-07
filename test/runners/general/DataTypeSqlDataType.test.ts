@@ -17,16 +17,20 @@ abstract class BigIntegerType extends IntegersType<bigint, 'BigInteger'> {
 class PostgreSqlDB extends PostgreSqlConnection<'PostgreSqlDB'> {}
 class SqlServerDB extends SqlServerConnection<'SqlServerDB'> {}
 
-const tThing = new class TThing extends Table<PostgreSqlDB, 'TThing'> {
+const tThing = new (class TThing extends Table<PostgreSqlDB, 'TThing'> {
     id = this.column('id', IntType)
     big = this.column('big', BigIntegerType)
-    constructor() { super('thing') }
-}()
-const tSqlServerThing = new class TSqlServerThing extends Table<SqlServerDB, 'TSqlServerThing'> {
+    constructor() {
+        super('thing')
+    }
+})()
+const tSqlServerThing = new (class TSqlServerThing extends Table<SqlServerDB, 'TSqlServerThing'> {
     big = this.column('big', BigIntegerType)
     small = this.column('small', BigIntegerType, withSqlDataType({ family: 'exact numeric', scale: 0, bytes: 2 }))
-    constructor() { super('thing') }
-}()
+    constructor() {
+        super('thing')
+    }
+})()
 
 let lastQuery = ''
 let lastParams: any[] = []
@@ -56,7 +60,10 @@ describe('DataTypeSqlDataType', () => {
     test('postgresql-casts-a-value-by-the-sql-data-type-of-its-class', async () => {
         const conn = new PostgreSqlDB(mock())
         rowsToReturn = []
-        await conn.selectFromNoTable().select({ v: conn.const(5n, BigIntegerType), w: conn.const(5, IntType) }).executeSelectMany()
+        await conn
+            .selectFromNoTable()
+            .select({ v: conn.const(5n, BigIntegerType), w: conn.const(5, IntType) })
+            .executeSelectMany()
         expect(lastQuery).toBe('select $1::numeric as v, $2::int4 as w')
     })
 

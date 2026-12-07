@@ -11,7 +11,8 @@ describeRunnerContract({
     label: 'MySql2QueryRunner',
     schemaScriptRejected: true,
     dialect: mysqlDialect,
-    nativeExecute: (connection, sql) => new Promise((resolve, reject) => connection.query(sql, (error: unknown, result: unknown) => error ? reject(error) : resolve(result))),
+    nativeExecute: (connection, sql) =>
+        new Promise((resolve, reject) => connection.query(sql, (error: unknown, result: unknown) => (error ? reject(error) : resolve(result)))),
     runnerClass: MySql2QueryRunner,
     realEnabled: isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'),
     errorFields: ['code', 'errno', 'sqlState', 'sqlMessage'],
@@ -20,7 +21,10 @@ describeRunnerContract({
         const connection = mysql2.createConnection({ host: db.host, port: db.port, user: db.user, password: db.password, database: db.database })
         return {
             runner: new MySql2QueryRunner(connection),
-            close: async () => { await new Promise<void>(resolve => connection.end(() => resolve())); await db.release() },
+            close: async () => {
+                await new Promise<void>((resolve) => connection.end(() => resolve()))
+                await db.release()
+            },
         }
     },
 })

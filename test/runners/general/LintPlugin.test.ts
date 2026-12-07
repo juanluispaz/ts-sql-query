@@ -36,13 +36,13 @@ function reportsOf(rule: string, cases: readonly Case[]): number[] {
     const groups = new Map<string, number[]>()
     for (let i = 0; i < cases.length; i++) {
         const key = JSON.stringify(cases[i]!.options ?? [])
-        groups.set(key, [...groups.get(key) ?? [], i])
+        groups.set(key, [...(groups.get(key) ?? []), i])
     }
     const counts = cases.map(() => 0)
     let group = 0
     for (const [options, indexes] of groups) {
         const folder = join(work, rule, String(group++))
-        const files = indexes.map(index => {
+        const files = indexes.map((index) => {
             const file = join(folder, cases[index]!.filename ?? `case${index}.ts`)
             if (existsSync(file)) {
                 throw new Error(`Two cases with the same options write ${file}: give one another filename`)
@@ -52,7 +52,10 @@ function reportsOf(rule: string, cases: readonly Case[]): number[] {
             return file
         })
         const config = join(folder, '.oxlintrc.json')
-        writeFileSync(config, JSON.stringify({ jsPlugins: [PLUGIN], categories: { correctness: 'off' }, rules: { ['ts-sql-query/' + rule]: ['error', ...JSON.parse(options)] } }))
+        writeFileSync(
+            config,
+            JSON.stringify({ jsPlugins: [PLUGIN], categories: { correctness: 'off' }, rules: { ['ts-sql-query/' + rule]: ['error', ...JSON.parse(options)] } }),
+        )
         let output: string
         try {
             output = execFileSync(process.execPath, [OXLINT, '-c', config, '-f', 'json', ...files], { cwd: folder, encoding: 'utf8' })
@@ -61,7 +64,7 @@ function reportsOf(rule: string, cases: readonly Case[]): number[] {
         }
         const diagnostics = (JSON.parse(output) as { diagnostics: Diagnostic[] }).diagnostics
         for (const diagnostic of diagnostics) {
-            const index = indexes[files.findIndex(file => file.endsWith(diagnostic.filename))]
+            const index = indexes[files.findIndex((file) => file.endsWith(diagnostic.filename))]
             if (index === undefined || diagnostic.code !== `ts-sql-query(${rule})`) {
                 throw new Error('Unexpected diagnostic: ' + JSON.stringify(diagnostic))
             }
@@ -72,11 +75,13 @@ function reportsOf(rule: string, cases: readonly Case[]): number[] {
 }
 
 function run(rule: string, cases: Cases): void {
-    const all: Case[] = [...cases.valid.map(valid => typeof valid === 'string' ? { code: valid } : valid), ...cases.invalid]
-    const expected = all.map((item, index) => index < cases.valid.length ? 0 : item.errors ?? 1)
+    const all: Case[] = [...cases.valid.map((valid) => (typeof valid === 'string' ? { code: valid } : valid)), ...cases.invalid]
+    const expected = all.map((item, index) => (index < cases.valid.length ? 0 : (item.errors ?? 1)))
     describe(rule, () => {
         let counts: number[] = []
-        beforeAll(() => { counts = reportsOf(rule, all) })
+        beforeAll(() => {
+            counts = reportsOf(rule, all)
+        })
         for (let i = 0; i < all.length; i++) {
             test(`${i < cases.valid.length ? 'accepts' : 'reports'}: ${all[i]!.code.split('\n')[0]}`, () => {
                 expect({ code: all[i]!.code, reports: counts[i] }).toEqual({ code: all[i]!.code, reports: expected[i] })
@@ -86,10 +91,7 @@ function run(rule: string, cases: Cases): void {
 }
 
 run('no-export-all', {
-    valid: [
-        `export { a, type B } from './a.js'`,
-        `export const x = 1`,
-    ],
+    valid: [`export { a, type B } from './a.js'`, `export const x = 1`],
     invalid: [
         { code: `export * from './a.js'`, errors: 1 },
         { code: `export * as a from './a.js'`, errors: 1 },
@@ -144,11 +146,7 @@ run('indexed-loops', {
 })
 
 run('no-temporary-spread', {
-    valid: [
-        `const x = { ...a, b }`,
-        `const x = [...a, b]`,
-        `f(...args)`,
-    ],
+    valid: [`const x = { ...a, b }`, `const x = [...a, b]`, `f(...args)`],
     invalid: [
         { code: `const x = { ...(c ? { b } : {}) }`, errors: 1 },
         { code: `const x = { ...(c ? { b } : undefined) }`, errors: 1 },
@@ -178,9 +176,21 @@ run('module-without-side-effects', {
          void function (_a: number) {}
          export type T = number
          declare const mark: unique symbol`,
-        { code: `import { reservedWordsOf } from '../reservedWords.js'\nconst words = reservedWordsOf({ select: true })`, filename: 'src/sqlBuilders/postgreSql/words.ts', options: [{ allowCalls: ['src/sqlBuilders/reservedWords.ts#reservedWordsOf'] }] },
-        { code: `import { reversedMap as reversed } from '../../errorMappers/errorReasonUtils.js'\nconst numbers = reversed(new Map([['a', 1]]))`, filename: 'src/queryRunners/sqlite/errorMappers/codes.ts', options: [{ allowCalls: ['src/queryRunners/errorMappers/errorReasonUtils.ts#reversedMap'] }] },
-        { code: `function build(a: number) { return new Map([[a, 1]]) }\nconst built = build(1)`, filename: 'src/x/build.ts', options: [{ allowCalls: ['src/x/build.ts#build'] }] },
+        {
+            code: `import { reservedWordsOf } from '../reservedWords.js'\nconst words = reservedWordsOf({ select: true })`,
+            filename: 'src/sqlBuilders/postgreSql/words.ts',
+            options: [{ allowCalls: ['src/sqlBuilders/reservedWords.ts#reservedWordsOf'] }],
+        },
+        {
+            code: `import { reversedMap as reversed } from '../../errorMappers/errorReasonUtils.js'\nconst numbers = reversed(new Map([['a', 1]]))`,
+            filename: 'src/queryRunners/sqlite/errorMappers/codes.ts',
+            options: [{ allowCalls: ['src/queryRunners/errorMappers/errorReasonUtils.ts#reversedMap'] }],
+        },
+        {
+            code: `function build(a: number) { return new Map([[a, 1]]) }\nconst built = build(1)`,
+            filename: 'src/x/build.ts',
+            options: [{ allowCalls: ['src/x/build.ts#build'] }],
+        },
         { code: `import { mixin } from './m.js'\nclass C extends mixin(Base) {}`, filename: 'src/x/c.ts', options: [{ allowCalls: ['src/x/m.ts#mixin'] }] },
     ],
     invalid: [
@@ -201,10 +211,30 @@ run('module-without-side-effects', {
         { code: `import { mixin } from './m.js'\nclass C extends mixin(Base) {}`, errors: 1 },
         { code: `import { mixin } from './m.js'\nexport const C = class extends mixin(Base) {}`, errors: 1 },
         { code: `import { Base } from './b.js'\nclass C extends Base.configure() {}`, errors: 1 },
-        { code: `import { reversedMap } from './other.js'\nconst numbers = reversedMap(new Map([['a', 1]]))`, filename: 'src/x/codes.ts', options: [{ allowCalls: ['src/queryRunners/errorMappers/errorReasonUtils.ts#reversedMap'] }], errors: 1 },
-        { code: `function reversedMap(m: Map<string, number>) { register(m); return m }\nconst numbers = reversedMap(new Map([['a', 1]]))`, filename: 'src/x/localCodes.ts', options: [{ allowCalls: ['src/queryRunners/errorMappers/errorReasonUtils.ts#reversedMap'] }], errors: 1 },
-        { code: `const words = reservedWordsOf({ select: true })`, filename: 'src/x/words.ts', options: [{ allowCalls: ['src/sqlBuilders/reservedWords.ts#reservedWordsOf'] }], errors: 1 },
-        { code: `import { build } from 'some-package'\nconst built = build(1)`, filename: 'src/x/built.ts', options: [{ allowCalls: ['src/x/build.ts#build'] }], errors: 1 },
+        {
+            code: `import { reversedMap } from './other.js'\nconst numbers = reversedMap(new Map([['a', 1]]))`,
+            filename: 'src/x/codes.ts',
+            options: [{ allowCalls: ['src/queryRunners/errorMappers/errorReasonUtils.ts#reversedMap'] }],
+            errors: 1,
+        },
+        {
+            code: `function reversedMap(m: Map<string, number>) { register(m); return m }\nconst numbers = reversedMap(new Map([['a', 1]]))`,
+            filename: 'src/x/localCodes.ts',
+            options: [{ allowCalls: ['src/queryRunners/errorMappers/errorReasonUtils.ts#reversedMap'] }],
+            errors: 1,
+        },
+        {
+            code: `const words = reservedWordsOf({ select: true })`,
+            filename: 'src/x/words.ts',
+            options: [{ allowCalls: ['src/sqlBuilders/reservedWords.ts#reservedWordsOf'] }],
+            errors: 1,
+        },
+        {
+            code: `import { build } from 'some-package'\nconst built = build(1)`,
+            filename: 'src/x/built.ts',
+            options: [{ allowCalls: ['src/x/build.ts#build'] }],
+            errors: 1,
+        },
     ],
 })
 
@@ -237,11 +267,7 @@ run('no-hash-private', {
 })
 
 run('no-dunder-names', {
-    valid: [
-        `function isIntClass() {}`,
-        `const x = { __proto__: null }`,
-        `class C { [impl]: number }`,
-    ],
+    valid: [`function isIntClass() {}`, `const x = { __proto__: null }`, `class C { [impl]: number }`],
     invalid: [
         { code: `function __isIntClass() {}`, errors: 1 },
         { code: `const __x = 1`, errors: 1 },
@@ -274,7 +300,10 @@ run('impl-written-in-constructor', {
         { code: `import { impl as i } from './utils/symbols.js'\nclass C { set(node: N) { Object.defineProperty(this, i, { value: node }) } }`, errors: 1 },
         { code: `import * as symbols from './utils/symbols.js'\nfunction f(o: O, node: N) { o[symbols.impl] = node }`, errors: 1 },
         { code: `import * as symbols from './utils/symbols.js'\nclass C { set(node: N) { this[symbols.impl] = node } }`, errors: 1 },
-        { code: `import * as symbols from './utils/symbols.js'\nclass C { constructor(other: C) { Object.defineProperty(other, symbols.impl, { value: 1 }) } }`, errors: 1 },
+        {
+            code: `import * as symbols from './utils/symbols.js'\nclass C { constructor(other: C) { Object.defineProperty(other, symbols.impl, { value: 1 }) } }`,
+            errors: 1,
+        },
     ],
 })
 
@@ -288,7 +317,9 @@ run('no-underscore-import', {
     ],
 })
 
-const allowedInARunner = [{ allow: [{ file: 'src/queryRunners/sqlite/Sqlite3WasmOO1QueryRunner.ts', sql: 'select last_insert_rowid()', reason: 'the one way' }] }]
+const allowedInARunner = [
+    { allow: [{ file: 'src/queryRunners/sqlite/Sqlite3WasmOO1QueryRunner.ts', sql: 'select last_insert_rowid()', reason: 'the one way' }] },
+]
 
 run('sql-literal-in-runner', {
     valid: [
@@ -429,9 +460,15 @@ run('no-foreign-mutation', {
         { code: `import { clearParserCache } from 'mysql2/promise'\nclearParserCache()`, errors: 1 },
         { code: `import sql from 'mssql'\nsql.map.register(String, sql.NVarChar)`, errors: 1 },
         { code: `import oracledb from 'oracledb'\noracledb.initOracleClient()\noracledb.registerProcessConfigurationHook(() => {})`, errors: 2 },
-        { code: `import oracledb from 'oracledb'\noracledb.registerConfigurationProviderHook('x', () => {})\noracledb.traceHandler.setTraceInstance()`, errors: 2 },
+        {
+            code: `import oracledb from 'oracledb'\noracledb.registerConfigurationProviderHook('x', () => {})\noracledb.traceHandler.setTraceInstance()`,
+            errors: 2,
+        },
         { code: `import { Database } from 'bun:sqlite'\nDatabase.setCustomSQLite('/lib/libsqlite3.dylib')`, errors: 1 },
-        { code: `import { SynchronousPromise } from 'synchronous-promise'\nSynchronousPromise.installGlobally(() => {})\nSynchronousPromise.uninstallGlobally()`, errors: 2 },
+        {
+            code: `import { SynchronousPromise } from 'synchronous-promise'\nSynchronousPromise.installGlobally(() => {})\nSynchronousPromise.uninstallGlobally()`,
+            errors: 2,
+        },
         // The process through an alias or an import, and what changes how its unhandled errors end it
         { code: `const p = process\np.on('unhandledRejection', () => {})`, errors: 1 },
         { code: `globalThis.process.on('uncaughtException', () => {})`, errors: 1 },

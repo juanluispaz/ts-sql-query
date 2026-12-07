@@ -29,7 +29,11 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
         pool = await oracledb.createPool({ ...config, poolMin: 0, poolMax: 2 })
         single = new OracleDBQueryRunner(connection)
         pooled = new OracleDBPoolQueryRunner(pool)
-        await single.executeQuery('executeDatabaseSchemaModification', "begin execute immediate 'drop table rt_commit'; exception when others then if sqlcode != -942 then raise; end if; end;", [])
+        await single.executeQuery(
+            'executeDatabaseSchemaModification',
+            "begin execute immediate 'drop table rt_commit'; exception when others then if sqlcode != -942 then raise; end if; end;",
+            [],
+        )
         await single.executeQuery('executeDatabaseSchemaModification', 'create table rt_commit (id number(10) primary key)', [])
     }, 300_000)
     afterAll(async () => {
@@ -40,7 +44,7 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
     }, 300_000)
 
     for (const which of ['single', 'pooled'] as const) {
-        const runnerOf = () => which === 'single' ? single! : pooled!
+        const runnerOf = () => (which === 'single' ? single! : pooled!)
         const base = which === 'single' ? 100 : 200
 
         test(`${which}-runner-commits-a-statement-outside-a-transaction`, async () => {
@@ -96,7 +100,9 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
             await r.executeQuery('insert', 'insert into rt_commit (id) values (312)', [])
             const params: any[] = []
             const out = addOutParam(r, params, 'id', 'int', false)
-            expect(Number(await r.executeQuery('insertReturningLastInsertedId', `insert into rt_commit (id) values (313) returning id into ${out}`, params))).toBe(313)
+            expect(
+                Number(await r.executeQuery('insertReturningLastInsertedId', `insert into rt_commit (id) values (313) returning id into ${out}`, params)),
+            ).toBe(313)
             expect(await r.executeQuery('update', 'update rt_commit set id = 314 where id = 313', [])).toBe(1)
             expect(await r.executeQuery('delete', 'delete from rt_commit where id = 312', [])).toBe(1)
             for (const id of [311, 312, 313, 314]) {
@@ -114,7 +120,9 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
 
         test('execute-gives-the-connection', async () => {
             let connectionGiven: unknown
-            await given().execute(async c => { connectionGiven = c })
+            await given().execute(async (c) => {
+                connectionGiven = c
+            })
             expect(connectionGiven).toBe(connection)
         })
 

@@ -9,9 +9,8 @@ import { NoExecutionQueryRunner } from '#ts-sql-query'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { checkCatalog, type CatalogCase, type CatalogEngine } from '../lib/sqlDataTypeCatalog.js'
 
-
 // A connection made only to convert the types: it executes nothing
-class IntrospectionConnection extends SqliteConnection<'IntrospectionConnection'> { }
+class IntrospectionConnection extends SqliteConnection<'IntrospectionConnection'> {}
 const introspection = new IntrospectionConnection(new NoExecutionQueryRunner())
 
 const strictCases: CatalogCase[] = [
@@ -40,11 +39,15 @@ const declaredCases: CatalogCase[] = [
 function engineOf(db: Database.Database, strict: boolean): CatalogEngine {
     return {
         database: 'sqlite',
-        from: name => introspection.sqlDataTypeFrom(name),
-        of: type => introspection.nativeSqlDataTypeOf(type),
-        createTable: async (table, columns) => { db.exec(`create table ${table} (${columns.join(', ')})${strict ? ' strict' : ''}`) },
-        catalogTypes: async (table) => (db.prepare(`pragma table_info(${table})`).all() as { type: string }[]).map(row => row.type),
-        dropTable: async (table) => { db.exec(`drop table if exists ${table}`) },
+        from: (name) => introspection.sqlDataTypeFrom(name),
+        of: (type) => introspection.nativeSqlDataTypeOf(type),
+        createTable: async (table, columns) => {
+            db.exec(`create table ${table} (${columns.join(', ')})${strict ? ' strict' : ''}`)
+        },
+        catalogTypes: async (table) => (db.prepare(`pragma table_info(${table})`).all() as { type: string }[]).map((row) => row.type),
+        dropTable: async (table) => {
+            db.exec(`drop table if exists ${table}`)
+        },
     }
 }
 

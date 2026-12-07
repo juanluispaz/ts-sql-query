@@ -33,7 +33,12 @@ for (const sync of [false, true]) {
             const { DatabaseSync } = await import('node:sqlite')
             const db = new DatabaseSync(':memory:')
             const runner = sync ? new NodeSqliteQueryRunner(db, { promise: SynchronousPromise }) : new NodeSqliteQueryRunner(db)
-            return { runner, close: async () => { db.close() } }
+            return {
+                runner,
+                close: async () => {
+                    db.close()
+                },
+            }
         },
     })
 }

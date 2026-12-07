@@ -9,7 +9,7 @@ import { deepOmit, deepPick, type DeepOmit, type DeepPick, type DeepPickPaths } 
 
 interface Model {
     id: number
-    org?: { id: number, name: string, address: { city: string } | null }
+    org?: { id: number; name: string; address: { city: string } | null }
     at: Date
 }
 
@@ -19,15 +19,15 @@ interface Node {
 }
 
 interface Deep {
-    a: { b: { c: { d: { e: number, f: { g: number } } } } }
+    a: { b: { c: { d: { e: number; f: { g: number } } } } }
 }
 
 describe('DeepPickPaths, DeepPick and DeepOmit', () => {
     test('they-give-the-same-types-for-a-model-within-5-levels', () => {
         assertType<Exact<DeepPickPaths<Model>, 'id' | 'org' | 'org.id' | 'org.name' | 'org.address' | 'org.address.city' | 'at'>>()
-        assertType<Exact<DeepPick<Model, 'org.name' | 'at'>, { org?: { name: string }, at: Date }>>()
+        assertType<Exact<DeepPick<Model, 'org.name' | 'at'>, { org?: { name: string }; at: Date }>>()
         assertType<Exact<DeepPick<Model, 'org.address.city'>, { org?: { address: { city: string } | null } }>>()
-        assertType<Exact<DeepOmit<Model, 'org.address' | 'at'>, { id: number, org?: { id: number, name: string } }>>()
+        assertType<Exact<DeepOmit<Model, 'org.address' | 'at'>, { id: number; org?: { id: number; name: string } }>>()
         const model: Model = { id: 1, org: { id: 2, name: 'n', address: null }, at: new Date(0) }
         expect(deepPick(model, ['org.name'])).toEqual({ org: { name: 'n' } })
         expect(deepOmit(model, ['org.address', 'at'])).toEqual({ id: 1, org: { id: 2, name: 'n' } })
@@ -50,8 +50,14 @@ describe('DeepPickPaths, DeepPick and DeepOmit', () => {
     test('deep-pick-is-covariant-in-its-model-over-a-generic-path-union', () => {
         // The rows of a query have the shape of the business model, typed otherwise: a generic function returns
         // their DeepPick as the DeepPick of the business model, for paths it doesn't know yet
-        interface Business { id: number, org?: { name: string } }
-        interface Row { id: number, org?: { name: string, extra: boolean } }
+        interface Business {
+            id: number
+            org?: { name: string }
+        }
+        interface Row {
+            id: number
+            org?: { name: string; extra: boolean }
+        }
         function pickOf<FIELDS extends DeepPickPaths<Business>>(rows: DeepPick<Row, FIELDS>[]): DeepPick<Business, FIELDS>[] {
             return rows
         }

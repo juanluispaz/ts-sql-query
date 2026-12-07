@@ -10,8 +10,12 @@ import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mysql/runners.js'
 import { shown, type FlowResult } from '../lib/emulatedSqlDataType.js'
 
-class StringUuids extends MySqlConnection<'StringUuids'> { protected override uuidStrategy = 'string' as const }
-class BinaryUuids extends MySqlConnection<'BinaryUuids'> { protected override uuidStrategy = 'binary' as const }
+class StringUuids extends MySqlConnection<'StringUuids'> {
+    protected override uuidStrategy = 'string' as const
+}
+class BinaryUuids extends MySqlConnection<'BinaryUuids'> {
+    protected override uuidStrategy = 'binary' as const
+}
 
 const stringTypes = new StringUuids(new NoExecutionQueryRunner())
 const binaryTypes = new BinaryUuids(new NoExecutionQueryRunner())
@@ -19,22 +23,30 @@ const binaryTypes = new BinaryUuids(new NoExecutionQueryRunner())
 class TStringUuid extends Table<StringUuids, 'TStringUuid'> {
     id = this.primaryKey('id', IntType)
     u = this.column('u', UuidType)
-    constructor() { super('rt_emulated_uuid_string') }
+    constructor() {
+        super('rt_emulated_uuid_string')
+    }
 }
 class TStringUuidDeclared extends Table<StringUuids, 'TStringUuidDeclared'> {
     id = this.primaryKey('id', IntType)
     u = this.column('u', UuidType, withSqlDataType(stringTypes.sqlDataTypeFrom('char(36)')))
-    constructor() { super('rt_emulated_uuid_string') }
+    constructor() {
+        super('rt_emulated_uuid_string')
+    }
 }
 class TBinaryUuid extends Table<BinaryUuids, 'TBinaryUuid'> {
     id = this.primaryKey('id', IntType)
     u = this.column('u', UuidType)
-    constructor() { super('rt_emulated_uuid_binary') }
+    constructor() {
+        super('rt_emulated_uuid_binary')
+    }
 }
 class TBinaryUuidDeclared extends Table<BinaryUuids, 'TBinaryUuidDeclared'> {
     id = this.primaryKey('id', IntType)
     u = this.column('u', UuidType, withSqlDataType(binaryTypes.sqlDataTypeFrom('binary(16)')))
-    constructor() { super('rt_emulated_uuid_binary') }
+    constructor() {
+        super('rt_emulated_uuid_binary')
+    }
 }
 
 const value = '1d2b5e7a-1c3f-4b6a-8d9e-0f1a2b3c4d5e'
@@ -43,7 +55,7 @@ describe.skipIf(!isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'))('MySQL:
     let db: Awaited<ReturnType<typeof acquireRunnerTestDatabase>> | undefined
     let connection: mysql2.Connection | undefined
     function raw(sql: string): Promise<unknown> {
-        return new Promise((resolve, reject) => connection!.query(sql, (error, result) => error ? reject(error) : resolve(result)))
+        return new Promise((resolve, reject) => connection!.query(sql, (error, result) => (error ? reject(error) : resolve(result))))
     }
     beforeAll(async () => {
         db = await acquireRunnerTestDatabase()
@@ -56,7 +68,7 @@ describe.skipIf(!isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'))('MySQL:
     afterAll(async () => {
         await raw('drop table if exists rt_emulated_uuid_string')
         await raw('drop table if exists rt_emulated_uuid_binary')
-        await new Promise<void>(resolve => connection ? connection.end(() => resolve()) : resolve())
+        await new Promise<void>((resolve) => (connection ? connection.end(() => resolve()) : resolve()))
         await db?.release()
     }, 300_000)
 

@@ -14,14 +14,24 @@ if (!kind || !uuid || !decimal) {
     const db = new Database(':memory:')
     db.loadExtension(uuid)
     db.loadExtension(decimal)
-    run(kind, sql => db.prepare(sql).get())
+    run(kind, (sql) => db.prepare(sql).get())
 } else {
     const { DatabaseSync } = await import('node:sqlite')
     const db = new DatabaseSync(':memory:', { allowExtension: true })
     db.loadExtension(uuid)
     db.loadExtension(decimal)
-    run(kind, sql => db.prepare(sql).get())
+    run(kind, (sql) => db.prepare(sql).get())
 }
 // The network and writes are denied by the sandbox profile: these two lines show it
-try { await fetch('https://example.com'); console.log('NETWORK REACHABLE') } catch { console.log('network blocked') }
-try { (await import('node:fs')).writeFileSync('/private/tmp/sandbox-write-test', 'x'); console.log('WRITE ALLOWED') } catch { console.log('write blocked') }
+try {
+    await fetch('https://example.com')
+    console.log('NETWORK REACHABLE')
+} catch {
+    console.log('network blocked')
+}
+try {
+    ;(await import('node:fs')).writeFileSync('/private/tmp/sandbox-write-test', 'x')
+    console.log('WRITE ALLOWED')
+} catch {
+    console.log('write blocked')
+}

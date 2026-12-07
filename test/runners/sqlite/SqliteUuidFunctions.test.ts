@@ -73,7 +73,11 @@ describe.skipIf('reason' in extension)('SQLite: the JavaScript uuid functions gi
     test('uuid', () => {
         // The extension generates a version 4 UUID and the library a version 7: both are a text of 36 characters
         for (const db of [real, javaScript]) {
-            expect(db.prepare('select typeof(uuid()) as t, length(uuid()) as l, uuid() <> uuid() as different').get()).toEqual({ t: 'text', l: 36, different: 1 })
+            expect(db.prepare('select typeof(uuid()) as t, length(uuid()) as l, uuid() <> uuid() as different').get()).toEqual({
+                t: 'text',
+                l: 36,
+                different: 1,
+            })
         }
     })
 })

@@ -18,7 +18,7 @@ export interface DocumentedMapping {
     /** The number or SQLSTATE: 1062, '23505', 1, 2627. */
     readonly number: number | string
     /** The reason of the row, with its subtype when the row has one: { reason, constraintType: 'unique' }. */
-    readonly expected: { reason: string, [subtype: string]: string }
+    readonly expected: { reason: string; [subtype: string]: string }
 }
 
 const PAGES: Partial<Record<DatabaseType, string>> = {
@@ -45,17 +45,15 @@ export function documentedMappings(database: DatabaseType): DocumentedMapping[] 
             if (!match || / when | if /.test(match[3]!)) continue
             const number = /^\d+$/.test(match[2]!) && database !== 'postgreSql' ? Number(match[2]) : match[2]!
             const key = String(number)
-            byNumber.set(key, [...byNumber.get(key) ?? [], { code: match[1]!, number, expected }])
+            byNumber.set(key, [...(byNumber.get(key) ?? []), { code: match[1]!, number, expected }])
         }
     }
     // A number listed under two different reasons depends on more than the
     // number (the active database, the message): not a single promise to check.
-    return [...byNumber.values()]
-        .filter(mappings => new Set(mappings.map(m => JSON.stringify(m.expected))).size === 1)
-        .map(mappings => mappings[0]!)
+    return [...byNumber.values()].filter((mappings) => new Set(mappings.map((m) => JSON.stringify(m.expected))).size === 1).map((mappings) => mappings[0]!)
 }
 
-function parseReason(cell: string): { reason: string, [subtype: string]: string } {
+function parseReason(cell: string): { reason: string; [subtype: string]: string } {
     const match = /^`(\w+)`(?:<br>\*\*(\w+)\*\*<br>`([^`]+)`)?$/.exec(cell)
     if (!match) throw new Error('Unexpected reason cell in the native mapping docs: ' + cell)
     return match[2] ? { reason: match[1]!, [match[2]]: match[3]! } : { reason: match[1]! }

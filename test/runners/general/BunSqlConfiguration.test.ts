@@ -60,7 +60,16 @@ describe.skipIf(!isBun)('Bun SQL query runners: configuration', () => {
             return sql
         }
         const mysql = (transform?: unknown) => {
-            const sql = new SQL({ adapter: 'mysql', hostname: '127.0.0.1', port: 1, username: 'u', password: 'p', database: 'd', foundRows: true, ...(transform === undefined ? {} : { transform }) } as any)
+            const sql = new SQL({
+                adapter: 'mysql',
+                hostname: '127.0.0.1',
+                port: 1,
+                username: 'u',
+                password: 'p',
+                database: 'd',
+                foundRows: true,
+                ...(transform === undefined ? {} : { transform }),
+            } as any)
             created.push(sql)
             return sql
         }
@@ -75,7 +84,7 @@ describe.skipIf(!isBun)('Bun SQL query runners: configuration', () => {
             expect(new BunSqlPostgresQueryRunner(postgres(transform)).database).toBe('postgreSql')
             expect(new BunSqlMySqlQueryRunner(mysql(transform)).database).toBe('mySql')
         }
-        await Promise.all(created.map(sql => sql.close()))
+        await Promise.all(created.map((sql) => sql.close()))
     })
 
     test('a-transform-whose-column-is-a-function-is-refused-as-given', async () => {

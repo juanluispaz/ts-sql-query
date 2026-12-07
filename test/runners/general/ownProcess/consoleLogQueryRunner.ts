@@ -9,12 +9,15 @@ import { printResult } from '../../../lib/ownProcess.js'
 const failure = new Error('database failure')
 
 function mock(fail = false): MockQueryRunner {
-    const shapes = new Map(QUERY_CALLS.map(c => [c.type, c.shape]))
-    return new MockQueryRunner((type) => {
-        if (fail) throw failure
-        const shape = shapes.get(type)
-        return shape ? sampleResult(shape) : undefined
-    }, { database: 'postgreSql' })
+    const shapes = new Map(QUERY_CALLS.map((c) => [c.type, c.shape]))
+    return new MockQueryRunner(
+        (type) => {
+            if (fail) throw failure
+            const shape = shapes.get(type)
+            return shape ? sampleResult(shape) : undefined
+        },
+        { database: 'postgreSql' },
+    )
 }
 
 function described(value: unknown): unknown {
@@ -25,7 +28,9 @@ function described(value: unknown): unknown {
 }
 
 let logged: unknown[][] = []
-console.log = (...args: unknown[]) => { logged.push(args.map(described) as unknown[]) }
+console.log = (...args: unknown[]) => {
+    logged.push(args.map(described) as unknown[])
+}
 
 async function run(opts: ConsoleLogQueryRunnerOpts | undefined, fail = false): Promise<unknown[][]> {
     logged = []

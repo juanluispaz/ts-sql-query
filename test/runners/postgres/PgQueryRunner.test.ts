@@ -26,7 +26,10 @@ for (const nested of [false, true]) {
             await client.connect()
             return {
                 runner: new PgQueryRunner(client, { allowNestedTransactions: nested }),
-                close: async () => { await client.end(); await db.release() },
+                close: async () => {
+                    await client.end()
+                    await db.release()
+                },
             }
         },
     })

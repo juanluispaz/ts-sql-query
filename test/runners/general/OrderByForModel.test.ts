@@ -11,13 +11,13 @@ interface Model {
     name: string
     birthday?: Date | null
     tags: string[]
-    company: { name: string, address?: { city: string } | null }
+    company: { name: string; address?: { city: string } | null }
 }
 
 type Paths = 'id' | 'name' | 'birthday' | 'company.name' | 'company.address.city'
 
 interface Deep {
-    a: { b: { c: { d: { e: number, f: { g: number } } } } }
+    a: { b: { c: { d: { e: number; f: { g: number } } } } }
 }
 
 describe('OrderByForModel', () => {

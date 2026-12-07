@@ -49,19 +49,23 @@ class SqliteConnectionThatConverts extends SqliteConnection<'DBConnection'> {
     }
 }
 
-const tThing = new class TThing extends Table<DBConnection, 'TThing'> {
+const tThing = new (class TThing extends Table<DBConnection, 'TThing'> {
     id = this.column('id', 'int')
     units = this.column('units', UnitsType)
     name = this.column('name', 'string')
     birthday = this.column('birthday', 'localDate')
-    constructor() { super('thing') }
-}()
+    constructor() {
+        super('thing')
+    }
+})()
 
-const tSqliteThing = new class TSqliteThing extends Table<SqliteDBConnection, 'TSqliteThing'> {
+const tSqliteThing = new (class TSqliteThing extends Table<SqliteDBConnection, 'TSqliteThing'> {
     id = this.column('id', 'int')
     birthday = this.column('birthday', 'localDate')
-    constructor() { super('thing') }
-}()
+    constructor() {
+        super('thing')
+    }
+})()
 
 function connectionReturning<CONNECTION>(Connection: new (queryRunner: MockQueryRunner) => CONNECTION, json: string): CONNECTION {
     return new Connection(new MockQueryRunner(() => [{ id: 1, things: json }]))
@@ -92,7 +96,8 @@ describe('AggregatedArrayNumberText', () => {
     test('a-data-type-of-the-user-receives-the-text-of-a-number', async () => {
         received.length = 0
         const conn = connectionReturning(DBConnection, '[{"id":1,"units":7}]')
-        const rows = await conn.selectFrom(tThing)
+        const rows = await conn
+            .selectFrom(tThing)
             .select({ id: tThing.id, things: conn.aggregateAsArray({ id: tThing.id, units: tThing.units }) })
             .groupBy('id')
             .executeSelectMany()
@@ -103,7 +108,8 @@ describe('AggregatedArrayNumberText', () => {
     test('the-transform-value-from-db-of-a-connection-of-the-user-receives-the-text-of-a-number', async () => {
         received.length = 0
         const conn = connectionReturning(ConnectionThatConverts, '[{"id":2}]')
-        const rows = await conn.selectFrom(tThing)
+        const rows = await conn
+            .selectFrom(tThing)
             .select({ id: tThing.id, things: conn.aggregateAsArray({ id: tThing.id }) })
             .groupBy('id')
             .executeSelectMany()
@@ -115,7 +121,8 @@ describe('AggregatedArrayNumberText', () => {
     test('the-transform-value-from-db-of-a-sqlite-connection-of-the-user-receives-the-text-of-a-number', async () => {
         received.length = 0
         const conn = connectionReturning(SqliteConnectionThatConverts, '[{"id":2}]')
-        const rows = await conn.selectFrom(tSqliteThing)
+        const rows = await conn
+            .selectFrom(tSqliteThing)
             .select({ id: tSqliteThing.id, things: conn.aggregateAsArray({ id: tSqliteThing.id }) })
             .groupBy('id')
             .executeSelectMany()
@@ -125,7 +132,8 @@ describe('AggregatedArrayNumberText', () => {
 
     test('a-string-over-a-number-of-the-database-keeps-every-digit', async () => {
         const conn = connectionReturning(DBConnection, '[{"id":1,"name":12345678901234567890.123456789}]')
-        const rows = await conn.selectFrom(tThing)
+        const rows = await conn
+            .selectFrom(tThing)
             .select({ id: tThing.id, things: conn.aggregateAsArray({ id: tThing.id, name: tThing.name }) })
             .groupBy('id')
             .executeSelectMany()
@@ -134,7 +142,8 @@ describe('AggregatedArrayNumberText', () => {
 
     test('a-string-over-a-number-of-the-database-keeps-every-digit-in-an-array-of-one-column', async () => {
         const conn = connectionReturning(DBConnection, '[12345678901234567890.123456789, 0.1]')
-        const rows = await conn.selectFrom(tThing)
+        const rows = await conn
+            .selectFrom(tThing)
             .select({ id: tThing.id, things: conn.aggregateAsArrayOfOneColumn(tThing.name) })
             .groupBy('id')
             .executeSelectMany()

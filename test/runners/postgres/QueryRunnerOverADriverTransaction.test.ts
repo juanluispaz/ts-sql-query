@@ -20,13 +20,16 @@ describeOverADriverTransaction({
         const db = await acquireRunnerTestDatabase()
         const sql = postgres(db.uri, { max: 2, onnotice: () => {} })
         return {
-            begin: fn => sql.begin(fn) as Promise<any>,
-            run: sql_ => sql.unsafe(sql_),
+            begin: (fn) => sql.begin(fn) as Promise<any>,
+            run: (sql_) => sql.unsafe(sql_),
             count: async () => Number((await sql.unsafe('select count(*) as n from rt_given'))[0]!['n']),
-            close: async () => { await sql.end(); await db.release() },
+            close: async () => {
+                await sql.end()
+                await db.release()
+            },
         }
     },
-    createRunner: transaction => new PostgresQueryRunner(transaction),
+    createRunner: (transaction) => new PostgresQueryRunner(transaction),
 })
 
 describeOverADriverTransaction({
@@ -37,10 +40,13 @@ describeOverADriverTransaction({
         const { SQL } = await import('bun')
         const sql = new SQL(db.uri, { max: 2 })
         return {
-            begin: fn => sql.begin(fn) as Promise<any>,
-            run: sql_ => sql.unsafe(sql_),
+            begin: (fn) => sql.begin(fn) as Promise<any>,
+            run: (sql_) => sql.unsafe(sql_),
             count: async () => Number((await sql.unsafe('select count(*) as n from rt_given'))[0]['n']),
-            close: async () => { await sql.close(); await db.release() },
+            close: async () => {
+                await sql.close()
+                await db.release()
+            },
         }
     },
     async createRunner(transaction) {
@@ -58,13 +64,16 @@ describeOverADriverTransaction({
         await client.connect()
         const run = (sql: string) => client.query(sql)
         return {
-            begin: fn => inManualTransaction(client, run, fn),
+            begin: (fn) => inManualTransaction(client, run, fn),
             run,
             count: async () => Number((await client.query('select count(*) as n from rt_given')).rows[0].n),
-            close: async () => { await client.end(); await db.release() },
+            close: async () => {
+                await client.end()
+                await db.release()
+            },
         }
     },
-    createRunner: transaction => new PgQueryRunner(transaction, { forUseInTransaction: true }),
+    createRunner: (transaction) => new PgQueryRunner(transaction, { forUseInTransaction: true }),
 })
 
 const pgliteEnabled = isRealDbEnabled('postgres', 'wasm', 'newest', 'pglite')
@@ -72,7 +81,8 @@ async function openPgLite() {
     const { PGlite } = await import('@electric-sql/pglite')
     return PGlite.create('memory://')
 }
-const countInPgLite = async (db: import('@electric-sql/pglite').PGlite) => Number((await db.query<{ n: unknown }>('select count(*) as n from rt_given')).rows[0]!.n)
+const countInPgLite = async (db: import('@electric-sql/pglite').PGlite) =>
+    Number((await db.query<{ n: unknown }>('select count(*) as n from rt_given')).rows[0]!.n)
 
 describeOverADriverTransaction({
     label: 'PgLiteQueryRunner (transaction of PGlite)',
@@ -80,13 +90,13 @@ describeOverADriverTransaction({
     async open() {
         const db = await openPgLite()
         return {
-            begin: fn => db.transaction(fn) as Promise<any>,
-            run: sql => db.query(sql),
+            begin: (fn) => db.transaction(fn) as Promise<any>,
+            run: (sql) => db.query(sql),
             count: () => countInPgLite(db),
             close: () => db.close(),
         }
     },
-    createRunner: transaction => new PgLiteQueryRunner(transaction),
+    createRunner: (transaction) => new PgLiteQueryRunner(transaction),
 })
 
 describeOverADriverTransaction({
@@ -96,13 +106,13 @@ describeOverADriverTransaction({
         const db = await openPgLite()
         const run = (sql: string) => db.query(sql)
         return {
-            begin: fn => inManualTransaction(db, run, fn),
+            begin: (fn) => inManualTransaction(db, run, fn),
             run,
             count: () => countInPgLite(db),
             close: () => db.close(),
         }
     },
-    createRunner: transaction => new PgLiteQueryRunner(transaction, { forUseInTransaction: true }),
+    createRunner: (transaction) => new PgLiteQueryRunner(transaction, { forUseInTransaction: true }),
 })
 
 // The commit of a transaction a failed statement aborted is answered ROLLBACK: the rollback that follows it sends
@@ -116,7 +126,12 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('P
 
     beforeAll(async () => {
         const db = await acquireRunnerTestDatabase()
-        sql = postgres(db.uri, { max: 2, onnotice: notice => { notices.push(notice) } })
+        sql = postgres(db.uri, {
+            max: 2,
+            onnotice: (notice) => {
+                notices.push(notice)
+            },
+        })
         release = () => db.release()
         await sql.unsafe('drop table if exists rt_rolled_back')
         await sql.unsafe('create table rt_rolled_back (id integer primary key)')
@@ -143,9 +158,11 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('P
         const r = runner()
         // The transaction fails as rolled back by the database, caused by the statement that failed, and postgres.js
         // rolls it back
-        const error = await rejectionOf(r.executeInTransaction(async () => {
-            await r.executeQuery('insert', 'insert into rt_rolled_back (id) values (1)', []).catch(() => undefined)
-        }, r))
+        const error = await rejectionOf(
+            r.executeInTransaction(async () => {
+                await r.executeQuery('insert', 'insert into rt_rolled_back (id) values (1)', []).catch(() => undefined)
+            }, r),
+        )
         expect(r.getErrorReason(error)).toEqual({ reason: 'TRANSACTION_ERROR', transactionErrorType: 'transaction rolled back' })
         expect(r.getErrorReason((error as Error).cause).reason).toBe('SQL_CONSTRAINT_VIOLATED')
         expect(r.isTransactionActive()).toBe(false)

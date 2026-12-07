@@ -12,17 +12,24 @@ import { rejectionOf } from '../lib/runnerContract.js'
 const failure = new Error('database failure')
 
 function mock(fail = false): MockQueryRunner {
-    const shapes = new Map(QUERY_CALLS.map(c => [c.type, c.shape]))
-    return new MockQueryRunner((type) => {
-        if (fail) throw failure
-        const shape = shapes.get(type)
-        return shape ? sampleResult(shape) : undefined
-    }, { database: 'postgreSql' })
+    const shapes = new Map(QUERY_CALLS.map((c) => [c.type, c.shape]))
+    return new MockQueryRunner(
+        (type) => {
+            if (fail) throw failure
+            const shape = shapes.get(type)
+            return shape ? sampleResult(shape) : undefined
+        },
+        { database: 'postgreSql' },
+    )
 }
 
 class ManagedMock extends MockQueryRunner {
-    override get executeInTransactionCallsBeginAndCommit(): boolean { return false }
-    override executeInTransaction<T>(fn: () => Promise<T>): Promise<T> { return fn() }
+    override get executeInTransactionCallsBeginAndCommit(): boolean {
+        return false
+    }
+    override executeInTransaction<T>(fn: () => Promise<T>): Promise<T> {
+        return fn()
+    }
 }
 
 const TRANSACTION_CALLS: readonly RunnerCall[] = [
@@ -31,17 +38,23 @@ const TRANSACTION_CALLS: readonly RunnerCall[] = [
     { type: 'rollback', shape: 'none', call: (r) => r.executeRollback() },
 ]
 
-function recordingLogger(parts: readonly ('onQuery' | 'onQueryResult' | 'onQueryError')[]): { logger: QueryLogger, events: string[] } {
+function recordingLogger(parts: readonly ('onQuery' | 'onQueryResult' | 'onQueryError')[]): { logger: QueryLogger; events: string[] } {
     const events: string[] = []
     const logger: QueryLogger = {}
     if (parts.includes('onQuery')) {
-        logger.onQuery = (type, query, params, { startedAt }) => { events.push(`query ${type} ${query} ${JSON.stringify(params)} ${typeof startedAt}`) }
+        logger.onQuery = (type, query, params, { startedAt }) => {
+            events.push(`query ${type} ${query} ${JSON.stringify(params)} ${typeof startedAt}`)
+        }
     }
     if (parts.includes('onQueryResult')) {
-        logger.onQueryResult = (type, _query, _params, result, { startedAt, endedAt }) => { events.push(`result ${type} ${JSON.stringify(result)} ${endedAt >= startedAt}`) }
+        logger.onQueryResult = (type, _query, _params, result, { startedAt, endedAt }) => {
+            events.push(`result ${type} ${JSON.stringify(result)} ${endedAt >= startedAt}`)
+        }
     }
     if (parts.includes('onQueryError')) {
-        logger.onQueryError = (type, _query, _params, error, { startedAt, endedAt }) => { events.push(`error ${type} ${error.message} ${endedAt >= startedAt}`) }
+        logger.onQueryError = (type, _query, _params, error, { startedAt, endedAt }) => {
+            events.push(`error ${type} ${error.message} ${endedAt >= startedAt}`)
+        }
     }
     return { logger, events }
 }
@@ -86,7 +99,7 @@ describe('LoggingQueryRunner', () => {
         await runner.executeCommit(undefined)
         await runner.executeBeginTransaction()
         await runner.executeRollback(undefined)
-        expect(events.filter(e => e.startsWith('query'))).toHaveLength(QUERY_CALLS.length + 4)
+        expect(events.filter((e) => e.startsWith('query'))).toHaveLength(QUERY_CALLS.length + 4)
         expect(await runner.executeInTransaction(async () => 'r', runner, undefined)).toBe('r')
         const managed = new LoggingQueryRunner(logger, new ManagedMock(() => undefined, { database: 'postgreSql' }))
         expect(await managed.executeInTransaction(async () => 'r', managed, undefined)).toBe('r')
@@ -96,7 +109,12 @@ describe('LoggingQueryRunner', () => {
         const { logger, events } = recordingLogger(['onQuery', 'onQueryResult'])
         const runner = new LoggingQueryRunner(logger, mock())
         expect(await runner.executeInTransaction(async () => 'r', runner)).toBe('r')
-        expect(events.map(e => e.split(' ').slice(0, 2).join(' '))).toEqual(['query beginTransaction', 'result beginTransaction', 'query commit', 'result commit'])
+        expect(events.map((e) => e.split(' ').slice(0, 2).join(' '))).toEqual([
+            'query beginTransaction',
+            'result beginTransaction',
+            'query commit',
+            'result commit',
+        ])
     })
 
     test('execute-in-transaction-without-low-level-transactions', async () => {
@@ -104,19 +122,33 @@ describe('LoggingQueryRunner', () => {
         const runner = new LoggingQueryRunner(logger, new ManagedMock(() => undefined, { database: 'postgreSql' }))
         expect(await runner.executeInTransaction(async () => 'r', runner, ['serializable'])).toBe('r')
         const bodyFailure = new Error('body')
-        expect(await rejectionOf(runner.executeInTransaction(async () => { throw bodyFailure }, runner))).toBe(bodyFailure)
+        expect(
+            await rejectionOf(
+                runner.executeInTransaction(async () => {
+                    throw bodyFailure
+                }, runner),
+            ),
+        ).toBe(bodyFailure)
         expect(events).toEqual([
-            'query beginTransaction  ["serializable"] bigint', 'result beginTransaction undefined true',
-            'query commit  [] bigint', 'result commit undefined true',
-            'query beginTransaction  [] bigint', 'result beginTransaction undefined true',
-            'query rollback  [] bigint', 'result rollback undefined true',
+            'query beginTransaction  ["serializable"] bigint',
+            'result beginTransaction undefined true',
+            'query commit  [] bigint',
+            'result commit undefined true',
+            'query beginTransaction  [] bigint',
+            'result beginTransaction undefined true',
+            'query rollback  [] bigint',
+            'result rollback undefined true',
         ])
     })
 
     test('a-transaction-refused-before-it-begins-shows-no-rollback', async () => {
         class RefusingMock extends MockQueryRunner {
-            override get executeInTransactionCallsBeginAndCommit(): boolean { return false }
-            override executeInTransaction<T>(): Promise<T> { return Promise.reject(new Error('refused')) }
+            override get executeInTransactionCallsBeginAndCommit(): boolean {
+                return false
+            }
+            override executeInTransaction<T>(): Promise<T> {
+                return Promise.reject(new Error('refused'))
+            }
         }
         const { logger, events } = recordingLogger(['onQuery', 'onQueryResult'])
         const runner = new LoggingQueryRunner(logger, new RefusingMock(() => undefined, { database: 'postgreSql' }))
@@ -130,7 +162,13 @@ describe('LoggingQueryRunner', () => {
         const runner = new LoggingQueryRunner({}, new ManagedMock(() => undefined, { database: 'postgreSql' }))
         expect(await runner.executeInTransaction(async () => 'r', runner)).toBe('r')
         const bodyFailure = new Error('body')
-        expect(await rejectionOf(runner.executeInTransaction(async () => { throw bodyFailure }, runner))).toBe(bodyFailure)
+        expect(
+            await rejectionOf(
+                runner.executeInTransaction(async () => {
+                    throw bodyFailure
+                }, runner),
+            ),
+        ).toBe(bodyFailure)
     })
 
     test('a-logger-that-is-an-instance-of-a-class-keeps-its-this', async () => {
@@ -155,7 +193,13 @@ describe('LoggingQueryRunner', () => {
     test('a-subclass-without-a-logger-logs-overriding-the-log-methods', async () => {
         const spans: string[] = []
         class TracingQueryRunner<T extends QueryRunner> extends LoggingQueryRunner<T> {
-            protected override logQueryResult(queryType: QueryType, query: string, _params: any[], _result: any, timestamps: { startedAt: bigint, endedAt: bigint }): void {
+            protected override logQueryResult(
+                queryType: QueryType,
+                query: string,
+                _params: any[],
+                _result: any,
+                timestamps: { startedAt: bigint; endedAt: bigint },
+            ): void {
                 spans.push(queryType + ' ' + query + ' ' + (timestamps.endedAt >= timestamps.startedAt))
             }
             protected override logQueryError(queryType: QueryType, _query: string, _params: any[], error: any): void {
@@ -170,11 +214,21 @@ describe('LoggingQueryRunner', () => {
     })
 
     test('a-failing-logger-does-not-change-how-the-transaction-ends', async () => {
-        const throwing: QueryLogger = { onQuery: (type) => { if (type !== 'beginTransaction') throw new Error('logger') } }
+        const throwing: QueryLogger = {
+            onQuery: (type) => {
+                if (type !== 'beginTransaction') throw new Error('logger')
+            },
+        }
         const runner = new LoggingQueryRunner(throwing, new ManagedMock(() => undefined, { database: 'postgreSql' }))
         expect(await runner.executeInTransaction(async () => 'r', runner)).toBe('r')
         const bodyFailure = new Error('body')
-        expect(await rejectionOf(runner.executeInTransaction(async () => { throw bodyFailure }, runner))).toBe(bodyFailure)
+        expect(
+            await rejectionOf(
+                runner.executeInTransaction(async () => {
+                    throw bodyFailure
+                }, runner),
+            ),
+        ).toBe(bodyFailure)
     })
 })
 
@@ -191,7 +245,10 @@ describe('ConsoleLogQueryRunner', () => {
     }, 60_000)
 
     test('logs-the-result', () => {
-        expect(loggedIn('logs-the-result')).toEqual([['selectOneRow', 'select 1', [7]], ['selectOneRow', 'select 1', [7], { id: 1 }]])
+        expect(loggedIn('logs-the-result')).toEqual([
+            ['selectOneRow', 'select 1', [7]],
+            ['selectOneRow', 'select 1', [7], { id: 1 }],
+        ])
     })
 
     test('logs-the-result-as-an-object', () => {

@@ -17,6 +17,12 @@ describeRunnerContract({
         const { BunSqlSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sql')
         const { SQL } = await import('bun')
         const sql = new SQL({ adapter: 'sqlite', filename: ':memory:' })
-        return { runnerClass: BunSqlSqliteQueryRunner, runner: new BunSqlSqliteQueryRunner(sql), close: async () => { await sql.close() } }
+        return {
+            runnerClass: BunSqlSqliteQueryRunner,
+            runner: new BunSqlSqliteQueryRunner(sql),
+            close: async () => {
+                await sql.close()
+            },
+        }
     },
 })

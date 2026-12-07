@@ -18,12 +18,29 @@ import { PgLiteQueryRunner } from '#ts-sql-query/postgresql/pglite'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 import { addParam, typeNameOf } from '../lib/params.js'
-import { ComparableType, EnumType, EqualableType, IntegersType, LocalDateType, type QueryRunner, getQueryContext, type SqlDataType, type DataTypeClass } from '#ts-sql-query'
+import {
+    ComparableType,
+    EnumType,
+    EqualableType,
+    IntegersType,
+    LocalDateType,
+    type QueryRunner,
+    getQueryContext,
+    type SqlDataType,
+    type DataTypeClass,
+} from '#ts-sql-query'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
-abstract class BigType extends EqualableType<unknown, 'Big'> { static override readonly type = 'Big' }
-abstract class CentsType extends IntegersType<number, 'Cents'> { static override readonly type = 'Cents' }
-abstract class MoodType extends EnumType<'happy' | 'sad', 'Mood'> { static override readonly type = 'Mood'; static override readonly values = ['happy', 'sad'] as const }
+abstract class BigType extends EqualableType<unknown, 'Big'> {
+    static override readonly type = 'Big'
+}
+abstract class CentsType extends IntegersType<number, 'Cents'> {
+    static override readonly type = 'Cents'
+}
+abstract class MoodType extends EnumType<'happy' | 'sad', 'Mood'> {
+    static override readonly type = 'Mood'
+    static override readonly values = ['happy', 'sad'] as const
+}
 // An enum of the database whose class says its SQL data type: the native name of a type the library doesn't know. It
 // takes any value (values null), so a value the enum of the database doesn't have reaches the database
 abstract class FeelingType extends EnumType<'happy' | 'sad', 'Feeling'> {
@@ -32,8 +49,13 @@ abstract class FeelingType extends EnumType<'happy' | 'sad', 'Feeling'> {
     static override readonly sqlDataType: SqlDataType = { family: 'user-defined', name: 'rt_feeling' }
 }
 class FeelingConnection extends PostgreSqlConnection<'FeelingConnection'> {}
-abstract class RatioType extends ComparableType<unknown, 'Ratio'> { static override readonly type = 'Ratio' }
-abstract class StatusType extends EnumType<unknown, 'Status'> { static override readonly type = 'Status'; static override readonly values = null }
+abstract class RatioType extends ComparableType<unknown, 'Ratio'> {
+    static override readonly type = 'Ratio'
+}
+abstract class StatusType extends EnumType<unknown, 'Status'> {
+    static override readonly type = 'Status'
+    static override readonly values = null
+}
 
 const isBun = typeof globalThis.Bun !== 'undefined'
 
@@ -45,10 +67,19 @@ interface Runners {
 function describeParamTypes(label: string, enabled: boolean, typesTheParam: boolean, create: () => Promise<Runners>): void {
     describe.skipIf(!enabled)(label + ': parameter types', () => {
         let runners: Runners | undefined
-        beforeAll(async () => { runners = await create() }, 300_000)
-        afterAll(async () => { await runners?.close() }, 300_000)
+        beforeAll(async () => {
+            runners = await create()
+        }, 300_000)
+        afterAll(async () => {
+            await runners?.close()
+        }, 300_000)
 
-        async function resolvedType(r: QueryRunner, value: unknown, type: string | DataTypeClass, forceTypeCast: boolean): Promise<{ placeholder: string, type: string }> {
+        async function resolvedType(
+            r: QueryRunner,
+            value: unknown,
+            type: string | DataTypeClass,
+            forceTypeCast: boolean,
+        ): Promise<{ placeholder: string; type: string }> {
             const params: any[] = []
             const placeholder = addParam(r, params, value, type, forceTypeCast)
             expect(getQueryContext('', params).getParam(0)?.forceTypeCast).toBe(forceTypeCast)
@@ -75,7 +106,11 @@ function describeParamTypes(label: string, enabled: boolean, typesTheParam: bool
             ]
             for (const [value, type, cast, expected] of cases) {
                 const resolved = await resolvedType(runners!.plain, value, type, true)
-                expect([typeNameOf(type), value, resolved]).toEqual([typeNameOf(type), value, { placeholder: typesTheParam ? '$1' : '$1::' + cast, type: expected }])
+                expect([typeNameOf(type), value, resolved]).toEqual([
+                    typeNameOf(type),
+                    value,
+                    { placeholder: typesTheParam ? '$1' : '$1::' + cast, type: expected },
+                ])
             }
         })
 
@@ -125,7 +160,9 @@ function describeParamTypes(label: string, enabled: boolean, typesTheParam: bool
             const params: any[] = []
             const placeholder = addParam(runners!.plain, params, 1, 'int', false)
             expect(placeholder).toBe('$1')
-            expect(await runners!.plain.executeQuery('selectOneColumnOneRow', `select name from organization where id = ${placeholder}`, params)).toBe('Acme Corp')
+            expect(await runners!.plain.executeQuery('selectOneColumnOneRow', `select name from organization where id = ${placeholder}`, params)).toBe(
+                'Acme Corp',
+            )
         })
 
         test('the-params-of-the-query-are-not-changed', async () => {
@@ -153,7 +190,10 @@ describeParamTypes('PgQueryRunner', isRealDbEnabled('postgres', 'docker', 'newes
     await client.connect()
     return {
         plain: new PgQueryRunner(client),
-        close: async () => { await client.end(); await db.release() },
+        close: async () => {
+            await client.end()
+            await db.release()
+        },
     }
 })
 
@@ -162,7 +202,10 @@ describeParamTypes('PgPoolQueryRunner', isRealDbEnabled('postgres', 'docker', 'n
     const pool = new pg.Pool({ connectionString: db.uri, max: 2 })
     return {
         plain: new PgPoolQueryRunner(pool),
-        close: async () => { await pool.end(); await db.release() },
+        close: async () => {
+            await pool.end()
+            await db.release()
+        },
     }
 })
 
@@ -171,7 +214,10 @@ describeParamTypes('PostgresQueryRunner', isRealDbEnabled('postgres', 'docker', 
     const sql = postgres(db.uri, { max: 2, onnotice: () => {} })
     return {
         plain: new PostgresQueryRunner(sql),
-        close: async () => { await sql.end(); await db.release() },
+        close: async () => {
+            await sql.end()
+            await db.release()
+        },
     }
 })
 
@@ -181,7 +227,9 @@ describeParamTypes('PgLiteQueryRunner', isRealDbEnabled('postgres', 'wasm', 'new
     await db.exec("create table organization (id int primary key, name text not null); insert into organization values (1, 'Acme Corp')")
     return {
         plain: new PgLiteQueryRunner(db),
-        close: async () => { await db.close() },
+        close: async () => {
+            await db.close()
+        },
     }
 })
 
@@ -192,7 +240,10 @@ describeParamTypes('BunSqlPostgresQueryRunner', isBun && isRealDbEnabled('postgr
     const sql = new SQL(db.uri, { max: 2 })
     return {
         plain: new BunSqlPostgresQueryRunner(sql),
-        close: async () => { await sql.close(); await db.release() },
+        close: async () => {
+            await sql.close()
+            await db.release()
+        },
     }
 })
 
@@ -213,10 +264,14 @@ const createMoodType = "drop type if exists rt_mood; create type rt_mood as enum
 function describeDriverTypeOf(label: string, enabled: boolean, create: () => Promise<DriverTypeOfRunners>): void {
     describe.skipIf(!enabled)(label + ': driverTypeOf', () => {
         let runners: DriverTypeOfRunners | undefined
-        beforeAll(async () => { runners = await create() }, 300_000)
-        afterAll(async () => { await runners?.close() }, 300_000)
+        beforeAll(async () => {
+            runners = await create()
+        }, 300_000)
+        afterAll(async () => {
+            await runners?.close()
+        }, 300_000)
 
-        async function resolvedType(r: QueryRunner): Promise<{ placeholder: string, type: unknown }> {
+        async function resolvedType(r: QueryRunner): Promise<{ placeholder: string; type: unknown }> {
             const params: any[] = []
             const placeholder = r.addParam(params, 'happy', MoodType)
             return { placeholder, type: await r.executeQuery('selectOneColumnOneRow', `select pg_typeof(${placeholder})::text`, params) }
@@ -260,10 +315,15 @@ describeDriverTypeOf('PostgresQueryRunner', isRealDbEnabled('postgres', 'docker'
     const plain = new PostgresQueryRunner(sql)
     const oid = await moodOid(plain)
     return {
-        byOid: new PostgresQueryRunner(sql, { driverTypeOf: (param) => param.requestedType === MoodType ? oid : undefined }),
-        byParameter: new PostgresQueryRunner(sql, { driverTypeOf: (param, value) => param.requestedType === MoodType ? sql.typed(value as string, oid) : undefined }),
+        byOid: new PostgresQueryRunner(sql, { driverTypeOf: (param) => (param.requestedType === MoodType ? oid : undefined) }),
+        byParameter: new PostgresQueryRunner(sql, {
+            driverTypeOf: (param, value) => (param.requestedType === MoodType ? sql.typed(value as string, oid) : undefined),
+        }),
         plain,
-        close: async () => { await sql.end(); await db.release() },
+        close: async () => {
+            await sql.end()
+            await db.release()
+        },
     }
 })
 
@@ -273,9 +333,11 @@ describeDriverTypeOf('PgLiteQueryRunner', isRealDbEnabled('postgres', 'wasm', 'n
     const plain = new PgLiteQueryRunner(db)
     const oid = await moodOid(plain)
     return {
-        byOid: new PgLiteQueryRunner(db, { driverTypeOf: (param) => param.requestedType === MoodType ? oid : undefined }),
+        byOid: new PgLiteQueryRunner(db, { driverTypeOf: (param) => (param.requestedType === MoodType ? oid : undefined) }),
         byParameter: undefined,
         plain,
-        close: async () => { await db.close() },
+        close: async () => {
+            await db.close()
+        },
     }
 })

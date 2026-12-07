@@ -4,7 +4,18 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
-import { IntType, StringType, Table, MockQueryRunner, getQueryContext, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterPlaceholderContext, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '#ts-sql-query'
+import {
+    IntType,
+    StringType,
+    Table,
+    MockQueryRunner,
+    getQueryContext,
+    type DefaultTypeAdapter,
+    type TypeAdapter,
+    type TypeAdapterPlaceholderContext,
+    type TypeAdapterValueFromDBContext,
+    type TypeAdapterValueToDBContext,
+} from '#ts-sql-query'
 import { IntegersType } from '#ts-sql-query'
 
 // Writes what each step does, in the order it happens
@@ -52,24 +63,30 @@ const itself: TypeAdapter = {
     },
 }
 
-abstract class CodeType extends IntegersType<number, 'Code'> { static override readonly type = 'Code' }
+abstract class CodeType extends IntegersType<number, 'Code'> {
+    static override readonly type = 'Code'
+}
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 
-const tThing = new class TThing extends Table<DBConnection, 'TThing'> {
+const tThing = new (class TThing extends Table<DBConnection, 'TThing'> {
     id = this.column('id', IntType)
     amount = this.column('amount', IntType, viaText)
     code = this.column('code', CodeType, itself)
-    constructor() { super('thing') }
-}()
+    constructor() {
+        super('thing')
+    }
+})()
 
 let lastQuery = ''
 let lastParams: any[] = []
-const conn = new DBConnection(new MockQueryRunner((_type, query, params) => {
-    lastQuery = query
-    lastParams = params
-    return [{ id: 1, amount: '[7]' }]
-}))
+const conn = new DBConnection(
+    new MockQueryRunner((_type, query, params) => {
+        lastQuery = query
+        lastParams = params
+        return [{ id: 1, amount: '[7]' }]
+    }),
+)
 
 describe('RequestedTypeAdapter', () => {
     test('a-value-goes-through-the-adapter-of-the-requested-type-and-then-the-connection', async () => {

@@ -25,19 +25,23 @@ class ConnectionThatConverts extends PostgreSqlConnection<'DBConnection'> {
 
 class SqliteDBConnection extends SqliteConnection<'DBConnection'> {}
 
-const tThing = new class TThing extends Table<DBConnection, 'TThing'> {
+const tThing = new (class TThing extends Table<DBConnection, 'TThing'> {
     id = this.column('id', 'int')
     units = this.column('units', UnitsType)
     name = this.column('name', 'string')
     birthday = this.column('birthday', 'localDate')
-    constructor() { super('thing') }
-}()
+    constructor() {
+        super('thing')
+    }
+})()
 
-const tSqliteThing = new class TSqliteThing extends Table<SqliteDBConnection, 'TSqliteThing'> {
+const tSqliteThing = new (class TSqliteThing extends Table<SqliteDBConnection, 'TSqliteThing'> {
     id = this.column('id', 'int')
     birthday = this.column('birthday', 'localDate')
-    constructor() { super('thing') }
-}()
+    constructor() {
+        super('thing')
+    }
+})()
 
 function connectionReturning<CONNECTION>(Connection: new (queryRunner: MockQueryRunner) => CONNECTION, json: string): CONNECTION {
     return new Connection(new MockQueryRunner(() => [{ id: 1, things: json }]))
@@ -60,26 +64,41 @@ async function parsedWithAReviver(query: { executeSelectMany(): Promise<unknown>
 const result: Record<string, boolean[]> = {}
 
 const conn = connectionReturning(DBConnection, '[{"id":1,"birthday":"2024-01-15"}]')
-result['library data types'] = await parsedWithAReviver(conn.selectFrom(tThing)
-    .select({ id: tThing.id, things: conn.aggregateAsArray({ id: tThing.id, birthday: tThing.birthday }) })
-    .groupBy('id'))
+result['library data types'] = await parsedWithAReviver(
+    conn
+        .selectFrom(tThing)
+        .select({ id: tThing.id, things: conn.aggregateAsArray({ id: tThing.id, birthday: tThing.birthday }) })
+        .groupBy('id'),
+)
 // SqliteConnection overrides transformValueFromDB, and it is the library's
 const sqliteConn = connectionReturning(SqliteDBConnection, '[{"id":1,"birthday":"2024-01-15"}]')
-result['library data types on sqlite'] = await parsedWithAReviver(sqliteConn.selectFrom(tSqliteThing)
-    .select({ id: tSqliteThing.id, things: sqliteConn.aggregateAsArray({ id: tSqliteThing.id, birthday: tSqliteThing.birthday }) })
-    .groupBy('id'))
+result['library data types on sqlite'] = await parsedWithAReviver(
+    sqliteConn
+        .selectFrom(tSqliteThing)
+        .select({ id: tSqliteThing.id, things: sqliteConn.aggregateAsArray({ id: tSqliteThing.id, birthday: tSqliteThing.birthday }) })
+        .groupBy('id'),
+)
 
 const withUser = connectionReturning(DBConnection, '[{"id":1,"name":"a","units":2}]')
-result['a string'] = await parsedWithAReviver(withUser.selectFrom(tThing)
-    .select({ id: tThing.id, things: withUser.aggregateAsArray({ id: tThing.id, name: tThing.name }) })
-    .groupBy('id'))
-result['a data type of the user'] = await parsedWithAReviver(withUser.selectFrom(tThing)
-    .select({ id: tThing.id, things: withUser.aggregateAsArray({ id: tThing.id, units: tThing.units }) })
-    .groupBy('id'))
+result['a string'] = await parsedWithAReviver(
+    withUser
+        .selectFrom(tThing)
+        .select({ id: tThing.id, things: withUser.aggregateAsArray({ id: tThing.id, name: tThing.name }) })
+        .groupBy('id'),
+)
+result['a data type of the user'] = await parsedWithAReviver(
+    withUser
+        .selectFrom(tThing)
+        .select({ id: tThing.id, things: withUser.aggregateAsArray({ id: tThing.id, units: tThing.units }) })
+        .groupBy('id'),
+)
 
 const converts = connectionReturning(ConnectionThatConverts, '[{"id":1}]')
-result['a connection of the user that converts'] = await parsedWithAReviver(converts.selectFrom(tThing)
-    .select({ id: tThing.id, things: converts.aggregateAsArray({ id: tThing.id }) })
-    .groupBy('id'))
+result['a connection of the user that converts'] = await parsedWithAReviver(
+    converts
+        .selectFrom(tThing)
+        .select({ id: tThing.id, things: converts.aggregateAsArray({ id: tThing.id }) })
+        .groupBy('id'),
+)
 
 printResult(result)

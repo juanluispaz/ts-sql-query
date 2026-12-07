@@ -15,20 +15,41 @@ for (const pool of [false, true]) {
         return {
             runner: pool ? new MariaDBPoolQueryRunner(native as Pool) : new MariaDBQueryRunner(native as Connection),
             other: (sql) => other.query(sql),
-            close: async () => { await other.end(); await native.end(); await db.release() },
+            close: async () => {
+                await other.end()
+                await native.end()
+                await db.release()
+            },
         }
     })
 }
 
-describeDeadlockRollback('BunSqlMySqlQueryRunner (MariaDB)', typeof globalThis.Bun !== 'undefined' && isRealDbEnabled('mariadb', 'docker', 'newest', 'bun_sql_mysql'), async () => {
-    const { BunSqlMySqlQueryRunner } = await import('#ts-sql-query/mariadb/bun-sql')
-    const { SQL } = await import('bun')
-    const db = await acquireRunnerTestDatabase()
-    const sql = new SQL({ adapter: 'mysql', hostname: db.host, port: db.port, username: db.user, password: db.password, database: db.database, foundRows: true, max: 2 })
-    const other = await mariadb.createConnection({ host: db.host, port: db.port, user: db.user, password: db.password, database: db.database })
-    return {
-        runner: new BunSqlMySqlQueryRunner(sql, { database: 'mariaDB' }),
-        other: (statement) => other.query(statement),
-        close: async () => { await other.end(); await sql.close(); await db.release() },
-    }
-})
+describeDeadlockRollback(
+    'BunSqlMySqlQueryRunner (MariaDB)',
+    typeof globalThis.Bun !== 'undefined' && isRealDbEnabled('mariadb', 'docker', 'newest', 'bun_sql_mysql'),
+    async () => {
+        const { BunSqlMySqlQueryRunner } = await import('#ts-sql-query/mariadb/bun-sql')
+        const { SQL } = await import('bun')
+        const db = await acquireRunnerTestDatabase()
+        const sql = new SQL({
+            adapter: 'mysql',
+            hostname: db.host,
+            port: db.port,
+            username: db.user,
+            password: db.password,
+            database: db.database,
+            foundRows: true,
+            max: 2,
+        })
+        const other = await mariadb.createConnection({ host: db.host, port: db.port, user: db.user, password: db.password, database: db.database })
+        return {
+            runner: new BunSqlMySqlQueryRunner(sql, { database: 'mariaDB' }),
+            other: (statement) => other.query(statement),
+            close: async () => {
+                await other.end()
+                await sql.close()
+                await db.release()
+            },
+        }
+    },
+)

@@ -61,7 +61,7 @@ class SqliteDB extends SqliteConnection<'SqliteDB'> {
 
 const runner = () => new MockQueryRunner(() => [])
 
-type Built = { query(): string, params(): unknown[] }
+type Built = { query(): string; params(): unknown[] }
 
 // Each operation with '' and with a constant '': both write the same SQL with the same params
 function sqlOf(forms: Built[]): [string, unknown[]] {
@@ -84,10 +84,23 @@ const affixes = ['contains', 'startsWith', 'endsWith', 'containsInsensitive', 's
 const notAffixes = ['notContains', 'notStartsWith', 'notEndsWith', 'notContainsInsensitive', 'notStartsWithInsensitive', 'notEndsWithInsensitive'] as const
 
 // The expected SQL of each operation over the text 'abc', with the placeholder of the first and the second parameter
-function expectedOf(select: (expression: string, params: unknown[]) => [string, unknown[]], p1: string, p2: string, sql: {
-    concat: string, receiverConcat: string, concatIgnoringNull: string, receiverConcatIgnoringNull: string,
-    like: string, notLike: string, deleteMatches: string, deleteMatchesInsensitive: string, emptyFind: string, emptyFindParams: unknown[],
-}): Record<string, [string, unknown[]]> {
+function expectedOf(
+    select: (expression: string, params: unknown[]) => [string, unknown[]],
+    p1: string,
+    p2: string,
+    sql: {
+        concat: string
+        receiverConcat: string
+        concatIgnoringNull: string
+        receiverConcatIgnoringNull: string
+        like: string
+        notLike: string
+        deleteMatches: string
+        deleteMatchesInsensitive: string
+        emptyFind: string
+        emptyFindParams: unknown[]
+    },
+): Record<string, [string, unknown[]]> {
     const result: Record<string, [string, unknown[]]> = {
         concat: select(sql.concat, ['abc']),
         receiverConcat: select(sql.receiverConcat, ['abc']),
@@ -114,40 +127,47 @@ describe('EmptyTextOperand', () => {
             const q = () => conn.selectFromNoTable()
             const t = conn.const('abc', 'string')
             const e = conn.const('', 'string')
-            const expected = expectedOf((expression: string, params: unknown[]): [string, unknown[]] => ['select ' + expression + ' as v', params], '$1', '$2', {
-                concat: "$1 || ''",
-                receiverConcat: "'' || $1",
-                concatIgnoringNull: "$1 || ''",
-                receiverConcatIgnoringNull: "'' || $1",
-                like: "$1 like '%'",
-                notLike: "$1 not like '%'",
-                deleteMatches: "replace($1, $2, '')",
-                deleteMatchesInsensitive: "regexp_replace($1, $2, '', 'gi')",
-                emptyFind: "regexp_replace($1, '', $2, 'g')",
-                emptyFindParams: ['abc', 'X'],
-            })
-            expect(sqlOfAll({
-                concat: [q().select({ v: t.concat('') }), q().select({ v: t.concat(e) })],
-                receiverConcat: [q().select({ v: e.concat(t) })],
-                concatIgnoringNull: [q().select({ v: t.concatIgnoringNull('') }), q().select({ v: t.concatIgnoringNull(e) })],
-                receiverConcatIgnoringNull: [q().select({ v: e.concatIgnoringNull(t) })],
-                contains: [q().select({ v: t.contains('') }), q().select({ v: t.contains(e) })],
-                startsWith: [q().select({ v: t.startsWith('') }), q().select({ v: t.startsWith(e) })],
-                endsWith: [q().select({ v: t.endsWith('') }), q().select({ v: t.endsWith(e) })],
-                containsInsensitive: [q().select({ v: t.containsInsensitive('') }), q().select({ v: t.containsInsensitive(e) })],
-                startsWithInsensitive: [q().select({ v: t.startsWithInsensitive('') }), q().select({ v: t.startsWithInsensitive(e) })],
-                endsWithInsensitive: [q().select({ v: t.endsWithInsensitive('') }), q().select({ v: t.endsWithInsensitive(e) })],
-                notContains: [q().select({ v: t.notContains('') }), q().select({ v: t.notContains(e) })],
-                notStartsWith: [q().select({ v: t.notStartsWith('') }), q().select({ v: t.notStartsWith(e) })],
-                notEndsWith: [q().select({ v: t.notEndsWith('') }), q().select({ v: t.notEndsWith(e) })],
-                notContainsInsensitive: [q().select({ v: t.notContainsInsensitive('') }), q().select({ v: t.notContainsInsensitive(e) })],
-                notStartsWithInsensitive: [q().select({ v: t.notStartsWithInsensitive('') }), q().select({ v: t.notStartsWithInsensitive(e) })],
-                notEndsWithInsensitive: [q().select({ v: t.notEndsWithInsensitive('') }), q().select({ v: t.notEndsWithInsensitive(e) })],
-                replaceAllDeletes: [q().select({ v: t.replaceAll('b', '') }), q().select({ v: t.replaceAll('b', e) })],
-                replaceAllInsensitiveDeletes: [q().select({ v: t.replaceAllInsensitive('b', '') }), q().select({ v: t.replaceAllInsensitive('b', e) })],
-                replaceAllEmptyFind: [q().select({ v: t.replaceAll('', 'X') }), q().select({ v: t.replaceAll(e, 'X') })],
-                replaceAllInsensitiveEmptyFind: [q().select({ v: t.replaceAllInsensitive('', 'X') }), q().select({ v: t.replaceAllInsensitive(e, 'X') })],
-            })).toEqual(expected)
+            const expected = expectedOf(
+                (expression: string, params: unknown[]): [string, unknown[]] => ['select ' + expression + ' as v', params],
+                '$1',
+                '$2',
+                {
+                    concat: "$1 || ''",
+                    receiverConcat: "'' || $1",
+                    concatIgnoringNull: "$1 || ''",
+                    receiverConcatIgnoringNull: "'' || $1",
+                    like: "$1 like '%'",
+                    notLike: "$1 not like '%'",
+                    deleteMatches: "replace($1, $2, '')",
+                    deleteMatchesInsensitive: "regexp_replace($1, $2, '', 'gi')",
+                    emptyFind: "regexp_replace($1, '', $2, 'g')",
+                    emptyFindParams: ['abc', 'X'],
+                },
+            )
+            expect(
+                sqlOfAll({
+                    concat: [q().select({ v: t.concat('') }), q().select({ v: t.concat(e) })],
+                    receiverConcat: [q().select({ v: e.concat(t) })],
+                    concatIgnoringNull: [q().select({ v: t.concatIgnoringNull('') }), q().select({ v: t.concatIgnoringNull(e) })],
+                    receiverConcatIgnoringNull: [q().select({ v: e.concatIgnoringNull(t) })],
+                    contains: [q().select({ v: t.contains('') }), q().select({ v: t.contains(e) })],
+                    startsWith: [q().select({ v: t.startsWith('') }), q().select({ v: t.startsWith(e) })],
+                    endsWith: [q().select({ v: t.endsWith('') }), q().select({ v: t.endsWith(e) })],
+                    containsInsensitive: [q().select({ v: t.containsInsensitive('') }), q().select({ v: t.containsInsensitive(e) })],
+                    startsWithInsensitive: [q().select({ v: t.startsWithInsensitive('') }), q().select({ v: t.startsWithInsensitive(e) })],
+                    endsWithInsensitive: [q().select({ v: t.endsWithInsensitive('') }), q().select({ v: t.endsWithInsensitive(e) })],
+                    notContains: [q().select({ v: t.notContains('') }), q().select({ v: t.notContains(e) })],
+                    notStartsWith: [q().select({ v: t.notStartsWith('') }), q().select({ v: t.notStartsWith(e) })],
+                    notEndsWith: [q().select({ v: t.notEndsWith('') }), q().select({ v: t.notEndsWith(e) })],
+                    notContainsInsensitive: [q().select({ v: t.notContainsInsensitive('') }), q().select({ v: t.notContainsInsensitive(e) })],
+                    notStartsWithInsensitive: [q().select({ v: t.notStartsWithInsensitive('') }), q().select({ v: t.notStartsWithInsensitive(e) })],
+                    notEndsWithInsensitive: [q().select({ v: t.notEndsWithInsensitive('') }), q().select({ v: t.notEndsWithInsensitive(e) })],
+                    replaceAllDeletes: [q().select({ v: t.replaceAll('b', '') }), q().select({ v: t.replaceAll('b', e) })],
+                    replaceAllInsensitiveDeletes: [q().select({ v: t.replaceAllInsensitive('b', '') }), q().select({ v: t.replaceAllInsensitive('b', e) })],
+                    replaceAllEmptyFind: [q().select({ v: t.replaceAll('', 'X') }), q().select({ v: t.replaceAll(e, 'X') })],
+                    replaceAllInsensitiveEmptyFind: [q().select({ v: t.replaceAllInsensitive('', 'X') }), q().select({ v: t.replaceAllInsensitive(e, 'X') })],
+                }),
+            ).toEqual(expected)
         }
     })
     test('mysql', () => {
@@ -168,28 +188,30 @@ describe('EmptyTextOperand', () => {
                 emptyFind: "concat(?, regexp_replace(?, '(?s)(.)', concat('$1', ?)))",
                 emptyFindParams: ['X', 'abc', 'X'],
             })
-            expect(sqlOfAll({
-                concat: [q().select({ v: t.concat('') }), q().select({ v: t.concat(e) })],
-                receiverConcat: [q().select({ v: e.concat(t) })],
-                concatIgnoringNull: [q().select({ v: t.concatIgnoringNull('') }), q().select({ v: t.concatIgnoringNull(e) })],
-                receiverConcatIgnoringNull: [q().select({ v: e.concatIgnoringNull(t) })],
-                contains: [q().select({ v: t.contains('') }), q().select({ v: t.contains(e) })],
-                startsWith: [q().select({ v: t.startsWith('') }), q().select({ v: t.startsWith(e) })],
-                endsWith: [q().select({ v: t.endsWith('') }), q().select({ v: t.endsWith(e) })],
-                containsInsensitive: [q().select({ v: t.containsInsensitive('') }), q().select({ v: t.containsInsensitive(e) })],
-                startsWithInsensitive: [q().select({ v: t.startsWithInsensitive('') }), q().select({ v: t.startsWithInsensitive(e) })],
-                endsWithInsensitive: [q().select({ v: t.endsWithInsensitive('') }), q().select({ v: t.endsWithInsensitive(e) })],
-                notContains: [q().select({ v: t.notContains('') }), q().select({ v: t.notContains(e) })],
-                notStartsWith: [q().select({ v: t.notStartsWith('') }), q().select({ v: t.notStartsWith(e) })],
-                notEndsWith: [q().select({ v: t.notEndsWith('') }), q().select({ v: t.notEndsWith(e) })],
-                notContainsInsensitive: [q().select({ v: t.notContainsInsensitive('') }), q().select({ v: t.notContainsInsensitive(e) })],
-                notStartsWithInsensitive: [q().select({ v: t.notStartsWithInsensitive('') }), q().select({ v: t.notStartsWithInsensitive(e) })],
-                notEndsWithInsensitive: [q().select({ v: t.notEndsWithInsensitive('') }), q().select({ v: t.notEndsWithInsensitive(e) })],
-                replaceAllDeletes: [q().select({ v: t.replaceAll('b', '') }), q().select({ v: t.replaceAll('b', e) })],
-                replaceAllInsensitiveDeletes: [q().select({ v: t.replaceAllInsensitive('b', '') }), q().select({ v: t.replaceAllInsensitive('b', e) })],
-                replaceAllEmptyFind: [q().select({ v: t.replaceAll('', 'X') }), q().select({ v: t.replaceAll(e, 'X') })],
-                replaceAllInsensitiveEmptyFind: [q().select({ v: t.replaceAllInsensitive('', 'X') }), q().select({ v: t.replaceAllInsensitive(e, 'X') })],
-            })).toEqual(expected)
+            expect(
+                sqlOfAll({
+                    concat: [q().select({ v: t.concat('') }), q().select({ v: t.concat(e) })],
+                    receiverConcat: [q().select({ v: e.concat(t) })],
+                    concatIgnoringNull: [q().select({ v: t.concatIgnoringNull('') }), q().select({ v: t.concatIgnoringNull(e) })],
+                    receiverConcatIgnoringNull: [q().select({ v: e.concatIgnoringNull(t) })],
+                    contains: [q().select({ v: t.contains('') }), q().select({ v: t.contains(e) })],
+                    startsWith: [q().select({ v: t.startsWith('') }), q().select({ v: t.startsWith(e) })],
+                    endsWith: [q().select({ v: t.endsWith('') }), q().select({ v: t.endsWith(e) })],
+                    containsInsensitive: [q().select({ v: t.containsInsensitive('') }), q().select({ v: t.containsInsensitive(e) })],
+                    startsWithInsensitive: [q().select({ v: t.startsWithInsensitive('') }), q().select({ v: t.startsWithInsensitive(e) })],
+                    endsWithInsensitive: [q().select({ v: t.endsWithInsensitive('') }), q().select({ v: t.endsWithInsensitive(e) })],
+                    notContains: [q().select({ v: t.notContains('') }), q().select({ v: t.notContains(e) })],
+                    notStartsWith: [q().select({ v: t.notStartsWith('') }), q().select({ v: t.notStartsWith(e) })],
+                    notEndsWith: [q().select({ v: t.notEndsWith('') }), q().select({ v: t.notEndsWith(e) })],
+                    notContainsInsensitive: [q().select({ v: t.notContainsInsensitive('') }), q().select({ v: t.notContainsInsensitive(e) })],
+                    notStartsWithInsensitive: [q().select({ v: t.notStartsWithInsensitive('') }), q().select({ v: t.notStartsWithInsensitive(e) })],
+                    notEndsWithInsensitive: [q().select({ v: t.notEndsWithInsensitive('') }), q().select({ v: t.notEndsWithInsensitive(e) })],
+                    replaceAllDeletes: [q().select({ v: t.replaceAll('b', '') }), q().select({ v: t.replaceAll('b', e) })],
+                    replaceAllInsensitiveDeletes: [q().select({ v: t.replaceAllInsensitive('b', '') }), q().select({ v: t.replaceAllInsensitive('b', e) })],
+                    replaceAllEmptyFind: [q().select({ v: t.replaceAll('', 'X') }), q().select({ v: t.replaceAll(e, 'X') })],
+                    replaceAllInsensitiveEmptyFind: [q().select({ v: t.replaceAllInsensitive('', 'X') }), q().select({ v: t.replaceAllInsensitive(e, 'X') })],
+                }),
+            ).toEqual(expected)
         }
     })
     test('mysql-5.7', () => {
@@ -210,28 +232,30 @@ describe('EmptyTextOperand', () => {
                 emptyFind: "replace(?, '', ?)",
                 emptyFindParams: ['abc', 'X'],
             })
-            expect(sqlOfAll({
-                concat: [q().select({ v: t.concat('') }), q().select({ v: t.concat(e) })],
-                receiverConcat: [q().select({ v: e.concat(t) })],
-                concatIgnoringNull: [q().select({ v: t.concatIgnoringNull('') }), q().select({ v: t.concatIgnoringNull(e) })],
-                receiverConcatIgnoringNull: [q().select({ v: e.concatIgnoringNull(t) })],
-                contains: [q().select({ v: t.contains('') }), q().select({ v: t.contains(e) })],
-                startsWith: [q().select({ v: t.startsWith('') }), q().select({ v: t.startsWith(e) })],
-                endsWith: [q().select({ v: t.endsWith('') }), q().select({ v: t.endsWith(e) })],
-                containsInsensitive: [q().select({ v: t.containsInsensitive('') }), q().select({ v: t.containsInsensitive(e) })],
-                startsWithInsensitive: [q().select({ v: t.startsWithInsensitive('') }), q().select({ v: t.startsWithInsensitive(e) })],
-                endsWithInsensitive: [q().select({ v: t.endsWithInsensitive('') }), q().select({ v: t.endsWithInsensitive(e) })],
-                notContains: [q().select({ v: t.notContains('') }), q().select({ v: t.notContains(e) })],
-                notStartsWith: [q().select({ v: t.notStartsWith('') }), q().select({ v: t.notStartsWith(e) })],
-                notEndsWith: [q().select({ v: t.notEndsWith('') }), q().select({ v: t.notEndsWith(e) })],
-                notContainsInsensitive: [q().select({ v: t.notContainsInsensitive('') }), q().select({ v: t.notContainsInsensitive(e) })],
-                notStartsWithInsensitive: [q().select({ v: t.notStartsWithInsensitive('') }), q().select({ v: t.notStartsWithInsensitive(e) })],
-                notEndsWithInsensitive: [q().select({ v: t.notEndsWithInsensitive('') }), q().select({ v: t.notEndsWithInsensitive(e) })],
-                replaceAllDeletes: [q().select({ v: t.replaceAll('b', '') }), q().select({ v: t.replaceAll('b', e) })],
-                replaceAllInsensitiveDeletes: [q().select({ v: t.replaceAllInsensitive('b', '') }), q().select({ v: t.replaceAllInsensitive('b', e) })],
-                replaceAllEmptyFind: [q().select({ v: t.replaceAll('', 'X') }), q().select({ v: t.replaceAll(e, 'X') })],
-                replaceAllInsensitiveEmptyFind: [q().select({ v: t.replaceAllInsensitive('', 'X') }), q().select({ v: t.replaceAllInsensitive(e, 'X') })],
-            })).toEqual(expected)
+            expect(
+                sqlOfAll({
+                    concat: [q().select({ v: t.concat('') }), q().select({ v: t.concat(e) })],
+                    receiverConcat: [q().select({ v: e.concat(t) })],
+                    concatIgnoringNull: [q().select({ v: t.concatIgnoringNull('') }), q().select({ v: t.concatIgnoringNull(e) })],
+                    receiverConcatIgnoringNull: [q().select({ v: e.concatIgnoringNull(t) })],
+                    contains: [q().select({ v: t.contains('') }), q().select({ v: t.contains(e) })],
+                    startsWith: [q().select({ v: t.startsWith('') }), q().select({ v: t.startsWith(e) })],
+                    endsWith: [q().select({ v: t.endsWith('') }), q().select({ v: t.endsWith(e) })],
+                    containsInsensitive: [q().select({ v: t.containsInsensitive('') }), q().select({ v: t.containsInsensitive(e) })],
+                    startsWithInsensitive: [q().select({ v: t.startsWithInsensitive('') }), q().select({ v: t.startsWithInsensitive(e) })],
+                    endsWithInsensitive: [q().select({ v: t.endsWithInsensitive('') }), q().select({ v: t.endsWithInsensitive(e) })],
+                    notContains: [q().select({ v: t.notContains('') }), q().select({ v: t.notContains(e) })],
+                    notStartsWith: [q().select({ v: t.notStartsWith('') }), q().select({ v: t.notStartsWith(e) })],
+                    notEndsWith: [q().select({ v: t.notEndsWith('') }), q().select({ v: t.notEndsWith(e) })],
+                    notContainsInsensitive: [q().select({ v: t.notContainsInsensitive('') }), q().select({ v: t.notContainsInsensitive(e) })],
+                    notStartsWithInsensitive: [q().select({ v: t.notStartsWithInsensitive('') }), q().select({ v: t.notStartsWithInsensitive(e) })],
+                    notEndsWithInsensitive: [q().select({ v: t.notEndsWithInsensitive('') }), q().select({ v: t.notEndsWithInsensitive(e) })],
+                    replaceAllDeletes: [q().select({ v: t.replaceAll('b', '') }), q().select({ v: t.replaceAll('b', e) })],
+                    replaceAllInsensitiveDeletes: [q().select({ v: t.replaceAllInsensitive('b', '') }), q().select({ v: t.replaceAllInsensitive('b', e) })],
+                    replaceAllEmptyFind: [q().select({ v: t.replaceAll('', 'X') }), q().select({ v: t.replaceAll(e, 'X') })],
+                    replaceAllInsensitiveEmptyFind: [q().select({ v: t.replaceAllInsensitive('', 'X') }), q().select({ v: t.replaceAllInsensitive(e, 'X') })],
+                }),
+            ).toEqual(expected)
         }
     })
     test('mariadb', () => {
@@ -252,28 +276,30 @@ describe('EmptyTextOperand', () => {
                 emptyFind: "concat(?, regexp_replace(?, '(?s)(.)', concat('\\\\1', ?)))",
                 emptyFindParams: ['X', 'abc', 'X'],
             })
-            expect(sqlOfAll({
-                concat: [q().select({ v: t.concat('') }), q().select({ v: t.concat(e) })],
-                receiverConcat: [q().select({ v: e.concat(t) })],
-                concatIgnoringNull: [q().select({ v: t.concatIgnoringNull('') }), q().select({ v: t.concatIgnoringNull(e) })],
-                receiverConcatIgnoringNull: [q().select({ v: e.concatIgnoringNull(t) })],
-                contains: [q().select({ v: t.contains('') }), q().select({ v: t.contains(e) })],
-                startsWith: [q().select({ v: t.startsWith('') }), q().select({ v: t.startsWith(e) })],
-                endsWith: [q().select({ v: t.endsWith('') }), q().select({ v: t.endsWith(e) })],
-                containsInsensitive: [q().select({ v: t.containsInsensitive('') }), q().select({ v: t.containsInsensitive(e) })],
-                startsWithInsensitive: [q().select({ v: t.startsWithInsensitive('') }), q().select({ v: t.startsWithInsensitive(e) })],
-                endsWithInsensitive: [q().select({ v: t.endsWithInsensitive('') }), q().select({ v: t.endsWithInsensitive(e) })],
-                notContains: [q().select({ v: t.notContains('') }), q().select({ v: t.notContains(e) })],
-                notStartsWith: [q().select({ v: t.notStartsWith('') }), q().select({ v: t.notStartsWith(e) })],
-                notEndsWith: [q().select({ v: t.notEndsWith('') }), q().select({ v: t.notEndsWith(e) })],
-                notContainsInsensitive: [q().select({ v: t.notContainsInsensitive('') }), q().select({ v: t.notContainsInsensitive(e) })],
-                notStartsWithInsensitive: [q().select({ v: t.notStartsWithInsensitive('') }), q().select({ v: t.notStartsWithInsensitive(e) })],
-                notEndsWithInsensitive: [q().select({ v: t.notEndsWithInsensitive('') }), q().select({ v: t.notEndsWithInsensitive(e) })],
-                replaceAllDeletes: [q().select({ v: t.replaceAll('b', '') }), q().select({ v: t.replaceAll('b', e) })],
-                replaceAllInsensitiveDeletes: [q().select({ v: t.replaceAllInsensitive('b', '') }), q().select({ v: t.replaceAllInsensitive('b', e) })],
-                replaceAllEmptyFind: [q().select({ v: t.replaceAll('', 'X') }), q().select({ v: t.replaceAll(e, 'X') })],
-                replaceAllInsensitiveEmptyFind: [q().select({ v: t.replaceAllInsensitive('', 'X') }), q().select({ v: t.replaceAllInsensitive(e, 'X') })],
-            })).toEqual(expected)
+            expect(
+                sqlOfAll({
+                    concat: [q().select({ v: t.concat('') }), q().select({ v: t.concat(e) })],
+                    receiverConcat: [q().select({ v: e.concat(t) })],
+                    concatIgnoringNull: [q().select({ v: t.concatIgnoringNull('') }), q().select({ v: t.concatIgnoringNull(e) })],
+                    receiverConcatIgnoringNull: [q().select({ v: e.concatIgnoringNull(t) })],
+                    contains: [q().select({ v: t.contains('') }), q().select({ v: t.contains(e) })],
+                    startsWith: [q().select({ v: t.startsWith('') }), q().select({ v: t.startsWith(e) })],
+                    endsWith: [q().select({ v: t.endsWith('') }), q().select({ v: t.endsWith(e) })],
+                    containsInsensitive: [q().select({ v: t.containsInsensitive('') }), q().select({ v: t.containsInsensitive(e) })],
+                    startsWithInsensitive: [q().select({ v: t.startsWithInsensitive('') }), q().select({ v: t.startsWithInsensitive(e) })],
+                    endsWithInsensitive: [q().select({ v: t.endsWithInsensitive('') }), q().select({ v: t.endsWithInsensitive(e) })],
+                    notContains: [q().select({ v: t.notContains('') }), q().select({ v: t.notContains(e) })],
+                    notStartsWith: [q().select({ v: t.notStartsWith('') }), q().select({ v: t.notStartsWith(e) })],
+                    notEndsWith: [q().select({ v: t.notEndsWith('') }), q().select({ v: t.notEndsWith(e) })],
+                    notContainsInsensitive: [q().select({ v: t.notContainsInsensitive('') }), q().select({ v: t.notContainsInsensitive(e) })],
+                    notStartsWithInsensitive: [q().select({ v: t.notStartsWithInsensitive('') }), q().select({ v: t.notStartsWithInsensitive(e) })],
+                    notEndsWithInsensitive: [q().select({ v: t.notEndsWithInsensitive('') }), q().select({ v: t.notEndsWithInsensitive(e) })],
+                    replaceAllDeletes: [q().select({ v: t.replaceAll('b', '') }), q().select({ v: t.replaceAll('b', e) })],
+                    replaceAllInsensitiveDeletes: [q().select({ v: t.replaceAllInsensitive('b', '') }), q().select({ v: t.replaceAllInsensitive('b', e) })],
+                    replaceAllEmptyFind: [q().select({ v: t.replaceAll('', 'X') }), q().select({ v: t.replaceAll(e, 'X') })],
+                    replaceAllInsensitiveEmptyFind: [q().select({ v: t.replaceAllInsensitive('', 'X') }), q().select({ v: t.replaceAllInsensitive(e, 'X') })],
+                }),
+            ).toEqual(expected)
         }
     })
     test('oracle', () => {
@@ -284,40 +310,50 @@ describe('EmptyTextOperand', () => {
                 const t = conn.const('abc', 'string')
                 const e = conn.const('', 'string')
                 const caseOf = (condition: string) => 'case when ' + condition + ' then 1 else 0 end'
-                const expected = expectedOf((expression: string, params: unknown[]): [string, unknown[]] => ['select ' + expression + ' as "v" from dual', params], ':0', ':1', {
-                    concat: ':0',
-                    receiverConcat: ':0',
-                    concatIgnoringNull: ":0 || ''",
-                    receiverConcatIgnoringNull: "'' || :0",
-                    like: caseOf(":0 like '%'"),
-                    notLike: caseOf(":0 not like '%'"),
-                    deleteMatches: "replace(:0 collate BINARY, :1 collate BINARY, '') collate USING_NLS_COMP",
-                    deleteMatchesInsensitive: "replace(:0 collate BINARY_CI, :1 collate BINARY_CI, '') collate USING_NLS_COMP",
-                    emptyFind: "regexp_replace(:0, '()', :1)",
-                    emptyFindParams: ['abc', 'X'],
-                })
-                expect(sqlOfAll({
-                    concat: [q().select({ v: t.concat('') }), q().select({ v: t.concat(e) })],
-                    receiverConcat: [q().select({ v: e.concat(t) })],
-                    concatIgnoringNull: [q().select({ v: t.concatIgnoringNull('') }), q().select({ v: t.concatIgnoringNull(e) })],
-                    receiverConcatIgnoringNull: [q().select({ v: e.concatIgnoringNull(t) })],
-                    contains: [q().select({ v: t.contains('') }), q().select({ v: t.contains(e) })],
-                    startsWith: [q().select({ v: t.startsWith('') }), q().select({ v: t.startsWith(e) })],
-                    endsWith: [q().select({ v: t.endsWith('') }), q().select({ v: t.endsWith(e) })],
-                    containsInsensitive: [q().select({ v: t.containsInsensitive('') }), q().select({ v: t.containsInsensitive(e) })],
-                    startsWithInsensitive: [q().select({ v: t.startsWithInsensitive('') }), q().select({ v: t.startsWithInsensitive(e) })],
-                    endsWithInsensitive: [q().select({ v: t.endsWithInsensitive('') }), q().select({ v: t.endsWithInsensitive(e) })],
-                    notContains: [q().select({ v: t.notContains('') }), q().select({ v: t.notContains(e) })],
-                    notStartsWith: [q().select({ v: t.notStartsWith('') }), q().select({ v: t.notStartsWith(e) })],
-                    notEndsWith: [q().select({ v: t.notEndsWith('') }), q().select({ v: t.notEndsWith(e) })],
-                    notContainsInsensitive: [q().select({ v: t.notContainsInsensitive('') }), q().select({ v: t.notContainsInsensitive(e) })],
-                    notStartsWithInsensitive: [q().select({ v: t.notStartsWithInsensitive('') }), q().select({ v: t.notStartsWithInsensitive(e) })],
-                    notEndsWithInsensitive: [q().select({ v: t.notEndsWithInsensitive('') }), q().select({ v: t.notEndsWithInsensitive(e) })],
-                    replaceAllDeletes: [q().select({ v: t.replaceAll('b', '') }), q().select({ v: t.replaceAll('b', e) })],
-                    replaceAllInsensitiveDeletes: [q().select({ v: t.replaceAllInsensitive('b', '') }), q().select({ v: t.replaceAllInsensitive('b', e) })],
-                    replaceAllEmptyFind: [q().select({ v: t.replaceAll('', 'X') }), q().select({ v: t.replaceAll(e, 'X') })],
-                    replaceAllInsensitiveEmptyFind: [q().select({ v: t.replaceAllInsensitive('', 'X') }), q().select({ v: t.replaceAllInsensitive(e, 'X') })],
-                })).toEqual(expected)
+                const expected = expectedOf(
+                    (expression: string, params: unknown[]): [string, unknown[]] => ['select ' + expression + ' as "v" from dual', params],
+                    ':0',
+                    ':1',
+                    {
+                        concat: ':0',
+                        receiverConcat: ':0',
+                        concatIgnoringNull: ":0 || ''",
+                        receiverConcatIgnoringNull: "'' || :0",
+                        like: caseOf(":0 like '%'"),
+                        notLike: caseOf(":0 not like '%'"),
+                        deleteMatches: "replace(:0 collate BINARY, :1 collate BINARY, '') collate USING_NLS_COMP",
+                        deleteMatchesInsensitive: "replace(:0 collate BINARY_CI, :1 collate BINARY_CI, '') collate USING_NLS_COMP",
+                        emptyFind: "regexp_replace(:0, '()', :1)",
+                        emptyFindParams: ['abc', 'X'],
+                    },
+                )
+                expect(
+                    sqlOfAll({
+                        concat: [q().select({ v: t.concat('') }), q().select({ v: t.concat(e) })],
+                        receiverConcat: [q().select({ v: e.concat(t) })],
+                        concatIgnoringNull: [q().select({ v: t.concatIgnoringNull('') }), q().select({ v: t.concatIgnoringNull(e) })],
+                        receiverConcatIgnoringNull: [q().select({ v: e.concatIgnoringNull(t) })],
+                        contains: [q().select({ v: t.contains('') }), q().select({ v: t.contains(e) })],
+                        startsWith: [q().select({ v: t.startsWith('') }), q().select({ v: t.startsWith(e) })],
+                        endsWith: [q().select({ v: t.endsWith('') }), q().select({ v: t.endsWith(e) })],
+                        containsInsensitive: [q().select({ v: t.containsInsensitive('') }), q().select({ v: t.containsInsensitive(e) })],
+                        startsWithInsensitive: [q().select({ v: t.startsWithInsensitive('') }), q().select({ v: t.startsWithInsensitive(e) })],
+                        endsWithInsensitive: [q().select({ v: t.endsWithInsensitive('') }), q().select({ v: t.endsWithInsensitive(e) })],
+                        notContains: [q().select({ v: t.notContains('') }), q().select({ v: t.notContains(e) })],
+                        notStartsWith: [q().select({ v: t.notStartsWith('') }), q().select({ v: t.notStartsWith(e) })],
+                        notEndsWith: [q().select({ v: t.notEndsWith('') }), q().select({ v: t.notEndsWith(e) })],
+                        notContainsInsensitive: [q().select({ v: t.notContainsInsensitive('') }), q().select({ v: t.notContainsInsensitive(e) })],
+                        notStartsWithInsensitive: [q().select({ v: t.notStartsWithInsensitive('') }), q().select({ v: t.notStartsWithInsensitive(e) })],
+                        notEndsWithInsensitive: [q().select({ v: t.notEndsWithInsensitive('') }), q().select({ v: t.notEndsWithInsensitive(e) })],
+                        replaceAllDeletes: [q().select({ v: t.replaceAll('b', '') }), q().select({ v: t.replaceAll('b', e) })],
+                        replaceAllInsensitiveDeletes: [q().select({ v: t.replaceAllInsensitive('b', '') }), q().select({ v: t.replaceAllInsensitive('b', e) })],
+                        replaceAllEmptyFind: [q().select({ v: t.replaceAll('', 'X') }), q().select({ v: t.replaceAll(e, 'X') })],
+                        replaceAllInsensitiveEmptyFind: [
+                            q().select({ v: t.replaceAllInsensitive('', 'X') }),
+                            q().select({ v: t.replaceAllInsensitive(e, 'X') }),
+                        ],
+                    }),
+                ).toEqual(expected)
             }
         }
     })
@@ -328,106 +364,25 @@ describe('EmptyTextOperand', () => {
             const t = conn.const('abc', 'string')
             const e = conn.const('', 'string')
             const caseOf = (condition: string) => 'cast(case when ' + condition + ' then 1 else 0 end as bit)'
-            const expected = expectedOf((expression: string, params: unknown[]): [string, unknown[]] => ['select ' + expression + ' as v', params], '@0', '@1', {
-                concat: "@0 + ''",
-                receiverConcat: "'' + @0",
-                concatIgnoringNull: "concat(@0, '')",
-                receiverConcatIgnoringNull: "concat('', @0)",
-                like: caseOf("@0 like '%'"),
-                notLike: caseOf("@0 not like '%'"),
-                deleteMatches: "replace(@0 collate Latin1_General_BIN2, @1 collate Latin1_General_BIN2, '') collate DATABASE_DEFAULT",
-                deleteMatchesInsensitive: "replace(@0, @1, '')",
-                emptyFind: "regexp_replace(@0, '(?:)', @1)",
-                emptyFindParams: ['abc', 'X'],
-            })
-            expect(sqlOfAll({
-                concat: [q().select({ v: t.concat('') }), q().select({ v: t.concat(e) })],
-                receiverConcat: [q().select({ v: e.concat(t) })],
-                concatIgnoringNull: [q().select({ v: t.concatIgnoringNull('') }), q().select({ v: t.concatIgnoringNull(e) })],
-                receiverConcatIgnoringNull: [q().select({ v: e.concatIgnoringNull(t) })],
-                contains: [q().select({ v: t.contains('') }), q().select({ v: t.contains(e) })],
-                startsWith: [q().select({ v: t.startsWith('') }), q().select({ v: t.startsWith(e) })],
-                endsWith: [q().select({ v: t.endsWith('') }), q().select({ v: t.endsWith(e) })],
-                containsInsensitive: [q().select({ v: t.containsInsensitive('') }), q().select({ v: t.containsInsensitive(e) })],
-                startsWithInsensitive: [q().select({ v: t.startsWithInsensitive('') }), q().select({ v: t.startsWithInsensitive(e) })],
-                endsWithInsensitive: [q().select({ v: t.endsWithInsensitive('') }), q().select({ v: t.endsWithInsensitive(e) })],
-                notContains: [q().select({ v: t.notContains('') }), q().select({ v: t.notContains(e) })],
-                notStartsWith: [q().select({ v: t.notStartsWith('') }), q().select({ v: t.notStartsWith(e) })],
-                notEndsWith: [q().select({ v: t.notEndsWith('') }), q().select({ v: t.notEndsWith(e) })],
-                notContainsInsensitive: [q().select({ v: t.notContainsInsensitive('') }), q().select({ v: t.notContainsInsensitive(e) })],
-                notStartsWithInsensitive: [q().select({ v: t.notStartsWithInsensitive('') }), q().select({ v: t.notStartsWithInsensitive(e) })],
-                notEndsWithInsensitive: [q().select({ v: t.notEndsWithInsensitive('') }), q().select({ v: t.notEndsWithInsensitive(e) })],
-                replaceAllDeletes: [q().select({ v: t.replaceAll('b', '') }), q().select({ v: t.replaceAll('b', e) })],
-                replaceAllInsensitiveDeletes: [q().select({ v: t.replaceAllInsensitive('b', '') }), q().select({ v: t.replaceAllInsensitive('b', e) })],
-                replaceAllEmptyFind: [q().select({ v: t.replaceAll('', 'X') }), q().select({ v: t.replaceAll(e, 'X') })],
-                replaceAllInsensitiveEmptyFind: [q().select({ v: t.replaceAllInsensitive('', 'X') }), q().select({ v: t.replaceAllInsensitive(e, 'X') })],
-            })).toEqual(expected)
-        }
-    })
-    test('sqlserver-2022', () => {
-        for (const allowEmptyString of [false, true]) {
-            const conn = new SqlServerDB(runner(), allowEmptyString, 16_000_000)
-            const q = () => conn.selectFromNoTable()
-            const t = conn.const('abc', 'string')
-            const e = conn.const('', 'string')
-            const caseOf = (condition: string) => 'cast(case when ' + condition + ' then 1 else 0 end as bit)'
-            const expected = expectedOf((expression: string, params: unknown[]): [string, unknown[]] => ['select ' + expression + ' as v', params], '@0', '@1', {
-                concat: "@0 + ''",
-                receiverConcat: "'' + @0",
-                concatIgnoringNull: "concat(@0, '')",
-                receiverConcatIgnoringNull: "concat('', @0)",
-                like: caseOf("@0 like '%'"),
-                notLike: caseOf("@0 not like '%'"),
-                deleteMatches: "replace(@0 collate Latin1_General_BIN2, @1 collate Latin1_General_BIN2, '') collate DATABASE_DEFAULT",
-                deleteMatchesInsensitive: "replace(@0, @1, '')",
-                emptyFind: "replace(@0 collate Latin1_General_BIN2, '' collate Latin1_General_BIN2, @1) collate DATABASE_DEFAULT",
-                emptyFindParams: ['abc', 'X'],
-            })
-            expect(sqlOfAll({
-                concat: [q().select({ v: t.concat('') }), q().select({ v: t.concat(e) })],
-                receiverConcat: [q().select({ v: e.concat(t) })],
-                concatIgnoringNull: [q().select({ v: t.concatIgnoringNull('') }), q().select({ v: t.concatIgnoringNull(e) })],
-                receiverConcatIgnoringNull: [q().select({ v: e.concatIgnoringNull(t) })],
-                contains: [q().select({ v: t.contains('') }), q().select({ v: t.contains(e) })],
-                startsWith: [q().select({ v: t.startsWith('') }), q().select({ v: t.startsWith(e) })],
-                endsWith: [q().select({ v: t.endsWith('') }), q().select({ v: t.endsWith(e) })],
-                containsInsensitive: [q().select({ v: t.containsInsensitive('') }), q().select({ v: t.containsInsensitive(e) })],
-                startsWithInsensitive: [q().select({ v: t.startsWithInsensitive('') }), q().select({ v: t.startsWithInsensitive(e) })],
-                endsWithInsensitive: [q().select({ v: t.endsWithInsensitive('') }), q().select({ v: t.endsWithInsensitive(e) })],
-                notContains: [q().select({ v: t.notContains('') }), q().select({ v: t.notContains(e) })],
-                notStartsWith: [q().select({ v: t.notStartsWith('') }), q().select({ v: t.notStartsWith(e) })],
-                notEndsWith: [q().select({ v: t.notEndsWith('') }), q().select({ v: t.notEndsWith(e) })],
-                notContainsInsensitive: [q().select({ v: t.notContainsInsensitive('') }), q().select({ v: t.notContainsInsensitive(e) })],
-                notStartsWithInsensitive: [q().select({ v: t.notStartsWithInsensitive('') }), q().select({ v: t.notStartsWithInsensitive(e) })],
-                notEndsWithInsensitive: [q().select({ v: t.notEndsWithInsensitive('') }), q().select({ v: t.notEndsWithInsensitive(e) })],
-                replaceAllDeletes: [q().select({ v: t.replaceAll('b', '') }), q().select({ v: t.replaceAll('b', e) })],
-                replaceAllInsensitiveDeletes: [q().select({ v: t.replaceAllInsensitive('b', '') }), q().select({ v: t.replaceAllInsensitive('b', e) })],
-                replaceAllEmptyFind: [q().select({ v: t.replaceAll('', 'X') }), q().select({ v: t.replaceAll(e, 'X') })],
-                replaceAllInsensitiveEmptyFind: [q().select({ v: t.replaceAllInsensitive('', 'X') }), q().select({ v: t.replaceAllInsensitive(e, 'X') })],
-            })).toEqual(expected)
-        }
-    })
-    test('sqlite', () => {
-        for (const allowEmptyString of [false, true]) {
-            for (const libraryFunctions of [false, true]) {
-                const conn = new SqliteDB(runner(), allowEmptyString, libraryFunctions)
-                const q = () => conn.selectFromNoTable()
-                const t = conn.const('abc', 'string')
-                const e = conn.const('', 'string')
-                const expected = expectedOf((expression: string, params: unknown[]): [string, unknown[]] => ['select ' + expression + ' as v', params], '?1', '?2', {
-                    concat: "?1 || ''",
-                    receiverConcat: "'' || ?1",
-                    concatIgnoringNull: "?1 || ''",
-                    receiverConcatIgnoringNull: "'' || ?1",
-                    like: "?1 like '%'",
-                    notLike: "?1 not like '%'",
-                    deleteMatches: "replace(?1, ?2, '')",
-                    deleteMatchesInsensitive: libraryFunctions ? "tsq_ci_replace(?1, ?2, '')" : "replace(?1, ?2, '')",
-                    // Without the functions of the library SQLite has no way: replace gives the text as it is
-                    emptyFind: libraryFunctions ? "tsq_ci_replace(?1, '', ?2)" : "replace(?1, '', ?2)",
+            const expected = expectedOf(
+                (expression: string, params: unknown[]): [string, unknown[]] => ['select ' + expression + ' as v', params],
+                '@0',
+                '@1',
+                {
+                    concat: "@0 + ''",
+                    receiverConcat: "'' + @0",
+                    concatIgnoringNull: "concat(@0, '')",
+                    receiverConcatIgnoringNull: "concat('', @0)",
+                    like: caseOf("@0 like '%'"),
+                    notLike: caseOf("@0 not like '%'"),
+                    deleteMatches: "replace(@0 collate Latin1_General_BIN2, @1 collate Latin1_General_BIN2, '') collate DATABASE_DEFAULT",
+                    deleteMatchesInsensitive: "replace(@0, @1, '')",
+                    emptyFind: "regexp_replace(@0, '(?:)', @1)",
                     emptyFindParams: ['abc', 'X'],
-                })
-                expect(sqlOfAll({
+                },
+            )
+            expect(
+                sqlOfAll({
                     concat: [q().select({ v: t.concat('') }), q().select({ v: t.concat(e) })],
                     receiverConcat: [q().select({ v: e.concat(t) })],
                     concatIgnoringNull: [q().select({ v: t.concatIgnoringNull('') }), q().select({ v: t.concatIgnoringNull(e) })],
@@ -448,7 +403,112 @@ describe('EmptyTextOperand', () => {
                     replaceAllInsensitiveDeletes: [q().select({ v: t.replaceAllInsensitive('b', '') }), q().select({ v: t.replaceAllInsensitive('b', e) })],
                     replaceAllEmptyFind: [q().select({ v: t.replaceAll('', 'X') }), q().select({ v: t.replaceAll(e, 'X') })],
                     replaceAllInsensitiveEmptyFind: [q().select({ v: t.replaceAllInsensitive('', 'X') }), q().select({ v: t.replaceAllInsensitive(e, 'X') })],
-                })).toEqual(expected)
+                }),
+            ).toEqual(expected)
+        }
+    })
+    test('sqlserver-2022', () => {
+        for (const allowEmptyString of [false, true]) {
+            const conn = new SqlServerDB(runner(), allowEmptyString, 16_000_000)
+            const q = () => conn.selectFromNoTable()
+            const t = conn.const('abc', 'string')
+            const e = conn.const('', 'string')
+            const caseOf = (condition: string) => 'cast(case when ' + condition + ' then 1 else 0 end as bit)'
+            const expected = expectedOf(
+                (expression: string, params: unknown[]): [string, unknown[]] => ['select ' + expression + ' as v', params],
+                '@0',
+                '@1',
+                {
+                    concat: "@0 + ''",
+                    receiverConcat: "'' + @0",
+                    concatIgnoringNull: "concat(@0, '')",
+                    receiverConcatIgnoringNull: "concat('', @0)",
+                    like: caseOf("@0 like '%'"),
+                    notLike: caseOf("@0 not like '%'"),
+                    deleteMatches: "replace(@0 collate Latin1_General_BIN2, @1 collate Latin1_General_BIN2, '') collate DATABASE_DEFAULT",
+                    deleteMatchesInsensitive: "replace(@0, @1, '')",
+                    emptyFind: "replace(@0 collate Latin1_General_BIN2, '' collate Latin1_General_BIN2, @1) collate DATABASE_DEFAULT",
+                    emptyFindParams: ['abc', 'X'],
+                },
+            )
+            expect(
+                sqlOfAll({
+                    concat: [q().select({ v: t.concat('') }), q().select({ v: t.concat(e) })],
+                    receiverConcat: [q().select({ v: e.concat(t) })],
+                    concatIgnoringNull: [q().select({ v: t.concatIgnoringNull('') }), q().select({ v: t.concatIgnoringNull(e) })],
+                    receiverConcatIgnoringNull: [q().select({ v: e.concatIgnoringNull(t) })],
+                    contains: [q().select({ v: t.contains('') }), q().select({ v: t.contains(e) })],
+                    startsWith: [q().select({ v: t.startsWith('') }), q().select({ v: t.startsWith(e) })],
+                    endsWith: [q().select({ v: t.endsWith('') }), q().select({ v: t.endsWith(e) })],
+                    containsInsensitive: [q().select({ v: t.containsInsensitive('') }), q().select({ v: t.containsInsensitive(e) })],
+                    startsWithInsensitive: [q().select({ v: t.startsWithInsensitive('') }), q().select({ v: t.startsWithInsensitive(e) })],
+                    endsWithInsensitive: [q().select({ v: t.endsWithInsensitive('') }), q().select({ v: t.endsWithInsensitive(e) })],
+                    notContains: [q().select({ v: t.notContains('') }), q().select({ v: t.notContains(e) })],
+                    notStartsWith: [q().select({ v: t.notStartsWith('') }), q().select({ v: t.notStartsWith(e) })],
+                    notEndsWith: [q().select({ v: t.notEndsWith('') }), q().select({ v: t.notEndsWith(e) })],
+                    notContainsInsensitive: [q().select({ v: t.notContainsInsensitive('') }), q().select({ v: t.notContainsInsensitive(e) })],
+                    notStartsWithInsensitive: [q().select({ v: t.notStartsWithInsensitive('') }), q().select({ v: t.notStartsWithInsensitive(e) })],
+                    notEndsWithInsensitive: [q().select({ v: t.notEndsWithInsensitive('') }), q().select({ v: t.notEndsWithInsensitive(e) })],
+                    replaceAllDeletes: [q().select({ v: t.replaceAll('b', '') }), q().select({ v: t.replaceAll('b', e) })],
+                    replaceAllInsensitiveDeletes: [q().select({ v: t.replaceAllInsensitive('b', '') }), q().select({ v: t.replaceAllInsensitive('b', e) })],
+                    replaceAllEmptyFind: [q().select({ v: t.replaceAll('', 'X') }), q().select({ v: t.replaceAll(e, 'X') })],
+                    replaceAllInsensitiveEmptyFind: [q().select({ v: t.replaceAllInsensitive('', 'X') }), q().select({ v: t.replaceAllInsensitive(e, 'X') })],
+                }),
+            ).toEqual(expected)
+        }
+    })
+    test('sqlite', () => {
+        for (const allowEmptyString of [false, true]) {
+            for (const libraryFunctions of [false, true]) {
+                const conn = new SqliteDB(runner(), allowEmptyString, libraryFunctions)
+                const q = () => conn.selectFromNoTable()
+                const t = conn.const('abc', 'string')
+                const e = conn.const('', 'string')
+                const expected = expectedOf(
+                    (expression: string, params: unknown[]): [string, unknown[]] => ['select ' + expression + ' as v', params],
+                    '?1',
+                    '?2',
+                    {
+                        concat: "?1 || ''",
+                        receiverConcat: "'' || ?1",
+                        concatIgnoringNull: "?1 || ''",
+                        receiverConcatIgnoringNull: "'' || ?1",
+                        like: "?1 like '%'",
+                        notLike: "?1 not like '%'",
+                        deleteMatches: "replace(?1, ?2, '')",
+                        deleteMatchesInsensitive: libraryFunctions ? "tsq_ci_replace(?1, ?2, '')" : "replace(?1, ?2, '')",
+                        // Without the functions of the library SQLite has no way: replace gives the text as it is
+                        emptyFind: libraryFunctions ? "tsq_ci_replace(?1, '', ?2)" : "replace(?1, '', ?2)",
+                        emptyFindParams: ['abc', 'X'],
+                    },
+                )
+                expect(
+                    sqlOfAll({
+                        concat: [q().select({ v: t.concat('') }), q().select({ v: t.concat(e) })],
+                        receiverConcat: [q().select({ v: e.concat(t) })],
+                        concatIgnoringNull: [q().select({ v: t.concatIgnoringNull('') }), q().select({ v: t.concatIgnoringNull(e) })],
+                        receiverConcatIgnoringNull: [q().select({ v: e.concatIgnoringNull(t) })],
+                        contains: [q().select({ v: t.contains('') }), q().select({ v: t.contains(e) })],
+                        startsWith: [q().select({ v: t.startsWith('') }), q().select({ v: t.startsWith(e) })],
+                        endsWith: [q().select({ v: t.endsWith('') }), q().select({ v: t.endsWith(e) })],
+                        containsInsensitive: [q().select({ v: t.containsInsensitive('') }), q().select({ v: t.containsInsensitive(e) })],
+                        startsWithInsensitive: [q().select({ v: t.startsWithInsensitive('') }), q().select({ v: t.startsWithInsensitive(e) })],
+                        endsWithInsensitive: [q().select({ v: t.endsWithInsensitive('') }), q().select({ v: t.endsWithInsensitive(e) })],
+                        notContains: [q().select({ v: t.notContains('') }), q().select({ v: t.notContains(e) })],
+                        notStartsWith: [q().select({ v: t.notStartsWith('') }), q().select({ v: t.notStartsWith(e) })],
+                        notEndsWith: [q().select({ v: t.notEndsWith('') }), q().select({ v: t.notEndsWith(e) })],
+                        notContainsInsensitive: [q().select({ v: t.notContainsInsensitive('') }), q().select({ v: t.notContainsInsensitive(e) })],
+                        notStartsWithInsensitive: [q().select({ v: t.notStartsWithInsensitive('') }), q().select({ v: t.notStartsWithInsensitive(e) })],
+                        notEndsWithInsensitive: [q().select({ v: t.notEndsWithInsensitive('') }), q().select({ v: t.notEndsWithInsensitive(e) })],
+                        replaceAllDeletes: [q().select({ v: t.replaceAll('b', '') }), q().select({ v: t.replaceAll('b', e) })],
+                        replaceAllInsensitiveDeletes: [q().select({ v: t.replaceAllInsensitive('b', '') }), q().select({ v: t.replaceAllInsensitive('b', e) })],
+                        replaceAllEmptyFind: [q().select({ v: t.replaceAll('', 'X') }), q().select({ v: t.replaceAll(e, 'X') })],
+                        replaceAllInsensitiveEmptyFind: [
+                            q().select({ v: t.replaceAllInsensitive('', 'X') }),
+                            q().select({ v: t.replaceAllInsensitive(e, 'X') }),
+                        ],
+                    }),
+                ).toEqual(expected)
             }
         }
     })
@@ -456,18 +516,29 @@ describe('EmptyTextOperand', () => {
         const uuid = '6f1f5a7e-1c2d-4e3f-9a8b-7c6d5e4f3a2b'
         const sqlServer = new SqlServerDB(runner(), false)
         expect([
-            sqlServer.selectFromNoTable().select({ v: sqlServer.const(uuid, 'uuid').asString().concat('') }).query(),
-            sqlServer.selectFromNoTable().select({ v: sqlServer.const('', 'string').concat(sqlServer.const(uuid, 'uuid').asString()) }).query(),
-        ]).toEqual([
-            "select lower(convert(nvarchar(36), @0)) + '' as v",
-            "select '' + lower(convert(nvarchar(36), @0)) as v",
-        ])
+            sqlServer
+                .selectFromNoTable()
+                .select({ v: sqlServer.const(uuid, 'uuid').asString().concat('') })
+                .query(),
+            sqlServer
+                .selectFromNoTable()
+                .select({ v: sqlServer.const('', 'string').concat(sqlServer.const(uuid, 'uuid').asString()) })
+                .query(),
+        ]).toEqual(["select lower(convert(nvarchar(36), @0)) + '' as v", "select '' + lower(convert(nvarchar(36), @0)) as v"])
         const mariaDB = new MariaDB(runner(), false)
-        expect(mariaDB.selectFromNoTable().select({ v: mariaDB.const(uuid, 'uuid').asString().concat('') }).query())
-            .toEqual("select concat(?, '') as v")
+        expect(
+            mariaDB
+                .selectFromNoTable()
+                .select({ v: mariaDB.const(uuid, 'uuid').asString().concat('') })
+                .query(),
+        ).toEqual("select concat(?, '') as v")
         const oracle = new OracleDB(runner(), false, 'default')
-        expect(oracle.selectFromNoTable().select({ v: oracle.const(uuid, 'uuid').asString().concat('') }).query())
-            .toEqual('select raw_to_uuid(uuid_to_raw(:0)) as "v" from dual')
+        expect(
+            oracle
+                .selectFromNoTable()
+                .select({ v: oracle.const(uuid, 'uuid').asString().concat('') })
+                .query(),
+        ).toEqual('select raw_to_uuid(uuid_to_raw(:0)) as "v" from dual')
     })
     test('oracle-a-text-to-look-for-or-a-replacement-that-can-be-null', () => {
         for (const mode of ['default', 'ignoreNullInConcat', 'libraryFunctions'] as const) {
@@ -476,31 +547,49 @@ describe('EmptyTextOperand', () => {
             const t = conn.const('abc', 'string')
             const optional = conn.optionalConst('b', 'string').toLowerCase()
             expect([
-                q().select({ v: t.replaceAll(optional, 'X') }).query(),
-                q().select({ v: t.replaceAllInsensitive('b', optional) }).query(),
-                q().select({ v: t.replaceAll(optional, optional) }).query(),
+                q()
+                    .select({ v: t.replaceAll(optional, 'X') })
+                    .query(),
+                q()
+                    .select({ v: t.replaceAllInsensitive('b', optional) })
+                    .query(),
+                q()
+                    .select({ v: t.replaceAll(optional, optional) })
+                    .query(),
                 // An empty text is never checked: it isn't null when the query runs
-                q().select({ v: t.replaceAll(optional, '') }).query(),
-                q().select({ v: t.replaceAll('', optional) }).query(),
-                q().select({ v: t.replaceAll(conn.optionalConst(null, 'string'), 'X') }).query(),
-                q().select({ v: t.replaceAll('b', 'X') }).query(),
-            ]).toEqual(mode === 'ignoreNullInConcat' ? [
-                'select replace(:0 collate BINARY, lower(:1) collate BINARY, :2) collate USING_NLS_COMP as "v" from dual',
-                'select replace(:0 collate BINARY_CI, :1 collate BINARY_CI, lower(:2)) collate USING_NLS_COMP as "v" from dual',
-                'select replace(:0 collate BINARY, lower(:1) collate BINARY, lower(:2)) collate USING_NLS_COMP as "v" from dual',
-                `select replace(:0 collate BINARY, lower(:1) collate BINARY, '') collate USING_NLS_COMP as "v" from dual`,
-                `select regexp_replace(:0, '()', replace(lower(:1), '\\', '\\\\')) as "v" from dual`,
-                'select replace(:0 collate BINARY, :1 collate BINARY, :2) collate USING_NLS_COMP as "v" from dual',
-                'select replace(:0 collate BINARY, :1 collate BINARY, :2) collate USING_NLS_COMP as "v" from dual',
-            ] : [
-                'select case when lower(:0) is null then null else replace(:1 collate BINARY, lower(:2) collate BINARY, :3) collate USING_NLS_COMP end as "v" from dual',
-                'select case when lower(:0) is null then null else replace(:1 collate BINARY_CI, :2 collate BINARY_CI, lower(:3)) collate USING_NLS_COMP end as "v" from dual',
-                'select case when lower(:0) is null or lower(:1) is null then null else replace(:2 collate BINARY, lower(:3) collate BINARY, lower(:4)) collate USING_NLS_COMP end as "v" from dual',
-                `select case when lower(:0) is null then null else replace(:1 collate BINARY, lower(:2) collate BINARY, '') collate USING_NLS_COMP end as "v" from dual`,
-                `select case when lower(:0) is null then null else regexp_replace(:1, '()', replace(lower(:2), '\\', '\\\\')) end as "v" from dual`,
-                'select null as "v" from dual',
-                'select replace(:0 collate BINARY, :1 collate BINARY, :2) collate USING_NLS_COMP as "v" from dual',
-            ])
+                q()
+                    .select({ v: t.replaceAll(optional, '') })
+                    .query(),
+                q()
+                    .select({ v: t.replaceAll('', optional) })
+                    .query(),
+                q()
+                    .select({ v: t.replaceAll(conn.optionalConst(null, 'string'), 'X') })
+                    .query(),
+                q()
+                    .select({ v: t.replaceAll('b', 'X') })
+                    .query(),
+            ]).toEqual(
+                mode === 'ignoreNullInConcat'
+                    ? [
+                          'select replace(:0 collate BINARY, lower(:1) collate BINARY, :2) collate USING_NLS_COMP as "v" from dual',
+                          'select replace(:0 collate BINARY_CI, :1 collate BINARY_CI, lower(:2)) collate USING_NLS_COMP as "v" from dual',
+                          'select replace(:0 collate BINARY, lower(:1) collate BINARY, lower(:2)) collate USING_NLS_COMP as "v" from dual',
+                          `select replace(:0 collate BINARY, lower(:1) collate BINARY, '') collate USING_NLS_COMP as "v" from dual`,
+                          `select regexp_replace(:0, '()', replace(lower(:1), '\\', '\\\\')) as "v" from dual`,
+                          'select replace(:0 collate BINARY, :1 collate BINARY, :2) collate USING_NLS_COMP as "v" from dual',
+                          'select replace(:0 collate BINARY, :1 collate BINARY, :2) collate USING_NLS_COMP as "v" from dual',
+                      ]
+                    : [
+                          'select case when lower(:0) is null then null else replace(:1 collate BINARY, lower(:2) collate BINARY, :3) collate USING_NLS_COMP end as "v" from dual',
+                          'select case when lower(:0) is null then null else replace(:1 collate BINARY_CI, :2 collate BINARY_CI, lower(:3)) collate USING_NLS_COMP end as "v" from dual',
+                          'select case when lower(:0) is null or lower(:1) is null then null else replace(:2 collate BINARY, lower(:3) collate BINARY, lower(:4)) collate USING_NLS_COMP end as "v" from dual',
+                          `select case when lower(:0) is null then null else replace(:1 collate BINARY, lower(:2) collate BINARY, '') collate USING_NLS_COMP end as "v" from dual`,
+                          `select case when lower(:0) is null then null else regexp_replace(:1, '()', replace(lower(:2), '\\', '\\\\')) end as "v" from dual`,
+                          'select null as "v" from dual',
+                          'select replace(:0 collate BINARY, :1 collate BINARY, :2) collate USING_NLS_COMP as "v" from dual',
+                      ],
+            )
         }
     })
 })

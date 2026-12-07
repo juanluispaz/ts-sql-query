@@ -5,7 +5,7 @@
 import { Table, type QueryRunner } from '#ts-sql-query'
 import { SqliteConnection, type SqliteDateTimeFormat } from '#ts-sql-query/sqlite'
 
-const rows: { format: SqliteDateTimeFormat, dateTime: string[], time: string }[] = JSON.parse(process.argv[2]!)
+const rows: { format: SqliteDateTimeFormat; dateTime: string[]; time: string }[] = JSON.parse(process.argv[2]!)
 
 interface Engine {
     exec(sql: string): void
@@ -18,12 +18,24 @@ async function createEngine(): Promise<Engine> {
         const { Database } = await import('bun:sqlite')
         const { BunSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sqlite')
         const db = new Database(':memory:')
-        return { exec: (sql) => { db.run(sql) }, get: (sql) => db.prepare(sql).get() as Record<string, unknown>, runner: new BunSqliteQueryRunner(db) }
+        return {
+            exec: (sql) => {
+                db.run(sql)
+            },
+            get: (sql) => db.prepare(sql).get() as Record<string, unknown>,
+            runner: new BunSqliteQueryRunner(db),
+        }
     }
     const { default: BetterSqlite3 } = await import('better-sqlite3')
     const { BetterSqlite3QueryRunner } = await import('#ts-sql-query/sqlite/better-sqlite3')
     const db = new BetterSqlite3(':memory:')
-    return { exec: (sql) => { db.exec(sql) }, get: (sql) => db.prepare(sql).get() as Record<string, unknown>, runner: new BetterSqlite3QueryRunner(db) }
+    return {
+        exec: (sql) => {
+            db.exec(sql)
+        },
+        get: (sql) => db.prepare(sql).get() as Record<string, unknown>,
+        runner: new BetterSqlite3QueryRunner(db),
+    }
 }
 
 class DBConnection extends SqliteConnection<'DBConnection'> {

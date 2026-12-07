@@ -18,21 +18,50 @@ const modes = ['ceil', 'floor', 'expand', 'trunc', 'halfCeil', 'halfFloor', 'hal
 /** A sequence of numbers that is the same on every run */
 function numbers(seed: number): (n: number) => number {
     let state = seed
-    return n => {
+    return (n) => {
         state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff
         return (state >>> 8) % n
     }
 }
 
 function nanosecondsOf(time: Temporal.PlainTime): bigint {
-    return BigInt(time.hour) * 3_600_000_000_000n + BigInt(time.minute) * 60_000_000_000n + BigInt(time.second) * 1_000_000_000n + BigInt(time.millisecond) * 1_000_000n + BigInt(time.microsecond) * 1000n + BigInt(time.nanosecond)
+    return (
+        BigInt(time.hour) * 3_600_000_000_000n +
+        BigInt(time.minute) * 60_000_000_000n +
+        BigInt(time.second) * 1_000_000_000n +
+        BigInt(time.millisecond) * 1_000_000n +
+        BigInt(time.microsecond) * 1000n +
+        BigInt(time.nanosecond)
+    )
 }
 
 describe('PlainTemporalDifference', () => {
     test('the-options-temporal-accepts-and-rejects', () => {
-        const values = { date: Temporal.PlainDate.from('2024-01-31'), time: Temporal.PlainTime.from('10:00'), timestamp: Temporal.PlainDateTime.from('2024-01-31T10:00') }
-        const others = { date: Temporal.PlainDate.from('2024-05-01'), time: Temporal.PlainTime.from('12:00'), timestamp: Temporal.PlainDateTime.from('2024-05-01T12:00') }
-        const names = [undefined, 'auto', 'years', 'month', 'week', 'days', 'hour', 'minutes', 'second', 'millisecond', 'microseconds', 'nanosecond', 'fortnight']
+        const values = {
+            date: Temporal.PlainDate.from('2024-01-31'),
+            time: Temporal.PlainTime.from('10:00'),
+            timestamp: Temporal.PlainDateTime.from('2024-01-31T10:00'),
+        }
+        const others = {
+            date: Temporal.PlainDate.from('2024-05-01'),
+            time: Temporal.PlainTime.from('12:00'),
+            timestamp: Temporal.PlainDateTime.from('2024-05-01T12:00'),
+        }
+        const names = [
+            undefined,
+            'auto',
+            'years',
+            'month',
+            'week',
+            'days',
+            'hour',
+            'minutes',
+            'second',
+            'millisecond',
+            'microseconds',
+            'nanosecond',
+            'fortnight',
+        ]
         const differences: string[] = []
         for (const fields of ['date', 'time', 'timestamp'] as const) {
             for (const largestUnit of names) {
@@ -46,7 +75,7 @@ describe('PlainTemporalDifference', () => {
                             if (roundingMode !== undefined) options['roundingMode'] = roundingMode
                             let accepted = true
                             try {
-                                (values[fields] as any).until(others[fields], options)
+                                ;(values[fields] as any).until(others[fields], options)
                             } catch {
                                 accepted = false
                             }
@@ -62,8 +91,20 @@ describe('PlainTemporalDifference', () => {
     })
 
     test('since-negates-the-mode', () => {
-        expect(plainTemporalDifferenceOf({ smallestUnit: 'month', roundingMode: 'ceil' }, 'date', true)).toEqual({ largestUnit: 'month', smallestUnit: 'month', increment: 1, mode: 'floor', negated: true })
-        expect(plainTemporalDifferenceOf(undefined, 'time', false)).toEqual({ largestUnit: 'hour', smallestUnit: 'nanosecond', increment: 1, mode: 'trunc', negated: false })
+        expect(plainTemporalDifferenceOf({ smallestUnit: 'month', roundingMode: 'ceil' }, 'date', true)).toEqual({
+            largestUnit: 'month',
+            smallestUnit: 'month',
+            increment: 1,
+            mode: 'floor',
+            negated: true,
+        })
+        expect(plainTemporalDifferenceOf(undefined, 'time', false)).toEqual({
+            largestUnit: 'hour',
+            smallestUnit: 'nanosecond',
+            increment: 1,
+            mode: 'trunc',
+            negated: false,
+        })
     })
 
     test('tsq-duration-text-writes-the-text-of-temporal', () => {
@@ -83,7 +124,19 @@ describe('PlainTemporalDifference', () => {
             [0, -30, 0, 0, 0n, 'month'],
         ]
         expect(fields.map(([years, months, weeks, days, nanoseconds, unit]) => durationText(years, months, weeks, days, 0, 0, nanoseconds, unit))).toEqual([
-            'PT0S', 'P1Y2M3W4DT1H23M45.5S', '-P1Y2M4DT1.5S', 'PT90M', 'PT5400.000000123S', 'P3D', 'PT0.0005S', 'P1DT1H', 'PT1H', '-P1W2DT1H', 'P1W3D', 'P2Y6M', '-P30M',
+            'PT0S',
+            'P1Y2M3W4DT1H23M45.5S',
+            '-P1Y2M4DT1.5S',
+            'PT90M',
+            'PT5400.000000123S',
+            'P3D',
+            'PT0.0005S',
+            'P1DT1H',
+            'PT1H',
+            '-P1W2DT1H',
+            'P1W3D',
+            'P2Y6M',
+            '-P30M',
         ])
         expect(durationText(null, 0, 0, 0, 0, 0, 0, 'hour')).toBeNull()
     })
@@ -97,7 +150,11 @@ describe('PlainTemporalDifference', () => {
             [0, 0, 0, 0, -25, 0, -1n, 'second', { hours: -25, nanoseconds: -1 }],
             [1, 0, 0, 0, 0, 0, 0n, 'second', { years: 1 }],
         ]
-        expect(given.map(([years, months, weeks, days, hours, minutes, nanoseconds, unit]) => durationText(years, months, weeks, days, hours, minutes, nanoseconds, unit)))
+        expect(
+            given.map(([years, months, weeks, days, hours, minutes, nanoseconds, unit]) =>
+                durationText(years, months, weeks, days, hours, minutes, nanoseconds, unit),
+            ),
+        )
             // The text Temporal writes, as the specification says (Bun gives it; Node 26.1 drops the nanosecond of
             // -PT25H0.000000001S): written here, not taken from the Temporal of the runtime
             .toEqual(['PT1H90M5.5S', 'P2DT90M', '-PT25H0.000000001S', 'P1Y'])
@@ -120,7 +177,10 @@ describe('PlainTemporalDifference', () => {
             const year = 2020 + next(8)
             const month = 1 + next(12)
             const first = Temporal.PlainDate.from({ year, month, day: 1 }).add({ days: next(2) === 0 ? 27 + next(4) : next(28) })
-            const second = next(4) === 0 ? first.add({ days: next(40) - 20 }) : Temporal.PlainDate.from({ year: 2020 + next(8), month: 1 + next(12), day: 1 }).add({ days: next(31) })
+            const second =
+                next(4) === 0
+                    ? first.add({ days: next(40) - 20 })
+                    : Temporal.PlainDate.from({ year: 2020 + next(8), month: 1 + next(12), day: 1 }).add({ days: next(31) })
             const time1 = withTime ? Temporal.PlainTime.from('00:00').add({ seconds: next(86400), milliseconds: next(1000) }) : Temporal.PlainTime.from('00:00')
             const time2 = withTime ? Temporal.PlainTime.from('00:00').add({ seconds: next(86400) }) : Temporal.PlainTime.from('00:00')
             const one: any = withTime ? first.toPlainDateTime(time1) : first
@@ -132,10 +192,26 @@ describe('PlainTemporalDifference', () => {
                 continue
             }
             const difference = plainTemporalDifferenceOf(options, withTime ? 'timestamp' : 'date', since)!
-            const got = durationRound(first.year, first.month, first.day, nanosecondsOf(time1), second.year, second.month, second.day, nanosecondsOf(time2), difference.largestUnit, difference.smallestUnit, difference.increment, difference.mode, since ? -1 : 1)
+            const got = durationRound(
+                first.year,
+                first.month,
+                first.day,
+                nanosecondsOf(time1),
+                second.year,
+                second.month,
+                second.day,
+                nanosecondsOf(time2),
+                difference.largestUnit,
+                difference.smallestUnit,
+                difference.increment,
+                difference.mode,
+                since ? -1 : 1,
+            )
             compared++
             if (got !== expected) {
-                differences.push(one.toString() + (since ? ' since ' : ' until ') + two.toString() + ' ' + JSON.stringify(options) + ': ' + expected + ' got ' + String(got))
+                differences.push(
+                    one.toString() + (since ? ' since ' : ' until ') + two.toString() + ' ' + JSON.stringify(options) + ': ' + expected + ' got ' + String(got),
+                )
             }
         }
         expect(differences).toEqual([])

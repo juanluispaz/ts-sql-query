@@ -9,6 +9,6 @@ export interface FlowResult {
 }
 
 /** A query of the library, as it is written: its SQL and a copy of its params */
-export function shown(query: { query(): string, params(): any[] }): readonly [string, readonly unknown[]] {
+export function shown(query: { query(): string; params(): any[] }): readonly [string, readonly unknown[]] {
     return [query.query(), [...query.params()]]
 }

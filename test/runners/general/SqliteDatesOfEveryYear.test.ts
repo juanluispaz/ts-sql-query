@@ -15,23 +15,32 @@ function sqliteConnection(format: SqliteDateTimeFormat) {
             return format
         }
     }
-    return new Connection(new MockQueryRunner((type, _query, params) => {
-        lastParams = params
-        return type === 'insert' ? 1 : type === 'selectOneRow' ? rowsToReturn[0] : rowsToReturn
-    }))
+    return new Connection(
+        new MockQueryRunner((type, _query, params) => {
+            lastParams = params
+            return type === 'insert' ? 1 : type === 'selectOneRow' ? rowsToReturn[0] : rowsToReturn
+        }),
+    )
 }
 
-const tEvent = new class TEvent extends Table<SqliteConnection<'SqliteDBConnection'>, 'TEvent'> {
+const tEvent = new (class TEvent extends Table<SqliteConnection<'SqliteDBConnection'>, 'TEvent'> {
     id = this.primaryKey('id', 'int')
     day = this.column('day', 'localDate')
     moment = this.column('moment', 'localDateTime')
-    constructor() { super('event') }
-}()
+    constructor() {
+        super('event')
+    }
+})()
 
 const formats: SqliteDateTimeFormat[] = [
-    'localdate seconds as text', 'localdate milliseconds as text', 'localdate milliseconds as text using T separator',
-    'UTC seconds as text', 'UTC milliseconds as text', 'UTC milliseconds as text using T separator and Z timezone',
-    'Julian day as real number', 'Unix time milliseconds as integer',
+    'localdate seconds as text',
+    'localdate milliseconds as text',
+    'localdate milliseconds as text using T separator',
+    'UTC seconds as text',
+    'UTC milliseconds as text',
+    'UTC milliseconds as text using T separator and Z timezone',
+    'Julian day as real number',
+    'Unix time milliseconds as integer',
 ]
 
 /** A Date of that UTC year, month, day and time, also for the years 0 to 99 */
@@ -51,7 +60,10 @@ describe('SqliteDatesOfEveryYear', () => {
             sent[format] = []
             read[format] = []
             for (const year of [44, 999, 2024]) {
-                await sqlite.insertInto(tEvent).set({ id: 1, day: utc(year, 3, 15), moment: utc(year, 3, 15, 9, 15, 30) }).executeInsert()
+                await sqlite
+                    .insertInto(tEvent)
+                    .set({ id: 1, day: utc(year, 3, 15), moment: utc(year, 3, 15, 9, 15, 30) })
+                    .executeInsert()
                 sent[format]!.push(lastParams[1], lastParams[2])
                 rowsToReturn = [{ day: lastParams[1], moment: lastParams[2] }]
                 const row = await sqlite.selectFrom(tEvent).select({ day: tEvent.day, moment: tEvent.moment }).executeSelectOne()
@@ -59,12 +71,27 @@ describe('SqliteDatesOfEveryYear', () => {
             }
         }
         // The process runs in UTC: a localdate format is the wall clock in UTC
-        expect(sent['localdate seconds as text']).toEqual(['0044-03-15', '0044-03-15 09:15:30', '0999-03-15', '0999-03-15 09:15:30', '2024-03-15', '2024-03-15 09:15:30'])
-        expect(sent['UTC milliseconds as text using T separator and Z timezone']).toEqual(['0044-03-15', '0044-03-15T09:15:30.000Z', '0999-03-15', '0999-03-15T09:15:30.000Z', '2024-03-15', '2024-03-15T09:15:30.000Z'])
+        expect(sent['localdate seconds as text']).toEqual([
+            '0044-03-15',
+            '0044-03-15 09:15:30',
+            '0999-03-15',
+            '0999-03-15 09:15:30',
+            '2024-03-15',
+            '2024-03-15 09:15:30',
+        ])
+        expect(sent['UTC milliseconds as text using T separator and Z timezone']).toEqual([
+            '0044-03-15',
+            '0044-03-15T09:15:30.000Z',
+            '0999-03-15',
+            '0999-03-15T09:15:30.000Z',
+            '2024-03-15',
+            '2024-03-15T09:15:30.000Z',
+        ])
         for (const format of formats) {
-            expect([format, read[format]]).toEqual([format, [
-                '0044-03-15', '0044-03-15T09:15:30.000Z', '0999-03-15', '0999-03-15T09:15:30.000Z', '2024-03-15', '2024-03-15T09:15:30.000Z',
-            ]])
+            expect([format, read[format]]).toEqual([
+                format,
+                ['0044-03-15', '0044-03-15T09:15:30.000Z', '0999-03-15', '0999-03-15T09:15:30.000Z', '2024-03-15', '2024-03-15T09:15:30.000Z'],
+            ])
         }
     })
 

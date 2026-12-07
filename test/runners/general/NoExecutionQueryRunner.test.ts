@@ -6,7 +6,7 @@ import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { Table, NoExecutionQueryRunner } from '#ts-sql-query'
 import { reasonOf } from '../lib/runnerContract.js'
 
-class DBConnection extends PostgreSqlConnection<'DBConnection'> { }
+class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 class TItem extends Table<DBConnection, 'TItem'> {
     id = this.primaryKey('id', 'int')
     name = this.column('name', 'string')
@@ -37,6 +37,8 @@ describe('NoExecutionQueryRunner', () => {
         expect(await reasonOfRejection(() => conn.insertInto(tItem).set({ id: 1, name: 'a' }).executeInsert())).toBe('QUERY_NOT_ALLOWED')
         expect(await reasonOfRejection(() => conn.update(tItem).set({ name: 'b' }).where(tItem.id.equals(1)).executeUpdate())).toBe('QUERY_NOT_ALLOWED')
         expect(await reasonOfRejection(() => conn.deleteFrom(tItem).where(tItem.id.equals(1)).executeDelete())).toBe('QUERY_NOT_ALLOWED')
-        expect(await reasonOfRejection(() => conn.transaction(() => conn.selectFromNoTable().selectOneColumn(conn.const(1, 'int')).executeSelectOne()))).toBe('QUERY_NOT_ALLOWED')
+        expect(await reasonOfRejection(() => conn.transaction(() => conn.selectFromNoTable().selectOneColumn(conn.const(1, 'int')).executeSelectOne()))).toBe(
+            'QUERY_NOT_ALLOWED',
+        )
     })
 })

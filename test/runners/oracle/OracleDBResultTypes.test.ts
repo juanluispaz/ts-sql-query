@@ -15,7 +15,9 @@ import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 import { resultOfOwnProcess } from '../../lib/ownProcess.js'
 import { DecimalsType } from '#ts-sql-query'
 
-abstract class AmountType extends DecimalsType<string, 'Amount'> { static override readonly type = 'Amount' }
+abstract class AmountType extends DecimalsType<string, 'Amount'> {
+    static override readonly type = 'Amount'
+}
 
 describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('OracleDBQueryRunner: result types', () => {
     let db: Awaited<ReturnType<typeof acquireRunnerTestDatabase>> | undefined
@@ -54,7 +56,9 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
 
     test('the-only-column-without-a-name', async () => {
         const params = paramsExpecting([{ name: '', path: '', originalType: AmountType, requestedType: AmountType }])
-        expect(await runner!.executeQuery('selectOneColumnOneRow', 'select cast(12345678901234567890.1234567891 as number(38, 10)) from dual', params)).toBe('12345678901234567890.1234567891')
+        expect(await runner!.executeQuery('selectOneColumnOneRow', 'select cast(12345678901234567890.1234567891 as number(38, 10)) from dual', params)).toBe(
+            '12345678901234567890.1234567891',
+        )
     })
 
     test('a-bigint-column-is-fetched-as-text', async () => {

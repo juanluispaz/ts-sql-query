@@ -14,26 +14,30 @@ class PgReferenceConnection extends PostgreSqlConnection<'PgReferenceConnection'
 }
 /** A connection with the day and the year given */
 function connectionWithReference(day: number, year: number): PgReferenceConnection {
-    return new class extends PgReferenceConnection {
+    return new (class extends PgReferenceConnection {
         protected override dayOfStoredYearMonths = day
         protected override yearOfStoredMonthDays = year
-    }(new MockQueryRunner(executor, { queryRunner: 'PgPoolQueryRunner' }))
+    })(new MockQueryRunner(executor, { queryRunner: 'PgPoolQueryRunner' }))
 }
 
-const tPgCalendar = new class TPgCalendar extends Table<PgConnection, 'TPgCalendar'> {
+const tPgCalendar = new (class TPgCalendar extends Table<PgConnection, 'TPgCalendar'> {
     id = this.primaryKey('id', 'int')
     monthOf = this.column('month_of', 'plainYearMonth')
     dayOf = this.column('day_of', 'plainMonthDay')
     bornOn = this.column('born_on', 'plainDate')
-    constructor() { super('calendar_value') }
-}()
-const tPgReferenceCalendar = new class TPgReferenceCalendar extends Table<PgReferenceConnection, 'TPgReferenceCalendar'> {
+    constructor() {
+        super('calendar_value')
+    }
+})()
+const tPgReferenceCalendar = new (class TPgReferenceCalendar extends Table<PgReferenceConnection, 'TPgReferenceCalendar'> {
     id = this.primaryKey('id', 'int')
     monthOf = this.column('month_of', 'plainYearMonth')
     dayOf = this.column('day_of', 'plainMonthDay')
     bornOn = this.column('born_on', 'plainDate')
-    constructor() { super('calendar_value') }
-}()
+    constructor() {
+        super('calendar_value')
+    }
+})()
 
 let rowsToReturn: any[] = []
 let lastSql = ''
@@ -84,28 +88,89 @@ describe('PlainYearMonthValues', () => {
     })
 
     test('only-a-month-of-a-year-or-a-day-of-a-month-is-sent', async () => {
-        expect(await outcome(() => pg.insertInto(tPgCalendar).values({ id: 1, monthOf: Temporal.PlainYearMonth.from('2024-03'), dayOf: Temporal.PlainMonthDay.from('03-15'), bornOn: Temporal.PlainDate.from('2024-03-15') }).executeInsert())).toBe('sent')
+        expect(
+            await outcome(() =>
+                pg
+                    .insertInto(tPgCalendar)
+                    .values({
+                        id: 1,
+                        monthOf: Temporal.PlainYearMonth.from('2024-03'),
+                        dayOf: Temporal.PlainMonthDay.from('03-15'),
+                        bornOn: Temporal.PlainDate.from('2024-03-15'),
+                    })
+                    .executeInsert(),
+            ),
+        ).toBe('sent')
         expect(lastParams.map(String)).toEqual(['1', '2024-03-01', '1972-03-15', '2024-03-15'])
         const date: any = Temporal.PlainDate.from('2024-03-15')
-        expect(await outcome(() => pg.insertInto(tPgCalendar).values({ id: 1, monthOf: date, dayOf: Temporal.PlainMonthDay.from('03-15'), bornOn: date }).executeInsert())).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
-        expect(await outcome(() => pg.insertInto(tPgCalendar).values({ id: 1, monthOf: Temporal.PlainYearMonth.from('2024-03'), dayOf: date, bornOn: date }).executeInsert())).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
+        expect(
+            await outcome(() =>
+                pg
+                    .insertInto(tPgCalendar)
+                    .values({ id: 1, monthOf: date, dayOf: Temporal.PlainMonthDay.from('03-15'), bornOn: date })
+                    .executeInsert(),
+            ),
+        ).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
+        expect(
+            await outcome(() =>
+                pg
+                    .insertInto(tPgCalendar)
+                    .values({ id: 1, monthOf: Temporal.PlainYearMonth.from('2024-03'), dayOf: date, bornOn: date })
+                    .executeInsert(),
+            ),
+        ).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
     })
 
     test('the-day-and-the-year-of-the-connection-are-the-ones-of-the-date-they-are-stored-in', async () => {
-        await pgReference.insertInto(tPgReferenceCalendar).values({ id: 1, monthOf: Temporal.PlainYearMonth.from('2024-02'), dayOf: Temporal.PlainMonthDay.from('02-29'), bornOn: Temporal.PlainDate.from('2024-02-29') }).executeInsert()
+        await pgReference
+            .insertInto(tPgReferenceCalendar)
+            .values({
+                id: 1,
+                monthOf: Temporal.PlainYearMonth.from('2024-02'),
+                dayOf: Temporal.PlainMonthDay.from('02-29'),
+                bornOn: Temporal.PlainDate.from('2024-02-29'),
+            })
+            .executeInsert()
         expect(lastParams.map(String)).toEqual(['1', '2024-02-15', '2000-02-29', '2024-02-29'])
         rowsToReturn = [{ month: '2024-02-15', day: '2000-02-29' }]
-        const row = await pgReference.selectFrom(tPgReferenceCalendar).select({ month: tPgReferenceCalendar.bornOn.toPlainYearMonth(), day: tPgReferenceCalendar.bornOn.toPlainMonthDay() }).executeSelectOne()
-        expect(lastSql).toBe("select date_trunc('month', born_on)::date + 14 as month, make_date(2000, cast(extract(month from born_on) as integer), cast(extract(day from born_on) as integer)) as day from calendar_value")
+        const row = await pgReference
+            .selectFrom(tPgReferenceCalendar)
+            .select({ month: tPgReferenceCalendar.bornOn.toPlainYearMonth(), day: tPgReferenceCalendar.bornOn.toPlainMonthDay() })
+            .executeSelectOne()
+        expect(lastSql).toBe(
+            "select date_trunc('month', born_on)::date + 14 as month, make_date(2000, cast(extract(month from born_on) as integer), cast(extract(day from born_on) as integer)) as day from calendar_value",
+        )
         // Read with the reference of Temporal
-        expect([row.month.toString({ calendarName: 'always' }), row.day.toString({ calendarName: 'always' })]).toEqual(['2024-02-01[u-ca=iso8601]', '1972-02-29[u-ca=iso8601]'])
+        expect([row.month.toString({ calendarName: 'always' }), row.day.toString({ calendarName: 'always' })]).toEqual([
+            '2024-02-01[u-ca=iso8601]',
+            '1972-02-29[u-ca=iso8601]',
+        ])
     })
 
     test('a-day-not-every-month-has-or-a-year-without-february-29-is-rejected', async () => {
         // A year without February 29, a day not every month has, and what isn't a day or a year
-        for (const [day, year] of [[1, 2001], [1, 1900], [29, 2000], [0, 2000], [1.5, 2000], [1, 2000.5]] as const) {
+        for (const [day, year] of [
+            [1, 2001],
+            [1, 1900],
+            [29, 2000],
+            [0, 2000],
+            [1.5, 2000],
+            [1, 2000.5],
+        ] as const) {
             const connection = connectionWithReference(day, year)
-            expect(await outcome(() => connection.insertInto(tPgReferenceCalendar).values({ id: 1, monthOf: Temporal.PlainYearMonth.from('2024-02'), dayOf: Temporal.PlainMonthDay.from('02-29'), bornOn: Temporal.PlainDate.from('2024-02-29') }).executeInsert())).toBe('INVALID_CONFIGURATION')
+            expect(
+                await outcome(() =>
+                    connection
+                        .insertInto(tPgReferenceCalendar)
+                        .values({
+                            id: 1,
+                            monthOf: Temporal.PlainYearMonth.from('2024-02'),
+                            dayOf: Temporal.PlainMonthDay.from('02-29'),
+                            bornOn: Temporal.PlainDate.from('2024-02-29'),
+                        })
+                        .executeInsert(),
+                ),
+            ).toBe('INVALID_CONFIGURATION')
         }
     })
 })

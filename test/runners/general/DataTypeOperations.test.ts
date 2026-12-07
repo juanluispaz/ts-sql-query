@@ -33,11 +33,17 @@ import {
     type SourceOf,
     type DataTypeOf,
     type ValueSource,
-    type DynamicConditionForModel
+    type DynamicConditionForModel,
 } from '#ts-sql-query'
-import type { DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext ,
+import type {
+    DefaultTypeAdapter,
+    TypeAdapterPlaceholderContext,
+    TypeAdapterProjectionContext,
+    TypeAdapterValueFromDBContext,
+    TypeAdapterValueToDBContext,
     BigintType,
-    extractColumnsFrom} from '#ts-sql-query'
+    extractColumnsFrom,
+} from '#ts-sql-query'
 import type { DynamicCondition, FilterOf } from '#ts-sql-query'
 import type { DynamicCondition as DynamicConditionOfVersion1 } from '#ts-sql-query/v1/expressions/dynamicConditionUsingFilters'
 
@@ -53,7 +59,7 @@ abstract class OtherType extends IntegersType<Other, 'Other'> {
     static override readonly type = 'Other'
 }
 // An integer of the user named like a built-in data type
-abstract class IntNamedType extends IntegersType<number, 'int'> { }
+abstract class IntNamedType extends IntegersType<number, 'int'> {}
 abstract class PriceType extends DecimalsType<string, 'Price'> {
     static override readonly type = 'Price'
 }
@@ -65,7 +71,7 @@ abstract class StatusType extends EnumType<Status, 'Status'> {
     static override readonly values = ['a', 'b'] as const
 }
 // Another data type with the same type name
-abstract class OwnStatusType extends EqualableType<Status, 'Status'> { }
+abstract class OwnStatusType extends EqualableType<Status, 'Status'> {}
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {
     moneyArg = this.arg(MoneyType, 'optional')
@@ -119,7 +125,23 @@ const tSecond = new TSecond()
 type S1 = SourceOf<typeof tFirst.anInt>
 type S2 = SourceOf<typeof tSecond.anInt>
 
-const { anInt, aString, aMoney, anOther, intNamedMoney, aBoolean, aBigint, aDecimal, aStringDecimal, aCustomDouble, aUuid, aDate, aDateTime, aStatus, ownStatus } = tFirst
+const {
+    anInt,
+    aString,
+    aMoney,
+    anOther,
+    intNamedMoney,
+    aBoolean,
+    aBigint,
+    aDecimal,
+    aStringDecimal,
+    aCustomDouble,
+    aUuid,
+    aDate,
+    aDateTime,
+    aStatus,
+    ownStatus,
+} = tFirst
 const { aDouble, otherMoney, otherDecimal, optionalString } = tSecond
 // A number whose data type TypeScript doesn't know: int or double
 const aNumber = tSecond.anInt.add(1)
@@ -148,8 +170,9 @@ describe('The operations of the data types', () => {
         const moneyEqualsMoney = aMoney.equals(otherMoney)
         assertType<Exact<typeof moneyEqualsMoney, ValueSource<S1 | S2, BooleanType, 'optional'>>>()
         aMoney.equals(1 as Money)
-        expect(conn.selectFrom(tFirst).join(tSecond).on(intEqualsDouble).select({ id: anInt }).where(moneyEqualsMoney).query())
-            .toBe('select first.an_int as id from first join second on first.an_int = second.a_double where first.a_money = second.other_money')
+        expect(conn.selectFrom(tFirst).join(tSecond).on(intEqualsDouble).select({ id: anInt }).where(moneyEqualsMoney).query()).toBe(
+            'select first.an_int as id from first join second on first.an_int = second.a_double where first.a_money = second.other_money',
+        )
     })
 
     test('the-result-keeps-the-data-type-and-the-optionality', () => {
@@ -338,7 +361,9 @@ describe('The operations of the data types', () => {
         assertType<Exact<Awaited<ReturnType<typeof withEmptyArray.executeSelectOne>>, { dates: { a?: Date }[] }>>()
         const withNullable = conn.selectFrom(tSecond).select({ dates: asNullable })
         assertType<Exact<Awaited<ReturnType<typeof withNullable.executeSelectOne>>, { dates?: { a: Date | null }[] }>>()
-        expect(conn.selectFrom(tSecond).select({ dates: emptyForNoValue }).query()).toBe("select ((select json_agg(json_build_object('a', a_date)) as result from first))::text as dates from second")
+        expect(conn.selectFrom(tSecond).select({ dates: emptyForNoValue }).query()).toBe(
+            "select ((select json_agg(json_build_object('a', a_date)) as result from first))::text as dates from second",
+        )
     })
 
     test('another-source-for-a-value-source', () => {
@@ -375,8 +400,9 @@ describe('The operations of the data types', () => {
         // @ts-expect-error an argument that takes only a value takes no value source
         const valueSourceForValue = conn.intMoneyAndText(5, null, aString)
         expect([ofValues, ofValueSources, ...withoutMoney, textForInt, otherForMoney, valueSourceForValue].length).toBe(7)
-        expect(conn.selectFrom(tFirst).join(tSecond).on(anInt.equals(tSecond.anInt)).selectOneColumn(ofValueSources).query())
-            .toBe('select first.an_int + second.other_money + length($1) as result from first join second on first.an_int = second.an_int')
+        expect(conn.selectFrom(tFirst).join(tSecond).on(anInt.equals(tSecond.anInt)).selectOneColumn(ofValueSources).query()).toBe(
+            'select first.an_int + second.other_money + length($1) as result from first join second on first.an_int = second.an_int',
+        )
 
         const fragmentOfOne = conn.fragmentWithType('int', 'optional').sql`${aString} + 1`
         assertType<Exact<typeof fragmentOfOne, ValueSource<S1, IntType, 'optional'>>>()
@@ -423,7 +449,7 @@ describe('The operations of the data types', () => {
     test('a-union-of-type-names-gives-a-union-of-value-sources', () => {
         // The value at run time is of one of the names, so its type is the union of their value sources, not one value
         // source whose data type is the union
-        const nameOf = (asInt: boolean): 'int' | 'string' => asInt ? 'int' : 'string'
+        const nameOf = (asInt: boolean): 'int' | 'string' => (asInt ? 'int' : 'string')
         const name = nameOf(true)
         class TProbe extends Table<DBConnection, 'TProbe'> {
             byUnion = this.column('id', name)
@@ -456,8 +482,15 @@ describe('The operations of the data types', () => {
                 return next.transformProjection(sql, context)
             }
         }
-        assertType<Exact<typeof ConvertedIntType.transformValueToDB, (value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter) => unknown>>()
-        assertType<Exact<typeof ConvertedIntType.transformPlaceholder, (placeholder: string, context: TypeAdapterPlaceholderContext, next: DefaultTypeAdapter) => string>>()
+        assertType<
+            Exact<typeof ConvertedIntType.transformValueToDB, (value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter) => unknown>
+        >()
+        assertType<
+            Exact<
+                typeof ConvertedIntType.transformPlaceholder,
+                (placeholder: string, context: TypeAdapterPlaceholderContext, next: DefaultTypeAdapter) => string
+            >
+        >()
         // @ts-expect-error a placeholder is a text
         abstract class WrongConversionType extends IntegersType<number, 'Converted'> {
             static override transformPlaceholder(placeholder: string, context: TypeAdapterPlaceholderContext, next: DefaultTypeAdapter): number {
@@ -468,15 +501,33 @@ describe('The operations of the data types', () => {
     })
 
     test('each-family-adds-what-its-numbers-can-do-and-works-only-with-itself', () => {
-        interface Cash { cash: true }
-        abstract class CashType extends AdditiveType<Cash, 'Cash'> { static override readonly type = 'Cash' }
-        abstract class ScaledType extends MultipliableType<number, 'Scaled'> { static override readonly type = 'Scaled' }
-        abstract class QuantityType extends IntegersType<number, 'Quantity'> { static override readonly type = 'Quantity' }
-        abstract class UnitPriceType extends DecimalsType<string, 'UnitPrice'> { static override readonly type = 'UnitPrice' }
-        abstract class ShareType extends DivisibleType<number, 'Share'> { static override readonly type = 'Share' }
-        abstract class FractionType extends RealsType<number, 'Fraction'> { static override readonly type = 'Fraction' }
-        abstract class TagType extends EqualableType<string, 'Tag'> { static override readonly type = 'Tag' }
-        abstract class VersionType extends ComparableType<string, 'Version'> { static override readonly type = 'Version' }
+        interface Cash {
+            cash: true
+        }
+        abstract class CashType extends AdditiveType<Cash, 'Cash'> {
+            static override readonly type = 'Cash'
+        }
+        abstract class ScaledType extends MultipliableType<number, 'Scaled'> {
+            static override readonly type = 'Scaled'
+        }
+        abstract class QuantityType extends IntegersType<number, 'Quantity'> {
+            static override readonly type = 'Quantity'
+        }
+        abstract class UnitPriceType extends DecimalsType<string, 'UnitPrice'> {
+            static override readonly type = 'UnitPrice'
+        }
+        abstract class ShareType extends DivisibleType<number, 'Share'> {
+            static override readonly type = 'Share'
+        }
+        abstract class FractionType extends RealsType<number, 'Fraction'> {
+            static override readonly type = 'Fraction'
+        }
+        abstract class TagType extends EqualableType<string, 'Tag'> {
+            static override readonly type = 'Tag'
+        }
+        abstract class VersionType extends ComparableType<string, 'Version'> {
+            static override readonly type = 'Version'
+        }
         class TFamilies extends Table<DBConnection, 'TFamilies'> {
             cash = this.column('cash', CashType)
             scaled = this.column('scaled', ScaledType)
@@ -494,8 +545,12 @@ describe('The operations of the data types', () => {
         }
         const families = new TFamilies()
         // The type name is part of the data type: a value source of the same family and another type name isn't one
-        abstract class OtherCashType extends AdditiveType<Cash, 'OtherCash'> { static override readonly type = 'OtherCash' }
-        abstract class OtherQuantityType extends IntegersType<number, 'OtherQuantity'> { static override readonly type = 'OtherQuantity' }
+        abstract class OtherCashType extends AdditiveType<Cash, 'OtherCash'> {
+            static override readonly type = 'OtherCash'
+        }
+        abstract class OtherQuantityType extends IntegersType<number, 'OtherQuantity'> {
+            static override readonly type = 'OtherQuantity'
+        }
         type SF = SourceOf<typeof families.cash>
         const sameCash: ValueSource<SF, CashType, 'required'> = families.cash
         // @ts-expect-error another type name
@@ -560,20 +615,38 @@ describe('The operations of the data types', () => {
         // Inside the class, `this` is the value source the method is called on: it is an operand of its own data type
         abstract class StockType extends IntegersType<number, 'Stock'> {
             static override readonly type = 'Stock'
-            atLeastItself() { return this.minValue(this) }
-            doubled() { return this.add(this) }
-            squared() { return this.multiply(this) }
-            sameAsItself() { return this.equals(this) }
-            betweenItself() { return this.between(this, this) }
-            orItself() { return this.valueWhenNull(this) }
-            // @ts-expect-error a data type of the user works only with itself, also inside its class
-            plusADouble() { return this.add(this.const(1.5, 'double')) }
+            atLeastItself() {
+                return this.minValue(this)
+            }
+            doubled() {
+                return this.add(this)
+            }
+            squared() {
+                return this.multiply(this)
+            }
+            sameAsItself() {
+                return this.equals(this)
+            }
+            betweenItself() {
+                return this.between(this, this)
+            }
+            orItself() {
+                return this.valueWhenNull(this)
+            }
+            plusADouble() {
+                // @ts-expect-error a data type of the user works only with itself, also inside its class
+                return this.add(this.const(1.5, 'double'))
+            }
         }
         abstract class GaugeType extends RealsType<number, 'Gauge'> {
             static override readonly type = 'Gauge'
-            halved() { return this.divide(this.add(this)) }
-            // @ts-expect-error nor an int
-            plusAnInt() { return this.add(this.const(1, 'int')) }
+            halved() {
+                return this.divide(this.add(this))
+            }
+            plusAnInt() {
+                // @ts-expect-error nor an int
+                return this.add(this.const(1, 'int'))
+            }
         }
         class TStock extends Table<DBConnection, 'TStock'> {
             stock = this.column('stock', StockType)
@@ -605,10 +678,16 @@ describe('The operations of the data types', () => {
     })
 
     test('a-dynamic-condition-gives-each-column-the-filter-of-its-data-type', () => {
-        abstract class RefType extends UuidsType<string, 'Ref'> { static override readonly type = 'Ref' }
-        abstract class TagType extends EqualableType<string, 'Tag'> { static override readonly type = 'Tag' }
-        abstract class VersionType extends ComparableType<string, 'Version'> { static override readonly type = 'Version' }
-        type ProbeFilter = DynamicCondition<{ id: 'int', total: MoneyType, tag: TagType, ref: RefType, nested: { version: VersionType } }>
+        abstract class RefType extends UuidsType<string, 'Ref'> {
+            static override readonly type = 'Ref'
+        }
+        abstract class TagType extends EqualableType<string, 'Tag'> {
+            static override readonly type = 'Tag'
+        }
+        abstract class VersionType extends ComparableType<string, 'Version'> {
+            static override readonly type = 'Version'
+        }
+        type ProbeFilter = DynamicCondition<{ id: 'int'; total: MoneyType; tag: TagType; ref: RefType; nested: { version: VersionType } }>
         assertType<Exact<NonNullable<ProbeFilter['id']>, FilterOf<IntType>>>()
         assertType<Exact<NonNullable<ProbeFilter['total']>, FilterOf<ComparableType<Money, string>>>>()
         assertType<Exact<NonNullable<ProbeFilter['tag']>, FilterOf<EqualableType<string, string>>>>()
@@ -616,11 +695,15 @@ describe('The operations of the data types', () => {
         assertType<Exact<NonNullable<NonNullable<ProbeFilter['nested']>['version']>, FilterOf<ComparableType<string, string>>>>()
         // @ts-expect-error a tuple of version 1 is not a column of a definition
         type ProbeFilterWithTuple = DynamicCondition<{ total: ['customInt', Money] }>
-        type ProbeFilterOfVersion1 = DynamicConditionOfVersion1<{ total: ['customInt', Money], state: ['enum', Status], nested: { at: ['customLocalDate', Date] } }>
+        type ProbeFilterOfVersion1 = DynamicConditionOfVersion1<{
+            total: ['customInt', Money]
+            state: ['enum', Status]
+            nested: { at: ['customLocalDate', Date] }
+        }>
         assertType<Exact<NonNullable<ProbeFilterOfVersion1['total']>, FilterOf<ComparableType<Money, string>>>>()
         assertType<Exact<NonNullable<ProbeFilterOfVersion1['state']>, FilterOf<EqualableType<Status, string>>>>()
         assertType<Exact<NonNullable<NonNullable<ProbeFilterOfVersion1['nested']>['at']>, FilterOf<ComparableType<Date, string>>>>()
-        type ProbeModelFilter = DynamicConditionForModel<{ total: Money, state: Status }>
+        type ProbeModelFilter = DynamicConditionForModel<{ total: Money; state: Status }>
         assertType<Exact<NonNullable<ProbeModelFilter['total']>, FilterOf<ComparableType<Money, string>>>>()
         assertType<Exact<NonNullable<ProbeModelFilter['state']>, FilterOf<EqualableType<Status, string>>>>()
         const filter: ProbeFilter = { total: { greaterThan: 1 as Money }, nested: { version: { lessThan: '2' } } }
@@ -640,18 +723,30 @@ describe('The operations of the data types', () => {
         const requiredConcatAny = aString.concatIgnoringNull(anyText)
         assertType<Exact<OptionalityOf<typeof requiredConcatAny>, 'optional'>>()
         // The two queries of a compound select agree on a column of an unknown optionality, whatever the other one is
-        conn.selectFrom(tFirst).select({ text: anyText }).union(conn.selectFrom(tSecond).select({ text: optionalString }))
-        conn.selectFrom(tSecond).select({ text: optionalString }).union(conn.selectFrom(tFirst).select({ text: anyText }))
+        conn.selectFrom(tFirst)
+            .select({ text: anyText })
+            .union(conn.selectFrom(tSecond).select({ text: optionalString }))
+        conn.selectFrom(tSecond)
+            .select({ text: optionalString })
+            .union(conn.selectFrom(tFirst).select({ text: anyText }))
         // The other optionalities are not taken as any
         assertType<Exact<CombinedOptionality<'required', 'required'>, 'required'>>()
         assertType<Exact<CombinedOptionality<'requiredInOptionalObject', 'required'>, 'requiredInOptionalObject'>>()
         const optionalConcatRequired = optionalString.concatIgnoringNull(aString)
         assertType<Exact<OptionalityOf<typeof optionalConcatRequired>, 'required'>>()
         // A required column of a compound select is required in both queries
-        // @ts-expect-error an optional column where the other query has a required one
-        conn.selectFrom(tFirst).select({ text: aString }).union(conn.selectFrom(tSecond).select({ text: optionalString }))
-        const requiredCompound = conn.selectFrom(tFirst).select({ text: aString }).union(conn.selectFrom(tFirst).select({ text: aString })).forUseInQueryAs('c')
+        conn.selectFrom(tFirst)
+            .select({ text: aString })
+            // @ts-expect-error an optional column where the other query has a required one
+            .union(conn.selectFrom(tSecond).select({ text: optionalString }))
+        const requiredCompound = conn
+            .selectFrom(tFirst)
+            .select({ text: aString })
+            .union(conn.selectFrom(tFirst).select({ text: aString }))
+            .forUseInQueryAs('c')
         assertType<Exact<OptionalityOf<typeof requiredCompound.text>, 'required'>>()
-        expect(conn.selectFrom(requiredCompound).select({ text: requiredCompound.text }).query()).toBe('with c as (select a_string as text from first union select a_string as text from first) select text as text from c')
+        expect(conn.selectFrom(requiredCompound).select({ text: requiredCompound.text }).query()).toBe(
+            'with c as (select a_string as text from first union select a_string as text from first) select text as text from c',
+        )
     })
 })

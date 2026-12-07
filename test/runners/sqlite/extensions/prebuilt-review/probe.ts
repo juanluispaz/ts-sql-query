@@ -16,19 +16,19 @@ if (kind === 'better-sqlite3') {
     const db = new Database(':memory:')
     db.loadExtension(uuid)
     db.loadExtension(decimal)
-    run(kind, sql => db.prepare(sql).get())
+    run(kind, (sql) => db.prepare(sql).get())
 } else if (kind === 'node') {
     const { DatabaseSync } = await import('node:sqlite')
     const db = new DatabaseSync(':memory:', { allowExtension: true })
     db.loadExtension(uuid)
     db.loadExtension(decimal)
-    run(kind, sql => db.prepare(sql).get())
+    run(kind, (sql) => db.prepare(sql).get())
 } else if (kind === 'bun') {
     const { Database } = await import('bun:sqlite')
     const db = new Database(':memory:')
     db.loadExtension(uuid)
     db.loadExtension(decimal)
-    run(kind, sql => db.query(sql).get())
+    run(kind, (sql) => db.query(sql).get())
 } else {
     console.log('usage: probe.ts better-sqlite3 | node | bun')
 }

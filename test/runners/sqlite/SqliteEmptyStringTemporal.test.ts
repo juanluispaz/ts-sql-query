@@ -9,7 +9,7 @@ import { BetterSqlite3QueryRunner } from '#ts-sql-query/sqlite/better-sqlite3'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { reasonOf } from '../lib/runnerContract.js'
 
-class DBConnection extends SqliteConnection<'DBConnection'> { }
+class DBConnection extends SqliteConnection<'DBConnection'> {}
 
 class TMoment extends Table<DBConnection, 'TMoment'> {
     id = this.primaryKey('id', 'int')

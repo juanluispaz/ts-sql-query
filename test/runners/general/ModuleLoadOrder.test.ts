@@ -45,7 +45,10 @@ function importsOf(path: string): ModuleImports {
             continue
         }
         const target = normalize(join(dirname(path), match[4]!.replace(/\.js$/, '.ts')))
-        const names = (match[3] ?? '').split(',').map(name => name.trim()).filter(name => name !== '' && !name.startsWith('type '))
+        const names = (match[3] ?? '')
+            .split(',')
+            .map((name) => name.trim())
+            .filter((name) => name !== '' && !name.startsWith('type '))
         if (match[2]) {
             names.push(match[2])
         }
@@ -54,12 +57,15 @@ function importsOf(path: string): ModuleImports {
             modules.add(target)
         }
         for (const name of names) {
-            const local = name.split(/\s+as\s+/).pop()!.trim()
+            const local = name
+                .split(/\s+as\s+/)
+                .pop()!
+                .trim()
             origins.set(local, target)
             modules.add(target)
         }
     }
-    const parents = [...text.matchAll(EXTENDS)].map(match => match[1]!)
+    const parents = [...text.matchAll(EXTENDS)].map((match) => match[1]!)
     return { modules, origins, parents }
 }
 

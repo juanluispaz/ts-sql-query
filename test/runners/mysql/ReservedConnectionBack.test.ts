@@ -22,8 +22,18 @@ async function deadlockTheRunner(runner: QueryRunner, other: (sql: string) => Pr
     await other('update rt_reserved_back set v = 1 where id = 2')
     const waiting = rejectionOf(runner.executeQuery('update', 'update rt_reserved_back set v = 2 where id = 2', []))
     // InnoDB refreshes what innodb_trx shows only when nobody has read it for 100 ms
-    await waitForTheEngine('the update of the runner waiting for a lock', async () => Number((await other(
-        `select count(*) n from information_schema.innodb_trx where trx_mysql_thread_id = ${runnerConnection} and trx_state = 'LOCK WAIT'`))[0].n) === 1, 150)
+    await waitForTheEngine(
+        'the update of the runner waiting for a lock',
+        async () =>
+            Number(
+                (
+                    await other(
+                        `select count(*) n from information_schema.innodb_trx where trx_mysql_thread_id = ${runnerConnection} and trx_state = 'LOCK WAIT'`,
+                    )
+                )[0].n,
+            ) === 1,
+        150,
+    )
     await other('update rt_reserved_back set v = 2 where id = 1')
     const failure = await waiting
     await other('rollback')
@@ -39,8 +49,24 @@ describeReservedConnectionBack({
         const { BunSqlMySqlQueryRunner } = await import('#ts-sql-query/mysql/bun-sql')
         const { SQL } = await import('bun')
         const db = await acquireRunnerTestDatabase()
-        const sql = new SQL({ adapter: 'mysql', hostname: db.host, port: db.port, username: db.user, password: db.password, database: db.database, foundRows: true, allowPublicKeyRetrieval: true, max: 1 })
-        const otherConnection = await mysql2Promise.createConnection({ host: db.host, port: db.port, user: db.user, password: db.password, database: db.database })
+        const sql = new SQL({
+            adapter: 'mysql',
+            hostname: db.host,
+            port: db.port,
+            username: db.user,
+            password: db.password,
+            database: db.database,
+            foundRows: true,
+            allowPublicKeyRetrieval: true,
+            max: 1,
+        })
+        const otherConnection = await mysql2Promise.createConnection({
+            host: db.host,
+            port: db.port,
+            user: db.user,
+            password: db.password,
+            database: db.database,
+        })
         const other = async (statement: string): Promise<any> => (await otherConnection.query(statement))[0]
         await other('drop table if exists rt_reserved_back')
         await other('create table rt_reserved_back (id int primary key, v int)')

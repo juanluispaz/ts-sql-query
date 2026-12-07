@@ -31,7 +31,7 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('mss
         const pool = await new db!.mssql.ConnectionPool({ ...db!.config, arrayRowMode: true, pool: { max: 1, min: 0 } }).connect()
         try {
             const runner = new MssqlPoolQueryRunner(pool)
-            expect(await runner.executeQuery('selectOneRow', 'select 1 as one, \'text\' as some_name', [])).toEqual({ one: 1, some_name: 'text' })
+            expect(await runner.executeQuery('selectOneRow', "select 1 as one, 'text' as some_name", [])).toEqual({ one: 1, some_name: 'text' })
             await runner.executeBeginTransaction()
             try {
                 expect(await runner.executeQuery('selectOneRow', 'select 2 as two', [])).toEqual({ two: 2 })
@@ -48,7 +48,10 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('mss
 
     test('a-pool-that-renames-the-columns-is-rejected', async () => {
         const camelCase = new db!.mssql.ConnectionPool({ ...db!.config, options: { ...db!.config.options, camelCaseColumns: true } })
-        const replacer = new db!.mssql.ConnectionPool({ ...db!.config, options: { ...db!.config.options, columnNameReplacer: (name: string) => name.toUpperCase() } })
+        const replacer = new db!.mssql.ConnectionPool({
+            ...db!.config,
+            options: { ...db!.config.options, columnNameReplacer: (name: string) => name.toUpperCase() },
+        })
         const plain = new db!.mssql.ConnectionPool(db!.config)
         try {
             expect(reasonOf(errorOf(() => new MssqlPoolQueryRunner(camelCase)))).toBe('INVALID_CONFIGURATION')
@@ -65,7 +68,11 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('mss
     test('a-pool-with-a-textsize-below-the-default-is-rejected', async () => {
         // tedious sets the TEXTSIZE of each connection of the pool: a text of a max type beyond it is cut without an
         // error, and the runner can't set it per request without another statement
-        const small = await new db!.mssql.ConnectionPool({ ...db!.config, options: { ...db!.config.options, textsize: 10 }, pool: { max: 1, min: 0 } }).connect()
+        const small = await new db!.mssql.ConnectionPool({
+            ...db!.config,
+            options: { ...db!.config.options, textsize: 10 },
+            pool: { max: 1, min: 0 },
+        }).connect()
         const largest = new db!.mssql.ConnectionPool({ ...db!.config, options: { ...db!.config.options, textsize: 2147483647 } })
         try {
             const cut = await small.request().query("select replicate(cast('x' as varchar(max)), 100) as v")

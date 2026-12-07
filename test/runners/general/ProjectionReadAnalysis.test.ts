@@ -9,18 +9,22 @@ import { MockQueryRunner, Table, getQueryContext } from '#ts-sql-query'
 class PgConnection extends PostgreSqlConnection<'PgConnection'> {}
 class MyConnection extends MySqlConnection<'MyConnection'> {}
 
-const tPgCustomer = new class TPgCustomer extends Table<PgConnection, 'TPgCustomer'> {
+const tPgCustomer = new (class TPgCustomer extends Table<PgConnection, 'TPgCustomer'> {
     id = this.primaryKey('id', 'int')
     name = this.column('name', 'string')
     city = this.optionalColumn('city', 'string')
-    constructor() { super('customer') }
-}()
+    constructor() {
+        super('customer')
+    }
+})()
 
-const tMyCustomer = new class TMyCustomer extends Table<MyConnection, 'TMyCustomer'> {
+const tMyCustomer = new (class TMyCustomer extends Table<MyConnection, 'TMyCustomer'> {
     id = this.primaryKey('id', 'int')
     name = this.column('name', 'string')
-    constructor() { super('customer') }
-}()
+    constructor() {
+        super('customer')
+    }
+})()
 
 // The value of each path of the result, given to every column of the row under the key its SQL writes
 let values: Record<string, unknown> = {}
@@ -93,17 +97,43 @@ describe('ProjectionReadAnalysis', () => {
     })
 
     test('a-nested-object-of-an-aggregated-array-changed-between-two-executions-is-read-as-it-is', async () => {
-        const detail: { name: typeof tPgCustomer.name, city?: typeof tPgCustomer.city } = { name: tPgCustomer.name }
-        const query = () => pg.selectFrom(tPgCustomer)
-            .select({ customers: pg.aggregateAsArray({ id: tPgCustomer.id, detail }) })
-            .executeSelectMany()
+        const detail: { name: typeof tPgCustomer.name; city?: typeof tPgCustomer.city } = { name: tPgCustomer.name }
+        const query = () =>
+            pg
+                .selectFrom(tPgCustomer)
+                .select({ customers: pg.aggregateAsArray({ id: tPgCustomer.id, detail }) })
+                .executeSelectMany()
 
-        values = { customers: JSON.stringify([{ id: 1, 'detail.name': 'Ann' }, { id: 2, 'detail.name': 'Bob' }]) }
-        expect(await query()).toEqual([{ customers: [{ id: 1, detail: { name: 'Ann' } }, { id: 2, detail: { name: 'Bob' } }] }])
+        values = {
+            customers: JSON.stringify([
+                { id: 1, 'detail.name': 'Ann' },
+                { id: 2, 'detail.name': 'Bob' },
+            ]),
+        }
+        expect(await query()).toEqual([
+            {
+                customers: [
+                    { id: 1, detail: { name: 'Ann' } },
+                    { id: 2, detail: { name: 'Bob' } },
+                ],
+            },
+        ])
 
         detail.city = tPgCustomer.city
-        values = { customers: JSON.stringify([{ id: 1, 'detail.name': 'Ann', 'detail.city': 'Paris' }, { id: 2, 'detail.name': 'Bob', 'detail.city': null }]) }
-        expect(await query()).toEqual([{ customers: [{ id: 1, detail: { name: 'Ann', city: 'Paris' } }, { id: 2, detail: { name: 'Bob' } }] }])
+        values = {
+            customers: JSON.stringify([
+                { id: 1, 'detail.name': 'Ann', 'detail.city': 'Paris' },
+                { id: 2, 'detail.name': 'Bob', 'detail.city': null },
+            ]),
+        }
+        expect(await query()).toEqual([
+            {
+                customers: [
+                    { id: 1, detail: { name: 'Ann', city: 'Paris' } },
+                    { id: 2, detail: { name: 'Bob' } },
+                ],
+            },
+        ])
         expect(lastQuery).toBe("select (json_agg(json_build_object('id', id, 'detail.name', name, 'detail.city', city)))::text as customers from customer")
     })
 })

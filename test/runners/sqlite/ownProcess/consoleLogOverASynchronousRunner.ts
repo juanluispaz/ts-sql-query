@@ -9,17 +9,26 @@ import { BetterSqlite3QueryRunner } from '#ts-sql-query/sqlite/better-sqlite3'
 import { ConsoleLogQueryRunner } from '#ts-sql-query'
 import { printResult } from '../../../lib/ownProcess.js'
 
-type Settled = { done: false } | { done: true, value?: unknown, error?: string }
+type Settled = { done: false } | { done: true; value?: unknown; error?: string }
 
 // What the promise gave when the call returned, without waiting
 function settledNow(promise: Promise<unknown>): Settled {
     let settled: Settled = { done: false }
-    promise.then((value) => { settled = { done: true, value } }, (error: unknown) => { settled = { done: true, error: error instanceof Error ? 'an Error' : String(error) } })
+    promise.then(
+        (value) => {
+            settled = { done: true, value }
+        },
+        (error: unknown) => {
+            settled = { done: true, error: error instanceof Error ? 'an Error' : String(error) }
+        },
+    )
     return settled
 }
 
 let loggedQueries: string[] = []
-console.log = (_type: unknown, query: unknown) => { loggedQueries.push(String(query)) }
+console.log = (_type: unknown, query: unknown) => {
+    loggedQueries.push(String(query))
+}
 
 function withRunner<T>(fn: (runner: ConsoleLogQueryRunner<BetterSqlite3QueryRunner>, db: Database.Database) => T): T {
     const db = new Database(':memory:')
@@ -33,7 +42,7 @@ function withRunner<T>(fn: (runner: ConsoleLogQueryRunner<BetterSqlite3QueryRunn
 }
 
 const result: Record<string, unknown> = {}
-result['select'] = withRunner(runner => ({
+result['select'] = withRunner((runner) => ({
     settled: settledNow(runner.executeQuery('selectOneColumnOneRow', 'select 41 + 1', [])),
     logged: loggedQueries,
 }))
@@ -42,12 +51,14 @@ result['insert'] = withRunner((runner, db) => ({
     stored: db.prepare('select name from rt_log where id = 1').pluck().get(),
     logged: loggedQueries,
 }))
-result['error'] = withRunner(runner => ({
+result['error'] = withRunner((runner) => ({
     settled: settledNow(runner.executeQuery('selectOneColumnOneRow', 'select * from rt_missing', [])),
     logged: loggedQueries,
 }))
 result['transaction'] = withRunner((runner, db) => ({
-    settled: settledNow(runner.executeInTransaction(() => runner.executeQuery('insert', "insert into rt_log (id, name) values (2, 'two')", []), runner, undefined)),
+    settled: settledNow(
+        runner.executeInTransaction(() => runner.executeQuery('insert', "insert into rt_log (id, name) values (2, 'two')", []), runner, undefined),
+    ),
     active: runner.isTransactionActive(),
     stored: db.prepare('select name from rt_log where id = 2').pluck().get(),
 }))

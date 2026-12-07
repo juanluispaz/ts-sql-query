@@ -12,22 +12,37 @@ import { LoggingQueryRunner, type QueryRunner } from '#ts-sql-query'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { resultOfOwnProcess } from '../../lib/ownProcess.js'
 
-type Settled = { done: false } | { done: true, value?: unknown, error?: unknown }
+type Settled = { done: false } | { done: true; value?: unknown; error?: unknown }
 
 // What the promise gave when the call returned, without waiting
 function settledNow(promise: Promise<unknown>): Settled {
     let settled: Settled = { done: false }
-    promise.then((value) => { settled = { done: true, value } }, (error: unknown) => { settled = { done: true, error } })
+    promise.then(
+        (value) => {
+            settled = { done: true, value }
+        },
+        (error: unknown) => {
+            settled = { done: true, error }
+        },
+    )
     return settled
 }
 
 // The queries logged during the test by the logger of LoggingQueryRunner
 let loggedQueries: string[] = []
 
-const wrappers: readonly { label: string, readonly wrap: (runner: QueryRunner) => QueryRunner }[] = [
+const wrappers: readonly { label: string; readonly wrap: (runner: QueryRunner) => QueryRunner }[] = [
     {
         label: 'LoggingQueryRunner',
-        wrap: (runner) => new LoggingQueryRunner({ onQuery: (_type, query) => { loggedQueries.push(query) } }, runner),
+        wrap: (runner) =>
+            new LoggingQueryRunner(
+                {
+                    onQuery: (_type, query) => {
+                        loggedQueries.push(query)
+                    },
+                },
+                runner,
+            ),
     },
 ]
 
@@ -72,7 +87,9 @@ describe.skipIf(!isRealDbEnabled('sqlite', 'native', 'newest', 'better-sqlite3-s
 
         test(`${label}: a transaction is committed before the call returns`, () => {
             const runner = wrap(new BetterSqlite3QueryRunner(db, { promise: SynchronousPromise }))
-            const settled = settledNow(runner.executeInTransaction(() => runner.executeQuery('insert', "insert into rt_log (id, name) values (2, 'two')", []), runner, undefined))
+            const settled = settledNow(
+                runner.executeInTransaction(() => runner.executeQuery('insert', "insert into rt_log (id, name) values (2, 'two')", []), runner, undefined),
+            )
             expect(settled).toEqual({ done: true, value: 1 })
             expect(runner.isTransactionActive()).toBe(false)
             expect(db.prepare('select name from rt_log where id = 2').pluck().get()).toBe('two')
@@ -84,7 +101,11 @@ describe.skipIf(!isRealDbEnabled('sqlite', 'native', 'newest', 'better-sqlite3-s
     }, 60_000)
 
     test('ConsoleLogQueryRunner: an insert gives its count before the call returns', () => {
-        expect(consoleLogCase('insert')).toEqual({ settled: { done: true, value: 1 }, stored: 'one', logged: ["insert into rt_log (id, name) values (1, 'one')"] })
+        expect(consoleLogCase('insert')).toEqual({
+            settled: { done: true, value: 1 },
+            stored: 'one',
+            logged: ["insert into rt_log (id, name) values (1, 'one')"],
+        })
     })
 
     test('ConsoleLogQueryRunner: an error is given before the call returns', () => {

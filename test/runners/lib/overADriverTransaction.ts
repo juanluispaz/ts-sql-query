@@ -43,22 +43,26 @@ export function describeOverADriverTransaction(config: OverADriverTransactionCon
 
         test('statements-run-in-the-transaction-of-the-driver', async () => {
             const undo = new Error('undo')
-            const error = await rejectionOf(d().begin(async transaction => {
-                const runner = await config.createRunner(transaction)
-                await runner.executeQuery('insert', 'insert into rt_given (id) values (1)', [])
-                expect(Number(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_given', []))).toBe(1)
-                expect(runner.isTransactionActive()).toBe(false)
-                let given: unknown
-                await runner.execute(async connection => { given = connection })
-                expect(given).toBe(transaction)
-                throw undo
-            }))
+            const error = await rejectionOf(
+                d().begin(async (transaction) => {
+                    const runner = await config.createRunner(transaction)
+                    await runner.executeQuery('insert', 'insert into rt_given (id) values (1)', [])
+                    expect(Number(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_given', []))).toBe(1)
+                    expect(runner.isTransactionActive()).toBe(false)
+                    let given: unknown
+                    await runner.execute(async (connection) => {
+                        given = connection
+                    })
+                    expect(given).toBe(transaction)
+                    throw undo
+                }),
+            )
             expect(error).toBe(undo)
             expect(await d().count()).toBe(0)
         })
 
         test('the-driver-commits-the-transaction', async () => {
-            await d().begin(async transaction => {
+            await d().begin(async (transaction) => {
                 const runner = await config.createRunner(transaction)
                 await runner.executeQuery('insert', 'insert into rt_given (id) values (2)', [])
             })
@@ -68,16 +72,18 @@ export function describeOverADriverTransaction(config: OverADriverTransactionCon
 
         test('no-transaction-begins-commits-or-rolls-back', async () => {
             const undo = new Error('undo')
-            const error = await rejectionOf(d().begin(async transaction => {
-                const runner = await config.createRunner(transaction)
-                expect(reasonOf(await rejectionOf(runner.executeBeginTransaction()))).toBe('NESTED_TRANSACTION_NOT_SUPPORTED')
-                expect(reasonOf(await rejectionOf(runner.executeInTransaction(async () => undefined, runner)))).toBe('NESTED_TRANSACTION_NOT_SUPPORTED')
-                await runner.executeQuery('insert', 'insert into rt_given (id) values (3)', [])
-                expect(reasonOf(await rejectionOf(runner.executeCommit()))).toBe('NOT_IN_TRANSACTION')
-                expect(reasonOf(await rejectionOf(runner.executeRollback()))).toBe('NOT_IN_TRANSACTION')
-                expect(runner.isTransactionActive()).toBe(false)
-                throw undo
-            }))
+            const error = await rejectionOf(
+                d().begin(async (transaction) => {
+                    const runner = await config.createRunner(transaction)
+                    expect(reasonOf(await rejectionOf(runner.executeBeginTransaction()))).toBe('NESTED_TRANSACTION_NOT_SUPPORTED')
+                    expect(reasonOf(await rejectionOf(runner.executeInTransaction(async () => undefined, runner)))).toBe('NESTED_TRANSACTION_NOT_SUPPORTED')
+                    await runner.executeQuery('insert', 'insert into rt_given (id) values (3)', [])
+                    expect(reasonOf(await rejectionOf(runner.executeCommit()))).toBe('NOT_IN_TRANSACTION')
+                    expect(reasonOf(await rejectionOf(runner.executeRollback()))).toBe('NOT_IN_TRANSACTION')
+                    expect(runner.isTransactionActive()).toBe(false)
+                    throw undo
+                }),
+            )
             expect(error).toBe(undo)
             expect(await d().count()).toBe(0)
         })
@@ -86,13 +92,15 @@ export function describeOverADriverTransaction(config: OverADriverTransactionCon
         if (createRunnerWhoseBeginCommits) {
             test('a-query-runner-not-told-commits-the-transaction-when-one-begins', async () => {
                 const undo = new Error('undo')
-                await rejectionOf(d().begin(async transaction => {
-                    const runner = createRunnerWhoseBeginCommits(transaction)
-                    await runner.executeQuery('insert', 'insert into rt_given (id) values (4)', [])
-                    await runner.executeBeginTransaction()
-                    await runner.executeRollback()
-                    throw undo
-                }))
+                await rejectionOf(
+                    d().begin(async (transaction) => {
+                        const runner = createRunnerWhoseBeginCommits(transaction)
+                        await runner.executeQuery('insert', 'insert into rt_given (id) values (4)', [])
+                        await runner.executeBeginTransaction()
+                        await runner.executeRollback()
+                        throw undo
+                    }),
+                )
                 expect(await d().count()).toBe(1)
                 await d().run('delete from rt_given')
             })

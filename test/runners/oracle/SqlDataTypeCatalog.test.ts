@@ -9,9 +9,8 @@ import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 import { checkCatalog, type CatalogCase } from '../lib/sqlDataTypeCatalog.js'
 
-
 // A connection made only to convert the types: it executes nothing
-class IntrospectionConnection extends OracleConnection<'IntrospectionConnection'> { }
+class IntrospectionConnection extends OracleConnection<'IntrospectionConnection'> {}
 const introspection = new IntrospectionConnection(new NoExecutionQueryRunner())
 
 const cases: CatalogCase[] = [
@@ -38,8 +37,16 @@ const cases: CatalogCase[] = [
     // Its own: the family alone is a TIMESTAMP(0)
     { ddl: 'date', family: { family: 'datetime', fields: 'timestamp', precision: 0, timeZone: 'none' }, canonical: 'TIMESTAMP(0)' },
     { ddl: 'timestamp(3)', family: { family: 'datetime', fields: 'timestamp', precision: 3, timeZone: 'none' }, canonical: 'TIMESTAMP(3)' },
-    { ddl: 'timestamp with local time zone', family: { family: 'datetime', fields: 'timestamp', precision: 6, timeZone: 'session' }, canonical: 'TIMESTAMP(6) WITH LOCAL TIME ZONE' },
-    { ddl: 'timestamp(2) with time zone', family: { family: 'datetime', fields: 'timestamp', precision: 2, timeZone: 'kept' }, canonical: 'TIMESTAMP(2) WITH TIME ZONE' },
+    {
+        ddl: 'timestamp with local time zone',
+        family: { family: 'datetime', fields: 'timestamp', precision: 6, timeZone: 'session' },
+        canonical: 'TIMESTAMP(6) WITH LOCAL TIME ZONE',
+    },
+    {
+        ddl: 'timestamp(2) with time zone',
+        family: { family: 'datetime', fields: 'timestamp', precision: 2, timeZone: 'kept' },
+        canonical: 'TIMESTAMP(2) WITH TIME ZONE',
+    },
     { ddl: 'interval year to month', family: { family: 'interval', fields: 'year to month' }, canonical: 'INTERVAL YEAR TO MONTH' },
     { ddl: 'interval day to second(3)', family: { family: 'interval', fields: 'day to second', precision: 3 }, canonical: 'INTERVAL DAY TO SECOND(3)' },
     { ddl: 'json', family: { family: 'document', format: 'json' }, canonical: 'JSON' },
@@ -48,16 +55,25 @@ const cases: CatalogCase[] = [
 ]
 
 /** The type of a column as a generator writes it from user_tab_columns */
-function typeOfColumn(row: { DATA_TYPE: string, DATA_PRECISION: number | null, DATA_SCALE: number | null, DATA_LENGTH: number, CHAR_LENGTH: number, CHAR_USED: string | null }): string {
+function typeOfColumn(row: {
+    DATA_TYPE: string
+    DATA_PRECISION: number | null
+    DATA_SCALE: number | null
+    DATA_LENGTH: number
+    CHAR_LENGTH: number
+    CHAR_USED: string | null
+}): string {
     switch (row.DATA_TYPE) {
         case 'NUMBER':
             if (row.DATA_PRECISION === null && row.DATA_SCALE === null) return 'NUMBER'
             return 'NUMBER(' + (row.DATA_PRECISION ?? 38) + ',' + (row.DATA_SCALE ?? 0) + ')'
         case 'FLOAT':
             return 'FLOAT(' + row.DATA_PRECISION + ')'
-        case 'CHAR': case 'VARCHAR2':
+        case 'CHAR':
+        case 'VARCHAR2':
             return row.DATA_TYPE + '(' + row.CHAR_LENGTH + (row.CHAR_USED === 'C' ? ' CHAR' : ' BYTE') + ')'
-        case 'NCHAR': case 'NVARCHAR2':
+        case 'NCHAR':
+        case 'NVARCHAR2':
             return row.DATA_TYPE + '(' + row.CHAR_LENGTH + ')'
         case 'RAW':
             return 'RAW(' + row.DATA_LENGTH + ')'
@@ -81,13 +97,34 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
     }, 300_000)
 
     test('every-type-and-back', async () => {
-        await checkCatalog({
-            database: 'oracle',
-            from: name => introspection.sqlDataTypeFrom(name),
-            of: type => introspection.nativeSqlDataTypeOf(type),
-            createTable: async (table, columns) => { await connection!.execute(`create table ${table} (${columns.join(', ')})`) },
-            catalogTypes: async (table) => ((await connection!.execute(`select data_type, data_precision, data_scale, data_length, char_length, char_used from user_tab_columns where table_name = upper(:0) order by column_id`, [table], { outFormat: oracledb!.OUT_FORMAT_OBJECT })).rows as any[]).map(typeOfColumn),
-            dropTable: async (table) => { try { await connection!.execute(`drop table ${table} purge`) } catch { /* it doesn't exist */ } },
-        }, cases, 'rt_sql_data_types')
+        await checkCatalog(
+            {
+                database: 'oracle',
+                from: (name) => introspection.sqlDataTypeFrom(name),
+                of: (type) => introspection.nativeSqlDataTypeOf(type),
+                createTable: async (table, columns) => {
+                    await connection!.execute(`create table ${table} (${columns.join(', ')})`)
+                },
+                catalogTypes: async (table) =>
+                    (
+                        (
+                            await connection!.execute(
+                                `select data_type, data_precision, data_scale, data_length, char_length, char_used from user_tab_columns where table_name = upper(:0) order by column_id`,
+                                [table],
+                                { outFormat: oracledb!.OUT_FORMAT_OBJECT },
+                            )
+                        ).rows as any[]
+                    ).map(typeOfColumn),
+                dropTable: async (table) => {
+                    try {
+                        await connection!.execute(`drop table ${table} purge`)
+                    } catch {
+                        /* it doesn't exist */
+                    }
+                },
+            },
+            cases,
+            'rt_sql_data_types',
+        )
     })
 })

@@ -9,9 +9,8 @@ import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 import { checkCatalog, type CatalogCase } from '../lib/sqlDataTypeCatalog.js'
 
-
 // A connection made only to convert the types: it executes nothing
-class IntrospectionConnection extends PostgreSqlConnection<'IntrospectionConnection'> { }
+class IntrospectionConnection extends PostgreSqlConnection<'IntrospectionConnection'> {}
 const introspection = new IntrospectionConnection(new NoExecutionQueryRunner())
 
 const cases: CatalogCase[] = [
@@ -65,7 +64,11 @@ const cases: CatalogCase[] = [
     { ddl: 'integer[]', family: { family: 'collection', kind: 'array', of: { family: 'exact numeric', scale: 0, bytes: 4 } }, canonical: 'int4[]' },
     { ddl: 'varchar(10)[]', family: { family: 'collection', kind: 'array', of: { family: 'character string', length: 10 } }, canonical: 'varchar(10)[]' },
     { ddl: 'int8range', family: { family: 'collection', kind: 'range', of: { family: 'exact numeric', scale: 0, bytes: 8 } }, canonical: 'int8range' },
-    { ddl: 'tstzrange', family: { family: 'collection', kind: 'range', of: { family: 'datetime', fields: 'timestamp', timeZone: 'instant' } }, canonical: 'tstzrange' },
+    {
+        ddl: 'tstzrange',
+        family: { family: 'collection', kind: 'range', of: { family: 'datetime', fields: 'timestamp', timeZone: 'instant' } },
+        canonical: 'tstzrange',
+    },
     { ddl: 'datemultirange', family: { family: 'collection', kind: 'multirange', of: { family: 'datetime', fields: 'date' } }, canonical: 'datemultirange' },
 ]
 
@@ -83,13 +86,26 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('Postgre
     }, 300_000)
 
     test('every-type-and-back', async () => {
-        await checkCatalog({
-            database: 'postgreSql',
-            from: name => introspection.sqlDataTypeFrom(name),
-            of: type => introspection.nativeSqlDataTypeOf(type),
-            createTable: async (table, columns) => { await client!.query(`create table ${table} (${columns.join(', ')})`) },
-            catalogTypes: async (table) => (await client!.query(`select format_type(atttypid, atttypmod) as t from pg_attribute where attrelid = '${table}'::regclass and attnum > 0 and not attisdropped order by attnum`)).rows.map(row => row.t),
-            dropTable: async (table) => { await client!.query(`drop table if exists ${table}`) },
-        }, cases, 'rt_sql_data_types')
+        await checkCatalog(
+            {
+                database: 'postgreSql',
+                from: (name) => introspection.sqlDataTypeFrom(name),
+                of: (type) => introspection.nativeSqlDataTypeOf(type),
+                createTable: async (table, columns) => {
+                    await client!.query(`create table ${table} (${columns.join(', ')})`)
+                },
+                catalogTypes: async (table) =>
+                    (
+                        await client!.query(
+                            `select format_type(atttypid, atttypmod) as t from pg_attribute where attrelid = '${table}'::regclass and attnum > 0 and not attisdropped order by attnum`,
+                        )
+                    ).rows.map((row) => row.t),
+                dropTable: async (table) => {
+                    await client!.query(`drop table if exists ${table}`)
+                },
+            },
+            cases,
+            'rt_sql_data_types',
+        )
     })
 })

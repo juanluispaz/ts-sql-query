@@ -8,8 +8,8 @@ import { describe, expect, test } from '../../lib/testRunner.js'
 import { resultOfOwnProcess } from '../../lib/ownProcess.js'
 
 const script = fileURLToPath(new URL('./ownProcess/poolReleaseFailure.ts', import.meta.url))
-let result: Record<string, { rows: unknown, unhandled: string[] }> | undefined
-const resultOf = (name: string) => (result ??= resultOfOwnProcess<Record<string, { rows: unknown, unhandled: string[] }>>(script))[name]
+let result: Record<string, { rows: unknown; unhandled: string[] }> | undefined
+const resultOf = (name: string) => (result ??= resultOfOwnProcess<Record<string, { rows: unknown; unhandled: string[] }>>(script))[name]
 
 describe('PoolReleaseFailure', () => {
     test('the-process-sees-a-rejection-left-unhandled', () => {
@@ -17,8 +17,12 @@ describe('PoolReleaseFailure', () => {
     }, 60_000)
 
     for (const name of ['OracleDBPoolQueryRunner', 'OracleDBPoolPromiseQueryRunner', 'MariaDBPoolQueryRunner']) {
-        test(name + '/a-connection-that-fails-to-go-back-to-the-pool-leaves-no-unhandled-rejection', () => {
-            expect(resultOf(name)).toEqual({ rows: [{ value: 1 }], unhandled: [] })
-        }, 60_000)
+        test(
+            name + '/a-connection-that-fails-to-go-back-to-the-pool-leaves-no-unhandled-rejection',
+            () => {
+                expect(resultOf(name)).toEqual({ rows: [{ value: 1 }], unhandled: [] })
+            },
+            60_000,
+        )
     }
 })

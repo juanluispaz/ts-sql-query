@@ -66,10 +66,14 @@ export const postgresTemporalDialect: TemporalDialect = {
     selectOne: 'select 1',
     text(column) {
         switch (column.kind) {
-            case 'date': return `to_char(${column.name}, 'YYYY-MM-DD')`
-            case 'time': return `to_char(${column.name}, 'HH24:MI:SS.MS')`
-            case 'zoned': return `to_char(${column.name} at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS')`
-            default: return `to_char(${column.name}, 'YYYY-MM-DD HH24:MI:SS.MS')`
+            case 'date':
+                return `to_char(${column.name}, 'YYYY-MM-DD')`
+            case 'time':
+                return `to_char(${column.name}, 'HH24:MI:SS.MS')`
+            case 'zoned':
+                return `to_char(${column.name} at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS')`
+            default:
+                return `to_char(${column.name}, 'YYYY-MM-DD HH24:MI:SS.MS')`
         }
     },
     literal(_column, digits, offset) {
@@ -93,12 +97,16 @@ export const mysqlTemporalDialect: TemporalDialect = {
     selectOne: 'select 1',
     text(column) {
         switch (column.kind) {
-            case 'date': return `date_format(${column.name}, '%Y-%m-%d')`
-            case 'time': return `left(time_format(${column.name}, '%H:%i:%s.%f'), 12)`
+            case 'date':
+                return `date_format(${column.name}, '%Y-%m-%d')`
+            case 'time':
+                return `left(time_format(${column.name}, '%H:%i:%s.%f'), 12)`
             // The TIMESTAMP is read as the wall clock of the session zone, and convert_tz takes it from that zone to
             // UTC: the text is in UTC whatever the zone of the session
-            case 'session': return `left(date_format(convert_tz(${column.name}, @@session.time_zone, '+00:00'), '%Y-%m-%d %H:%i:%s.%f'), 23)`
-            default: return `left(date_format(${column.name}, '%Y-%m-%d %H:%i:%s.%f'), 23)`
+            case 'session':
+                return `left(date_format(convert_tz(${column.name}, @@session.time_zone, '+00:00'), '%Y-%m-%d %H:%i:%s.%f'), 23)`
+            default:
+                return `left(date_format(${column.name}, '%Y-%m-%d %H:%i:%s.%f'), 23)`
         }
     },
     literal(column, digits) {
@@ -120,10 +128,14 @@ export const sqlServerTemporalDialect: TemporalDialect = {
     selectOne: 'select 1',
     text(column) {
         switch (column.kind) {
-            case 'date': return `convert(varchar(10), ${column.name}, 23)`
-            case 'time': return `substring(convert(varchar(23), cast(${column.name} as datetime2(3)), 121), 12, 12)`
-            case 'zoned': return `convert(varchar(23), switchoffset(${column.name}, '+00:00'), 121)`
-            default: return `convert(varchar(23), ${column.name}, 121)`
+            case 'date':
+                return `convert(varchar(10), ${column.name}, 23)`
+            case 'time':
+                return `substring(convert(varchar(23), cast(${column.name} as datetime2(3)), 121), 12, 12)`
+            case 'zoned':
+                return `convert(varchar(23), switchoffset(${column.name}, '+00:00'), 121)`
+            default:
+                return `convert(varchar(23), ${column.name}, 121)`
         }
     },
     literal(column, digits, offset) {
@@ -145,24 +157,34 @@ export const oracleTemporalDialect: TemporalDialect = {
     selectOne: 'select 1 from dual',
     text(column) {
         switch (column.kind) {
-            case 'date': return `to_char(${column.name}, 'YYYY-MM-DD')`
-            case 'time': return `to_char(${column.name}, 'HH24:MI:SS.FF3')`
-            case 'zoned': return `to_char(sys_extract_utc(${column.name}), 'YYYY-MM-DD HH24:MI:SS.FF3')`
+            case 'date':
+                return `to_char(${column.name}, 'YYYY-MM-DD')`
+            case 'time':
+                return `to_char(${column.name}, 'HH24:MI:SS.FF3')`
+            case 'zoned':
+                return `to_char(sys_extract_utc(${column.name}), 'YYYY-MM-DD HH24:MI:SS.FF3')`
             // at time zone 'UTC' turns the instant the column keeps into a TIMESTAMP WITH TIME ZONE in UTC: the zone of
             // the session isn't used
-            case 'session': return `to_char(${column.name} at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.FF3')`
-            default: return column.ms ? `to_char(${column.name}, 'YYYY-MM-DD HH24:MI:SS.FF3')` : `to_char(${column.name}, 'YYYY-MM-DD HH24:MI:SS')`
+            case 'session':
+                return `to_char(${column.name} at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.FF3')`
+            default:
+                return column.ms ? `to_char(${column.name}, 'YYYY-MM-DD HH24:MI:SS.FF3')` : `to_char(${column.name}, 'YYYY-MM-DD HH24:MI:SS')`
         }
     },
     literal(column, digits, offset) {
         switch (column.kind) {
-            case 'date': return `DATE '${digits}'`
+            case 'date':
+                return `DATE '${digits}'`
             // A time of the day on the date the library stores times on (dateOfStoredTimes, 1972-01-01 by default)
-            case 'time': return `TIMESTAMP '1972-01-01 ${digits}'`
-            case 'zoned': return `TIMESTAMP '${digits} ${offset}'`
+            case 'time':
+                return `TIMESTAMP '1972-01-01 ${digits}'`
+            case 'zoned':
+                return `TIMESTAMP '${digits} ${offset}'`
             // A TIMESTAMP WITH TIME ZONE in UTC: stored as that instant, without the zone of the session
-            case 'session': return `TIMESTAMP '${digits} +00:00'`
-            default: return column.ms ? `TIMESTAMP '${digits}'` : `TO_DATE('${digits}', 'YYYY-MM-DD HH24:MI:SS')`
+            case 'session':
+                return `TIMESTAMP '${digits} +00:00'`
+            default:
+                return column.ms ? `TIMESTAMP '${digits}'` : `TO_DATE('${digits}', 'YYYY-MM-DD HH24:MI:SS')`
         }
     },
 }
@@ -179,17 +201,17 @@ const DAY = 24 * HOUR
 
 function valuesOf(column: TemporalColumn, values: TemporalValue[]): TemporalValue[] {
     return values
-        .filter(value => {
+        .filter((value) => {
             const year = new Date(value.utc).getUTCFullYear()
             return year >= column.minYear && (column.maxYear === undefined || year <= column.maxYear)
         })
-        .map(value => {
+        .map((value) => {
             if (!column.ms) {
                 return { label: value.label, utc: Math.floor(value.utc / 1000) * 1000 }
             }
             if (column.msMultipleOf) {
                 const ms = new Date(value.utc).getUTCMilliseconds()
-                const rounded = ms - ms % column.msMultipleOf
+                const rounded = ms - (ms % column.msMultipleOf)
                 const label = value.label.replace('.' + String(ms).padStart(3, '0'), '.' + String(rounded).padStart(3, '0'))
                 return { label, utc: value.utc - ms + rounded }
             }
@@ -199,49 +221,56 @@ function valuesOf(column: TemporalColumn, values: TemporalValue[]): TemporalValu
 
 function sendValues(column: TemporalColumn): TemporalValue[] {
     switch (column.kind) {
-        case 'date': return valuesOf(column, [
-            // Midnight UTC is the previous day west of UTC, and 23:30 UTC is the next day east of UTC
-            { label: '00:30 UTC of 2024-01-14', utc: Date.UTC(2024, 0, 14, 0, 30) },
-            { label: '23:30 UTC of 2024-01-14', utc: Date.UTC(2024, 0, 14, 23, 30) },
-            { label: '10:00 UTC of 0999-01-14', utc: Date.UTC(999, 0, 14, 10) },
-        ])
-        case 'time': return valuesOf(column, [
-            { label: '09:15:30.123 UTC', utc: Date.UTC(1970, 0, 1, 9, 15, 30, 123) },
-            { label: '23:45:10.500 UTC', utc: Date.UTC(1970, 0, 1, 23, 45, 10, 500) },
-            { label: '09:15:30.123 UTC of 2024-07-14', utc: Date.UTC(2024, 6, 14, 9, 15, 30, 123) },
-        ])
-        default: return valuesOf(column, [
-            { label: '2024-01-14 09:15:30.123 UTC', utc: Date.UTC(2024, 0, 14, 9, 15, 30, 123) },
-            { label: '2024-07-14 23:30:15.250 UTC', utc: Date.UTC(2024, 6, 14, 23, 30, 15, 250) },
-            { label: '2024-03-31 02:30:00 UTC (the Madrid spring-forward gap)', utc: Date.UTC(2024, 2, 31, 2, 30) },
-            { label: '2024-03-10 02:30:00 UTC (the New York spring-forward gap)', utc: Date.UTC(2024, 2, 10, 2, 30) },
-            { label: '0999-01-14 09:15:30.123 UTC', utc: Date.UTC(999, 0, 14, 9, 15, 30, 123) },
-        ])
+        case 'date':
+            return valuesOf(column, [
+                // Midnight UTC is the previous day west of UTC, and 23:30 UTC is the next day east of UTC
+                { label: '00:30 UTC of 2024-01-14', utc: Date.UTC(2024, 0, 14, 0, 30) },
+                { label: '23:30 UTC of 2024-01-14', utc: Date.UTC(2024, 0, 14, 23, 30) },
+                { label: '10:00 UTC of 0999-01-14', utc: Date.UTC(999, 0, 14, 10) },
+            ])
+        case 'time':
+            return valuesOf(column, [
+                { label: '09:15:30.123 UTC', utc: Date.UTC(1970, 0, 1, 9, 15, 30, 123) },
+                { label: '23:45:10.500 UTC', utc: Date.UTC(1970, 0, 1, 23, 45, 10, 500) },
+                { label: '09:15:30.123 UTC of 2024-07-14', utc: Date.UTC(2024, 6, 14, 9, 15, 30, 123) },
+            ])
+        default:
+            return valuesOf(column, [
+                { label: '2024-01-14 09:15:30.123 UTC', utc: Date.UTC(2024, 0, 14, 9, 15, 30, 123) },
+                { label: '2024-07-14 23:30:15.250 UTC', utc: Date.UTC(2024, 6, 14, 23, 30, 15, 250) },
+                { label: '2024-03-31 02:30:00 UTC (the Madrid spring-forward gap)', utc: Date.UTC(2024, 2, 31, 2, 30) },
+                { label: '2024-03-10 02:30:00 UTC (the New York spring-forward gap)', utc: Date.UTC(2024, 2, 10, 2, 30) },
+                { label: '0999-01-14 09:15:30.123 UTC', utc: Date.UTC(999, 0, 14, 9, 15, 30, 123) },
+            ])
     }
 }
 
 function readValues(column: TemporalColumn): TemporalValue[] {
     switch (column.kind) {
-        case 'date': return valuesOf(column, [
-            { label: '2024-01-14', utc: Date.UTC(2024, 0, 14, 10) },
-            { label: '0999-01-14', utc: Date.UTC(999, 0, 14, 10) },
-        ])
-        case 'time': return valuesOf(column, [
-            { label: '09:15:30.123', utc: Date.UTC(1970, 0, 1, 9, 15, 30, 123) },
-            { label: '23:45:10.500', utc: Date.UTC(1970, 0, 1, 23, 45, 10, 500) },
-        ])
+        case 'date':
+            return valuesOf(column, [
+                { label: '2024-01-14', utc: Date.UTC(2024, 0, 14, 10) },
+                { label: '0999-01-14', utc: Date.UTC(999, 0, 14, 10) },
+            ])
+        case 'time':
+            return valuesOf(column, [
+                { label: '09:15:30.123', utc: Date.UTC(1970, 0, 1, 9, 15, 30, 123) },
+                { label: '23:45:10.500', utc: Date.UTC(1970, 0, 1, 23, 45, 10, 500) },
+            ])
         case 'datetime':
-        case 'session': return valuesOf(column, [
-            { label: '2024-01-14 09:15:30.123', utc: Date.UTC(2024, 0, 14, 9, 15, 30, 123) },
-            { label: '2024-03-31 02:30:00 (the Madrid spring-forward gap)', utc: Date.UTC(2024, 2, 31, 2, 30) },
-            { label: '2024-03-10 02:30:00 (the New York spring-forward gap)', utc: Date.UTC(2024, 2, 10, 2, 30) },
-            { label: '0999-01-14 09:15:30.123', utc: Date.UTC(999, 0, 14, 9, 15, 30, 123) },
-        ])
-        case 'zoned': return valuesOf(column, [
-            { label: '2024-01-14 18:15:30.123+09:00', utc: Date.UTC(2024, 0, 14, 9, 15, 30, 123) },
-            { label: '2024-03-31 11:30:00+09:00 (02:30 UTC, the Madrid spring-forward gap)', utc: Date.UTC(2024, 2, 31, 2, 30) },
-            { label: '0999-01-14 18:15:30.123+09:00', utc: Date.UTC(999, 0, 14, 9, 15, 30, 123) },
-        ])
+        case 'session':
+            return valuesOf(column, [
+                { label: '2024-01-14 09:15:30.123', utc: Date.UTC(2024, 0, 14, 9, 15, 30, 123) },
+                { label: '2024-03-31 02:30:00 (the Madrid spring-forward gap)', utc: Date.UTC(2024, 2, 31, 2, 30) },
+                { label: '2024-03-10 02:30:00 (the New York spring-forward gap)', utc: Date.UTC(2024, 2, 10, 2, 30) },
+                { label: '0999-01-14 09:15:30.123', utc: Date.UTC(999, 0, 14, 9, 15, 30, 123) },
+            ])
+        case 'zoned':
+            return valuesOf(column, [
+                { label: '2024-01-14 18:15:30.123+09:00', utc: Date.UTC(2024, 0, 14, 9, 15, 30, 123) },
+                { label: '2024-03-31 11:30:00+09:00 (02:30 UTC, the Madrid spring-forward gap)', utc: Date.UTC(2024, 2, 31, 2, 30) },
+                { label: '0999-01-14 18:15:30.123+09:00', utc: Date.UTC(999, 0, 14, 9, 15, 30, 123) },
+            ])
     }
 }
 
@@ -254,9 +283,12 @@ export function storedText(column: TemporalColumn, utc: number): string {
     const seconds = `${pad(date.getUTCHours(), 2)}:${pad(date.getUTCMinutes(), 2)}:${pad(date.getUTCSeconds(), 2)}`
     const time = column.ms ? `${seconds}.${pad(date.getUTCMilliseconds(), 3)}` : seconds
     switch (column.kind) {
-        case 'date': return day
-        case 'time': return time
-        default: return `${day} ${time}`
+        case 'date':
+            return day
+        case 'time':
+            return time
+        default:
+            return `${day} ${time}`
     }
 }
 
@@ -272,9 +304,12 @@ function literalOf(dialect: TemporalDialect, column: TemporalColumn, utc: number
 function readDate(column: TemporalColumn, utc: number): Date {
     const date = new Date(utc)
     switch (column.kind) {
-        case 'date': return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 10))
-        case 'time': return new Date(Date.UTC(1970, 0, 1, date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds(), date.getUTCMilliseconds()))
-        default: return date
+        case 'date':
+            return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 10))
+        case 'time':
+            return new Date(Date.UTC(1970, 0, 1, date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds(), date.getUTCMilliseconds()))
+        default:
+            return date
     }
 }
 
@@ -290,22 +325,25 @@ const TIME_GETTERS: readonly TemporalTimeGetter[] = ['getHours', 'getMinutes', '
 /** The getters a value of the column offers: localDate the date ones, localTime the time ones, localDateTime all */
 function gettersOf(column: TemporalColumn): readonly TemporalGetter[] {
     switch (column.kind) {
-        case 'date': return DATE_GETTERS
-        case 'time': return TIME_GETTERS
-        default: return [...DATE_GETTERS, ...TIME_GETTERS, 'getTime']
+        case 'date':
+            return DATE_GETTERS
+        case 'time':
+            return TIME_GETTERS
+        default:
+            return [...DATE_GETTERS, ...TIME_GETTERS, 'getTime']
     }
 }
 
 /** The getter of a localDate, for a probe; the plan only asks a localDate for these */
 export function dateGetterOf(getter: TemporalGetter): TemporalDateGetter {
-    const found = DATE_GETTERS.find(dateGetter => dateGetter === getter)
+    const found = DATE_GETTERS.find((dateGetter) => dateGetter === getter)
     if (!found) throw new Error('a localDate has no ' + getter)
     return found
 }
 
 /** The getter of a localTime, for a probe; the plan only asks a localTime for these */
 export function timeGetterOf(getter: TemporalGetter): TemporalTimeGetter {
-    const found = TIME_GETTERS.find(timeGetter => timeGetter === getter)
+    const found = TIME_GETTERS.find((timeGetter) => timeGetter === getter)
     if (!found) throw new Error('a localTime has no ' + getter)
     return found
 }
@@ -313,15 +351,24 @@ export function timeGetterOf(getter: TemporalGetter): TemporalTimeGetter {
 /** What the date function must give for this Date: its UTC part, or its getTime() */
 function utcPartOf(date: Date, getter: TemporalGetter): number {
     switch (getter) {
-        case 'getFullYear': return date.getUTCFullYear()
-        case 'getMonth': return date.getUTCMonth()
-        case 'getDate': return date.getUTCDate()
-        case 'getDay': return date.getUTCDay()
-        case 'getHours': return date.getUTCHours()
-        case 'getMinutes': return date.getUTCMinutes()
-        case 'getSeconds': return date.getUTCSeconds()
-        case 'getMilliseconds': return date.getUTCMilliseconds()
-        case 'getTime': return date.getTime()
+        case 'getFullYear':
+            return date.getUTCFullYear()
+        case 'getMonth':
+            return date.getUTCMonth()
+        case 'getDate':
+            return date.getUTCDate()
+        case 'getDay':
+            return date.getUTCDay()
+        case 'getHours':
+            return date.getUTCHours()
+        case 'getMinutes':
+            return date.getUTCMinutes()
+        case 'getSeconds':
+            return date.getUTCSeconds()
+        case 'getMilliseconds':
+            return date.getUTCMilliseconds()
+        case 'getTime':
+            return date.getTime()
     }
 }
 
@@ -385,7 +432,7 @@ export function planOf(dialect: TemporalDialect): PlannedCase[] {
 }
 
 export function caseNamesOf(dialect: TemporalDialect): string[] {
-    return planOf(dialect).map(planned => planned.name)
+    return planOf(dialect).map((planned) => planned.name)
 }
 
 // What each probe does through the library, for one column
@@ -433,9 +480,13 @@ const getterOf = (planned: PlannedCase): TemporalGetter => {
     return planned.getter
 }
 
-const found = (ids: number[], id: number) => ids.map(Number).includes(id) ? 'found' : 'not found'
+const found = (ids: number[], id: number) => (ids.map(Number).includes(id) ? 'found' : 'not found')
 
-export async function runTemporalProbe(dialect: TemporalDialect, runner: QueryRunner, ops: Partial<Record<TemporalColumnName, TemporalColumnOps>>): Promise<TemporalCaseResult[]> {
+export async function runTemporalProbe(
+    dialect: TemporalDialect,
+    runner: QueryRunner,
+    ops: Partial<Record<TemporalColumnName, TemporalColumnOps>>,
+): Promise<TemporalCaseResult[]> {
     await runner.executeQuery('executeDatabaseSchemaModification', dialect.dropTable, [])
     await runner.executeQuery('executeDatabaseSchemaModification', dialect.createTable, [])
 

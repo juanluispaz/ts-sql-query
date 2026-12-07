@@ -22,7 +22,10 @@ describeRunnerContract({
         const sql = postgres(db.uri, { max: 2, onnotice: () => {}, ...(failure === 'client timeout' ? { query_timeout: 0.3 } : {}) })
         return {
             runner: new PostgresQueryRunner(sql),
-            close: async () => { await sql.end(); await db.release() },
+            close: async () => {
+                await sql.end()
+                await db.release()
+            },
         }
     },
 })
@@ -42,7 +45,11 @@ describeRunnerContract({
         const reserved = await sql.reserve()
         return {
             runner: new PostgresQueryRunner(reserved),
-            close: async () => { reserved.release(); await sql.end(); await db.release() },
+            close: async () => {
+                reserved.release()
+                await sql.end()
+                await db.release()
+            },
         }
     },
 })
@@ -50,7 +57,12 @@ describeRunnerContract({
 // The errors of postgres.js that depend on how its client is created
 describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('PostgresQueryRunner (errors of the client options)', () => {
     async function errorOf(promise: Promise<unknown>): Promise<unknown> {
-        return promise.then(() => { throw new Error('Expected a rejection') }, (error: unknown) => error)
+        return promise.then(
+            () => {
+                throw new Error('Expected a rejection')
+            },
+            (error: unknown) => error,
+        )
     }
 
     test('error.waited-longer-than-queue-timeout-for-a-connection', async () => {
@@ -77,9 +89,13 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('P
             const runner = new PostgresQueryRunner(sql)
             const error = await errorOf(runner.executeQuery('selectManyRows', 'select 1', []))
             expect(runner.isSqlError(error)).toBe(true)
-            expect(runner.getErrorReason(error)).toMatchObject({ reason: 'SQL_CONNECTION_ERROR', errorType: 'invalid connection configuration', databaseErrorCode: 'NUL_CHARACTER' })
+            expect(runner.getErrorReason(error)).toMatchObject({
+                reason: 'SQL_CONNECTION_ERROR',
+                errorType: 'invalid connection configuration',
+                databaseErrorCode: 'NUL_CHARACTER',
+            })
         } finally {
-            await Promise.race([sql.end().catch(() => undefined), new Promise(resolve => setTimeout(resolve, 2000))])
+            await Promise.race([sql.end().catch(() => undefined), new Promise((resolve) => setTimeout(resolve, 2000))])
             await db.release()
         }
     }, 30_000)

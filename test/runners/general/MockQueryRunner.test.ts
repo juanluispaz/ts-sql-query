@@ -6,12 +6,30 @@ import { describe, expect, test } from '../../lib/testRunner.js'
 import { QUERY_CALLS, sampleResult, type ResultShape } from '../lib/queryRunnerCalls.js'
 import { reasonOf, rejectionOf } from '../lib/runnerContract.js'
 import { addOutParam, addParam, typeNameOf } from '../lib/params.js'
-import { ComparableType, EnumType, EqualableType, type DataTypeClass, MockQueryRunner, noopQueryExecutor, type MockQueryExecutor, type DatabaseType, type QueryType, TsSqlProcessingError } from '#ts-sql-query'
+import {
+    ComparableType,
+    EnumType,
+    EqualableType,
+    type DataTypeClass,
+    MockQueryRunner,
+    noopQueryExecutor,
+    type MockQueryExecutor,
+    type DatabaseType,
+    type QueryType,
+    TsSqlProcessingError,
+} from '#ts-sql-query'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
-abstract class BigType extends EqualableType<unknown, 'Big'> { static override readonly type = 'Big' }
-abstract class RatioType extends ComparableType<unknown, 'Ratio'> { static override readonly type = 'Ratio' }
-abstract class StatusType extends EnumType<unknown, 'Status'> { static override readonly type = 'Status'; static override readonly values = null }
+abstract class BigType extends EqualableType<unknown, 'Big'> {
+    static override readonly type = 'Big'
+}
+abstract class RatioType extends ComparableType<unknown, 'Ratio'> {
+    static override readonly type = 'Ratio'
+}
+abstract class StatusType extends EnumType<unknown, 'Status'> {
+    static override readonly type = 'Status'
+    static override readonly values = null
+}
 
 const INVALID: { [shape in ResultShape]: readonly unknown[] } = {
     row: [1, new Date()],
@@ -23,20 +41,34 @@ const INVALID: { [shape in ResultShape]: readonly unknown[] } = {
 }
 
 const DEFAULT_FOR_NOTHING: { [type in QueryType]?: unknown } = {
-    selectManyRows: [], selectOneColumnManyRows: [], insertReturningMultipleLastInsertedId: [],
-    insertReturningManyRows: [], insertReturningOneColumnManyRows: [], updateReturningManyRows: [],
-    updateReturningOneColumnManyRows: [], deleteReturningManyRows: [], deleteReturningOneColumnManyRows: [],
-    insert: 1, update: 0, delete: 0,
+    selectManyRows: [],
+    selectOneColumnManyRows: [],
+    insertReturningMultipleLastInsertedId: [],
+    insertReturningManyRows: [],
+    insertReturningOneColumnManyRows: [],
+    updateReturningManyRows: [],
+    updateReturningOneColumnManyRows: [],
+    deleteReturningManyRows: [],
+    deleteReturningOneColumnManyRows: [],
+    insert: 1,
+    update: 0,
+    delete: 0,
 }
 
 describe('MockQueryRunner', () => {
     for (const { type, shape, call } of QUERY_CALLS) {
         test(`${type}-hands-the-query-to-the-executor`, async () => {
             const seen: unknown[][] = []
-            const runner = new MockQueryRunner((t, q, p, i) => { seen.push([t, q, p, i]); return sampleResult(shape) })
+            const runner = new MockQueryRunner((t, q, p, i) => {
+                seen.push([t, q, p, i])
+                return sampleResult(shape)
+            })
             expect(await call(runner, 'the query', [1, 'a'])).toEqual(sampleResult(shape))
             await call(runner, 'second', [])
-            expect(seen).toEqual([[type, 'the query', [1, 'a'], 0], [type, 'second', [], 1]])
+            expect(seen).toEqual([
+                [type, 'the query', [1, 'a'], 0],
+                [type, 'second', [], 1],
+            ])
         })
 
         test(`${type}-without-a-mocked-value`, async () => {
@@ -57,14 +89,19 @@ describe('MockQueryRunner', () => {
 
         test(`${type}-passes-the-executor-error-on`, async () => {
             const failure = new Error('executor failure')
-            const runner = new MockQueryRunner(() => { throw failure })
+            const runner = new MockQueryRunner(() => {
+                throw failure
+            })
             expect(await rejectionOf(call(runner, 'q', []))).toBe(failure)
         })
     }
 
     test('transactions-go-through-the-executor', async () => {
         const seen: unknown[][] = []
-        const runner = new MockQueryRunner((t, q, p) => { seen.push([t, q, p]); return undefined })
+        const runner = new MockQueryRunner((t, q, p) => {
+            seen.push([t, q, p])
+            return undefined
+        })
         await runner.executeBeginTransaction(['serializable'])
         expect(runner.isTransactionActive()).toBe(true)
         await runner.executeBeginTransaction()
@@ -92,7 +129,9 @@ describe('MockQueryRunner', () => {
 
         test(`${step}-passes-the-executor-error-on`, async () => {
             const failure = new Error(step)
-            const runner = new MockQueryRunner(() => { throw failure })
+            const runner = new MockQueryRunner(() => {
+                throw failure
+            })
             const run = step === 'begin' ? runner.executeBeginTransaction() : step === 'commit' ? runner.executeCommit() : runner.executeRollback()
             expect(await rejectionOf(run)).toBe(failure)
         })
@@ -112,7 +151,10 @@ describe('MockQueryRunner', () => {
 
     test('reset', async () => {
         const indexes: number[] = []
-        const runner = new MockQueryRunner((_t, _q, _p, i) => { indexes.push(i); return undefined })
+        const runner = new MockQueryRunner((_t, _q, _p, i) => {
+            indexes.push(i)
+            return undefined
+        })
         await runner.executeQuery('selectOneRow', 'q', [])
         await runner.executeBeginTransaction()
         runner.reset()
@@ -123,22 +165,44 @@ describe('MockQueryRunner', () => {
 
     test('execute-in-transaction', async () => {
         const seen: string[] = []
-        const runner = new MockQueryRunner((t) => { seen.push(t); return undefined })
+        const runner = new MockQueryRunner((t) => {
+            seen.push(t)
+            return undefined
+        })
         expect(await runner.executeInTransaction(async () => 'r', runner)).toBe('r')
         const failure = new Error('body')
-        expect(await rejectionOf(runner.executeInTransaction(async () => { throw failure }, runner))).toBe(failure)
+        expect(
+            await rejectionOf(
+                runner.executeInTransaction(async () => {
+                    throw failure
+                }, runner),
+            ),
+        ).toBe(failure)
         expect(seen).toEqual(['beginTransaction', 'commit', 'beginTransaction', 'rollback'])
     })
 
     test('execute-in-transaction-keeps-the-body-error-when-the-rollback-fails', async () => {
         const failure = new Error('body')
-        const runner = new MockQueryRunner((t) => { if (t === 'rollback') throw new Error('rollback'); return undefined })
-        expect(await rejectionOf(runner.executeInTransaction(async () => { throw failure }, runner))).toBe(failure)
+        const runner = new MockQueryRunner((t) => {
+            if (t === 'rollback') throw new Error('rollback')
+            return undefined
+        })
+        expect(
+            await rejectionOf(
+                runner.executeInTransaction(async () => {
+                    throw failure
+                }, runner),
+            ),
+        ).toBe(failure)
     })
 
     const PLACEHOLDERS: [DatabaseType, string, string][] = [
-        ['mariaDB', '?', '?'], ['mySql', '?', '?'], ['oracle', ':0', ':1'],
-        ['postgreSql', '$1', '$2'], ['sqlite', '?1', '?2'], ['sqlServer', '@0', '@1'],
+        ['mariaDB', '?', '?'],
+        ['mySql', '?', '?'],
+        ['oracle', ':0', ':1'],
+        ['postgreSql', '$1', '$2'],
+        ['sqlite', '?1', '?2'],
+        ['sqlServer', '@0', '@1'],
     ]
     for (const [database, first, second] of PLACEHOLDERS) {
         test(`params-on-${database}`, () => {
@@ -152,7 +216,12 @@ describe('MockQueryRunner', () => {
 
     // The type a parameter is forced to have: a cast on PostgreSQL, as pg writes it; nothing on the others
     const FORCED: [DatabaseType, string][] = [
-        ['mariaDB', '?'], ['mySql', '?'], ['oracle', ':0'], ['postgreSql', '$1::int4'], ['sqlite', '?1'], ['sqlServer', '@0'],
+        ['mariaDB', '?'],
+        ['mySql', '?'],
+        ['oracle', ':0'],
+        ['postgreSql', '$1::int4'],
+        ['sqlite', '?1'],
+        ['sqlServer', '@0'],
     ]
     for (const [database, placeholder] of FORCED) {
         test(`forced-type-on-${database}`, () => {
@@ -163,8 +232,12 @@ describe('MockQueryRunner', () => {
     test('forced-type-on-postgreSql-by-the-value', () => {
         const runner = new MockQueryRunner(() => undefined, { database: 'postgreSql' })
         const cases: [unknown, string | DataTypeClass, string][] = [
-            [1, StatusType, '$1::int4'], [5000000000, BigType, '$1::int8'], [1.5, RatioType, '$1::float8'],
-            [5n, 'Count', '$1::int8'], ['open', StatusType, '$1'], [null, StatusType, '$1'],
+            [1, StatusType, '$1::int4'],
+            [5000000000, BigType, '$1::int8'],
+            [1.5, RatioType, '$1::float8'],
+            [5n, 'Count', '$1::int8'],
+            ['open', StatusType, '$1'],
+            [null, StatusType, '$1'],
         ]
         for (const [value, type, placeholder] of cases) {
             expect([typeNameOf(type), value, addParam(runner, [], value, type, true)]).toEqual([typeNameOf(type), value, placeholder])
@@ -174,7 +247,11 @@ describe('MockQueryRunner', () => {
     test('params-without-a-database', () => {
         const runner = new MockQueryRunner(() => undefined)
         let error: unknown
-        try { addParam(runner, [], 1, 'int', false) } catch (e) { error = e }
+        try {
+            addParam(runner, [], 1, 'int', false)
+        } catch (e) {
+            error = e
+        }
         expect(reasonOf(error)).toBe('INVALID_CONFIGURATION')
         runner.useDatabase('sqlite')
         expect(addParam(runner, [], 1, 'int', false)).toBe('?1')
@@ -184,7 +261,11 @@ describe('MockQueryRunner', () => {
         const runner = new MockQueryRunner(() => undefined)
         runner.useDatabase('dbase' as any)
         let error: unknown
-        try { addParam(runner, [], 1, 'int', false) } catch (e) { error = e }
+        try {
+            addParam(runner, [], 1, 'int', false)
+        } catch (e) {
+            error = e
+        }
         expect(reasonOf(error)).toBe('UNSUPPORTED_DATABASE')
     })
 
@@ -195,7 +276,11 @@ describe('MockQueryRunner', () => {
         expect(addOutParam(oracle, params, '', 'int', false)).toBe(':1')
         expect(params).toEqual([{ dir: 3003, as: 'id' }, { dir: 3003 }])
         let error: unknown
-        try { new MockQueryRunner(() => undefined).addOutParam([], 'id', 'int') } catch (e) { error = e }
+        try {
+            new MockQueryRunner(() => undefined).addOutParam([], 'id', 'int')
+        } catch (e) {
+            error = e
+        }
         expect(reasonOf(error)).toBe('OUT_PARAMS_NOT_SUPPORTED')
     })
 
@@ -263,7 +348,12 @@ describe('MockQueryRunner', () => {
         expect(runner.getNativeRunner()).toBeNull()
         expect(runner.getCurrentNativeConnection()).toBeUndefined()
         expect(await runner.execute(async (connection) => connection)).toBeNull()
-        expect(await runner.executeCombined(async () => 1, async () => 2)).toEqual([1, 2])
+        expect(
+            await runner.executeCombined(
+                async () => 1,
+                async () => 2,
+            ),
+        ).toEqual([1, 2])
         expect(await runner.createResolvedPromise(3)).toBe(3)
         const failure = new Error('x')
         expect(await rejectionOf(runner.createRejectedPromise(failure))).toBe(failure)

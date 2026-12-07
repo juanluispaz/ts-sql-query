@@ -17,11 +17,24 @@ describeRunnerContract({
         const { BunSqlMySqlQueryRunner } = await import('#ts-sql-query/mysql/bun-sql')
         const db = await acquireRunnerTestDatabase(failure)
         const { SQL } = await import('bun')
-        const sql = new SQL({ adapter: 'mysql', hostname: db.host, port: db.port, username: db.user, password: db.password, database: db.database, foundRows: true, allowPublicKeyRetrieval: true, max: 2 })
+        const sql = new SQL({
+            adapter: 'mysql',
+            hostname: db.host,
+            port: db.port,
+            username: db.user,
+            password: db.password,
+            database: db.database,
+            foundRows: true,
+            allowPublicKeyRetrieval: true,
+            max: 2,
+        })
         return {
             runnerClass: BunSqlMySqlQueryRunner,
             runner: new BunSqlMySqlQueryRunner(sql),
-            close: async () => { await sql.close(); await db.release() },
+            close: async () => {
+                await sql.close()
+                await db.release()
+            },
         }
     },
 })

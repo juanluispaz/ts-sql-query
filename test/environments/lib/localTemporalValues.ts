@@ -36,14 +36,23 @@ export function runProbe(probe: string, mode: string, run: ProbeRun, connection:
         if (env[key] === undefined) delete env[key]
     }
     return new Promise((resolve, reject) => {
-        execFile(process.execPath, runtimeArguments, { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024, timeout: PROBE_TIMEOUT - 10_000 }, (error, stdout, stderr) => {
-            const marker = stdout.lastIndexOf(RESULT_MARKER)
-            if (marker < 0) {
-                reject(new Error(`The probe of ${run.runner} in ${run.zone} printed no result (${error?.message ?? 'exit 0'})\nstdout: ${stdout.slice(-4000)}\nstderr: ${stderr.slice(-4000)}`))
-                return
-            }
-            resolve(JSON.parse(stdout.slice(marker + RESULT_MARKER.length)))
-        })
+        execFile(
+            process.execPath,
+            runtimeArguments,
+            { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024, timeout: PROBE_TIMEOUT - 10_000 },
+            (error, stdout, stderr) => {
+                const marker = stdout.lastIndexOf(RESULT_MARKER)
+                if (marker < 0) {
+                    reject(
+                        new Error(
+                            `The probe of ${run.runner} in ${run.zone} printed no result (${error?.message ?? 'exit 0'})\nstdout: ${stdout.slice(-4000)}\nstderr: ${stderr.slice(-4000)}`,
+                        ),
+                    )
+                    return
+                }
+                resolve(JSON.parse(stdout.slice(marker + RESULT_MARKER.length)))
+            },
+        )
     })
 }
 
@@ -90,9 +99,12 @@ export interface TemporalValuesOptions {
 
 export function describeLocalTemporalValuesInAnyZone(opts: TemporalValuesOptions): void {
     const names = caseNamesOf(opts.dialect)
-    const enabled = opts.runners.filter(runner => runner.enabled)
+    const enabled = opts.runners.filter((runner) => runner.enabled)
     describe.skipIf(enabled.length === 0)(`${opts.database}: the local date and time values in any zone of the process`, () => {
-        const connection = connectionLifecycle(enabled.some(runner => runner.needsConnection), opts.acquire)
+        const connection = connectionLifecycle(
+            enabled.some((runner) => runner.needsConnection),
+            opts.acquire,
+        )
         for (const runner of opts.runners) {
             for (const zone of runner.zones ?? TEMPORAL_ZONES) {
                 describe.skipIf(!runner.enabled)(`${runner.label ?? runner.runner} in ${zone}`, () => {
@@ -100,9 +112,17 @@ export function describeLocalTemporalValuesInAnyZone(opts: TemporalValuesOptions
                     let failure: unknown
                     beforeAll(async () => {
                         try {
-                            const options = opts.compatibilityVersion === undefined ? runner.options : { ...runner.options, compatibilityVersion: opts.compatibilityVersion }
-                            const printed = await runProbe(opts.probe, 'cases', { runner: runner.runner, options, zone, env: runner.envFor?.(zone) }, connection()) as TemporalCaseResult[]
-                            results = new Map(printed.map(result => [result.name, result]))
+                            const options =
+                                opts.compatibilityVersion === undefined
+                                    ? runner.options
+                                    : { ...runner.options, compatibilityVersion: opts.compatibilityVersion }
+                            const printed = (await runProbe(
+                                opts.probe,
+                                'cases',
+                                { runner: runner.runner, options, zone, env: runner.envFor?.(zone) },
+                                connection(),
+                            )) as TemporalCaseResult[]
+                            results = new Map(printed.map((result) => [result.name, result]))
                         } catch (error) {
                             failure = error
                         }
@@ -155,18 +175,22 @@ export function describeRunnerRequirements(opts: RunnerRequirementsOptions): voi
     describe.skipIf(!opts.enabled)(opts.title, () => {
         const connection = connectionLifecycle(true, opts.acquire)
         for (const requirement of opts.requirements) {
-            test(requirement.title, async () => {
-                const outcome = await runProbe(opts.probe, 'create', requirement, connection())
-                if (requirement.expected === 'created') {
-                    expect(outcome).toBe('created')
-                } else if (requirement.expected === 'rejected') {
-                    expect(outcome).toBe('rejected when created: ' + REJECTED)
-                } else if (requirement.expected === 'rejected at its first query') {
-                    expect(outcome).toBe('rejected at its first query: ' + REJECTED)
-                } else {
-                    expect([`rejected when created: ${REJECTED}`, `rejected at its first query: ${REJECTED}`]).toContain(outcome)
-                }
-            }, PROBE_TIMEOUT)
+            test(
+                requirement.title,
+                async () => {
+                    const outcome = await runProbe(opts.probe, 'create', requirement, connection())
+                    if (requirement.expected === 'created') {
+                        expect(outcome).toBe('created')
+                    } else if (requirement.expected === 'rejected') {
+                        expect(outcome).toBe('rejected when created: ' + REJECTED)
+                    } else if (requirement.expected === 'rejected at its first query') {
+                        expect(outcome).toBe('rejected at its first query: ' + REJECTED)
+                    } else {
+                        expect([`rejected when created: ${REJECTED}`, `rejected at its first query: ${REJECTED}`]).toContain(outcome)
+                    }
+                },
+                PROBE_TIMEOUT,
+            )
         }
     })
 }

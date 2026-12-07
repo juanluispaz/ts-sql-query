@@ -13,7 +13,7 @@ interface Issue {
     status: Status
     closedAt?: Date | null
     tags: string[]
-    project: { name: string, budget: bigint }
+    project: { name: string; budget: bigint }
 }
 
 interface Node {
@@ -23,10 +23,19 @@ interface Node {
 
 describe('The levels of a dynamic definition', () => {
     test('a-model-within-5-levels-gives-the-same-definition', () => {
-        assertType<Exact<DynamicDefinitionForModel<Issue>, {
-            id: 'int', title: 'string', status: EnumType<Status, string>, closedAt: 'localDateTime', tags: never,
-            project: { name: 'string', budget: 'bigint' },
-        }>>()
+        assertType<
+            Exact<
+                DynamicDefinitionForModel<Issue>,
+                {
+                    id: 'int'
+                    title: 'string'
+                    status: EnumType<Status, string>
+                    closedAt: 'localDateTime'
+                    tags: never
+                    project: { name: 'string'; budget: 'bigint' }
+                }
+            >
+        >()
     })
 
     test('a-model-that-refers-to-itself-gives-its-filters-up-to-5-levels', () => {

@@ -4,11 +4,42 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
-import { IntegersType, NoopQueryRunner, Table, exposeFilterOperations, filterOperation, type DataTypeOf, type DynamicCondition, type LocalDatesType, type LocalDateTimesType, type LocalTimesType, type IntType, type DecimalsType, type StringDecimalType, type RealsType, type StringType, type UuidsType, type ComparableType, type EqualableType, type EnumType, type FilterOf, type Dnum } from '#ts-sql-query'
+import {
+    IntegersType,
+    NoopQueryRunner,
+    Table,
+    exposeFilterOperations,
+    filterOperation,
+    type DataTypeOf,
+    type DynamicCondition,
+    type LocalDatesType,
+    type LocalDateTimesType,
+    type LocalTimesType,
+    type IntType,
+    type DecimalsType,
+    type StringDecimalType,
+    type RealsType,
+    type StringType,
+    type UuidsType,
+    type ComparableType,
+    type EqualableType,
+    type EnumType,
+    type FilterOf,
+    type Dnum,
+} from '#ts-sql-query'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import type {
-    BigintFilter, BooleanFilter, ComparableFilter, DateFilter, DateTimeFilter, EqualableFilter, Filter, NullableFilter,
-    NumberFilter, StringFilter, TimeFilter,
+    BigintFilter,
+    BooleanFilter,
+    ComparableFilter,
+    DateFilter,
+    DateTimeFilter,
+    EqualableFilter,
+    Filter,
+    NullableFilter,
+    NumberFilter,
+    StringFilter,
+    TimeFilter,
 } from '#ts-sql-query/v1/expressions/dynamicConditionUsingFilters'
 
 // ---- The filters as they were written by hand before they were derived ----------------------------------------------
@@ -79,19 +110,19 @@ interface ExpectedTextFilter<TYPE> {
     notContainsInsensitiveIfValue?: TYPE | null | undefined
     notContainsInsensitive?: TYPE
 }
-interface ExpectedBooleanFilter extends ExpectedEqualableFilter<boolean> { }
-interface ExpectedNumberFilter extends ExpectedComparableFilter<number> { }
-interface ExpectedBigintFilter extends ExpectedComparableFilter<bigint> { }
-interface ExpectedStringDecimalFilter extends ExpectedComparableFilter<string> { }
-interface ExpectedStringFilter extends ExpectedComparableFilter<string>, ExpectedTextFilter<string> { }
-interface ExpectedDateFilter extends ExpectedComparableFilter<Date> { }
-interface ExpectedTimeFilter extends ExpectedComparableFilter<Date> { }
-interface ExpectedDateTimeFilter extends ExpectedComparableFilter<Date> { }
-interface ExpectedUuidsFilter<TYPE> extends ExpectedComparableFilter<TYPE>, ExpectedTextFilter<TYPE> { }
+interface ExpectedBooleanFilter extends ExpectedEqualableFilter<boolean> {}
+interface ExpectedNumberFilter extends ExpectedComparableFilter<number> {}
+interface ExpectedBigintFilter extends ExpectedComparableFilter<bigint> {}
+interface ExpectedStringDecimalFilter extends ExpectedComparableFilter<string> {}
+interface ExpectedStringFilter extends ExpectedComparableFilter<string>, ExpectedTextFilter<string> {}
+interface ExpectedDateFilter extends ExpectedComparableFilter<Date> {}
+interface ExpectedTimeFilter extends ExpectedComparableFilter<Date> {}
+interface ExpectedDateTimeFilter extends ExpectedComparableFilter<Date> {}
+interface ExpectedUuidsFilter<TYPE> extends ExpectedComparableFilter<TYPE>, ExpectedTextFilter<TYPE> {}
 
 // ---- The checks -----------------------------------------------------------------------------------------------------
 
-type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false
+type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
 type Assert<T extends true> = T
 type AssertNot<T extends false> = T
 
@@ -105,18 +136,18 @@ type Day = string & { readonly __day: true }
 type Hour = string & { readonly __hour: true }
 type Moment = string & { readonly __moment: true }
 type CustomerId = string & { readonly __customerId: true }
-declare abstract class StatusType extends EnumType<Status, 'Status'> { }
-declare abstract class CodeType extends EqualableType<Code, 'Code'> { }
-declare abstract class VersionType extends ComparableType<Version, 'Version'> { }
-declare abstract class MoneyType extends IntegersType<Money, 'Money'> { }
-declare abstract class AmountType extends DecimalsType<Amount, 'Amount'> { }
-declare abstract class RatioType extends RealsType<Ratio, 'Ratio'> { }
-declare abstract class DayType extends LocalDatesType<Day, 'Day'> { }
-declare abstract class HourType extends LocalTimesType<Hour, 'Hour'> { }
-declare abstract class MomentType extends LocalDateTimesType<Moment, 'Moment'> { }
-declare abstract class CustomerIdType extends UuidsType<CustomerId, 'CustomerId'> { }
-declare abstract class CentsType extends IntType { }
-declare abstract class NameType extends StringType { }
+declare abstract class StatusType extends EnumType<Status, 'Status'> {}
+declare abstract class CodeType extends EqualableType<Code, 'Code'> {}
+declare abstract class VersionType extends ComparableType<Version, 'Version'> {}
+declare abstract class MoneyType extends IntegersType<Money, 'Money'> {}
+declare abstract class AmountType extends DecimalsType<Amount, 'Amount'> {}
+declare abstract class RatioType extends RealsType<Ratio, 'Ratio'> {}
+declare abstract class DayType extends LocalDatesType<Day, 'Day'> {}
+declare abstract class HourType extends LocalTimesType<Hour, 'Hour'> {}
+declare abstract class MomentType extends LocalDateTimesType<Moment, 'Moment'> {}
+declare abstract class CustomerIdType extends UuidsType<CustomerId, 'CustomerId'> {}
+declare abstract class CentsType extends IntType {}
+declare abstract class NameType extends StringType {}
 
 // The data types of the user: the filter of the family each one extends, with the type of its values
 type IdenticalOfTheUser = [
@@ -152,16 +183,24 @@ type IdenticalPublicNames = [
 // The columns of a dynamic condition built from value sources of the queries
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 const conn = new DBConnection(new NoopQueryRunner())
-const tThing = new class TThing extends Table<DBConnection, 'TThing'> {
+const tThing = new (class TThing extends Table<DBConnection, 'TThing'> {
     int = this.column('int', 'int')
-    constructor() { super('thing') }
-}()
+    constructor() {
+        super('thing')
+    }
+})()
 const aCondition = tThing.int.equals(1)
 const anIf = tThing.int.equalsIfValue(1)
 const anAlwaysIf = conn.dynamicBooleanExpressionUsing(tThing)
 const aNumber = conn.sum(tThing.int)
 const anAggregatedArray = conn.aggregateAsArrayOfOneColumn(tThing.int)
-type OfValueSources = DynamicCondition<{ condition: typeof aCondition, if: typeof anIf, alwaysIf: typeof anAlwaysIf, number: typeof aNumber, array: typeof anAggregatedArray }>
+type OfValueSources = DynamicCondition<{
+    condition: typeof aCondition
+    if: typeof anIf
+    alwaysIf: typeof anAlwaysIf
+    number: typeof aNumber
+    array: typeof anAggregatedArray
+}>
 type FromValueSources = [
     // A condition is a boolean; an if and an always-if expose no operation
     Assert<Equal<NonNullable<OfValueSources['condition']>, ExpectedBooleanFilter>>,
@@ -172,7 +211,27 @@ type FromValueSources = [
 ]
 
 // The filter of each data type given by its name in the definition of a dynamic condition
-type ByName = DynamicCondition<{ boolean: 'boolean', int: 'int', bigint: 'bigint', double: 'double', string: 'string', uuid: 'uuid', stringDecimal: 'stringDecimal', dnumDecimal: 'dnumDecimal', localDate: 'localDate', localTime: 'localTime', localDateTime: 'localDateTime', plainDate: 'plainDate', plainTime: 'plainTime', plainDateTime: 'plainDateTime', plainYearMonth: 'plainYearMonth', plainMonthDay: 'plainMonthDay', duration: 'duration', instant: 'instant', zonedDateTime: 'zonedDateTime' }>
+type ByName = DynamicCondition<{
+    boolean: 'boolean'
+    int: 'int'
+    bigint: 'bigint'
+    double: 'double'
+    string: 'string'
+    uuid: 'uuid'
+    stringDecimal: 'stringDecimal'
+    dnumDecimal: 'dnumDecimal'
+    localDate: 'localDate'
+    localTime: 'localTime'
+    localDateTime: 'localDateTime'
+    plainDate: 'plainDate'
+    plainTime: 'plainTime'
+    plainDateTime: 'plainDateTime'
+    plainYearMonth: 'plainYearMonth'
+    plainMonthDay: 'plainMonthDay'
+    duration: 'duration'
+    instant: 'instant'
+    zonedDateTime: 'zonedDateTime'
+}>
 type IdenticalByName = [
     Assert<Equal<NonNullable<ByName['boolean']>, ExpectedBooleanFilter>>,
     Assert<Equal<NonNullable<ByName['int']>, ExpectedNumberFilter>>,
@@ -196,7 +255,7 @@ type IdenticalByName = [
 ]
 
 // The filter of a column of each data type in the definition of a dynamic condition
-const tAllTypes = new class TAllTypes extends Table<DBConnection, 'TAllTypes'> {
+const tAllTypes = new (class TAllTypes extends Table<DBConnection, 'TAllTypes'> {
     boolean = this.column('boolean', 'boolean')
     int = this.column('int', 'int')
     bigint = this.column('bigint', 'bigint')
@@ -216,9 +275,31 @@ const tAllTypes = new class TAllTypes extends Table<DBConnection, 'TAllTypes'> {
     duration = this.column('duration', 'duration')
     instant = this.column('instant', 'instant')
     zonedDateTime = this.column('zonedDateTime', 'zonedDateTime')
-    constructor() { super('all_types') }
-}()
-type ByColumn = DynamicCondition<{ boolean: typeof tAllTypes.boolean, int: typeof tAllTypes.int, bigint: typeof tAllTypes.bigint, double: typeof tAllTypes.double, string: typeof tAllTypes.string, uuid: typeof tAllTypes.uuid, stringDecimal: typeof tAllTypes.stringDecimal, dnumDecimal: typeof tAllTypes.dnumDecimal, localDate: typeof tAllTypes.localDate, localTime: typeof tAllTypes.localTime, localDateTime: typeof tAllTypes.localDateTime, plainDate: typeof tAllTypes.plainDate, plainTime: typeof tAllTypes.plainTime, plainDateTime: typeof tAllTypes.plainDateTime, plainYearMonth: typeof tAllTypes.plainYearMonth, plainMonthDay: typeof tAllTypes.plainMonthDay, duration: typeof tAllTypes.duration, instant: typeof tAllTypes.instant, zonedDateTime: typeof tAllTypes.zonedDateTime }>
+    constructor() {
+        super('all_types')
+    }
+})()
+type ByColumn = DynamicCondition<{
+    boolean: typeof tAllTypes.boolean
+    int: typeof tAllTypes.int
+    bigint: typeof tAllTypes.bigint
+    double: typeof tAllTypes.double
+    string: typeof tAllTypes.string
+    uuid: typeof tAllTypes.uuid
+    stringDecimal: typeof tAllTypes.stringDecimal
+    dnumDecimal: typeof tAllTypes.dnumDecimal
+    localDate: typeof tAllTypes.localDate
+    localTime: typeof tAllTypes.localTime
+    localDateTime: typeof tAllTypes.localDateTime
+    plainDate: typeof tAllTypes.plainDate
+    plainTime: typeof tAllTypes.plainTime
+    plainDateTime: typeof tAllTypes.plainDateTime
+    plainYearMonth: typeof tAllTypes.plainYearMonth
+    plainMonthDay: typeof tAllTypes.plainMonthDay
+    duration: typeof tAllTypes.duration
+    instant: typeof tAllTypes.instant
+    zonedDateTime: typeof tAllTypes.zonedDateTime
+}>
 type IdenticalByColumn = [
     Assert<Equal<NonNullable<ByColumn['boolean']>, ExpectedBooleanFilter>>,
     Assert<Equal<NonNullable<ByColumn['int']>, ExpectedNumberFilter>>,
@@ -244,7 +325,7 @@ type IdenticalByColumn = [
 // ---- The known differences, accepted as corrections -----------------------------------------------------------------
 
 // 1. A uuid of the user: the text operators take a text (they apply to asString()), not the value of the uuid
-interface UserUuidFilter extends ExpectedComparableFilter<CustomerId>, ExpectedTextFilter<string> { }
+interface UserUuidFilter extends ExpectedComparableFilter<CustomerId>, ExpectedTextFilter<string> {}
 type UuidOfTheUser = [
     Assert<Equal<FilterOf<CustomerIdType>, UserUuidFilter>>,
     AssertNot<Equal<FilterOf<UuidsType<CustomerId, string>>, ExpectedUuidsFilter<CustomerId>>>,
@@ -260,12 +341,24 @@ abstract class LevelType extends IntegersType<number, 'Level'> {
     static override readonly type = 'Level'
     static override readonly [filterOperation] = exposeFilterOperations(this, IntegersType, ['isHigh', 'atLeast'])
     declare [filterOperation]: (typeof LevelType)[typeof filterOperation]
-    isHigh() { return this.greaterThan(5) }
-    atLeast(value: number) { return this.greaterOrEqual(value) }
-    withOptional(value?: number) { return this.greaterOrEqual(value ?? 0) }
-    withRest(...values: number[]) { return this.in(values) }
-    withTwo(from: number, to: number) { return this.greaterOrEqual(from).and(this.lessOrEqual(to)) }
-    twice() { return this.multiply(2) }
+    isHigh() {
+        return this.greaterThan(5)
+    }
+    atLeast(value: number) {
+        return this.greaterOrEqual(value)
+    }
+    withOptional(value?: number) {
+        return this.greaterOrEqual(value ?? 0)
+    }
+    withRest(...values: number[]) {
+        return this.in(values)
+    }
+    withTwo(from: number, to: number) {
+        return this.greaterOrEqual(from).and(this.lessOrEqual(to))
+    }
+    twice() {
+        return this.multiply(2)
+    }
 }
 
 describe('The filters of the data types', () => {
@@ -281,7 +374,9 @@ describe('The filters of the data types', () => {
             static override readonly type = 'Smaller'
             static override readonly [filterOperation] = exposeFilterOperations(this, IntegersType, ['smaller'])
             declare [filterOperation]: (typeof SmallerType)[typeof filterOperation]
-            smaller() { return this.lessThan(10) }
+            smaller() {
+                return this.lessThan(10)
+            }
         }
         expect(SmallerType[filterOperation]('smaller')).toBe('smaller')
         // @ts-expect-error an alias stands for a name the class or its family exposes

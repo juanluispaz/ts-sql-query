@@ -24,7 +24,12 @@ for (const sync of [false, true]) {
         async create() {
             const db = new Database(':memory:')
             const runner = sync ? new BetterSqlite3QueryRunner(db, { promise: SynchronousPromise }) : new BetterSqlite3QueryRunner(db)
-            return { runner, close: async () => { db.close() } }
+            return {
+                runner,
+                close: async () => {
+                    db.close()
+                },
+            }
         },
     })
 }
@@ -33,6 +38,6 @@ for (const sync of [false, true]) {
 describe('BetterSqlite3QueryRunnerConfig', () => {
     test('has-the-options-of-the-sqlite-query-runners', () => {
         assertType<Exact<BetterSqlite3QueryRunnerConfig, NodeSqliteQueryRunnerConfig>>()
-        assertType<Exact<BetterSqlite3QueryRunnerConfig, { promise?: PromiseProvider | undefined, forUseInTransaction?: boolean | undefined }>>()
+        assertType<Exact<BetterSqlite3QueryRunnerConfig, { promise?: PromiseProvider | undefined; forUseInTransaction?: boolean | undefined }>>()
     })
 })

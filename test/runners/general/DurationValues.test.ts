@@ -8,30 +8,43 @@ import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { OracleConnection } from '#ts-sql-query/oracle'
 import { MySqlConnection } from '#ts-sql-query/mysql'
 import { DurationsType, Table, TsSqlError, withSqlDataType, MockQueryRunner } from '#ts-sql-query'
-import { postgreSqlDriverParams, durationIsoText, durationIsoTextWithoutWeeks, durationPartsFor, plainTemporalFieldsOf, plainTemporalRoundingOf } from '#testing'
+import {
+    postgreSqlDriverParams,
+    durationIsoText,
+    durationIsoTextWithoutWeeks,
+    durationPartsFor,
+    plainTemporalFieldsOf,
+    plainTemporalRoundingOf,
+} from '#testing'
 import { sqlFn } from '../../lib/sqliteFunctions.js'
 
 class PgConnection extends PostgreSqlConnection<'PgConnection'> {}
 class OraConnection extends OracleConnection<'OraConnection'> {}
 class MyConnection extends MySqlConnection<'MyConnection'> {}
 
-const tPgSpan = new class TPgSpan extends Table<PgConnection, 'TPgSpan'> {
+const tPgSpan = new (class TPgSpan extends Table<PgConnection, 'TPgSpan'> {
     id = this.primaryKey('id', 'int')
     span = this.column('span', 'duration')
-    constructor() { super('span') }
-}()
-const tOraSpan = new class TOraSpan extends Table<OraConnection, 'TOraSpan'> {
+    constructor() {
+        super('span')
+    }
+})()
+const tOraSpan = new (class TOraSpan extends Table<OraConnection, 'TOraSpan'> {
     id = this.primaryKey('id', 'int')
     span = this.column('span', 'duration')
     spanCalendar = this.column('span_calendar', 'duration', withSqlDataType({ family: 'interval', fields: 'year to month' }))
     spanText = this.column('span_text', 'duration', withSqlDataType({ family: 'character string', length: 64 }))
-    constructor() { super('span') }
-}()
-const tMySpan = new class TMySpan extends Table<MyConnection, 'TMySpan'> {
+    constructor() {
+        super('span')
+    }
+})()
+const tMySpan = new (class TMySpan extends Table<MyConnection, 'TMySpan'> {
     id = this.primaryKey('id', 'int')
     span = this.column('span', 'duration')
-    constructor() { super('span') }
-}()
+    constructor() {
+        super('span')
+    }
+})()
 
 /** A duration of the user kept as its text, by the SQL data type of its class */
 abstract class TextDuration extends DurationsType<Temporal.Duration, 'TextDuration'> {
@@ -63,11 +76,13 @@ class MyMillisecondsConnection extends MySqlConnection<'MyMillisecondsConnection
         return this.digits
     }
 }
-const tMyMillisecondsSpan = new class TMyMillisecondsSpan extends Table<MyMillisecondsConnection, 'TMyMillisecondsSpan'> {
+const tMyMillisecondsSpan = new (class TMyMillisecondsSpan extends Table<MyMillisecondsConnection, 'TMyMillisecondsSpan'> {
     id = this.primaryKey('id', 'int')
     span = this.column('span', 'duration')
-    constructor() { super('span') }
-}()
+    constructor() {
+        super('span')
+    }
+})()
 const mysqlMilliseconds = new MyMillisecondsConnection(new MockQueryRunner(executor, { queryRunner: 'MySql2QueryRunner' }))
 
 function reasonOf(error: unknown): string {
@@ -163,7 +178,14 @@ describe('DurationValues', () => {
     })
 
     test('only-a-duration-is-sent', async () => {
-        const send = (value: unknown) => outcome(() => pg.update(tPgSpan).set({ span: value as Temporal.Duration }).where(tPgSpan.id.equals(1)).executeUpdate())
+        const send = (value: unknown) =>
+            outcome(() =>
+                pg
+                    .update(tPgSpan)
+                    .set({ span: value as Temporal.Duration })
+                    .where(tPgSpan.id.equals(1))
+                    .executeUpdate(),
+            )
         expect(await send(Temporal.Duration.from('PT1H'))).toBe('sent')
         expect(await send('PT1H')).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
         expect(await send(3600000000)).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
@@ -173,8 +195,14 @@ describe('DurationValues', () => {
     test('postgresql-receives-a-sign-in-each-field-and-weeks-as-days', async () => {
         // PostgreSQL rejects `-P1DT2H` and has no weeks
         rowsToReturn = []
-        await pg.selectFrom(tPgSpan)
-            .where(tPgSpan.span.equals(Temporal.Duration.from('-P1DT2H')).or(tPgSpan.span.equals(Temporal.Duration.from('P1W2DT0.000001S'))).or(tPgSpan.span.equals(Temporal.Duration.from('PT0S'))))
+        await pg
+            .selectFrom(tPgSpan)
+            .where(
+                tPgSpan.span
+                    .equals(Temporal.Duration.from('-P1DT2H'))
+                    .or(tPgSpan.span.equals(Temporal.Duration.from('P1W2DT0.000001S')))
+                    .or(tPgSpan.span.equals(Temporal.Duration.from('PT0S'))),
+            )
             .select({ id: tPgSpan.id })
             .executeSelectMany()
         expect(lastSql).toBe('select id as id from span where span = $1 or span = $2 or span = $3')
@@ -188,7 +216,8 @@ describe('DurationValues', () => {
     })
 
     test('oracle-converts-the-text-to-the-interval-of-the-column', async () => {
-        await oracle.update(tOraSpan)
+        await oracle
+            .update(tOraSpan)
             .set({ span: Temporal.Duration.from('P1DT2H'), spanCalendar: Temporal.Duration.from('P1Y2M'), spanText: Temporal.Duration.from('P1Y2DT3H') })
             .where(tOraSpan.id.equals(1))
             .executeUpdate()
@@ -199,7 +228,8 @@ describe('DurationValues', () => {
     test('oracle-rejects-a-duration-that-doesnt-fit-the-interval-of-its-column', async () => {
         // An interval of days to seconds can't keep months, nor one of years to months days or less
         const setSpan = (value: Temporal.Duration) => outcome(() => oracle.update(tOraSpan).set({ span: value }).where(tOraSpan.id.equals(1)).executeUpdate())
-        const setCalendar = (value: Temporal.Duration) => outcome(() => oracle.update(tOraSpan).set({ spanCalendar: value }).where(tOraSpan.id.equals(1)).executeUpdate())
+        const setCalendar = (value: Temporal.Duration) =>
+            outcome(() => oracle.update(tOraSpan).set({ spanCalendar: value }).where(tOraSpan.id.equals(1)).executeUpdate())
         expect(await setSpan(Temporal.Duration.from('P1M'))).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
         expect(await setSpan(Temporal.Duration.from('P1Y1D'))).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
         expect(await setSpan(Temporal.Duration.from('P1W'))).toBe('sent')
@@ -207,24 +237,46 @@ describe('DurationValues', () => {
         expect(await setCalendar(Temporal.Duration.from('P1YT0.000000001S'))).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
         expect(await setCalendar(Temporal.Duration.from('P14M'))).toBe('sent')
         // A text column keeps any duration
-        expect(await outcome(() => oracle.update(tOraSpan).set({ spanText: Temporal.Duration.from('P1M1D') }).where(tOraSpan.id.equals(1)).executeUpdate())).toBe('sent')
+        expect(
+            await outcome(() =>
+                oracle
+                    .update(tOraSpan)
+                    .set({ spanText: Temporal.Duration.from('P1M1D') })
+                    .where(tOraSpan.id.equals(1))
+                    .executeUpdate(),
+            ),
+        ).toBe('sent')
     })
 
     test('a-class-of-yours-says-how-its-durations-are-kept', async () => {
         // A text, read with tsq_duration_part and sent as the text of Temporal, on PostgreSQL
         rowsToReturn = [{ days: -1 }]
-        await pg.selectFromNoTable().select({ days: pg.const(Temporal.Duration.from('-P1DT2H'), TextDuration).days() }).executeSelectOne()
+        await pg
+            .selectFromNoTable()
+            .select({ days: pg.const(Temporal.Duration.from('-P1DT2H'), TextDuration).days() })
+            .executeSelectOne()
         expect(lastSql).toBe("select tsq_duration_part($1::varchar, 'days') as days")
         expect(postgreSqlDriverParams(lastParams)).toEqual(['-P1DT2H'])
         // An interval of years to months on Oracle
         rowsToReturn = [{ months: 2 }]
-        await oracle.selectFromNoTable().select({ months: oracle.const(Temporal.Duration.from('P1Y2M'), CalendarDuration).months() }).executeSelectOne()
+        await oracle
+            .selectFromNoTable()
+            .select({ months: oracle.const(Temporal.Duration.from('P1Y2M'), CalendarDuration).months() })
+            .executeSelectOne()
         expect(lastSql).toBe('select extract(month from to_yminterval(:0)) as "months" from dual')
-        expect(await outcome(() => oracle.selectFromNoTable().select({ months: oracle.const(Temporal.Duration.from('P1D'), CalendarDuration).months() }).executeSelectOne())).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
+        expect(
+            await outcome(() =>
+                oracle
+                    .selectFromNoTable()
+                    .select({ months: oracle.const(Temporal.Duration.from('P1D'), CalendarDuration).months() })
+                    .executeSelectOne(),
+            ),
+        ).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
     })
 
     test('a-database-without-intervals-keeps-the-iso-text', async () => {
-        await mysql.update(tMySpan)
+        await mysql
+            .update(tMySpan)
             .set({ span: Temporal.Duration.from('-P1Y2W3DT0.000000001S') })
             .where(tMySpan.id.equals(1))
             .executeUpdate()
@@ -238,19 +290,33 @@ describe('DurationValues', () => {
             mysqlMilliseconds.digits = digits
             const sent: string[] = []
             for (const text of durations) {
-                await mysqlMilliseconds.update(tMyMillisecondsSpan).set({ span: Temporal.Duration.from(text) }).where(tMyMillisecondsSpan.id.equals(1)).executeUpdate()
+                await mysqlMilliseconds
+                    .update(tMyMillisecondsSpan)
+                    .set({ span: Temporal.Duration.from(text) })
+                    .where(tMyMillisecondsSpan.id.equals(1))
+                    .executeUpdate()
                 sent.push(String(lastParams[0]))
             }
             return sent
         }
         expect(await sentWith(3)).toEqual(['PT1.123S', '-PT2H0.999S', 'P1D', 'PT0S', 'PT59.5S', 'P1W'])
         for (const digits of [0, 3, 6, 9] as const) {
-            const truncated = durations.map(text => Temporal.Duration.from(Temporal.Duration.from(text).toString({ fractionalSecondDigits: digits, roundingMode: 'trunc' })).toString())
-            expect((await sentWith(digits)).map(text => Temporal.Duration.from(text).toString())).toEqual(truncated)
+            const truncated = durations.map((text) =>
+                Temporal.Duration.from(Temporal.Duration.from(text).toString({ fractionalSecondDigits: digits, roundingMode: 'trunc' })).toString(),
+            )
+            expect((await sentWith(digits)).map((text) => Temporal.Duration.from(text).toString())).toEqual(truncated)
         }
         // Another number of digits is a mistake of the connection
         mysqlMilliseconds.digits = 10
-        expect(await outcome(() => mysqlMilliseconds.update(tMyMillisecondsSpan).set({ span: Temporal.Duration.from('PT1S') }).where(tMyMillisecondsSpan.id.equals(1)).executeUpdate())).toBe('INVALID_CONFIGURATION')
+        expect(
+            await outcome(() =>
+                mysqlMilliseconds
+                    .update(tMyMillisecondsSpan)
+                    .set({ span: Temporal.Duration.from('PT1S') })
+                    .where(tMyMillisecondsSpan.id.equals(1))
+                    .executeUpdate(),
+            ),
+        ).toBe('INVALID_CONFIGURATION')
         mysqlMilliseconds.digits = 3
     })
 
@@ -258,8 +324,19 @@ describe('DurationValues', () => {
         // A field below the second may hold more than one second (1500 milliseconds are 1.5 seconds), and a fraction of
         // a second is written with the hours (Node 26.1's toString drops it there)
         const sent: string[] = []
-        for (const fields of [{ milliseconds: 1500 }, { seconds: 59, milliseconds: 1500 }, { microseconds: 2000001 }, { hours: 1, nanoseconds: 1 }, { days: -1, milliseconds: -1500 }, { weeks: 2, days: 1, minutes: 1, microseconds: 1 }]) {
-            await mysql.update(tMySpan).set({ span: Temporal.Duration.from(fields) }).where(tMySpan.id.equals(1)).executeUpdate()
+        for (const fields of [
+            { milliseconds: 1500 },
+            { seconds: 59, milliseconds: 1500 },
+            { microseconds: 2000001 },
+            { hours: 1, nanoseconds: 1 },
+            { days: -1, milliseconds: -1500 },
+            { weeks: 2, days: 1, minutes: 1, microseconds: 1 },
+        ]) {
+            await mysql
+                .update(tMySpan)
+                .set({ span: Temporal.Duration.from(fields) })
+                .where(tMySpan.id.equals(1))
+                .executeUpdate()
             sent.push(String(lastParams[0]))
         }
         expect(sent).toEqual(['PT1.5S', 'PT60.5S', 'PT2.000001S', 'PT1H0.000000001S', '-P1DT1.5S', 'P2W1DT1M0.000001S'])
@@ -274,7 +351,18 @@ describe('DurationValues', () => {
             state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff
             return (state >>> 8) % n
         }
-        const limits: Record<string, number> = { years: 5, months: 13, weeks: 6, days: 40, hours: 30, minutes: 70, seconds: 70, milliseconds: 3000, microseconds: 3000000, nanoseconds: 3000000000 }
+        const limits: Record<string, number> = {
+            years: 5,
+            months: 13,
+            weeks: 6,
+            days: 40,
+            hours: 30,
+            minutes: 70,
+            seconds: 70,
+            milliseconds: 3000,
+            microseconds: 3000000,
+            nanoseconds: 3000000000,
+        }
         const differences: string[] = []
         for (let i = 0; i < 3000; i++) {
             const sign = next(2) ? 1 : -1
@@ -288,9 +376,14 @@ describe('DurationValues', () => {
             await mysql.update(tMySpan).set({ span: duration }).where(tMySpan.id.equals(1)).executeUpdate()
             const text = String(lastParams[0])
             const back = Temporal.Duration.from(text)
-            const same = Temporal.Duration.compare(duration, back, { relativeTo: Temporal.PlainDate.from('2024-01-31') }) === 0
-                && duration.years === back.years && duration.months === back.months && duration.weeks === back.weeks && duration.days === back.days
-                && duration.hours === back.hours && duration.minutes === back.minutes
+            const same =
+                Temporal.Duration.compare(duration, back, { relativeTo: Temporal.PlainDate.from('2024-01-31') }) === 0 &&
+                duration.years === back.years &&
+                duration.months === back.months &&
+                duration.weeks === back.weeks &&
+                duration.days === back.days &&
+                duration.hours === back.hours &&
+                duration.minutes === back.minutes
             if (!same) {
                 differences.push(JSON.stringify(fields) + ' -> ' + text)
             }
@@ -310,7 +403,7 @@ describe('DurationValues', () => {
 
     test('the-function-of-sqlite-reads-the-parts-of-the-iso-text', () => {
         const part = sqlFn('tsq_duration_part')
-        const parts = (text: unknown) => ['M', 'D', 'S', 'N'].map(name => part(text, name))
+        const parts = (text: unknown) => ['M', 'D', 'S', 'N'].map((name) => part(text, name))
         expect(parts('P1Y2M3W4DT5H6M7.123456789S')).toEqual([14, 25, 18367, 123456789])
         expect(parts('-PT26H')).toEqual([0, 0, -93600, 0])
         expect(parts('p1dt1,25s')).toEqual([0, 1, 1, 250000000])
@@ -321,7 +414,13 @@ describe('DurationValues', () => {
     test('a-duration-to-add-must-be-a-duration-of-temporal', async () => {
         rowsToReturn = [{ day: '2024-02-01' }]
         const day = pg.const(Temporal.PlainDate.from('2024-01-31'), 'plainDate')
-        const add = (value: unknown) => outcome(() => pg.selectFromNoTable().select({ day: day.add(value as Temporal.Duration) }).executeSelectOne())
+        const add = (value: unknown) =>
+            outcome(() =>
+                pg
+                    .selectFromNoTable()
+                    .select({ day: day.add(value as Temporal.Duration) })
+                    .executeSelectOne(),
+            )
         expect(await add({ days: 1 })).toBe('sent')
         // Fields with different signs, a fraction, nothing of a duration
         expect(await add({ days: 1, hours: -1 })).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
@@ -332,8 +431,14 @@ describe('DurationValues', () => {
 
     test('the-fields-of-with-are-read-as-temporal-reads-them', () => {
         // Each case checked against Temporal's with of 2024-01-31 and 10:20:30.123456789
-        const date = (fields: object) => { const result = plainTemporalFieldsOf(fields, 'date'); return result && [result.year, result.month, result.day] }
-        const time = (fields: object) => { const result = plainTemporalFieldsOf(fields, 'time'); return result && [result.hour, result.minute, result.second, result.millisecond, result.microsecond, result.nanosecond] }
+        const date = (fields: object) => {
+            const result = plainTemporalFieldsOf(fields, 'date')
+            return result && [result.year, result.month, result.day]
+        }
+        const time = (fields: object) => {
+            const result = plainTemporalFieldsOf(fields, 'time')
+            return result && [result.hour, result.minute, result.second, result.millisecond, result.microsecond, result.nanosecond]
+        }
         expect(date({ month: 13 })).toEqual([undefined, 12, undefined])
         expect(date({ day: 1.7 })).toEqual([undefined, undefined, 1])
         expect(date({ day: '3' })).toEqual([undefined, undefined, 3])
@@ -354,7 +459,13 @@ describe('DurationValues', () => {
     test('with-rejects-the-fields-temporal-rejects', async () => {
         rowsToReturn = [{ day: '2024-02-29' }]
         const day = pg.const(Temporal.PlainDate.from('2024-01-31'), 'plainDate')
-        const withFields = (fields: unknown) => outcome(() => pg.selectFromNoTable().select({ day: day.with(fields as { day: number }) }).executeSelectOne())
+        const withFields = (fields: unknown) =>
+            outcome(() =>
+                pg
+                    .selectFromNoTable()
+                    .select({ day: day.with(fields as { day: number }) })
+                    .executeSelectOne(),
+            )
         expect(await withFields({ month: 2 })).toBe('sent')
         expect(await withFields({ day: 0 })).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
         expect(await withFields({})).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
@@ -363,7 +474,10 @@ describe('DurationValues', () => {
     test('the-options-of-round-are-read-as-temporal-reads-them', () => {
         // Each case checked against Temporal's round of a PlainTime and a PlainDateTime
         expect(plainTemporalRoundingOf('minute', 'time')).toEqual({ step: 60_000_000_000n, mode: 'halfExpand' })
-        expect(plainTemporalRoundingOf({ smallestUnit: 'hours', roundingIncrement: 12, roundingMode: 'floor' }, 'time')).toEqual({ step: 43_200_000_000_000n, mode: 'trunc' })
+        expect(plainTemporalRoundingOf({ smallestUnit: 'hours', roundingIncrement: 12, roundingMode: 'floor' }, 'time')).toEqual({
+            step: 43_200_000_000_000n,
+            mode: 'trunc',
+        })
         expect(plainTemporalRoundingOf({ smallestUnit: 'minute', roundingIncrement: 1.5 }, 'time')).toEqual({ step: 60_000_000_000n, mode: 'halfExpand' })
         expect(plainTemporalRoundingOf({ smallestUnit: 'second', roundingMode: 'expand' }, 'time')?.mode).toBe('ceil')
         expect(plainTemporalRoundingOf({ smallestUnit: 'second', roundingMode: 'halfCeil' }, 'time')?.mode).toBe('halfExpand')
@@ -388,7 +502,21 @@ describe('DurationValues', () => {
         expect(plainTemporalFieldsOf({ minute: -1 }, 'time', true)).toBeUndefined()
         rowsToReturn = [{ day: '2024-02-29' }]
         const day = pg.const(Temporal.PlainDate.from('2024-01-31'), 'plainDate')
-        expect(await outcome(() => pg.selectFromNoTable().select({ day: day.with({ month: 13 }, { overflow: 'reject' }) }).executeSelectOne())).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
-        expect(await outcome(async () => pg.selectFromNoTable().select({ day: day.add({ months: 1 }, { overflow: 'clamp' as 'reject' }) }).executeSelectOne())).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
+        expect(
+            await outcome(() =>
+                pg
+                    .selectFromNoTable()
+                    .select({ day: day.with({ month: 13 }, { overflow: 'reject' }) })
+                    .executeSelectOne(),
+            ),
+        ).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
+        expect(
+            await outcome(async () =>
+                pg
+                    .selectFromNoTable()
+                    .select({ day: day.add({ months: 1 }, { overflow: 'clamp' as 'reject' }) })
+                    .executeSelectOne(),
+            ),
+        ).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
     })
 })

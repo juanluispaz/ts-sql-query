@@ -6,12 +6,18 @@ import { describe, expect, test } from '../../lib/testRunner.js'
 import { queryContextOf, queryParamContextOf } from '#testing'
 import { IntType, StringType, getQueryContext, type DataTypeClass } from '#ts-sql-query'
 import {
-    getFunctionExecutingQuery, getQueryExecutionMetadata, getQueryExecutionName, getQueryExecutionStack, isSelectPageCountQuery,
+    getFunctionExecutingQuery,
+    getQueryExecutionMetadata,
+    getQueryExecutionName,
+    getQueryExecutionStack,
+    isSelectPageCountQuery,
 } from '#ts-sql-query/v1/queryRunners/QueryRunner'
 import { RealsType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class MoneyType extends RealsType<number, 'Money'> { static override readonly type = 'Money' }
+abstract class MoneyType extends RealsType<number, 'Money'> {
+    static override readonly type = 'Money'
+}
 
 function paramsBuiltAt(stack: string): any[] {
     const source = new Error('source')
@@ -61,10 +67,12 @@ describe('QueryRunner functions', () => {
         // A type adapter requested to send the third one as a text
         queryParamContextOf(params, 2).requestedType = StringType
         const context = getQueryContext('q', params)
-        expect([0, 1, 2].map(index => {
-            const param = context.getParam(index)
-            return [param?.originalType, param?.requestedType, param?.forceTypeCast, param?.isValueForColumn]
-        })).toEqual([
+        expect(
+            [0, 1, 2].map((index) => {
+                const param = context.getParam(index)
+                return [param?.originalType, param?.requestedType, param?.forceTypeCast, param?.isValueForColumn]
+            }),
+        ).toEqual([
             [IntType, IntType, true, false],
             [undefined, undefined, undefined, undefined],
             [MoneyType, StringType, false, false],
@@ -117,21 +125,38 @@ describe('QueryRunner functions', () => {
 
     test('async-function-executing-the-query', () => {
         const params = paramsBuiltAt('Error\n    at libraryInternals (/lib/x.js:1:1)\n    at async loadUsers (/app/users.ts:10)\n')
-        expect(getQueryContext('q', params).functionExecutingQuery).toEqual({ functionName: 'loadUsers', fileName: '/app/users.ts', lineNumber: '10', positionNumber: undefined })
+        expect(getQueryContext('q', params).functionExecutingQuery).toEqual({
+            functionName: 'loadUsers',
+            fileName: '/app/users.ts',
+            lineNumber: '10',
+            positionNumber: undefined,
+        })
     })
 
     test('top-level-code-executing-the-query', () => {
         const params = paramsBuiltAt('Error\n    at libraryInternals (/lib/x.js:1:1)\n    at /app/script.ts:7:2\n')
-        expect(getQueryContext('q', params).functionExecutingQuery).toEqual({ functionName: undefined, fileName: '/app/script.ts', lineNumber: '7', positionNumber: '2' })
+        expect(getQueryContext('q', params).functionExecutingQuery).toEqual({
+            functionName: undefined,
+            fileName: '/app/script.ts',
+            lineNumber: '7',
+            positionNumber: '2',
+        })
     })
 
     test('anonymous-function-executing-the-query', () => {
         const params = paramsBuiltAt('Error\n    at libraryInternals (/lib/x.js:1:1)\n    at <anonymous> (/app/script.ts:7:2)\n')
-        expect(getQueryContext('q', params).functionExecutingQuery).toEqual({ functionName: undefined, fileName: '/app/script.ts', lineNumber: '7', positionNumber: '2' })
+        expect(getQueryContext('q', params).functionExecutingQuery).toEqual({
+            functionName: undefined,
+            fileName: '/app/script.ts',
+            lineNumber: '7',
+            positionNumber: '2',
+        })
     })
 
     test('no-file-to-report', () => {
-        expect(getQueryContext('q', paramsBuiltAt('Error\n    at libraryInternals (/lib/x.js:1:1)\n    at eval (<anonymous>)\n')).functionExecutingQuery).toBeUndefined()
+        expect(
+            getQueryContext('q', paramsBuiltAt('Error\n    at libraryInternals (/lib/x.js:1:1)\n    at eval (<anonymous>)\n')).functionExecutingQuery,
+        ).toBeUndefined()
         expect(getQueryContext('q', paramsBuiltAt('Error without frames')).functionExecutingQuery).toBeUndefined()
     })
 

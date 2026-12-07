@@ -35,7 +35,10 @@ export function withoutNative(sqlDataType: SqlDataType): SqlDataType {
 }
 
 export async function checkCatalog(engine: CatalogEngine, cases: readonly CatalogCase[], table: string): Promise<void> {
-    await engine.createTable(table, cases.map((c, i) => 'c' + i + ' ' + c.ddl))
+    await engine.createTable(
+        table,
+        cases.map((c, i) => 'c' + i + ' ' + c.ddl),
+    )
     let texts: string[]
     try {
         texts = await engine.catalogTypes(table)
@@ -45,18 +48,38 @@ export async function checkCatalog(engine: CatalogEngine, cases: readonly Catalo
     const read = cases.map((c, i) => {
         const text = texts[i]!
         const sqlDataType = engine.from(text)
-        return { ddl: c.ddl, text, family: withoutNative(sqlDataType), native: sqlDataType.native, back: engine.of(sqlDataType), canonical: engine.of(c.family) }
+        return {
+            ddl: c.ddl,
+            text,
+            family: withoutNative(sqlDataType),
+            native: sqlDataType.native,
+            back: engine.of(sqlDataType),
+            canonical: engine.of(c.family),
+        }
     })
-    expect(read).toEqual(cases.map((c, i) => ({ ddl: c.ddl, text: texts[i], family: c.family, native: { [engine.database]: texts[i] }, back: texts[i], canonical: c.canonical })))
+    expect(read).toEqual(
+        cases.map((c, i) => ({
+            ddl: c.ddl,
+            text: texts[i],
+            family: c.family,
+            native: { [engine.database]: texts[i] },
+            back: texts[i],
+            canonical: c.canonical,
+        })),
+    )
 
-    const canonical = cases.filter(c => c.canonical !== undefined)
-    await engine.createTable(table + '_c', canonical.map((c, i) => 'c' + i + ' ' + c.canonical))
+    const canonical = cases.filter((c) => c.canonical !== undefined)
+    await engine.createTable(
+        table + '_c',
+        canonical.map((c, i) => 'c' + i + ' ' + c.canonical),
+    )
     let canonicalTexts: string[]
     try {
         canonicalTexts = await engine.catalogTypes(table + '_c')
     } finally {
         await engine.dropTable(table + '_c')
     }
-    expect(canonical.map((c, i) => ({ canonical: c.canonical, family: withoutNative(engine.from(canonicalTexts[i]!)) })))
-        .toEqual(canonical.map(c => ({ canonical: c.canonical, family: withoutNative(engine.from(c.canonical!)) })))
+    expect(canonical.map((c, i) => ({ canonical: c.canonical, family: withoutNative(engine.from(canonicalTexts[i]!)) }))).toEqual(
+        canonical.map((c) => ({ canonical: c.canonical, family: withoutNative(engine.from(c.canonical!)) })),
+    )
 }

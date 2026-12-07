@@ -19,7 +19,7 @@ const IMPORTERS: Readonly<Record<string, string>> = {
     'undistributed/testing/infra.ts': 'the helpers of the tests, not distributed',
 }
 
-const statements = modulesIn(SRC).flatMap(path => statementsOf(path))
+const statements = modulesIn(SRC).flatMap((path) => statementsOf(path))
 
 describe('The modules with effects when they are loaded', () => {
     test('side-effects-of-the-package-is-only-the-registry-of-the-data-types', () => {
@@ -28,12 +28,12 @@ describe('The modules with effects when they are loaded', () => {
     })
 
     test('only-the-registry-of-the-data-types-is-imported-without-names', () => {
-        const problems = statements.filter(statement => statement.unassigned && statement.to !== REGISTER)
-        expect(problems.map(statement => statement.from + ' -> ' + statement.to)).toEqual([])
+        const problems = statements.filter((statement) => statement.unassigned && statement.to !== REGISTER)
+        expect(problems.map((statement) => statement.from + ' -> ' + statement.to)).toEqual([])
     })
 
     test('the-modules-a-user-starts-from-load-the-registry', () => {
-        const importers = statements.filter(statement => statement.unassigned && statement.to === REGISTER).map(statement => statement.from)
+        const importers = statements.filter((statement) => statement.unassigned && statement.to === REGISTER).map((statement) => statement.from)
         expect(importers.sort()).toEqual(Object.keys(IMPORTERS).sort())
     })
 })

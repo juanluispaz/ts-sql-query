@@ -18,9 +18,11 @@ for (const { version, compatibilityVersion, label } of await environmentVersions
     const enabled = isRealDbEnabled('mysql', 'docker', version, 'mysql2')
     // MySQL 8.0 doesn't find a TIME in a prepared statement with an in list of several values sent as text (Bun SQL
     // prepares every statement; mysql2 and mariadb don't): test/ENGINE_SUPPORT.md
-    const bunSqlLimitOf = closestImage('mysql', version) === 'mysql:8.0'
-        ? (_zone: string, caseName: string) => caseName.startsWith('send in | t TIME') ? 'MySQL 8.0 does not find a TIME in a prepared in list of several values' : undefined
-        : undefined
+    const bunSqlLimitOf =
+        closestImage('mysql', version) === 'mysql:8.0'
+            ? (_zone: string, caseName: string) =>
+                  caseName.startsWith('send in | t TIME') ? 'MySQL 8.0 does not find a TIME in a prepared in list of several values' : undefined
+            : undefined
     describeLocalTemporalValuesInAnyZone({
         database: 'MySQL' + label,
         compatibilityVersion,
@@ -35,7 +37,12 @@ for (const { version, compatibilityVersion, label } of await environmentVersions
             { runner: 'MySql2PoolQueryRunner', enabled, needsConnection: true },
             { runner: 'MariaDBQueryRunner', enabled, needsConnection: true },
             { runner: 'MariaDBPoolQueryRunner', enabled, needsConnection: true },
-            { runner: 'BunSqlMySqlQueryRunner', enabled: isBun && isRealDbEnabled('mysql', 'docker', version, 'bun_sql_mysql'), needsConnection: true, limitOf: bunSqlLimitOf },
+            {
+                runner: 'BunSqlMySqlQueryRunner',
+                enabled: isBun && isRealDbEnabled('mysql', 'docker', version, 'bun_sql_mysql'),
+                needsConnection: true,
+                limitOf: bunSqlLimitOf,
+            },
         ],
     })
 }

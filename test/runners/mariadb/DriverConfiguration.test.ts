@@ -8,12 +8,13 @@ import { MariaDBQueryRunner, MariaDBPoolQueryRunner } from '#ts-sql-query/mariad
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mariadb/runners.js'
 
-const SQL = "select cast(1.50 as decimal(10, 2)) as amount, cast(12345678901234567 as signed) as big, cast('2024-01-14' as date) as d, cast('2024-01-14 09:15:30.123' as datetime(3)) as dt, 'text' as s"
+const SQL =
+    "select cast(1.50 as decimal(10, 2)) as amount, cast(12345678901234567 as signed) as big, cast('2024-01-14' as date) as d, cast('2024-01-14 09:15:30.123' as datetime(3)) as dt, 'text' as s"
 const EXPECTED = { amount: '1.50', big: 12345678901234567n, d: '2024-01-14', dt: '2024-01-14 09:15:30.123', s: 'text' }
 
 // What a user can configure on the connection that changes the values or the shape of the rows
 const USER_OPTIONS = {
-    typeCast: (column: { type: string }, next: () => unknown) => column.type === 'VAR_STRING' ? 'USER' : next(),
+    typeCast: (column: { type: string }, next: () => unknown) => (column.type === 'VAR_STRING' ? 'USER' : next()),
     rowsAsArray: true,
     metaAsArray: true,
     nestTables: true,
@@ -40,7 +41,11 @@ describe.skipIf(!isRealDbEnabled('mariadb', 'docker', 'newest', 'mariadb'))('mar
             const runner = new MariaDBQueryRunner(connection)
             expect(await runner.executeQuery('selectOneRow', SQL, [])).toEqual(EXPECTED)
             // The id of an inserted row is a bigint, exact, not a rounded number
-            await runner.executeQuery('executeDatabaseSchemaModification', 'create temporary table rt_conf_ids (id bigint auto_increment primary key, v int) auto_increment = 9007199254740993', [])
+            await runner.executeQuery(
+                'executeDatabaseSchemaModification',
+                'create temporary table rt_conf_ids (id bigint auto_increment primary key, v int) auto_increment = 9007199254740993',
+                [],
+            )
             expect(await runner.executeQuery('insertReturningLastInsertedId', 'insert into rt_conf_ids (v) values (1)', [])).toBe(9007199254740993n)
             // The connection keeps its options for its own queries
             const own = await connection.query(SQL)

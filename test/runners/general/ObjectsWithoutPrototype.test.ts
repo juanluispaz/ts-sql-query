@@ -7,7 +7,7 @@ import { assertType, type Exact } from '../../lib/assertType.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { MockQueryRunner, Table } from '#ts-sql-query'
 
-class DB extends PostgreSqlConnection<'DB'> { }
+class DB extends PostgreSqlConnection<'DB'> {}
 
 class TItem extends Table<DB, 'TItem'> {
     id = this.column('id', 'int')
@@ -29,11 +29,13 @@ const tOwner = new TOwner()
 let lastQuery = ''
 let lastParams: unknown[] = []
 let nextRows: unknown[] = []
-const connection = new DB(new MockQueryRunner((_type, query, params) => {
-    lastQuery = query
-    lastParams = [...params]
-    return nextRows
-}))
+const connection = new DB(
+    new MockQueryRunner((_type, query, params) => {
+        lastQuery = query
+        lastParams = [...params]
+        return nextRows
+    }),
+)
 
 function withoutPrototype<T extends object>(value: T): T {
     return Object.assign(Object.create(null) as object, value) as T
@@ -42,17 +44,18 @@ function withoutPrototype<T extends object>(value: T): T {
 describe('An object without prototype works as an object literal', () => {
     test('a-projection-with-a-table-inside-an-object-without-prototype', async () => {
         nextRows = [{ id: 1, 'info.owner.id': 2, 'info.owner.name': 'Ann' }]
-        const literal = await connection.selectFrom(tItem)
-            .innerJoin(tOwner).on(tOwner.id.equals(tItem.id))
+        const literal = await connection
+            .selectFrom(tItem)
+            .innerJoin(tOwner)
+            .on(tOwner.id.equals(tItem.id))
             .select({ id: tItem.id, info: { owner: tOwner } })
             .executeSelectMany()
         const literalQuery = lastQuery
         const projection = { id: tItem.id, info: withoutPrototype({ owner: tOwner }) }
-        const rows = await connection.selectFrom(tItem)
-            .innerJoin(tOwner).on(tOwner.id.equals(tItem.id))
-            .select(projection)
-            .executeSelectMany()
-        expect(lastQuery).toBe('select item.id as id, owner.id as "info.owner.id", owner.name as "info.owner.name" from item inner join owner on owner.id = item.id')
+        const rows = await connection.selectFrom(tItem).innerJoin(tOwner).on(tOwner.id.equals(tItem.id)).select(projection).executeSelectMany()
+        expect(lastQuery).toBe(
+            'select item.id as id, owner.id as "info.owner.id", owner.name as "info.owner.name" from item inner join owner on owner.id = item.id',
+        )
         expect(lastQuery).toBe(literalQuery)
         assertType<Exact<typeof rows, typeof literal>>()
         expect(rows).toEqual([{ id: 1, info: { owner: { id: 2, name: 'Ann' } } }])
@@ -61,8 +64,10 @@ describe('An object without prototype works as an object literal', () => {
     test('a-dynamic-definition-with-a-table-inside-a-group-without-prototype', async () => {
         nextRows = []
         const fields = withoutPrototype({ item: withoutPrototype({ owner: tOwner }) })
-        await connection.selectFrom(tItem)
-            .innerJoin(tOwner).on(tOwner.id.equals(tItem.id))
+        await connection
+            .selectFrom(tItem)
+            .innerJoin(tOwner)
+            .on(tOwner.id.equals(tItem.id))
             .where(connection.dynamicConditionFor(fields).withValues({ item: { owner: { name: { equals: 'Ann' } } } }))
             .select({ id: tItem.id })
             .executeSelectMany()

@@ -14,16 +14,20 @@ describeOverADriverTransaction({
     async open() {
         const db = await acquireRunnerTestDatabase()
         const connection = mysql2.createConnection({ host: db.host, port: db.port, user: db.user, password: db.password, database: db.database })
-        const run = (sql: string) => new Promise<any>((resolve, reject) => connection.query(sql, (error: unknown, result: unknown) => error ? reject(error) : resolve(result)))
+        const run = (sql: string) =>
+            new Promise<any>((resolve, reject) => connection.query(sql, (error: unknown, result: unknown) => (error ? reject(error) : resolve(result))))
         return {
-            begin: fn => inManualTransaction(connection, run, fn),
+            begin: (fn) => inManualTransaction(connection, run, fn),
             run,
             count: async () => Number((await run('select count(*) as n from rt_given'))[0].n),
-            close: async () => { await new Promise<void>(resolve => connection.end(() => resolve())); await db.release() },
+            close: async () => {
+                await new Promise<void>((resolve) => connection.end(() => resolve()))
+                await db.release()
+            },
         }
     },
-    createRunner: transaction => new MySql2QueryRunner(transaction, { forUseInTransaction: true }),
-    createRunnerWhoseBeginCommits: transaction => new MySql2QueryRunner(transaction),
+    createRunner: (transaction) => new MySql2QueryRunner(transaction, { forUseInTransaction: true }),
+    createRunnerWhoseBeginCommits: (transaction) => new MySql2QueryRunner(transaction),
 })
 
 describeOverADriverTransaction({
@@ -32,12 +36,25 @@ describeOverADriverTransaction({
     async open() {
         const db = await acquireRunnerTestDatabase()
         const { SQL } = await import('bun')
-        const sql = new SQL({ adapter: 'mysql', hostname: db.host, port: db.port, username: db.user, password: db.password, database: db.database, foundRows: true, allowPublicKeyRetrieval: true, max: 2 })
+        const sql = new SQL({
+            adapter: 'mysql',
+            hostname: db.host,
+            port: db.port,
+            username: db.user,
+            password: db.password,
+            database: db.database,
+            foundRows: true,
+            allowPublicKeyRetrieval: true,
+            max: 2,
+        })
         return {
-            begin: fn => sql.begin(fn) as Promise<any>,
-            run: sql_ => sql.unsafe(sql_),
+            begin: (fn) => sql.begin(fn) as Promise<any>,
+            run: (sql_) => sql.unsafe(sql_),
             count: async () => Number((await sql.unsafe('select count(*) as n from rt_given'))[0].n),
-            close: async () => { await sql.close(); await db.release() },
+            close: async () => {
+                await sql.close()
+                await db.release()
+            },
         }
     },
     async createRunner(transaction) {

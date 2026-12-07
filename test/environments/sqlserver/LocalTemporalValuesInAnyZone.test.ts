@@ -30,7 +30,7 @@ for (const { version, compatibilityVersion, label } of await environmentVersions
         dialect: sqlServerTemporalDialect,
         probe,
         acquire: () => acquireOn(version),
-        runners: runners.flatMap(runner => [
+        runners: runners.flatMap((runner) => [
             { runner, label: `${runner} (useUTC: true)`, options: { useUTC: true }, enabled: enabledOn, needsConnection: true },
             // useUTC: false is only valid with the process in UTC (see the requirements below)
             { runner, label: `${runner} (useUTC: false)`, options: { useUTC: false }, enabled: enabledOn, needsConnection: true, zones: ['UTC'] },
@@ -45,14 +45,26 @@ describeRunnerRequirements({
     probe,
     acquire,
     enabled: enabled && isEnvironmentVersionSelected('sqlserver', 'newest'),
-    requirements: runners.flatMap(runner => {
-        const rejected = runner === 'MssqlPoolPromiseQueryRunner' ? 'rejected when created or at its first query' as const : 'rejected' as const
+    requirements: runners.flatMap((runner) => {
+        const rejected = runner === 'MssqlPoolPromiseQueryRunner' ? ('rejected when created or at its first query' as const) : ('rejected' as const)
         return [
-            { title: `${runner} with useUTC: false is rejected in Europe/Madrid`, runner, options: { useUTC: false }, zone: 'Europe/Madrid', expected: rejected },
+            {
+                title: `${runner} with useUTC: false is rejected in Europe/Madrid`,
+                runner,
+                options: { useUTC: false },
+                zone: 'Europe/Madrid',
+                expected: rejected,
+            },
             { title: `${runner} with useUTC: false is rejected in Asia/Tokyo`, runner, options: { useUTC: false }, zone: 'Asia/Tokyo', expected: rejected },
             { title: `${runner} with useUTC: false is accepted in UTC`, runner, options: { useUTC: false }, zone: 'UTC', expected: 'created' as const },
             { title: `${runner} with useUTC: false is accepted in Etc/UTC`, runner, options: { useUTC: false }, zone: 'Etc/UTC', expected: 'created' as const },
-            { title: `${runner} with useUTC: true is accepted in Europe/Madrid`, runner, options: { useUTC: true }, zone: 'Europe/Madrid', expected: 'created' as const },
+            {
+                title: `${runner} with useUTC: true is accepted in Europe/Madrid`,
+                runner,
+                options: { useUTC: true },
+                zone: 'Europe/Madrid',
+                expected: 'created' as const,
+            },
             { title: `${runner} without useUTC is accepted in Europe/Madrid`, runner, zone: 'Europe/Madrid', expected: 'created' as const },
         ]
     }),

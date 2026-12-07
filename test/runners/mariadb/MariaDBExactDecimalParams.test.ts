@@ -11,7 +11,9 @@ import { acquireRunnerTestDatabase } from '../../db/mariadb/runners.js'
 import { DecimalsType, TsSqlError } from '#ts-sql-query'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
-abstract class AmountType extends DecimalsType<string, 'Amount'> { static override readonly type = 'Amount' }
+abstract class AmountType extends DecimalsType<string, 'Amount'> {
+    static override readonly type = 'Amount'
+}
 
 // 30 digits, 10 of them decimals: a double keeps about 16
 const exact = '12345678901234567890.1234567891'
@@ -53,7 +55,12 @@ describe.skipIf(!isRealDbEnabled('mariadb', 'docker', 'newest', 'mariadb'))('Mar
         } catch (e) {
             error = e
         }
-        expect(error instanceof TsSqlError ? error.errorReason : undefined).toEqual({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: '1.' + '1'.repeat(31), typeName: 'Amount', paramIndex: 0 })
+        expect(error instanceof TsSqlError ? error.errorReason : undefined).toEqual({
+            reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE',
+            value: '1.' + '1'.repeat(31),
+            typeName: 'Amount',
+            paramIndex: 0,
+        })
         expect(params).toEqual([])
     })
 })

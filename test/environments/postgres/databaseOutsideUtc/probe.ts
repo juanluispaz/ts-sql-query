@@ -15,7 +15,7 @@ import { reasonOf } from '../../../runners/lib/runnerContract.js'
 interface Config {
     mode: 'scenario' | 'firstQuery' | 'timeWithTimeZone' | 'declaredTypes'
     runner: string
-    options: { table?: string, compatibilityVersion?: number, declaredZone?: string, utc?: boolean, declaredTypes?: boolean }
+    options: { table?: string; compatibilityVersion?: number; declaredZone?: string; utc?: boolean; declaredTypes?: boolean }
     connection: { uri: string } | undefined
 }
 
@@ -25,7 +25,12 @@ const compatibilityVersion = config.options.compatibilityVersion ?? Number.POSIT
 // The zone of the session (PGlite: of its database): Madrid, or UTC with the option utc
 const zone = config.options.utc ? 'UTC' : 'Europe/Madrid'
 // The types of the runner, with declaredTypes: the OID of a timestamp and of a time
-const oidTypes = config.options.declaredTypes ? { driverTypeOf: (param: QueryParamContext) => param.requestedType?.type === 'localDateTime' ? 1114 : param.requestedType?.type === 'localTime' ? 1083 : undefined } : undefined
+const oidTypes = config.options.declaredTypes
+    ? {
+          driverTypeOf: (param: QueryParamContext) =>
+              param.requestedType?.type === 'localDateTime' ? 1114 : param.requestedType?.type === 'localTime' ? 1083 : undefined,
+      }
+    : undefined
 
 class MadridConnection extends PostgreSqlConnection<'MadridConnection'> {
     protected override databaseTimeZone = 'Europe/Madrid'
@@ -88,7 +93,7 @@ const summer = new Date('2024-07-14T09:15:30.123Z')
 const old = new Date('1960-07-14T09:15:30.123Z')
 const time17 = new Date('1970-01-01T17:00:00.000Z')
 
-const iso = (value: unknown): unknown => value instanceof Date ? value.toISOString() : value
+const iso = (value: unknown): unknown => (value instanceof Date ? value.toISOString() : value)
 const isoRow = (row: object): Record<string, unknown> => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, iso(value)]))
 
 async function outcomeOf(execute: () => Promise<unknown>): Promise<string> {
@@ -101,7 +106,7 @@ async function outcomeOf(execute: () => Promise<unknown>): Promise<string> {
 }
 
 /** The runner, with its session in the zone (Europe/Madrid unless utc), and the driver it holds, for the SQL of the test (raw) */
-async function createRunner(): Promise<{ runner: QueryRunner, raw: (sql: string) => Promise<any[]>, close: () => Promise<unknown> }> {
+async function createRunner(): Promise<{ runner: QueryRunner; raw: (sql: string) => Promise<any[]>; close: () => Promise<unknown> }> {
     switch (config.runner) {
         case 'PgQueryRunner': {
             const { default: pg } = await import('pg')
@@ -120,13 +125,13 @@ async function createRunner(): Promise<{ runner: QueryRunner, raw: (sql: string)
             const { default: postgres } = await import('postgres')
             const { PostgresQueryRunner } = await import('#ts-sql-query/postgresql/postgres')
             const sql = postgres(uri, { max: 2, onnotice: () => undefined, connection: { TimeZone: zone } })
-            return { runner: new PostgresQueryRunner(sql, oidTypes), raw: async (text) => [...await sql.unsafe(text)], close: () => sql.end() }
+            return { runner: new PostgresQueryRunner(sql, oidTypes), raw: async (text) => [...(await sql.unsafe(text))], close: () => sql.end() }
         }
         case 'BunSqlPostgresQueryRunner': {
             const { SQL } = await import('bun')
             const { BunSqlPostgresQueryRunner } = await import('#ts-sql-query/postgresql/bun-sql')
             const sql = new SQL(uri, { max: 2, connection: { TimeZone: zone } })
-            return { runner: new BunSqlPostgresQueryRunner(sql), raw: async (text) => [...await sql.unsafe(text)], close: () => sql.close() }
+            return { runner: new BunSqlPostgresQueryRunner(sql), raw: async (text) => [...(await sql.unsafe(text))], close: () => sql.close() }
         }
         case 'PgLiteQueryRunner': {
             const { PGlite } = await import('@electric-sql/pglite')
@@ -135,7 +140,11 @@ async function createRunner(): Promise<{ runner: QueryRunner, raw: (sql: string)
             const db = await PGlite.create('memory://', { postgresqlconf: [`timezone = '${zone}'`] })
             // Every function of the library, as the schema of the tests creates them: the connection says they are installed
             const schema = await readFile(new URL('../../../db/postgres/domain/schema.sql', import.meta.url), 'utf8')
-            for (let start = schema.indexOf('CREATE OR REPLACE FUNCTION tsq_'); start >= 0; start = schema.indexOf('CREATE OR REPLACE FUNCTION tsq_', start + 1)) {
+            for (
+                let start = schema.indexOf('CREATE OR REPLACE FUNCTION tsq_');
+                start >= 0;
+                start = schema.indexOf('CREATE OR REPLACE FUNCTION tsq_', start + 1)
+            ) {
                 const body = schema.indexOf('$$', start)
                 await db.exec(schema.slice(start, schema.indexOf('$$;', body + 2) + 3))
             }
@@ -157,12 +166,21 @@ export interface ScenarioResult {
     aggregated: unknown[]
     currentTimestampDrift: number
     constTimeToday: unknown
-    summerTime: { stored: unknown[], read: unknown }
-    timeAfterMidnight: { stored: unknown[], read: unknown, where: number[] }
-    timeWithTimeZone: { delivered: unknown, read: unknown, hours: unknown }
+    summerTime: { stored: unknown[]; read: unknown }
+    timeAfterMidnight: { stored: unknown[]; read: unknown; where: number[] }
+    timeWithTimeZone: { delivered: unknown; read: unknown; hours: unknown }
     repeated: unknown
     skipped: unknown
-    instant: { stored: unknown[], read: unknown[], where: number[], aggregated: unknown[], currentDrift: number, repeated: unknown, methods: unknown, declared: unknown }
+    instant: {
+        stored: unknown[]
+        read: unknown[]
+        where: number[]
+        aggregated: unknown[]
+        currentDrift: number
+        repeated: unknown
+        methods: unknown
+        declared: unknown
+    }
     zoned: unknown
     nativeNextDay: string
 }
@@ -174,47 +192,79 @@ async function scenario(): Promise<ScenarioResult> {
         await raw('create table ' + tableName + ' (id int primary key, ts timestamp(3), tstz timestamptz, t time(3), ttz timetz(3))')
         try {
             const conn = new MadridConnection(runner)
-            const session = (await raw('select current_setting(\'TimeZone\') as s'))[0].s
+            const session = (await raw("select current_setting('TimeZone') as s"))[0].s
             // Sent: stored as the wall clock of Madrid of the instant (1960 at +01:00, summer at +02:00)
             await conn.insertInto(tMoment).set({ id: 1, ts: winter, tstz: winter, t: time17 }).executeInsert()
-            await conn.insertInto(tMoment).values([{ id: 2, ts: summer, tstz: summer }, { id: 5, ts: old }]).executeInsert()
-            const stored = await raw(`select id, ts::text as ts, to_char(tstz at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS') as tstz_utc, t::text as t from ${tableName} order by id`)
+            await conn
+                .insertInto(tMoment)
+                .values([
+                    { id: 2, ts: summer, tstz: summer },
+                    { id: 5, ts: old },
+                ])
+                .executeInsert()
+            const stored = await raw(
+                `select id, ts::text as ts, to_char(tstz at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS') as tstz_utc, t::text as t from ${tableName} order by id`,
+            )
             // Written by another program of this database: wall clocks of Madrid, and a time with its own offset
             await raw(`insert into ${tableName} values (3, '2024-01-14 10:15:30.123', '2024-01-14 10:15:30.123', '18:00', '19:30:15.123+09')`)
             // Read: the instant, with the date functions in UTC
-            const read = (await conn.selectFrom(tMoment).where(tMoment.id.in([1, 2, 3, 5]))
-                .select({
-                    id: tMoment.id, ts: tMoment.ts, tstz: tMoment.tstz, t: tMoment.t,
-                    hours: tMoment.ts.getHours(), date: tMoment.ts.getDate(), month: tMoment.ts.getMonth(), year: tMoment.ts.getFullYear(), time: tMoment.ts.getTime(),
-                    tHours: tMoment.t.getHours(), same: tMoment.ts.equals(tMoment.tstz),
-                })
-                .orderBy('id').executeSelectMany()).map(isoRow)
+            const read = (
+                await conn
+                    .selectFrom(tMoment)
+                    .where(tMoment.id.in([1, 2, 3, 5]))
+                    .select({
+                        id: tMoment.id,
+                        ts: tMoment.ts,
+                        tstz: tMoment.tstz,
+                        t: tMoment.t,
+                        hours: tMoment.ts.getHours(),
+                        date: tMoment.ts.getDate(),
+                        month: tMoment.ts.getMonth(),
+                        year: tMoment.ts.getFullYear(),
+                        time: tMoment.ts.getTime(),
+                        tHours: tMoment.t.getHours(),
+                        same: tMoment.ts.equals(tMoment.tstz),
+                    })
+                    .orderBy('id')
+                    .executeSelectMany()
+            ).map(isoRow)
             // Compared: with the wall clock of Madrid of the instant
-            const idsWhere = async (query: { executeSelectMany(): Promise<{ id: number }[]> }) => (await query.executeSelectMany()).map(row => row.id)
+            const idsWhere = async (query: { executeSelectMany(): Promise<{ id: number }[]> }) => (await query.executeSelectMany()).map((row) => row.id)
             const whereTs = await idsWhere(conn.selectFrom(tMoment).where(tMoment.ts.equals(winter)).select({ id: tMoment.id }).orderBy('id'))
             const whereOld = await idsWhere(conn.selectFrom(tMoment).where(tMoment.ts.equals(old)).select({ id: tMoment.id }).orderBy('id'))
             const whereT = await idsWhere(conn.selectFrom(tMoment).where(tMoment.t.equals(time17)).select({ id: tMoment.id }).orderBy('id'))
             // Inside the JSON of an aggregated array
-            const aggregated = (await conn.selectFrom(tMoment).where(tMoment.id.in([1, 2])).selectOneColumn(conn.aggregateAsArrayOfOneColumn(tMoment.ts)).executeSelectOne()).map(iso)
+            const aggregated = (
+                await conn
+                    .selectFrom(tMoment)
+                    .where(tMoment.id.in([1, 2]))
+                    .selectOneColumn(conn.aggregateAsArrayOfOneColumn(tMoment.ts))
+                    .executeSelectOne()
+            ).map(iso)
             // The current date and time of the database, read as its instant
             const before = Date.now()
-            const currentTimestampDrift = Math.abs((await conn.selectFromNoTable().selectOneColumn(conn.currentTimestamp()).executeSelectOne()).getTime() - before)
+            const currentTimestampDrift = Math.abs(
+                (await conn.selectFromNoTable().selectOneColumn(conn.currentTimestamp()).executeSelectOne()).getTime() - before,
+            )
             // A localTime on today, the current date of the database
             const today = new MadridTodayConnection(runner)
             const constTimeToday = iso(await today.selectFromNoTable().selectOneColumn(today.const(time17, 'localTime')).executeSelectOne())
             // A localTime on a day of summer, the reference date: written and read with the offset of that day (18:00 in
             // Madrid is 16:00Z in summer)
             const summerConn = new MadridSummerConnection(runner)
-            await summerConn.insertInto(tMoment).set({ id: 4, t: new Date('2024-07-14T16:00:00.000Z') }).executeInsert()
+            await summerConn
+                .insertInto(tMoment)
+                .set({ id: 4, t: new Date('2024-07-14T16:00:00.000Z') })
+                .executeInsert()
             const summerTime = {
-                stored: (await raw(`select t::text as t from ${tableName} where id = 4`)).map(row => row.t),
+                stored: (await raw(`select t::text as t from ${tableName} where id = 4`)).map((row) => row.t),
                 read: iso(await summerConn.selectFrom(tMoment).where(tMoment.id.equals(4)).selectOneColumn(tMoment.t).executeSelectOne()),
             }
             // A localTime after midnight in Madrid (00:30, 23:30Z of the day before)
             const afterMidnight = new Date('1969-12-31T23:30:00.000Z')
             await conn.insertInto(tMoment).set({ id: 9, t: afterMidnight }).executeInsert()
             const timeAfterMidnight = {
-                stored: (await raw(`select t::text as t from ${tableName} where id = 9`)).map(row => row.t),
+                stored: (await raw(`select t::text as t from ${tableName} where id = 9`)).map((row) => row.t),
                 read: iso(await conn.selectFrom(tMoment).where(tMoment.id.equals(9)).selectOneColumn(tMoment.t).executeSelectOne()),
                 where: await idsWhere(conn.selectFrom(tMoment).where(tMoment.t.equals(afterMidnight)).select({ id: tMoment.id }).orderBy('id')),
             }
@@ -232,48 +282,145 @@ async function scenario(): Promise<ScenarioResult> {
             // instant, the current instant of the database, and a wall clock that Madrid repeats taken in winter time
             const instantWinter = Temporal.Instant.from('2024-01-14T09:15:30.123Z')
             await conn.insertInto(tInstantMoment).set({ id: 11, ts: instantWinter, tstz: instantWinter }).executeInsert()
-            const instantText = (value: unknown): unknown => value instanceof Temporal.Instant ? value.toString() : value
+            const instantText = (value: unknown): unknown => (value instanceof Temporal.Instant ? value.toString() : value)
             const beforeInstant = Temporal.Now.instant()
             const instant = {
-                stored: await raw(`select ts::text as ts, to_char(tstz at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS') as tstz_utc from ${tableName} where id = 11`),
-                read: (await conn.selectFrom(tInstantMoment).where(tInstantMoment.id.in([1, 3, 11])).select({ id: tInstantMoment.id, ts: tInstantMoment.ts, tstz: tInstantMoment.tstz }).orderBy('id').executeSelectMany())
-                    .map(row => ({ id: row.id, ts: instantText(row.ts), tstz: instantText(row.tstz) })),
-                where: await idsWhere(conn.selectFrom(tInstantMoment).where(tInstantMoment.ts.equals(instantWinter)).select({ id: tInstantMoment.id }).orderBy('id')),
-                aggregated: (await conn.selectFrom(tInstantMoment).where(tInstantMoment.id.in([1, 11])).selectOneColumn(conn.aggregateAsArrayOfOneColumn(tInstantMoment.ts)).executeSelectOne()).map(instantText),
-                currentDrift: Math.abs(Number((await conn.selectFromNoTable().selectOneColumn(conn.currentInstant()).executeSelectOne()).since(beforeInstant).total('millisecond'))),
-                repeated: instantText(await conn.selectFrom(tInstantMoment).where(tInstantMoment.id.equals(7)).selectOneColumn(tInstantMoment.ts).executeSelectOne()),
-            // Its epoch, its date and time in the zone of the database, and a wall clock of that zone as an instant
-            methods: await conn.selectFrom(tInstantMoment).where(tInstantMoment.id.equals(11)).select({
-                milliseconds: tInstantMoment.ts.epochMilliseconds(), nanoseconds: tInstantMoment.tstz.epochNanoseconds(),
-                wall: tInstantMoment.ts.toPlainDateTime(), zonedWall: tInstantMoment.tstz.toPlainDateTime(), hour: tInstantMoment.tstz.toPlainDateTime().hour(),
-                instant: tInstantMoment.tsPlain.toInstant(),
-                // A date and time without zone gives the parts of its digits, the wall clock of Madrid
-                plainHour: tInstantMoment.tsPlain.hour(), plainDay: tInstantMoment.tsPlain.toPlainDate(),
-                // Its arithmetic, on its wall clock in UTC, and the instant of its epoch: instants again
-                plusAnHour: tInstantMoment.ts.add({ hours: 1 }), hourOf: tInstantMoment.tstz.round('hour'),
-                ofItsEpoch: conn.instantFromEpochMilliseconds(tInstantMoment.ts.epochMilliseconds()),
-            }).executeSelectOne().then(row => ({ ...row, nanoseconds: String(row.nanoseconds), wall: String(row.wall), zonedWall: String(row.zonedWall), instant: String(row.instant), plainDay: String(row.plainDay), plusAnHour: String(row.plusAnHour), hourOf: String(row.hourOf), ofItsEpoch: String(row.ofItsEpoch) })),
-            // Declared without zone: the column is its own date and time in the zone of the database, written as it is
-            // where it is taken to it, and taken to UTC where its getters and its arithmetic need it, as without it
-            declared: await conn.selectFrom(tInstantMoment).where(tInstantMoment.id.equals(11)).select({
-                milliseconds: tInstantMoment.tsDeclared.epochMilliseconds(), wall: tInstantMoment.tsDeclared.toPlainDateTime(),
-                plusAnHour: tInstantMoment.tsDeclared.add({ hours: 1 }), localWall: tInstantMoment.tsLocalDeclared.toPlainDateTime(),
-                localHour: tInstantMoment.tsLocalDeclared.getHours(), localHourUndeclared: tInstantMoment.tsLocal.getHours(),
-                localInstant: tInstantMoment.tsLocalDeclared.toInstant(), localPlusAnHour: tInstantMoment.tsLocalDeclared.toInstant().add({ hours: 1 }),
-            }).executeSelectOne().then(row => ({ ...row, wall: String(row.wall), plusAnHour: String(row.plusAnHour), localWall: String(row.localWall), localInstant: String(row.localInstant), localPlusAnHour: String(row.localPlusAnHour) })),
+                stored: await raw(
+                    `select ts::text as ts, to_char(tstz at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS') as tstz_utc from ${tableName} where id = 11`,
+                ),
+                read: (
+                    await conn
+                        .selectFrom(tInstantMoment)
+                        .where(tInstantMoment.id.in([1, 3, 11]))
+                        .select({ id: tInstantMoment.id, ts: tInstantMoment.ts, tstz: tInstantMoment.tstz })
+                        .orderBy('id')
+                        .executeSelectMany()
+                ).map((row) => ({ id: row.id, ts: instantText(row.ts), tstz: instantText(row.tstz) })),
+                where: await idsWhere(
+                    conn.selectFrom(tInstantMoment).where(tInstantMoment.ts.equals(instantWinter)).select({ id: tInstantMoment.id }).orderBy('id'),
+                ),
+                aggregated: (
+                    await conn
+                        .selectFrom(tInstantMoment)
+                        .where(tInstantMoment.id.in([1, 11]))
+                        .selectOneColumn(conn.aggregateAsArrayOfOneColumn(tInstantMoment.ts))
+                        .executeSelectOne()
+                ).map(instantText),
+                currentDrift: Math.abs(
+                    Number(
+                        (await conn.selectFromNoTable().selectOneColumn(conn.currentInstant()).executeSelectOne()).since(beforeInstant).total('millisecond'),
+                    ),
+                ),
+                repeated: instantText(
+                    await conn.selectFrom(tInstantMoment).where(tInstantMoment.id.equals(7)).selectOneColumn(tInstantMoment.ts).executeSelectOne(),
+                ),
+                // Its epoch, its date and time in the zone of the database, and a wall clock of that zone as an instant
+                methods: await conn
+                    .selectFrom(tInstantMoment)
+                    .where(tInstantMoment.id.equals(11))
+                    .select({
+                        milliseconds: tInstantMoment.ts.epochMilliseconds(),
+                        nanoseconds: tInstantMoment.tstz.epochNanoseconds(),
+                        wall: tInstantMoment.ts.toPlainDateTime(),
+                        zonedWall: tInstantMoment.tstz.toPlainDateTime(),
+                        hour: tInstantMoment.tstz.toPlainDateTime().hour(),
+                        instant: tInstantMoment.tsPlain.toInstant(),
+                        // A date and time without zone gives the parts of its digits, the wall clock of Madrid
+                        plainHour: tInstantMoment.tsPlain.hour(),
+                        plainDay: tInstantMoment.tsPlain.toPlainDate(),
+                        // Its arithmetic, on its wall clock in UTC, and the instant of its epoch: instants again
+                        plusAnHour: tInstantMoment.ts.add({ hours: 1 }),
+                        hourOf: tInstantMoment.tstz.round('hour'),
+                        ofItsEpoch: conn.instantFromEpochMilliseconds(tInstantMoment.ts.epochMilliseconds()),
+                    })
+                    .executeSelectOne()
+                    .then((row) => ({
+                        ...row,
+                        nanoseconds: String(row.nanoseconds),
+                        wall: String(row.wall),
+                        zonedWall: String(row.zonedWall),
+                        instant: String(row.instant),
+                        plainDay: String(row.plainDay),
+                        plusAnHour: String(row.plusAnHour),
+                        hourOf: String(row.hourOf),
+                        ofItsEpoch: String(row.ofItsEpoch),
+                    })),
+                // Declared without zone: the column is its own date and time in the zone of the database, written as it is
+                // where it is taken to it, and taken to UTC where its getters and its arithmetic need it, as without it
+                declared: await conn
+                    .selectFrom(tInstantMoment)
+                    .where(tInstantMoment.id.equals(11))
+                    .select({
+                        milliseconds: tInstantMoment.tsDeclared.epochMilliseconds(),
+                        wall: tInstantMoment.tsDeclared.toPlainDateTime(),
+                        plusAnHour: tInstantMoment.tsDeclared.add({ hours: 1 }),
+                        localWall: tInstantMoment.tsLocalDeclared.toPlainDateTime(),
+                        localHour: tInstantMoment.tsLocalDeclared.getHours(),
+                        localHourUndeclared: tInstantMoment.tsLocal.getHours(),
+                        localInstant: tInstantMoment.tsLocalDeclared.toInstant(),
+                        localPlusAnHour: tInstantMoment.tsLocalDeclared.toInstant().add({ hours: 1 }),
+                    })
+                    .executeSelectOne()
+                    .then((row) => ({
+                        ...row,
+                        wall: String(row.wall),
+                        plusAnHour: String(row.plusAnHour),
+                        localWall: String(row.localWall),
+                        localInstant: String(row.localInstant),
+                        localPlusAnHour: String(row.localPlusAnHour),
+                    })),
             }
             // The arithmetic of a zoned date and time follows the rules of its zone (New York goes back an hour on
             // 2024-11-03), whatever the zone of the session
             const exact = new MadridConnectionWithFunctions(runner)
             const newYork = exact.const(Temporal.ZonedDateTime.from('2024-11-02T01:30:00-04:00[America/New_York]'), 'zonedDateTime')
-            const zoned = await exact.selectFromNoTable().select({
-                nextDay: newYork.add({ days: 1 }), dayAfter: newYork.add({ hours: 24 }), rounded: newYork.add({ days: 1, hours: 11 }).round('day'),
-                start: newYork.add({ days: 1, hours: 3 }).startOfDay(), hours: newYork.add({ days: 1 }).hoursInDay(), with: newYork.add({ days: 1 }).with({ minute: 45 }, { offset: 'ignore', disambiguation: 'later' }),
-                days: newYork.until(newYork.add({ days: 2 }), { largestUnit: 'day' }),
-            }).executeSelectOne().then(row => ({ ...row, nextDay: String(row.nextDay), dayAfter: String(row.dayAfter), rounded: String(row.rounded), start: String(row.start), with: String(row.with), days: String(row.days) }))
+            const zoned = await exact
+                .selectFromNoTable()
+                .select({
+                    nextDay: newYork.add({ days: 1 }),
+                    dayAfter: newYork.add({ hours: 24 }),
+                    rounded: newYork.add({ days: 1, hours: 11 }).round('day'),
+                    start: newYork.add({ days: 1, hours: 3 }).startOfDay(),
+                    hours: newYork.add({ days: 1 }).hoursInDay(),
+                    with: newYork.add({ days: 1 }).with({ minute: 45 }, { offset: 'ignore', disambiguation: 'later' }),
+                    days: newYork.until(newYork.add({ days: 2 }), { largestUnit: 'day' }),
+                })
+                .executeSelectOne()
+                .then((row) => ({
+                    ...row,
+                    nextDay: String(row.nextDay),
+                    dayAfter: String(row.dayAfter),
+                    rounded: String(row.rounded),
+                    start: String(row.start),
+                    with: String(row.with),
+                    days: String(row.days),
+                }))
             // Without them, the 01:30 New York repeats that day is PostgreSQL's later one
-            const nativeNextDay = String(await conn.selectFromNoTable().selectOneColumn(conn.const(Temporal.ZonedDateTime.from('2024-11-02T01:30:00-04:00[America/New_York]'), 'zonedDateTime').add({ days: 1 })).executeSelectOne())
-            return { session, stored, read, whereTs, whereOld, whereT, aggregated, currentTimestampDrift, constTimeToday, summerTime, timeAfterMidnight, timeWithTimeZone, repeated, skipped, instant, zoned, nativeNextDay }
+            const nativeNextDay = String(
+                await conn
+                    .selectFromNoTable()
+                    .selectOneColumn(conn.const(Temporal.ZonedDateTime.from('2024-11-02T01:30:00-04:00[America/New_York]'), 'zonedDateTime').add({ days: 1 }))
+                    .executeSelectOne(),
+            )
+            return {
+                session,
+                stored,
+                read,
+                whereTs,
+                whereOld,
+                whereT,
+                aggregated,
+                currentTimestampDrift,
+                constTimeToday,
+                summerTime,
+                timeAfterMidnight,
+                timeWithTimeZone,
+                repeated,
+                skipped,
+                instant,
+                zoned,
+                nativeNextDay,
+            }
         } finally {
             await raw('drop table ' + tableName)
         }
@@ -319,7 +466,7 @@ async function timeWithTimeZone(): Promise<ScenarioResult['timeWithTimeZone']> {
 }
 
 /** A localDateTime and a localTime with a type declared for them: what is stored, compared and read */
-async function declaredTypes(): Promise<{ sql: string[], stored: unknown[], where: number[], read: Record<string, unknown> }> {
+async function declaredTypes(): Promise<{ sql: string[]; stored: unknown[]; where: number[]; read: Record<string, unknown> }> {
     const { runner, raw, close } = await createRunner()
     try {
         await raw('drop table if exists ' + tableName)
@@ -333,7 +480,14 @@ async function declaredTypes(): Promise<{ sql: string[], stored: unknown[], wher
             return {
                 sql: [insert.query(), select.query()],
                 stored: await raw(`select ts::text as ts, t::text as t from ${tableName}`),
-                where: (await conn.selectFrom(tMoment).where(tMoment.ts.equals(winter)).where(tMoment.t.equals(time17)).select({ id: tMoment.id }).executeSelectMany()).map(row => row.id),
+                where: (
+                    await conn
+                        .selectFrom(tMoment)
+                        .where(tMoment.ts.equals(winter))
+                        .where(tMoment.t.equals(time17))
+                        .select({ id: tMoment.id })
+                        .executeSelectMany()
+                ).map((row) => row.id),
                 read: isoRow(await select.executeSelectOne()),
             }
         } finally {
@@ -344,4 +498,12 @@ async function declaredTypes(): Promise<{ sql: string[], stored: unknown[], wher
     }
 }
 
-printResult(config.mode === 'scenario' ? await scenario() : config.mode === 'firstQuery' ? await firstQuery() : config.mode === 'declaredTypes' ? await declaredTypes() : await timeWithTimeZone())
+printResult(
+    config.mode === 'scenario'
+        ? await scenario()
+        : config.mode === 'firstQuery'
+          ? await firstQuery()
+          : config.mode === 'declaredTypes'
+            ? await declaredTypes()
+            : await timeWithTimeZone(),
+)

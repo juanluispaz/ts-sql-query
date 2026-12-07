@@ -17,13 +17,13 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {
     }
 }
 
-const tTask = new class TTask extends Table<DBConnection, 'TTask'> {
+const tTask = new (class TTask extends Table<DBConnection, 'TTask'> {
     id = this.primaryKey('id', 'int')
     status = this.column('status', 'string')
     constructor() {
         super('task')
     }
-}()
+})()
 
 let lastQuery = ''
 const queryRunner = new MockQueryRunner((_type, query) => {
@@ -34,19 +34,14 @@ const plain = new DBConnection(queryRunner, [])
 const reserving = new DBConnection(queryRunner, ['status', 'task', 'other'])
 
 async function selectOf(conn: DBConnection): Promise<string> {
-    await conn.selectFrom(tTask)
-        .where(tTask.status.equals('open'))
-        .select({ id: tTask.id, status: tTask.status })
-        .executeSelectMany()
+    await conn.selectFrom(tTask).where(tTask.status.equals('open')).select({ id: tTask.id, status: tTask.status }).executeSelectMany()
     return lastQuery
 }
 
 const other = tTask.as('other')
 
 async function selectOfAlias(conn: DBConnection): Promise<string> {
-    await conn.selectFrom(other)
-        .select({ status: other.status })
-        .executeSelectMany()
+    await conn.selectFrom(other).select({ status: other.status }).executeSelectMany()
     return lastQuery
 }
 

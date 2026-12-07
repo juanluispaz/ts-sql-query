@@ -47,14 +47,24 @@ export function describeDeadlockRollback(label: string, realEnabled: boolean, cr
             const waiting = rejectionOf(runner.executeQuery('update', 'update rt_deadlock set v = 2 where id = 2', []))
             // The deadlock closes only once the runner's update waits for the lock of row 2. InnoDB refreshes what
             // innodb_trx shows only when nobody has read it for 100 ms, so it is asked every 150 ms
-            await waitForTheEngine('the update of the runner waiting for a lock', async () => Number((await other(
-                `select count(*) n from information_schema.innodb_trx where trx_mysql_thread_id = ${runnerConnection} and trx_state = 'LOCK WAIT'`) as any[])[0].n) === 1, 150)
+            await waitForTheEngine(
+                'the update of the runner waiting for a lock',
+                async () =>
+                    Number(
+                        (
+                            (await other(
+                                `select count(*) n from information_schema.innodb_trx where trx_mysql_thread_id = ${runnerConnection} and trx_state = 'LOCK WAIT'`,
+                            )) as any[]
+                        )[0].n,
+                    ) === 1,
+                150,
+            )
             await other('update rt_deadlock set v = 2 where id = 1')
             const failure = await waiting
             await other('rollback')
             return failure
         }
-        const savedRows = async () => (await u().other('select count(*) n from rt_deadlock where id >= 60 and id < 100') as any[])[0].n
+        const savedRows = async () => ((await u().other('select count(*) n from rt_deadlock where id >= 60 and id < 100')) as any[])[0].n
 
         test('statements-and-commit-after-the-deadlock-are-rejected', async () => {
             const runner = u().runner
@@ -73,11 +83,13 @@ export function describeDeadlockRollback(label: string, realEnabled: boolean, cr
 
         test('transaction-function-whose-deadlock-was-caught-rejects', async () => {
             const runner = u().runner
-            const error = await rejectionOf(runner.executeInTransaction(async () => {
-                await runner.executeQuery('insert', 'insert into rt_deadlock values (60, 0)', [])
-                await deadlockTheRunner()
-                await rejectionOf(runner.executeQuery('insert', 'insert into rt_deadlock values (61, 0)', []))
-            }, runner))
+            const error = await rejectionOf(
+                runner.executeInTransaction(async () => {
+                    await runner.executeQuery('insert', 'insert into rt_deadlock values (60, 0)', [])
+                    await deadlockTheRunner()
+                    await rejectionOf(runner.executeQuery('insert', 'insert into rt_deadlock values (61, 0)', []))
+                }, runner),
+            )
             expect(reasonOf(error)).toBe('TRANSACTION_ERROR')
             expect(runner.isTransactionActive()).toBe(false)
             expect(Number(await savedRows())).toBe(0)

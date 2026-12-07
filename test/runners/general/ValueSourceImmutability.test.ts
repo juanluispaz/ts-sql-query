@@ -20,16 +20,20 @@ class TItem extends Table<DBConnection, 'TItem'> {
     id = this.primaryKey('id', 'int')
     amount = this.column('amount', 'int')
     note = this.optionalColumn('note', 'string')
-    constructor() { super('item') }
+    constructor() {
+        super('item')
+    }
 }
 
-const conn = new DBConnection(new MockQueryRunner((type, query) => {
-    queries.push(query)
-    if (type === 'selectOneColumnOneRow') {
-        return 1
-    }
-    return rows
-}))
+const conn = new DBConnection(
+    new MockQueryRunner((type, query) => {
+        queries.push(query)
+        if (type === 'selectOneColumnOneRow') {
+            return 1
+        }
+        return rows
+    }),
+)
 const tItem = new TItem()
 
 describe('value sources', () => {
@@ -40,7 +44,9 @@ describe('value sources', () => {
         // The result is optional: its null is read
         expect(await conn.selectFrom(tItem).select({ second }).executeSelectMany()).toEqual([{}])
         // The column stays required: its null is an error
-        await expect(conn.selectFrom(tItem).select({ id: tItem.id }).executeSelectMany()).rejects.toThrow('Expected a value as result of the column `id` at index `0`')
+        await expect(conn.selectFrom(tItem).select({ id: tItem.id }).executeSelectMany()).rejects.toThrow(
+            'Expected a value as result of the column `id` at index `0`',
+        )
     })
 
     test('a function of aggregate fragments that returns its argument makes its result an aggregate, not the argument', async () => {

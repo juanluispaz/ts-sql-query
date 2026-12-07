@@ -14,7 +14,16 @@ describe('A wrapper over Bun SQL', () => {
         class DBConnection extends SqliteConnection<'DBConnection'> {}
         const log: QueryType[] = []
         const inner = new BunSqlSqliteQueryRunner(new SQL({ adapter: 'sqlite', filename: ':memory:' }))
-        const connection = new DBConnection(new LoggingQueryRunner({ onQuery(type) { log.push(type) } }, inner))
+        const connection = new DBConnection(
+            new LoggingQueryRunner(
+                {
+                    onQuery(type) {
+                        log.push(type)
+                    },
+                },
+                inner,
+            ),
+        )
 
         await connection.transaction(async () => {})
 

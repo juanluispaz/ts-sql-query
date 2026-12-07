@@ -14,12 +14,24 @@ import { SqliteConnection } from '#ts-sql-query/sqlite'
 import { MockQueryRunner, Table } from '#ts-sql-query'
 import { reasonOf } from '../lib/runnerContract.js'
 
-class MariaDBMadrid extends MariaDBConnection<'MariaDBMadrid'> { protected override databaseTimeZone = 'Europe/Madrid' }
-class MySqlMadrid extends MySqlConnection<'MySqlMadrid'> { protected override databaseTimeZone = 'Europe/Madrid' }
-class SqlServerMadrid extends SqlServerConnection<'SqlServerMadrid'> { protected override databaseTimeZone = 'Europe/Madrid' }
-class SqliteMadrid extends SqliteConnection<'SqliteMadrid'> { protected override databaseTimeZone = 'Europe/Madrid' }
-class PostgreSqlMadrid extends PostgreSqlConnection<'PostgreSqlMadrid'> { protected override databaseTimeZone = 'Europe/Madrid' }
-class PostgreSqlEtcUtc extends PostgreSqlConnection<'PostgreSqlEtcUtc'> { protected override databaseTimeZone = 'Etc/UTC' }
+class MariaDBMadrid extends MariaDBConnection<'MariaDBMadrid'> {
+    protected override databaseTimeZone = 'Europe/Madrid'
+}
+class MySqlMadrid extends MySqlConnection<'MySqlMadrid'> {
+    protected override databaseTimeZone = 'Europe/Madrid'
+}
+class SqlServerMadrid extends SqlServerConnection<'SqlServerMadrid'> {
+    protected override databaseTimeZone = 'Europe/Madrid'
+}
+class SqliteMadrid extends SqliteConnection<'SqliteMadrid'> {
+    protected override databaseTimeZone = 'Europe/Madrid'
+}
+class PostgreSqlMadrid extends PostgreSqlConnection<'PostgreSqlMadrid'> {
+    protected override databaseTimeZone = 'Europe/Madrid'
+}
+class PostgreSqlEtcUtc extends PostgreSqlConnection<'PostgreSqlEtcUtc'> {
+    protected override databaseTimeZone = 'Etc/UTC'
+}
 class OracleOfZone extends OracleConnection<'OracleOfZone'> {
     constructor(databaseTimeZone: string) {
         super(new MockQueryRunner(() => 1, { database: 'oracle' }))
@@ -52,15 +64,30 @@ async function outcomeOf(execute: () => Promise<unknown>): Promise<string> {
 describe('The databaseTimeZone of the connection', () => {
     test('a-zone-other-than-utc-is-rejected-where-the-database-cant-complete-it', async () => {
         const sent: string[] = []
-        const runner = (database: 'mariaDB' | 'mySql' | 'sqlServer' | 'sqlite') => new MockQueryRunner((_type, query) => { sent.push(query); return 1 }, { database })
+        const runner = (database: 'mariaDB' | 'mySql' | 'sqlServer' | 'sqlite') =>
+            new MockQueryRunner(
+                (_type, query) => {
+                    sent.push(query)
+                    return 1
+                },
+                { database },
+            )
         const mariaDB = new MariaDBMadrid(runner('mariaDB'))
         const mySql = new MySqlMadrid(runner('mySql'))
         const sqlServer = new SqlServerMadrid(runner('sqlServer'))
         const sqlite = new SqliteMadrid(runner('sqlite'))
-        expect(await outcomeOf(() => mariaDB.selectFromNoTable().selectOneColumn(mariaDB.const(1, 'int')).executeSelectOne())).toBe('rejected: INVALID_CONFIGURATION')
-        expect(await outcomeOf(() => mySql.selectFromNoTable().selectOneColumn(mySql.const(1, 'int')).executeSelectOne())).toBe('rejected: INVALID_CONFIGURATION')
-        expect(await outcomeOf(() => sqlServer.selectFromNoTable().selectOneColumn(sqlServer.const(1, 'int')).executeSelectOne())).toBe('rejected: INVALID_CONFIGURATION')
-        expect(await outcomeOf(() => sqlite.selectFromNoTable().selectOneColumn(sqlite.const(1, 'int')).executeSelectOne())).toBe('rejected: INVALID_CONFIGURATION')
+        expect(await outcomeOf(() => mariaDB.selectFromNoTable().selectOneColumn(mariaDB.const(1, 'int')).executeSelectOne())).toBe(
+            'rejected: INVALID_CONFIGURATION',
+        )
+        expect(await outcomeOf(() => mySql.selectFromNoTable().selectOneColumn(mySql.const(1, 'int')).executeSelectOne())).toBe(
+            'rejected: INVALID_CONFIGURATION',
+        )
+        expect(await outcomeOf(() => sqlServer.selectFromNoTable().selectOneColumn(sqlServer.const(1, 'int')).executeSelectOne())).toBe(
+            'rejected: INVALID_CONFIGURATION',
+        )
+        expect(await outcomeOf(() => sqlite.selectFromNoTable().selectOneColumn(sqlite.const(1, 'int')).executeSelectOne())).toBe(
+            'rejected: INVALID_CONFIGURATION',
+        )
         expect(sent).toEqual([])
     })
 
@@ -86,29 +113,42 @@ describe('The databaseTimeZone of the connection', () => {
             return [
                 conn.insertInto(tMoment).set({ id: 1, ts: value, dx: whole, t: value }).query(),
                 conn.update(tMoment).set({ ts: value }).where(tMoment.id.equals(1)).query(),
-                conn.selectFrom(tMoment).where(tMoment.ts.equals(value)).where(tMoment.dx.equals(whole)).where(tMoment.dx.lessThan(value)).where(tMoment.t.equals(value))
-                    .select({ ts: tMoment.ts, t: tMoment.t, hours: tMoment.ts.getHours(), time: tMoment.ts.getTime(), dxHours: tMoment.dx.getHours(), arr: conn.aggregateAsArrayOfOneColumn(tMoment.ts) }).query(),
+                conn
+                    .selectFrom(tMoment)
+                    .where(tMoment.ts.equals(value))
+                    .where(tMoment.dx.equals(whole))
+                    .where(tMoment.dx.lessThan(value))
+                    .where(tMoment.t.equals(value))
+                    .select({
+                        ts: tMoment.ts,
+                        t: tMoment.t,
+                        hours: tMoment.ts.getHours(),
+                        time: tMoment.ts.getTime(),
+                        dxHours: tMoment.dx.getHours(),
+                        arr: conn.aggregateAsArrayOfOneColumn(tMoment.ts),
+                    })
+                    .query(),
                 conn.insertInto(tMoment).set({ id: 1, ts: value, t: value }).returning({ ts: tMoment.ts, t: tMoment.t }).query(),
             ]
         }
         expect(sqlOf(new OracleOfZone('Europe/Madrid'))).toEqual([
-            'insert into moment (id, ts, dx, t) values (:0, :1, :2, timestamp \'1972-01-01 00:00:00\' + (cast(:3 as timestamp) - trunc(cast(:3 as timestamp))))',
+            "insert into moment (id, ts, dx, t) values (:0, :1, :2, timestamp '1972-01-01 00:00:00' + (cast(:3 as timestamp) - trunc(cast(:3 as timestamp))))",
             'update moment set ts = :0 where id = :1',
-            'select cast(ts as timestamp with time zone) as "ts", cast(timestamp \'1972-01-01 00:00:00\' + (t - trunc(t)) as timestamp with time zone) as "t", '
-                + 'extract(hour from sys_extract_utc(cast(ts as timestamp with time zone))) as "hours", '
-                + "(trunc(sys_extract_utc(cast(ts as timestamp with time zone))) - date '1970-01-01') * 86400000 + to_number(to_char(sys_extract_utc(cast(ts as timestamp with time zone)), 'SSSSSFF3')) as \"time\", "
-                + 'extract(hour from sys_extract_utc(cast(dx as timestamp with time zone))) as "dxHours", '
-                + 'json_arrayagg(cast(ts as timestamp with time zone)) as "arr" '
-                + 'from moment where ts = cast(:0 as timestamp) and dx = cast(:1 as date) and dx < cast(:2 as timestamp) and t = timestamp \'1972-01-01 00:00:00\' + (cast(:3 as timestamp) - trunc(cast(:3 as timestamp)))',
-            'insert into moment (id, ts, t) values (:0, :1, timestamp \'1972-01-01 00:00:00\' + (cast(:2 as timestamp) - trunc(cast(:2 as timestamp)))) returning cast(ts as timestamp with time zone), cast(timestamp \'1972-01-01 00:00:00\' + (t - trunc(t)) as timestamp with time zone) into :3, :4',
+            'select cast(ts as timestamp with time zone) as "ts", cast(timestamp \'1972-01-01 00:00:00\' + (t - trunc(t)) as timestamp with time zone) as "t", ' +
+                'extract(hour from sys_extract_utc(cast(ts as timestamp with time zone))) as "hours", ' +
+                "(trunc(sys_extract_utc(cast(ts as timestamp with time zone))) - date '1970-01-01') * 86400000 + to_number(to_char(sys_extract_utc(cast(ts as timestamp with time zone)), 'SSSSSFF3')) as \"time\", " +
+                'extract(hour from sys_extract_utc(cast(dx as timestamp with time zone))) as "dxHours", ' +
+                'json_arrayagg(cast(ts as timestamp with time zone)) as "arr" ' +
+                "from moment where ts = cast(:0 as timestamp) and dx = cast(:1 as date) and dx < cast(:2 as timestamp) and t = timestamp '1972-01-01 00:00:00' + (cast(:3 as timestamp) - trunc(cast(:3 as timestamp)))",
+            "insert into moment (id, ts, t) values (:0, :1, timestamp '1972-01-01 00:00:00' + (cast(:2 as timestamp) - trunc(cast(:2 as timestamp)))) returning cast(ts as timestamp with time zone), cast(timestamp '1972-01-01 00:00:00' + (t - trunc(t)) as timestamp with time zone) into :3, :4",
         ])
         expect(sqlOf(new OracleOfZone('UTC'))).toEqual([
             'insert into moment (id, ts, dx, t) values (:0, :1, :2, :3)',
             'update moment set ts = :0 where id = :1',
-            'select ts as "ts", t as "t", extract(hour from ts) as "hours", '
-                + "(trunc(timestamp '1970-01-01 00:00:00' + (ts - timestamp '1970-01-01 00:00:00')) - date '1970-01-01') * 86400000 + to_number(to_char(timestamp '1970-01-01 00:00:00' + (ts - timestamp '1970-01-01 00:00:00'), 'SSSSSFF3')) as \"time\", "
-                + 'extract(hour from cast(dx as timestamp)) as "dxHours", json_arrayagg(ts) as "arr" '
-                + 'from moment where ts = :0 and dx = :1 and dx < :2 and t = :3',
+            'select ts as "ts", t as "t", extract(hour from ts) as "hours", ' +
+                "(trunc(timestamp '1970-01-01 00:00:00' + (ts - timestamp '1970-01-01 00:00:00')) - date '1970-01-01') * 86400000 + to_number(to_char(timestamp '1970-01-01 00:00:00' + (ts - timestamp '1970-01-01 00:00:00'), 'SSSSSFF3')) as \"time\", " +
+                'extract(hour from cast(dx as timestamp)) as "dxHours", json_arrayagg(ts) as "arr" ' +
+                'from moment where ts = :0 and dx = :1 and dx < :2 and t = :3',
             'insert into moment (id, ts, t) values (:0, :1, :2) returning ts, t into :3, :4',
         ])
     })

@@ -5,16 +5,50 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
-import { DoubleType, IntType, LocalDateType, StringDecimalType, UuidType, MockQueryRunner, getQueryContext, TsSqlError, type DataTypeClass, AdditiveType, IntegersType, RealsType, DecimalsType, UuidsType, LocalDatesType, EqualableType, ComparableType } from '#ts-sql-query'
+import {
+    DoubleType,
+    IntType,
+    LocalDateType,
+    StringDecimalType,
+    UuidType,
+    MockQueryRunner,
+    getQueryContext,
+    TsSqlError,
+    type DataTypeClass,
+    AdditiveType,
+    IntegersType,
+    RealsType,
+    DecimalsType,
+    UuidsType,
+    LocalDatesType,
+    EqualableType,
+    ComparableType,
+} from '#ts-sql-query'
 
-abstract class QuantityType extends IntegersType<number, 'Quantity'> { static override readonly type = 'Quantity' }
-abstract class PriceType extends DecimalsType<string, 'Price'> { static override readonly type = 'Price' }
-abstract class RatioType extends RealsType<number, 'Ratio'> { static override readonly type = 'Ratio' }
-abstract class KeyType extends UuidsType<string, 'Key'> { static override readonly type = 'Key' }
-abstract class DayType extends LocalDatesType<Date, 'Day'> { static override readonly type = 'Day' }
-abstract class CashType extends AdditiveType<number, 'Cash'> { static override readonly type = 'Cash' }
-abstract class TagType extends EqualableType<string, 'Tag'> { static override readonly type = 'Tag' }
-abstract class VersionType extends ComparableType<string, 'Version'> { static override readonly type = 'Version' }
+abstract class QuantityType extends IntegersType<number, 'Quantity'> {
+    static override readonly type = 'Quantity'
+}
+abstract class PriceType extends DecimalsType<string, 'Price'> {
+    static override readonly type = 'Price'
+}
+abstract class RatioType extends RealsType<number, 'Ratio'> {
+    static override readonly type = 'Ratio'
+}
+abstract class KeyType extends UuidsType<string, 'Key'> {
+    static override readonly type = 'Key'
+}
+abstract class DayType extends LocalDatesType<Date, 'Day'> {
+    static override readonly type = 'Day'
+}
+abstract class CashType extends AdditiveType<number, 'Cash'> {
+    static override readonly type = 'Cash'
+}
+abstract class TagType extends EqualableType<string, 'Tag'> {
+    static override readonly type = 'Tag'
+}
+abstract class VersionType extends ComparableType<string, 'Version'> {
+    static override readonly type = 'Version'
+}
 abstract class UnnamedQuantityType extends IntegersType<number, 'UnnamedQuantity'> {}
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
@@ -22,18 +56,23 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 let lastQuery = ''
 let lastParams: any[] = []
 let rowsToReturn: any[] = []
-const conn = new DBConnection(new MockQueryRunner((type, query, params) => {
-    lastQuery = query
-    lastParams = params
-    return type === 'selectOneRow' ? rowsToReturn[0] : rowsToReturn
-}))
+const conn = new DBConnection(
+    new MockQueryRunner((type, query, params) => {
+        lastQuery = query
+        lastParams = params
+        return type === 'selectOneRow' ? rowsToReturn[0] : rowsToReturn
+    }),
+)
 
 /** What a query of a constant of the class gives: its SQL, its params, the value read (or the reason of the error) */
 async function roundTrip(typeClass: DataTypeClass, sent: unknown, read: unknown): Promise<unknown> {
     rowsToReturn = [{ value: read }]
     let value: unknown
     try {
-        value = await conn.selectFromNoTable().select({ value: conn.const(sent as never, typeClass as never) }).executeSelectOne()
+        value = await conn
+            .selectFromNoTable()
+            .select({ value: conn.const(sent as never, typeClass as never) })
+            .executeSelectOne()
     } catch (e) {
         value = e instanceof TsSqlError ? e.errorReason.reason : e
     }
@@ -53,8 +92,8 @@ describe('DataTypeFamilies', () => {
         test('a-data-type-of-the-' + label + '-family-is-sent-and-read-as-its-built-in-data-type', async () => {
             expect(familyClass.sqlDataType).toBe(builtInClass.sqlDataType)
             for (const read of reads) {
-                const result = await roundTrip(familyClass, sent, read) as { params: unknown[], value: unknown }
-                const builtIn = await roundTrip(builtInClass, sent, read) as { params: unknown[], value: unknown }
+                const result = (await roundTrip(familyClass, sent, read)) as { params: unknown[]; value: unknown }
+                const builtIn = (await roundTrip(builtInClass, sent, read)) as { params: unknown[]; value: unknown }
                 expect(result.value).not.toBe('INVALID_MOCKED_VALUE')
                 expect([result.params, result.value]).toEqual([builtIn.params, builtIn.value])
             }
@@ -71,7 +110,7 @@ describe('DataTypeFamilies', () => {
         test('a-data-type-of-the-' + label + '-family-converts-nothing-and-has-no-sql-data-type', async () => {
             expect(familyClass.sqlDataType).toBeUndefined()
             for (const read of [5, '5', 'x']) {
-                const result = await roundTrip(familyClass, sent, read) as { params: unknown[], value: unknown }
+                const result = (await roundTrip(familyClass, sent, read)) as { params: unknown[]; value: unknown }
                 expect([result.params, result.value]).toEqual([[sent], { value: read }])
             }
         })
@@ -79,7 +118,10 @@ describe('DataTypeFamilies', () => {
 
     test('the-type-requested-of-a-value-is-the-class-of-the-user', async () => {
         rowsToReturn = []
-        await conn.selectFromNoTable().select({ value: conn.const(7, QuantityType) }).executeSelectMany()
+        await conn
+            .selectFromNoTable()
+            .select({ value: conn.const(7, QuantityType) })
+            .executeSelectMany()
         const queryContext = getQueryContext(lastQuery, lastParams)
         expect(queryContext.getParam(0)?.requestedType).toBe(QuantityType)
         expect(queryContext.getResultColumn('value')?.requestedType).toBe(QuantityType)
@@ -91,11 +133,17 @@ describe('DataTypeFamilies', () => {
         rowsToReturn = [{ value: 'x' }]
         let error: unknown
         try {
-            await conn.selectFromNoTable().select({ value: conn.const(7, UnnamedQuantityType) }).executeSelectOne()
+            await conn
+                .selectFromNoTable()
+                .select({ value: conn.const(7, UnnamedQuantityType) })
+                .executeSelectOne()
         } catch (e) {
             error = e
         }
         expect(error).toBeInstanceOf(TsSqlError)
-        expect(error instanceof TsSqlError ? error.errorReason : error).toMatchObject({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', typeName: 'UnnamedQuantityType' })
+        expect(error instanceof TsSqlError ? error.errorReason : error).toMatchObject({
+            reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE',
+            typeName: 'UnnamedQuantityType',
+        })
     })
 })

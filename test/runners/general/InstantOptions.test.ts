@@ -13,7 +13,25 @@ const durationTotal = sqlFn('tsq_duration_total')
 
 const from = Temporal.Instant.from('1969-12-31T23:59:30.5Z')
 const to = Temporal.Instant.from('2024-03-15T10:00:00.123456789Z')
-const units = [undefined, 'auto', 'year', 'month', 'week', 'day', 'days', 'hour', 'hours', 'minute', 'second', 'seconds', 'millisecond', 'microsecond', 'nanosecond', 'nanoseconds', 'fortnight']
+const units = [
+    undefined,
+    'auto',
+    'year',
+    'month',
+    'week',
+    'day',
+    'days',
+    'hour',
+    'hours',
+    'minute',
+    'second',
+    'seconds',
+    'millisecond',
+    'microsecond',
+    'nanosecond',
+    'nanoseconds',
+    'fortnight',
+]
 const increments = [undefined, 1, 2, 5, 7, 10, 12, 15, 24, 30, 60, 90, 120, 1000, 1440, 86400, 2.7, 0]
 const modes = [undefined, 'trunc', 'floor', 'halfEven', 'nearest']
 
@@ -23,50 +41,60 @@ describe('InstantOptions', () => {
         const differences: string[] = []
         const fromInUtc = from.toZonedDateTimeISO('UTC').toPlainDateTime()
         const toInUtc = to.toZonedDateTimeISO('UTC').toPlainDateTime()
-        for (const largestUnit of units) for (const smallestUnit of units) for (const roundingIncrement of increments) for (const roundingMode of modes) {
-            const options: Record<string, unknown> = {}
-            if (largestUnit !== undefined) options['largestUnit'] = largestUnit
-            if (smallestUnit !== undefined) options['smallestUnit'] = smallestUnit
-            if (roundingIncrement !== undefined) options['roundingIncrement'] = roundingIncrement
-            if (roundingMode !== undefined) options['roundingMode'] = roundingMode
-            let expected: string | undefined
-            try {
-                expected = from.until(to, options as any).toString()
-            } catch {
-                expected = undefined
-            }
-            const normalized = instantDifferenceOptionsOf(options)
-            const accepted = normalized !== undefined && plainTemporalDifferenceOf(normalized, 'timestamp', false) !== undefined
-            if (accepted !== (expected !== undefined)) {
-                differences.push(JSON.stringify(options) + (accepted ? ' accepted' : ' rejected'))
-            } else if (expected !== undefined && fromInUtc.until(toInUtc, normalized as any).toString() !== expected) {
-                differences.push(JSON.stringify(options) + ' gives ' + fromInUtc.until(toInUtc, normalized as any).toString() + ', Temporal ' + expected)
-            }
-        }
+        for (const largestUnit of units)
+            for (const smallestUnit of units)
+                for (const roundingIncrement of increments)
+                    for (const roundingMode of modes) {
+                        const options: Record<string, unknown> = {}
+                        if (largestUnit !== undefined) options['largestUnit'] = largestUnit
+                        if (smallestUnit !== undefined) options['smallestUnit'] = smallestUnit
+                        if (roundingIncrement !== undefined) options['roundingIncrement'] = roundingIncrement
+                        if (roundingMode !== undefined) options['roundingMode'] = roundingMode
+                        let expected: string | undefined
+                        try {
+                            expected = from.until(to, options as any).toString()
+                        } catch {
+                            expected = undefined
+                        }
+                        const normalized = instantDifferenceOptionsOf(options)
+                        const accepted = normalized !== undefined && plainTemporalDifferenceOf(normalized, 'timestamp', false) !== undefined
+                        if (accepted !== (expected !== undefined)) {
+                            differences.push(JSON.stringify(options) + (accepted ? ' accepted' : ' rejected'))
+                        } else if (expected !== undefined && fromInUtc.until(toInUtc, normalized as any).toString() !== expected) {
+                            differences.push(
+                                JSON.stringify(options) + ' gives ' + fromInUtc.until(toInUtc, normalized as any).toString() + ', Temporal ' + expected,
+                            )
+                        }
+                    }
         expect(differences).toEqual([])
         expect(instantDifferenceOptionsOf('second')).toBeUndefined()
     })
 
     test('round-takes-the-options-temporal-takes', () => {
         const differences: string[] = []
-        for (const smallestUnit of units) for (const roundingIncrement of increments) for (const roundingMode of modes) {
-            const options: Record<string, unknown> = { smallestUnit }
-            if (roundingIncrement !== undefined) options['roundingIncrement'] = roundingIncrement
-            if (roundingMode !== undefined) options['roundingMode'] = roundingMode
-            let accepted = true
-            try {
-                from.round(options as any)
-            } catch {
-                accepted = false
-            }
-            if (accepted !== (instantRoundingOf(options) !== undefined)) {
-                differences.push(JSON.stringify(options))
-            }
-        }
+        for (const smallestUnit of units)
+            for (const roundingIncrement of increments)
+                for (const roundingMode of modes) {
+                    const options: Record<string, unknown> = { smallestUnit }
+                    if (roundingIncrement !== undefined) options['roundingIncrement'] = roundingIncrement
+                    if (roundingMode !== undefined) options['roundingMode'] = roundingMode
+                    let accepted = true
+                    try {
+                        from.round(options as any)
+                    } catch {
+                        accepted = false
+                    }
+                    if (accepted !== (instantRoundingOf(options) !== undefined)) {
+                        differences.push(JSON.stringify(options))
+                    }
+                }
         expect(differences).toEqual([])
         // A unit alone, as Temporal takes it; halfExpand by default
         expect(instantRoundingOf('minute')).toEqual({ step: 60_000_000_000n, mode: 'halfExpand' })
-        expect(instantRoundingOf({ smallestUnit: 'minute', roundingIncrement: 1440, roundingMode: 'floor' })).toEqual({ step: 86_400_000_000_000n, mode: 'trunc' })
+        expect(instantRoundingOf({ smallestUnit: 'minute', roundingIncrement: 1440, roundingMode: 'floor' })).toEqual({
+            step: 86_400_000_000_000n,
+            mode: 'trunc',
+        })
     })
 
     test('the-text-of-a-duration-of-sqlite-reads-an-integer-given-as-text', () => {
@@ -85,7 +113,9 @@ describe('InstantOptions', () => {
 
     test('the-total-of-a-duration-of-sqlite-reads-the-nanoseconds-given-as-text', () => {
         // The total of a difference gives its nanoseconds as text: 4880353340.5 seconds are 1355653.70625 hours
-        expect(durationTotal(0, 0, 0, 0, '4880353340500000000', 0, 0, 0, 'hour')).toBe(Temporal.Duration.from({ seconds: 4880353340, milliseconds: 500 }).total('hours'))
+        expect(durationTotal(0, 0, 0, 0, '4880353340500000000', 0, 0, 0, 'hour')).toBe(
+            Temporal.Duration.from({ seconds: 4880353340, milliseconds: 500 }).total('hours'),
+        )
         // A real, which SQLite gives for an integer beyond its 64 bits (a difference of more than 292 years): an error
         let error = 'no error'
         try {

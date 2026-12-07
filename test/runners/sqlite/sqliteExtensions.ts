@@ -63,13 +63,22 @@ export function buildSqliteExtension(name: SqliteExtensionName): { path: string 
         return { reason: 'the extensions of SQLite are built only with --sqlite-extensions' }
     }
     try {
-        const include = sqliteHeaderFolders.find(folder => existsSync(join(folder, 'sqlite3ext.h')))
+        const include = sqliteHeaderFolders.find((folder) => existsSync(join(folder, 'sqlite3ext.h')))
         if (!include) {
             return { reason: 'sqlite3ext.h not found in ' + sqliteHeaderFolders.join(', ') }
         }
         const headerVersion = /#define\s+SQLITE_VERSION_NUMBER\s+(\d+)/.exec(readFileSync(join(include, 'sqlite3.h'), 'utf8'))?.[1]
         if (!headerVersion || Number(headerVersion) < sqliteExtensionsSourceVersion) {
-            return { reason: 'the SQLite headers in ' + include + ' are version ' + (headerVersion ?? 'unknown') + ', older than ' + sqliteExtensionsSourceVersion + ', the version of the sources' }
+            return {
+                reason:
+                    'the SQLite headers in ' +
+                    include +
+                    ' are version ' +
+                    (headerVersion ?? 'unknown') +
+                    ', older than ' +
+                    sqliteExtensionsSourceVersion +
+                    ', the version of the sources',
+            }
         }
         const source = fileURLToPath(new URL('./extensions/' + name + '.c', import.meta.url))
         const key = createHash('sha256')

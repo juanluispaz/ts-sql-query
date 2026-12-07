@@ -36,7 +36,8 @@ function errorOf(fn: () => unknown): unknown {
     throw new Error('Expected the call to throw')
 }
 
-const SQL = "select '2024-01-14'::date as d, '2024-01-14 09:15:30.123'::timestamp as ts, '0099-01-14 09:15:30'::timestamp as y99, '2024-01-14 18:15:30.123+09'::timestamptz as tstz, '09:15:30.123'::time as t, 42::int8 as i8"
+const SQL =
+    "select '2024-01-14'::date as d, '2024-01-14 09:15:30.123'::timestamp as ts, '0099-01-14 09:15:30'::timestamp as y99, '2024-01-14 18:15:30.123+09'::timestamptz as tstz, '09:15:30.123'::time as t, 42::int8 as i8"
 const EXPECTED_DATES = {
     d: new Date(Date.UTC(2024, 0, 14)),
     ts: new Date(Date.UTC(2024, 0, 14, 9, 15, 30, 123)),
@@ -78,7 +79,7 @@ describe('PostgreSQL runners: the configuration of the driver', () => {
         for (const sql of accepted) {
             expect(new PostgresQueryRunner(sql).database).toBe('postgreSql')
         }
-        await Promise.all([...rejected, ...accepted].map(sql => sql.end()))
+        await Promise.all([...rejected, ...accepted].map((sql) => sql.end()))
     })
 
     test('a-session-in-another-zone-than-the-database-is-rejected', async () => {
@@ -103,7 +104,9 @@ describe('PostgreSQL runners: the configuration of the driver', () => {
         // Rejected at the first query, which carries the databaseTimeZone of the connection (UTC without one), before
         // anything reaches pg
         for (const config of rejectedPg) {
-            expect(reasonOf(await rejectionOf(new PgQueryRunner(new pg.Client(config)).executeQuery('selectManyRows', 'select 1', [])))).toBe('INVALID_CONFIGURATION')
+            expect(reasonOf(await rejectionOf(new PgQueryRunner(new pg.Client(config)).executeQuery('selectManyRows', 'select 1', [])))).toBe(
+                'INVALID_CONFIGURATION',
+            )
         }
         for (const config of acceptedPg) {
             expect(new PgQueryRunner(new pg.Client(config)).database).toBe('postgreSql')
@@ -129,7 +132,7 @@ describe('PostgreSQL runners: the configuration of the driver', () => {
         for (const sql of accepted) {
             expect(new PostgresQueryRunner(sql).database).toBe('postgreSql')
         }
-        await Promise.all([...rejected, ...accepted].map(sql => sql.end()))
+        await Promise.all([...rejected, ...accepted].map((sql) => sql.end()))
     })
 })
 
@@ -213,7 +216,8 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('pg: the
 
     test('the-types-of-the-pool-apply-to-the-other-types', async () => {
         const types = {
-            getTypeParser: (oid: number, format?: any): any => oid === 1114 ? () => 'USER TIMESTAMP' : oid === 20 ? (value: string) => BigInt(value) : pg.types.getTypeParser(oid, format),
+            getTypeParser: (oid: number, format?: any): any =>
+                oid === 1114 ? () => 'USER TIMESTAMP' : oid === 20 ? (value: string) => BigInt(value) : pg.types.getTypeParser(oid, format),
         }
         const pool = new pg.Pool({ connectionString: db!.uri, max: 1, types })
         try {
@@ -235,7 +239,7 @@ describe.skipIf(!isRealDbEnabled('postgres', 'wasm', 'newest', 'pglite'))('PGlit
             const expected = { ...EXPECTED_DATES, i8: 'USER INT8 42' }
             expect(await new PgLiteQueryRunner(db).executeQuery('selectOneRow', SQL, [])).toEqual(expected)
             // Also on the transaction PGlite gives, which takes the same options
-            expect(await db.transaction(tx => new PgLiteQueryRunner(tx).executeQuery('selectOneRow', SQL, []))).toEqual(expected)
+            expect(await db.transaction((tx) => new PgLiteQueryRunner(tx).executeQuery('selectOneRow', SQL, []))).toEqual(expected)
             // The database keeps its parsers for its own queries
             expect((await db.query<{ ts: unknown }>(SQL)).rows[0]!.ts).toBe('USER TIMESTAMP')
         } finally {

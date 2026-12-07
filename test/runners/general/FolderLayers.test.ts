@@ -41,9 +41,9 @@ function folderOf(path: string): string {
 }
 
 const modules = modulesIn(SRC).map(srcPath)
-const statements = modulesIn(SRC).flatMap(path => statementsOf(path))
+const statements = modulesIn(SRC).flatMap((path) => statementsOf(path))
 
-const publicModules = new Set(statements.filter(statement => statement.from.startsWith('exports/v2/')).map(statement => statement.to))
+const publicModules = new Set(statements.filter((statement) => statement.from.startsWith('exports/v2/')).map((statement) => statement.to))
 
 function goesUp(statement: Statement): boolean {
     const from = folderOf(statement.from)
@@ -64,41 +64,43 @@ function keyOf(statement: Statement): string {
 
 describe('The layers of the folders of src/', () => {
     test('no-ts-file-at-the-root-of-src', () => {
-        expect(modules.filter(module => !module.includes('/'))).toEqual([])
+        expect(modules.filter((module) => !module.includes('/'))).toEqual([])
     })
 
     test('every-folder-has-its-level', () => {
-        const folders = [...new Set(modules.filter(module => module.includes('/')).map(folderOf))]
-        expect(folders.filter(folder => folder !== 'undistributed' && LEVELS[folder] === undefined)).toEqual([])
+        const folders = [...new Set(modules.filter((module) => module.includes('/')).map(folderOf))]
+        expect(folders.filter((folder) => folder !== 'undistributed' && LEVELS[folder] === undefined)).toEqual([])
     })
 
     test('no-import-of-a-value-goes-up', () => {
-        const problems = statements.filter(statement => statement.ofAValue && goesUp(statement) && EXCEPTIONS[keyOf(statement)] === undefined)
+        const problems = statements.filter((statement) => statement.ofAValue && goesUp(statement) && EXCEPTIONS[keyOf(statement)] === undefined)
         expect(problems.map(keyOf)).toEqual([])
     })
 
     test('an-import-of-a-type-goes-up-only-to-a-contract', () => {
-        const problems = statements.filter(statement => !statement.ofAValue && goesUp(statement) && !isContract(statement.to) && EXCEPTIONS[keyOf(statement)] === undefined)
+        const problems = statements.filter(
+            (statement) => !statement.ofAValue && goesUp(statement) && !isContract(statement.to) && EXCEPTIONS[keyOf(statement)] === undefined,
+        )
         expect(problems.map(keyOf)).toEqual([])
     })
 
     test('a-folder-of-types-only-is-imported-only-as-types', () => {
-        const problems = statements.filter(statement => statement.ofAValue && TYPES_ONLY.has(folderOf(statement.to)))
+        const problems = statements.filter((statement) => statement.ofAValue && TYPES_ONLY.has(folderOf(statement.to)))
         expect(problems.map(keyOf)).toEqual([])
     })
 
     test('nothing-re-exports-outside-the-public-paths-and-the-helpers-of-the-tests', () => {
-        const problems = statements.filter(statement => statement.reExport && !RE_EXPORTERS.some(folder => statement.from.startsWith(folder)))
+        const problems = statements.filter((statement) => statement.reExport && !RE_EXPORTERS.some((folder) => statement.from.startsWith(folder)))
         expect(problems.map(keyOf)).toEqual([])
     })
 
     test('the-library-does-not-import-undistributed', () => {
-        const problems = statements.filter(statement => folderOf(statement.to) === 'undistributed' && folderOf(statement.from) !== 'undistributed')
+        const problems = statements.filter((statement) => folderOf(statement.to) === 'undistributed' && folderOf(statement.from) !== 'undistributed')
         expect(problems.map(keyOf)).toEqual([])
     })
 
     test('every-exception-is-still-needed', () => {
-        const needed = new Set(statements.filter(statement => goesUp(statement) && (statement.ofAValue || !isContract(statement.to))).map(keyOf))
-        expect(Object.keys(EXCEPTIONS).filter(exception => !needed.has(exception))).toEqual([])
+        const needed = new Set(statements.filter((statement) => goesUp(statement) && (statement.ofAValue || !isContract(statement.to))).map(keyOf))
+        expect(Object.keys(EXCEPTIONS).filter((exception) => !needed.has(exception))).toEqual([])
     })
 })

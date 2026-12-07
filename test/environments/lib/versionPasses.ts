@@ -16,7 +16,7 @@ for (const [database, folders] of Object.entries(ENGINE_IMAGES)) {
     }
     let index = 0
     for (const group of byImage.values()) {
-        (passes[index] ??= []).push(database + ':' + group.join(','))
+        ;(passes[index] ??= []).push(database + ':' + group.join(','))
         index++
     }
 }

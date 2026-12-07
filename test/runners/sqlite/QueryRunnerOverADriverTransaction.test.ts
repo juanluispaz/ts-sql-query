@@ -34,9 +34,13 @@ describeOverADriverTransaction({
     realEnabled: isRealDbEnabled('sqlite', 'native', 'newest', 'better-sqlite3'),
     async open() {
         const db = new Database(':memory:')
-        return driverOver(db, () => db.prepare('select count(*) from rt_given').pluck().get(), () => db.close())
+        return driverOver(
+            db,
+            () => db.prepare('select count(*) from rt_given').pluck().get(),
+            () => db.close(),
+        )
     },
-    createRunner: transaction => new BetterSqlite3QueryRunner(transaction, { forUseInTransaction: true }),
+    createRunner: (transaction) => new BetterSqlite3QueryRunner(transaction, { forUseInTransaction: true }),
 })
 
 describeOverADriverTransaction({
@@ -45,9 +49,13 @@ describeOverADriverTransaction({
     async open() {
         const { DatabaseSync } = await import('node:sqlite')
         const db = new DatabaseSync(':memory:')
-        return driverOver(db, () => db.prepare('select count(*) as n from rt_given').get()!['n'], () => db.close())
+        return driverOver(
+            db,
+            () => db.prepare('select count(*) as n from rt_given').get()!['n'],
+            () => db.close(),
+        )
     },
-    createRunner: transaction => new NodeSqliteQueryRunner(transaction, { forUseInTransaction: true }),
+    createRunner: (transaction) => new NodeSqliteQueryRunner(transaction, { forUseInTransaction: true }),
 })
 
 describeOverADriverTransaction({
@@ -56,8 +64,12 @@ describeOverADriverTransaction({
     async open() {
         const { Database: BunDatabase } = await import('bun:sqlite')
         const db = new BunDatabase(':memory:')
-        const driver = driverOver({ exec: sql => db.run(sql) }, () => (db.query('select count(*) as n from rt_given').get() as any).n, () => db.close())
-        return { ...driver, begin: fn => inManualTransaction(db, driver.run, fn) }
+        const driver = driverOver(
+            { exec: (sql) => db.run(sql) },
+            () => (db.query('select count(*) as n from rt_given').get() as any).n,
+            () => db.close(),
+        )
+        return { ...driver, begin: (fn) => inManualTransaction(db, driver.run, fn) }
     },
     async createRunner(transaction) {
         const { BunSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sqlite')
@@ -72,9 +84,13 @@ describeOverADriverTransaction({
         const sqlite3InitModule = (await import('@sqlite.org/sqlite-wasm')).default
         const sqlite3 = await sqlite3InitModule()
         const db = new sqlite3.oo1.DB(':memory:', 'c')
-        return driverOver(db, () => db.selectValue('select count(*) from rt_given'), () => db.close())
+        return driverOver(
+            db,
+            () => db.selectValue('select count(*) from rt_given'),
+            () => db.close(),
+        )
     },
-    createRunner: transaction => new Sqlite3WasmOO1QueryRunner(transaction, { forUseInTransaction: true }),
+    createRunner: (transaction) => new Sqlite3WasmOO1QueryRunner(transaction, { forUseInTransaction: true }),
 })
 
 describeOverADriverTransaction({
@@ -84,10 +100,12 @@ describeOverADriverTransaction({
         const { SQL } = await import('bun')
         const sql = new SQL({ adapter: 'sqlite', filename: ':memory:' })
         return {
-            begin: fn => sql.begin(fn) as Promise<any>,
-            run: sql_ => sql.unsafe(sql_),
+            begin: (fn) => sql.begin(fn) as Promise<any>,
+            run: (sql_) => sql.unsafe(sql_),
             count: async () => Number((await sql.unsafe('select count(*) as n from rt_given'))[0].n),
-            close: async () => { await sql.close() },
+            close: async () => {
+                await sql.close()
+            },
         }
     },
     async createRunner(transaction) {

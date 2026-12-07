@@ -16,15 +16,26 @@ import { EnumType, IntType, StringType, UuidType, withSqlDataType, type QueryRun
 import { DecimalsType, EqualableType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class PayloadType extends EqualableType<string, 'Payload'> { static override readonly type = 'Payload' }
-abstract class AddressType extends EqualableType<string, 'Address'> { static override readonly type = 'Address' }
-abstract class MoodType extends EnumType<string, 'Mood'> { static override readonly type = 'Mood'; static override readonly values = null }
-abstract class PriceType extends DecimalsType<string, 'Price'> { static override readonly type = 'Price' }
-abstract class FlagsType extends EqualableType<string, 'Flags'> { static override readonly type = 'Flags' }
+abstract class PayloadType extends EqualableType<string, 'Payload'> {
+    static override readonly type = 'Payload'
+}
+abstract class AddressType extends EqualableType<string, 'Address'> {
+    static override readonly type = 'Address'
+}
+abstract class MoodType extends EnumType<string, 'Mood'> {
+    static override readonly type = 'Mood'
+    static override readonly values = null
+}
+abstract class PriceType extends DecimalsType<string, 'Price'> {
+    static override readonly type = 'Price'
+}
+abstract class FlagsType extends EqualableType<string, 'Flags'> {
+    static override readonly type = 'Flags'
+}
 
 const isBun = typeof globalThis.Bun !== 'undefined'
 
-class DBConnection extends PostgreSqlConnection<'DBConnection'> { }
+class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 
 const payload = withSqlDataType({ family: 'document', format: 'jsonb' })
 const address = withSqlDataType({ family: 'network address', kind: 'inet' })
@@ -36,7 +47,13 @@ const small = withSqlDataType({ family: 'exact numeric', scale: 0, bytes: 2 })
 // How a uuid is kept where the database emulates it: here it says nothing of the value, a uuid
 const uuidAsText = withSqlDataType({ family: 'character string', length: 36, fixed: true })
 
-function describeSqlDataTypeParams(label: string, enabled: boolean, typesTheParam: boolean, jsonbAsText: boolean, create: () => Promise<{ runner: QueryRunner, raw(sql: string): Promise<unknown>, close(): Promise<unknown> }>): void {
+function describeSqlDataTypeParams(
+    label: string,
+    enabled: boolean,
+    typesTheParam: boolean,
+    jsonbAsText: boolean,
+    create: () => Promise<{ runner: QueryRunner; raw(sql: string): Promise<unknown>; close(): Promise<unknown> }>,
+): void {
     describe.skipIf(!enabled)(label + ': the type of a parameter from its SQL data type', () => {
         let created: Awaited<ReturnType<typeof create>> | undefined
         beforeAll(async () => {
@@ -56,10 +73,12 @@ function describeSqlDataTypeParams(label: string, enabled: boolean, typesThePara
                 mood: conn.const('happy', MoodType, mood),
                 price: conn.const('1.23456', PriceType, price),
             })
-            expect(query.query()).toBe(typesTheParam
-                // Typed by the oid: the SQL has no cast
-                ? 'select $1 as payload, $2 as address, $3 as mood, $4 as price'
-                : 'select $1::jsonb as payload, $2::inet as address, $3::rt_mood as mood, $4::numeric as price')
+            expect(query.query()).toBe(
+                typesTheParam
+                    ? // Typed by the oid: the SQL has no cast
+                      'select $1 as payload, $2 as address, $3 as mood, $4 as price'
+                    : 'select $1::jsonb as payload, $2::inet as address, $3::rt_mood as mood, $4::numeric as price',
+            )
             const row = await query.executeSelectOne()
             // jsonb is given as an object by pg and PGlite, and as its text by Bun SQL and postgres.js (which sends a text
             // untyped: typed as a jsonb, it would serialize it as a JSON string); inet as its text; the decimal keeps every digit
@@ -74,9 +93,9 @@ function describeSqlDataTypeParams(label: string, enabled: boolean, typesThePara
                 small: conn.const(7, IntType, small),
             })
             // A char or a bit without its length would be of length 1, and cut the value: a bpchar or a varbit holds any
-            expect(query.query()).toBe(typesTheParam
-                ? 'select $1 as code, $2 as flags, $3 as small'
-                : 'select $1::bpchar as code, $2::varbit as flags, $3::int2 as small')
+            expect(query.query()).toBe(
+                typesTheParam ? 'select $1 as code, $2 as flags, $3 as small' : 'select $1::bpchar as code, $2::varbit as flags, $3::int2 as small',
+            )
             expect(await query.executeSelectOne()).toEqual({ code: 'abcde', flags: '101', small: 7 })
         })
 
@@ -95,19 +114,33 @@ describeSqlDataTypeParams('PgQueryRunner', isRealDbEnabled('postgres', 'docker',
     const db = await acquireRunnerTestDatabase()
     const client = new pg.Client({ connectionString: db.uri })
     await client.connect()
-    return { runner: new PgQueryRunner(client), raw: sql => client.query(sql), close: async () => { await client.end(); await db.release() } }
+    return {
+        runner: new PgQueryRunner(client),
+        raw: (sql) => client.query(sql),
+        close: async () => {
+            await client.end()
+            await db.release()
+        },
+    }
 })
 
 describeSqlDataTypeParams('PostgresQueryRunner', isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'), true, true, async () => {
     const db = await acquireRunnerTestDatabase()
     const sql = postgres(db.uri, { max: 1, onnotice: () => {} })
-    return { runner: new PostgresQueryRunner(sql), raw: text => sql.unsafe(text), close: async () => { await sql.end(); await db.release() } }
+    return {
+        runner: new PostgresQueryRunner(sql),
+        raw: (text) => sql.unsafe(text),
+        close: async () => {
+            await sql.end()
+            await db.release()
+        },
+    }
 })
 
 describeSqlDataTypeParams('PgLiteQueryRunner', isRealDbEnabled('postgres', 'wasm', 'newest', 'pglite'), true, false, async () => {
     const { PGlite } = await import('@electric-sql/pglite')
     const db = await PGlite.create('memory://', { postgresqlconf: ["timezone = 'UTC'"] })
-    return { runner: new PgLiteQueryRunner(db), raw: sql => db.exec(sql), close: () => db.close() }
+    return { runner: new PgLiteQueryRunner(db), raw: (sql) => db.exec(sql), close: () => db.close() }
 })
 
 describeSqlDataTypeParams('BunSqlPostgresQueryRunner', isBun && isRealDbEnabled('postgres', 'docker', 'newest', 'bun_sql_postgres'), false, true, async () => {
@@ -115,5 +148,12 @@ describeSqlDataTypeParams('BunSqlPostgresQueryRunner', isBun && isRealDbEnabled(
     const db = await acquireRunnerTestDatabase()
     const { SQL } = await import('bun')
     const sql = new SQL(db.uri, { max: 1 })
-    return { runner: new BunSqlPostgresQueryRunner(sql), raw: text => sql.unsafe(text), close: async () => { await sql.close(); await db.release() } }
+    return {
+        runner: new BunSqlPostgresQueryRunner(sql),
+        raw: (text) => sql.unsafe(text),
+        close: async () => {
+            await sql.close()
+            await db.release()
+        },
+    }
 })

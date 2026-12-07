@@ -11,18 +11,24 @@ import { MockQueryRunner, type PromiseProvider, TsSqlProcessingError } from '#ts
 
 class DBConnection extends SqliteConnection<'DBConnection'> {}
 
-const AFTER_REJECTED_COMMIT = 'You cannot call executeBeforeNextCommit after a commit the database rejected: the functions before the next commit already ran in it, and the transaction is still open'
+const AFTER_REJECTED_COMMIT =
+    'You cannot call executeBeforeNextCommit after a commit the database rejected: the functions before the next commit already ran in it, and the transaction is still open'
 const INSIDE_BEFORE_COMMIT = 'You cannot call executeBeforeNextCommit inside an executeBeforeNextCommit'
 
 function connectionRejectingFirstCommit(promise: PromiseProvider, statements: string[]): DBConnection {
     let commits = 0
-    return new DBConnection(new MockQueryRunner((type) => {
-        statements.push(type)
-        if (type === 'commit' && commits++ === 0) {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'commit rejected')
-        }
-        return undefined
-    }, { database: 'sqlite', promise }))
+    return new DBConnection(
+        new MockQueryRunner(
+            (type) => {
+                statements.push(type)
+                if (type === 'commit' && commits++ === 0) {
+                    throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'commit rejected')
+                }
+                return undefined
+            },
+            { database: 'sqlite', promise },
+        ),
+    )
 }
 
 function registrationErrorOf(fn: () => void): unknown {
@@ -34,10 +40,24 @@ function registrationErrorOf(fn: () => void): unknown {
     return undefined
 }
 
-const providers: Array<[string, PromiseProvider]> = [['Promise', Promise], ['SynchronousPromise', SynchronousPromise as unknown as PromiseProvider]]
+const providers: Array<[string, PromiseProvider]> = [
+    ['Promise', Promise],
+    ['SynchronousPromise', SynchronousPromise as unknown as PromiseProvider],
+]
 const beforeCommitShapes: Array<[string, (events: string[], name: string, promise: PromiseProvider) => () => void | Promise<void>]> = [
-    ['returning-nothing', (events, name) => () => { events.push(name) }],
-    ['returning-a-promise', (events, name, promise) => () => { events.push(name); return promise.resolve() }],
+    [
+        'returning-nothing',
+        (events, name) => () => {
+            events.push(name)
+        },
+    ],
+    [
+        'returning-a-promise',
+        (events, name, promise) => () => {
+            events.push(name)
+            return promise.resolve()
+        },
+    ],
 ]
 
 for (const [name, promise] of providers) {
@@ -50,7 +70,11 @@ for (const [name, promise] of providers) {
                 conn.executeBeforeNextCommit(beforeCommitFn(events, 'before commit', promise))
                 await rejectionOf(conn.commit())
                 expect(conn.isTransactionActive()).toBe(true)
-                const error = registrationErrorOf(() => conn.executeBeforeNextCommit(() => { events.push('second before commit') }))
+                const error = registrationErrorOf(() =>
+                    conn.executeBeforeNextCommit(() => {
+                        events.push('second before commit')
+                    }),
+                )
                 expect(error).toBeInstanceOf(TsSqlProcessingError)
                 expect(reasonOf(error)).toBe('NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED')
                 expect((error as Error).message).toBe('NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED: ' + AFTER_REJECTED_COMMIT)
@@ -63,7 +87,9 @@ for (const [name, promise] of providers) {
                 const conn = connectionRejectingFirstCommit(promise, statements)
                 await conn.beginTransaction()
                 conn.executeBeforeNextCommit(beforeCommitFn(events, 'before commit', promise))
-                conn.executeAfterNextCommit(() => { events.push('after commit') })
+                conn.executeAfterNextCommit(() => {
+                    events.push('after commit')
+                })
                 await rejectionOf(conn.commit())
                 await conn.commit()
                 expect(events).toEqual(['before commit', 'after commit'])

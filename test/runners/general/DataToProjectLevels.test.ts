@@ -6,7 +6,7 @@ import { describe, expect, test } from '../../lib/testRunner.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { MockQueryRunner, Table, dynamicPick } from '#ts-sql-query'
 
-class DB extends PostgreSqlConnection<'DB'> { }
+class DB extends PostgreSqlConnection<'DB'> {}
 
 class TItem extends Table<DB, 'TItem'> {
     id = this.primaryKey('id', 'int')

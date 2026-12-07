@@ -13,12 +13,12 @@ import { MockQueryRunner, Table, Values } from '#ts-sql-query'
 import { PgLiteQueryRunner } from '#ts-sql-query/postgresql/pglite'
 import { isRealDbEnabled } from '../../lib/backends.js'
 
-class PostgreSqlDB extends PostgreSqlConnection<'PostgreSqlDB'> { }
-class OracleDB extends OracleConnection<'OracleDB'> { }
-class SqlServerDB extends SqlServerConnection<'SqlServerDB'> { }
-class MySqlDB extends MySqlConnection<'MySqlDB'> { }
-class MariaDB extends MariaDBConnection<'MariaDB'> { }
-class SqliteDB extends SqliteConnection<'SqliteDB'> { }
+class PostgreSqlDB extends PostgreSqlConnection<'PostgreSqlDB'> {}
+class OracleDB extends OracleConnection<'OracleDB'> {}
+class SqlServerDB extends SqlServerConnection<'SqlServerDB'> {}
+class MySqlDB extends MySqlConnection<'MySqlDB'> {}
+class MariaDB extends MariaDBConnection<'MariaDB'> {}
+class SqliteDB extends SqliteConnection<'SqliteDB'> {}
 
 type AnyDB = PostgreSqlDB | OracleDB | SqlServerDB | MySqlDB | MariaDB | SqliteDB
 
@@ -79,24 +79,27 @@ describe('The name of a with', () => {
         ])
     })
 
-    test.skipIf(typeof globalThis.Bun === 'undefined' || !isRealDbEnabled('sqlite', 'native', 'newest', 'bun_sqlite'))('sqlite-runs-a-with-named-with-a-reserved-word-and-with-a-space', async () => {
-        // bun:sqlite exists only on Bun: it and its query runner are imported where the test runs
-        const { Database } = await import('bun:sqlite')
-        const { BunSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sqlite')
-        const db = new Database(':memory:')
-        try {
-            db.run('create table item (id int primary key)')
-            db.run('insert into item values (1), (2)')
-            const conn = new SqliteDB(new BunSqliteQueryRunner(db))
-            for (const name of ['recursive', 'my items']) {
-                const queries = queriesWith(conn, name)
-                expect(await queries.select.executeSelectMany()).toEqual([{ id: 1 }, { id: 2 }])
-                expect(await queries.values.executeSelectMany()).toEqual([{ id: 1 }, { id: 2 }])
+    test.skipIf(typeof globalThis.Bun === 'undefined' || !isRealDbEnabled('sqlite', 'native', 'newest', 'bun_sqlite'))(
+        'sqlite-runs-a-with-named-with-a-reserved-word-and-with-a-space',
+        async () => {
+            // bun:sqlite exists only on Bun: it and its query runner are imported where the test runs
+            const { Database } = await import('bun:sqlite')
+            const { BunSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sqlite')
+            const db = new Database(':memory:')
+            try {
+                db.run('create table item (id int primary key)')
+                db.run('insert into item values (1), (2)')
+                const conn = new SqliteDB(new BunSqliteQueryRunner(db))
+                for (const name of ['recursive', 'my items']) {
+                    const queries = queriesWith(conn, name)
+                    expect(await queries.select.executeSelectMany()).toEqual([{ id: 1 }, { id: 2 }])
+                    expect(await queries.values.executeSelectMany()).toEqual([{ id: 1 }, { id: 2 }])
+                }
+            } finally {
+                db.close()
             }
-        } finally {
-            db.close()
-        }
-    })
+        },
+    )
 
     test.skipIf(!isRealDbEnabled('postgres', 'wasm', 'newest', 'pglite'))('pglite-runs-a-with-named-with-a-reserved-word-and-with-a-space', async () => {
         const { PGlite } = await import('@electric-sql/pglite')

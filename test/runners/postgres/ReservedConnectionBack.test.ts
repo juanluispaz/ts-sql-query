@@ -17,7 +17,10 @@ async function rollBackInTheDatabase(runner: QueryRunner): Promise<void> {
     const failed = await rejectionOf(runner.executeQuery('selectOneColumnOneRow', 'select 1 / 0', []))
     expect(failed).toBeInstanceOf(Error)
     const commitError = await rejectionOf(runner.executeCommit())
-    expect(commitError instanceof TsSqlError && commitError.errorReason).toEqual({ reason: 'TRANSACTION_ERROR', transactionErrorType: 'transaction rolled back' })
+    expect(commitError instanceof TsSqlError && commitError.errorReason).toEqual({
+        reason: 'TRANSACTION_ERROR',
+        transactionErrorType: 'transaction rolled back',
+    })
     expect(runner.isTransactionActive()).toBe(true)
 }
 
@@ -31,7 +34,10 @@ describeReservedConnectionBack({
         return {
             runner,
             rollBackInTheDatabase: () => rollBackInTheDatabase(runner),
-            close: async () => { await sql.end(); await db.release() },
+            close: async () => {
+                await sql.end()
+                await db.release()
+            },
         }
     },
 })
@@ -48,7 +54,10 @@ describeReservedConnectionBack({
         return {
             runner,
             rollBackInTheDatabase: () => rollBackInTheDatabase(runner),
-            close: async () => { await sql.close(); await db.release() },
+            close: async () => {
+                await sql.close()
+                await db.release()
+            },
         }
     },
 })

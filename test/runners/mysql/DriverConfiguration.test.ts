@@ -9,12 +9,13 @@ import { MySql2QueryRunner, MySql2PoolQueryRunner } from '#ts-sql-query/mysql/my
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mysql/runners.js'
 
-const SQL = "select cast(1.50 as decimal(10, 2)) as amount, cast(12345678901234567 as signed) as big, cast('2024-01-14' as date) as d, cast('2024-01-14 09:15:30.123' as datetime(3)) as dt, 'text' as s"
+const SQL =
+    "select cast(1.50 as decimal(10, 2)) as amount, cast(12345678901234567 as signed) as big, cast('2024-01-14' as date) as d, cast('2024-01-14 09:15:30.123' as datetime(3)) as dt, 'text' as s"
 const EXPECTED = { amount: '1.50', big: '12345678901234567', d: '2024-01-14', dt: '2024-01-14 09:15:30.123', s: 'text' }
 
 // What a user can configure on the connection that changes the values or the shape of the rows
 const USER_OPTIONS = {
-    typeCast: (field: { type: string }, next: () => unknown) => field.type === 'VAR_STRING' ? 'USER' : next(),
+    typeCast: (field: { type: string }, next: () => unknown) => (field.type === 'VAR_STRING' ? 'USER' : next()),
     rowsAsArray: true,
     decimalNumbers: true,
     timezone: '+05:00',
@@ -36,10 +37,12 @@ describe.skipIf(!isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'))('mysql2
         try {
             expect(await new MySql2QueryRunner(connection).executeQuery('selectOneRow', SQL, [])).toEqual(EXPECTED)
             // The connection keeps them for its own queries
-            const own = await new Promise<any>((resolve, reject) => connection.query(SQL, (error: unknown, rows: unknown) => error ? reject(error) : resolve(rows)))
+            const own = await new Promise<any>((resolve, reject) =>
+                connection.query(SQL, (error: unknown, rows: unknown) => (error ? reject(error) : resolve(rows))),
+            )
             expect(own[0]).toEqual([1.5, 12345678901234568, expect.any(Date), expect.any(Date), 'USER'])
         } finally {
-            await new Promise<void>(resolve => connection.end(() => resolve()))
+            await new Promise<void>((resolve) => connection.end(() => resolve()))
         }
     })
 
@@ -48,7 +51,7 @@ describe.skipIf(!isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'))('mysql2
         try {
             expect(await new MySql2QueryRunner(connection).executeQuery('selectOneRow', SQL, [])).toEqual(EXPECTED)
         } finally {
-            await new Promise<void>(resolve => connection.end(() => resolve()))
+            await new Promise<void>((resolve) => connection.end(() => resolve()))
         }
     })
 
@@ -60,8 +63,8 @@ describe.skipIf(!isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'))('mysql2
             expect(await new MySql2QueryRunner(connection).executeQuery('selectOneRow', SQL, [])).toEqual(EXPECTED)
             expect(await new MySql2PoolQueryRunner(pool).executeQuery('selectOneRow', SQL, [])).toEqual(EXPECTED)
         } finally {
-            await new Promise<void>(resolve => connection.end(() => resolve()))
-            await new Promise<void>(resolve => pool.end(() => resolve()))
+            await new Promise<void>((resolve) => connection.end(() => resolve()))
+            await new Promise<void>((resolve) => pool.end(() => resolve()))
         }
     })
 
@@ -70,7 +73,7 @@ describe.skipIf(!isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'))('mysql2
         try {
             expect(await new MySql2PoolQueryRunner(pool).executeQuery('selectOneRow', SQL, [])).toEqual(EXPECTED)
         } finally {
-            await new Promise<void>(resolve => pool.end(() => resolve()))
+            await new Promise<void>((resolve) => pool.end(() => resolve()))
         }
     })
 })

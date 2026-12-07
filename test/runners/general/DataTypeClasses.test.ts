@@ -34,13 +34,26 @@ type Money = number & { readonly __brand: 'Money' }
 type Status = 'open' | 'closed'
 
 // The data types of the user, each one a class of the family of its values
-abstract class MoneyType extends IntegersType<Money, 'Money'> { static override readonly type = 'Money' }
-abstract class OtherType extends IntegersType<number, 'Other'> { static override readonly type = 'Other' }
-abstract class PriceType extends DecimalsType<string, 'Price'> { static override readonly type = 'Price' }
-abstract class StatusType extends EnumType<Status, 'Status'> { static override readonly type = 'Status'; static override readonly values = ['open', 'closed'] as const }
-abstract class VersionType extends ComparableType<string, 'Version'> { static override readonly type = 'Version' }
+abstract class MoneyType extends IntegersType<Money, 'Money'> {
+    static override readonly type = 'Money'
+}
+abstract class OtherType extends IntegersType<number, 'Other'> {
+    static override readonly type = 'Other'
+}
+abstract class PriceType extends DecimalsType<string, 'Price'> {
+    static override readonly type = 'Price'
+}
+abstract class StatusType extends EnumType<Status, 'Status'> {
+    static override readonly type = 'Status'
+    static override readonly values = ['open', 'closed'] as const
+}
+abstract class VersionType extends ComparableType<string, 'Version'> {
+    static override readonly type = 'Version'
+}
 // Another declaration with the same type name and family: another class
-abstract class AnotherMoneyType extends IntegersType<Money, 'Money'> { static override readonly type = 'Money' }
+abstract class AnotherMoneyType extends IntegersType<Money, 'Money'> {
+    static override readonly type = 'Money'
+}
 
 // A data type of the user that extends a base of the library directly, with nothing more than its type name
 abstract class ColorType extends EqualableType<string, 'Color'> {
@@ -54,7 +67,7 @@ const oneZero = new CustomBooleanTypeAdapter(1, 0)
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 const conn = new DBConnection(new NoopQueryRunner())
 
-const tThing = new class TThing extends Table<DBConnection, 'TThing'> {
+const tThing = new (class TThing extends Table<DBConnection, 'TThing'> {
     int = this.column('int', IntType)
     double = this.column('double', DoubleType)
     bigint = this.column('bigint', BigintType)
@@ -71,23 +84,38 @@ const tThing = new class TThing extends Table<DBConnection, 'TThing'> {
     yes = this.column('yes', BooleanType, yesNo)
     alsoYes = this.column('also_yes', BooleanType, yesNo)
     yes10 = this.column('yes10', BooleanType, oneZero)
-    constructor() { super('thing') }
-}()
+    constructor() {
+        super('thing')
+    }
+})()
 
 // A value of each data type, by its name
 const values: Record<string, any> = {
-    int: tThing.int, double: tThing.double, bigint: tThing.bigint, string: tThing.string, boolean: tThing.boolean,
-    uuid: tThing.uuid, localDate: tThing.localDate, stringDecimal: tThing.stringDecimal, money: tThing.money,
-    price: tThing.price, status: tThing.status, version: tThing.version,
+    int: tThing.int,
+    double: tThing.double,
+    bigint: tThing.bigint,
+    string: tThing.string,
+    boolean: tThing.boolean,
+    uuid: tThing.uuid,
+    localDate: tThing.localDate,
+    stringDecimal: tThing.stringDecimal,
+    money: tThing.money,
+    price: tThing.price,
+    status: tThing.status,
+    version: tThing.version,
     aggregatedArray: conn.aggregateAsArrayOfOneColumn(tThing.int),
     condition: tThing.int.equalsIfValue(1),
     neutral: conn.noValueBoolean(),
-    number: 5, text: 'text', null: null, undefined: undefined, object: {},
+    number: 5,
+    text: 'text',
+    null: null,
+    undefined: undefined,
+    object: {},
 }
 
 // The values each class says yes to
 function accepted(typeClass: { is(value: any): boolean }): string[] {
-    return Object.keys(values).filter(name => typeClass.is(values[name]))
+    return Object.keys(values).filter((name) => typeClass.is(values[name]))
 }
 
 describe('DataTypeClasses', () => {
@@ -125,7 +153,22 @@ describe('DataTypeClasses', () => {
         expect(accepted(UuidsType)).toEqual(['uuid'])
         expect(accepted(LocalDatesType)).toEqual(['localDate'])
         expect(accepted(ComparableType)).toEqual(['int', 'double', 'bigint', 'string', 'uuid', 'localDate', 'stringDecimal', 'money', 'price', 'version'])
-        const equalable = ['int', 'double', 'bigint', 'string', 'boolean', 'uuid', 'localDate', 'stringDecimal', 'money', 'price', 'status', 'version', 'condition', 'neutral']
+        const equalable = [
+            'int',
+            'double',
+            'bigint',
+            'string',
+            'boolean',
+            'uuid',
+            'localDate',
+            'stringDecimal',
+            'money',
+            'price',
+            'status',
+            'version',
+            'condition',
+            'neutral',
+        ]
         expect(accepted(EqualableType)).toEqual(equalable)
     })
 

@@ -15,7 +15,6 @@ import {
     isZonedDateTimeClass,
 } from '../typeSystem/familyQuestions.js'
 import { temporalIfAvailable } from '../values/temporal/temporal.js'
-import type { TemporalPlainDateTime } from '../vocabulary/temporalTypes.js'
 import { plainDateText, plainTimeText } from '../values/temporal/plainDateTimeText.js'
 import { isObjectLike } from '../values/plainObjects.js'
 
@@ -45,7 +44,7 @@ export function plainTemporalText(value: unknown, withEra: boolean = false): str
     // The year 0 is 1 BC
     const date = plainDateText(value, bc ? 1 - year : year)
     const era = bc ? ' BC' : ''
-    return isDate ? date + era : date + ' ' + plainTimeText(value as TemporalPlainDateTime) + era
+    return isDate ? date + era : date + ' ' + plainTimeText(value) + era
 }
 
 /** Whether the value is a Temporal value without zone: a PlainDate, a PlainTime or a PlainDateTime */

@@ -253,7 +253,7 @@ export class UpdateData extends MutationData {
     override hasAggregation(discovery: Discovery): boolean {
         const sets = this.sets
         for (const prop in sets) {
-            if (hasAggregationIn(sets[prop]!, discovery)) {
+            if (hasAggregationIn(sets[prop], discovery)) {
                 return true
             }
         }

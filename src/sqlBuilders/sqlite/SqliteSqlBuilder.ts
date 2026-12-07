@@ -914,7 +914,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
             if (!isUsableValue(column, columns)) {
                 continue
             }
-            if (isValueSource(column) ? this._isCustomDecimalValueSource(column) : this._hasCustomDecimalColumn(column as QueryColumns)) {
+            if (isValueSource(column) ? this._isCustomDecimalValueSource(column) : this._hasCustomDecimalColumn(column)) {
                 return true
             }
         }

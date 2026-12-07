@@ -62,7 +62,7 @@ function selectColumnNameOf(columns: QueryColumns, valueSource: AnyValueSource, 
                 return name
             }
         } else {
-            const result = selectColumnNameOf(column as QueryColumns, valueSource, name)
+            const result = selectColumnNameOf(column, valueSource, name)
             if (result !== undefined) {
                 return result
             }
@@ -1529,7 +1529,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         }
         const expression = entry.expression
         const column = typeof expression === 'string' ? getQueryColumn(query.columns, expression) : expression
-        return isValueSource(column) && isZonedDateTimeClass(classOf(asNodeValueSource(column as AnyValueSource)))
+        return isValueSource(column) && isZonedDateTimeClass(classOf(asNodeValueSource(column)))
     }
     protected _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
         let result = ''

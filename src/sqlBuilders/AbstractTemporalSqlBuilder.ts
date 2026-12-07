@@ -203,7 +203,7 @@ export abstract class AbstractTemporalSqlBuilder<
         if (!(valueSource instanceof ValueSourceNode)) {
             return false
         }
-        const sqlDataType = sqlDataTypeOf(classOf((valueSource as ValueSourceNode).valueSource))
+        const sqlDataType = sqlDataTypeOf(classOf(valueSource.valueSource))
         return sqlDataType?.family === 'datetime' && sqlDataType.timeZone === 'none'
     }
     /**
@@ -285,7 +285,7 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** An integer of units since the epoch, as an integer of 64 bits, which its products need: an int is cast */
     private _epochOperand(context: SqlBuildContext, valueSource: SqlPart): string {
-        if (valueSource instanceof ValueSourceNode && isIntClass(classOf((valueSource as ValueSourceNode).valueSource))) {
+        if (valueSource instanceof ValueSourceNode && isIntClass(classOf(valueSource.valueSource))) {
             return this._bigintOfInteger(this._appendSql(valueSource, context, false))
         }
         return this._appendSqlParenthesis(valueSource, context, false)
@@ -2529,7 +2529,7 @@ export abstract class AbstractTemporalSqlBuilder<
         if (relativeTo === undefined) {
             result += '0, 0, 0'
         } else if (relativeTo instanceof ValueSourceNode) {
-            const date = this._temporalOperand(relativeTo as SqlPart)
+            const date = this._temporalOperand(relativeTo)
             result +=
                 this._integerPart(this._year(context, date)) +
                 ', ' +

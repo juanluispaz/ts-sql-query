@@ -2286,7 +2286,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             result = family === 'exact numeric' ? `'"' + convert(nvarchar(41), ` + sql + `, 2) + '"'` : 'convert(nvarchar(41), ' + sql + ', 2)'
         } else if (
             family === 'boolean' ||
-            (family === 'exact numeric' && sqlDataType!.scale === 0 && sqlDataType!.bytes !== undefined && sqlDataType!.bytes <= 4)
+            (family === 'exact numeric' && sqlDataType.scale === 0 && sqlDataType.bytes !== undefined && sqlDataType.bytes <= 4)
         ) {
             // A number leaf is converted with room for any decimal(38): 38 digits, the sign, the point and a leading
             // zero. The length-less convert defaults to nvarchar(30), and a number of the user mapped to a wide

@@ -96,17 +96,17 @@ function getMssqlDriverOrEngineErrorReason(error: MssqlError): TsSqlErrorReason 
     }
     switch (mssqlErrorClassName(error)) {
         case 'PreparedStatementError':
-            return getMssqlPreparedStatementErrorReason(error as MssqlPreparedStatementError)
+            return getMssqlPreparedStatementErrorReason(error)
         case 'TransactionError':
-            return getMssqlTransactionErrorReason(error as MssqlTransactionError)
+            return getMssqlTransactionErrorReason(error)
         case 'ConnectionError':
-            return getMssqlConnectionErrorReason(error as MssqlConnectionError)
+            return getMssqlConnectionErrorReason(error)
         case 'RequestError':
-            return getMssqlRequestErrorReason(error as MssqlRequestError)
+            return getMssqlRequestErrorReason(error)
         case 'MSSQLError':
-            return getMssqlBaseErrorReason(error as MssqlBaseError)
+            return getMssqlBaseErrorReason(error)
         default:
-            return getPlainMssqlDriverErrorReason(error as PlainMssqlDriverError)
+            return getPlainMssqlDriverErrorReason(error)
     }
 }
 
@@ -404,7 +404,7 @@ function getMssqlErrorNumber(error: PlainMssqlDriverError | undefined): number |
 
 /** Gives the error that the error of mssql wraps (`originalError`) when it is an `Error`, otherwise `undefined`. */
 function getOriginalError(error: PlainMssqlDriverError): PlainMssqlDriverError | undefined {
-    return error.originalError instanceof Error ? (error.originalError as PlainMssqlDriverError) : undefined
+    return error.originalError instanceof Error ? error.originalError : undefined
 }
 
 /** Gives the name of the parameter the message of mssql names, or `undefined` when it names none. */

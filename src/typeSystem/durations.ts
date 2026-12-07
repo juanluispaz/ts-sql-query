@@ -55,7 +55,7 @@ export const yearMonthDurationFieldNames: readonly DurationFieldName[] = ['years
  * (integers of one sign), and its fields are among the ones given (allowed)
  */
 export function durationArgument(duration: unknown, allowed: readonly DurationFieldName[]): unknown {
-    if (!isObjectLike(duration) || isValueSource(duration) || !hasDurationFieldOfTheQuery(duration as DurationFieldsGiven)) {
+    if (!isObjectLike(duration) || isValueSource(duration) || !hasDurationFieldOfTheQuery(duration)) {
         return duration
     }
     const fields = duration as DurationFieldsGiven

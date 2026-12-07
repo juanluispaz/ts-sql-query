@@ -140,7 +140,7 @@ export function newDurationOfFieldsValueSource(fields: DurationFieldsGiven, type
  * one of the value): optional when a field of the query is
  */
 export function newWithFieldsValueSource(fields: object, typeClass: DataTypeClass): NodeValueSource {
-    return newFieldsOfQuery(fields as DurationFieldsGiven, typeClass, withFieldNames)
+    return newFieldsOfQuery(fields, typeClass, withFieldNames)
 }
 
 export function hasWithFieldOfTheQuery(fields: object): boolean {

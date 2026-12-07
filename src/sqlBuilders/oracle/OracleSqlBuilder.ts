@@ -1515,7 +1515,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         const zone = this._zonedZoneOf(context, valueSource, zoned)
         const start = this._oracleStartOfDay(zoned, zone, false)
         let rounded: string
-        switch (value as PlainTemporalRoundingMode) {
+        switch (value) {
             case 'trunc':
                 rounded = start
                 break

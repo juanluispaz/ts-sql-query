@@ -209,7 +209,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
             if (!realProp) {
                 return undefined
             }
-            valueSource = (valueSource as QueryColumns)[realProp]
+            valueSource = valueSource[realProp]
             if (path) {
                 path = path + '.' + realProp
             } else {
@@ -768,7 +768,7 @@ export class PlainSelectData extends AbstractSelectData {
                 }
                 this.havingColumnNames.add(column)
             } else if (column && typeof column === 'object') {
-                result[property] = this.createSelectColumnReferences(column as QueryColumns)
+                result[property] = this.createSelectColumnReferences(column)
             }
         }
         return result

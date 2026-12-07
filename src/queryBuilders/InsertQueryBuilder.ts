@@ -483,7 +483,7 @@ export class InsertData extends MutationData {
         }
         const sets = this.sets
         for (const prop in sets) {
-            if (hasAggregationIn(sets[prop]!, discovery)) {
+            if (hasAggregationIn(sets[prop], discovery)) {
                 return true
             }
         }
@@ -492,7 +492,7 @@ export class InsertData extends MutationData {
             for (let i = 0, length = multiple.length; i < length; i++) {
                 const multipleSets = multiple[i]!
                 for (const prop in multipleSets) {
-                    if (hasAggregationIn(multipleSets[prop]!, discovery)) {
+                    if (hasAggregationIn(multipleSets[prop], discovery)) {
                         return true
                     }
                 }
@@ -519,7 +519,7 @@ export class InsertData extends MutationData {
         const updateSets = this.onConflictUpdateSets
         if (updateSets) {
             for (const prop in updateSets) {
-                if (hasAggregationIn(updateSets[prop]!, discovery)) {
+                if (hasAggregationIn(updateSets[prop], discovery)) {
                     return true
                 }
             }

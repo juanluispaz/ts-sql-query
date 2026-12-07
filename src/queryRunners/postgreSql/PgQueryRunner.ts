@@ -141,7 +141,7 @@ function pgQueryTypes(connection: ClientBase, asText: boolean): CustomTypesConfi
         if ((oid === 1082 || oid === 1114) && format !== 'binary') {
             return parseUtcDateTimeTextOrKeepIt
         }
-        return connection.getTypeParser(oid, format as any)
+        return connection.getTypeParser(oid, format)
     }
     return { getTypeParser: getTypeParser as CustomTypesConfig['getTypeParser'] }
 }

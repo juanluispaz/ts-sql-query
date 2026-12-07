@@ -980,7 +980,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         const zone = this._pgZoneOf(context, valueSource)
         const start = this._pgStartOfDay(zoned, zone, false)
         let rounded: string
-        switch (value as PlainTemporalRoundingMode) {
+        switch (value) {
             case 'trunc':
                 rounded = start
                 break

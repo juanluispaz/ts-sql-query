@@ -766,7 +766,7 @@ function objectNeedsTheTextOfItsNumbers(columns: QueryColumns): boolean {
         if (!isUsableValue(column, columns)) {
             continue
         }
-        if (isValueSource(column) ? valueNeedsTheTextOfItsNumber(column) : objectNeedsTheTextOfItsNumbers(column as QueryColumns)) {
+        if (isValueSource(column) ? valueNeedsTheTextOfItsNumber(column) : objectNeedsTheTextOfItsNumbers(column)) {
             return true
         }
     }

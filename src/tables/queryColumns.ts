@@ -12,7 +12,7 @@ import type { Discovery } from '../nodes/queryPart.js'
 import { isPlainObject } from '../values/plainObjects.js'
 
 export function getQueryColumn(columns: QueryColumns, prop: string): AnyValueSource | undefined {
-    const propName = prop as string
+    const propName = prop
     let valueSource = columns[propName]
     if (valueSource) {
         if (isValueSource(valueSource)) {

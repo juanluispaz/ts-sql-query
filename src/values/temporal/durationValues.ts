@@ -290,7 +290,7 @@ export function durationOfArgument(value: unknown, typeName: string): TemporalDu
         return undefined
     }
     try {
-        return temporalFor(typeName).Duration.from(value as any)
+        return temporalFor(typeName).Duration.from(value)
     } catch (error) {
         if (error instanceof RangeError || error instanceof TypeError) {
             return undefined

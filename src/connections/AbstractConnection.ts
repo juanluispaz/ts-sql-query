@@ -887,7 +887,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             const type = typeClass.type
             const functionCall = newFunctionCallValueSource(
                 functionName,
-                params as readonly AnyValueSource[],
+                params,
                 adaptedTypeClassOf(typeClass, adapter),
                 required === 'optional' ? 'optional' : 'required',
             )
@@ -1591,7 +1591,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             const as = tableOrViewImplOf(tableOrView).as
             const result = (tableOrView as any).as(as)
             apply(result)
-            return result as any
+            return result
         }
     }
 

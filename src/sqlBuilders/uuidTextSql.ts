@@ -85,7 +85,7 @@ export function hasUuidText(value: unknown): boolean {
 /** The operand of a comparison with the text of a uuid in the database written as a text; each one of a list */
 export function uuidTextAsTextValue(value: unknown): unknown {
     if (isUuidText(value)) {
-        return new UuidTextAsTextOperand(value as unknown as SqlPart)
+        return new UuidTextAsTextOperand(value as SqlPart)
     }
     if (Array.isArray(value) && hasUuidText(value)) {
         const result: unknown[] = []

@@ -95,7 +95,7 @@ are `abstract` and nothing outside this folder imports them. The rules of the ch
   connection gives (the literal strategies of MariaDB, MySQL, Oracle and SQLite, the formats of SQLite), so the dialect
   reads them without casts.
 - **`AbstractSqlBuilder` `implements SqlBuilder`**, which checks that the chain is complete. The core is not a
-  `SqlBuilder` for TypeScript (to be one it would declare `abstract` the 221 members the later links write), so
+  `SqlBuilder` for TypeScript (to be one it would declare `abstract` the 223 members the later links write), so
   `_appendSql`, `_appendConditionSql` and the raw fragments hand themselves to `toSql` as
   `this as unknown as SqlBuilder`: every instance is an `AbstractSqlBuilder`. A part that calls a method of the SQL
   builder finds it in the interface `SqlBuilder`, never through a cast to the class.

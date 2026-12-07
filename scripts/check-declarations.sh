@@ -24,9 +24,12 @@ In four projects:
                   node_modules next to the drivers of the repository: the
                   map of exports, its types and the files of the package
   only bun-types  the same package with bun-types installed and not
-                  @types/bun, importing the paths of Bun: the parameter
-                  of the constructor of each runner must be a type of Bun,
-                  not any
+                  @types/bun, importing the paths of Bun: their
+                  declarations must load the types of Bun, and, also
+                  compiled with skipLibCheck, which hides an error of a
+                  .d.ts, the parameter of the constructor of each runner
+                  must be a type of Bun, not any; no runner of Bun found
+                  is a failure
   no driver       the same package alone in node_modules, with no driver
                   nor its types installed, importing the paths that aren't
                   of a driver (ts-sql-query, ts-sql-query/postgresql…)
@@ -54,7 +57,8 @@ tsc="$root/node_modules/.bin/tsc"
 work="$(mktemp -d "${TMPDIR:-/tmp}/ts-sql-query-declarations-XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 
-base='"noEmit": true, "module": "node20", "target": "es2023", "lib": ["es2023"], "types": [], "skipLibCheck": false'
+common='"noEmit": true, "module": "node20", "target": "es2023", "lib": ["es2023"], "types": []'
+base="$common, \"skipLibCheck\": false"
 configs=(
     "strict|$base, \"strict\": true"
     "not strict|$base, \"strict\": false"
@@ -63,10 +67,12 @@ configs=(
 
 failed=0
 
-# Compiles the project of a folder in each configuration: check <folder> <title> <include, as JSON>
+# Compiles the project of a folder in each configuration, and in the extra ones given:
+# check <folder> <title> <include, as JSON> [<name|options>…]
 check() {
     local folder="$1" title="$2" include="$3"
-    for config in "${configs[@]}"; do
+    shift 3
+    for config in "${configs[@]}" "$@"; do
         local name="${config%%|*}"
         local options="${config#*|}"
         local file="$folder/tsconfig.$(echo "$name" | tr ' ' '-').json"
@@ -148,7 +154,9 @@ write_imports "$work/consumer/index.ts" $paths
 check "$work/consumer" "consumer of every public path" '["index.ts"]'
 
 # A consumer of the paths of Bun with bun-types installed and not @types/bun: the reference of their declarations loads
-# it, and the parameter of each constructor is a type of Bun, not any (an any would leave the @ts-expect-error unused)
+# it, and the parameter of each constructor is a type of Bun, not any (an any would leave the @ts-expect-error unused).
+# Without skipLibCheck a reference that doesn't load bun is already an error of a .d.ts of ts-sql-query; with it, that
+# error is hidden and the parameter would be any, which only the @ts-expect-error tells
 mkdir -p "$work/buntypes/node_modules/@types"
 echo '{ "type": "module" }' > "$work/buntypes/package.json"
 for name in bun-types undici-types @types/node; do
@@ -170,7 +178,11 @@ for (const match of text.matchAll(/\b(\w+QueryRunner)\b/g)) console.log(match[1]
         i=$((i + 1))
     done
 done
-check "$work/buntypes" "consumer of the paths of Bun with only bun-types" '["index.ts"]'
+if [ "$i" -eq 0 ]; then
+    echo ">>> check-declarations — consumer of the paths of Bun with only bun-types: no query runner of Bun found in the paths of Bun"
+    failed=1
+fi
+check "$work/buntypes" "consumer of the paths of Bun with only bun-types" '["index.ts"]' "skip lib check|$common, \"skipLibCheck\": true, \"strict\": true"
 
 # A consumer without any driver nor its types: the paths that aren't of a driver (ts-sql-query, ts-sql-query/postgresql…)
 mkdir -p "$work/nodriver/node_modules"

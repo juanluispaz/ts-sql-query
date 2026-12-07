@@ -70,9 +70,7 @@ export default defineConfig({
         // declares for the same reporter, but a reporter declared here is
         // also enabled when the CLI names none — so the html entry is only
         // declared when the CLI asks for it.
-        ...(process.argv.includes('--reporter=html')
-            ? { reporters: [['html', { outputDir: '.test-report' }]] }
-            : {}),
+        ...(process.argv.includes('--reporter=html') ? { reporters: [['html', { outputDir: '.test-report' }]] } : {}),
         // The file reporters write here instead of vitest's `.vitest/`;
         // junit.xml is where bun's junit reporter writes too.
         outputFile: {
@@ -100,26 +98,31 @@ export default defineConfig({
             //   * all: every file under src/.
             // src/undistributed/ isn't distributed: no scope measures it.
             ...(process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] === 'runners'
-                ? { include: ['src/queryRunners/*QueryRunner.ts', 'src/queryRunners/*/**/*.ts'], exclude: ['src/queryRunners/**/errorMappers/**', ...LIBRARY_FILES_OF_THE_RUNNERS] }
+                ? {
+                      include: ['src/queryRunners/*QueryRunner.ts', 'src/queryRunners/*/**/*.ts'],
+                      exclude: ['src/queryRunners/**/errorMappers/**', ...LIBRARY_FILES_OF_THE_RUNNERS],
+                  }
                 : process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] === 'mappers'
-                    ? { include: ['src/queryRunners/**/errorMappers/*.ts'] }
-                : process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] === 'all'
+                  ? { include: ['src/queryRunners/**/errorMappers/*.ts'] }
+                  : process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] === 'all'
                     ? { include: ['src/**/*.ts'], exclude: ['src/undistributed/**'] }
-                    : { exclude: [
-                        'test/**',
-                        'src/undistributed/**',
-                        'src/queryRunners/*QueryRunner.ts',
-                        'src/queryRunners/*/*QueryRunner.ts',
-                        'src/queryRunners/errorMappers/**',
-                        'src/queryRunners/*/errorMappers/**',
-                        'src/queryRunners/sqlite/functions/**',
-                        'src/queryRunners/postgreSql/pgConfiguration.ts',
-                        'src/queryRunners/postgreSql/postgreSqlSessionTimeZone.ts',
-                        'src/queryRunners/postgreSql/postgresTransactionOutcome.ts',
-                        'src/queryRunners/mySqlMariaDB/mySqlMariaDBTransactionRollback.ts',
-                        'src/queryRunners/oracle/oracleSessionTimeZone.ts',
-                        'src/queryRunners/sqlite/sqliteParamTypes.ts',
-                    ] }),
+                    : {
+                          exclude: [
+                              'test/**',
+                              'src/undistributed/**',
+                              'src/queryRunners/*QueryRunner.ts',
+                              'src/queryRunners/*/*QueryRunner.ts',
+                              'src/queryRunners/errorMappers/**',
+                              'src/queryRunners/*/errorMappers/**',
+                              'src/queryRunners/sqlite/functions/**',
+                              'src/queryRunners/postgreSql/pgConfiguration.ts',
+                              'src/queryRunners/postgreSql/postgreSqlSessionTimeZone.ts',
+                              'src/queryRunners/postgreSql/postgresTransactionOutcome.ts',
+                              'src/queryRunners/mySqlMariaDB/mySqlMariaDBTransactionRollback.ts',
+                              'src/queryRunners/oracle/oracleSessionTimeZone.ts',
+                              'src/queryRunners/sqlite/sqliteParamTypes.ts',
+                          ],
+                      }),
             reportsDirectory: '.test-report/coverage',
         },
     },

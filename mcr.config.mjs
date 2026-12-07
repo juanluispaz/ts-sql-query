@@ -41,18 +41,31 @@ const runnerOnlyFiles = [
     'src/queryRunners/oracle/oracleSessionTimeZone.ts',
     'src/queryRunners/sqlite/sqliteParamTypes.ts',
 ]
-const glob = (files, value) => Object.fromEntries(files.map(f => ['**/' + f, value]))
+const glob = (files, value) => Object.fromEntries(files.map((f) => ['**/' + f, value]))
 const filter = {
     '**/node_modules/**': false,
     '**/test/**': false,
     '**/src/undistributed/**': false,
     ...(scope === 'runners'
-        ? { '**/src/queryRunners/**/errorMappers/**': false, ...glob(libraryFilesOfTheRunners, false), '**/src/queryRunners/*QueryRunner.ts': true, '**/src/queryRunners/*/**': true, '**/src/**': false }
+        ? {
+              '**/src/queryRunners/**/errorMappers/**': false,
+              ...glob(libraryFilesOfTheRunners, false),
+              '**/src/queryRunners/*QueryRunner.ts': true,
+              '**/src/queryRunners/*/**': true,
+              '**/src/**': false,
+          }
         : scope === 'mappers'
-            ? { '**/src/queryRunners/**/errorMappers/**': true, '**/src/**': false }
-        : scope === 'all'
+          ? { '**/src/queryRunners/**/errorMappers/**': true, '**/src/**': false }
+          : scope === 'all'
             ? { '**/src/**': true }
-            : { '**/src/queryRunners/*QueryRunner.ts': false, '**/src/queryRunners/*/*QueryRunner.ts': false, '**/src/queryRunners/**/errorMappers/**': false, '**/src/queryRunners/sqlite/functions/**': false, ...glob(runnerOnlyFiles, false), '**/src/**': true }),
+            : {
+                  '**/src/queryRunners/*QueryRunner.ts': false,
+                  '**/src/queryRunners/*/*QueryRunner.ts': false,
+                  '**/src/queryRunners/**/errorMappers/**': false,
+                  '**/src/queryRunners/sqlite/functions/**': false,
+                  ...glob(runnerOnlyFiles, false),
+                  '**/src/**': true,
+              }),
 }
 
 /** @type {import('monocart-coverage-reports').CoverageReportOptions} */

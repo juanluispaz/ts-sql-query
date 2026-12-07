@@ -11,7 +11,7 @@ import { arithmeticOperandClass } from './dataTypeClasses.js'
 import { ofStatics } from './dataTypeOfName.js'
 import type { OfStatics } from './dataTypeOfName.js'
 import { DoubleType, IntType } from './number.js'
-import type { scale } from '../vocabulary/marks.js'
+import type { notCallable, scale } from '../vocabulary/marks.js'
 
 /**
  * A `bigint` with its scale in its type: `ScaledBigInt<2>` keeps cents, and `12345n` is 123.45. At run time it is a
@@ -234,8 +234,6 @@ export type ScaledBigIntTypeClass<SCALE extends number> = Pick<typeof ScaledBigI
     readonly prototype: ScaledBigIntType<SCALE>
 } & (abstract new (...args: any[]) => ScaledBigIntType<SCALE>)
 
-/** A value no one has: the type of the arguments of a signature that is there only to be compatible, never called */
-declare const notCallable: unique symbol
 type NotCallable = typeof notCallable
 
 /** The classes of the data type of the scaled bigints, by their scale */

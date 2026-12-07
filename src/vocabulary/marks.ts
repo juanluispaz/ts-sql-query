@@ -32,5 +32,7 @@ export declare const nullableType: unique symbol
 export declare const scale: unique symbol
 
 export declare const dontCallConstructor: unique symbol
+/** A value no one has: the type of the arguments of a signature that is there only to be compatible, never called */
+export declare const notCallable: unique symbol
 
 export declare const transactionIsolationLevel: unique symbol

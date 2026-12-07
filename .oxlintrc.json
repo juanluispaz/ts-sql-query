@@ -66,10 +66,9 @@
                 "typescript/only-throw-error": "error",
                 "typescript/require-array-sort-compare": "error",
                 // Rules with types of the category correctness not chosen for the library: `any` and `unknown` in a union
-                // or an intersection are its wildcards on purpose (src/COMPILER.md); `| undefined` on an optional is what
-                // exactOptionalPropertyTypes asks (CLAUDE.md); `void x` reads a parameter named only for its documentation
+                // or an intersection are its wildcards on purpose (src/COMPILER.md); `void x` reads a parameter named
+                // only for its documentation
                 "typescript/no-redundant-type-constituents": "off",
-                "typescript/no-duplicate-type-constituents": "off",
                 "typescript/no-meaningless-void-operator": "off"
             }
         },

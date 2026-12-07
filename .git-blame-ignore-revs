@@ -27,3 +27,6 @@
 
 # Format test/db/sqlite with oxfmt
 c297be9557194da662ad7d3a84704c28ea130d35
+
+# Format src/exports with oxfmt
+399c7f432337eaaffad859a37e37b4604f519d65

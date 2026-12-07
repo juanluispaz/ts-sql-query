@@ -267,6 +267,11 @@ run('sql-literal-in-runner', {
         `runner.execute('start transaction read only')`,
         `type T = 'insert' | 'update' | 'delete'`,
         { code: `db.selectValue('select last_insert_rowid()')`, filename: 'src/queryRunners/sqlite/Sqlite3WasmOO1QueryRunner.ts', options: allowedInARunner },
+        `const message = "Set the session to UTC or leave it unset"`,
+        `const message = 'Select a connection first'`,
+        `runner.execute('set transaction isolation level ' + level + '; start transaction')`,
+        `runner.execute('BEGIN; COMMIT')`,
+        `const text = \`\${queryType} of the table\``,
     ],
     invalid: [
         { code: `runner.execute('select @@in_transaction')`, errors: 1 },
@@ -274,6 +279,13 @@ run('sql-literal-in-runner', {
         { code: `runner.execute('do 0')`, errors: 1 },
         { code: `runner.execute('pragma foreign_keys')`, errors: 1 },
         { code: `db.selectValue('select last_insert_rowid()')`, filename: 'src/queryRunners/sqlite/OtherQueryRunner.ts', options: allowedInARunner, errors: 1 },
+        { code: `runner.execute('SELECT @@trancount')`, errors: 1 },
+        { code: `runner.execute('select ' + column + ' from t')`, errors: 1 },
+        { code: `runner.execute(\`select \${column} from t\`)`, errors: 1 },
+        { code: `runner.execute(\`select\${columns}\`)`, errors: 1 },
+        { code: `runner.execute('\\n    select changes()')`, errors: 1 },
+        { code: `runner.execute('begin; select @@in_transaction')`, errors: 1 },
+        { code: `runner.execute('commit;\\nselect 1')`, errors: 1 },
     ],
 })
 

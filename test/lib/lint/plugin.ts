@@ -653,9 +653,30 @@ const noVoidCall: Rule = {
 
 // SQL written by a query runner
 
-// The first word of a statement followed by more text: a word alone ('insert', 'delete') is a name of the library
-const SQL_START = /^(select|with|insert|update|delete|merge|do|pragma|set|declare|exec|execute|call|show|values|create|drop|alter|explain|begin|commit|rollback|savepoint|release|start)\s+\S/
-const TRANSACTION = /^(begin|commit|rollback|savepoint|release|start transaction|set transaction|set session characteristics as transaction|set (session )?transaction)\b/
+// The first word of a statement, in lower or in upper case (`SELECT`), followed by a space: a word alone ('insert',
+// 'delete') is a name of the library, and a capital and then lower case (`Set the session…`) a sentence of a message. In
+// a template, an expression stands as a word of the SQL (`select ${columns}`, `select${columns}`)
+const SQL_KEYWORDS = 'select|with|insert|update|delete|merge|do|pragma|set|declare|exec|execute|call|show|values|create|drop|alter|explain|begin|commit|rollback|savepoint|release|start'
+const SQL_START = new RegExp('^(' + SQL_KEYWORDS + '|' + SQL_KEYWORDS.toUpperCase() + ')\\s')
+const TRANSACTION = /^(begin|commit|rollback|savepoint|release|start transaction|set transaction|set session characteristics as transaction|set (session )?transaction)\b/i
+// Whitespace that starts with a line break: the start of an SQL text written on its own lines
+const LEADING_LINES = /^[ \t]*\r?\n\s*/
+
+/**
+ * The statement of the text that isn't of a transaction, or undefined: each statement of a text with several
+ * (`begin; select …`) is checked
+ */
+function statementNotOfATransaction(text: string): string | undefined {
+    const statements = text.replace(LEADING_LINES, '').split(';')
+    for (let i = 0, length = statements.length; i < length; i++) {
+        // The first statement isn't trimmed: a text that starts with a space is a piece of a message (' with index ')
+        const statement = i === 0 ? statements[i]! : statements[i]!.trimStart()
+        if (SQL_START.test(statement) && !TRANSACTION.test(statement)) {
+            return statement
+        }
+    }
+    return undefined
+}
 
 interface AllowedSql {
     readonly file: string
@@ -682,9 +703,8 @@ const sqlLiteralInRunner: Rule = {
         const allowed = ((context.options[0] as { allow?: readonly AllowedSql[] } | undefined)?.allow ?? [])
         const filename = context.filename.split('\\').join('/')
         const check = (node: Node, text: string): void => {
-            // Not trimmed: a text that starts with a space is a piece of a message (' with index '), not a statement
-            const sql = text
-            if (!SQL_START.test(sql) || TRANSACTION.test(sql)) {
+            const sql = statementNotOfATransaction(text)
+            if (sql === undefined) {
                 return
             }
             for (let i = 0, length = allowed.length; i < length; i++) {
@@ -701,7 +721,12 @@ const sqlLiteralInRunner: Rule = {
                 }
             },
             TemplateLiteral(node) {
-                check(node, String((node.quasis![0]!.value as { cooked?: string } | undefined)?.cooked ?? ''))
+                const quasis = node.quasis!
+                let text = ''
+                for (let i = 0, length = quasis.length; i < length; i++) {
+                    text += (i > 0 ? ' x ' : '') + String((quasis[i]!.value as { cooked?: string } | undefined)?.cooked ?? '')
+                }
+                check(node, text)
             },
         }
     },

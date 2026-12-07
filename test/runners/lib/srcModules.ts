@@ -1,5 +1,5 @@
 // The modules of src/ and their import and export statements, read from the text of each module: the parser that the
-// tests of the structure of src/ share (FolderLayers, PublicPathsAndDrivers, SideEffects).
+// tests of the structure of src/ share (FolderLayers, DriversOfThePublicPaths, SideEffects).
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, normalize, relative, sep } from 'node:path'

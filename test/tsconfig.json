@@ -5,7 +5,10 @@
         "noEmit": true,
         "declaration": false,
         "types": ["bun"],
-        "lib": ["esnext"]
+        "lib": ["esnext"],
+        // The documentation teaches parameter properties (`constructor(readonly cents: bigint)`), legitimate in the code
+        // of a user, and its blocks are compiled in the cells
+        "erasableSyntaxOnly": false
     },
     "include": ["**/*.ts", "../src/**/*.ts"]
 }

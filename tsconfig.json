@@ -10,9 +10,10 @@
     "module": "node20",
     "target": "es2023",
     "types": [],
-    // The default libraries of the target, and Temporal (src/values/temporal/temporal.ts): the declarations the library
-    // emits never name Temporal, so a user without it in their lib compiles them
-    "lib": ["es2023", "dom", "dom.iterable", "esnext.temporal"],
+    // The libraries of the target, without the DOM (the library runs on Node and Bun), and Temporal
+    // (src/values/temporal/temporal.ts): the declarations the library emits never name Temporal, so a user without it
+    // in their lib compiles them
+    "lib": ["es2023", "esnext.temporal"],
     // For nodejs:
     // "lib": ["esnext"],
     // "types": ["node"],
@@ -34,11 +35,14 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "noPropertyAccessFromIndexSignature": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
 
     // Recommended Options
     "strict": true,
-    "jsx": "react-jsx",
     "verbatimModuleSyntax": true,
+    // No enum, namespace, import = nor parameter property: the code runs once its types are removed
+    "erasableSyntaxOnly": true,
     "isolatedModules": true,
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",

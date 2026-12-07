@@ -904,7 +904,6 @@ function isCodeCompatibleWithSemanticCategory(code: string, category: SemanticEr
         case 'wrong_object_type':
             return upperCode.includes('NOT_SEQUENCE') || upperCode.includes('IT_IS_A_VIEW') || upperCode.includes('VERS_NOT_VERSIONED')
     }
-    return false
 }
 
 /**

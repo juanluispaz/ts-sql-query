@@ -28,6 +28,11 @@ const utcZoneNames = new Set<string>([
     'ETC/GREENWICH',
 ])
 
+/** Whether the zone of the database (`databaseTimeZone`, UTC when undefined) isn't UTC */
+export function isDatabaseTimeZoneOutsideUtc(databaseTimeZone: string | undefined): boolean {
+    return databaseTimeZone !== undefined && databaseTimeZone !== 'UTC' && !isUtcTimeZoneName(databaseTimeZone)
+}
+
 /** Whether the name of a zone is one of a zone that is UTC all year; a leading `:` (POSIX) is ignored */
 export function isUtcTimeZoneName(name: string): boolean {
     const trimmed = name.trim()

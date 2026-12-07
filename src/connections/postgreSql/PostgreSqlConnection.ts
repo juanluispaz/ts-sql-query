@@ -5,7 +5,7 @@ import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { PostgreSqlSqlBuilder, postgreSqlZonedValueSql } from '../../sqlBuilders/postgreSql/PostgreSqlSqlBuilder.js'
 import type { IntervalSqlDataTypeFields, SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
 import type { TypeAdapterProjectionContext, TypeAdapterValueToDBContext, TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
-import { isInstantClass, isLocalDateTimeClass, isLocalTimeClass, isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
+import { isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { AbstractConnection, type AggregatedArrayColumns, type SourceOfAggregatedArray } from '../AbstractConnection.js'
 import { ConnectionImpl, connectionImplOf } from '../ConnectionImpl.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
@@ -22,7 +22,7 @@ import {
 } from '../connectionMembers.js'
 import type { SameDB } from '../../vocabulary/sources.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
-import { postgreSqlZonedParam } from '../../queryRunners/postgreSql/postgreSqlParamMetadata.js'
+import { markPostgreSqlZonedParam } from '../../queryRunners/postgreSql/postgreSqlParamTypes.js'
 import type { AnyValueSource, TypedValueSource } from '../../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../../typeSystem/aggregatedArrays.js'
 import type { ValueSourceLike, RemapValueSourceTypeWithOptionalType, ValueSource, AnyTypeClass, TypeClass } from '../../typeSystem/base.js'
@@ -71,11 +71,7 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      * into the wall clock it stores or compares with
      */
     protected override transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext): unknown {
-        if (connectionImplOf(this).isDatabaseOutsideUtc()) {
-            if (isLocalDateTimeClass(context.requestedType) || isLocalTimeClass(context.requestedType) || isInstantClass(context.requestedType)) {
-                context.setMetadata(postgreSqlZonedParam, true)
-            }
-        }
+        markPostgreSqlZonedParam(context, context.connectionConfiguration)
         return super.transformValueToDB(value, context)
     }
     /**

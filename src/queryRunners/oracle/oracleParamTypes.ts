@@ -3,6 +3,10 @@ import { exactDecimalDigitsOf, rejectExactDecimalParam } from '../../values/exac
 import { durationSqlDataTypeOf, temporalFieldsOf, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { oracleDateParam, oracleOutBindParam, oracleZonedParam } from './oracleParamMetadata.js'
 import type { QueryContext } from '../QueryContext.js'
+import type { ConnectionConfiguration } from '../QueryRunner.js'
+import type { MarkableParam } from '../queryRunnerParams.js'
+import { isDatabaseTimeZoneOutsideUtc } from '../processTimeZone.js'
+import { isInstantClass, isLocalDateTimeClass, isLocalTimeClass } from '../../typeSystem/familyQuestions.js'
 import { isUnconvertedValueOfUser } from '../queryRunnerParams.js'
 import { dateOfStoredTimesOf } from '../../values/temporal/temporalReference.js'
 import { pad } from '../../values/calendar.js'
@@ -145,6 +149,22 @@ export function isOracleOutBindParam(params: readonly unknown[], context: QueryC
  */
 export function isOracleObjectValueParam(context: QueryContext, index: number, value: unknown): boolean {
     return isObjectLike(value) && !(value instanceof Date) && !(value instanceof Uint8Array) && isUnconvertedValueOfUser(context, index)
+}
+
+/**
+ * Marks a localDateTime, a localTime or an instant of a database outside UTC (oracleZonedParam): the connection marks a
+ * parameter of a query of the library when it converts it, and addParam one added by hand with a context that has the
+ * configuration of the connection, so both are sent the same way
+ */
+export function markOracleZonedParam(param: MarkableParam, configuration: ConnectionConfiguration | undefined): void {
+    const requestedType = param.requestedType
+    if (
+        requestedType !== undefined &&
+        (isLocalDateTimeClass(requestedType) || isLocalTimeClass(requestedType) || isInstantClass(requestedType)) &&
+        isDatabaseTimeZoneOutsideUtc(configuration?.databaseTimeZone)
+    ) {
+        param.setMetadata(oracleZonedParam, true)
+    }
 }
 
 /** Whether the parameter at that index is a localDateTime or a localTime of a database outside UTC (oracleZonedParam) */

@@ -20,7 +20,6 @@ import {
     isBooleanClass,
     isDurationClass,
     isInstantClass,
-    isLocalDateTimeClass,
     isLocalTimeClass,
     isPlainDateTimeClass,
     isPlainTimeClass,
@@ -29,7 +28,7 @@ import {
 import { durationSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isDurationValue } from '../../values/temporal/durationValues.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
-import { oracleZonedParam } from '../../queryRunners/oracle/oracleParamMetadata.js'
+import { markOracleZonedParam } from '../../queryRunners/oracle/oracleParamTypes.js'
 import type { AnyValueSource, TypedValueSource } from '../../typeSystem/valueSource.js'
 import type { ValueSourceLike, RemapValueSourceTypeWithOptionalType, ValueSource, AnyTypeClass, TypeClass } from '../../typeSystem/base.js'
 import type { StringType } from '../../typeSystem/strings.js'
@@ -292,12 +291,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
      * the wall clock it stores or compares with
      */
     protected override transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext): unknown {
-        if (
-            (isLocalDateTimeClass(context.requestedType) || isLocalTimeClass(context.requestedType) || isInstantClass(context.requestedType)) &&
-            connectionImplOf(this).isDatabaseOutsideUtc()
-        ) {
-            context.setMetadata(oracleZonedParam, true)
-        }
+        markOracleZonedParam(context, context.connectionConfiguration)
         const durationSqlDataType = isDurationClass(context.requestedType)
             ? durationSqlDataTypeOf(context.requestedSqlDataType, context.requestedType)
             : undefined

@@ -2,7 +2,7 @@ import { instantRoundingOf } from '../typeSystem/temporalOptions/instantOptions.
 import type { SqlBuildContext } from './SqlBuildContext.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { isUtcTimeZoneName } from '../queryRunners/processTimeZone.js'
+import { isDatabaseTimeZoneOutsideUtc } from '../queryRunners/processTimeZone.js'
 import { durationSqlDataTypeOf, temporalFieldsOf } from '../typeSystem/sqlFamilyQuestions.js'
 import { SqlOperationOfPart2Node } from '../nodes/operations.js'
 import { temporalIfAvailable } from '../values/temporal/temporal.js'
@@ -2839,8 +2839,7 @@ export abstract class AbstractTemporalSqlBuilder<
         return false
     }
     _isDatabaseOutsideUtc(): boolean {
-        const zone = this.connectionConfiguration.databaseTimeZone
-        return zone !== undefined && zone !== 'UTC' && !isUtcTimeZoneName(zone)
+        return isDatabaseTimeZoneOutsideUtc(this.connectionConfiguration.databaseTimeZone)
     }
     /** Rejects, for each query executed, a configuration of the connection this database can't honor */
     _checkConnectionConfiguration(): void {

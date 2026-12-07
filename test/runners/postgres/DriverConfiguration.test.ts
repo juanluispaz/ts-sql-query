@@ -16,7 +16,7 @@ import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 import { reasonOf } from '../lib/runnerContract.js'
 import { resultOfOwnProcess } from '../../lib/ownProcess.js'
-import { TsSqlProcessingError, createQueryContext } from '#ts-sql-query'
+import { Table, TsSqlProcessingError, createQueryContext, type QueryRunner } from '#ts-sql-query'
 
 const ownProcess = (script: string): string => fileURLToPath(new URL('./ownProcess/' + script, import.meta.url))
 
@@ -140,6 +140,52 @@ describe('PostgreSQL runners: the configuration of the driver', () => {
     })
 })
 
+class MadridConnection extends PostgreSqlConnection<'MadridConnection'> {
+    protected override databaseTimeZone = 'Europe/Madrid'
+}
+class THandMoment extends Table<MadridConnection, 'THandMoment'> {
+    id = this.primaryKey('id', 'int')
+    ts = this.optionalColumn('ts', 'localDateTime')
+    constructor() {
+        super('hand_moment')
+    }
+}
+const tHandMoment = new THandMoment()
+
+/**
+ * A localDateTime of SQL written by hand with the context of a connection of a database in Europe/Madrid, the session in
+ * that zone (a runner of one connection, which keeps the temporary table): sent as in a query of the library, stored as
+ * the wall clock of Madrid of its instant, and found by the library and by SQL written by hand
+ */
+async function handLocalDateTimeRoundTrip(runner: QueryRunner) {
+    const winter = new Date('2024-01-14T09:15:30.123Z')
+    const connection = new MadridConnection(runner)
+    await runner.executeQuery(
+        'executeDatabaseSchemaModification',
+        'create temporary table hand_moment (id int primary key, ts timestamp(3))',
+        [],
+        connection.createQueryContext(),
+    )
+    const insertContext = connection.createQueryContext()
+    const insertParams: unknown[] = []
+    const insert =
+        'insert into hand_moment (id, ts) values (' +
+        runner.addParam(insertParams, 1, 'int', insertContext) +
+        ', ' +
+        runner.addParam(insertParams, winter, 'localDateTime', insertContext) +
+        ')'
+    await runner.executeQuery('insert', insert, insertParams, insertContext)
+    await connection.insertInto(tHandMoment).set({ id: 2, ts: winter }).executeInsert()
+    const stored = await runner.executeQuery('selectManyRows', 'select id, ts::text as ts from hand_moment order by id', [], connection.createQueryContext())
+    const read = await connection.selectFrom(tHandMoment).where(tHandMoment.id.equals(1)).selectOneColumn(tHandMoment.ts).executeSelectOne()
+    const whereContext = connection.createQueryContext()
+    const whereParams: unknown[] = []
+    const id = runner.addResultColumn('id', 'int', whereContext)
+    const where = 'select id as ' + id + ' from hand_moment where ts = ' + runner.addParam(whereParams, winter, 'localDateTime', whereContext) + ' order by id'
+    const found = await runner.executeQuery('selectManyRows', where, whereParams, whereContext)
+    return { insert, stored, read: read?.toISOString(), where, found }
+}
+
 describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('pg: the zone of the session', () => {
     let db: Awaited<ReturnType<typeof acquireRunnerTestDatabase>> | undefined
     beforeAll(async () => {
@@ -232,6 +278,24 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('pg: the
             await pool.end()
         }
     })
+    test('a-local-date-time-of-sql-written-by-hand-is-sent-as-in-a-query-of-the-library', async () => {
+        const uri = db!.uri + (db!.uri.includes('?') ? '&' : '?') + 'options=' + encodeURIComponent('-c TimeZone=Europe/Madrid')
+        const pool = new pg.Pool({ connectionString: uri, max: 1 })
+        try {
+            expect(await handLocalDateTimeRoundTrip(new PgPoolQueryRunner(pool))).toEqual({
+                insert: 'insert into hand_moment (id, ts) values ($1, $2::timestamptz)',
+                stored: [
+                    { id: 1, ts: '2024-01-14 10:15:30.123' },
+                    { id: 2, ts: '2024-01-14 10:15:30.123' },
+                ],
+                read: '2024-01-14T09:15:30.123Z',
+                where: 'select id as "id" from hand_moment where ts = $1::timestamptz order by id',
+                found: [{ id: 1 }, { id: 2 }],
+            })
+        } finally {
+            await pool.end()
+        }
+    })
 })
 
 describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('postgres.js: the zone of the session', () => {
@@ -257,6 +321,24 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('p
             expect(reasonOf(await rejectionOf(connection.queryRunner.executeQuery('selectOneRow', query, [], createQueryContext())))).toBe(
                 'INVALID_CONFIGURATION',
             )
+        } finally {
+            await sql.end()
+        }
+    })
+
+    test('a-local-date-time-of-sql-written-by-hand-is-sent-as-in-a-query-of-the-library', async () => {
+        const sql = postgres(db!.uri, { connection: { TimeZone: 'Europe/Madrid' }, max: 1 })
+        try {
+            expect(await handLocalDateTimeRoundTrip(new PostgresQueryRunner(sql))).toEqual({
+                insert: 'insert into hand_moment (id, ts) values ($1, $2)',
+                stored: [
+                    { id: 1, ts: '2024-01-14 10:15:30.123' },
+                    { id: 2, ts: '2024-01-14 10:15:30.123' },
+                ],
+                read: '2024-01-14T09:15:30.123Z',
+                where: 'select id as "id" from hand_moment where ts = $1 order by id',
+                found: [{ id: 1 }, { id: 2 }],
+            })
         } finally {
             await sql.end()
         }

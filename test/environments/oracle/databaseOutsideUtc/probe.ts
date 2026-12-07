@@ -455,16 +455,63 @@ async function firstQuery(): Promise<string> {
  * SQL written by hand, the zone of its session as a column: with the context of the connection, which carries its zone,
  * and with an empty one, checked against a database in UTC
  */
-async function byHand(): Promise<{ connectionContext: unknown; emptyContext: string }> {
+class THandMoment extends Table<MadridConnection, 'THandMoment'> {
+    id = this.primaryKey('id', 'int')
+    ts = this.optionalColumn('ts', 'localDateTime')
+    constructor() {
+        super('rt_ora_madrid_hand')
+    }
+}
+const tHandMoment = new THandMoment()
+
+async function byHand(): Promise<{ connectionContext: unknown; emptyContext: string; localDateTime: unknown }> {
     const { runner, close } = await createRunner()
     try {
         const conn = new MadridConnection(runner)
         const context = conn.createQueryContext()
         const zone = runner.addResultColumn('zone', 'string', context)
-        return {
-            connectionContext: await runner.executeQuery('selectOneRow', `select sessiontimezone as ${zone} from dual`, [], context),
-            emptyContext: await outcomeOf(() => runner.executeQuery('selectOneRow', 'select sessiontimezone as "zone" from dual', [], createQueryContext())),
+        const connectionContext = await runner.executeQuery('selectOneRow', `select sessiontimezone as ${zone} from dual`, [], context)
+        const emptyContext = await outcomeOf(() => runner.executeQuery('selectOneRow', 'select sessiontimezone as "zone" from dual', [], createQueryContext()))
+        // A localDateTime of SQL written by hand with the context of the connection is sent as in a query of the library:
+        // stored as the wall clock of Madrid of its instant, and found by the library and by SQL written by hand
+        try {
+            await runner.executeQuery('executeDatabaseSchemaModification', 'drop table rt_ora_madrid_hand purge', [], conn.createQueryContext())
+        } catch {
+            /* it doesn't exist */
         }
+        await runner.executeQuery(
+            'executeDatabaseSchemaModification',
+            'create table rt_ora_madrid_hand (id number primary key, ts timestamp(3))',
+            [],
+            conn.createQueryContext(),
+        )
+        const insertContext = conn.createQueryContext()
+        const insertParams: unknown[] = []
+        const insert =
+            'insert into rt_ora_madrid_hand (id, ts) values (' +
+            runner.addParam(insertParams, 1, 'int', insertContext) +
+            ', ' +
+            runner.addParam(insertParams, winter, 'localDateTime', insertContext) +
+            ')'
+        await runner.executeQuery('insert', insert, insertParams, insertContext)
+        await conn.insertInto(tHandMoment).set({ id: 2, ts: winter }).executeInsert()
+        const storedContext = conn.createQueryContext()
+        const storedId = runner.addResultColumn('id', 'int', storedContext)
+        const storedTs = runner.addResultColumn('ts', 'string', storedContext)
+        const stored = await runner.executeQuery(
+            'selectManyRows',
+            `select id as ${storedId}, to_char(ts, 'YYYY-MM-DD HH24:MI:SS.FF3') as ${storedTs} from rt_ora_madrid_hand order by id`,
+            [],
+            storedContext,
+        )
+        const read = await conn.selectFrom(tHandMoment).where(tHandMoment.id.equals(1)).selectOneColumn(tHandMoment.ts).executeSelectOne()
+        const whereContext = conn.createQueryContext()
+        const whereParams: unknown[] = []
+        const whereId = runner.addResultColumn('id', 'int', whereContext)
+        const where =
+            `select id as ${whereId} from rt_ora_madrid_hand where ts = ` + runner.addParam(whereParams, winter, 'localDateTime', whereContext) + ' order by id'
+        const found = await runner.executeQuery('selectManyRows', where, whereParams, whereContext)
+        return { connectionContext, emptyContext, localDateTime: { insert, stored, read: iso(read), where, found } }
     } finally {
         await close()
     }

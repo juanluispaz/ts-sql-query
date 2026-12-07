@@ -7,6 +7,10 @@ import { postgreSqlInstantText } from './postgreSqlDateTimeText.js'
 import { durationIsoTextWithoutWeeks, isDurationValue } from '../../values/temporal/durationValues.js'
 import { postgreSqlZonedParam } from './postgreSqlParamMetadata.js'
 import type { QueryContext } from '../QueryContext.js'
+import type { ConnectionConfiguration } from '../QueryRunner.js'
+import type { MarkableParam } from '../queryRunnerParams.js'
+import { isDatabaseTimeZoneOutsideUtc } from '../processTimeZone.js'
+import { isInstantClass, isLocalDateTimeClass, isLocalTimeClass } from '../../typeSystem/familyQuestions.js'
 import { paramsReadByTheDriver } from '../queryRunnerParams.js'
 
 /**
@@ -144,8 +148,24 @@ function castWithoutArguments(native: string): string {
 }
 
 /**
- * Whether the parameter at that index is a localDateTime or a localTime of a database outside UTC (marked by the
- * connection before it is added): it goes as a timestamptz of its instant, which the database converts with its
+ * Marks a localDateTime, a localTime or an instant of a database outside UTC (postgreSqlZonedParam): the connection
+ * marks a parameter of a query of the library when it converts it, and addParam one added by hand with a context that
+ * has the configuration of the connection, so both are sent the same way
+ */
+export function markPostgreSqlZonedParam(param: MarkableParam, configuration: ConnectionConfiguration | undefined): void {
+    const requestedType = param.requestedType
+    if (
+        requestedType !== undefined &&
+        (isLocalDateTimeClass(requestedType) || isLocalTimeClass(requestedType) || isInstantClass(requestedType)) &&
+        isDatabaseTimeZoneOutsideUtc(configuration?.databaseTimeZone)
+    ) {
+        param.setMetadata(postgreSqlZonedParam, true)
+    }
+}
+
+/**
+ * Whether the parameter at that index is a localDateTime or a localTime of a database outside UTC (marked before it is
+ * added, markPostgreSqlZonedParam): it goes as a timestamptz of its instant, which the database converts with its
  * session, in the zone of the database, where it is compared with or stored in a timestamp or a time
  */
 export function isPostgreSqlZonedParam(context: QueryContext, index: number): boolean {

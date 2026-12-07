@@ -259,6 +259,16 @@ for (const { version, compatibilityVersion, label } of await environmentVersions
                         expect(await runProbe(probe, 'byHand', { runner, zone: 'Asia/Tokyo', env: { ORA_SDTZ: 'Europe/Madrid' } }, connection())).toEqual({
                             connectionContext: { zone: 'Europe/Madrid' },
                             emptyContext: expect.stringMatching(/^rejected: INVALID_CONFIGURATION: .*databaseTimeZone of the connection \('UTC'\)/),
+                            localDateTime: {
+                                insert: 'insert into rt_ora_madrid_hand (id, ts) values (:0, cast(:1 as timestamp))',
+                                stored: [
+                                    { id: 1, ts: '2024-01-14 10:15:30.123' },
+                                    { id: 2, ts: '2024-01-14 10:15:30.123' },
+                                ],
+                                read: '2024-01-14T09:15:30.123Z',
+                                where: 'select id as "id" from rt_ora_madrid_hand where ts = cast(:0 as timestamp) order by id',
+                                found: [{ id: 1 }, { id: 2 }],
+                            },
                         })
                     },
                     TIMEOUT,

@@ -1,4 +1,4 @@
-import type { DatabaseType } from './QueryRunner.js'
+import type { ConnectionConfiguration, DatabaseType } from './QueryRunner.js'
 import type { QueryRunnerName } from './MockQueryRunner.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
@@ -30,10 +30,16 @@ import {
     isZonedDateTimeClass,
 } from '../typeSystem/familyQuestions.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { checkOracleParam, oraclePlaceholder } from './oracle/oracleParamTypes.js'
+import { checkOracleParam, markOracleZonedParam, oraclePlaceholder } from './oracle/oracleParamTypes.js'
 import { oracleOutBindParam } from './oracle/oracleParamMetadata.js'
 import { bunSqlMySqlSendsAsText, mySqlMariaDBPlaceholder } from './mySqlMariaDB/mySqlMariaDBParamTypes.js'
-import { isPostgreSqlZonedParam, postgreSqlParamTypeOfSqlDataType, postgreSqlPlaceholder, postgreSqlZonedTimeCast } from './postgreSql/postgreSqlParamTypes.js'
+import {
+    isPostgreSqlZonedParam,
+    markPostgreSqlZonedParam,
+    postgreSqlParamTypeOfSqlDataType,
+    postgreSqlPlaceholder,
+    postgreSqlZonedTimeCast,
+} from './postgreSql/postgreSqlParamTypes.js'
 import { sqlServerPlaceholder } from './sqlServer/sqlServerParamTypes.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 
@@ -44,6 +50,12 @@ import { valueForMessage } from '../errors/valueForMessage.js'
  */
 export type ParamBinding = (params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext) => string
 
+/** What marks a parameter: the context of the type adapters pointed at it, or the context of a parameter added by hand */
+export interface MarkableParam {
+    readonly requestedType: DataTypeClass | undefined
+    setMetadata(key: symbol, value: unknown): void
+}
+
 /**
  * The context of the parameter at that index, as the query runner reads it: the one the library wrote before adding
  * it, or, for a parameter added by hand (SQL written by the user, with a context of createQueryContext), one with the
@@ -51,7 +63,12 @@ export type ParamBinding = (params: unknown[], value: unknown, type: DataTypeNam
  * type (the query runner works the type out from the value), nor in a context the user implemented, which the library
  * only reads
  */
-function paramContextWithType(context: QueryContext, index: number, type: DataTypeName | DataTypeClass | undefined): QueryParamContext | undefined {
+function paramContextWithType(
+    context: QueryContext,
+    index: number,
+    type: DataTypeName | DataTypeClass | undefined,
+    mark?: (param: MarkableParam, configuration: ConnectionConfiguration | undefined) => void,
+): QueryParamContext | undefined {
     const existing = context.getParam(index)
     if (existing || type === undefined) {
         return existing
@@ -62,6 +79,9 @@ function paramContextWithType(context: QueryContext, index: number, type: DataTy
     }
     const result = libraryContext.paramAt(index)
     result.setOriginalType(dataTypeClassFrom(type))
+    if (mark) {
+        mark(result, context.connectionConfiguration)
+    }
     return result
 }
 
@@ -127,9 +147,9 @@ const sqliteWasm: ParamBinding = (params, value, type, context) => {
 }
 /** pg and Bun SQL can't send a parameter with its type: the type goes as a cast in the placeholder */
 const postgreSqlCast: ParamBinding = (params, value, type, context) => {
-    // A localDateTime or a localTime of a database outside UTC, marked by the connection before it is added, goes with
-    // its type, a timestamptz
-    const param = paramContextWithType(context, params.length, type)
+    // A localDateTime or a localTime of a database outside UTC, marked before it is added, goes with its type, a
+    // timestamptz
+    const param = paramContextWithType(context, params.length, type, markPostgreSqlZonedParam)
     const zoned = isPostgreSqlZonedParam(context, params.length)
     const index = add(params, value)
     const forced = !!param?.forceTypeCast
@@ -145,7 +165,7 @@ const postgreSqlCast: ParamBinding = (params, value, type, context) => {
 /** postgres.js and PGlite send the parameter with its type: the placeholder needs no cast */
 const postgreSqlTyped: ParamBinding = (params, value, type, context) => {
     // A localDateTime or a localTime of a database outside UTC goes with its type, a timestamptz
-    const param = paramContextWithType(context, params.length, type)
+    const param = paramContextWithType(context, params.length, type, markPostgreSqlZonedParam)
     const zoned = isPostgreSqlZonedParam(context, params.length)
     return '$' + (add(params, value) + 1) + postgreSqlZonedTimeCast(param?.requestedType, zoned)
 }
@@ -169,9 +189,9 @@ const sqlServer: ParamBinding = (params, value, type, context) => {
     return placeholder
 }
 const oracle: ParamBinding = (params, value, type, context) => {
-    const param = paramContextWithType(context, params.length, type)
+    const param = paramContextWithType(context, params.length, type, markOracleZonedParam)
     checkOracleParam(params.length, value, param?.requestedType)
-    // A localDateTime or a localTime of a database outside UTC, marked by the connection before it is added, is cast
+    // A localDateTime or a localTime of a database outside UTC, marked before it is added, is cast
     // to the type of the column where it isn't the value of one
     const placeholder = oraclePlaceholder(':' + params.length, context, params.length, value)
     add(params, value)

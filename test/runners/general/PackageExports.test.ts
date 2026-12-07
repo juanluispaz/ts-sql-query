@@ -7,7 +7,10 @@
 
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
-import { describe, expect, test } from '../../lib/testRunner.js'
+import * as ts from 'typescript/ast'
+import type { SourceFile } from 'typescript/ast'
+import { afterAll, describe, expect, test } from '../../lib/testRunner.js'
+import { closeSharedTsApi, parseSourceFiles, sharedTsApi } from '../../lib/tsApi.js'
 
 const root = resolve(import.meta.dirname, '../../..')
 const exportsDir = join(root, 'src/exports')
@@ -30,62 +33,54 @@ function filesOf(dir: string): string[] {
 }
 
 /**
- * The re-exports of an entry file: blocks `export { ... } from '...'`, the only statements an entry has; a path of
- * version 1 can also define the functions, classes and interfaces version 2 dropped, each one deprecated, with the
- * imports they need
+ * The re-exports of an entry file, read by the parser, whatever its layout: `export { ... } from '...'`, the only
+ * statements an entry has; a path of version 1 can also define the functions, classes, interfaces and types version 2
+ * dropped, each one deprecated, with the imports and the helpers (types, constants and functions not exported) they need
  */
-function specifiersOf(file: string): Specifier[] {
-    const text = readFileSync(file, 'utf8')
-    const code = text.replace(/^\/\/.*$/gm, '').trim()
+function specifiersOf(file: string, sf: SourceFile): Specifier[] {
+    const text = sf.text
+    const isV1 = file.startsWith(join(exportsDir, 'v1') + '/')
+    const self = relative(join(root, 'src'), file).replace(/\.ts$/, '')
+    /** The JSDoc before a node says it is deprecated */
+    const isDeprecated = (node: ts.Node) => /\/\*\*[\s\S]*?@deprecated[\s\S]*?\*\//.test(text.slice(node.pos, node.getStart(sf)))
     const result: Specifier[] = []
-    const block = /export \{\n([\s\S]*?)\n\} from '([^']+)'\n?/g
-    let match: RegExpExecArray | null
-    let rest = code
-    if (file.startsWith(join(exportsDir, 'v1') + '/')) {
-        const self = relative(join(root, 'src'), file).replace(/\.ts$/, '')
-        const imports = /import (?:type )?\{[^}\n]*\} from '[^']+'\n?/g
-        while ((match = imports.exec(code)) !== null) {
-            rest = rest.replace(match[0], '')
+    const unexpected: string[] = []
+    for (const st of sf.statements) {
+        if (
+            ts.isExportDeclaration(st) &&
+            st.exportClause &&
+            ts.isNamedExports(st.exportClause) &&
+            st.moduleSpecifier &&
+            ts.isStringLiteral(st.moduleSpecifier)
+        ) {
+            const from = relative(join(root, 'src'), resolve(dirname(file), st.moduleSpecifier.text)).replace(/\.js$/, '')
+            for (const el of st.exportClause.elements) {
+                const name = (el.propertyName ?? el.name).text
+                result.push({ name, exported: el.name.text, from, deprecated: isDeprecated(el) })
+            }
+            continue
         }
-        const definition = /\/\*\* @deprecated [^\n]+ \*\/\nexport (?:function|class|interface) (\w+)[^\n]*\{\n(?:[\s\S]*?\n)??\}\n?/g
-        while ((match = definition.exec(code)) !== null) {
-            rest = rest.replace(match[0], '')
-            result.push({ name: match[1]!, exported: match[1]!, from: self, deprecated: true })
-        }
-        // A type alias, deprecated, with the types it needs that the file doesn't export: each one up to a blank line
-        const typeDefinition = /\/\*\*\n \* @deprecated [\s\S]*? \*\/\nexport type (\w+)[\s\S]*?(?=\n\n|(?![\s\S]))/g
-        while ((match = typeDefinition.exec(code)) !== null) {
-            rest = rest.replace(match[0], '')
-            result.push({ name: match[1]!, exported: match[1]!, from: self, deprecated: true })
-        }
-        // The types, constants and functions a definition needs, not exported: each one up to a blank line
-        const helper = /^(?:type|const|function) \w+[\s\S]*?(?=\n\n|(?![\s\S]))/gm
-        while ((match = helper.exec(code)) !== null) {
-            rest = rest.replace(match[0], '')
-        }
-    }
-    while ((match = block.exec(code)) !== null) {
-        rest = rest.replace(match[0], '')
-        const from = relative(join(root, 'src'), resolve(dirname(file), match[2]!)).replace(/\.js$/, '')
-        let deprecated = false
-        for (const line of match[1]!
-            .split('\n')
-            .map((l) => l.trim())
-            .filter((l) => l)) {
-            if (/^\/\*\* @deprecated .+ \*\/$/.test(line)) {
-                deprecated = true
+        if (isV1) {
+            if (ts.isImportDeclaration(st)) {
                 continue
             }
-            const spec = /^(?:type )?(\w+)(?: as (\w+))?,$/.exec(line)
-            if (!spec) {
-                throw new Error('Unexpected line in ' + file + ': ' + line)
+            const exported = ts.canHaveModifiers(st) && (st.getModifiers()?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) ?? false)
+            if (
+                exported &&
+                (ts.isFunctionDeclaration(st) || ts.isClassDeclaration(st) || ts.isInterfaceDeclaration(st) || ts.isTypeAliasDeclaration(st)) &&
+                st.name
+            ) {
+                result.push({ name: st.name.text, exported: st.name.text, from: self, deprecated: isDeprecated(st) })
+                continue
             }
-            result.push({ name: spec[1]!, exported: spec[2] ?? spec[1]!, from, deprecated })
-            deprecated = false
+            if (!exported && (ts.isTypeAliasDeclaration(st) || ts.isVariableStatement(st) || ts.isFunctionDeclaration(st))) {
+                continue
+            }
         }
+        unexpected.push(text.slice(st.getStart(sf), st.end))
     }
     // Nothing else
-    expect(rest.trim()).toBe('')
+    expect({ file: relative(root, file), unexpected }).toEqual({ file: relative(root, file), unexpected: [] })
     return result
 }
 
@@ -98,7 +93,10 @@ const entryPaths = Object.keys(packageJson.exports).filter((key) => key !== './p
 const sourceOf = (key: string) => join(root, 'src', packageJson.exports[key]!.default.replace(/\.js$/, '.ts'))
 const v2Entries = entryPaths.filter((key) => sourceOf(key).startsWith(join(exportsDir, 'v2') + '/'))
 const v1Entries = entryPaths.filter((key) => sourceOf(key).startsWith(join(exportsDir, 'v1') + '/'))
-const specifiers = new Map(entryPaths.map((key) => [key, specifiersOf(sourceOf(key))]))
+afterAll(closeSharedTsApi)
+
+const parsed = await parseSourceFiles(await sharedTsApi(), entryPaths.map(sourceOf))
+const specifiers = new Map(entryPaths.map((key, i) => [key, specifiersOf(sourceOf(key), parsed[i]!)]))
 
 describe('The exports of the package', () => {
     test('the-exports-map-lists-exactly-the-files-of-src-exports', () => {

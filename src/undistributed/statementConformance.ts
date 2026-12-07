@@ -16,7 +16,6 @@
 // `selectOneColumn`): the pattern that reads the returns can't read that signature, and then no return of the member is
 // compared, not only its own. `measure:compiler conformance` measures what this module costs the compiler.
 
-
 import { PostgreSqlConnection } from '../connections/postgreSql/PostgreSqlConnection.js'
 import type {
     ComposableCustomizableExecutableDelete,

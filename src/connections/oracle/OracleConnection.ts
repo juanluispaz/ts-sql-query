@@ -29,7 +29,7 @@ import { durationSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isDurationValue } from '../../values/temporal/durationValues.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import { oracleZonedParam } from '../../queryRunners/oracle/oracleParamMetadata.js'
-import type { ValueSourceOf, TypedValueSource } from '../../typeSystem/valueSource.js'
+import type { AnyValueSource, TypedValueSource } from '../../typeSystem/valueSource.js'
 import type { ValueSourceLike, RemapValueSourceTypeWithOptionalType, ValueSource, AnyTypeClass, TypeClass } from '../../typeSystem/base.js'
 import type { StringType } from '../../typeSystem/strings.js'
 import type { Sequence } from '../../expressions/sequence.js'
@@ -223,7 +223,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
         type: TypeClass<TYPE>,
         adapter?: TypeAdapter,
     ): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'oracle', NAME>>, TYPE, 'required'>>
-    protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): Sequence<any> {
+    protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): unknown {
         return sequenceOf(name, type, adapter)
     }
 
@@ -244,7 +244,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
         value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'oracle', NAME>>,
         separator: string,
     ): ValueSource<SOURCE | NAggregate<NConnection<'oracle', NAME>>, StringType, 'optional'>
-    stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
+    stringConcatDistinct(value: AnyValueSource, separator?: string): unknown {
         return stringConcatDistinctOf(value, separator)
     }
 

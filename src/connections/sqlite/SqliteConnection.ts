@@ -28,7 +28,7 @@ import type { TemporalPlainDate, TemporalPlainDateTime, TemporalPlainTime } from
 import { isExactDecimalSql, sqlDataTypeDescribes, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isDateTimeTextOutOfCalendar, utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
 import { valueForMessage } from '../../errors/valueForMessage.js'
-import type { TypedValueSource } from '../../typeSystem/valueSource.js'
+import type { AnyValueSource, TypedValueSource } from '../../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../../typeSystem/aggregatedArrays.js'
 import type { ValueSourceLike, RemapValueSourceTypeWithOptionalType, ValueSource } from '../../typeSystem/base.js'
 import type { StringType } from '../../typeSystem/strings.js'
@@ -192,7 +192,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
     stringConcatDistinct<SOURCE extends NSource>(
         value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'sqlite', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'sqlite', NAME>>,
     ): ValueSource<SOURCE | NAggregate<NConnection<'sqlite', NAME>>, StringType, 'optional'>
-    stringConcatDistinct(value: ValueSourceLike<any, StringType, any>): ValueSource<any, StringType, 'optional'> {
+    stringConcatDistinct(value: AnyValueSource): unknown {
         return stringConcatDistinctOf(value, undefined)
     }
 

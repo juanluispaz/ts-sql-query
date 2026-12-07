@@ -34,6 +34,9 @@ export class Argument<TYPE extends AnyType, OPTIONAL_TYPE extends ArgumentOption
     }
 }
 
+/** Any argument of a fragment, whatever its data type, optionality and mode */
+export type AnyArgument = Argument<AnyType, ArgumentOptionalType, ArgumentMode>
+
 /** The type of the value an argument takes */
 export type TypeOfArgument<ARG> = ARG extends Argument<infer TYPE, infer OPTIONAL_TYPE, any> ? ValueTypeOf<TYPE> | OptionalValueType<OPTIONAL_TYPE> : never
 

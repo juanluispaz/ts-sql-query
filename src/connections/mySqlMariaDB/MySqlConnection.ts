@@ -10,7 +10,7 @@ import type { source } from '../../vocabulary/marks.js'
 import { anyValueOf, beginTransactionOptsOf, stringConcatDistinctOf } from '../connectionMembers.js'
 import type { SameDB } from '../../vocabulary/sources.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
-import type { ValueSourceOf, TypedValueSource } from '../../typeSystem/valueSource.js'
+import type { AnyValueSource, TypedValueSource } from '../../typeSystem/valueSource.js'
 import type { ValueSourceLike, RemapValueSourceTypeWithOptionalType, ValueSource } from '../../typeSystem/base.js'
 import type { StringType } from '../../typeSystem/strings.js'
 
@@ -112,7 +112,7 @@ export abstract class MySqlConnection<NAME extends string> extends AbstractConne
         value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'mySql', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mySql', NAME>>,
         separator: string,
     ): ValueSource<SOURCE | NAggregate<NConnection<'mySql', NAME>>, StringType, 'optional'>
-    stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
+    stringConcatDistinct(value: AnyValueSource, separator?: string): unknown {
         return stringConcatDistinctOf(value, separator)
     }
 

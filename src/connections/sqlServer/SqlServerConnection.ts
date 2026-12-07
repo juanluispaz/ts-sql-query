@@ -211,7 +211,7 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
         type: TypeClass<TYPE>,
         adapter?: TypeAdapter,
     ): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'sqlServer', NAME>>, TYPE, 'required'>>
-    protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): Sequence<any> {
+    protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): unknown {
         return sequenceOf(name, type, adapter)
     }
 

@@ -118,7 +118,7 @@ import { DoubleType, IntType, type NumberType } from '../typeSystem/number.js'
 import type { AdditiveValueSourceLike } from '../typeSystem/numeric.js'
 import type { ComparableValueSourceLike } from '../typeSystem/comparable.js'
 import { AggregatedArrayProjectableAsNullableType, type AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
-import { Argument } from '../typeSystem/arguments.js'
+import { Argument, type AnyArgument } from '../typeSystem/arguments.js'
 import type {
     AnyTypeClass,
     ValueSourceLike,
@@ -552,7 +552,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         table4: T4 & SameDB<DB>,
         table5: T5 & SameDB<DB>,
     ): SubSelectExpression<T1 | T2 | T3 | T4 | T5 | NoTableOrViewRequired<DB>, never>
-    subSelectUsing(...tables: AnyTableOrView[]): SubSelectExpression<any, never> {
+    subSelectUsing(...tables: AnyTableOrView[]): unknown {
         const data = new PlainSelectData(connectionImplOf(this).sqlBuilder, [], false)
         data.subSelectUsing = tables
         return startedIn(new SelectQueryBuilderOf(data))
@@ -613,7 +613,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         table4: T4 & SameDB<DB>,
         table5: T5 & SameDB<DB>,
     ): SubSelectExpression<T1 | T2 | T3 | T4 | T5 | NoTableOrViewRequired<DB>, 'distinct'>
-    subSelectDistinctUsing(...tables: AnyTableOrView[]): SubSelectExpression<any, 'distinct'> {
+    subSelectDistinctUsing(...tables: AnyTableOrView[]): unknown {
         const data = new PlainSelectData(connectionImplOf(this).sqlBuilder, [], true)
         data.subSelectUsing = tables
         return startedIn(new SelectQueryBuilderOf(data))
@@ -895,7 +895,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         returnType: string | AnyTypeClass,
         required: string,
         adapter?: TypeAdapter,
-    ): Promise<any> {
+    ): Promise<unknown> {
         const sqlBuilder = connectionImplOf(this).sqlBuilder
         const source = new QueryExecutionSource('Query executed at')
         let query: string | undefined
@@ -1095,7 +1095,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         A4 extends Argument<any, any, any>,
         A5 extends Argument<any, any, any>,
     >(a1: A1, a2: A2, a3: A3, a4: A4, a5: A5): FragmentBuilder5<NNoTableOrViewRequired<DB>, A1, A2, A3, A4, A5>
-    protected buildFragmentWithArgs(...args: Argument<any, any, any>[]): unknown {
+    protected buildFragmentWithArgs(...args: AnyArgument[]): unknown {
         return new FragmentFunctionBuilder(args)
     }
 
@@ -1153,7 +1153,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         A4 extends Argument<any, any, any>,
         A5 extends Argument<any, any, any>,
     >(a1: A1, a2: A2, a3: A3, a4: A4, a5: A5): FragmentBuilder5IfValue<NNoTableOrViewRequired<DB>, A1, A2, A3, A4, A5>
-    protected buildFragmentWithArgsIfValue(...args: Argument<any, any, any>[]): unknown {
+    protected buildFragmentWithArgsIfValue(...args: AnyArgument[]): unknown {
         return new FragmentFunctionBuilderIfValue(connectionImplOf(this).sqlBuilder, args)
     }
 
@@ -1211,7 +1211,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         A4 extends Argument<any, any, any>,
         A5 extends Argument<any, any, any>,
     >(a1: A1, a2: A2, a3: A3, a4: A4, a5: A5): FragmentBuilderMaybeOptional5<NNoTableOrViewRequired<DB>, A1, A2, A3, A4, A5>
-    protected buildFragmentWithMaybeOptionalArgs(...args: Argument<any, any, any>[]): unknown {
+    protected buildFragmentWithMaybeOptionalArgs(...args: AnyArgument[]): unknown {
         return new FragmentFunctionBuilderMaybeOptional(connectionImplOf(this).sqlBuilder, args)
     }
 
@@ -1294,7 +1294,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         A4 extends Argument<any, any, any>,
         A5 extends Argument<any, any, any>,
     >(a1: A1, a2: A2, a3: A3, a4: A4, a5: A5): FragmentBuilder5<NNoTableOrViewRequired<DB>, A1, A2, A3, A4, A5, NAggregate<DB>>
-    protected buildAggregateFragmentWithArgs(...args: Argument<any, any, any>[]): unknown {
+    protected buildAggregateFragmentWithArgs(...args: AnyArgument[]): unknown {
         return new FragmentFunctionBuilder(args, true)
     }
 
@@ -1330,7 +1330,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         A4 extends Argument<any, any, any>,
         A5 extends Argument<any, any, any>,
     >(a1: A1, a2: A2, a3: A3, a4: A4, a5: A5): FragmentBuilder5IfValue<NNoTableOrViewRequired<DB>, A1, A2, A3, A4, A5, NAggregate<DB>>
-    protected buildAggregateFragmentWithArgsIfValue(...args: Argument<any, any, any>[]): unknown {
+    protected buildAggregateFragmentWithArgsIfValue(...args: AnyArgument[]): unknown {
         return new FragmentFunctionBuilderIfValue(connectionImplOf(this).sqlBuilder, args, true)
     }
 
@@ -1378,7 +1378,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         A4 extends Argument<any, any, any>,
         A5 extends Argument<any, any, any>,
     >(a1: A1, a2: A2, a3: A3, a4: A4, a5: A5): FragmentBuilderMaybeOptional5<NNoTableOrViewRequired<DB>, A1, A2, A3, A4, A5, NAggregate<DB>>
-    protected buildAggregateFragmentWithMaybeOptionalArgs(...args: Argument<any, any, any>[]): unknown {
+    protected buildAggregateFragmentWithMaybeOptionalArgs(...args: AnyArgument[]): unknown {
         return new FragmentFunctionBuilderMaybeOptional(connectionImplOf(this).sqlBuilder, args, true)
     }
 
@@ -1480,7 +1480,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
      * customization or `onConflictOnConstraint`
      */
     rawFragment<T extends NSource>(sql: TemplateStringsArray, ...p: Array<RawFragmentArg<T, DB>>): RawFragment<T>
-    rawFragment(sql: TemplateStringsArray, ...params: RawFragmentParam[]): RawFragment<any> {
+    rawFragment(sql: TemplateStringsArray, ...params: RawFragmentParam[]): unknown {
         return new RawFragmentImpl(sql, params)
     }
 
@@ -1587,10 +1587,10 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         fn: (
             table: ValueSourceOf<NNoTableOrViewRequired<DB>>,
             alias: ValueSourceOf<NNoTableOrViewRequired<DB>>,
-            ...params: any[]
+            ...params: unknown[]
         ) => RawFragment<NNoTableOrViewRequired<DB>>,
-    ): <T extends TableOrViewLike<any>, NAME extends string>(tableOrView: T, name: NAME, ...params: any[]) => CustomizedTableOrView<T, NAME> {
-        return (tableOrView: TableOrViewLike<any>, name: string, ...params: any[]) => {
+    ): unknown {
+        return (tableOrView: AnyTableOrView, name: string, ...params: unknown[]) => {
             // `apply` (re)builds the customization template bound to a specific
             // table/view instance. It is stashed on the result so that when the
             // wrapper is later re-aliased or made left-joinable (`as(...)` /
@@ -1671,7 +1671,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         table4: (TableOrViewLike<S4> | ForUseInLeftJoin<S4>) & SameDB<DB>,
         table5: (TableOrViewLike<S5> | ForUseInLeftJoin<S5>) & SameDB<DB>,
     ): AlwaysIfValueSource<S1 | S2 | S3 | S4 | S5 | NNoTableOrViewRequired<DB>, any>
-    dynamicBooleanExpressionUsing(..._tables: unknown[]): AlwaysIfValueSource<any, any> {
+    dynamicBooleanExpressionUsing(..._tables: unknown[]): unknown {
         return asPublicValueSource(createIfValueAlwaysNoop('required'))
     }
 
@@ -1722,7 +1722,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         table4: (TableOrViewLike<S4> | ForUseInLeftJoin<S4>) & SameDB<DB>,
         table5: (TableOrViewLike<S5> | ForUseInLeftJoin<S5>) & SameDB<DB>,
     ): AlwaysIfValueSource<S1 | S2 | S3 | S4 | S5 | NNoTableOrViewRequired<DB> | NAggregate<DB>, any>
-    dynamicHavingExpressionUsing(..._tables: unknown[]): AlwaysIfValueSource<any, any> {
+    dynamicHavingExpressionUsing(..._tables: unknown[]): unknown {
         return asPublicValueSource(createIfValueAlwaysNoop('required'))
     }
 
@@ -1789,7 +1789,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     sum<TYPE extends AdditiveValueSourceLike<any>>(
         value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>,
     ): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'>
-    sum(value: ValueSourceOf<any>): ValueSourceOf<any> {
+    sum(value: AnyValueSource): unknown {
         const nodeValue = asNodeValueSource(value)
         return asPublicValueSource(newAggregateFunctions1ValueSource('_sum', value, computedTypeClassOf(nodeValue), 'optional'))
     }
@@ -1825,7 +1825,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     sumDistinct<TYPE extends AdditiveValueSourceLike<any>>(
         value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>,
     ): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'>
-    sumDistinct(value: ValueSourceOf<any>): ValueSourceOf<any> {
+    sumDistinct(value: AnyValueSource): unknown {
         const nodeValue = asNodeValueSource(value)
         return asPublicValueSource(newAggregateFunctions1ValueSource('_sumDistinct', value, computedTypeClassOf(nodeValue), 'optional'))
     }
@@ -1843,7 +1843,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             SameDB<DB> &
             NNotNestedAggregate<SOURCE, DB>,
     ): ValueSource<SOURCE | NAggregate<DB>, DoubleType, 'optional'>
-    average(value: ValueSourceOf<any>): ValueSourceOf<any> {
+    average(value: AnyValueSource): unknown {
         return asPublicValueSource(newAggregateFunctions1ValueSource('_average', value, DoubleType, 'optional'))
     }
     /**
@@ -1860,7 +1860,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             SameDB<DB> &
             NNotNestedAggregate<SOURCE, DB>,
     ): ValueSource<SOURCE | NAggregate<DB>, DoubleType, 'optional'>
-    averageDistinct(value: ValueSourceOf<any>): ValueSourceOf<any> {
+    averageDistinct(value: AnyValueSource): unknown {
         return asPublicValueSource(newAggregateFunctions1ValueSource('_averageDistinct', value, DoubleType, 'optional'))
     }
     /**
@@ -1880,7 +1880,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         value: ValueSourceLike<SOURCE, StringType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>,
         separator: string,
     ): ValueSource<SOURCE | NAggregate<DB>, StringType, 'optional'>
-    stringConcat(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
+    stringConcat(value: AnyValueSource, separator?: string): unknown {
         const nodeValue = asNodeValueSource(value)
         return asPublicValueSource(newAggregateFunctions1or2ValueSource('_stringConcat', separator, value, typeClassOf(nodeValue), 'optional'))
     }

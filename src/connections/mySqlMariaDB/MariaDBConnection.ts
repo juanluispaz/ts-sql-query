@@ -19,7 +19,7 @@ import {
 } from '../connectionMembers.js'
 import type { SameDB } from '../../vocabulary/sources.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
-import type { ValueSourceOf, TypedValueSource } from '../../typeSystem/valueSource.js'
+import type { AnyValueSource, TypedValueSource } from '../../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../../typeSystem/aggregatedArrays.js'
 import type { ValueSourceLike, ValueSource, AnyTypeClass, TypeClass } from '../../typeSystem/base.js'
 import type { StringType } from '../../typeSystem/strings.js'
@@ -156,7 +156,7 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractCon
         type: TypeClass<TYPE>,
         adapter?: TypeAdapter,
     ): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'mariaDB', NAME>>, TYPE, 'required'>>
-    protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): Sequence<any> {
+    protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): unknown {
         return sequenceOf(name, type, adapter)
     }
 
@@ -200,7 +200,7 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractCon
         value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'mariaDB', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mariaDB', NAME>>,
         separator: string,
     ): ValueSource<SOURCE | NAggregate<NConnection<'mariaDB', NAME>>, StringType, 'optional'>
-    stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
+    stringConcatDistinct(value: AnyValueSource, separator?: string): unknown {
         return stringConcatDistinctOf(value, separator)
     }
 

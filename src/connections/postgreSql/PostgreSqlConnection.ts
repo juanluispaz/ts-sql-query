@@ -22,7 +22,7 @@ import {
 import type { SameDB } from '../../vocabulary/sources.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
 import { postgreSqlZonedParam } from '../../queryRunners/postgreSql/postgreSqlParamMetadata.js'
-import type { ValueSourceOf, TypedValueSource } from '../../typeSystem/valueSource.js'
+import type { AnyValueSource, TypedValueSource } from '../../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../../typeSystem/aggregatedArrays.js'
 import type { ValueSourceLike, RemapValueSourceTypeWithOptionalType, ValueSource, AnyTypeClass, TypeClass } from '../../typeSystem/base.js'
 import type { StringType } from '../../typeSystem/strings.js'
@@ -211,7 +211,7 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
         type: TypeClass<TYPE>,
         adapter?: TypeAdapter,
     ): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'postgreSql', NAME>>, TYPE, 'required'>>
-    protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): Sequence<any> {
+    protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): unknown {
         return sequenceOf(name, type, adapter)
     }
 
@@ -259,7 +259,7 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
             NNotNestedAggregate<SOURCE, NConnection<'postgreSql', NAME>>,
         separator: string,
     ): ValueSource<SOURCE | NAggregate<NConnection<'postgreSql', NAME>>, StringType, 'optional'>
-    stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
+    stringConcatDistinct(value: AnyValueSource, separator?: string): unknown {
         return stringConcatDistinctOf(value, separator)
     }
 

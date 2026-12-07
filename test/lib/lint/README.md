@@ -2,7 +2,8 @@
 
 `bun run lint` runs [oxlint](https://oxc.rs/docs/guide/usage/linter) over the repository with the configuration of
 [`.oxlintrc.json`](../../../.oxlintrc.json), in about a second; `bun run lint:types` adds the rules that need the types,
-over `src/` only (oxlint `--type-aware`, with tsrs as its engine). Both block in CI (`ci.yml`, `release.yml`) and in the
+over `src/` and the tooling (`test/lib`, `test/runners`, `test/environments`, `test/bench`; oxlint `--type-aware`, with
+tsrs as its engine). Both block in CI (`ci.yml`, `release.yml`) and in the
 gates of the agents (CLAUDE.md). A rule enters with the repository clean: the code is fixed, or the exception goes in
 `.oxlintrc.json` with its reason, never as an `oxlint-disable` comment in `src/` (`tests:audit` reports one in the
 cells as it reports an `eslint-disable`).
@@ -21,10 +22,16 @@ data types) and `RecursiveTypes` (no type alias refers to itself, and none that 
 
 | Files | Rules |
 |---|---|
-| everything | the category `correctness` of oxlint, `ts-sql-query/no-void-call` (no `void` before a call: a promise is handled, not silenced; off in `test/db/` and `test/templates/`), `eqeqeq` (no `==` nor `!=`, not even against `null`), `no-unused-vars` (it replaces the old `UnusedImports` test, with `no-underscore-import`), `consistent-type-imports`, `no-import-type-side-effects` |
+| everything | the category `correctness` of oxlint, `ts-sql-query/no-void-call` (`void` only before a name, `void query`: before anything else it silences what the expression returns, and a promise is handled, not silenced; off in the `types.negative` cells and `test/templates/`, where the code only runs in the compiler), `eqeqeq` (no `==` nor `!=`, not even against `null`), `no-unused-vars` (it replaces the old `UnusedImports` test, with `no-underscore-import`), `consistent-type-imports`, `no-import-type-side-effects` |
 | `src/` | the rules of the library below, native and of the plugin; with `lint:types`, `no-floating-promises` (a `void` doesn't count as handling it: `ignoreVoid: false`), `no-misused-promises`, `no-base-to-string`, `restrict-template-expressions`, `only-throw-error`, `require-array-sort-compare` |
-| `test/`, `scripts/` (the tooling, the query-runner and environment tests) | no `.only` (`vitest/no-focused-tests`), no import of the root module `typescript` (TypeScript 7 has no API there: `test/lib/tsApi.ts`) |
+| `test/`, `scripts/` (the tooling, the query-runner and environment tests) | no `.only` (`vitest/no-focused-tests`), no import of the root module `typescript` (TypeScript 7 has no API there: `test/lib/tsApi.ts`); with `lint:types`, in `test/lib`, `test/runners`, `test/environments` and `test/bench`, `no-floating-promises` with `ignoreVoid: false` (the other rules with types of the category `correctness` are off there: not chosen for the tooling) |
 | `test/db/`, `test/templates/` | a minimal profile: `correctness` and `vitest/valid-expect`, without the rules the audit (`tests:audit`) and the compiler (`validate:tests`) already apply with finer exemptions |
+
+Each of `test/lib`, `test/runners`, `test/environments` and `test/bench` has a `tsconfig.json` of its own, which only
+extends `test/tsconfig.json` with the folder as its `include`: the rules with types take the nearest `tsconfig.json` of
+each file (oxlint's `--tsconfig` doesn't change that), and through `test/tsconfig.json` they would load the whole matrix
+(measured: `lint:types` over `src/` alone 0.25 s and 0.33 GB; with the tooling through `test/tsconfig.json` 1.0 s and
+4.8 GB; with the tsconfig of each folder 0.32 s and 0.45 GB).
 
 ## The rules of the library (`src/`)
 

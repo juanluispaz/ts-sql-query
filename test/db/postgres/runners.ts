@@ -510,6 +510,13 @@ let pgliteSharedDb: import('@electric-sql/pglite').PGlite | null = null
 let pgliteSharedSchemaSql: string | null = null
 let pgliteSharedSeedSql: string | null = null
 
+// close() rejects when it fails (a second close() rejects with "PGlite is closing"), and a rejection left unhandled in
+// beforeExit ends the process with code 1 after every test passed, on Bun and on Node.js. The instance goes away with the
+// process anyway: say it and let the run end with its own result
+function warnOfCloseFailureAtExit(error: unknown): void {
+    console.warn('The shared PGlite instance failed to close at exit:', error)
+}
+
 async function getOrCreatePglite(): Promise<import('@electric-sql/pglite').PGlite> {
     if (pgliteSharedDb === null) {
         const { PGlite } = await import('@electric-sql/pglite')
@@ -522,7 +529,7 @@ async function getOrCreatePglite(): Promise<import('@electric-sql/pglite').PGlit
             if (pgliteSharedDb !== null) {
                 const toClose = pgliteSharedDb
                 pgliteSharedDb = null
-                void toClose.close()
+                toClose.close().then(undefined, warnOfCloseFailureAtExit)
             }
         })
     }

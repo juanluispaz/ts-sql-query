@@ -657,6 +657,11 @@ The `void identifier` is a zero-cost expression statement that satisfies
 the unused-locals rule without affecting runtime. Drop it when the test
 gets uncommented in that cell, or leave it — it is harmless either way.
 
+A type the commented-out code still names (a local type alias, an imported
+type) has no value to `void`: keep it used with `export type { Name }`.
+`void` goes only before a name (`ts-sql-query/no-void-call`), never before a
+function written only to mention a type.
+
 ## When the canonical body contains `*/`
 
 A body that itself holds `*/` (a `rawFragment` emitting a SQL comment, for

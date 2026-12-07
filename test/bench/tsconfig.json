@@ -1,0 +1,6 @@
+// The program of this folder alone, for the rules with types of `bun run lint:types` (oxlint takes the nearest
+// tsconfig.json of each file): with test/tsconfig.json it would load the whole matrix (test/lib/lint/README.md)
+{
+    "extends": "../tsconfig.json",
+    "include": ["./**/*.ts"]
+}

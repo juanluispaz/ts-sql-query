@@ -1,4 +1,5 @@
-// The linter of the repository (`bun run lint`; `bun run lint:types` adds the rules with types, over src/ only).
+// The linter of the repository (`bun run lint`; `bun run lint:types` adds the rules with types, over src/ and the
+// tooling).
 // Each exception goes here with its reason, never as an `oxlint-disable` comment in src/. The rules of the plugin of
 // the project (ts-sql-query/…) are described in test/lib/lint/README.md.
 {
@@ -21,8 +22,8 @@
         "typescript/no-import-type-side-effects": "error",
         // `new Array(length)` creates an array of the size it will have: the code that runs on each query uses it
         "unicorn/no-new-array": "off",
-        // A void doesn't silence a promise: without types, no void on a call at all (lint:types also checks
-        // no-floating-promises with ignoreVoid: false in src/)
+        // A void doesn't silence a promise: without types, void only on a name (lint:types also checks
+        // no-floating-promises with ignoreVoid: false)
         "ts-sql-query/no-void-call": "error"
     },
     "overrides": [
@@ -62,7 +63,7 @@
                 "ts-sql-query/no-dunder-names": "error",
                 "ts-sql-query/impl-written-in-constructor": "error",
                 "ts-sql-query/no-underscore-import": "error",
-                // With types, only under `bun run lint:types` (oxlint --type-aware, over src/ only: a heavy job)
+                // With types, only under `bun run lint:types` (oxlint --type-aware: a heavy job)
                 "typescript/no-floating-promises": ["error", { "ignoreVoid": false }],
                 "typescript/no-misused-promises": "error",
                 "typescript/no-base-to-string": "error",
@@ -135,6 +136,22 @@
             }
         },
         {
+            // The tooling, the query-runner tests and the environment tests, with types only under `bun run lint:types`:
+            // a promise is awaited, returned or handled, never left floating nor silenced with void. The other rules
+            // with types of the category correctness weren't chosen for them: their reports there are a review of
+            // their own, not this rule
+            "files": ["test/lib/**/*.ts", "test/runners/**/*.ts", "test/environments/**/*.ts", "test/bench/**/*.ts"],
+            "rules": {
+                "typescript/no-floating-promises": ["error", { "ignoreVoid": false }],
+                "typescript/await-thenable": "off",
+                "typescript/no-base-to-string": "off",
+                "typescript/no-meaningless-void-operator": "off",
+                "typescript/no-misused-spread": "off",
+                "typescript/require-array-sort-compare": "off",
+                "typescript/unbound-method": "off"
+            }
+        },
+        {
             // The cells of the matrix and the templates of the doc-code blocks: a minimal profile. The audit
             // (bun run tests:audit) checks the rules of the tests with finer exemptions, and the compiler
             // (validate:tests) the unused names and the imports; the cells are copied by the propagation tools, so a
@@ -142,8 +159,6 @@
             "files": ["test/db/**/*.ts", "test/templates/**/*.ts"],
             "rules": {
                 "vitest/valid-expect": "error",
-                // The negative-type cells write void before a call in a function that never runs, only for the compiler
-                "ts-sql-query/no-void-call": "off",
                 "no-unused-vars": "off",
                 "no-unassigned-vars": "off",
                 "no-unused-expressions": "off",
@@ -155,6 +170,12 @@
             // A negative-type cell reads on purpose a name the package doesn't export (with its @ts-expect-error)
             "files": ["test/db/*/types.negative/**/*.ts"],
             "rules": { "import/namespace": "off" }
+        },
+        {
+            // The negative-type cells and the templates of the doc-code blocks write void before an expression in code
+            // that never runs, only for the compiler
+            "files": ["test/db/*/types.negative/**/*.ts", "test/templates/**/*.ts"],
+            "rules": { "ts-sql-query/no-void-call": "off" }
         },
         {
             // The literal is the double that JavaScript reads for the number the database holds

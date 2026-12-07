@@ -77,7 +77,7 @@ jobs:
       - name: Bun build
         run: bun run validate
 
-      # The linter: oxlint with the rules of the project (.oxlintrc.json), then the rules with types over src/
+      # The linter: oxlint with the rules of the project (.oxlintrc.json), then the rules with types (src/ and the tooling)
       - name: Bun lint
         run: bun run lint -f github
       - name: Bun lint with types
@@ -138,7 +138,7 @@ jobs:
       - name: Build
         run: npm run build
 
-      # The linter: oxlint with the rules of the project (.oxlintrc.json), then the rules with types over src/
+      # The linter: oxlint with the rules of the project (.oxlintrc.json), then the rules with types (src/ and the tooling)
       - name: Lint
         run: npm run lint -- -f github
       - name: Lint with types

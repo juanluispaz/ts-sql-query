@@ -243,7 +243,7 @@ describe('ConsoleLogQueryRunner', () => {
     test('console-log-over-a-noop-query-runner', async () => {
         const runner = new ConsoleLogQueryRunner(new NoopQueryRunner())
         let error: unknown
-        try { void runner.database } catch (e) { error = e }
+        try { error = runner.database } catch (e) { error = e }
         expect(reasonOf(error)).toBe('INVALID_CONFIGURATION')
         expect(await runner.executeQuery('selectManyRows', 'select 1', [])).toEqual([])
         expect(new ConsoleLogQueryRunner(new NoopQueryRunner({ database: 'sqlite' })).database).toBe('sqlite')

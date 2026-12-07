@@ -636,37 +636,22 @@ const noUnderscoreImport: Rule = {
     },
 }
 
-// void on a call
-
-function isCallLike(node: Node): boolean {
-    const value = unwrap(node)
-    switch (value.type) {
-        case 'CallExpression':
-        case 'NewExpression':
-        case 'TaggedTemplateExpression':
-        case 'ImportExpression':
-        case 'AwaitExpression':
-            return true
-        case 'ChainExpression':
-            return isCallLike(value.expression as Node)
-        case 'SequenceExpression':
-            return value.expressions!.some(isCallLike)
-        case 'ConditionalExpression':
-            return isCallLike(value.consequent!) || isCallLike(value.alternate!)
-        case 'LogicalExpression':
-            return isCallLike(value.left!) || isCallLike(value.right!)
-        default:
-            return false
-    }
-}
+// void on anything but a name
 
 const noVoidCall: Rule = {
-    meta: { type: 'problem', docs: { description: 'No `void` on a call: a promise is handled, not silenced' } },
+    meta: { type: 'problem', docs: { description: '`void` only on a name: a promise is handled, not silenced' } },
     create(context) {
         return {
             UnaryExpression(node) {
-                if (node.operator === 'void' && isCallLike(node.argument!)) {
-                    context.report({ node, message: '`void` on a call silences what it returns: if it is a promise, its rejection is left unhandled, which ends the process on Node.js and on Bun. Return or await the promise, or handle its rejection explicitly (`.then(undefined, ignoreX)`, with a function of the module whose comment says why the failure can be ignored), after checking what the driver really does: its types are not that check (CLAUDE.md, "Lint"). `void` stays for a name read only for its documentation.' })
+                if (node.operator !== 'void') {
+                    return
+                }
+                let argument = node.argument!
+                while (argument.type === 'ParenthesizedExpression') {
+                    argument = argument.expression as Node
+                }
+                if (argument.type !== 'Identifier') {
+                    context.report({ node, message: '`void` stays only for a name read for its documentation (`void query`, a parameter of the signature): on anything else it silences what the expression returns or calls, and if it is a promise, its rejection is left unhandled, which ends the process on Node.js and on Bun. Return or await the promise, or handle its rejection explicitly (`.then(undefined, ignoreX)`, with a function of the module whose comment says why the failure can be ignored), after checking what the driver really does: its types are not that check (CLAUDE.md, "Lint").' })
                 }
             },
         }

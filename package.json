@@ -315,7 +315,7 @@
         "codegen:doc-code": "bash scripts/codegen-doc-code.sh",
         "validate": "tsrs --noEmit",
         "lint": "oxlint",
-        "lint:types": "oxlint --type-aware src",
+        "lint:types": "oxlint --type-aware src test/lib test/runners test/environments test/bench",
         "validate:tests": "bash scripts/validate-tests.sh",
         "validate:tests:newest": "tsrs -p test/tsconfig.newest.json --noEmit",
         "tests": "bash scripts/tests.sh",

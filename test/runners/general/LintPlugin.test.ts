@@ -313,8 +313,7 @@ run('sql-literal-in-runner', {
 run('no-void-call', {
     valid: [
         `function f(query: string) { void query }`,
-        `void function (_a: number) {}`,
-        `void runner.database`,
+        `function f(query: string) { void (query) }`,
         `promise.then(undefined, ignoreReleaseFailure)`,
         `type T = () => void`,
     ],
@@ -328,5 +327,17 @@ run('no-void-call', {
         { code: `void import('./a.js')`, errors: 1 },
         { code: `void (c ? f() : g)`, errors: 1 },
         { code: `void (a, f())`, errors: 1 },
+        { code: `void runner.database`, errors: 1 },
+        { code: `void p.x`, errors: 1 },
+        { code: `void (0, p)`, errors: 1 },
+        { code: `void [f()]`, errors: 1 },
+        { code: `void { a: f() }`, errors: 1 },
+        { code: 'void `${f()}`', errors: 1 },
+        { code: `void !f()`, errors: 1 },
+        { code: `void (x = f())`, errors: 1 },
+        { code: `void (query as string)`, errors: 1 },
+        { code: `void 0`, errors: 1 },
+        { code: `void function (_a: number) {}`, errors: 1 },
+        { code: `void (async () => { await f() })()`, errors: 1 },
     ],
 })

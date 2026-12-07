@@ -1,5 +1,6 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 
 type IsolationLevel = NonNullable<BeginTransactionOpts[0]>
 
@@ -55,7 +56,7 @@ export function databaseIsolationLevel(database: DatabaseType, level: string | u
     if (result === undefined) {
         throw new TsSqlProcessingError(
             { reason: 'TRANSACTION_LEVEL_NOT_SUPPORTED', transactionLevel: level },
-            database + " doesn't support the transactions level: " + level,
+            database + " doesn't support the transactions level: " + valueForMessage(level),
         )
     }
     return result

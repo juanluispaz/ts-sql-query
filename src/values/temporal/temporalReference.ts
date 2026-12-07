@@ -43,7 +43,7 @@ export function dateOfStoredTimesOf(date: string | undefined): string {
     if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date)) {
         throw new TsSqlProcessingError(
             { reason: 'INVALID_CONFIGURATION', name: 'dateOfStoredTimes', value: date },
-            "dateOfStoredTimes must be a date 'YYYY-MM-DD': " + date,
+            "dateOfStoredTimes must be a date 'YYYY-MM-DD': " + valueForMessage(date),
         )
     }
     return date

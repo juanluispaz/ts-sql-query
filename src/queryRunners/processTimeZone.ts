@@ -3,6 +3,7 @@
 
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { existingQueryContextOf } from './QueryContextImpl.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 
 // The names of a zone that is UTC all year (IANA names and their aliases, and the POSIX UTC0), in upper case
 const utcZoneNames = new Set<string>([
@@ -98,16 +99,16 @@ export function rejectSessionNotInDatabaseZone(session: SessionTimeZone | undefi
             { reason: 'INVALID_CONFIGURATION', name: session.name, value: session.value },
             session.queryRunner +
                 " requires the session in the zone of the database, the databaseTimeZone of the connection ('" +
-                databaseTimeZone +
+                valueForMessage(databaseTimeZone) +
                 "'): " +
                 session.origin +
                 " sets the session to '" +
-                session.timeZone +
+                valueForMessage(session.timeZone) +
                 "'. " +
                 (databaseInUtc
                     ? "Set the session to UTC or leave it unset; if the database isn't in UTC, declare its zone in the databaseTimeZone of the connection instead of moving the session to UTC"
                     : (session.howToSet
-                          ? session.howToSet.replace('{zone}', databaseTimeZone)
+                          ? session.howToSet.replace('{zone}', valueForMessage(databaseTimeZone))
                           : "Set the session to '" + databaseTimeZone + "' or leave it unset") +
                       ': in another zone, what the database produces in it (now(), a default) is not in the zone of its data'),
         ),

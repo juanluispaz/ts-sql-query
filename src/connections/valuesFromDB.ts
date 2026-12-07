@@ -152,7 +152,9 @@ export function intFromDB(value: unknown, type: string): number {
         if (!Number.isSafeInteger(result)) {
             throw new TsSqlProcessingError(
                 { reason: 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE', value, typeName: type },
-                'Precision lost reading an int value from the db: ' + value + ' exceeds the JavaScript safe integer range. Read the column as bigint.',
+                'Precision lost reading an int value from the db: ' +
+                    valueForMessage(value) +
+                    ' exceeds the JavaScript safe integer range. Read the column as bigint.',
             )
         }
         return result
@@ -275,7 +277,7 @@ export function scaledBigIntFromDB(value: unknown, type: string, scale: number):
     if (digits === undefined) {
         throw new TsSqlProcessingError(
             { reason: 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE', value, typeName: type },
-            'Precision lost reading a decimal value from the db: ' + text + ' has a digit beyond the scale ' + scale + ' of ' + type,
+            'Precision lost reading a decimal value from the db: ' + valueForMessage(text) + ' has a digit beyond the scale ' + scale + ' of ' + type,
         )
     }
     return digits

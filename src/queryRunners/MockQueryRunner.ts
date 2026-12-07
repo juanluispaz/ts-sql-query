@@ -139,7 +139,7 @@ export class MockQueryRunner extends AbstractQueryRunner {
             if (!databases.includes(currentDatabase)) {
                 throw new TsSqlProcessingError(
                     { reason: 'UNSUPPORTED_DATABASE', database: currentDatabase },
-                    queryRunner + " doesn't support the database " + currentDatabase,
+                    queryRunner + " doesn't support the database " + valueForMessage(currentDatabase),
                 )
             }
         }

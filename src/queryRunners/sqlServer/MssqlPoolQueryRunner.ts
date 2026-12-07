@@ -17,6 +17,7 @@ import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import type { QueryParamContext } from '../QueryContext.js'
 import { isObjectLike, propertyOf } from '../../values/plainObjects.js'
+import { valueForMessage } from '../../errors/valueForMessage.js'
 
 const { TYPES, ISOLATION_LEVEL } = mssql
 
@@ -178,7 +179,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         } else {
             throw new TsSqlProcessingError(
                 { reason: 'TRANSACTION_LEVEL_NOT_SUPPORTED', transactionLevel: level },
-                this.database + " doesn't support the transactions level: " + level,
+                this.database + " doesn't support the transactions level: " + valueForMessage(level),
             )
         }
 
@@ -531,7 +532,7 @@ export function sqlServerTransactionAccessMode(database: DatabaseType, opts: Beg
     if (accessMode) {
         throw new TsSqlProcessingError(
             { reason: 'TRANSACTION_ACCESS_MODE_NOT_SUPPORTED', accessMode },
-            database + " doesn't support the transactions access mode: " + accessMode,
+            database + " doesn't support the transactions access mode: " + valueForMessage(accessMode),
         )
     }
     return undefined

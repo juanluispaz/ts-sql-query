@@ -2831,7 +2831,7 @@ export abstract class AbstractTemporalSqlBuilder<
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_CONFIGURATION', name: 'databaseTimeZone', value: zone },
                 'A databaseTimeZone other than UTC is not supported on this database (' +
-                    zone +
+                    valueForMessage(zone) +
                     '): it can\'t complete the zone of a value without zone for every date (see "A database outside UTC" in the documentation)',
             )
         }
@@ -2839,7 +2839,7 @@ export abstract class AbstractTemporalSqlBuilder<
         if (referenceDate !== undefined && referenceDate !== 'today' && !/^\d{4}-\d{2}-\d{2}$/.test(referenceDate)) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_CONFIGURATION', name: 'dateToConvertTimesBetweenZones', value: referenceDate },
-                "dateToConvertTimesBetweenZones must be a date 'YYYY-MM-DD' or 'today': " + referenceDate,
+                "dateToConvertTimesBetweenZones must be a date 'YYYY-MM-DD' or 'today': " + valueForMessage(referenceDate),
             )
         }
     }

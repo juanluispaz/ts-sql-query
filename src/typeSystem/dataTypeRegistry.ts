@@ -2,6 +2,7 @@ import type { DataTypeClass } from './dataTypeClass.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { AnyNullableType } from './nullable.js'
 import type { TypeClass } from './base.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 
 /** The class of each data type, by its type name: the built-in ones and the ones the user registers */
 const dataTypes: { [name: string]: DataTypeClass | undefined } = Object.create(null)
@@ -43,7 +44,7 @@ export function registerDataTypeNamed(name: string, dataType: DataTypeClass): vo
     if (registered) {
         throw new TsSqlProcessingError(
             { reason: 'DATA_TYPE_ALREADY_REGISTERED', typeName: name },
-            'Another data type is already registered with the type name ' + name,
+            'Another data type is already registered with the type name ' + valueForMessage(name),
         )
     }
     dataTypes[name] = dataType
@@ -66,7 +67,9 @@ export function registeredDataType(name: string): DataTypeClass {
     if (!result) {
         throw new TsSqlProcessingError(
             { reason: 'UNKNOWN_DATA_TYPE', typeName: name },
-            'Unknown data type: ' + name + '; a data type of yours is given by its class, or by its type name once registered with registerDataType',
+            'Unknown data type: ' +
+                valueForMessage(name) +
+                '; a data type of yours is given by its class, or by its type name once registered with registerDataType',
         )
     }
     return result

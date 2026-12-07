@@ -3,6 +3,7 @@ import { impl } from '../nodes/impl.js'
 import { isColumn } from '../nodes/nodeQuestions.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { isTemporalValue } from '../values/temporal/temporal.js'
+import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 
 /*
  * The columns of a table, view or values can be grouped in objects:
@@ -19,8 +20,9 @@ import { isTemporalValue } from '../values/temporal/temporal.js'
 /** How many groups a column can be nested in */
 const maxGroupDepth = 4
 
-export function isColumnsGroupCandidate(value: any): boolean {
-    if (!value || typeof value !== 'object') {
+/** Whether the value can be a group of columns: an object (not a function) that isn't a column, a table, an array or a date */
+export function isColumnsGroupCandidate(value: unknown): value is object {
+    if (!isObjectLike(value) || typeof value === 'function') {
         return false
     }
     if (isValueSource(value) || isTableOrView(value) || Array.isArray(value) || value instanceof Date || isTemporalValue(value)) {
@@ -29,12 +31,9 @@ export function isColumnsGroupCandidate(value: any): boolean {
     return true
 }
 
-function hasValueSourceInside(value: any, levels: number): boolean {
+function hasValueSourceInside(value: object, levels: number): boolean {
     for (const property in value) {
-        const inner = value[property]
-        if (!inner || typeof inner !== 'object') {
-            continue
-        }
+        const inner = propertyOf(value, property)
         if (isValueSource(inner)) {
             return true
         }
@@ -45,7 +44,7 @@ function hasValueSourceInside(value: any, levels: number): boolean {
     return false
 }
 
-export function isColumnsGroup(value: any): boolean {
+export function isColumnsGroup(value: unknown): boolean {
     return isColumnsGroupCandidate(value) && hasValueSourceInside(value, maxGroupDepth)
 }
 
@@ -73,12 +72,9 @@ function keepColumnsInfo(object: object, key: symbol, info: ColumnsInfo): void {
     }
 }
 
-function collectColumnPaths(container: any, prefix: string, depth: number, target: string[]): void {
+function collectColumnPaths(container: object, prefix: string, depth: number, target: string[]): void {
     for (const property in container) {
-        const value = container[property]
-        if (!value || typeof value !== 'object') {
-            continue
-        }
+        const value = propertyOf(container, property)
         if (isColumn(value)) {
             target.push(prefix + property)
         } else if (depth < maxGroupDepth && isColumnsGroupCandidate(value)) {
@@ -156,11 +152,11 @@ export function tableWithColumnPaths(table: object): object {
     return result
 }
 
-function flattenInto(info: ColumnsInfo, values: any, prefix: string, target: any): void {
+function flattenInto(info: ColumnsInfo, values: object, prefix: string, target: Record<string, unknown>): void {
     const properties = Object.getOwnPropertyNames(values)
     for (let i = 0, length = properties.length; i < length; i++) {
         const path = prefix + properties[i]!
-        const value = values[properties[i]!]
+        const value = propertyOf(values, properties[i]!)
         const leafs = info.groups.get(path)
         if (!leafs) {
             target[path] = value
@@ -177,8 +173,8 @@ function flattenInto(info: ColumnsInfo, values: any, prefix: string, target: any
     }
 }
 
-function flatten(info: ColumnsInfo, values: any): any {
-    if (info.groups.size === 0 || !values || typeof values !== 'object') {
+function flatten(info: ColumnsInfo, values: unknown): unknown {
+    if (info.groups.size === 0 || !isObjectLike(values) || typeof values === 'function') {
         return values
     }
     const properties = Object.getOwnPropertyNames(values)
@@ -192,13 +188,13 @@ function flatten(info: ColumnsInfo, values: any): any {
     if (!hasGroup) {
         return values
     }
-    const result: any = {}
+    const result: Record<string, unknown> = {}
     flattenInto(info, values, '', result)
     return result
 }
 
 /** The values of a set, with the columns in a group by its path. When there is a shape, it says what is a group. */
-export function flattenSets(table: object, shape: object | undefined, values: any): any {
+export function flattenSets(table: object, shape: object | undefined, values: unknown): any {
     return flatten(shape ? shapeInfoOf(shape) : columnsInfoOf(table), values)
 }
 
@@ -220,11 +216,11 @@ export function expandColumnNames(table: object, shape: object | undefined, name
     return result
 }
 
-function flattenShapeInto(shape: any, prefix: string, target: any): void {
+function flattenShapeInto(shape: object, prefix: string, target: Record<string, unknown>): void {
     const properties = Object.getOwnPropertyNames(shape)
     for (let i = 0, length = properties.length; i < length; i++) {
         const property = properties[i]!
-        const value = shape[property]
+        const value = propertyOf(shape, property)
         if (isColumnsGroupCandidate(value) && !isColumn(value)) {
             flattenShapeInto(value, prefix + property + '.', target)
         } else {
@@ -234,14 +230,14 @@ function flattenShapeInto(shape: any, prefix: string, target: any): void {
 }
 
 /** A shape with groups, with the properties in a group by its path. */
-export function flattenShape(shape: any): any {
+export function flattenShape(shape: object | undefined): any {
     if (!shape) {
         return shape
     }
     const properties = Object.getOwnPropertyNames(shape)
     let hasGroup = false
     for (let i = 0, length = properties.length; i < length; i++) {
-        if (isColumnsGroupCandidate(shape[properties[i]!])) {
+        if (isColumnsGroupCandidate(propertyOf(shape, properties[i]!))) {
             hasGroup = true
             break
         }
@@ -249,7 +245,7 @@ export function flattenShape(shape: any): any {
     if (!hasGroup) {
         return shape
     }
-    const result: any = {}
+    const result: Record<string, unknown> = {}
     flattenShapeInto(shape, '', result)
     return result
 }

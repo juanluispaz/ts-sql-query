@@ -120,6 +120,8 @@ These returned a wrong value in v1, or depended on something they shouldn't. If 
 - SQL Server, Oracle: a projected `between` whose upper bound is optional is `NULL` when that bound is `NULL`. It was `false`.
 - [`dynamicPickPaths`](../../dynamic/helper-types/picks.md) with a path of 3 or more levels dropped it.
 
+**The value an error message repeats:** a message of an error writes an object or an array as its JSON, where v1 wrote `[object Object]`, and cuts a value longer than 100 characters, followed by `…` and its length; the whole value stays in `errorReason` (see [Security](../../advanced/security.md)).
+
 ## Queries that never worked no longer compile
 
 v2 refuses, when your code compiles, queries that the database rejects or that always failed. v1 compiled them and they failed when they ran, so your application never ran them successfully: if the compiler points at one of them, that query was failing. Write it as each item says.

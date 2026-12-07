@@ -2,7 +2,7 @@ import type { SqlBuildContext } from './SqlBuildContext.js'
 import { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
 import type { QueryParamContextImpl } from '../queryRunners/QueryContextImpl.js'
 import { operationsThatNeedParenthesis, type OperationsThatNeedParenthesis } from './operationsThatNeedParenthesis.js'
-import type { SqlBuilder, DeleteData, InsertData, UpdateData, SelectData, SqlOperation, FlatQueryColumns, OrderByEntry } from './SqlBuilder.js'
+import type { DeleteData, InsertData, UpdateData, SelectData, SqlOperation, FlatQueryColumns, OrderByEntry } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn } from '../tables/queryColumns.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
@@ -21,7 +21,6 @@ import type { LogicalValueSourceLike } from '../typeSystem/base.js'
 import { classOf, unadaptedClassOf, sqlDataTypeOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { type TableOrViewImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { Discovery, SqlPart } from '../nodes/queryPart.js'
-import type { RawFragmentImpl } from '../nodes/RawFragmentImpl.js'
 import { impl } from '../nodes/impl.js'
 
 // The text of an identifier that needs no quotes, when the escape is strict
@@ -479,15 +478,14 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     protected _appendTableOrViewNoAliasForFrom(_table: AnyTableOrView, _context: SqlBuildContext): string {
         return ''
     }
-    protected _appendRawFragment(rawFragment: RawFragment<any>, context: SqlBuildContext): string {
-        return (rawFragment as unknown as RawFragmentImpl)[impl].toSql(this as unknown as SqlBuilder, context, false)
-    }
+    // The three hand the SQL builder itself to a part: written by the last link, the one that is a SqlBuilder
+    // (README.md, "The chain of the base")
+    protected abstract _appendRawFragment(rawFragment: RawFragment<any>, context: SqlBuildContext): string
+    abstract _appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
+    protected abstract _appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
     /** The condition the user gave (a where, an on, a having), written as a condition */
     protected _appendCondition(condition: LogicalValueSourceLike<any, any>, context: SqlBuildContext): string {
         return this._appendConditionSql(nodeOf(condition), context, false)
-    }
-    _appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return value.toSql(this as unknown as SqlBuilder, context, forceTypeCast)
     }
     protected _appendSqlParenthesis(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this._needParenthesis(value)) {
@@ -546,9 +544,6 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         const adaptedValue = this._transformParamToDB(value, typeClass, context, forceTypeCast)
         return this._appendParam(adaptedValue, context, typeClass, forceTypeCast)
-    }
-    protected _appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return value.toSqlForCondition(this as unknown as SqlBuilder, context, forceTypeCast)
     }
     protected _appendConditionSqlParenthesis(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this._needParenthesis(value)) {

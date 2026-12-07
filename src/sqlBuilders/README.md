@@ -85,7 +85,9 @@ are `abstract` and nothing outside this folder imports them. The rules of the ch
 - **A link calls only what it or an earlier link declares.** A small hook that an earlier link reads lives in that link
   (the questions of the text of a uuid and of a zoned date and time kept as text that the comparisons ask, in the
   expressions; `_fromNoTable` and `_hasOrderByAliasNeedingTheValue`, in the core). When an earlier link needs a member
-  of a later one, it is declared there `abstract`, with the same signature; today none is.
+  of a later one, it is declared there `abstract`, with the same signature: the three that hand the SQL builder itself to
+  a part (`_appendSql`, `_appendConditionSql`, `_appendRawFragment`), declared in the core and written by
+  `AbstractSqlBuilder`.
 - **The fields are in the first link**, in the order of the original class, so they are initialised in the same
   order; only the first link has a constructor, which makes the three `Discovery` of the SQL builder (`discovery`,
   `discoveryOfThisQueryOnly`, `discoveryOutsideAggregates`, see
@@ -95,10 +97,10 @@ are `abstract` and nothing outside this folder imports them. The rules of the ch
   connection gives (the literal strategies of MariaDB, MySQL, Oracle and SQLite, the formats of SQLite), so the dialect
   reads them without casts.
 - **`AbstractSqlBuilder` `implements SqlBuilder`**, which checks that the chain is complete. The core is not a
-  `SqlBuilder` for TypeScript (to be one it would declare `abstract` the 223 members the later links write), so
-  `_appendSql`, `_appendConditionSql` and the raw fragments hand themselves to `toSql` as
-  `this as unknown as SqlBuilder`: every instance is an `AbstractSqlBuilder`. A part that calls a method of the SQL
-  builder finds it in the interface `SqlBuilder`, never through a cast to the class.
+  `SqlBuilder` for TypeScript (to be one it would declare `abstract` the 223 members the later links write), so what
+  hands the SQL builder to a part (`toSql`, `toSqlForCondition`) is written in `AbstractSqlBuilder`, which is one, and
+  declared `abstract` in the core. A part that calls a method of the SQL builder finds it in the interface
+  `SqlBuilder`, never through a cast to the class.
 
 ## `SqlBuildContext`: the state of one construction
 

@@ -17,7 +17,9 @@ import type { EqualableType } from '../typeSystem/equalable.js'
 import { classOf, adaptedTypeClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractSelectSqlBuilder } from './AbstractSelectSqlBuilder.js'
-import { registerRequiredColumnOf, registerTableOrViewOf } from '../nodes/queryPart.js'
+import { registerRequiredColumnOf, registerTableOrViewOf, type SqlPart } from '../nodes/queryPart.js'
+import type { RawFragment } from '../nodes/RawFragment.js'
+import type { RawFragmentImpl } from '../nodes/RawFragmentImpl.js'
 import { impl } from '../nodes/impl.js'
 import { nodeOf } from '../nodes/ValueSourceNode.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
@@ -26,6 +28,15 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
     extends AbstractSelectSqlBuilder<CONFIG>
     implements SqlBuilder
 {
+    protected _appendRawFragment(rawFragment: RawFragment<any>, context: SqlBuildContext): string {
+        return (rawFragment as unknown as RawFragmentImpl)[impl].toSql(this, context, false)
+    }
+    _appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
+        return value.toSql(this, context, forceTypeCast)
+    }
+    protected _appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
+        return value.toSqlForCondition(this, context, forceTypeCast)
+    }
     _buildInsertMultiple(query: InsertData, context: SqlBuildContext): string {
         const multiple = query.multiple
         if (!multiple) {

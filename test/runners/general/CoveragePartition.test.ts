@@ -11,7 +11,9 @@ import { spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, matchesGlob, normalize, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { describe, expect, test } from '../../lib/testRunner.js'
+import * as ts from 'typescript/ast'
+import { afterAll, describe, expect, test } from '../../lib/testRunner.js'
+import { closeSharedTsApi, parseSourceFiles, sharedTsApi } from '../../lib/tsApi.js'
 
 const ROOT = normalize(join(import.meta.dirname, '..', '..', '..'))
 
@@ -32,15 +34,20 @@ const SRC = walk('src')
 const UNDISTRIBUTED = SRC.filter(f => f.startsWith('src/undistributed/'))
 const MEASURED = SRC.filter(f => !f.startsWith('src/undistributed/'))
 
-// The imports that run: `import type` and `export type` load nothing.
-const IMPORT = /^\s*(?:import|export)\s+(type\s+)?(?:[^;'"]*?\sfrom\s+)?['"]([^'"]+)['"]/gm
+afterAll(closeSharedTsApi)
 
+// Read by the parser: a text that looks like an import inside a comment (`@deprecated Import it from '…'`) is none.
+const PARSED = new Map((await parseSourceFiles(await sharedTsApi(), MEASURED.map(f => join(ROOT, f)))).map((sf, i) => [MEASURED[i]!, sf]))
+
+/** The files of `known` a file imports or re-exports from, where it runs: `import type` and `export type` load nothing. */
 function importsOf(file: string, known: ReadonlySet<string>): string[] {
     const out: string[] = []
-    for (const m of readFileSync(join(ROOT, file), 'utf8').matchAll(IMPORT)) {
-        const spec = m[2]!
-        if (m[1] || !spec.startsWith('.')) continue
-        const target = relative(ROOT, join(ROOT, dirname(file), spec)).replace(/\.js$/, '.ts')
+    for (const st of PARSED.get(file)!.statements) {
+        let spec: ts.Expression | undefined
+        if (ts.isImportDeclaration(st)) spec = st.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword ? undefined : st.moduleSpecifier
+        else if (ts.isExportDeclaration(st)) spec = st.isTypeOnly ? undefined : st.moduleSpecifier
+        if (!spec || !ts.isStringLiteral(spec) || !spec.text.startsWith('.')) continue
+        const target = relative(ROOT, join(ROOT, dirname(file), spec.text)).replace(/\.js$/, '.ts')
         if (known.has(target)) out.push(target)
     }
     return out
@@ -113,6 +120,13 @@ function sorted(files: Iterable<string>): string[] {
 describe('CoveragePartition', () => {
     const derived = derivedScopes()
     const expected = (scope: Scope): string[] => sorted(MEASURED.filter(f => derived.get(f) === scope))
+
+    test('the-imports-are-read-by-the-parser-not-in-the-comments', () => {
+        // Its names are all types, each with a comment that says `… from 'ts-sql-query'`: `export { type … }` still
+        // loads the module under verbatimModuleSyntax
+        expect(importsOf('src/exports/v1/Connection.ts', new Set(MEASURED))).toEqual(['src/exports/v2/index.ts'])
+        expect(importsOf('src/exports/v2/index.ts', new Set(MEASURED)).length).toBeGreaterThan(10)
+    })
 
     test('the-imports-give-each-scope-files', () => {
         for (const scope of SCOPES) expect(expected(scope).length).toBeGreaterThan(0)

@@ -548,6 +548,8 @@ function valueCode(value: unknown): string {
             return 't'
         case 'boolean':
             return 'b'
+        default:
+            break
     }
     if (value instanceof Date) {
         return 'd'

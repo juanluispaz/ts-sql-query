@@ -134,6 +134,9 @@
                 "typescript/restrict-plus-operands": "error",
                 // A cast or a ! the compiler doesn't need: what is left is a cast with its reason (CLAUDE.md, "Lint")
                 "typescript/no-unnecessary-type-assertion": "error",
+                // A switch over a union without default handles each member: a new member (a family of SQL, a mode)
+                // is reported in every switch that doesn't handle it
+                "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": true }],
                 "typescript/only-throw-error": "error",
                 "typescript/require-array-sort-compare": "error",
                 "typescript/prefer-promise-reject-errors": "error",

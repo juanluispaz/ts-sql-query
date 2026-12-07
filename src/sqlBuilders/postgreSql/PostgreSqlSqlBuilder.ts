@@ -623,6 +623,8 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
                 case '_zonedOperandReference':
                     node = (node as ReceiverNode).receiver
                     continue
+                default:
+                    break
             }
             if (node instanceof NoopNode) {
                 node = node.receiver

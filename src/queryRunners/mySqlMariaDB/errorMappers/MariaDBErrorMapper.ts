@@ -277,6 +277,8 @@ function getKnownMariaDBDriverErrorReason(
         case 'ER_EOF_EXPECTED':
             // a packet from the server the driver didn't expect: not something the caller did
             return { reason: 'SQL_INTERNAL_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'engine internal' }
+        default:
+            break
     }
 
     if (

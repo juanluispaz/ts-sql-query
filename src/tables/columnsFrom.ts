@@ -76,6 +76,8 @@ function createColumnsOfObject(
                             optionalType = 'optional'
                         }
                         break
+                    default:
+                        break
                 }
                 withColumn[impl].optionalType = optionalType
             }

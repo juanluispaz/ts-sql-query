@@ -298,7 +298,8 @@ function oneColumnOfOneRowOf(rows: any[]): any {
     if (!row) {
         return undefined
     }
-    return row[onlyColumnOf(row)!]
+    const column = onlyColumnOf(row)
+    return column === undefined ? undefined : row[column]
 }
 
 /** The value of the only column of each row, whatever its name */
@@ -307,7 +308,8 @@ function oneColumnOfEachRowOf(rows: any[]): any[] {
     const output = new Array(length)
     for (let i = 0; i < length; i++) {
         const row = rows[i]
-        output[i] = row[onlyColumnOf(row)!]
+        const column = onlyColumnOf(row)
+        output[i] = column === undefined ? undefined : row[column]
     }
     return output
 }

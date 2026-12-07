@@ -111,16 +111,19 @@ function resultColumnOf(
     types: QueryParamContextImpl,
 ): QueryResultColumn {
     const nodeValueSource = asNodeValueSource(valueSource)
-    types.setOriginalType(unadaptedClassOf(classOf(nodeValueSource)))
+    const originalType = unadaptedClassOf(classOf(nodeValueSource))
+    types.setOriginalType(originalType)
     if (projectedBy) {
         projectedBy._resolveRequestedTypeOfProjection(valueSource, 'resultColumn', types)
     }
+    // setOriginalType made the original type the requested one too, until the projection requests another
+    const requestedType = types.requestedType ?? originalType
     const originalSqlDataType = sqlDataTypeOf(classOf(nodeValueSource))
     const requestedSqlDataType = projectedBy ? types.requestedSqlDataType : originalSqlDataType
     if (originalSqlDataType === undefined && requestedSqlDataType === undefined) {
-        return { name, path, originalType: types.originalType!, requestedType: types.requestedType! }
+        return { name, path, originalType, requestedType }
     }
-    return { name, path, originalType: types.originalType!, requestedType: types.requestedType!, originalSqlDataType, requestedSqlDataType }
+    return { name, path, originalType, requestedType, originalSqlDataType, requestedSqlDataType }
 }
 
 /**

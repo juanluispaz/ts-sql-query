@@ -17,7 +17,9 @@ function createUnambiguousErrorCodeNumbers(...maps: ErrorCodeNumberMap[]): Map<s
     const result = new Map<string, number>()
     for (const [code, numbers] of numbersByCode) {
         if (numbers.size === 1) {
-            result.set(code, numbers.values().next().value!)
+            for (const number of numbers) {
+                result.set(code, number)
+            }
         }
     }
     return result
@@ -39,7 +41,9 @@ function createUnambiguousErrorNumberCodes(...maps: ErrorCodeNumberMap[]): Map<n
     const result = new Map<number, string>()
     for (const [number, codes] of codesByNumber) {
         if (codes.size === 1) {
-            result.set(number, codes.values().next().value!)
+            for (const code of codes) {
+                result.set(number, code)
+            }
         }
     }
     return result

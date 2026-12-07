@@ -161,9 +161,10 @@ export class TypeAdapterContextImpl
 
     private resolvePendingProjection(): void {
         const value = this.pendingProjection
-        if (value) {
+        const projector = this.projector
+        if (value && projector) {
             this.pendingProjection = undefined
-            this.projector!._resolveRequestedTypeOfProjection(value, this.pendingOutput, this.state)
+            projector._resolveRequestedTypeOfProjection(value, this.pendingOutput, this.state)
         }
     }
 
@@ -269,11 +270,13 @@ export class NextTypeAdapter implements DefaultTypeAdapter {
         } else if (step < conversionStepRequestedTypeAdapter) {
             context.conversionStep = conversionStepRequestedTypeAdapter
             result = context.conversionClass!.transformValueFromDB(value, context, this)
-        } else if (step < conversionStepConnection && requestedTypeAdapterOf(context)?.transformValueFromDB) {
-            context.conversionStep = conversionStepConnection
-            result = context.requestedTypeAdapter!.transformValueFromDB!(value, context, this)
         } else {
-            return this.connection.transformValueFromDB(value, context)
+            const requested = step < conversionStepConnection ? requestedTypeAdapterOf(context) : undefined
+            if (!requested?.transformValueFromDB) {
+                return this.connection.transformValueFromDB(value, context)
+            }
+            context.conversionStep = conversionStepConnection
+            result = requested.transformValueFromDB(value, context, this)
         }
         context.conversionStep = step
         return result
@@ -290,11 +293,13 @@ export class NextTypeAdapter implements DefaultTypeAdapter {
         } else if (step < conversionStepRequestedTypeAdapter) {
             context.conversionStep = conversionStepRequestedTypeAdapter
             result = context.conversionClass!.transformValueToDB(value, context, this)
-        } else if (step < conversionStepConnection && requestedTypeAdapterOf(context)?.transformValueToDB) {
-            context.conversionStep = conversionStepConnection
-            result = context.requestedTypeAdapter!.transformValueToDB!(value, context, this)
         } else {
-            return this.connection.transformValueToDB(value, context)
+            const requested = step < conversionStepConnection ? requestedTypeAdapterOf(context) : undefined
+            if (!requested?.transformValueToDB) {
+                return this.connection.transformValueToDB(value, context)
+            }
+            context.conversionStep = conversionStepConnection
+            result = requested.transformValueToDB(value, context, this)
         }
         context.conversionStep = step
         return result
@@ -311,11 +316,13 @@ export class NextTypeAdapter implements DefaultTypeAdapter {
         } else if (step < conversionStepRequestedTypeAdapter) {
             context.conversionStep = conversionStepRequestedTypeAdapter
             result = context.conversionClass!.transformPlaceholder(placeholder, context, this)
-        } else if (step < conversionStepConnection && requestedTypeAdapterOf(context)?.transformPlaceholder) {
-            context.conversionStep = conversionStepConnection
-            result = context.requestedTypeAdapter!.transformPlaceholder!(placeholder, context, this)
         } else {
-            return this.connection.transformPlaceholder(placeholder, context)
+            const requested = step < conversionStepConnection ? requestedTypeAdapterOf(context) : undefined
+            if (!requested?.transformPlaceholder) {
+                return this.connection.transformPlaceholder(placeholder, context)
+            }
+            context.conversionStep = conversionStepConnection
+            result = requested.transformPlaceholder(placeholder, context, this)
         }
         context.conversionStep = step
         return result
@@ -332,11 +339,13 @@ export class NextTypeAdapter implements DefaultTypeAdapter {
         } else if (step < conversionStepRequestedTypeAdapter) {
             context.conversionStep = conversionStepRequestedTypeAdapter
             result = context.conversionClass!.transformProjection(sql, context, this)
-        } else if (step < conversionStepConnection && requestedTypeAdapterOf(context)?.transformProjection) {
-            context.conversionStep = conversionStepConnection
-            result = context.requestedTypeAdapter!.transformProjection!(sql, context, this)
         } else {
-            return this.connection.transformProjection(sql, context)
+            const requested = step < conversionStepConnection ? requestedTypeAdapterOf(context) : undefined
+            if (!requested?.transformProjection) {
+                return this.connection.transformProjection(sql, context)
+            }
+            context.conversionStep = conversionStepConnection
+            result = requested.transformProjection(sql, context, this)
         }
         context.conversionStep = step
         return result

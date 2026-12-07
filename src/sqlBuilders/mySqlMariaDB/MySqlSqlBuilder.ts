@@ -221,8 +221,11 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlConnect
                 continue
             }
             const selectColumn = this._getOrderBySelectColumnWithParams(entry, query, context)
-            if (selectColumn && groupByColumnNames.has(getQueryColumn(query.columns, expression)!)) {
-                result = true
+            if (selectColumn) {
+                const column = getQueryColumn(query.columns, expression)
+                if (column && groupByColumnNames.has(column)) {
+                    result = true
+                }
             }
         }
         return result

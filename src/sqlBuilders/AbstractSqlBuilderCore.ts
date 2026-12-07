@@ -283,15 +283,15 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         return escaped
     }
     /** The alias of the table or view escaped (strict), kept in its `[impl]` */
-    private _escapedTableOrViewAlias(tableOrViewImpl: TableOrViewImpl): string {
+    private _escapedTableOrViewAlias(tableOrViewImpl: TableOrViewImpl, as: string): string {
         if (!this.keepsEscapedNames) {
-            return this._escape(tableOrViewImpl.as!, true)
+            return this._escape(as, true)
         }
         const connectionClassId = this.connectionClassId
         let kept = tableOrViewImpl.escapedAliases
         let escaped = kept === undefined ? undefined : kept[connectionClassId]
         if (escaped === undefined) {
-            escaped = this._escape(tableOrViewImpl.as!, true)
+            escaped = this._escape(as, true)
             if (kept === undefined) {
                 kept = []
                 tableOrViewImpl.escapedAliases = kept
@@ -393,7 +393,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
 
         if (tableOrViewImpl.as) {
-            return this._escapedTableOrViewAlias(tableOrViewImpl) + '.' + this._escapedColumnName(nodeColumn)
+            return this._escapedTableOrViewAlias(tableOrViewImpl, tableOrViewImpl.as) + '.' + this._escapedColumnName(nodeColumn)
         } else if (context.safeTableOrView === tableOrView) {
             return this._escapedColumnName(nodeColumn)
         } else {
@@ -457,7 +457,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             } else {
                 result += ' '
             }
-            result += this._escapedTableOrViewAlias(t)
+            result += this._escapedTableOrViewAlias(t, t.as)
         } else {
             const alias = this._appendTableOrViewNoAliasForFrom(table, context)
             if (alias) {

@@ -1819,12 +1819,8 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     _buildCallProcedure(context: SqlBuildContext, procedureName: string, procedureParams: readonly AnyValueSource[]): string {
         const forceTypeCast = this._forceTypeCastInCallArguments()
         let result = 'call ' + this._escape(procedureName, false, true) + '('
-        if (procedureParams.length > 0) {
-            result += this._appendSql(nodeOf(procedureParams[0]!), context, forceTypeCast)
-
-            for (let i = 1, length = procedureParams.length; i < length; i++) {
-                result += ', ' + this._appendSql(nodeOf(procedureParams[i]!), context, forceTypeCast)
-            }
+        for (let i = 0, length = procedureParams.length; i < length; i++) {
+            result += (i > 0 ? ', ' : '') + this._appendSql(nodeOf(procedureParams[i]!), context, forceTypeCast)
         }
 
         return result + ')'
@@ -1840,12 +1836,8 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     _appendFunctionCall(context: SqlBuildContext, functionName: string, functionParams: readonly SqlPart[]): string {
         const forceTypeCast = this._forceTypeCastInCallArguments()
         let result = this._escape(functionName, false, true) + '('
-        if (functionParams.length > 0) {
-            result += this._appendSql(functionParams[0]!, context, forceTypeCast)
-
-            for (let i = 1, length = functionParams.length; i < length; i++) {
-                result += ', ' + this._appendSql(functionParams[i]!, context, forceTypeCast)
-            }
+        for (let i = 0, length = functionParams.length; i < length; i++) {
+            result += (i > 0 ? ', ' : '') + this._appendSql(functionParams[i]!, context, forceTypeCast)
         }
 
         return result + ')'

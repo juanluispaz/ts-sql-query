@@ -2211,12 +2211,8 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     }
     override _buildCallProcedure(context: SqlBuildContext, procedureName: string, procedureParams: readonly AnyValueSource[]): string {
         let result = 'begin ' + this._escape(procedureName, false, true) + '('
-        if (procedureParams.length > 0) {
-            result += this._appendSql(nodeOf(procedureParams[0]!), context, false)
-
-            for (let i = 1, length = procedureParams.length; i < length; i++) {
-                result += ', ' + this._appendSql(nodeOf(procedureParams[i]!), context, false)
-            }
+        for (let i = 0, length = procedureParams.length; i < length; i++) {
+            result += (i > 0 ? ', ' : '') + this._appendSql(nodeOf(procedureParams[i]!), context, false)
         }
 
         return result + '); end;'

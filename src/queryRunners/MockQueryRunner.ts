@@ -135,7 +135,7 @@ export class MockQueryRunner extends AbstractQueryRunner {
                 throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'Unknown query runner to imitate: ' + valueForMessage(queryRunner))
             }
             const databases = queryRunnerDatabases[queryRunner]
-            currentDatabase = config.database || databases[0]!
+            currentDatabase = config.database || databases[0]
             if (!databases.includes(currentDatabase)) {
                 throw new TsSqlProcessingError(
                     { reason: 'UNSUPPORTED_DATABASE', database: currentDatabase },

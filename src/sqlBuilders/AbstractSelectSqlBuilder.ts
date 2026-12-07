@@ -1288,7 +1288,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         ) {
             return true
         }
-        return this._distinctOrdersOnlyBySelectedExpressions() && this._hasDistinctOrderByTermInExpression(query, context)
+        return this._distinctOrdersOnlyBySelectedExpressions() && this._hasDistinctOrderByTermInExpression(query, query.orderBy, context)
     }
     /**
      * The database orders a distinct select only by the expressions it selects: a term of the order by that wraps a
@@ -1301,13 +1301,12 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
      * The order by of a distinct select wraps a column of the select in an expression, and each entry is a column of
      * the select (by its name, or the same value source), so it can be written over a query that wraps the select
      */
-    private _hasDistinctOrderByTermInExpression(query: PlainSelectData, context: SqlBuildContext): boolean {
+    private _hasDistinctOrderByTermInExpression(query: PlainSelectData, orderBy: readonly OrderByEntry[], context: SqlBuildContext): boolean {
         const customization = query.customization
         if (customization && (customization.beforeOrderByItems || customization.afterOrderByItems)) {
             // A raw fragment can refer to the columns of the tables, which aren't visible over the wrapping query
             return false
         }
-        const orderBy = query.orderBy!
         let result = false
         for (let i = 0, length = orderBy.length; i < length; i++) {
             const entry = orderBy[i]!

@@ -216,7 +216,7 @@ export const queryRunnerParamBindings: { readonly [name in QueryRunnerName]: Par
 }
 
 /** The databases each query runner of the library talks to, the default one first */
-export const queryRunnerDatabases: { readonly [name in QueryRunnerName]: readonly DatabaseType[] } = {
+export const queryRunnerDatabases: { readonly [name in QueryRunnerName]: readonly [DatabaseType, ...DatabaseType[]] } = {
     BetterSqlite3QueryRunner: ['sqlite'],
     BunSqliteQueryRunner: ['sqlite'],
     NodeSqliteQueryRunner: ['sqlite'],

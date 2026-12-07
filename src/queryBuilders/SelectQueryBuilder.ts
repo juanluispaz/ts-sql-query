@@ -219,7 +219,12 @@ export abstract class AbstractSelectData extends SelectQueryData {
         return undefined
     }
     addOrderBy(column: any, mode?: OrderByMode) {
-        this.orderBy!.push({ expression: column, order: mode || null })
+        const entry = { expression: column, order: mode || null }
+        if (this.orderBy) {
+            this.orderBy.push(entry)
+        } else {
+            this.orderBy = [entry]
+        }
     }
     addOrderByClauseFromString(clause: string): void {
         const separatorIndex = clause.indexOf(' ')
@@ -1332,10 +1337,10 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> {
                     )
                 }
                 groupBy.push(valueSource)
-                if (groupByColumnNames === this[impl].groupByColumnNames) {
-                    groupByColumnNames = groupByColumnNames ? new Set(groupByColumnNames) : new Set()
+                if (groupByColumnNames === undefined || groupByColumnNames === this[impl].groupByColumnNames) {
+                    groupByColumnNames = new Set(groupByColumnNames)
                 }
-                groupByColumnNames!.add(valueSource)
+                groupByColumnNames.add(valueSource)
             }
         }
         result.groupBy = groupBy
@@ -1385,10 +1390,10 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> {
             if (!groupBy.includes(valueSource)) {
                 groupBy.push(valueSource)
             }
-            if (groupByColumnNames === this[impl].groupByColumnNames) {
-                groupByColumnNames = groupByColumnNames ? new Set(groupByColumnNames) : new Set()
+            if (groupByColumnNames === undefined || groupByColumnNames === this[impl].groupByColumnNames) {
+                groupByColumnNames = new Set(groupByColumnNames)
             }
-            groupByColumnNames!.add(valueSource)
+            groupByColumnNames.add(valueSource)
         }
         result.groupBy = groupBy
         result.groupByColumnNames = groupByColumnNames

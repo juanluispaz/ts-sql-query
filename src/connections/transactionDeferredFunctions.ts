@@ -79,8 +79,7 @@ function internalCallDeferredFunctions<T>(
         // Not then(onFulfilled, onRejected): SynchronousPromise also calls onRejected with what onFulfilled throws
         return promise
             .then(undefined, (e: unknown) => {
-                collectError(errorContainer, asDeferredError(errorContainer, e))
-                throw errorContainer.error!
+                throw collectError(errorContainer, asDeferredError(errorContainer, e))
             })
             .then(() => {
                 if (errorContainer.error) {
@@ -158,12 +157,15 @@ function rethrowAsDeferredError(fn: () => void | Promise<void>, index: number, e
     throw deferredError(errorContainer, fn, index, e)
 }
 
-function collectError(errorContainer: ErrorContainer, err: TsSqlQueryExecutionError): void {
-    if (errorContainer.error) {
-        errorContainer.error.attachAdditionalError(err, errorContainer.name)
-    } else {
-        errorContainer.error = err
+/** Collects the error in the container: the first one, or an additional error of it. Gives the first one */
+function collectError(errorContainer: ErrorContainer, err: TsSqlQueryExecutionError): TsSqlQueryExecutionError {
+    const first = errorContainer.error
+    if (first) {
+        first.attachAdditionalError(err, errorContainer.name)
+        return first
     }
+    errorContainer.error = err
+    return err
 }
 
 interface ErrorContainer {

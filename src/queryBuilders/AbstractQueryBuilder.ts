@@ -343,29 +343,12 @@ export function transformValueFromDB(
     return result
 }
 
-/**
- * The columns of the result the construction of the query being read declared, and the index of the next one to read:
- * a row is read synchronously, its columns in the order they were declared (the order of flattenQueryColumns), so the
- * value of each one is read with what its column already resolved (see README.md, "Reading the result")
- */
-let readingColumns: QueryContextImpl | undefined
-let readingColumn = 0
-
-/** The column of the result of the next value read with output `'resultColumn'`, or undefined for another output */
-function nextReadingColumn(output: ProjectionOutput): QueryResultColumnImpl | undefined {
-    if (output !== 'resultColumn') {
-        return undefined
-    }
-    return readingColumns?.declaredResultColumn(readingColumn++)
-}
-
 /** `read` is the number of the reading of the result of an execution, taken from `readNumber` when it starts */
 function transformRow(data: QueryData, row: any, read: number, index?: number): any {
     const columns = data.columns!
     const queryContext = data.queryContext
-    readingColumns = queryContext ? libraryQueryContextOf(queryContext) : undefined
-    readingColumn = 0
-    return transformRootObject(data, !!data.projectOptionalValuesAsNullable, '', columns, row, 'resultColumn', read, index)
+    const resultColumns = queryContext ? libraryQueryContextOf(queryContext) : undefined
+    return transformRootObject(data, !!data.projectOptionalValuesAsNullable, '', columns, row, 'resultColumn', read, index, resultColumns)
 }
 
 /**
@@ -391,16 +374,18 @@ function transformRootObject(
     row: any,
     output: ProjectionOutput,
     read: number,
-    index?: number,
+    index: number | undefined,
+    resultColumns: QueryContextImpl | undefined,
 ): any {
     const result: any = {}
+    let nextColumn = 0
     for (const prop in columns) {
         const valueSource = columns[prop]!
         let transformed
         if (isUsableValueSource(valueSource)) {
             const value = prop in row ? row[prop] : row[data.sqlBuilder._resultColumnKey(prop)]
             const nodeValueSource = asNodeValueSource(valueSource)
-            const column = nextReadingColumn(output)
+            const column = resultColumns?.declaredResultColumn(nextColumn++)
             if (nodeValueSource[impl].aggregatedArray?.columns) {
                 transformed = transformAggregatedArray(
                     data,
@@ -415,7 +400,23 @@ function transformRootObject(
                 transformed = transformValueFromDB(data, valueSource, value, output, errorPrefix, prop, index, undefined, column)
             }
         } else if (isUsableValue(valueSource, columns)) {
-            transformed = transformProjectedObject(data, projectOptionalValuesAsNullable, errorPrefix, prop + '.', valueSource, row, output, read, index)
+            const pathPrefix = prop + '.'
+            transformed = transformProjectedObject(
+                data,
+                projectOptionalValuesAsNullable,
+                errorPrefix,
+                pathPrefix,
+                valueSource,
+                row,
+                output,
+                read,
+                index,
+                resultColumns,
+                nextColumn,
+            )
+            if (resultColumns) {
+                nextColumn += projectedObjectInfoOf(valueSource, pathPrefix, data.sqlBuilder, read).columnCount
+            }
         } else {
             continue
         }
@@ -539,6 +540,7 @@ function transformAggregatedArray(
                 'aggregatedArrayValue',
                 read,
                 index,
+                undefined,
             )
             if (resultObject === null || resultObject === undefined) {
                 continue
@@ -558,6 +560,8 @@ function transformAggregatedArray(
                 'aggregatedArrayValue',
                 read,
                 index,
+                undefined,
+                0,
             )
             if (resultObject === null || resultObject === undefined) {
                 continue
@@ -586,7 +590,9 @@ function transformProjectedObject(
     row: any,
     output: ProjectionOutput,
     read: number,
-    index?: number,
+    index: number | undefined,
+    resultColumns: QueryContextImpl | undefined,
+    firstColumn: number,
 ): any {
     // The rules of ../complexProjections/projectionRules.ts; see queryBuilders/README.md, "Reading the result"
     const result: any = {}
@@ -598,9 +604,11 @@ function transformProjectedObject(
     const info = projectedObjectInfoOf(columns, pathPrefix, data.sqlBuilder, read)
     const props = info.props
     const paths = info.paths
+    const firstColumns = info.firstColumns
     for (let p = 0, propsLength = props.length; p < propsLength; p++) {
         const prop = props[p]!
         const valueSource = columns[prop]!
+        const propFirstColumn = firstColumn + firstColumns[p]!
         let transformed
         if (isValueSource(valueSource)) {
             const propName = paths[p]!
@@ -622,7 +630,7 @@ function transformProjectedObject(
                 }
             }
             const nodeValueSource = asNodeValueSource(valueSource)
-            const column = nextReadingColumn(output)
+            const column = resultColumns?.declaredResultColumn(propFirstColumn)
             if (nodeValueSource[impl].aggregatedArray?.columns) {
                 transformed = transformAggregatedArray(
                     data,
@@ -648,7 +656,19 @@ function transformProjectedObject(
                 }
             }
         } else {
-            transformed = transformProjectedObject(data, projectOptionalValuesAsNullable, errorPrefix, paths[p]!, valueSource, row, output, read, index)
+            transformed = transformProjectedObject(
+                data,
+                projectOptionalValuesAsNullable,
+                errorPrefix,
+                paths[p]!,
+                valueSource,
+                row,
+                output,
+                read,
+                index,
+                resultColumns,
+                propFirstColumn,
+            )
         }
         if (transformed !== undefined && transformed !== null) {
             keepObject = true
@@ -681,6 +701,10 @@ interface ProjectedObjectInfo {
     paths: string[]
     keys: string[]
     parts: string[][]
+    /** The index of the first column of the result of each property, from the first one of the object */
+    firstColumns: number[]
+    /** The number of columns of the result of the object, its nested objects included */
+    columnCount: number
     allFromSameLeftJoin: boolean
 }
 
@@ -702,6 +726,8 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
     const paths: string[] = []
     const keys: string[] = []
     const parts: string[][] = []
+    const firstColumns: number[] = []
+    let columnCount = 0
 
     for (const prop in columns) {
         const valueSource = columns[prop]!
@@ -710,12 +736,16 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
         }
         const propName = pathPrefix + prop
         props.push(prop)
+        firstColumns.push(columnCount)
         if (!isValueSource(valueSource)) {
-            paths.push(propName + '.')
+            const nestedPrefix = propName + '.'
+            paths.push(nestedPrefix)
             keys.push('')
             parts.push([])
+            columnCount += projectedObjectInfoOf(valueSource, nestedPrefix, sqlBuilder, read).columnCount
             continue
         }
+        columnCount++
         paths.push(propName)
         keys.push(sqlBuilder._resultColumnKey(propName))
         parts.push(propName.split('.'))
@@ -728,6 +758,8 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
         paths,
         keys,
         parts,
+        firstColumns,
+        columnCount,
         allFromSameLeftJoin: allValuesFromSameLeftJoin(sqlBuilder.discovery, columns),
     }
     if (hasKept) {

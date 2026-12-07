@@ -302,9 +302,14 @@ The insert counts what it got: the length of the rows or ids, 1 or 0 for one id,
   construction declared: its requested type, its SQL data type and its metadata are already resolved, so the reading
   calls no `transformProjection`. A row is read synchronously and its values in the order the columns were declared
   (the order of `flattenQueryColumns`: `transformRootObject` and `transformProjectedObject` visit the same usable
-  properties, a nested object in place), so the next column is a counter of the module (`readingColumns`,
-  `readingColumn`, set by `transformRow`; a query of one column reads column 0). A value inside an aggregated array
-  has no column: its requested type is resolved by its projection when an adapter asks for it.
+  properties, a nested object in place). The index of each column is passed down, never kept in the module:
+  `transformRootObject` counts its columns, a nested object adds its `columnCount`, and `transformProjectedObject`
+  receives the index of its first column and finds each property's with `firstColumns` (both in the analysis of the
+  nested object, below); a query of one column reads column 0. So a `transformValueFromDB` that executes and reads
+  another query in the middle of a row (a query runner with synchronous promises does it right away), or catches the
+  error of that reading, leaves the columns of the row it is in as they were
+  ([`ResultColumnMetadata.test.ts`](../../test/runners/general/ResultColumnMetadata.test.ts)). A value inside an
+  aggregated array has no column: its requested type is resolved by its projection when an adapter asks for it.
 - `transformProjectedObject` reads a nested object of the projection and decides whether the object exists, by the
   projection rules of [`projectionRules.ts`](../complexProjections/projectionRules.ts): the same rules the types apply,
   so a change to one is a change to the other, and in the same order: rule 2 is checked only for an object without a
@@ -321,7 +326,8 @@ The insert counts what it got: the length of the rows or ids, 1 or 0 for one id,
   value instead of leaving it out. A compound select keeps the one of its first select.
 
 **The analysis of a nested object, once per reading.** What `transformProjectedObject` needs that depends only on
-the object, the SQL builder and its place in the row (its properties, their paths and keys, rule 2) is computed by
+the object, the SQL builder and its place in the row (its properties, their paths and keys, the index of the first
+column of each one and its number of columns, rule 2) is computed by
 `projectedObjectInfoOf` on the first row and kept on the object itself, under a symbol, not enumerable. It is valid
 only for one reading and one path: each execution takes a new number (`++readNumber`, a counter of the module), passed
 down as `read`, and the kept info is used only when its `read` and `pathPrefix` match. The user can change a nested

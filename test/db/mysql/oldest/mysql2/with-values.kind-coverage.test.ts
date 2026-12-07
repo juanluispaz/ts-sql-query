@@ -1233,7 +1233,7 @@ describe(ctx.label, () => {
     void VBoolAdapterSampler; void VBrandedSampler; void VKindSampler; void VScaledSampler; void assertType; void bracketAdapter; void expect; void passthroughAdapter; void plusOffsetAdapter; void test
 })
 
-export type { Exact, ReleaseTag }
+void function (_exact: Exact<unknown, unknown>, _releaseTag: ReleaseTag) {}
 
 // Tests referencing these are commented out above with NOT-SUPPORTED
 // markers; keep the bindings referenced so noUnusedLocals stays green.

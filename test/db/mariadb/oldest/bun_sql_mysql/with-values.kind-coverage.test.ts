@@ -1158,7 +1158,7 @@ describe(ctx.label, () => {
     void VBrandedSampler; void VKindSampler; void VScaledSampler; void bracketAdapter; void passthroughAdapter; void plusOffsetAdapter
 })
 
-export type { ReleaseTag }
+void function (_releaseTag: ReleaseTag) {}
 
 // Tests referencing these are commented out above with NOT-SUPPORTED
 // markers; keep the bindings referenced so noUnusedLocals stays green.

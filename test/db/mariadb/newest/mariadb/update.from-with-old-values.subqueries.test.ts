@@ -782,4 +782,4 @@ describe(ctx.label, () => {
 // Tests referencing these are commented out above with their markers;
 // keep the bindings referenced so noUnusedLocals stays green.
 void tOrganization; void vProjectOverview; void VStatusLabel
-export type { WorklogActivity }
+void function (_worklogActivity: WorklogActivity) {}

@@ -286,4 +286,4 @@ describe(ctx.label, () => {
 
 // Tests referencing these are commented out above with NOT-SUPPORTED
 // markers; keep the bindings referenced so noUnusedLocals stays green.
-export type { ReleaseChannel }
+void function (_releaseChannel: ReleaseChannel) {}

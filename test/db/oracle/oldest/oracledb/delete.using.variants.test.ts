@@ -27,7 +27,7 @@ void tProjectReview
 // Every test in this cell is now commented out (see the blocks below); these
 // sentinels satisfy noUnusedLocals while the imports stay for cross-cell symmetry.
 void expect; void test; void assertType; void tIssue; void tOrganization; void tProject
-export type { Exact }
+void function (_exact: Exact<unknown, unknown>) {}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)

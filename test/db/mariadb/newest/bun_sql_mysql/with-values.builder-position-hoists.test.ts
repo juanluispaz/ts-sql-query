@@ -173,4 +173,4 @@ describe(ctx.label, () => {
     void VCountryCodes; void VNewYears; void VOptNoteSampler; void assertType; void expect; void tCalendarYear; void tCountry; void test
 })
 
-export type { Exact }
+void function (_exact: Exact<unknown, unknown>) {}

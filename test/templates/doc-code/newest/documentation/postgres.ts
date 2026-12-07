@@ -74,7 +74,7 @@ import { deepPick, deepOmit, type DeepPick, type DeepOmit, type DeepPickPaths } 
 
 import { fromRef, type TableOrViewLeftJoinOf, type TableOrViewOf } from '#ts-sql-query'
 import { type DefaultTypeAdapter, type ProjectionComparison, type ProjectionOutput, type TypeAdapter, type DataTypeClass } from '#ts-sql-query'
-export type { DataTypeClass }
+void function (_dataTypeClass: DataTypeClass) {}
 
 import { Pool } from 'pg';
 import { PgPoolQueryRunner } from '#ts-sql-query/postgresql/pg'

@@ -34,7 +34,7 @@ import { ctx } from './setup.js'
 
 // tOrganization, vProjectOverview and WorklogActivity are referenced only by the commented-out tests below.
 void tOrganization; void vProjectOverview
-export type { WorklogActivity }
+void function (_worklogActivity: WorklogActivity) {}
 
 // Display labels for the issue status codes, joined in through a VALUES source.
 class VStatusLabel extends Values<DBConnection, 'statusLabel'> {

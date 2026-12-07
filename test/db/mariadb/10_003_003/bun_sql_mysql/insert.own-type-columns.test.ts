@@ -284,4 +284,4 @@ describe(ctx.label, () => {
 
 })
 
-export type { ReleaseChannel }
+void function (_releaseChannel: ReleaseChannel) {}

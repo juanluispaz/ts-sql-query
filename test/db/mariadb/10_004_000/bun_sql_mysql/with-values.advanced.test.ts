@@ -499,4 +499,4 @@ describe(ctx.label, () => {
     void VBatchRow; void VDoubling; void VIssueBilling; void VProjectPatchOptional; void assertType; void tProject
 })
 
-export type { Exact }
+void function (_exact: Exact<unknown, unknown>) {}

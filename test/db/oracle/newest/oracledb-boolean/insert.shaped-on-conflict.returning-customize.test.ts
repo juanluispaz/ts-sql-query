@@ -20,7 +20,7 @@ import { ctx } from './setup.js'
 // kept identical to the live cells for cross-cell symmetry, and these sentinels satisfy
 // noUnusedLocals while the tests stay commented out.
 void expect; void test; void assertType; void tProject
-export type { Exact }
+void function (_exact: Exact<unknown, unknown>) {}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)

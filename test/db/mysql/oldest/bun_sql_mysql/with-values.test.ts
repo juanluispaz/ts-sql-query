@@ -628,4 +628,4 @@ describe(ctx.label, () => {
     void VGroupRows; void VIdList; void VProjectPatch; void VProjectPick; void VTreeNode; void assertType; void expect; void tProject; void test
 })
 
-export type { Exact }
+void function (_exact: Exact<unknown, unknown>) {}

@@ -326,4 +326,4 @@ describe(ctx.label, () => {
     })
 })
 
-export type { Exact }
+void function (_exact: Exact<unknown, unknown>) {}

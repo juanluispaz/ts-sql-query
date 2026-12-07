@@ -24,7 +24,7 @@ import { ctx } from './setup.js'
 // Every test in this cell is commented out (see the blocks below); these
 // sentinels satisfy noUnusedLocals while the imports stay for cross-cell symmetry.
 void expect; void test; void assertType; void tAppUser; void tIssue; void tProject
-export type { Exact }
+void function (_exact: Exact<unknown, unknown>) {}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)

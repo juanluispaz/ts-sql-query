@@ -685,4 +685,4 @@ describe(ctx.label, () => {
     void assertType; void expect; void tIssue; void tOrganization; void tProject; void test
 })
 
-export type { Exact }
+void function (_exact: Exact<unknown, unknown>) {}

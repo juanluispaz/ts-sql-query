@@ -1533,4 +1533,4 @@ describe(ctx.label, () => {
     */
 })
 
-export type { Exact, ReleaseTag }
+void function (_exact: Exact<unknown, unknown>, _releaseTag: ReleaseTag) {}

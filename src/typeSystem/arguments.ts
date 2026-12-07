@@ -1,9 +1,9 @@
 import type { AnyType, ValueSourceLike, ValueSource, ValueTypeOf } from './base.js'
-import type { OptionalValueType } from './valueSource.js'
+import type { OptionalType, OptionalTypeOfValue, OptionalValueType } from './valueSource.js'
 import type { DataTypeClass } from './dataTypeClass.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { NSource } from '../vocabulary/sourceName.js'
-import type { valueSourceType } from '../vocabulary/marks.js'
+import type { optionalType, source, valueSourceType } from '../vocabulary/marks.js'
 
 /** Whether an argument of a fragment can be null: `'optional'`, or never: `'required'` */
 type ArgumentOptionalType = 'required' | 'optional'
@@ -75,3 +75,16 @@ type RequiredArgumentWhenValueMode<ARG> =
 
 /** The value source an argument is inside the fragment of an if-value builder */
 export type ArgForBuilderIfValue<SOURCE extends NSource, ARG> = MapArgumentToValueSource<SOURCE, RequiredArgumentWhenValueMode<ARG>>
+
+/** The source of what a call of the function of a fragment gives for an argument: none for a value (also one typed `any`) */
+export type SourceOfArgumentGiven<VALUE> = 0 extends 1 & VALUE ? never : [VALUE] extends [{ [source]: infer SOURCE extends NSource }] ? SOURCE : never
+
+/** The optionality of what a call of the function of a fragment gives for an argument: a value without a type (`any`) is optional */
+export type OptionalityOfArgumentGiven<VALUE> = 0 extends 1 & VALUE
+    ? 'optional'
+    : [VALUE] extends [{ [optionalType]: infer OPTIONAL_TYPE extends OptionalType }]
+      ? OPTIONAL_TYPE
+      : OptionalTypeOfValue<VALUE>
+
+/** The source of the result of a call of the function of a fragment: the sources of its value sources, or `NO_SOURCE` when every argument is a value */
+export type SourceOfFragmentCall<NO_SOURCE extends NSource, SOURCES extends NSource> = [SOURCES] extends [never] ? NO_SOURCE : SOURCES

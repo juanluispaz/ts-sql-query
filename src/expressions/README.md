@@ -185,10 +185,23 @@ none ([complexProjections, "The projection rules"](../complexProjections/README.
 
 **The functions made of fragments.** `buildFragmentWithArgs(arg1, ...)` of the connection returns a
 `FragmentBuilderN` (0 to 5 arguments); its `as(impl)` gives the function the queries call, `FragmentFunctionN`. Each
-argument can be a value of its data type or a value of the query (a column, an expression), so `FragmentFunctionN` has
-one overload per combination: 2^N overloads, 32 for five arguments. The source of the result is the union of the
-sources of the arguments that are values of the query, or the source of no table of the database (`NO_SOURCE`) when all
-are plain values. The variants:
+argument can be a value of its data type or a value of the query (a column, an expression). The source of the result
+is the union of the sources of the arguments that are values of the query, or the source of no table of the database
+(`NO_SOURCE`) when all are plain values (`SourceOfFragmentCall`). The function has one call signature, with a type
+parameter per argument:
+
+- `FragmentFunctionN` and `FragmentFunctionIfValueN` take, in each argument, `TypeOfArgument<A> | ArgForFn<S, A>`
+  (the value, or a value source of the source `S`): `S` is inferred from a value source and stays `never` for a value.
+  The result reads the sources through `NoInfer`: without it, a call in a position that expects a type (the operand of
+  `equals`, a column of `select`) infers `S` from that type too, and a call with values gets the source of the
+  position, an aggregate included.
+- `FragmentFunctionMaybeOptionalN` needs the type of what is given, for its optionality (a `null` is optional), so its
+  type parameter is the whole argument (`SourceOfArgumentGiven`, `OptionalityOfArgumentGiven`); an `any` counts as an
+  optional value.
+
+It was one overload per combination, 2^N (32 for five arguments); one signature costs the compiler less
+([COMPILER, "Overloads or unions"](../COMPILER.md#overloads-or-unions)) and gives errors on the argument that is wrong.
+What each call infers and rejects is pinned in `test/runners/general/FragmentFunctionInference.test.ts`. The variants:
 
 | Builder | The function gives |
 |---|---|
@@ -199,7 +212,7 @@ are plain values. The variants:
 `EXTRA_SOURCE` is added to the source of the result: the aggregate builders (`buildAggregateFragmentWithArgs`) pass
 `NAggregate`, so the result counts as an aggregate for the group by. The run time is
 `fragmentBuilders.ts` ([nodes, "The builders of fragments"](../nodes/README.md#the-builders-of-fragments)). A
-new argument count is a new numbered interface in each family, with all its overloads.
+new argument count is a new numbered interface in each family.
 
 **`Default`.** `Default` ([`nodes/Default.ts`](../nodes/Default.ts)) is a brand (`[sourceKind]: 'default'`); `DefaultImpl` is its run time, a `SqlPart` that writes
 `_default` of the SQL builder (the keyword `default`). `connection.default()` creates it on every database except

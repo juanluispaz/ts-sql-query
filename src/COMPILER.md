@@ -234,8 +234,16 @@ Merging overloads into one signature with a union was measured and dropped (e751
 hover and the text of the error for almost nothing, so the overloads stay. Also measured and dropped:
 `this[typeof source]` instead of `SourceOf<this>` (+0.85 % types in the cells: it changes the shape of the classes).
 
-Not measured: `FragmentFunctionN` has one overload per combination of its arguments, 2^N (32 for five); a trace bounds
-its share at about 1.2 % of the types.
+The function of a fragment built with arguments (`FragmentFunctionN`, `FragmentFunctionIfValueN`,
+`FragmentFunctionMaybeOptionalN`) had one overload per combination of a value or a value of the query in each argument,
+2^N (32 for five). One signature with a type parameter per argument replaced them (measured on 057adcd85 with the
+pinning tests of `test/runners/general/FragmentFunctionInference.test.ts`): −5.2 % types, −4.9 % instantiations and
+−3 % memory in the `newest` cells of PostgreSQL, MySQL, MariaDB, SQL Server and Oracle, −0.9 % / −0.6 % in the SQLite
+one, −1.8 % / −1.4 % in `postgres/types.negative`, −2.2 % / −1.1 % in `src`; the check time didn't move. A trace had
+bounded the declarations at 1.2 % of the types; the saving is larger because each call tried the overloads one after
+another. Here it pays, unlike the merges above, because the hover and the errors improve too: an error names the argument
+that is wrong and what it accepts, instead of "No overload matches this call" and the first argument of the last
+overload ([expressions, "The fragments"](./expressions/README.md#the-fragments-and-default)).
 
 ## Interface or intersection alias
 

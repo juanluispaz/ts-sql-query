@@ -52,7 +52,19 @@ export interface TemporalOverflowOptions {
     readonly overflow?: 'constrain' | 'reject' | undefined
 }
 /** A unit of a time to round to, as Temporal names it, in the singular or the plural */
-export type TemporalTimeUnit = 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond' | 'hours' | 'minutes' | 'seconds' | 'milliseconds' | 'microseconds' | 'nanoseconds'
+export type TemporalTimeUnit =
+    | 'hour'
+    | 'minute'
+    | 'second'
+    | 'millisecond'
+    | 'microsecond'
+    | 'nanosecond'
+    | 'hours'
+    | 'minutes'
+    | 'seconds'
+    | 'milliseconds'
+    | 'microseconds'
+    | 'nanoseconds'
 /** How a value is rounded, as Temporal names it */
 export type TemporalRoundingMode = 'ceil' | 'floor' | 'expand' | 'trunc' | 'halfCeil' | 'halfFloor' | 'halfExpand' | 'halfTrunc' | 'halfEven'
 /** The options of `round` of Temporal: the unit, how many of it (dividing the next unit), and how */

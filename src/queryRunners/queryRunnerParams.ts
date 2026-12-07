@@ -4,7 +4,30 @@ import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 import { existingParamContextOf, queryParamContextOf, type QueryParamContextImpl } from './QueryContextImpl.js'
 import { dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
-import { isAggregatedArrayClass, isBigintClass, isBooleanClass, isDnumDecimalClass, isDoubleClass, isDurationClass, isEnumClass, isExactDecimalClass, isInstantClass, isIntClass, isLocalDateClass, isLocalDateTimeClass, isLocalTimeClass, isPlainDateClass, isPlainDateTimeClass, isPlainMonthDayClass, isPlainTimeClass, isPlainYearMonthClass, isScaledBigIntClass, isStringClass, isUuidClass, isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
+import {
+    isAggregatedArrayClass,
+    isBigintClass,
+    isBooleanClass,
+    isDnumDecimalClass,
+    isDoubleClass,
+    isDurationClass,
+    isEnumClass,
+    isExactDecimalClass,
+    isInstantClass,
+    isIntClass,
+    isLocalDateClass,
+    isLocalDateTimeClass,
+    isLocalTimeClass,
+    isPlainDateClass,
+    isPlainDateTimeClass,
+    isPlainMonthDayClass,
+    isPlainTimeClass,
+    isPlainYearMonthClass,
+    isScaledBigIntClass,
+    isStringClass,
+    isUuidClass,
+    isZonedDateTimeClass,
+} from '../typeSystem/familyQuestions.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { checkOracleParam, oraclePlaceholder } from './oracle/oracleParamTypes.js'
 import { oracleOutBindParam } from './oracle/oracleParamMetadata.js'
@@ -48,13 +71,30 @@ export function isUnconvertedValueOfUser(params: any[], index: number): boolean 
     if (requestedType === undefined) {
         return false
     }
-    return !(isEnumClass(requestedType) || isBooleanClass(requestedType) || isIntClass(requestedType) || isBigintClass(requestedType)
-        || isDoubleClass(requestedType) || isScaledBigIntClass(requestedType) || isDnumDecimalClass(requestedType)
-        || isExactDecimalClass(requestedType) || isStringClass(requestedType) || isUuidClass(requestedType)
-        || isLocalDateClass(requestedType) || isLocalTimeClass(requestedType) || isLocalDateTimeClass(requestedType)
-        || isPlainDateClass(requestedType) || isPlainYearMonthClass(requestedType) || isPlainMonthDayClass(requestedType)
-        || isPlainTimeClass(requestedType) || isPlainDateTimeClass(requestedType) || isInstantClass(requestedType)
-        || isZonedDateTimeClass(requestedType) || isDurationClass(requestedType) || isAggregatedArrayClass(requestedType))
+    return !(
+        isEnumClass(requestedType) ||
+        isBooleanClass(requestedType) ||
+        isIntClass(requestedType) ||
+        isBigintClass(requestedType) ||
+        isDoubleClass(requestedType) ||
+        isScaledBigIntClass(requestedType) ||
+        isDnumDecimalClass(requestedType) ||
+        isExactDecimalClass(requestedType) ||
+        isStringClass(requestedType) ||
+        isUuidClass(requestedType) ||
+        isLocalDateClass(requestedType) ||
+        isLocalTimeClass(requestedType) ||
+        isLocalDateTimeClass(requestedType) ||
+        isPlainDateClass(requestedType) ||
+        isPlainYearMonthClass(requestedType) ||
+        isPlainMonthDayClass(requestedType) ||
+        isPlainTimeClass(requestedType) ||
+        isPlainDateTimeClass(requestedType) ||
+        isInstantClass(requestedType) ||
+        isZonedDateTimeClass(requestedType) ||
+        isDurationClass(requestedType) ||
+        isAggregatedArrayClass(requestedType)
+    )
 }
 
 function add(params: any[], value: unknown): number {
@@ -87,7 +127,14 @@ const postgreSqlCast: ParamBinding = (params, value, type) => {
     const zoned = isPostgreSqlZonedParam(params, params.length)
     const index = add(params, value)
     const forced = !!param?.forceTypeCast
-    return postgreSqlPlaceholder(index, value, param?.requestedType, forced, zoned, forced && !zoned ? postgreSqlParamTypeOfSqlDataType(params, index) : undefined)
+    return postgreSqlPlaceholder(
+        index,
+        value,
+        param?.requestedType,
+        forced,
+        zoned,
+        forced && !zoned ? postgreSqlParamTypeOfSqlDataType(params, index) : undefined,
+    )
 }
 /** postgres.js and PGlite send the parameter with its type: the placeholder needs no cast */
 const postgreSqlTyped: ParamBinding = (params, value, type) => {

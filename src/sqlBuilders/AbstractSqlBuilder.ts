@@ -232,12 +232,12 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         }
         return insertQuery
     }
-    protected _columnsOfInsertShape(query: InsertData): { [columnName: string] : boolean } | undefined {
+    protected _columnsOfInsertShape(query: InsertData): { [columnName: string]: boolean } | undefined {
         const shape = query.shape
         if (!shape) {
             return undefined
         }
-        const columnsInShape: { [columnName: string] : boolean } = {}
+        const columnsInShape: { [columnName: string]: boolean } = {}
         for (let property in shape) {
             const columnName = shape[property]
             if (typeof columnName === 'string') {
@@ -250,7 +250,12 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
      * The columns with a sequence that an insert doesn't set (it sets the ones in setColumns), separated by commas:
      * their names, or the next values of their sequences when nextValues is true
      */
-    private _appendInsertSequenceColumns(table: TableLike<any>, setColumns: { [columnName: string]: unknown } | undefined, nextValues: boolean, context: SqlBuildContext): string {
+    private _appendInsertSequenceColumns(
+        table: TableLike<any>,
+        setColumns: { [columnName: string]: unknown } | undefined,
+        nextValues: boolean,
+        context: SqlBuildContext,
+    ): string {
         let result = ''
         const columnPaths = columnPathsOf(table)
         for (let i = 0, length = columnPaths.length; i < length; i++) {
@@ -284,7 +289,13 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
      * columns with a sequence it doesn't set come first, with the next value of the sequence; the index of the row is
      * undefined when the insert has only one
      */
-    protected _buildInsertColumnsAndValues(query: InsertData, sets: { [property: string]: any }, rowIndex: number | undefined, columnsInShape: { [columnName: string] : boolean } | undefined, context: SqlBuildContext): string {
+    protected _buildInsertColumnsAndValues(
+        query: InsertData,
+        sets: { [property: string]: any },
+        rowIndex: number | undefined,
+        columnsInShape: { [columnName: string]: boolean } | undefined,
+        context: SqlBuildContext,
+    ): string {
         const table = query.table
         const shape = query.shape
         const setColumns = columnsInShape || sets
@@ -364,7 +375,12 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
 
                 addedColumns.push(columnName)
                 columnsForInsert[columnName] = column
-                const sequenceValue = newSequenceValueSource('_nextSequenceValue', nodeColumn[impl].sequenceName, adaptedTypeClassOf(typeClassOf(nodeColumn), typeAdapterOfValueSource(nodeColumn)), 'required')
+                const sequenceValue = newSequenceValueSource(
+                    '_nextSequenceValue',
+                    nodeColumn[impl].sequenceName,
+                    adaptedTypeClassOf(typeClassOf(nodeColumn), typeAdapterOfValueSource(nodeColumn)),
+                    'required',
+                )
                 selectColumns[columnName] = sequenceValue
                 flatSelectColumns[columnName] = sequenceValue
             }
@@ -380,7 +396,14 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                     columns += this._appendRawColumnName(column, context)
                     columnsForInsert[property] = column
                 } else {
-                    throw new TsSqlProcessingError({ reason: 'COLUMN_FOR_INSERT_COMING_FROM_SUBQUERY_NOT_IN_TABLE', column: property }, 'Unable to find the column "' + property + ' in the table "' + this._getTableOrViewVisibleName(table) +'". The column is not included in the table definition')
+                    throw new TsSqlProcessingError(
+                        { reason: 'COLUMN_FOR_INSERT_COMING_FROM_SUBQUERY_NOT_IN_TABLE', column: property },
+                        'Unable to find the column "' +
+                            property +
+                            ' in the table "' +
+                            this._getTableOrViewVisibleName(table) +
+                            '". The column is not included in the table definition',
+                    )
                 }
             }
 
@@ -410,7 +433,6 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
             this._setContainsInsertReturningClause(context, true)
             return ' returning ' + this._appendSql(nodeOf(idColumn), context, false)
         }
-
 
         const isOutermostQuery = this._isCurrentRootQuery(query, context)
         const result = this._buildQueryReturning(query.columns, context, isOutermostQuery)
@@ -448,15 +470,21 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         }
         return ' returning ' + result
     }
-    protected _buildInsertSelectSource(_query: InsertData, from: SelectData, _columns: string, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }): string {
+    protected _buildInsertSelectSource(
+        _query: InsertData,
+        from: SelectData,
+        _columns: string,
+        context: SqlBuildContext,
+        columnsForInsert: { [name: string]: DBColumn | undefined },
+    ): string {
         return this._buildSelectWithColumnsInfo(from, context, columnsForInsert, false)
     }
     protected _buildInsertOnConflictBeforeInto(_query: InsertData, _context: SqlBuildContext): string {
         return ''
     }
     /** Writes no SQL and pushes no params: it is asked before the clause is written */
-    protected _resolveInsertOnConflictUpdateSetColumns(query: InsertData): Array<{ property: string, column: DBColumn, value: any }> {
-        const result: Array<{ property: string, column: DBColumn, value: any }> = []
+    protected _resolveInsertOnConflictUpdateSetColumns(query: InsertData): Array<{ property: string; column: DBColumn; value: any }> {
+        const result: Array<{ property: string; column: DBColumn; value: any }> = []
         const table = query.table
         const shape = query.onConflictUpdateShape
         const sets = query.onConflictUpdateSets
@@ -550,7 +578,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         this._setSafeTableOrView(context, oldSafeTableOrView)
         return result
     }
-    _nextSequenceValue( _context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass) {
+    _nextSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass) {
         return "nextval('" + sequenceName + "')"
     }
     _currentSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass): string {
@@ -610,7 +638,10 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                 if (typeof shapePropertyValue === 'string') {
                     column = getColumnOfObject(table, shapePropertyValue)
                     if (!column) {
-                        throw new TsSqlProcessingError({ reason: 'MAPPED_SHAPED_COLUMN_NOT_IN_TABLE', shapeProperty: property, mappedTo: shapePropertyValue }, 'Unable to find the column "' + shapePropertyValue + '" in the table indicated in the provided shape property "' + property + '"')
+                        throw new TsSqlProcessingError(
+                            { reason: 'MAPPED_SHAPED_COLUMN_NOT_IN_TABLE', shapeProperty: property, mappedTo: shapePropertyValue },
+                            'Unable to find the column "' + shapePropertyValue + '" in the table indicated in the provided shape property "' + property + '"',
+                        )
                     }
                 } else {
                     column = shapePropertyValue
@@ -659,7 +690,10 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                 }
                 const oldColumn = getValueSourceOfObject(oldValues, property)
                 if (!oldColumn) {
-                    throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'incomplete old value query' }, 'The column ' + property + ' is missing from the old values table')
+                    throw new TsSqlProcessingError(
+                        { reason: 'INTERNAL', internalErrorType: 'incomplete old value query' },
+                        'The column ' + property + ' is missing from the old values table',
+                    )
                 }
                 const condition = (column as unknown as ValueSource<any, EqualableType<any, any>, any>).equals(oldColumn)
                 if (where) {
@@ -750,7 +784,11 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         }
         return result
     }
-    private _extractAdditionalRequiredColumnsForUpdate(query: UpdateData, requiredTables: Set<AnyTableOrView> | undefined, _context: SqlBuildContext): Set<DBColumn> | undefined {
+    private _extractAdditionalRequiredColumnsForUpdate(
+        query: UpdateData,
+        requiredTables: Set<AnyTableOrView> | undefined,
+        _context: SqlBuildContext,
+    ): Set<DBColumn> | undefined {
         if (!requiredTables) {
             return undefined
         }
@@ -787,14 +825,22 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         const nodeColumn = asDBColumnValueSource(column)
         return this._escapedColumnName(nodeColumn)
     }
-    protected _appendUpdateOldValueForUpdate(query: UpdateData, updatePrimaryKey: boolean, _requiredTables: Set<AnyTableOrView> | undefined, _context: SqlBuildContext) {
+    protected _appendUpdateOldValueForUpdate(
+        query: UpdateData,
+        updatePrimaryKey: boolean,
+        _requiredTables: Set<AnyTableOrView> | undefined,
+        _context: SqlBuildContext,
+    ) {
         const oldValues = query.oldValues
         if (!oldValues) {
             return ''
         }
         const oldValuesImpl = tableOrViewImplOf(oldValues)
         if (!oldValuesImpl.as) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'incomplete old value query' }, 'No alias found for the old values to define the locking strategy')
+            throw new TsSqlProcessingError(
+                { reason: 'INTERNAL', internalErrorType: 'incomplete old value query' },
+                'No alias found for the old values to define the locking strategy',
+            )
         }
         let result
         if (updatePrimaryKey) {
@@ -807,7 +853,13 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
     protected _buildAfterUpdateTable(_query: UpdateData, _context: SqlBuildContext): string {
         return ''
     }
-    protected _buildUpdateFrom(query: UpdateData, updatePrimaryKey: boolean, requiredTables: Set<AnyTableOrView> | undefined, requiredColumns: Set<DBColumn> | undefined, context: SqlBuildContext): string {
+    protected _buildUpdateFrom(
+        query: UpdateData,
+        updatePrimaryKey: boolean,
+        requiredTables: Set<AnyTableOrView> | undefined,
+        requiredColumns: Set<DBColumn> | undefined,
+        context: SqlBuildContext,
+    ): string {
         if (!this._useUpdateOldValueInFrom()) {
             const from = this._buildFromJoins(query.froms, query.joins, undefined, context)
             if (from) {
@@ -853,18 +905,18 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                 const t2Name = t2Impl.as || this._tableOrViewName(t2Impl, context)
 
                 if (t1Name > t2Name) {
-                    return 1;
+                    return 1
                 }
                 if (t1Name < t2Name) {
-                    return -1;
+                    return -1
                 }
                 if (c1Private[impl].name > c2Private[impl].name) {
-                    return 1;
+                    return 1
                 }
                 if (c1Private[impl].name < c2Private[impl].name) {
-                    return -1;
+                    return -1
                 }
-                return 0;
+                return 0
             })
 
             for (let i = 0, length = additionalColumns.length; i < length; i++) {

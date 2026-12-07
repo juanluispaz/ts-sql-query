@@ -105,7 +105,13 @@ export class FragmentNode extends ValueSourceNode {
 
 export type FragmentValueSource = ValueSourceOf<FragmentNode>
 
-function newFragmentValueSource(sql: TemplateStringsArray, sqlParams: AnyValueSource[], typeClass: DataTypeClass, optionalType: OptionalType, isAggregate?: boolean): FragmentValueSource {
+function newFragmentValueSource(
+    sql: TemplateStringsArray,
+    sqlParams: AnyValueSource[],
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+    isAggregate?: boolean,
+): FragmentValueSource {
     const node = new FragmentNode(optionalType, sql, sqlParams)
     if (isAggregate) {
         node.isAggregate = true
@@ -131,7 +137,12 @@ class FunctionCallNode extends ValueSourceNode {
     }
 }
 
-export function newFunctionCallValueSource(functionName: string, functionParams: readonly AnyValueSource[], typeClass: DataTypeClass, optionalType: OptionalType): any {
+export function newFunctionCallValueSource(
+    functionName: string,
+    functionParams: readonly AnyValueSource[],
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): any {
     return newValueSource(typeClass, new FunctionCallNode(optionalType, functionName, functionParams))
 }
 
@@ -158,7 +169,10 @@ class ValueSourceFromBuilderNode extends ValueSourceNode {
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         const part = sqlPartOf(this.output())
         if (!part) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_SQL_FRAGMENT_RETURN_TYPE', typeName: valueSourceTypeNameOf(this.valueSource) }, 'The result of value from fragment functions is no a valid sql element')
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_SQL_FRAGMENT_RETURN_TYPE', typeName: valueSourceTypeNameOf(this.valueSource) },
+                'The result of value from fragment functions is no a valid sql element',
+            )
         }
         return part.toSql(sqlBuilder, context, forceTypeCast)
     }
@@ -185,7 +199,12 @@ class ValueSourceFromBuilderNode extends ValueSourceNode {
     }
 }
 
-function newValueSourceFromBuilder(builder: (fragmentBuilder: FragmentQueryBuilder) => AnyValueSource, fragmentBuilder: FragmentQueryBuilder, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+function newValueSourceFromBuilder(
+    builder: (fragmentBuilder: FragmentQueryBuilder) => AnyValueSource,
+    fragmentBuilder: FragmentQueryBuilder,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): NodeValueSource {
     return newValueSource(typeClass, new ValueSourceFromBuilderNode(optionalType, builder, fragmentBuilder))
 }
 
@@ -195,11 +214,24 @@ function conditionIfBoolean(typeClass: DataTypeClass): DataTypeClass {
 }
 
 /** A fragment of SQL with the class of its data type carrying its type adapter */
-export function createFragment(sql: TemplateStringsArray, sqlParams: AnyValueSource[], typeClass: DataTypeClass, optionalType: OptionalType, typeAdapter: TypeAdapter | undefined, isAggregate: boolean | undefined): any {
+export function createFragment(
+    sql: TemplateStringsArray,
+    sqlParams: AnyValueSource[],
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+    typeAdapter: TypeAdapter | undefined,
+    isAggregate: boolean | undefined,
+): any {
     return newFragmentValueSource(sql, sqlParams, adaptedTypeClassOf(conditionIfBoolean(typeClass), typeAdapter), optionalType, isAggregate)
 }
 
 /** A virtual column made with a fragment: its builder runs the first time the column is written, so it can use the columns declared after it */
-export function createValueSourceFromBuilder(builder: (fragmentBuilder: FragmentQueryBuilder) => AnyValueSource, fragmentBuilder: FragmentQueryBuilder, typeClass: DataTypeClass, optionalType: OptionalType, typeAdapter: TypeAdapter | undefined): any {
+export function createValueSourceFromBuilder(
+    builder: (fragmentBuilder: FragmentQueryBuilder) => AnyValueSource,
+    fragmentBuilder: FragmentQueryBuilder,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+    typeAdapter: TypeAdapter | undefined,
+): any {
     return newValueSourceFromBuilder(builder, fragmentBuilder, adaptedTypeClassOf(conditionIfBoolean(typeClass), typeAdapter), optionalType)
 }

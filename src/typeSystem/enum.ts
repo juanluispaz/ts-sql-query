@@ -5,7 +5,9 @@ import { ofStatics } from './dataTypeOfName.js'
 import type { OfStatics } from './dataTypeOfName.js'
 
 /** The class of the data type of an enumeration, with its values (see EnumType.values) */
-export type EnumTypeClass<VALUE_TYPE, TYPE_NAME extends string> = DataTypeOfClass<EnumType<VALUE_TYPE, TYPE_NAME>> & { readonly values: readonly VALUE_TYPE[] | null }
+export type EnumTypeClass<VALUE_TYPE, TYPE_NAME extends string> = DataTypeOfClass<EnumType<VALUE_TYPE, TYPE_NAME>> & {
+    readonly values: readonly VALUE_TYPE[] | null
+}
 
 /**
  * A value of an enumeration of the user, one of its values, of its type name: the library sends and reads only one of
@@ -27,13 +29,19 @@ export abstract class EnumType<VALUE_TYPE, TYPE_NAME extends string> extends Equ
      * instead of the values says, explicitly, that any value goes: `EnumType.of<Status, 'Status'>('Status', null)`.
      * It gives the same class each time for the same type name (see EqualableType.of)
      */
-    declare static readonly of: <const VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, values: readonly VALUE_TYPE[] | null) => EnumTypeClass<VALUE_TYPE, TYPE_NAME>
+    declare static readonly of: <const VALUE_TYPE, TYPE_NAME extends string>(
+        typeName: TYPE_NAME,
+        values: readonly VALUE_TYPE[] | null,
+    ) => EnumTypeClass<VALUE_TYPE, TYPE_NAME>
 
     /** The statics of the data type `of` makes: its values */
     static override [ofStatics](options: readonly unknown[]): OfStatics {
         const values = options[0]
         if (options.length !== 1 || !(values === null || Array.isArray(values))) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'values', value: values }, 'The values of an enumeration are an array, or null for any value, not ' + String(values))
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_CONFIGURATION', name: 'values', value: values },
+                'The values of an enumeration are an array, or null for any value, not ' + String(values),
+            )
         }
         return { values }
     }

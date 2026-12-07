@@ -18,7 +18,10 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
         super(connection, 'sqlite')
         const adapter = connection.options.adapter
         if (adapter !== 'sqlite') {
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'adapter', value: adapter }, 'BunSqlSqliteQueryRunner only supports Bun.SQL connections using the sqlite adapter')
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_CONFIGURATION', name: 'adapter', value: adapter },
+                'BunSqlSqliteQueryRunner only supports Bun.SQL connections using the sqlite adapter',
+            )
         }
     }
     // SQLite has a single connection, which Bun SQL doesn't reserve: the transaction begun with beginTransaction runs
@@ -31,7 +34,12 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
     }
     protected override executeBeginTransactionQuery(query: string, params: any[]): Promise<number> {
         if (this.givenConnection === 'transaction') {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, 'BunSqlSqliteQueryRunner was created with a transaction of Bun SQL, and a transaction can\'t begin inside it'))
+            return this.createRejectedPromise(
+                new TsSqlProcessingError(
+                    { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' },
+                    "BunSqlSqliteQueryRunner was created with a transaction of Bun SQL, and a transaction can't begin inside it",
+                ),
+            )
         }
         return this.connection.unsafe(query, params).then(countOf)
     }
@@ -46,7 +54,10 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
             return super.executeInsertReturningLastInsertedId(query, params)
         }
 
-        return this.rejectWhenRolledBackByTheDatabase() || this.getSql().unsafe(query, this.driverParams(params)).then(insertIdOf, this.statementOfTheTransactionFailed)
+        return (
+            this.rejectWhenRolledBackByTheDatabase() ||
+            this.getSql().unsafe(query, this.driverParams(params)).then(insertIdOf, this.statementOfTheTransactionFailed)
+        )
     }
     override addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
         return queryRunnerParamBindings.BunSqlSqliteQueryRunner(params, value, type)

@@ -1,5 +1,5 @@
 import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, QueryRunner, RollbackOpts } from './QueryRunner.js'
-import { TsSqlProcessingError } from "../errors/TsSqlError.js"
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { AbstractQueryRunner } from './AbstractQueryRunner.js'
 
 /**
@@ -22,7 +22,7 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
     }
 
     execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {
-        return this.getConnectionUse().then(use => {
+        return this.getConnectionUse().then((use) => {
             let executed
             try {
                 executed = use.queryRunner.execute(fn)
@@ -34,14 +34,19 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
     }
     executeQuery(queryType: ExecutableQueryType, query: string, params: any[]): Promise<any> {
         if (queryType === 'executeConnectionConfiguration' && !this.isTransactionActive()) {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, "You are trying to configure a connection when you didn't request a dedicated connection. Begin a transaction to get a dedicated connection"))
+            return this.createRejectedPromise(
+                new TsSqlProcessingError(
+                    { reason: 'NOT_IN_TRANSACTION' },
+                    "You are trying to configure a connection when you didn't request a dedicated connection. Begin a transaction to get a dedicated connection",
+                ),
+            )
         }
         const current = this.current
         if (current) {
             current.queries++
             return this.executeCountedQuery(current, queryType, query, params)
         }
-        return this.createQueryRunner().then(queryRunner => {
+        return this.createQueryRunner().then((queryRunner) => {
             const use = this.useQueryRunner(queryRunner)
             const begun = use.begun
             if (begun) {
@@ -52,7 +57,12 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
     }
     executeBeginTransaction(opts: BeginTransactionOpts = []): Promise<void> {
         if (!this.nestedTransactionsSupported && this.transactionLevel >= 1) {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, this.database + " doesn't support nested transactions (using " + this.constructor.name + ")"))
+            return this.createRejectedPromise(
+                new TsSqlProcessingError(
+                    { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' },
+                    this.database + " doesn't support nested transactions (using " + this.constructor.name + ')',
+                ),
+            )
         }
         if (this.transactionLevel <= 0) {
             // The transaction begins on the connection the first query takes from the pool; the options are
@@ -70,22 +80,26 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
             this.detachCurrent()
             return this.createResolvedPromise(undefined)
         } else {
-            return this.getConnectionUse().then(use => {
-                let begun
-                try {
-                    begun = use.queryRunner.executeBeginTransaction(opts)
-                } catch (error) {
-                    begun = this.createRejectedPromise<void>(error)
-                }
-                return begun.finally(use.ended)
-            }).then(() => {
-                this.transactionLevel++
-            })
+            return this.getConnectionUse()
+                .then((use) => {
+                    let begun
+                    try {
+                        begun = use.queryRunner.executeBeginTransaction(opts)
+                    } catch (error) {
+                        begun = this.createRejectedPromise<void>(error)
+                    }
+                    return begun.finally(use.ended)
+                })
+                .then(() => {
+                    this.transactionLevel++
+                })
         }
     }
     executeCommit(opts: CommitOpts = []): Promise<void> {
         if (this.transactionLevel <= 0) {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a transaction, you cannot commit the transaction'))
+            return this.createRejectedPromise(
+                new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a transaction, you cannot commit the transaction'),
+            )
         }
         const current = this.current
         if (current) {
@@ -99,7 +113,9 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
     }
     executeRollback(opts: RollbackOpts = []): Promise<void> {
         if (this.transactionLevel <= 0) {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a transaction, you cannot rollback the transaction'))
+            return this.createRejectedPromise(
+                new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a transaction, you cannot rollback the transaction'),
+            )
         }
         const current = this.current
         if (current) {
@@ -145,7 +161,7 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
     private getConnectionUse(): Promise<ConnectionUse> {
         const current = this.current
         if (!current) {
-            return this.createQueryRunner().then(queryRunner => {
+            return this.createQueryRunner().then((queryRunner) => {
                 const use = this.useQueryRunner(queryRunner)
                 const begun = use.begun
                 if (begun) {
@@ -165,7 +181,10 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
     private useQueryRunner(queryRunner: QueryRunner): ConnectionUse {
         if (this.current) {
             this.releaseQueryRunner(queryRunner)
-            throw new TsSqlProcessingError({ reason: 'FORBIDDEN_CONCURRENT_USAGE' }, 'Forbidden concurrent usage of the query runner was detected when it tried to get a database connection from the pool')
+            throw new TsSqlProcessingError(
+                { reason: 'FORBIDDEN_CONCURRENT_USAGE' },
+                'Forbidden concurrent usage of the query runner was detected when it tried to get a database connection from the pool',
+            )
         }
         let use = (queryRunner as { [connectionUseKey]?: ConnectionUse | undefined })[connectionUseKey]
         // One still in use (a query outside the transaction that took it, on a pool that gives the same query runner
@@ -266,8 +285,7 @@ class ConnectionUse {
  * Ignores the failure of a driver to take a connection back into its pool: the query, or the transaction, already ended
  * with its own outcome, and a rejection nobody handles would end the process on Node.js and on Bun
  */
-export function ignoreReleaseFailure(): void {
-}
+export function ignoreReleaseFailure(): void {}
 
 const queryRunnerOfTheConnectionKey: unique symbol = Symbol('ts-sql-query.queryRunnerOfTheConnectionKey')
 

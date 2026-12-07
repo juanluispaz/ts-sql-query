@@ -16,11 +16,26 @@ export type MockQueryExecutor = (type: QueryType, query: string, params: any[], 
 
 /** The query runners of the library that talk to a database, by the name of their class */
 export type QueryRunnerName =
-    | 'BetterSqlite3QueryRunner' | 'BunSqliteQueryRunner' | 'NodeSqliteQueryRunner' | 'BunSqlSqliteQueryRunner' | 'Sqlite3WasmOO1QueryRunner'
-    | 'PgQueryRunner' | 'PgPoolQueryRunner' | 'BunSqlPostgresQueryRunner' | 'PostgresQueryRunner' | 'PgLiteQueryRunner'
-    | 'MySql2QueryRunner' | 'MySql2PoolQueryRunner' | 'BunSqlMySqlQueryRunner' | 'MariaDBQueryRunner' | 'MariaDBPoolQueryRunner'
-    | 'MssqlPoolQueryRunner' | 'MssqlPoolPromiseQueryRunner'
-    | 'OracleDBQueryRunner' | 'OracleDBPoolQueryRunner' | 'OracleDBPoolPromiseQueryRunner'
+    | 'BetterSqlite3QueryRunner'
+    | 'BunSqliteQueryRunner'
+    | 'NodeSqliteQueryRunner'
+    | 'BunSqlSqliteQueryRunner'
+    | 'Sqlite3WasmOO1QueryRunner'
+    | 'PgQueryRunner'
+    | 'PgPoolQueryRunner'
+    | 'BunSqlPostgresQueryRunner'
+    | 'PostgresQueryRunner'
+    | 'PgLiteQueryRunner'
+    | 'MySql2QueryRunner'
+    | 'MySql2PoolQueryRunner'
+    | 'BunSqlMySqlQueryRunner'
+    | 'MariaDBQueryRunner'
+    | 'MariaDBPoolQueryRunner'
+    | 'MssqlPoolQueryRunner'
+    | 'MssqlPoolPromiseQueryRunner'
+    | 'OracleDBQueryRunner'
+    | 'OracleDBPoolQueryRunner'
+    | 'OracleDBPoolPromiseQueryRunner'
 
 /**
  * The function of a MockQueryRunner that answers every query as a database without rows: no row, no rows, no row
@@ -121,7 +136,10 @@ export class MockQueryRunner extends AbstractQueryRunner {
             const databases = queryRunnerDatabases[queryRunner]
             currentDatabase = config.database || databases[0]!
             if (!databases.includes(currentDatabase)) {
-                throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database: currentDatabase }, queryRunner + ' doesn\'t support the database ' + currentDatabase)
+                throw new TsSqlProcessingError(
+                    { reason: 'UNSUPPORTED_DATABASE', database: currentDatabase },
+                    queryRunner + " doesn't support the database " + currentDatabase,
+                )
             }
         }
         this.currentDatabase = currentDatabase
@@ -136,7 +154,10 @@ export class MockQueryRunner extends AbstractQueryRunner {
     get database(): DatabaseType {
         const database = this.currentDatabase
         if (!database) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'database', value: database }, 'The mock has no database: give it to a connection, or set database in its configuration')
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_CONFIGURATION', name: 'database', value: database },
+                'The mock has no database: give it to a connection, or set database in its configuration',
+            )
         }
         return database
     }
@@ -152,7 +173,10 @@ export class MockQueryRunner extends AbstractQueryRunner {
 
     useDatabase(database: DatabaseType): void {
         if (this.queryRunnerName && !queryRunnerDatabases[this.queryRunnerName].includes(database)) {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. ' + this.queryRunnerName + ', which the mock imitates, doesn\'t support it')
+            throw new TsSqlProcessingError(
+                { reason: 'UNSUPPORTED_DATABASE', database },
+                'Unsupported database: ' + database + '. ' + this.queryRunnerName + ", which the mock imitates, doesn't support it",
+            )
         }
         this.currentDatabase = database
     }
@@ -274,7 +298,12 @@ function checkedResult(queryType: QueryType, result: any, index: number): any {
             }
             for (let i = 0, length = result.length; i < length; i++) {
                 if (!isPlainObject(result[i])) {
-                    throw invalidResult(queryType, result, index, 'null, undefined or an array of plain objects, and the array has something else at the position ' + i)
+                    throw invalidResult(
+                        queryType,
+                        result,
+                        index,
+                        'null, undefined or an array of plain objects, and the array has something else at the position ' + i,
+                    )
                 }
             }
             return result
@@ -320,7 +349,10 @@ function checkedResult(queryType: QueryType, result: any, index: number): any {
 
 /** The error of a value of the function of the mock that hasn't the shape its type of query asks for */
 function invalidResult(queryType: QueryType, value: any, index: number, expected: string): TsSqlProcessingError {
-    return new TsSqlProcessingError({ reason: 'INVALID_MOCKED_VALUE', value, index, queryType }, 'Invalid result of the mock for the query ' + queryType + ' with index ' + index + ': the function of the MockQueryRunner must return ' + expected)
+    return new TsSqlProcessingError(
+        { reason: 'INVALID_MOCKED_VALUE', value, index, queryType },
+        'Invalid result of the mock for the query ' + queryType + ' with index ' + index + ': the function of the MockQueryRunner must return ' + expected,
+    )
 }
 
 /** Whether the value is a plain object, null or undefined: what a query of one row may give */

@@ -28,12 +28,15 @@ import { isIntTypeClass } from './familyQuestions.js'
  * `'value'` for a value given as a JavaScript value (a number can be either an int or a double)
  */
 export type CoalesceTypeOf<X, OPERAND> =
-    DataTypeOf<X> extends NumberType ? (
-        DataTypeOf<X> extends DoubleType ? DoubleType :
-        OPERAND extends DoubleType ? DoubleType :
-        OPERAND extends IntType ? DataTypeOf<X> :
-        NumberType
-    ) : DataTypeOf<X>
+    DataTypeOf<X> extends NumberType
+        ? DataTypeOf<X> extends DoubleType
+            ? DoubleType
+            : OPERAND extends DoubleType
+              ? DoubleType
+              : OPERAND extends IntType
+                ? DataTypeOf<X>
+                : NumberType
+        : DataTypeOf<X>
 
 /** Whether two SQL data types are the same: the same object, or with the same properties (a property undefined is absent) */
 function sameSqlDataType(a: SqlDataType | undefined, b: SqlDataType | undefined): boolean {
@@ -107,10 +110,26 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
      * connection: `this.fragmentWithType('boolean', 'required').sql\`${this} > 0\``. Its source is the one of the value
      * sources given to it: without them it is a constant SQL, valid in any query
      */
-    protected fragmentWithType<TYPE extends DataTypeName>(type: TYPE, required: 'required', adapter?: TypeAdapter): DataTypeFragmentExpression<this, DataTypeOfName<TYPE>, 'required'>
-    protected fragmentWithType<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, required: 'required', adapter?: TypeAdapter): DataTypeFragmentExpression<this, TYPE, 'required'>
-    protected fragmentWithType<TYPE extends DataTypeName>(type: TYPE, required: 'optional', adapter?: TypeAdapter): DataTypeFragmentExpression<this, DataTypeOfName<TYPE>, 'optional'>
-    protected fragmentWithType<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): DataTypeFragmentExpression<this, TYPE, 'optional'>
+    protected fragmentWithType<TYPE extends DataTypeName>(
+        type: TYPE,
+        required: 'required',
+        adapter?: TypeAdapter,
+    ): DataTypeFragmentExpression<this, DataTypeOfName<TYPE>, 'required'>
+    protected fragmentWithType<TYPE extends AnyNullableType>(
+        type: TypeClass<TYPE>,
+        required: 'required',
+        adapter?: TypeAdapter,
+    ): DataTypeFragmentExpression<this, TYPE, 'required'>
+    protected fragmentWithType<TYPE extends DataTypeName>(
+        type: TYPE,
+        required: 'optional',
+        adapter?: TypeAdapter,
+    ): DataTypeFragmentExpression<this, DataTypeOfName<TYPE>, 'optional'>
+    protected fragmentWithType<TYPE extends AnyNullableType>(
+        type: TypeClass<TYPE>,
+        required: 'optional',
+        adapter?: TypeAdapter,
+    ): DataTypeFragmentExpression<this, TYPE, 'optional'>
     protected fragmentWithType(type: string | AnyTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): any {
         return new FragmentQueryBuilder(dataTypeClassFrom(type), required, adapter)
     }
@@ -119,15 +138,27 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
      * A value of a data type, for a method of a class of a data type of the user, as `const` of the connection: a value
      * given to the method, used in a fragment (`this.fragmentWithType('boolean', 'required').sql\`${this} > ${this.const(n, 'int')}\``)
      */
-    protected const<TYPE extends DataTypeName>(value: DataTypeValueOfName<TYPE>, type: TYPE, adapter?: TypeAdapter): DataTypeValueSourceOfName<TYPE, never, 'required'>
+    protected const<TYPE extends DataTypeName>(
+        value: DataTypeValueOfName<TYPE>,
+        type: TYPE,
+        adapter?: TypeAdapter,
+    ): DataTypeValueSourceOfName<TYPE, never, 'required'>
     protected const<TYPE extends AnyNullableType>(value: ValueTypeOf<TYPE>, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<never, TYPE, 'required'>
     protected const(value: any, type: string | AnyTypeClass, adapter?: TypeAdapter): any {
         return newSqlOperationConstValueSource(value, adaptedTypeClassOf(dataTypeClassFrom(type), adapter), 'required')
     }
 
     /** A value of a data type that can be null, for a method of a class of a data type of the user, as `optionalConst` of the connection */
-    protected optionalConst<TYPE extends DataTypeName>(value: DataTypeValueOfName<TYPE> | null | undefined, type: TYPE, adapter?: TypeAdapter): DataTypeValueSourceOfName<TYPE, never, 'optional'>
-    protected optionalConst<TYPE extends AnyNullableType>(value: ValueTypeOf<TYPE> | null | undefined, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<never, TYPE, 'optional'>
+    protected optionalConst<TYPE extends DataTypeName>(
+        value: DataTypeValueOfName<TYPE> | null | undefined,
+        type: TYPE,
+        adapter?: TypeAdapter,
+    ): DataTypeValueSourceOfName<TYPE, never, 'optional'>
+    protected optionalConst<TYPE extends AnyNullableType>(
+        value: ValueTypeOf<TYPE> | null | undefined,
+        type: TypeClass<TYPE>,
+        adapter?: TypeAdapter,
+    ): ValueSource<never, TYPE, 'optional'>
     protected optionalConst(value: any, type: string | AnyTypeClass, adapter?: TypeAdapter): any {
         return newSqlOperationConstValueSource(value, adaptedTypeClassOf(dataTypeClassFrom(type), adapter), 'optional')
     }
@@ -155,7 +186,9 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
      * database that does the same, like `nvl` on Oracle). The result is optional only if the
      * value given is. An int with a fallback with decimals is a double
      */
-    valueWhenNull<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, CoalesceTypeOf<this, DataTypeOf<VALUE>>, OptionalityOf<VALUE>>
+    valueWhenNull<VALUE extends OperandOf<this>>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, CoalesceTypeOf<this, DataTypeOf<VALUE>>, OptionalityOf<VALUE>>
     valueWhenNull(value: any): any {
         const vs = asNodeValueSource(this)
         let typeClass = typeClassOf(vs)

@@ -12,7 +12,10 @@ export function dayOfStoredYearMonthsOf(day: number | undefined): number {
         return 1
     }
     if (!Number.isInteger(day) || day < 1 || day > 28) {
-        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dayOfStoredYearMonths', value: day }, 'dayOfStoredYearMonths must be a day from 1 to 28: ' + String(day))
+        throw new TsSqlProcessingError(
+            { reason: 'INVALID_CONFIGURATION', name: 'dayOfStoredYearMonths', value: day },
+            'dayOfStoredYearMonths must be a day from 1 to 28: ' + String(day),
+        )
     }
     return day
 }
@@ -23,7 +26,10 @@ export function yearOfStoredMonthDaysOf(year: number | undefined): number {
         return 1972
     }
     if (!Number.isInteger(year) || !isLeapYear(year)) {
-        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'yearOfStoredMonthDays', value: year }, 'yearOfStoredMonthDays must be a leap year: ' + String(year))
+        throw new TsSqlProcessingError(
+            { reason: 'INVALID_CONFIGURATION', name: 'yearOfStoredMonthDays', value: year },
+            'yearOfStoredMonthDays must be a leap year: ' + String(year),
+        )
     }
     return year
 }
@@ -34,7 +40,10 @@ export function dateOfStoredTimesOf(date: string | undefined): string {
         return '1972-01-01'
     }
     if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date)) {
-        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateOfStoredTimes', value: date }, "dateOfStoredTimes must be a date 'YYYY-MM-DD': " + date)
+        throw new TsSqlProcessingError(
+            { reason: 'INVALID_CONFIGURATION', name: 'dateOfStoredTimes', value: date },
+            "dateOfStoredTimes must be a date 'YYYY-MM-DD': " + date,
+        )
     }
     return date
 }

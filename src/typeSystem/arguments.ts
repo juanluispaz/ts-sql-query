@@ -26,7 +26,7 @@ export class Argument<TYPE extends AnyType, OPTIONAL_TYPE extends ArgumentOption
     declare [valueSourceType]: TYPE
 
     /** An argument of the data type, optionality and mode given, with its type adapter; `arg` and `valueArg` of the connection create it */
-    constructor (typeClass: DataTypeClass, optionalType: OPTIONAL_TYPE, mode: MODE, adapter?: TypeAdapter) {
+    constructor(typeClass: DataTypeClass, optionalType: OPTIONAL_TYPE, mode: MODE, adapter?: TypeAdapter) {
         this.typeClass = typeClass
         this.optionalType = optionalType
         this.mode = mode
@@ -51,30 +51,27 @@ type MapArgumentToValueSourceLikeAsAnyOptionalType<SOURCE extends NSource, ARG> 
 
 /** What the function of a fragment takes for an argument as a value source; an argument that takes only a value, none */
 export type ArgForFn<SOURCE extends NSource, ARG> =
-    ARG extends Argument<any, infer OPTIONAL_TYPE, infer MODE> ? (
-        MODE extends 'value' ? never : (
-            'required' extends OPTIONAL_TYPE
-            ? MapArgumentToValueSourceLike<SOURCE, ARG>
-            : MapArgumentToValueSourceLikeAsAnyOptionalType<SOURCE, ARG>
-        )
-    ): never
+    ARG extends Argument<any, infer OPTIONAL_TYPE, infer MODE>
+        ? MODE extends 'value'
+            ? never
+            : 'required' extends OPTIONAL_TYPE
+              ? MapArgumentToValueSourceLike<SOURCE, ARG>
+              : MapArgumentToValueSourceLikeAsAnyOptionalType<SOURCE, ARG>
+        : never
 
 /** What the function of a fragment takes for an argument as a value source, of any source */
 export type ArgBaseTypeForFn<ARG> =
-    ARG extends Argument<any, infer OPTIONAL_TYPE, infer MODE> ? (
-        MODE extends 'value' ? never : (
-            'required' extends OPTIONAL_TYPE
-            ? MapArgumentToValueSourceLike<any, ARG>
-            : MapArgumentToValueSourceLikeAsAnyOptionalType<any, ARG>
-        )
-    ): never
+    ARG extends Argument<any, infer OPTIONAL_TYPE, infer MODE>
+        ? MODE extends 'value'
+            ? never
+            : 'required' extends OPTIONAL_TYPE
+              ? MapArgumentToValueSourceLike<any, ARG>
+              : MapArgumentToValueSourceLikeAsAnyOptionalType<any, ARG>
+        : never
 
 /** An argument that takes only a value is required inside the fragment of an if-value builder: it is there only with a value */
 type RequiredArgumentWhenValueMode<ARG> =
-    ARG extends Argument<infer TYPE, any, infer MODE> ? (
-        MODE extends 'value' ? Argument<TYPE, 'required', MODE> : ARG
-    ): never
+    ARG extends Argument<infer TYPE, any, infer MODE> ? (MODE extends 'value' ? Argument<TYPE, 'required', MODE> : ARG) : never
 
 /** The value source an argument is inside the fragment of an if-value builder */
-export type ArgForBuilderIfValue<SOURCE extends NSource, ARG> =
-    MapArgumentToValueSource<SOURCE, RequiredArgumentWhenValueMode<ARG>>
+export type ArgForBuilderIfValue<SOURCE extends NSource, ARG> = MapArgumentToValueSource<SOURCE, RequiredArgumentWhenValueMode<ARG>>

@@ -40,29 +40,38 @@ export abstract class InterceptorQueryRunner<PAYLOAD, T extends QueryRunner = Qu
             return this.queryRunner.executeInTransaction(fn, outermostQueryRunner, opts)
         }
         let begun = false
-        return this.queryRunner.executeInTransaction(() => {
-            begun = true
-            this.statementShown('beginTransaction', opts)
-            return fn()
-        }, outermostQueryRunner, opts).then((r) => {
-            try {
-                this.statementShown('commit', noParamsWithTheHiddenPropertiesOf(opts))
-            } catch {
-                // The transaction already ended as it did
-            }
-            return r
-        }, (e) => {
-            if (!begun) {
-                // The transaction was refused: there is nothing to roll back
-                throw e
-            }
-            try {
-                this.statementShown('rollback', noParamsWithTheHiddenPropertiesOf(opts))
-            } catch {
-                // The error of the transaction is the one given
-            }
-            throw e
-        })
+        return this.queryRunner
+            .executeInTransaction(
+                () => {
+                    begun = true
+                    this.statementShown('beginTransaction', opts)
+                    return fn()
+                },
+                outermostQueryRunner,
+                opts,
+            )
+            .then(
+                (r) => {
+                    try {
+                        this.statementShown('commit', noParamsWithTheHiddenPropertiesOf(opts))
+                    } catch {
+                        // The transaction already ended as it did
+                    }
+                    return r
+                },
+                (e) => {
+                    if (!begun) {
+                        // The transaction was refused: there is nothing to roll back
+                        throw e
+                    }
+                    try {
+                        this.statementShown('rollback', noParamsWithTheHiddenPropertiesOf(opts))
+                    } catch {
+                        // The error of the transaction is the one given
+                    }
+                    throw e
+                },
+            )
     }
     /** A statement of a transaction the driver ran by itself, shown as if it had run through this query runner */
     private statementShown(queryType: 'beginTransaction' | 'commit' | 'rollback', params: any[]): void {
@@ -71,17 +80,27 @@ export abstract class InterceptorQueryRunner<PAYLOAD, T extends QueryRunner = Qu
     }
 }
 
-function intercepted<PAYLOAD, R>(runner: InterceptorQueryRunner<PAYLOAD, any>, queryType: QueryType, query: string, params: any[], payload: PAYLOAD, execution: Promise<R>): Promise<R> {
-    return execution.then(r => {
-        try {
-            runner.onQueryResult(queryType, query, params, r, payload)
-        } catch (e) {
-            // Rejects, never throws: SynchronousPromise would give the error to onQueryError below
-            return runner.createRejectedPromise<R>(e)
-        }
-        return r
-    }, e => {
-        runner.onQueryError(queryType, query, params, e, payload)
-        throw e
-    })
+function intercepted<PAYLOAD, R>(
+    runner: InterceptorQueryRunner<PAYLOAD, any>,
+    queryType: QueryType,
+    query: string,
+    params: any[],
+    payload: PAYLOAD,
+    execution: Promise<R>,
+): Promise<R> {
+    return execution.then(
+        (r) => {
+            try {
+                runner.onQueryResult(queryType, query, params, r, payload)
+            } catch (e) {
+                // Rejects, never throws: SynchronousPromise would give the error to onQueryError below
+                return runner.createRejectedPromise<R>(e)
+            }
+            return r
+        },
+        (e) => {
+            runner.onQueryError(queryType, query, params, e, payload)
+            throw e
+        },
+    )
 }

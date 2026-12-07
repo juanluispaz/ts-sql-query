@@ -32,7 +32,15 @@ export function createColumnsFrom(discovery: Discovery, columns: QueryColumns, t
     createColumnsOfObject(discovery, columns, target, table, '', forWithView, 0)
 }
 
-function createColumnsOfObject(discovery: Discovery, columns: QueryColumns, target: QueryColumns, table: AnyTableOrView, prefix: string, forWithView: boolean, rule: 0 | 1 | 2 | 3 | 4) {
+function createColumnsOfObject(
+    discovery: Discovery,
+    columns: QueryColumns,
+    target: QueryColumns,
+    table: AnyTableOrView,
+    prefix: string,
+    forWithView: boolean,
+    rule: 0 | 1 | 2 | 3 | 4,
+) {
     for (const property in columns) {
         const column = columns[property]!
         if (!isUsableValue(column, columns)) {
@@ -45,7 +53,7 @@ function createColumnsOfObject(discovery: Discovery, columns: QueryColumns, targ
                 withColumnOptionalType(withColumn, nodeColumn[impl].optionalType)
             } else {
                 let optionalType = nodeColumn[impl].optionalType
-                switch(rule) {
+                switch (rule) {
                     case 1:
                         if (optionalType === 'originallyRequired') {
                             optionalType = 'optional'
@@ -69,7 +77,15 @@ function createColumnsOfObject(discovery: Discovery, columns: QueryColumns, targ
             target[property] = withColumn
         } else {
             const newTarget = {}
-            createColumnsOfObject(discovery, column, newTarget, table, prefix + property + '.', forWithView, forWithView ? 0 : getInnerObjectRuleToApply(discovery, column))
+            createColumnsOfObject(
+                discovery,
+                column,
+                newTarget,
+                table,
+                prefix + property + '.',
+                forWithView,
+                forWithView ? 0 : getInnerObjectRuleToApply(discovery, column),
+            )
             target[property] = newTarget
         }
     }
@@ -90,15 +106,15 @@ function getInnerObjectRuleToApply(discovery: Discovery, columns: QueryColumns):
             const optionalType = nodeColumn[impl].optionalType
 
             switch (optionalType) {
-            case 'requiredInOptionalObject':
-                return 1 // Rule 1, there is requiredInOptionalObject
-            case 'required':
-                containsRequired = true
-                break
-            case 'originallyRequired':
-                containsOriginallyRequired = true
-                break
-            default: //do nothing
+                case 'requiredInOptionalObject':
+                    return 1 // Rule 1, there is requiredInOptionalObject
+                case 'required':
+                    containsRequired = true
+                    break
+                case 'originallyRequired':
+                    containsOriginallyRequired = true
+                    break
+                default: //do nothing
             }
         } else {
             if (getInnerObjectRuleToApply(discovery, column) === 3) {

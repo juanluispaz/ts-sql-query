@@ -70,10 +70,26 @@ export class PgQueryRunner extends SqlTransactionQueryRunner {
     }
 
     protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
-        return this.rejectWhenRolledBackByTheDatabase() || rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) || this.connection.query({ text: query, values: postgreSqlDriverParams(params), types: plainTemporalResultColumns(params) ? this.plainTemporalTypes : this.types }).then(rowsOf, this.statementOfTheTransactionFailed)
+        return (
+            this.rejectWhenRolledBackByTheDatabase() ||
+            rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) ||
+            this.connection
+                .query({
+                    text: query,
+                    values: postgreSqlDriverParams(params),
+                    types: plainTemporalResultColumns(params) ? this.plainTemporalTypes : this.types,
+                })
+                .then(rowsOf, this.statementOfTheTransactionFailed)
+        )
     }
     protected executeMutation(query: string, params: any[]): Promise<number> {
-        return this.rejectWhenRolledBackByTheDatabase() || rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) || this.connection.query({ text: query, values: postgreSqlDriverParams(params), types: this.types }).then(rowCountOf, this.statementOfTheTransactionFailed)
+        return (
+            this.rejectWhenRolledBackByTheDatabase() ||
+            rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) ||
+            this.connection
+                .query({ text: query, values: postgreSqlDriverParams(params), types: this.types })
+                .then(rowCountOf, this.statementOfTheTransactionFailed)
+        )
     }
     protected override executeCommitQuery(query: string, params: any[]): Promise<number> {
         return this.connection.query(query, params).then((result) => {
@@ -107,7 +123,6 @@ export class PgQueryRunner extends SqlTransactionQueryRunner {
     static isSqlError(error: unknown): boolean {
         return error instanceof TsSqlError || isPgError(error)
     }
-
 }
 
 /**

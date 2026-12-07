@@ -142,7 +142,10 @@ export function getSqlServerEngineErrorReason(error: SqlServerEngineError): TsSq
         case 40307:
             return getObjectNotFound(context, 'index', { objectName: extractQuotedName(context.message) })
         case 208:
-            return getObjectNotFound(context, 'table or view', { objectName: extractQuotedName(context.message), tableName: extractQuotedName(context.message) })
+            return getObjectNotFound(context, 'table or view', {
+                objectName: extractQuotedName(context.message),
+                tableName: extractQuotedName(context.message),
+            })
         case 207:
         case 1911:
             return getObjectNotFound(context, 'column', { columnName: extractQuotedName(context.message), objectName: extractQuotedName(context.message) })
@@ -350,7 +353,11 @@ function getSqlServerErrorReasonFromKnownGroup(context: SqlServerErrorContext): 
         return getInvalidParameter(context, { parameterErrorType: 'wrong count' })
     }
     if (ErrorCodes.SQL_SERVER_INVALID_PARAMETER_NAME_ERROR_NUMBERS.has(number)) {
-        return getInvalidParameter(context, { parameterErrorType: 'invalid name', parameterName: extractParameterName(context.message), parameterIndex: extractParameterIndex(context.message) })
+        return getInvalidParameter(context, {
+            parameterErrorType: 'invalid name',
+            parameterName: extractParameterName(context.message),
+            parameterIndex: extractParameterIndex(context.message),
+        })
     }
     if (ErrorCodes.SQL_SERVER_INVALID_PARAMETER_VALUE_ERROR_NUMBERS.has(number)) {
         return getInvalidParameter(context, { parameterErrorType: 'invalid value', parameterName: extractParameterName(context.message) })
@@ -492,11 +499,15 @@ function getSqlServerErrorReasonFromKnownGroup(context: SqlServerErrorContext): 
 
 /** Whether the error number is one of the XML parsing errors: 9400 to 9467, and 9480. */
 function isSqlServerXmlParsingErrorNumber(number: number): boolean {
-    return number >= 9400 && number <= 9467 || number === 9480
+    return (number >= 9400 && number <= 9467) || number === 9480
 }
 
 /** Builds a `SQL_INVALID_VALUE` reason with the type of error and the details given. */
-function getInvalidValue(context: SqlServerErrorContext, errorType?: InvalidValueReason['errorType'], details: Pick<InvalidValueReason, 'tableName' | 'columnName' | 'typeName'> = {}): TsSqlErrorReason {
+function getInvalidValue(
+    context: SqlServerErrorContext,
+    errorType?: InvalidValueReason['errorType'],
+    details: Pick<InvalidValueReason, 'tableName' | 'columnName' | 'typeName'> = {},
+): TsSqlErrorReason {
     return { reason: 'SQL_INVALID_VALUE', ...getMetadata(context), errorType, ...details }
 }
 
@@ -506,17 +517,30 @@ function getInvalidSqlStatement(context: SqlServerErrorContext, statementErrorTy
 }
 
 /** Builds a `SQL_INVALID_PARAMETER` reason with the details of the parameter given. */
-function getInvalidParameter(context: SqlServerErrorContext, details: Partial<Pick<InvalidParameterReason, 'parameterErrorType' | 'parameterName' | 'parameterIndex' | 'expectedParameterCount' | 'actualParameterCount'>> = {}): TsSqlErrorReason {
+function getInvalidParameter(
+    context: SqlServerErrorContext,
+    details: Partial<
+        Pick<InvalidParameterReason, 'parameterErrorType' | 'parameterName' | 'parameterIndex' | 'expectedParameterCount' | 'actualParameterCount'>
+    > = {},
+): TsSqlErrorReason {
     return { reason: 'SQL_INVALID_PARAMETER', ...getMetadata(context), ...details }
 }
 
 /** Builds a `SQL_OBJECT_NOT_FOUND` reason with the type of object and the names given. */
-function getObjectNotFound(context: SqlServerErrorContext, objectType?: ObjectNotFoundReason['objectType'], details: Pick<ObjectNotFoundReason, 'schemaName' | 'tableName' | 'columnName' | 'objectName'> = {}): TsSqlErrorReason {
+function getObjectNotFound(
+    context: SqlServerErrorContext,
+    objectType?: ObjectNotFoundReason['objectType'],
+    details: Pick<ObjectNotFoundReason, 'schemaName' | 'tableName' | 'columnName' | 'objectName'> = {},
+): TsSqlErrorReason {
     return { reason: 'SQL_OBJECT_NOT_FOUND', ...getMetadata(context), objectType, ...details }
 }
 
 /** Builds a `SQL_OBJECT_ALREADY_EXISTS` reason with the type of object and the names given. */
-function getObjectAlreadyExists(context: SqlServerErrorContext, objectType?: ObjectAlreadyExistsReason['objectType'], details: Pick<ObjectAlreadyExistsReason, 'schemaName' | 'tableName' | 'columnName' | 'objectName'> = {}): TsSqlErrorReason {
+function getObjectAlreadyExists(
+    context: SqlServerErrorContext,
+    objectType?: ObjectAlreadyExistsReason['objectType'],
+    details: Pick<ObjectAlreadyExistsReason, 'schemaName' | 'tableName' | 'columnName' | 'objectName'> = {},
+): TsSqlErrorReason {
     return { reason: 'SQL_OBJECT_ALREADY_EXISTS', ...getMetadata(context), objectType, ...details }
 }
 
@@ -524,7 +548,11 @@ function getObjectAlreadyExists(context: SqlServerErrorContext, objectType?: Obj
  * Builds a `SQL_OBJECT_STATE_ERROR` reason with the type of error and of object given; the name of the object is the
  * first quoted name of the message.
  */
-function getObjectStateError(context: SqlServerErrorContext, objectStateErrorType?: ObjectStateReason['objectStateErrorType'], objectType?: ObjectStateReason['objectType']): TsSqlErrorReason {
+function getObjectStateError(
+    context: SqlServerErrorContext,
+    objectStateErrorType?: ObjectStateReason['objectStateErrorType'],
+    objectType?: ObjectStateReason['objectType'],
+): TsSqlErrorReason {
     return { reason: 'SQL_OBJECT_STATE_ERROR', ...getMetadata(context), objectStateErrorType, objectType, objectName: extractQuotedName(context.message) }
 }
 
@@ -542,10 +570,11 @@ function extractLimit(message: string | undefined): number | undefined {
     if (!message) {
         return undefined
     }
-    const limit = /maximum(?: allowed| allowable)?(?: number)?(?: is| of)? \(?(\d+)/i.exec(message)
-        || /limit of (\d+)/i.exec(message)
-        || /\((\d+)\) was exceeded/i.exec(message)
-        || /nested to level (\d+)/i.exec(message)
+    const limit =
+        /maximum(?: allowed| allowable)?(?: number)?(?: is| of)? \(?(\d+)/i.exec(message) ||
+        /limit of (\d+)/i.exec(message) ||
+        /\((\d+)\) was exceeded/i.exec(message) ||
+        /nested to level (\d+)/i.exec(message)
     return limit ? Number(limit[1]) : undefined
 }
 

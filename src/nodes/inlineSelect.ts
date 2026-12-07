@@ -109,7 +109,10 @@ function resultColumnOfInlineSelect(selectData: SelectData): NodeValueSource {
     } else if (selectData.oneColumn) {
         const result = selectData.columns['result']
         if (!isValueSource(result)) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'Result column for a select one column not found')
+            throw new TsSqlProcessingError(
+                { reason: 'INTERNAL', internalErrorType: 'invalid result column' },
+                'Result column for a select one column not found',
+            )
         }
         return asNodeValueSource(result)
     } else {

@@ -45,19 +45,24 @@ export abstract class AbstractQueryRunner implements QueryRunner {
      */
     executeInTransaction<T>(fn: () => Promise<T>, outermostQueryRunner: QueryRunner, opts: BeginTransactionOpts = []): Promise<T> {
         return outermostQueryRunner.executeBeginTransaction(opts).then(() => {
-            return fn().then((r) => {
-                return outermostQueryRunner.executeCommit(noParamsWithTheHiddenPropertiesOf(opts)).then(() => r)
-            }).catch((e) => {
-                return outermostQueryRunner.executeRollback(noParamsWithTheHiddenPropertiesOf(opts)).then(() => {
-                    throw e
-                }, (rollbackError) => {
-                    // SynchronousPromise also calls this function when the one above throws e
-                    if (e instanceof TsSqlQueryExecutionError && rollbackError !== e) {
-                        e.attachRollbackError(rollbackError)
-                    }
-                    throw e
+            return fn()
+                .then((r) => {
+                    return outermostQueryRunner.executeCommit(noParamsWithTheHiddenPropertiesOf(opts)).then(() => r)
                 })
-            })
+                .catch((e) => {
+                    return outermostQueryRunner.executeRollback(noParamsWithTheHiddenPropertiesOf(opts)).then(
+                        () => {
+                            throw e
+                        },
+                        (rollbackError) => {
+                            // SynchronousPromise also calls this function when the one above throws e
+                            if (e instanceof TsSqlQueryExecutionError && rollbackError !== e) {
+                                e.attachRollbackError(rollbackError)
+                            }
+                            throw e
+                        },
+                    )
+                })
         })
     }
 
@@ -113,7 +118,10 @@ export abstract class AbstractQueryRunner implements QueryRunner {
         if (this.database !== 'sqlite' && (accessMode === 'read write' || accessMode === 'read only')) {
             return accessMode
         }
-        throw new TsSqlProcessingError({ reason: 'TRANSACTION_ACCESS_MODE_NOT_SUPPORTED', accessMode }, this.database + " doesn't support the transactions access mode: " + accessMode)
+        throw new TsSqlProcessingError(
+            { reason: 'TRANSACTION_ACCESS_MODE_NOT_SUPPORTED', accessMode },
+            this.database + " doesn't support the transactions access mode: " + accessMode,
+        )
     }
 }
 
@@ -122,7 +130,10 @@ export abstract class AbstractQueryRunner implements QueryRunner {
  * databases it does support) only write its message
  */
 export function unsupportedDatabaseError(database: DatabaseType, queryRunnerName: string, supported: string): TsSqlProcessingError {
-    return new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. ' + queryRunnerName + ' only supports ' + supported + ' databases')
+    return new TsSqlProcessingError(
+        { reason: 'UNSUPPORTED_DATABASE', database },
+        'Unsupported database: ' + database + '. ' + queryRunnerName + ' only supports ' + supported + ' databases',
+    )
 }
 
 /** Throws the error of useDatabase when the database isn't the one the query runner supports */

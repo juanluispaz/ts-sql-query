@@ -46,13 +46,31 @@ function getBunSqliteEngineErrorReason(error: BunSqliteError): TsSqlErrorReason 
     switch (code) {
         case 'ERR_SQLITE_CONNECTION_CLOSED':
         case 'SQLITE_CONNECTION_CLOSED':
-            return { reason: 'SQL_CONNECTION_ERROR', databaseErrorCode: code, databaseErrorNumber, databaseErrorMessage: error.message, errorType: 'connection lost' }
+            return {
+                reason: 'SQL_CONNECTION_ERROR',
+                databaseErrorCode: code,
+                databaseErrorNumber,
+                databaseErrorMessage: error.message,
+                errorType: 'connection lost',
+            }
         case 'ERR_SQLITE_QUERY_CANCELLED':
             return { reason: 'SQL_TIMEOUT', databaseErrorCode: code, databaseErrorNumber, databaseErrorMessage: error.message, timeoutType: 'cancelled' }
         case 'ERR_SQLITE_NOT_TAGGED_CALL':
-            return { reason: 'SQL_INVALID_PARAMETER', databaseErrorCode: code, databaseErrorNumber, databaseErrorMessage: error.message, parameterErrorType: 'invalid binding' }
+            return {
+                reason: 'SQL_INVALID_PARAMETER',
+                databaseErrorCode: code,
+                databaseErrorNumber,
+                databaseErrorMessage: error.message,
+                parameterErrorType: 'invalid binding',
+            }
         case 'ERR_SQLITE_INVALID_TRANSACTION_STATE':
-            return { reason: 'TRANSACTION_ERROR', databaseErrorCode: code, databaseErrorNumber, databaseErrorMessage: error.message, transactionErrorType: 'invalid state' }
+            return {
+                reason: 'TRANSACTION_ERROR',
+                databaseErrorCode: code,
+                databaseErrorNumber,
+                databaseErrorMessage: error.message,
+                transactionErrorType: 'invalid state',
+            }
     }
 
     if (code.startsWith('SQLITE_')) {

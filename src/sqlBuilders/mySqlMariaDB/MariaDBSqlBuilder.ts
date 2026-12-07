@@ -29,7 +29,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     protected _getUuidStrategy(): 'string' | 'uuid' {
         // 'string as sent' stores a uuid as 'string' does; only the connection reads it otherwise
         const strategy = this.connectionConfiguration.uuidStrategy
-        return strategy === 'string as sent' ? 'string' : strategy as any || 'uuid'
+        return strategy === 'string as sent' ? 'string' : (strategy as any) || 'uuid'
     }
     /**
      * A uuid is in a native UUID column (MariaDB 10.7+): an expression whose operands are a UUID and a text that isn't a
@@ -59,10 +59,22 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         return super._nullIfValue(context, valueSource, value, typeClass)
     }
     /** A function of two operands, each text of a uuid written as a char (see _hasNativeUuid) */
-    private _appendUuidTextFunction2AsChar(functionStart: string, context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    private _appendUuidTextFunction2AsChar(
+        functionStart: string,
+        context: SqlBuildContext,
+        valueSource: SqlPart,
+        value: any,
+        typeClass: DataTypeClass,
+    ): string {
         const receiver = this._appendSql(valueSource, context, false)
         const operand = this._appendValueOperand(value, context, typeClass)
-        return functionStart + (this._isUuidText(valueSource) ? this._appendUuidTextAsChar(receiver) : receiver) + ', ' + (this._isUuidText(value) ? this._appendUuidTextAsChar(operand) : operand) + ')'
+        return (
+            functionStart +
+            (this._isUuidText(valueSource) ? this._appendUuidTextAsChar(receiver) : receiver) +
+            ', ' +
+            (this._isUuidText(value) ? this._appendUuidTextAsChar(operand) : operand) +
+            ')'
+        )
     }
     protected override _isUuidTextOfTheUuidType(value: unknown): boolean {
         return this._hasNativeUuid() && this._isUuidText(value)

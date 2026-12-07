@@ -27,10 +27,31 @@ interface DurationTotal {
     readonly relativeTo: DurationTotalDate | object | undefined
 }
 
-const units: Record<string, DurationTotalUnit | undefined> = Object.setPrototypeOf({
-    year: 'year', month: 'month', week: 'week', day: 'day', hour: 'hour', minute: 'minute', second: 'second', millisecond: 'millisecond', microsecond: 'microsecond', nanosecond: 'nanosecond',
-    years: 'year', months: 'month', weeks: 'week', days: 'day', hours: 'hour', minutes: 'minute', seconds: 'second', milliseconds: 'millisecond', microseconds: 'microsecond', nanoseconds: 'nanosecond',
-} satisfies Record<string, DurationTotalUnit | undefined>, null)
+const units: Record<string, DurationTotalUnit | undefined> = Object.setPrototypeOf(
+    {
+        year: 'year',
+        month: 'month',
+        week: 'week',
+        day: 'day',
+        hour: 'hour',
+        minute: 'minute',
+        second: 'second',
+        millisecond: 'millisecond',
+        microsecond: 'microsecond',
+        nanosecond: 'nanosecond',
+        years: 'year',
+        months: 'month',
+        weeks: 'week',
+        days: 'day',
+        hours: 'hour',
+        minutes: 'minute',
+        seconds: 'second',
+        milliseconds: 'millisecond',
+        microseconds: 'microsecond',
+        nanoseconds: 'nanosecond',
+    } satisfies Record<string, DurationTotalUnit | undefined>,
+    null,
+)
 
 /** Whether the unit is one of the calendar (years, months, weeks), which needs a date of reference */
 function isCalendarTotalUnit(unit: DurationTotalUnit): boolean {
@@ -57,7 +78,7 @@ export function durationTotalOf(options: unknown): DurationTotal | undefined {
     }
     if (isValueSource(relativeTo)) {
         const typeClass = classOf(asNodeValueSource(relativeTo))
-        return (isPlainDateClass(typeClass) || isPlainDateTimeClass(typeClass)) ? { unit, relativeTo } : undefined
+        return isPlainDateClass(typeClass) || isPlainDateTimeClass(typeClass) ? { unit, relativeTo } : undefined
     }
     const temporal = relativeTo !== null && typeof relativeTo === 'object' ? temporalIfAvailable() : undefined
     if (!temporal || !(relativeTo instanceof temporal.PlainDate || relativeTo instanceof temporal.PlainDateTime)) {

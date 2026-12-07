@@ -107,7 +107,13 @@ function getNodeSqliteDriverErrorReason(error: NodeSqliteError): TsSqlErrorReaso
             return { reason: 'SQL_CONNECTION_ERROR', errorType: 'connection lost', databaseErrorCode, databaseErrorMessage }
         }
         if (upper.includes('STATEMENT HAS BEEN FINALIZED')) {
-            return { reason: 'SQL_OBJECT_STATE_ERROR', objectType: 'prepared statement', objectStateErrorType: 'invalid state', databaseErrorCode, databaseErrorMessage }
+            return {
+                reason: 'SQL_OBJECT_STATE_ERROR',
+                objectType: 'prepared statement',
+                objectStateErrorType: 'invalid state',
+                databaseErrorCode,
+                databaseErrorMessage,
+            }
         }
         if (upper.includes('ITERATOR WAS INVALIDATED')) {
             return { reason: 'SQL_OBJECT_STATE_ERROR', objectType: 'cursor', objectStateErrorType: 'invalid state', databaseErrorCode, databaseErrorMessage }
@@ -119,10 +125,23 @@ function getNodeSqliteDriverErrorReason(error: NodeSqliteError): TsSqlErrorReaso
             return { reason: 'SQL_INTERNAL_ERROR', errorType: 'api misuse', databaseErrorCode, databaseErrorMessage }
         }
         if (upper.startsWith('UNKNOWN NAMED PARAMETER ')) {
-            return { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'invalid name', parameterName: extractSingleQuotedName(message), databaseErrorCode, databaseErrorMessage }
+            return {
+                reason: 'SQL_INVALID_PARAMETER',
+                parameterErrorType: 'invalid name',
+                parameterName: extractSingleQuotedName(message),
+                databaseErrorCode,
+                databaseErrorMessage,
+            }
         }
         if (upper.startsWith('CANNOT CREATE BARE NAMED PARAMETER ')) {
-            return { reason: 'SQL_AMBIGUOUS_IDENTIFIER', identifier: extractSingleQuotedName(message), identifierType: 'parameter', identifierErrorType: 'ambiguous', databaseErrorCode, databaseErrorMessage }
+            return {
+                reason: 'SQL_AMBIGUOUS_IDENTIFIER',
+                identifier: extractSingleQuotedName(message),
+                identifierType: 'parameter',
+                identifierErrorType: 'ambiguous',
+                databaseErrorCode,
+                databaseErrorMessage,
+            }
         }
         if (upper.includes('CANNOT GET NAME OF COLUMN')) {
             return { reason: 'SQL_INTERNAL_ERROR', errorType: 'engine internal', databaseErrorCode, databaseErrorMessage }
@@ -133,7 +152,13 @@ function getNodeSqliteDriverErrorReason(error: NodeSqliteError): TsSqlErrorReaso
     }
 
     if (code === 'ERR_INVALID_ARG_TYPE' && /^Provided value cannot be bound to SQLite parameter \d+\.$/.test(normalizedMessage)) {
-        return { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'invalid type', parameterIndex: extractParameterIndex(message), databaseErrorCode, databaseErrorMessage }
+        return {
+            reason: 'SQL_INVALID_PARAMETER',
+            parameterErrorType: 'invalid type',
+            parameterIndex: extractParameterIndex(message),
+            databaseErrorCode,
+            databaseErrorMessage,
+        }
     }
     if (code === 'ERR_INVALID_ARG_VALUE' && upper === 'BIGINT VALUE IS TOO LARGE TO BIND.') {
         return { reason: 'SQL_INVALID_VALUE', errorType: 'out of range', databaseErrorCode, databaseErrorMessage }
@@ -166,7 +191,10 @@ function getNodeSqliteDriverErrorReason(error: NodeSqliteError): TsSqlErrorReaso
     if ((code === 'ERR_INVALID_ARG_TYPE' || code === 'ERR_INVALID_ARG_VALUE') && isNodeSqliteApiMisuseMessage(normalizedMessage)) {
         return { reason: 'SQL_INTERNAL_ERROR', errorType: 'api misuse', databaseErrorCode, databaseErrorMessage }
     }
-    if ((code === 'ERR_CONSTRUCT_CALL_REQUIRED' && upper === 'CANNOT CALL CONSTRUCTOR WITHOUT `NEW`') || (code === 'ERR_ILLEGAL_CONSTRUCTOR' && upper === 'ILLEGAL CONSTRUCTOR')) {
+    if (
+        (code === 'ERR_CONSTRUCT_CALL_REQUIRED' && upper === 'CANNOT CALL CONSTRUCTOR WITHOUT `NEW`') ||
+        (code === 'ERR_ILLEGAL_CONSTRUCTOR' && upper === 'ILLEGAL CONSTRUCTOR')
+    ) {
         return { reason: 'SQL_INTERNAL_ERROR', errorType: 'api misuse', databaseErrorCode, databaseErrorMessage }
     }
     if (code === 'ERR_SQLITE_ERROR') {
@@ -202,10 +230,7 @@ function getNodeSqliteDriverErrorReason(error: NodeSqliteError): TsSqlErrorReaso
  */
 function isNodeSqliteEngineError(error: unknown): error is NodeSqliteEngineError {
     const sqliteError = error as NodeSqliteError
-    return !!sqliteError
-        && typeof sqliteError.errcode === 'number'
-        && typeof sqliteError.code === 'string'
-        && sqliteError.code.startsWith('ERR_SQLITE_')
+    return !!sqliteError && typeof sqliteError.errcode === 'number' && typeof sqliteError.code === 'string' && sqliteError.code.startsWith('ERR_SQLITE_')
 }
 
 /** Tells whether the error has an `ERR_SQLITE_` code, with or without a SQLite result code. */
@@ -242,9 +267,13 @@ function normalizeMessage(message: string): string {
  * one of its methods.
  */
 function isNodeSqliteConfigurationMessage(message: string): boolean {
-    return message === 'Limit value must be a non-negative integer or Infinity.'
-        || message === 'Limit value must be non-negative.'
-        || /^The "options(?:\.(?:open|readOnly|enableForeignKeyConstraints|enableDoubleQuotedStringLiterals|allowExtension|timeout|readBigInts|returnArrays|allowBareNamedParameters|allowUnknownNamedParameters|defensive|limits(?:\.[^"]+)?|useBigIntArguments|varargs|deterministic|directOnly|inverse|table|db|dbName|start|step|rate|source|target|progress|onConflict|filter))?" argument must be (?:a |an )?.+\.$/.test(message)
+    return (
+        message === 'Limit value must be a non-negative integer or Infinity.' ||
+        message === 'Limit value must be non-negative.' ||
+        /^The "options(?:\.(?:open|readOnly|enableForeignKeyConstraints|enableDoubleQuotedStringLiterals|allowExtension|timeout|readBigInts|returnArrays|allowBareNamedParameters|allowUnknownNamedParameters|defensive|limits(?:\.[^"]+)?|useBigIntArguments|varargs|deterministic|directOnly|inverse|table|db|dbName|start|step|rate|source|target|progress|onConflict|filter))?" argument must be (?:a |an )?.+\.$/.test(
+            message,
+        )
+    )
 }
 
 /** Tells whether the message is the one `node:sqlite` raises for an invalid path of the database. */

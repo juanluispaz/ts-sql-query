@@ -57,7 +57,8 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
      * `'int'`, or its class, converted by the type adapter given, if any: it doesn't take null
      */
     protected column<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'required'>
-    protected column(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
+    protected column(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): any {
+        // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         return declaredColumn(this, name, type, adapter)
     }
 
@@ -71,7 +72,8 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
      * `'int'`, or its class, converted by the type adapter given, if any: it takes null
      */
     protected optionalColumn<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'>
-    protected optionalColumn(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
+    protected optionalColumn(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): any {
+        // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         return asOptionalViewColumn(declaredColumn(this, name, type, adapter))
     }
 
@@ -80,14 +82,27 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
      * given by its name, like `'int'`, or its class and returns the computation, written in the query each time the
      * column is used. It can be read, but not set
      */
-    protected virtualColumnFromFragment<TYPE extends DataTypeName>(type: TYPE, fn: (fragment: DataTypeFragmentOfName<TYPE, NNoTableOrViewRequiredFrom<SOURCE>, 'required'>) => DataTypeInputOfName<TYPE, NSourceAllowingNoTableOrViewRequired<SOURCE>, 'required'>, adapter?: TypeAdapter): DataTypeValueSourceOfName<TYPE, SOURCE, 'required'>
+    protected virtualColumnFromFragment<TYPE extends DataTypeName>(
+        type: TYPE,
+        fn: (
+            fragment: DataTypeFragmentOfName<TYPE, NNoTableOrViewRequiredFrom<SOURCE>, 'required'>,
+        ) => DataTypeInputOfName<TYPE, NSourceAllowingNoTableOrViewRequired<SOURCE>, 'required'>,
+        adapter?: TypeAdapter,
+    ): DataTypeValueSourceOfName<TYPE, SOURCE, 'required'>
     /**
      * Declares a required column that isn't in the database: the function receives a SQL fragment of the data type
      * given by its name, like `'int'`, or its class and returns the computation, written in the query each time the
      * column is used. It can be read, but not set
      */
-    protected virtualColumnFromFragment<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'required'>) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'required'>
-    protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
+    protected virtualColumnFromFragment<TYPE extends AnyNullableType>(
+        type: TypeClass<TYPE>,
+        fn: (
+            fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'required'>,
+        ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>,
+        adapter?: TypeAdapter,
+    ): ValueSource<SOURCE, TYPE, 'required'>
+    protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any {
+        // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         return virtualColumnOfFragment(type, fn, 'required', adapter)
     }
 
@@ -96,14 +111,27 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
      * given by its name, like `'int'`, or its class and returns the computation, written in the query each time the
      * column is used. It can be read, but not set
      */
-    protected optionalVirtualColumnFromFragment<TYPE extends DataTypeName>(type: TYPE, fn: (fragment: DataTypeFragmentOfName<TYPE, NNoTableOrViewRequiredFrom<SOURCE>, 'optional'>) => DataTypeInputOfName<TYPE, NSourceAllowingNoTableOrViewRequired<SOURCE>, 'optional'>, adapter?: TypeAdapter): DataTypeValueSourceOfName<TYPE, SOURCE, 'optional'>
+    protected optionalVirtualColumnFromFragment<TYPE extends DataTypeName>(
+        type: TYPE,
+        fn: (
+            fragment: DataTypeFragmentOfName<TYPE, NNoTableOrViewRequiredFrom<SOURCE>, 'optional'>,
+        ) => DataTypeInputOfName<TYPE, NSourceAllowingNoTableOrViewRequired<SOURCE>, 'optional'>,
+        adapter?: TypeAdapter,
+    ): DataTypeValueSourceOfName<TYPE, SOURCE, 'optional'>
     /**
      * Declares an optional column that isn't in the database: the function receives a SQL fragment of the data type
      * given by its name, like `'int'`, or its class and returns the computation, written in the query each time the
      * column is used. It can be read, but not set
      */
-    protected optionalVirtualColumnFromFragment<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'optional'>) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'>
-    protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
+    protected optionalVirtualColumnFromFragment<TYPE extends AnyNullableType>(
+        type: TypeClass<TYPE>,
+        fn: (
+            fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'optional'>,
+        ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>,
+        adapter?: TypeAdapter,
+    ): ValueSource<SOURCE, TYPE, 'optional'>
+    protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any {
+        // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         return virtualColumnOfFragment(type, fn, 'optional', adapter)
     }
 }

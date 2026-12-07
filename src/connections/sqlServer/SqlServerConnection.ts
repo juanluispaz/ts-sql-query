@@ -42,7 +42,8 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
      */
     protected override transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
         const declared = context.requestedSqlDataType
-        const sqlDataType = declared !== undefined && sqlDataTypeDescribes(declared, context.requestedType) ? declared : typeSqlDataTypeOf(context.requestedType)
+        const sqlDataType =
+            declared !== undefined && sqlDataTypeDescribes(declared, context.requestedType) ? declared : typeSqlDataTypeOf(context.requestedType)
         if (context.output === 'resultColumn' && sqlDataType?.family === 'exact numeric' && !(sqlDataType.scale === 0 && sqlDataType.bytes !== undefined)) {
             // The text of a decimal orders as a text, not as the number; two equal decimals of a column give the same
             // text, but of two columns of different scales (in the arms of a compound query) not, 1.5 and 1.50
@@ -70,7 +71,6 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
         return super.transformProjection(sql, context)
     }
 
-
     /**
      * Minimum SQL Server version the generated SQL must support, encoded as
      * `major * 1_000_000 + minor * 1_000 + patch` (e.g. `16_000_000` for SQL
@@ -90,7 +90,7 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
      *     the native `current_date` keyword instead of `cast(getdate() as
      *     date)`.
      */
-    protected declare compatibilityVersion: number
+    declare protected compatibilityVersion: number
 
     /**
      * Controls whether `.length()` counts trailing blanks on SQL Server.
@@ -164,8 +164,6 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
      */
     protected libraryFunctions: 'installed' | 'not installed' = 'not installed'
 
-
-
     /**
      * Collation forced on the **match** operands of `.replaceAll(...)`.
      *
@@ -198,13 +196,21 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
      * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
      * insert
      */
-    protected sequence<TYPE extends DataTypeName>(name: string, type: TYPE, adapter?: TypeAdapter): Sequence<DataTypeValueSourceOfName<TYPE, NNoTableOrViewRequired<NConnection<'sqlServer', NAME>>, 'required'>>
+    protected sequence<TYPE extends DataTypeName>(
+        name: string,
+        type: TYPE,
+        adapter?: TypeAdapter,
+    ): Sequence<DataTypeValueSourceOfName<TYPE, NNoTableOrViewRequired<NConnection<'sqlServer', NAME>>, 'required'>>
     /**
      * A sequence of the database, with its name and the data type of its values, declared as a property of the
      * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
      * insert
      */
-    protected sequence<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'sqlServer', NAME>>, TYPE, 'required'>>
+    protected sequence<TYPE extends AnyNullableType>(
+        name: string,
+        type: TypeClass<TYPE>,
+        adapter?: TypeAdapter,
+    ): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'sqlServer', NAME>>, TYPE, 'required'>>
     protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): Sequence<any> {
         return sequenceOf(name, type, adapter)
     }
@@ -214,7 +220,9 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
      * is the default of SQL Server, and `'snapshot'` needs the `ALLOW_SNAPSHOT_ISOLATION` option of the database. SQL
      * Server has no access mode
      */
-    isolationLevel(level: 'read uncommitted' | 'read committed' | 'repeatable read' | 'snapshot' | 'serializable'): TransactionIsolationLevel<NConnection<'sqlServer', NAME>> {
+    isolationLevel(
+        level: 'read uncommitted' | 'read committed' | 'repeatable read' | 'snapshot' | 'serializable',
+    ): TransactionIsolationLevel<NConnection<'sqlServer', NAME>> {
         return beginTransactionOptsOf(level, undefined)
     }
 
@@ -234,7 +242,6 @@ class SqlServerConnectionImpl extends ConnectionImpl {
     }
 }
 
-
 /** The type of the name as SQL Server writes it (`varchar(50)`, `nvarchar(max)`, `datetime2(3)`), aliases accepted */
 function sqlServerFamilyOf(nativeName: string): SqlDataType {
     const { key, args } = nativeTypeParts(nativeName)
@@ -242,39 +249,85 @@ function sqlServerFamilyOf(nativeName: string): SqlDataType {
     const n1 = argumentNumber(args[1])
     const isMax = args[0]?.trim().toLowerCase() === 'max'
     switch (key) {
-        case 'tinyint': return { family: 'exact numeric', scale: 0, bytes: 1, unsigned: true }
-        case 'smallint': return { family: 'exact numeric', scale: 0, bytes: 2 }
-        case 'int': case 'integer': return { family: 'exact numeric', scale: 0, bytes: 4 }
-        case 'bigint': return { family: 'exact numeric', scale: 0, bytes: 8 }
-        case 'decimal': case 'dec': case 'numeric': return { family: 'exact numeric', precision: n0 ?? 18, scale: n1 ?? 0 }
-        case 'money': return { family: 'money', scale: 4 }
-        case 'smallmoney': return { family: 'money', scale: 4 }
-        case 'real': return { family: 'approximate numeric', precision: 24 }
-        case 'float': case 'double precision': return { family: 'approximate numeric', precision: n0 !== undefined && n0 <= 24 ? 24 : 53 }
-        case 'bit': return { family: 'boolean' }
-        case 'char': case 'character': return { family: 'character string', length: n0 ?? 1, fixed: true, national: false }
-        case 'varchar': case 'char varying': case 'character varying': return isMax ? { family: 'character string', national: false, largeObject: true } : { family: 'character string', length: n0 ?? 1, national: false }
-        case 'nchar': case 'national char': case 'national character': return { family: 'character string', length: n0 ?? 1, fixed: true, national: true }
-        case 'nvarchar': case 'national char varying': case 'national character varying': return isMax ? { family: 'character string', national: true, largeObject: true } : { family: 'character string', length: n0 ?? 1, national: true }
-        case 'text': return { family: 'character string', national: false, largeObject: true }
-        case 'ntext': case 'national text': return { family: 'character string', national: true, largeObject: true }
-        case 'binary': return { family: 'binary string', length: n0 ?? 1, fixed: true }
-        case 'varbinary': case 'binary varying':
+        case 'tinyint':
+            return { family: 'exact numeric', scale: 0, bytes: 1, unsigned: true }
+        case 'smallint':
+            return { family: 'exact numeric', scale: 0, bytes: 2 }
+        case 'int':
+        case 'integer':
+            return { family: 'exact numeric', scale: 0, bytes: 4 }
+        case 'bigint':
+            return { family: 'exact numeric', scale: 0, bytes: 8 }
+        case 'decimal':
+        case 'dec':
+        case 'numeric':
+            return { family: 'exact numeric', precision: n0 ?? 18, scale: n1 ?? 0 }
+        case 'money':
+            return { family: 'money', scale: 4 }
+        case 'smallmoney':
+            return { family: 'money', scale: 4 }
+        case 'real':
+            return { family: 'approximate numeric', precision: 24 }
+        case 'float':
+        case 'double precision':
+            return { family: 'approximate numeric', precision: n0 !== undefined && n0 <= 24 ? 24 : 53 }
+        case 'bit':
+            return { family: 'boolean' }
+        case 'char':
+        case 'character':
+            return { family: 'character string', length: n0 ?? 1, fixed: true, national: false }
+        case 'varchar':
+        case 'char varying':
+        case 'character varying':
+            return isMax ? { family: 'character string', national: false, largeObject: true } : { family: 'character string', length: n0 ?? 1, national: false }
+        case 'nchar':
+        case 'national char':
+        case 'national character':
+            return { family: 'character string', length: n0 ?? 1, fixed: true, national: true }
+        case 'nvarchar':
+        case 'national char varying':
+        case 'national character varying':
+            return isMax ? { family: 'character string', national: true, largeObject: true } : { family: 'character string', length: n0 ?? 1, national: true }
+        case 'text':
+            return { family: 'character string', national: false, largeObject: true }
+        case 'ntext':
+        case 'national text':
+            return { family: 'character string', national: true, largeObject: true }
+        case 'binary':
+            return { family: 'binary string', length: n0 ?? 1, fixed: true }
+        case 'varbinary':
+        case 'binary varying':
             return isMax ? { family: 'binary string', largeObject: true } : { family: 'binary string', length: n0 ?? 1 }
-        case 'image': return { family: 'binary string', largeObject: true }
-        case 'date': return { family: 'datetime', fields: 'date' }
-        case 'time': return { family: 'datetime', fields: 'time', precision: n0 ?? 7, timeZone: 'none' }
-        case 'datetime2': return { family: 'datetime', fields: 'timestamp', precision: n0 ?? 7, timeZone: 'none' }
-        case 'datetime': return { family: 'datetime', fields: 'timestamp', precision: 3, timeZone: 'none' }
-        case 'smalldatetime': return { family: 'datetime', fields: 'timestamp', precision: 0, timeZone: 'none' }
-        case 'datetimeoffset': return { family: 'datetime', fields: 'timestamp', precision: n0 ?? 7, timeZone: 'kept' }
-        case 'uniqueidentifier': return { family: 'uuid' }
-        case 'xml': return { family: 'document', format: 'xml' }
-        case 'json': return { family: 'document', format: 'json' }
-        case 'geometry': case 'geography': return { family: 'spatial', model: key }
-        case 'rowversion': case 'timestamp': return { family: 'row version' }
-        case 'sql_variant': return { family: 'variant' }
-        case 'hierarchyid': return { family: 'hierarchy' }
+        case 'image':
+            return { family: 'binary string', largeObject: true }
+        case 'date':
+            return { family: 'datetime', fields: 'date' }
+        case 'time':
+            return { family: 'datetime', fields: 'time', precision: n0 ?? 7, timeZone: 'none' }
+        case 'datetime2':
+            return { family: 'datetime', fields: 'timestamp', precision: n0 ?? 7, timeZone: 'none' }
+        case 'datetime':
+            return { family: 'datetime', fields: 'timestamp', precision: 3, timeZone: 'none' }
+        case 'smalldatetime':
+            return { family: 'datetime', fields: 'timestamp', precision: 0, timeZone: 'none' }
+        case 'datetimeoffset':
+            return { family: 'datetime', fields: 'timestamp', precision: n0 ?? 7, timeZone: 'kept' }
+        case 'uniqueidentifier':
+            return { family: 'uuid' }
+        case 'xml':
+            return { family: 'document', format: 'xml' }
+        case 'json':
+            return { family: 'document', format: 'json' }
+        case 'geometry':
+        case 'geography':
+            return { family: 'spatial', model: key }
+        case 'rowversion':
+        case 'timestamp':
+            return { family: 'row version' }
+        case 'sql_variant':
+            return { family: 'variant' }
+        case 'hierarchyid':
+            return { family: 'hierarchy' }
         case 'vector': {
             const element = args[1]?.trim().toLowerCase() === 'float16' ? 'float16' : 'float32'
             return { family: 'vector', dimensions: n0, element }
@@ -282,7 +335,6 @@ function sqlServerFamilyOf(nativeName: string): SqlDataType {
     }
     return { family: 'user-defined', name: nativeName.trim() }
 }
-
 
 /** The type of SQL Server for the SQL data type, in that version, or undefined when SQL Server can't hold it */
 function sqlServerNativeSqlDataTypeOf(sqlDataType: SqlDataType, compatibilityVersion: number): string | undefined {

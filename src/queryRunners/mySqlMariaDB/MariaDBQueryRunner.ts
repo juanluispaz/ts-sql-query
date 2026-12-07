@@ -59,7 +59,6 @@ function insertIdOf(result: UpsertResult): number | bigint | null {
     return result.affectedRows === 0 ? null : result.insertId
 }
 
-
 /** The options of MariaDBQueryRunner */
 export interface MariaDBQueryRunnerConfig {
     /** The database: 'mariaDB' by default; the connection sets its own when it receives the query runner */
@@ -111,17 +110,26 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
     }
 
     protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
-        return this.rejectWhenRolledBackByTheDatabase() || this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params)).catch(this.statementOfTheTransactionFailed)
+        return (
+            this.rejectWhenRolledBackByTheDatabase() ||
+            this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params)).catch(this.statementOfTheTransactionFailed)
+        )
     }
     protected executeMutation(query: string, params: any[]): Promise<number> {
-        return this.rejectWhenRolledBackByTheDatabase() || this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params)).then(affectedRowsOf, this.statementOfTheTransactionFailed)
+        return (
+            this.rejectWhenRolledBackByTheDatabase() ||
+            this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params)).then(affectedRowsOf, this.statementOfTheTransactionFailed)
+        )
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {
         if (this.containsInsertReturningClause(query, params)) {
             return super.executeInsertReturningLastInsertedId(query, params)
         }
 
-        return this.rejectWhenRolledBackByTheDatabase() || this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params)).then(insertIdOf, this.statementOfTheTransactionFailed)
+        return (
+            this.rejectWhenRolledBackByTheDatabase() ||
+            this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params)).then(insertIdOf, this.statementOfTheTransactionFailed)
+        )
     }
     protected override isTransactionOpenInTheDatabase(error: unknown): boolean | undefined {
         return isTransactionOpenAfterMySqlMariaDBError(this.getErrorReason(error))

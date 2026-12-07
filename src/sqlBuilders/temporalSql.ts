@@ -48,7 +48,18 @@ export function secondsWithFraction(seconds: string, nanoseconds: string): strin
 export type DurationField = 'years' | 'months' | 'weeks' | 'days' | 'hours' | 'minutes' | 'seconds' | 'milliseconds' | 'microseconds' | 'nanoseconds'
 
 /** The names of the fields of a duration, from the largest */
-export const durationFieldNamesInOrder = ['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds', 'milliseconds', 'microseconds', 'nanoseconds'] as const
+export const durationFieldNamesInOrder = [
+    'years',
+    'months',
+    'weeks',
+    'days',
+    'hours',
+    'minutes',
+    'seconds',
+    'milliseconds',
+    'microseconds',
+    'nanoseconds',
+] as const
 
 /** The SQL in parentheses, unless it is a name, a number or a parameter (with its sign), or it is in parentheses already */
 export function groupedSql(sql: string | undefined): string | undefined {
@@ -99,14 +110,22 @@ export function timeOfDurationFieldsIsOfTheQuery(fields: DurationFieldsGiven): b
 
 /** The nanoseconds of the seconds and the fraction of a duration of fields that are numbers */
 export function nanosecondsOfNumberFields(fields: DurationFieldsGiven): bigint {
-    return (typeof fields.seconds === 'number' ? BigInt(fields.seconds) * 1_000_000_000n : 0n) + (typeof fields.milliseconds === 'number' ? BigInt(fields.milliseconds) * 1_000_000n : 0n)
-        + (typeof fields.microseconds === 'number' ? BigInt(fields.microseconds) * 1000n : 0n) + (typeof fields.nanoseconds === 'number' ? BigInt(fields.nanoseconds) : 0n)
+    return (
+        (typeof fields.seconds === 'number' ? BigInt(fields.seconds) * 1_000_000_000n : 0n) +
+        (typeof fields.milliseconds === 'number' ? BigInt(fields.milliseconds) * 1_000_000n : 0n) +
+        (typeof fields.microseconds === 'number' ? BigInt(fields.microseconds) * 1000n : 0n) +
+        (typeof fields.nanoseconds === 'number' ? BigInt(fields.nanoseconds) : 0n)
+    )
 }
 
 /** The whole seconds of the time of a duration of fields that are numbers */
 export function secondsOfNumberFields(fields: DurationFieldsGiven): number {
-    return numberField(fields.hours, 3600) + numberField(fields.minutes, 60) + numberField(fields.seconds, 1)
-        + Math.trunc((numberField(fields.milliseconds, 1_000_000) + numberField(fields.microseconds, 1000) + numberField(fields.nanoseconds, 1)) / 1_000_000_000)
+    return (
+        numberField(fields.hours, 3600) +
+        numberField(fields.minutes, 60) +
+        numberField(fields.seconds, 1) +
+        Math.trunc((numberField(fields.milliseconds, 1_000_000) + numberField(fields.microseconds, 1000) + numberField(fields.nanoseconds, 1)) / 1_000_000_000)
+    )
 }
 
 /** A field that is a number, times its factor; 0 for another field */
@@ -124,7 +143,8 @@ export function durationOfFieldsHasPart(fields: DurationFieldsGiven, part: 'M' |
     const ms = fields.milliseconds
     const us = fields.microseconds
     const ns = fields.nanoseconds
-    const fractionOfTheQuery = (ms !== undefined && typeof ms !== 'number') || (us !== undefined && typeof us !== 'number') || (ns !== undefined && typeof ns !== 'number')
+    const fractionOfTheQuery =
+        (ms !== undefined && typeof ms !== 'number') || (us !== undefined && typeof us !== 'number') || (ns !== undefined && typeof ns !== 'number')
     const fractionNumber = (typeof ms === 'number' ? ms * 1_000_000 : 0) + (typeof us === 'number' ? us * 1000 : 0) + (typeof ns === 'number' ? ns : 0)
     switch (part) {
         case 'M':
@@ -132,7 +152,13 @@ export function durationOfFieldsHasPart(fields: DurationFieldsGiven, part: 'M' |
         case 'D':
             return addsSomething(fields.weeks) || addsSomething(fields.days)
         case 'S':
-            return addsSomething(fields.hours) || addsSomething(fields.minutes) || addsSomething(fields.seconds) || fractionOfTheQuery || Math.trunc(fractionNumber / 1_000_000_000) !== 0
+            return (
+                addsSomething(fields.hours) ||
+                addsSomething(fields.minutes) ||
+                addsSomething(fields.seconds) ||
+                fractionOfTheQuery ||
+                Math.trunc(fractionNumber / 1_000_000_000) !== 0
+            )
         default:
             return fractionOfTheQuery || fractionNumber % 1_000_000_000 !== 0
     }
@@ -184,8 +210,15 @@ export function largestFieldOf(duration: TemporalDuration): number {
 
 /** Whether the fields of a with are only an hour, a minute or a second, at least one (see _withWholeTime) */
 export function withChangesOnlyWholeTime(given: PlainTemporalFields): boolean {
-    return given.year === undefined && given.month === undefined && given.day === undefined && given.millisecond === undefined && given.microsecond === undefined && given.nanosecond === undefined
-        && (given.hour !== undefined || given.minute !== undefined || given.second !== undefined)
+    return (
+        given.year === undefined &&
+        given.month === undefined &&
+        given.day === undefined &&
+        given.millisecond === undefined &&
+        given.microsecond === undefined &&
+        given.nanosecond === undefined &&
+        (given.hour !== undefined || given.minute !== undefined || given.second !== undefined)
+    )
 }
 
 /** The SQL negated with a minus; between parentheses when it starts with one, since `--` starts a comment */
@@ -230,12 +263,27 @@ export interface PlainTemporalDifferenceSql {
 
 /** The position of each unit, from the year */
 export const unitIndex: Record<string, number | undefined> = {
-    year: 0, month: 1, week: 2, day: 3, hour: 4, minute: 5, second: 6, millisecond: 7, microsecond: 8, nanosecond: 9,
+    year: 0,
+    month: 1,
+    week: 2,
+    day: 3,
+    hour: 4,
+    minute: 5,
+    second: 6,
+    millisecond: 7,
+    microsecond: 8,
+    nanosecond: 9,
 }
 
 /** The nanoseconds of each unit of the time, and of the day */
 export const nanosecondsOfUnit: Record<string, bigint | undefined> = {
-    day: 86_400_000_000_000n, hour: 3_600_000_000_000n, minute: 60_000_000_000n, second: 1_000_000_000n, millisecond: 1_000_000n, microsecond: 1000n, nanosecond: 1n,
+    day: 86_400_000_000_000n,
+    hour: 3_600_000_000_000n,
+    minute: 60_000_000_000n,
+    second: 1_000_000_000n,
+    millisecond: 1_000_000n,
+    microsecond: 1000n,
+    nanosecond: 1n,
 }
 
 /**
@@ -253,6 +301,8 @@ export interface ZonedDurationPartsSql {
 export function secondsOfNanosecondsText(nanoseconds: bigint): string {
     const negative = nanoseconds < 0n
     const absolute = negative ? -nanoseconds : nanoseconds
-    const fraction = String(absolute % 1_000_000_000n).padStart(9, '0').replace(/0+$/, '')
+    const fraction = String(absolute % 1_000_000_000n)
+        .padStart(9, '0')
+        .replace(/0+$/, '')
     return (negative ? '-' : '') + String(absolute / 1_000_000_000n) + (fraction === '' ? '' : '.' + fraction)
 }

@@ -201,7 +201,7 @@ const reservedWords = reservedWordsOf({
     XMLSERIALIZE: true,
     XMLTABLE: true,
     XMLTOJSON: true,
-    XPATHTABLE: true
+    XPATHTABLE: true,
 })
 
 /** Whether the word, in any case, is quoted when it is an identifier */

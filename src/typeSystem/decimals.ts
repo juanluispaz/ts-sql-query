@@ -17,7 +17,10 @@ import { DoubleType, IntType } from './number.js'
  */
 export abstract class DecimalsType<VALUE_TYPE, TYPE_NAME extends string> extends MultipliableType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<DecimalsType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
+        typeName: TYPE_NAME,
+        ...options: never[]
+    ) => DataTypeOfClass<DecimalsType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = decimalSqlDataType
 
     /**
@@ -52,7 +55,6 @@ export abstract class DecimalsType<VALUE_TYPE, TYPE_NAME extends string> extends
     round(): any {
         return operation0(this, '_round', computedTypeClassOf(this))
     }
-
 
     /** e raised to the number, `exp(x)`, as a double: it can't be exact */
     exp(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
@@ -124,7 +126,9 @@ export abstract class DecimalsType<VALUE_TYPE, TYPE_NAME extends string> extends
     /**
      * The number raised to the power given, `power(x, value)`, as a double: it can't be exact; null when either is null
      */
-    power<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    power<VALUE extends NumberOperand>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     power(value: any): any {
         return operation1(this, '_power', value, DoubleType)
     }
@@ -137,7 +141,9 @@ export abstract class DecimalsType<VALUE_TYPE, TYPE_NAME extends string> extends
      * The logarithm of the number in the base given, `log(base, x)` (`log(x, base)` on SQL Server), as a double: it
      * can't be exact; null when either is null
      */
-    logn<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    logn<VALUE extends NumberOperand>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     logn(value: any): any {
         return operation1(this, '_logn', value, DoubleType)
     }
@@ -150,7 +156,9 @@ export abstract class DecimalsType<VALUE_TYPE, TYPE_NAME extends string> extends
      * The number rounded to the decimals given, `round(x, decimals)`, of the same data type: exact; ties go away from
      * zero. A number of decimals given with a fraction is rounded to an integer; null when either is null
      */
-    roundn<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    roundn<VALUE extends NumberOperand>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     roundn(value: any): any {
         return operation1(this, '_roundn', value, computedTypeClassOf(this))
     }
@@ -163,7 +171,9 @@ export abstract class DecimalsType<VALUE_TYPE, TYPE_NAME extends string> extends
      * The arc tangent of the number divided by the one given, `atan2(x, value)` (`atn2` on SQL Server), in radians and
      * in the quadrant of the signs of both, as a double: it can't be exact; null when either is null
      */
-    atan2<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    atan2<VALUE extends NumberOperand>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     atan2(value: any): any {
         return operation1(this, '_atan2', value, DoubleType)
     }

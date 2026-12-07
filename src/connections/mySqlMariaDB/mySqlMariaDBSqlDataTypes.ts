@@ -4,10 +4,31 @@ import { argumentNumber, nativeNameFor, nativeTypeParts, unquotedArgument } from
 type MySqlMariaDB = 'mySql' | 'mariaDB'
 
 const integers: { readonly [name: string]: 1 | 2 | 3 | 4 | 8 } = {
-    tinyint: 1, int1: 1, smallint: 2, int2: 2, mediumint: 3, int3: 3, middleint: 3, int: 4, integer: 4, int4: 4, bigint: 8, int8: 8,
+    tinyint: 1,
+    int1: 1,
+    smallint: 2,
+    int2: 2,
+    mediumint: 3,
+    int3: 3,
+    middleint: 3,
+    int: 4,
+    integer: 4,
+    int4: 4,
+    bigint: 8,
+    int8: 8,
 }
-const texts: readonly [name: string, length: number][] = [['tinytext', 255], ['text', 65535], ['mediumtext', 16777215], ['longtext', 4294967295]]
-const blobs: readonly [name: string, length: number][] = [['tinyblob', 255], ['blob', 65535], ['mediumblob', 16777215], ['longblob', 4294967295]]
+const texts: readonly [name: string, length: number][] = [
+    ['tinytext', 255],
+    ['text', 65535],
+    ['mediumtext', 16777215],
+    ['longtext', 4294967295],
+]
+const blobs: readonly [name: string, length: number][] = [
+    ['tinyblob', 255],
+    ['blob', 65535],
+    ['mediumblob', 16777215],
+    ['longblob', 4294967295],
+]
 const geometries = ['geometry', 'point', 'linestring', 'polygon', 'multipoint', 'multilinestring', 'multipolygon', 'geometrycollection']
 
 /** The type of the name as MySQL or MariaDB writes it (`COLUMN_TYPE`), aliases accepted, without its native name */
@@ -31,31 +52,66 @@ function mySqlMariaDBFamilyOf(nativeName: string, database: MySqlMariaDB): SqlDa
         return { family: 'exact numeric', scale: 0, bytes, unsigned: unsigned || undefined }
     }
     switch (key) {
-        case 'bool': case 'boolean': return { family: 'boolean' }
-        case 'decimal': case 'dec': case 'numeric': case 'fixed':
+        case 'bool':
+        case 'boolean':
+            return { family: 'boolean' }
+        case 'decimal':
+        case 'dec':
+        case 'numeric':
+        case 'fixed':
             return { family: 'exact numeric', precision: n0 ?? 10, scale: n1 ?? 0, unsigned: unsigned || undefined }
-        case 'float': case 'float4': return { family: 'approximate numeric', precision: n0 !== undefined && args.length === 1 && n0 > 24 ? 53 : 24 }
-        case 'double': case 'double precision': case 'real': case 'float8': return { family: 'approximate numeric', precision: 53 }
-        case 'bit': return { family: 'bit string', length: n0 ?? 1, fixed: true }
-        case 'char': case 'character': return { family: 'character string', length: n0 ?? 1, fixed: true }
-        case 'varchar': case 'character varying': return { family: 'character string', length: n0 }
-        case 'nchar': case 'national char': case 'national character': return { family: 'character string', length: n0 ?? 1, fixed: true, national: true }
-        case 'nvarchar': case 'national varchar': case 'national character varying': case 'nchar varchar': return { family: 'character string', length: n0, national: true }
-        case 'binary': return { family: 'binary string', length: n0 ?? 1, fixed: true }
-        case 'varbinary': return { family: 'binary string', length: n0 }
-        case 'date': return { family: 'datetime', fields: 'date' }
-        case 'time': return { family: 'datetime', fields: 'time', precision: n0, timeZone: 'none' }
-        case 'datetime': return { family: 'datetime', fields: 'timestamp', precision: n0, timeZone: 'none' }
-        case 'timestamp': return { family: 'datetime', fields: 'timestamp', precision: n0, timeZone: 'session' }
-        case 'year': return { family: 'datetime', fields: 'year' }
-        case 'json': return { family: 'document', format: 'json' }
-        case 'enum': case 'set': return { family: 'enumeration', values: args.map(unquotedArgument), multiple: key === 'set' || undefined }
-        case 'geomcollection': return { family: 'spatial', model: 'geometry', subtype: 'geometrycollection' }
-        case 'vector': return { family: 'vector', dimensions: n0, element: 'float32' }
+        case 'float':
+        case 'float4':
+            return { family: 'approximate numeric', precision: n0 !== undefined && args.length === 1 && n0 > 24 ? 53 : 24 }
+        case 'double':
+        case 'double precision':
+        case 'real':
+        case 'float8':
+            return { family: 'approximate numeric', precision: 53 }
+        case 'bit':
+            return { family: 'bit string', length: n0 ?? 1, fixed: true }
+        case 'char':
+        case 'character':
+            return { family: 'character string', length: n0 ?? 1, fixed: true }
+        case 'varchar':
+        case 'character varying':
+            return { family: 'character string', length: n0 }
+        case 'nchar':
+        case 'national char':
+        case 'national character':
+            return { family: 'character string', length: n0 ?? 1, fixed: true, national: true }
+        case 'nvarchar':
+        case 'national varchar':
+        case 'national character varying':
+        case 'nchar varchar':
+            return { family: 'character string', length: n0, national: true }
+        case 'binary':
+            return { family: 'binary string', length: n0 ?? 1, fixed: true }
+        case 'varbinary':
+            return { family: 'binary string', length: n0 }
+        case 'date':
+            return { family: 'datetime', fields: 'date' }
+        case 'time':
+            return { family: 'datetime', fields: 'time', precision: n0, timeZone: 'none' }
+        case 'datetime':
+            return { family: 'datetime', fields: 'timestamp', precision: n0, timeZone: 'none' }
+        case 'timestamp':
+            return { family: 'datetime', fields: 'timestamp', precision: n0, timeZone: 'session' }
+        case 'year':
+            return { family: 'datetime', fields: 'year' }
+        case 'json':
+            return { family: 'document', format: 'json' }
+        case 'enum':
+        case 'set':
+            return { family: 'enumeration', values: args.map(unquotedArgument), multiple: key === 'set' || undefined }
+        case 'geomcollection':
+            return { family: 'spatial', model: 'geometry', subtype: 'geometrycollection' }
+        case 'vector':
+            return { family: 'vector', dimensions: n0, element: 'float32' }
     }
     for (let i = 0, length = texts.length; i < length; i++) {
         const text = texts[i]!
-        if (key === text[0] || key === 'long varchar' && text[0] === 'mediumtext') {
+        if (key === text[0] || (key === 'long varchar' && text[0] === 'mediumtext')) {
             return { family: 'character string', length: text[1], largeObject: true }
         }
     }
@@ -72,14 +128,22 @@ function mySqlMariaDBFamilyOf(nativeName: string, database: MySqlMariaDB): SqlDa
     }
     if (database === 'mariaDB') {
         switch (key) {
-            case 'uuid': return { family: 'uuid' }
-            case 'inet4': return { family: 'network address', kind: 'inet', ipFamily: 4 }
-            case 'inet6': return { family: 'network address', kind: 'inet', ipFamily: 6 }
-            case 'xmltype': return { family: 'document', format: 'xml' }
-            case 'clob': return { family: 'character string', length: 4294967295, largeObject: true }
-            case 'number': return { family: 'exact numeric', precision: n0, scale: n0 === undefined ? undefined : n1 ?? 0 }
-            case 'varchar2': return { family: 'character string', length: n0 }
-            case 'raw': return { family: 'binary string', length: n0 }
+            case 'uuid':
+                return { family: 'uuid' }
+            case 'inet4':
+                return { family: 'network address', kind: 'inet', ipFamily: 4 }
+            case 'inet6':
+                return { family: 'network address', kind: 'inet', ipFamily: 6 }
+            case 'xmltype':
+                return { family: 'document', format: 'xml' }
+            case 'clob':
+                return { family: 'character string', length: 4294967295, largeObject: true }
+            case 'number':
+                return { family: 'exact numeric', precision: n0, scale: n0 === undefined ? undefined : (n1 ?? 0) }
+            case 'varchar2':
+                return { family: 'character string', length: n0 }
+            case 'raw':
+                return { family: 'binary string', length: n0 }
         }
     }
     return { family: 'user-defined', name: nativeName.trim() }
@@ -113,7 +177,12 @@ function nameOfLength(types: readonly [name: string, length: number][], length: 
  * The type of MySQL or MariaDB for the SQL data type, in that version, or undefined when it can't hold it; a uuid as the
  * connection stores it (uuidStrategy)
  */
-export function mySqlMariaDBNativeSqlDataTypeOf(sqlDataType: SqlDataType, database: MySqlMariaDB, compatibilityVersion: number, uuidStrategy: string): string | undefined {
+export function mySqlMariaDBNativeSqlDataTypeOf(
+    sqlDataType: SqlDataType,
+    database: MySqlMariaDB,
+    compatibilityVersion: number,
+    uuidStrategy: string,
+): string | undefined {
     const mariaDB = database === 'mariaDB'
     const native = nativeNameFor(sqlDataType, database)
     if (native !== undefined) {
@@ -185,11 +254,17 @@ export function mySqlMariaDBNativeSqlDataTypeOf(sqlDataType: SqlDataType, databa
         case 'bit string':
             return (sqlDataType.length ?? 1) <= 64 ? 'bit(' + (sqlDataType.length ?? 1) + ')' : undefined
         case 'enumeration':
-            return sqlDataType.values === undefined ? undefined : (sqlDataType.multiple ? 'set' : 'enum') + '(' + sqlDataType.values.map(quoted).join(', ') + ')'
+            return sqlDataType.values === undefined
+                ? undefined
+                : (sqlDataType.multiple ? 'set' : 'enum') + '(' + sqlDataType.values.map(quoted).join(', ') + ')'
         case 'vector':
             // VECTOR came in MySQL 9.0 and MariaDB 11.7
             if (compatibilityVersion < (mariaDB ? 11_007_000 : 9_000_000)) return undefined
-            return sqlDataType.element === undefined || sqlDataType.element === 'float32' ? (sqlDataType.storage === 'sparse' ? undefined : 'vector' + precisionSuffix(sqlDataType.dimensions)) : undefined
+            return sqlDataType.element === undefined || sqlDataType.element === 'float32'
+                ? sqlDataType.storage === 'sparse'
+                    ? undefined
+                    : 'vector' + precisionSuffix(sqlDataType.dimensions)
+                : undefined
         case 'user-defined':
             return sqlDataType.name
         default:

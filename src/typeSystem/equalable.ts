@@ -22,8 +22,18 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
     declare [typeName]: `type:${TYPE_NAME}:`
     declare [operandTypeName]: `type:${TYPE_NAME}:`
     static override readonly [filterOperation] = exposeFilterOperations(this, NullableType, [
-        'equalsIfValue', 'equals', 'notEqualsIfValue', 'notEquals', 'isIfValue', 'is', 'isNotIfValue', 'isNot',
-        'inIfValue', 'in', 'notInIfValue', 'notIn',
+        'equalsIfValue',
+        'equals',
+        'notEqualsIfValue',
+        'notEquals',
+        'isIfValue',
+        'is',
+        'isNotIfValue',
+        'isNot',
+        'inIfValue',
+        'in',
+        'notInIfValue',
+        'notIn',
     ])
     declare [filterOperation]: (typeof EqualableType)[typeof filterOperation]
 
@@ -40,7 +50,10 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
     /** The statics of the data type `of` makes for its options: a family without options takes none */
     static [ofStatics](options: readonly unknown[]): OfStatics | undefined {
         if (options.length) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'of', value: options }, 'The data types of ' + this.name + ' take no options, only their type name')
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_CONFIGURATION', name: 'of', value: options },
+                'The data types of ' + this.name + ' take no options, only their type name',
+            )
         }
         return undefined
     }
@@ -62,7 +75,9 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * Whether this value is equal to the one given, SQL `=`. With a null on either side the result is
      * null, which a `where` doesn't match: use `is` to match a null
      */
-    equals<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    equals<VALUE extends OperandOf<this>>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     equals(value: any): any {
         return newSqlOperation1ValueSource('_equals', this, value, internalDataType('condition'), getOptionalType2(this, value))
     }
@@ -83,7 +98,9 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * Whether this value is different from the one given, SQL `<>`. With a null on either side the
      * result is null, which a `where` doesn't match: use `isNot` to compare with a null
      */
-    notEquals<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    notEquals<VALUE extends OperandOf<this>>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notEquals(value: any): any {
         return newSqlOperation1ValueSource('_notEquals', this, value, internalDataType('condition'), getOptionalType2(this, value))
     }
@@ -161,17 +178,23 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * Whether this value is one of the given ones, SQL `in`: a list of values, a value of the same data
      * type, or the rows of a select of one column. An empty list is always false
      */
-    in<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    in<VALUE extends OperandOf<this>>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /**
      * Whether this value is one of the given ones, SQL `in`: a list of values, a value of the same data
      * type, or the rows of a select of one column. An empty list is always false
      */
-    in<SOURCE2 extends NSource>(select: ExecutableSelectQueryLike<SOURCE2, OperandOf<this>, VALUE_TYPE>): ValueSource<SourceOf<this> | SOURCE2, BooleanType, OptionalityOf<this>>
+    in<SOURCE2 extends NSource>(
+        select: ExecutableSelectQueryLike<SOURCE2, OperandOf<this>, VALUE_TYPE>,
+    ): ValueSource<SourceOf<this> | SOURCE2, BooleanType, OptionalityOf<this>>
     /**
      * Whether this value is one of the given ones, SQL `in`: a list of values, a value of the same data
      * type, or the rows of a select of one column. An empty list is always false
      */
-    in<SOURCE2 extends NSource>(select: ExecutableSelectQueryLike<SOURCE2, OperandOf<this>, VALUE_TYPE | null | undefined>): ValueSource<SourceOf<this> | SOURCE2, BooleanType, 'optional'>
+    in<SOURCE2 extends NSource>(
+        select: ExecutableSelectQueryLike<SOURCE2, OperandOf<this>, VALUE_TYPE | null | undefined>,
+    ): ValueSource<SourceOf<this> | SOURCE2, BooleanType, 'optional'>
     in(value: any): any {
         return newSqlOperationInValueSource('_in', this, value, internalDataType('condition'), getOptionalTypeOfIn(this, value))
     }
@@ -195,19 +218,25 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * data type, or the rows of a select of one column. An empty list is always true. If the select
      * returns a null, no row matches: take the nulls out of it
      */
-    notIn<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    notIn<VALUE extends OperandOf<this>>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /**
      * Whether this value is none of the given ones, SQL `not in`: a list of values, a value of the same
      * data type, or the rows of a select of one column. An empty list is always true. If the select
      * returns a null, no row matches: take the nulls out of it
      */
-    notIn<SOURCE2 extends NSource>(select: ExecutableSelectQueryLike<SOURCE2, OperandOf<this>, VALUE_TYPE>): ValueSource<SourceOf<this> | SOURCE2, BooleanType, OptionalityOf<this>>
+    notIn<SOURCE2 extends NSource>(
+        select: ExecutableSelectQueryLike<SOURCE2, OperandOf<this>, VALUE_TYPE>,
+    ): ValueSource<SourceOf<this> | SOURCE2, BooleanType, OptionalityOf<this>>
     /**
      * Whether this value is none of the given ones, SQL `not in`: a list of values, a value of the same
      * data type, or the rows of a select of one column. An empty list is always true. If the select
      * returns a null, no row matches: take the nulls out of it
      */
-    notIn<SOURCE2 extends NSource>(select: ExecutableSelectQueryLike<SOURCE2, OperandOf<this>, VALUE_TYPE | null | undefined>): ValueSource<SourceOf<this> | SOURCE2, BooleanType, 'optional'>
+    notIn<SOURCE2 extends NSource>(
+        select: ExecutableSelectQueryLike<SOURCE2, OperandOf<this>, VALUE_TYPE | null | undefined>,
+    ): ValueSource<SourceOf<this> | SOURCE2, BooleanType, 'optional'>
     notIn(value: any): any {
         return newSqlOperationInValueSource('_notIn', this, value, internalDataType('condition'), getOptionalTypeOfIn(this, value))
     }
@@ -220,7 +249,9 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * As `in`, with the values given as arguments: each one a value or a value source of the same data
      * type. Without arguments it is always false
      */
-    inN<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(...value: Array<VALUE_TYPE | (OperandOf<this> & { [source]: SOURCE2, [optionalType]: OPTIONAL_TYPE2 })>): ValueSource<SourceOf<this> | SOURCE2, BooleanType, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
+    inN<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(
+        ...value: Array<VALUE_TYPE | (OperandOf<this> & { [source]: SOURCE2; [optionalType]: OPTIONAL_TYPE2 })>
+    ): ValueSource<SourceOf<this> | SOURCE2, BooleanType, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     inN(...value: any[]): any {
         return newSqlOperationInValueSource('_in', this, value, internalDataType('condition'), getOptionalTypeN(this, value))
     }
@@ -233,7 +264,9 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * As `notIn`, with the values given as arguments: each one a value or a value source of the same
      * data type. Without arguments it is always true
      */
-    notInN<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(...value: Array<VALUE_TYPE | (OperandOf<this> & { [source]: SOURCE2, [optionalType]: OPTIONAL_TYPE2 })>): ValueSource<SourceOf<this> | SOURCE2, BooleanType, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
+    notInN<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(
+        ...value: Array<VALUE_TYPE | (OperandOf<this> & { [source]: SOURCE2; [optionalType]: OPTIONAL_TYPE2 })>
+    ): ValueSource<SourceOf<this> | SOURCE2, BooleanType, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     notInN(...value: any[]): any {
         return newSqlOperationInValueSource('_notIn', this, value, internalDataType('condition'), getOptionalTypeN(this, value))
     }

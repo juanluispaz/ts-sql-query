@@ -14,31 +14,31 @@ const isolationLevelByDatabase: { [db in DatabaseType]: { [level in IsolationLev
     mariaDB: {
         'read uncommitted': 'read uncommitted',
         'read committed': 'read committed',
-        'snapshot': 'repeatable read',
-        'serializable': 'serializable',
+        snapshot: 'repeatable read',
+        serializable: 'serializable',
     },
     mySql: {
         'read uncommitted': 'read uncommitted',
         'read committed': 'read committed',
-        'snapshot': 'repeatable read',
-        'serializable': 'serializable',
+        snapshot: 'repeatable read',
+        serializable: 'serializable',
     },
     oracle: {
         'read committed': 'read committed',
-        'snapshot': 'serializable',
+        snapshot: 'serializable',
     },
     postgreSql: {
         'read committed': 'read committed',
-        'snapshot': 'repeatable read',
-        'serializable': 'serializable',
+        snapshot: 'repeatable read',
+        serializable: 'serializable',
     },
     sqlite: {},
     sqlServer: {
         'read uncommitted': 'read uncommitted',
         'read committed': 'read committed',
         'repeatable read': 'repeatable read',
-        'snapshot': 'snapshot',
-        'serializable': 'serializable',
+        snapshot: 'snapshot',
+        serializable: 'serializable',
     },
 }
 
@@ -53,7 +53,10 @@ export function databaseIsolationLevel(database: DatabaseType, level: string | u
     const levels = isolationLevelByDatabase[database]
     const result = Object.hasOwn(levels, level) ? levels[level as IsolationLevel] : undefined
     if (result === undefined) {
-        throw new TsSqlProcessingError({ reason: 'TRANSACTION_LEVEL_NOT_SUPPORTED', transactionLevel: level }, database + " doesn't support the transactions level: " + level)
+        throw new TsSqlProcessingError(
+            { reason: 'TRANSACTION_LEVEL_NOT_SUPPORTED', transactionLevel: level },
+            database + " doesn't support the transactions level: " + level,
+        )
     }
     return result
 }

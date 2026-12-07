@@ -109,7 +109,8 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * converted by the type adapter given, if any: each row gives its value, by the name of the property
      */
     protected column<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'required'> & Column
-    protected column(type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
+    protected column(type: string | AnyTypeClass, adapter?: TypeAdapter): any {
+        // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         // A `Values` view is writable: each real column receives a value in the
         // provided rows, so it must carry the writable-column marker (like a
         // table column, not a read-only view column). `asColumn()` sets it,
@@ -127,7 +128,8 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * converted by the type adapter given, if any: a row can leave it out, or give null
      */
     protected optionalColumn<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'> & Column
-    protected optionalColumn(type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
+    protected optionalColumn(type: string | AnyTypeClass, adapter?: TypeAdapter): any {
+        // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         return asOptionalColumn(declaredColumn(this, '', type, adapter))
     }
 
@@ -136,14 +138,27 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * given by its name, like `'int'`, or its class and returns the computation, written in the query each time the
      * column is used. It can be read, but not set
      */
-    protected virtualColumnFromFragment<TYPE extends DataTypeName>(type: TYPE, fn: (fragment: DataTypeFragmentOfName<TYPE, NNoTableOrViewRequiredFrom<SOURCE>, 'required'>) => DataTypeInputOfName<TYPE, NSourceAllowingNoTableOrViewRequired<SOURCE>, 'required'>, adapter?: TypeAdapter): DataTypeValueSourceOfName<TYPE, SOURCE, 'required'>
+    protected virtualColumnFromFragment<TYPE extends DataTypeName>(
+        type: TYPE,
+        fn: (
+            fragment: DataTypeFragmentOfName<TYPE, NNoTableOrViewRequiredFrom<SOURCE>, 'required'>,
+        ) => DataTypeInputOfName<TYPE, NSourceAllowingNoTableOrViewRequired<SOURCE>, 'required'>,
+        adapter?: TypeAdapter,
+    ): DataTypeValueSourceOfName<TYPE, SOURCE, 'required'>
     /**
      * Declares a required column that isn't in the database: the function receives a SQL fragment of the data type
      * given by its name, like `'int'`, or its class and returns the computation, written in the query each time the
      * column is used. It can be read, but not set
      */
-    protected virtualColumnFromFragment<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'required'>) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'required'>
-    protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
+    protected virtualColumnFromFragment<TYPE extends AnyNullableType>(
+        type: TypeClass<TYPE>,
+        fn: (
+            fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'required'>,
+        ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>,
+        adapter?: TypeAdapter,
+    ): ValueSource<SOURCE, TYPE, 'required'>
+    protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any {
+        // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         return virtualColumnOfFragment(type, fn, 'required', adapter)
     }
 
@@ -152,14 +167,27 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * given by its name, like `'int'`, or its class and returns the computation, written in the query each time the
      * column is used. It can be read, but not set
      */
-    protected optionalVirtualColumnFromFragment<TYPE extends DataTypeName>(type: TYPE, fn: (fragment: DataTypeFragmentOfName<TYPE, NNoTableOrViewRequiredFrom<SOURCE>, 'optional'>) => DataTypeInputOfName<TYPE, NSourceAllowingNoTableOrViewRequired<SOURCE>, 'optional'>, adapter?: TypeAdapter): DataTypeValueSourceOfName<TYPE, SOURCE, 'optional'>
+    protected optionalVirtualColumnFromFragment<TYPE extends DataTypeName>(
+        type: TYPE,
+        fn: (
+            fragment: DataTypeFragmentOfName<TYPE, NNoTableOrViewRequiredFrom<SOURCE>, 'optional'>,
+        ) => DataTypeInputOfName<TYPE, NSourceAllowingNoTableOrViewRequired<SOURCE>, 'optional'>,
+        adapter?: TypeAdapter,
+    ): DataTypeValueSourceOfName<TYPE, SOURCE, 'optional'>
     /**
      * Declares an optional column that isn't in the database: the function receives a SQL fragment of the data type
      * given by its name, like `'int'`, or its class and returns the computation, written in the query each time the
      * column is used. It can be read, but not set
      */
-    protected optionalVirtualColumnFromFragment<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'optional'>) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'>
-    protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
+    protected optionalVirtualColumnFromFragment<TYPE extends AnyNullableType>(
+        type: TypeClass<TYPE>,
+        fn: (
+            fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'optional'>,
+        ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>,
+        adapter?: TypeAdapter,
+    ): ValueSource<SOURCE, TYPE, 'optional'>
+    protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any {
+        // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         return virtualColumnOfFragment(type, fn, 'optional', adapter)
     }
 }
@@ -169,7 +197,10 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
  * each with its own values. Extend it, with your connection and a unique name of yours, declare each column with
  * `column` or `optionalColumn`, and create it with `Values.create`
  */
-export class Values<CONNECTION extends ConnectionLike<NDBWithType<'postgreSql' | 'sqlite' | 'sqlServer' | 'oracle' | 'mariaDB' | 'mySql'>>, NAME extends string> extends ValuesOf<NValues<CONNECTION[typeof connection], NAME>> {
+export class Values<
+    CONNECTION extends ConnectionLike<NDBWithType<'postgreSql' | 'sqlite' | 'sqlServer' | 'oracle' | 'mariaDB' | 'mySql'>>,
+    NAME extends string,
+> extends ValuesOf<NValues<CONNECTION[typeof connection], NAME>> {
     constructor(name: NAME, values: OpaqueValues) {
         super(name, values as any)
     }
@@ -179,7 +210,11 @@ export class Values<CONNECTION extends ConnectionLike<NDBWithType<'postgreSql' |
      * none it throws `CONSTANT_VALUES_VIEW_CANNOT_BE_EMPTY`). The rows go in the query as parameters, and the query
      * uses them as a table
      */
-    static create<T extends ValuesLike<any>>(type: new (name: NGetNameFrom<T[typeof source]>, values: OpaqueValues) => T, name: NGetNameFrom<T[typeof source]>, values: ReadonlyArray<MandatoryInsertSets<T, NoTableOrViewRequiredOfSameDB<T> | T, undefined>>): T {
+    static create<T extends ValuesLike<any>>(
+        type: new (name: NGetNameFrom<T[typeof source]>, values: OpaqueValues) => T,
+        name: NGetNameFrom<T[typeof source]>,
+        values: ReadonlyArray<MandatoryInsertSets<T, NoTableOrViewRequiredOfSameDB<T> | T, undefined>>,
+    ): T {
         if (values.length <= 0) {
             throw new TsSqlProcessingError({ reason: 'CONSTANT_VALUES_VIEW_CANNOT_BE_EMPTY' }, 'Values requires at least one element in the list')
         }
@@ -190,7 +225,7 @@ export class Values<CONNECTION extends ConnectionLike<NDBWithType<'postgreSql' |
         for (let i = 0, length = values.length; i < length; i++) {
             rows.push(flattenSets(result, undefined, values[i]))
         }
-        (result as unknown as ValuesRoot)[impl].values = rows
+        ;(result as unknown as ValuesRoot)[impl].values = rows
         return result
     }
 }

@@ -13,7 +13,14 @@ import { getSqlServerEngineErrorReason } from './SqlServerErrorMapper.js'
  * An error of mssql: one of its error classes, a `TimeoutError` of its pool (tarn), or a plain `Error` with a message
  * of tedious, tarn or mssql.
  */
-type MssqlError = MssqlBaseError | MssqlConnectionError | MssqlPreparedStatementError | MssqlRequestError | MssqlTransactionError | TimeoutError | PlainMssqlDriverError
+type MssqlError =
+    | MssqlBaseError
+    | MssqlConnectionError
+    | MssqlPreparedStatementError
+    | MssqlRequestError
+    | MssqlTransactionError
+    | TimeoutError
+    | PlainMssqlDriverError
 
 /**
  * An error of mssql or tedious seen without its class: an `Error` that may carry a `code`, the error number of the
@@ -245,9 +252,19 @@ function getMssqlRequestErrorReason(error: MssqlRequestError): TsSqlErrorReason 
         case 'EARGS':
             return getMssqlInvalidArgumentRequestErrorReason(error, metadata)
         case 'EDUPEPARAM':
-            return { reason: 'SQL_INVALID_PARAMETER', ...metadata, parameterErrorType: 'already bound', parameterName: extractMssqlParameterName(error.message) }
+            return {
+                reason: 'SQL_INVALID_PARAMETER',
+                ...metadata,
+                parameterErrorType: 'already bound',
+                parameterName: extractMssqlParameterName(error.message),
+            }
         case 'EPARAM':
-            return { reason: 'SQL_INVALID_PARAMETER', ...metadata, parameterErrorType: 'invalid value', parameterName: extractMssqlParameterName(error.message) }
+            return {
+                reason: 'SQL_INVALID_PARAMETER',
+                ...metadata,
+                parameterErrorType: 'invalid value',
+                parameterName: extractMssqlParameterName(error.message),
+            }
         case 'EINJECT':
             return { reason: 'SQL_INVALID_PARAMETER', ...metadata, parameterErrorType: 'invalid name', parameterName: extractMssqlParameterName(error.message) }
         case 'EDEPRECATED':
@@ -276,7 +293,12 @@ function getMssqlPreparedStatementErrorReason(error: MssqlPreparedStatementError
         case 'EARGS':
             return getMssqlInvalidArgumentRequestErrorReason(error, metadata)
         case 'EDUPEPARAM':
-            return { reason: 'SQL_INVALID_PARAMETER', ...metadata, parameterErrorType: 'already bound', parameterName: extractMssqlParameterName(error.message) }
+            return {
+                reason: 'SQL_INVALID_PARAMETER',
+                ...metadata,
+                parameterErrorType: 'already bound',
+                parameterName: extractMssqlParameterName(error.message),
+            }
         case 'EINJECT':
             return { reason: 'SQL_INVALID_PARAMETER', ...metadata, parameterErrorType: 'invalid name', parameterName: extractMssqlParameterName(error.message) }
         default:
@@ -319,8 +341,7 @@ function getPlainMssqlDriverErrorReason(error: PlainMssqlDriverError): TsSqlErro
  * carries an error number of the server; `undefined` otherwise.
  */
 function getSqlServerEngineReasonFromMssqlError(error: PlainMssqlDriverError): TsSqlErrorReason | undefined {
-    const number = getMssqlErrorNumber(error)
-        ?? getMssqlErrorNumber(getOriginalError(error))
+    const number = getMssqlErrorNumber(error) ?? getMssqlErrorNumber(getOriginalError(error))
     if (typeof number !== 'number') {
         return undefined
     }
@@ -383,15 +404,17 @@ function getMssqlErrorNumber(error: PlainMssqlDriverError | undefined): number |
 
 /** Gives the error that the error of mssql wraps (`originalError`) when it is an `Error`, otherwise `undefined`. */
 function getOriginalError(error: PlainMssqlDriverError): PlainMssqlDriverError | undefined {
-    return error.originalError instanceof Error ? error.originalError as PlainMssqlDriverError : undefined
+    return error.originalError instanceof Error ? (error.originalError as PlainMssqlDriverError) : undefined
 }
 
 /** Gives the name of the parameter the message of mssql names, or `undefined` when it names none. */
 function extractMssqlParameterName(message: string): string | undefined {
-    return /^SQL injection warning for param '([^']+)'$/.exec(message)?.[1]
-        ?? /^Invalid parameter name '([^']+)'\./.exec(message)?.[1]
-        ?? /^The parameter name ([^\s]+) has already been declared\./.exec(message)?.[1]
-        ?? /^Validation failed for parameter '([^']+)'\./.exec(message)?.[1]
+    return (
+        /^SQL injection warning for param '([^']+)'$/.exec(message)?.[1] ??
+        /^Invalid parameter name '([^']+)'\./.exec(message)?.[1] ??
+        /^The parameter name ([^\s]+) has already been declared\./.exec(message)?.[1] ??
+        /^Validation failed for parameter '([^']+)'\./.exec(message)?.[1]
+    )
 }
 
 /** Gives the name of the column of a table-valued parameter the message names, or `undefined`. */
@@ -407,9 +430,11 @@ function isPlainMssqlDriverError(error: unknown): error is PlainMssqlDriverError
     if (!(error instanceof Error)) {
         return false
     }
-    return isTediousInvalidConnectionConfigurationMessage(error.message)
-        || isTarnPoolConfigurationMessage(error.message)
-        || isMssqlConnectionLostMessage(error.message)
+    return (
+        isTediousInvalidConnectionConfigurationMessage(error.message) ||
+        isTarnPoolConfigurationMessage(error.message) ||
+        isMssqlConnectionLostMessage(error.message)
+    )
 }
 
 /** Tells whether the message is the one mssql raises for an invalid isolation level. */
@@ -432,8 +457,7 @@ function isMssqlUnsupportedTvpTypeMessage(message: string): boolean {
 
 /** Tells whether the message is about the Active Directory authentication. */
 function isMssqlAuthenticationMessage(message: string): boolean {
-    return message.includes('Active Directory authentication')
-        || message === 'Did not request Active Directory authentication, but received the acknowledgment'
+    return message.includes('Active Directory authentication') || message === 'Did not request Active Directory authentication, but received the acknowledgment'
 }
 
 /**
@@ -441,24 +465,30 @@ function isMssqlAuthenticationMessage(message: string): boolean {
  * doesn't know.
  */
 function isMssqlFeatureNotSupportedMessage(message: string): boolean {
-    return message === 'Received acknowledgement for unknown feature'
-        || message === 'Server responded with unknown TDS version.'
-        || message === 'Server responded with unsupported interface.'
+    return (
+        message === 'Received acknowledgement for unknown feature' ||
+        message === 'Server responded with unknown TDS version.' ||
+        message === 'Server responded with unsupported interface.'
+    )
 }
 
 /** Tells whether the message says that the connection ended or was lost before completing. */
 function isMssqlConnectionLostMessage(message: string): boolean {
-    return message === 'The connection ended without ever completing the connection'
-        || message.startsWith('Connection lost - ')
-        || message === 'Connection closed before request completed.'
+    return (
+        message === 'The connection ended without ever completing the connection' ||
+        message.startsWith('Connection lost - ') ||
+        message === 'Connection closed before request completed.'
+    )
 }
 
 /** Tells whether the message says that the pool or the connection isn't open, is closing or is closed. */
 function isMssqlPoolErrorMessage(message: string): boolean {
-    return message === 'Cannot close a pool while it is connecting'
-        || message === 'Connection not yet open.'
-        || message === 'Connection is closing'
-        || message === 'Connection is closed.'
+    return (
+        message === 'Cannot close a pool while it is connecting' ||
+        message === 'Connection not yet open.' ||
+        message === 'Connection is closing' ||
+        message === 'Connection is closed.'
+    )
 }
 
 /**
@@ -466,28 +496,31 @@ function isMssqlPoolErrorMessage(message: string): boolean {
  * server requires.
  */
 function isMssqlInvalidConnectionConfigurationMessage(message: string): boolean {
-    return message === 'Invalid options `useColumnNames`, use `arrayRowMode` instead'
-        || message.startsWith('Server requires encryption, ')
+    return message === 'Invalid options `useColumnNames`, use `arrayRowMode` instead' || message.startsWith('Server requires encryption, ')
 }
 
 /** Tells whether the message is one tedious raises for an invalid configuration of the connection. */
 function isTediousInvalidConnectionConfigurationMessage(message: string): boolean {
-    return message === 'The "config" argument is required and must be of type Object.'
-        || message === 'The "config.server" property is required and must be of type string.'
-        || message.startsWith('The "config.authentication')
-        || message.startsWith('The "config.options.')
-        || message.startsWith('The "encrypt" property must be ')
-        || message.startsWith('The "type" property must one of ')
-        || message.startsWith('Port and instanceName are mutually exclusive, ')
+    return (
+        message === 'The "config" argument is required and must be of type Object.' ||
+        message === 'The "config.server" property is required and must be of type string.' ||
+        message.startsWith('The "config.authentication') ||
+        message.startsWith('The "config.options.') ||
+        message.startsWith('The "encrypt" property must be ') ||
+        message.startsWith('The "type" property must one of ') ||
+        message.startsWith('Port and instanceName are mutually exclusive, ')
+    )
 }
 
 /** Tells whether the message is one tarn raises for an invalid option of the pool. */
 function isTarnPoolConfigurationMessage(message: string): boolean {
-    return message.startsWith('Tarn: invalid opt.')
-        || message.startsWith('Tarn: unsupported option opt.')
-        || message === 'Tarn: opt.create function most be provided'
-        || message === 'Tarn: opt.destroy function most be provided'
-        || message === 'Tarn: opt.min must be an integer >= 0'
-        || message === 'Tarn: opt.max must be an integer > 0'
-        || message === 'Tarn: opt.max is smaller than opt.min'
+    return (
+        message.startsWith('Tarn: invalid opt.') ||
+        message.startsWith('Tarn: unsupported option opt.') ||
+        message === 'Tarn: opt.create function most be provided' ||
+        message === 'Tarn: opt.destroy function most be provided' ||
+        message === 'Tarn: opt.min must be an integer >= 0' ||
+        message === 'Tarn: opt.max must be an integer > 0' ||
+        message === 'Tarn: opt.max is smaller than opt.min'
+    )
 }

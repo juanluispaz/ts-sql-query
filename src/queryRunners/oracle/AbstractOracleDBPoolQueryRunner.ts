@@ -30,10 +30,10 @@ export abstract class AbstractOracleDBPoolQueryRunner extends AbstractPoolQueryR
     /** Takes a connection of the pool */
     protected abstract getConnection(): Promise<Connection>
     protected createQueryRunner(): Promise<QueryRunner> {
-        return this.getConnection().then(connection => new OracleDBQueryRunner(connection, this.config))
+        return this.getConnection().then((connection) => new OracleDBQueryRunner(connection, this.config))
     }
     protected releaseQueryRunner(queryRunner: QueryRunner): void {
-        (queryRunner.getNativeRunner() as Connection).close().catch(ignoreReleaseFailure)
+        ;(queryRunner.getNativeRunner() as Connection).close().catch(ignoreReleaseFailure)
     }
 
     override getErrorReason(error: unknown): TsSqlErrorReason {

@@ -7,11 +7,11 @@ import { InterceptorQueryRunner } from './InterceptorQueryRunner.js'
  */
 export interface QueryLogger {
     /** Called before the query runs, with the instant it begins */
-    onQuery?: ((queryType: QueryType, query: string, params: any[], timestamps: { startedAt: bigint }) => void) | undefined;
+    onQuery?: ((queryType: QueryType, query: string, params: any[], timestamps: { startedAt: bigint }) => void) | undefined
     /** Called when the query ends, with its result and the instants it began and ended */
-    onQueryResult?: ((queryType: QueryType, query: string, params: any[], result: any, timestamps: { startedAt: bigint, endedAt: bigint }) => void) | undefined;
+    onQueryResult?: ((queryType: QueryType, query: string, params: any[], result: any, timestamps: { startedAt: bigint; endedAt: bigint }) => void) | undefined
     /** Called when the query fails, with its error and the instants it began and ended */
-    onQueryError?: ((queryType: QueryType, query: string, params: any[], error: any, timestamps: { startedAt: bigint, endedAt: bigint }) => void) | undefined;
+    onQueryError?: ((queryType: QueryType, query: string, params: any[], error: any, timestamps: { startedAt: bigint; endedAt: bigint }) => void) | undefined
 }
 
 /** The current instant in nanoseconds, from an arbitrary origin */
@@ -65,11 +65,11 @@ export class LoggingQueryRunner<T extends QueryRunner> extends InterceptorQueryR
         this.logger.onQuery?.(queryType, query, params, timestamps)
     }
     /** Logs a query that ended, with its result; by default with onQueryResult of the logger */
-    protected logQueryResult(queryType: QueryType, query: string, params: any[], result: any, timestamps: { startedAt: bigint, endedAt: bigint }): void {
+    protected logQueryResult(queryType: QueryType, query: string, params: any[], result: any, timestamps: { startedAt: bigint; endedAt: bigint }): void {
         this.logger.onQueryResult?.(queryType, query, params, result, timestamps)
     }
     /** Logs a query that failed, with its error; by default with onQueryError of the logger */
-    protected logQueryError(queryType: QueryType, query: string, params: any[], error: any, timestamps: { startedAt: bigint, endedAt: bigint }): void {
+    protected logQueryError(queryType: QueryType, query: string, params: any[], error: any, timestamps: { startedAt: bigint; endedAt: bigint }): void {
         // Called as a method of the logger: a logger that is an instance of a class keeps its this
         this.logger.onQueryError?.(queryType, query, params, error, timestamps)
     }

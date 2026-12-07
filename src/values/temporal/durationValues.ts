@@ -12,7 +12,7 @@ export function isDurationValue(value: unknown): value is TemporalDuration {
 
 /** The fields of a duration, from the largest */
 const fieldNames = ['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds', 'milliseconds', 'microseconds', 'nanoseconds'] as const
-type Fields = { [name in typeof fieldNames[number]]?: number }
+type Fields = { [name in (typeof fieldNames)[number]]?: number }
 
 /**
  * The duration of its fields, which must all have the same sign, as in Temporal; undefined when they mix signs (a
@@ -77,18 +77,39 @@ export function durationOfReceivedValue(value: unknown, typeName: string): Tempo
             const seconds = iso[8]
             const secondsNumber = seconds === undefined ? 0 : Number(seconds)
             const secondsSign = seconds !== undefined && seconds.startsWith('-') ? -1 : 1
-            return durationOf(withFractionFields({
-                years: outer * Number(iso[2] ?? 0), months: outer * Number(iso[3] ?? 0), weeks: outer * Number(iso[4] ?? 0),
-                days: outer * Number(iso[5] ?? 0), hours: outer * Number(iso[6] ?? 0), minutes: outer * Number(iso[7] ?? 0),
-                seconds: outer * secondsNumber,
-            }, iso[9], outer * secondsSign), typeName)
+            return durationOf(
+                withFractionFields(
+                    {
+                        years: outer * Number(iso[2] ?? 0),
+                        months: outer * Number(iso[3] ?? 0),
+                        weeks: outer * Number(iso[4] ?? 0),
+                        days: outer * Number(iso[5] ?? 0),
+                        hours: outer * Number(iso[6] ?? 0),
+                        minutes: outer * Number(iso[7] ?? 0),
+                        seconds: outer * secondsNumber,
+                    },
+                    iso[9],
+                    outer * secondsSign,
+                ),
+                typeName,
+            )
         }
         const dayToSecond = oracleDayToSecond.exec(text)
         if (dayToSecond) {
             const sign = dayToSecond[1] === '-' ? -1 : 1
-            return durationOf(withFractionFields({
-                days: sign * Number(dayToSecond[2]), hours: sign * Number(dayToSecond[3]), minutes: sign * Number(dayToSecond[4]), seconds: sign * Number(dayToSecond[5]),
-            }, dayToSecond[6], sign), typeName)
+            return durationOf(
+                withFractionFields(
+                    {
+                        days: sign * Number(dayToSecond[2]),
+                        hours: sign * Number(dayToSecond[3]),
+                        minutes: sign * Number(dayToSecond[4]),
+                        seconds: sign * Number(dayToSecond[5]),
+                    },
+                    dayToSecond[6],
+                    sign,
+                ),
+                typeName,
+            )
         }
         const yearToMonth = oracleYearToMonth.exec(text)
         if (yearToMonth) {
@@ -98,25 +119,58 @@ export function durationOfReceivedValue(value: unknown, typeName: string): Tempo
         const postgres = postgresStyle.exec(text)
         if (postgres && text !== '') {
             const sign = postgres[4] === '-' ? -1 : 1
-            return durationOf(withFractionFields({
-                years: Number(postgres[1] ?? 0), months: Number(postgres[2] ?? 0), days: Number(postgres[3] ?? 0),
-                hours: sign * Number(postgres[5] ?? 0), minutes: sign * Number(postgres[6] ?? 0), seconds: sign * Number(postgres[7] ?? 0),
-            }, postgres[8], sign), typeName)
+            return durationOf(
+                withFractionFields(
+                    {
+                        years: Number(postgres[1] ?? 0),
+                        months: Number(postgres[2] ?? 0),
+                        days: Number(postgres[3] ?? 0),
+                        hours: sign * Number(postgres[5] ?? 0),
+                        minutes: sign * Number(postgres[6] ?? 0),
+                        seconds: sign * Number(postgres[7] ?? 0),
+                    },
+                    postgres[8],
+                    sign,
+                ),
+                typeName,
+            )
         }
         return undefined
     }
     if (value !== null && typeof value === 'object') {
-        const interval = value as { years?: unknown, months?: unknown, days?: unknown, hours?: unknown, minutes?: unknown, seconds?: unknown, fseconds?: unknown }
+        const interval = value as {
+            years?: unknown
+            months?: unknown
+            days?: unknown
+            hours?: unknown
+            minutes?: unknown
+            seconds?: unknown
+            fseconds?: unknown
+        }
         if (typeof interval.years === 'number' && typeof interval.months === 'number') {
             return durationOf({ years: interval.years, months: interval.months }, typeName)
         }
-        if (typeof interval.days === 'number' && typeof interval.hours === 'number' && typeof interval.minutes === 'number' && typeof interval.seconds === 'number' && typeof interval.fseconds === 'number') {
+        if (
+            typeof interval.days === 'number' &&
+            typeof interval.hours === 'number' &&
+            typeof interval.minutes === 'number' &&
+            typeof interval.seconds === 'number' &&
+            typeof interval.fseconds === 'number'
+        ) {
             // fseconds: the nanoseconds of the second
             const nanoseconds = interval.fseconds
-            return durationOf({
-                days: interval.days, hours: interval.hours, minutes: interval.minutes, seconds: interval.seconds,
-                milliseconds: Math.trunc(nanoseconds / 1_000_000), microseconds: Math.trunc(nanoseconds / 1000) % 1000, nanoseconds: nanoseconds % 1000,
-            }, typeName)
+            return durationOf(
+                {
+                    days: interval.days,
+                    hours: interval.hours,
+                    minutes: interval.minutes,
+                    seconds: interval.seconds,
+                    milliseconds: Math.trunc(nanoseconds / 1_000_000),
+                    microseconds: Math.trunc(nanoseconds / 1000) % 1000,
+                    nanoseconds: nanoseconds % 1000,
+                },
+                typeName,
+            )
         }
     }
     return undefined
@@ -150,22 +204,42 @@ function isoTextOf(value: TemporalDuration, weeksAsDays: boolean, signInEachFiel
     const minutes = Math.abs(value.minutes)
     // The seconds and the fields below them, as Temporal writes them: one number of seconds with its fraction, as each
     // field may hold more than one of the next (1500 milliseconds are 1.5 seconds)
-    let nanoseconds = BigInt(Math.abs(value.seconds)) * 1_000_000_000n + BigInt(Math.abs(value.milliseconds)) * 1_000_000n + BigInt(Math.abs(value.microseconds)) * 1000n + BigInt(Math.abs(value.nanoseconds))
+    let nanoseconds =
+        BigInt(Math.abs(value.seconds)) * 1_000_000_000n +
+        BigInt(Math.abs(value.milliseconds)) * 1_000_000n +
+        BigInt(Math.abs(value.microseconds)) * 1000n +
+        BigInt(Math.abs(value.nanoseconds))
     if (fractionDigits < 9) {
         nanoseconds -= nanoseconds % 10n ** BigInt(9 - fractionDigits)
     }
     const seconds = nanoseconds / 1_000_000_000n
-    const fraction = String(nanoseconds % 1_000_000_000n).padStart(9, '0').replace(trailingZeros, '')
+    const fraction = String(nanoseconds % 1_000_000_000n)
+        .padStart(9, '0')
+        .replace(trailingZeros, '')
     const each = signInEachField && sign < 0 ? '-' : ''
     let date = ''
-    if (years) { date += each + years + 'Y' }
-    if (months) { date += each + months + 'M' }
-    if (weeks) { date += each + weeks + 'W' }
-    if (days) { date += each + days + 'D' }
+    if (years) {
+        date += each + years + 'Y'
+    }
+    if (months) {
+        date += each + months + 'M'
+    }
+    if (weeks) {
+        date += each + weeks + 'W'
+    }
+    if (days) {
+        date += each + days + 'D'
+    }
     let time = ''
-    if (hours) { time += each + hours + 'H' }
-    if (minutes) { time += each + minutes + 'M' }
-    if (seconds !== 0n || fraction !== '') { time += each + String(seconds) + (fraction === '' ? '' : '.' + fraction) + 'S' }
+    if (hours) {
+        time += each + hours + 'H'
+    }
+    if (minutes) {
+        time += each + minutes + 'M'
+    }
+    if (seconds !== 0n || fraction !== '') {
+        time += each + String(seconds) + (fraction === '' ? '' : '.' + fraction) + 'S'
+    }
     const text = 'P' + date + (time === '' ? '' : 'T' + time)
     if (text === 'P') {
         // Without a sign: a duration that the truncation leaves at zero is zero
@@ -189,7 +263,11 @@ export interface DurationParts {
 
 /** The parts of a duration (multiplied by sign) as Temporal adds it to a date, a time, or a date and time */
 export function durationPartsFor(value: TemporalDuration, fields: 'date' | 'time' | 'timestamp', sign: 1 | -1): DurationParts {
-    const time = ((((BigInt(value.hours) * 60n + BigInt(value.minutes)) * 60n + BigInt(value.seconds)) * 1000n + BigInt(value.milliseconds)) * 1000n + BigInt(value.microseconds)) * 1000n + BigInt(value.nanoseconds)
+    const time =
+        ((((BigInt(value.hours) * 60n + BigInt(value.minutes)) * 60n + BigInt(value.seconds)) * 1000n + BigInt(value.milliseconds)) * 1000n +
+            BigInt(value.microseconds)) *
+            1000n +
+        BigInt(value.nanoseconds)
     const seconds = time / 1_000_000_000n
     const nanoseconds = time % 1_000_000_000n
     if (fields === 'time') {
@@ -233,8 +311,12 @@ export function isZeroDuration(parts: DurationParts): boolean {
 export function durationOfParts(parts: DurationParts, typeName: string): TemporalDuration {
     const nanoseconds = parts.nanoseconds
     return temporalFor(typeName).Duration.from({
-        months: parts.months, days: parts.days, seconds: parts.seconds,
-        milliseconds: Math.trunc(nanoseconds / 1_000_000), microseconds: Math.trunc(nanoseconds / 1000) % 1000, nanoseconds: nanoseconds % 1000,
+        months: parts.months,
+        days: parts.days,
+        seconds: parts.seconds,
+        milliseconds: Math.trunc(nanoseconds / 1_000_000),
+        microseconds: Math.trunc(nanoseconds / 1000) % 1000,
+        nanoseconds: nanoseconds % 1000,
     })
 }
 

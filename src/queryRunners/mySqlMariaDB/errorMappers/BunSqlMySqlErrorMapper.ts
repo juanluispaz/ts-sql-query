@@ -147,10 +147,12 @@ function getBunSqlMySqlErrorNumber(error: BunSqlMySqlError): number | undefined 
  * of the generic codes of Bun for an error of the server.
  */
 function isBunSqlMySqlEngineError(error: BunSqlMySqlError): boolean {
-    return getBunSqlMySqlErrorNumber(error) !== undefined
-        || !!error.sqlState
-        || isMySqlMariaDBEngineErrorCode(error.code)
-        || isBunSqlMySqlGenericServerErrorCode(error.code)
+    return (
+        getBunSqlMySqlErrorNumber(error) !== undefined ||
+        !!error.sqlState ||
+        isMySqlMariaDBEngineErrorCode(error.code) ||
+        isBunSqlMySqlGenericServerErrorCode(error.code)
+    )
 }
 
 /**
@@ -188,7 +190,7 @@ function getKnownBunSqlMySqlDriverErrorReason(error: Error): TsSqlErrorReason | 
         case 'MySQLQuery cannot be constructed directly':
         case 'run must be called with 2 arguments connection and target':
             return withErrorMetadata({ reason: 'SQL_INTERNAL_ERROR', errorType: 'api misuse', databaseErrorMessage }, error)
-        case 'MySQL doesn\'t support arrays':
+        case "MySQL doesn't support arrays":
         case 'File blobs are not supported':
             return withErrorMetadata({ reason: 'SQL_FEATURE_NOT_SUPPORTED', databaseErrorMessage }, error)
         case 'Distributed transaction name cannot contain single quotes.':

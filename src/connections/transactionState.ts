@@ -34,11 +34,22 @@ export class TransactionState {
     private transactionStack?: Array<TransactionLists> | undefined
 
     private pushTransactionStack() {
-        if (this.onCommit !== undefined || this.onRollback !== undefined || this.beforeCommit !== undefined || this.transactionMetadata || this.transactionStack) {
+        if (
+            this.onCommit !== undefined ||
+            this.onRollback !== undefined ||
+            this.beforeCommit !== undefined ||
+            this.transactionMetadata ||
+            this.transactionStack
+        ) {
             if (!this.transactionStack) {
                 this.transactionStack = []
             }
-            this.transactionStack.push({ beforeCommit: this.beforeCommit, onCommit: this.onCommit, onRollback: this.onRollback, transactionMetadata: this.transactionMetadata || undefined })
+            this.transactionStack.push({
+                beforeCommit: this.beforeCommit,
+                onCommit: this.onCommit,
+                onRollback: this.onRollback,
+                transactionMetadata: this.transactionMetadata || undefined,
+            })
             this.beforeCommit = undefined
             this.onCommit = undefined
             this.onRollback = undefined
@@ -65,21 +76,33 @@ export class TransactionState {
         }
     }
 
-    executeBeforeNextCommit(fn: ()=> void | Promise<void>): void {
+    executeBeforeNextCommit(fn: () => void | Promise<void>): void {
         if (!this.connection.isTransactionActive()) {
-            throw new TsSqlProcessingError( { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction')
+            throw new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction')
         }
         if (this.onRollback === null) {
-            throw new TsSqlProcessingError( { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' }, 'You cannot call executeBeforeNextCommit inside an executeAfterNextRollback')
+            throw new TsSqlProcessingError(
+                { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' },
+                'You cannot call executeBeforeNextCommit inside an executeAfterNextRollback',
+            )
         }
         if (this.onCommit === null) {
-            throw new TsSqlProcessingError( { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' }, 'You cannot call executeBeforeNextCommit inside an executeAfterNextCommit')
+            throw new TsSqlProcessingError(
+                { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' },
+                'You cannot call executeBeforeNextCommit inside an executeAfterNextCommit',
+            )
         }
         if (this.beforeCommit === null) {
-            throw new TsSqlProcessingError( { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' }, 'You cannot call executeBeforeNextCommit inside an executeBeforeNextCommit')
+            throw new TsSqlProcessingError(
+                { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' },
+                'You cannot call executeBeforeNextCommit inside an executeBeforeNextCommit',
+            )
         }
         if (this.beforeCommit === false) {
-            throw new TsSqlProcessingError( { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' }, 'You cannot call executeBeforeNextCommit after a commit the database rejected: the functions before the next commit already ran in it, and the transaction is still open')
+            throw new TsSqlProcessingError(
+                { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' },
+                'You cannot call executeBeforeNextCommit after a commit the database rejected: the functions before the next commit already ran in it, and the transaction is still open',
+            )
         }
         if (!this.beforeCommit) {
             this.beforeCommit = []
@@ -87,15 +110,21 @@ export class TransactionState {
         this.beforeCommit.push(fn)
     }
 
-    executeAfterNextCommit(fn: ()=> void | Promise<void>): void {
+    executeAfterNextCommit(fn: () => void | Promise<void>): void {
         if (!this.connection.isTransactionActive()) {
-            throw new TsSqlProcessingError( { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction')
+            throw new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction')
         }
         if (this.onRollback === null) {
-            throw new TsSqlProcessingError( { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' }, 'You cannot call executeAfterNextCommit inside an executeAfterNextRollback')
+            throw new TsSqlProcessingError(
+                { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' },
+                'You cannot call executeAfterNextCommit inside an executeAfterNextRollback',
+            )
         }
         if (this.onCommit === null) {
-            throw new TsSqlProcessingError( { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' }, 'You cannot call executeAfterNextCommit inside an executeAfterNextCommit')
+            throw new TsSqlProcessingError(
+                { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' },
+                'You cannot call executeAfterNextCommit inside an executeAfterNextCommit',
+            )
         }
         if (!this.onCommit) {
             this.onCommit = []
@@ -103,12 +132,15 @@ export class TransactionState {
         this.onCommit.push(fn)
     }
 
-    executeAfterNextRollback(fn: ()=> void | Promise<void>): void {
+    executeAfterNextRollback(fn: () => void | Promise<void>): void {
         if (!this.connection.isTransactionActive()) {
-            throw new TsSqlProcessingError( { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction')
+            throw new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction')
         }
         if (this.onRollback === null) {
-            throw new TsSqlProcessingError( { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' }, 'You cannot call executeAfterNextRollback inside an executeAfterNextRollback')
+            throw new TsSqlProcessingError(
+                { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' },
+                'You cannot call executeAfterNextRollback inside an executeAfterNextRollback',
+            )
         }
         if (!this.onRollback) {
             this.onRollback = []
@@ -118,7 +150,7 @@ export class TransactionState {
 
     getTransactionMetadata(): Map<unknown, unknown> {
         if (!this.connection.isTransactionActive()) {
-            throw new TsSqlProcessingError( { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction')
+            throw new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction')
         }
         if (!this.transactionMetadata) {
             this.transactionMetadata = new Map()
@@ -128,48 +160,65 @@ export class TransactionState {
 
     transaction<T>(source: QueryExecutionSource, fn: () => T | Promise<T>, isolationLevel: TransactionIsolationLevel<any> | undefined): Promise<T> {
         if (this.connection.isTransactionActive() && !this.queryRunner.nestedTransactionsSupported) {
-            return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, 'Nested transactions not supported'))
+            return this.queryRunner.createRejectedPromise(
+                new TsSqlQueryExecutionError(source, { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, 'Nested transactions not supported'),
+            )
         }
         const opts: any = isolationLevel || []
         const executionParams = executionParamsOf(source, opts, this.sqlBuilder, [])
         try {
-            return this.queryRunner.executeInTransaction<T>(() => {
-                this.pushTransactionStack()
-                try {
-                    const result = this.queryRunner.createResolvedPromise(fn())
-                    return result.then((fnResult) => {
-                        const beforeCommit = this.beforeCommit
-                        this.beforeCommit = null
-                        return callDeferredFunctionsStoppingOnError('before next commit', beforeCommit, fnResult, source)
-                    }).catch( (e) => {
-                        throw this.executionErrorOf(source, e, true)
-                    })
-                } catch (e) {
-                    // Rejects, never throws: see README.md, "`transaction(fn, isolationLevel?)`"
-                    return this.queryRunner.createRejectedPromise<T>(this.executionErrorOf(source, e, true))
-                }
-            }, this.queryRunner, executionParams).then((result) => {
-                const onCommit = this.onCommit
-                this.onCommit = null
-                try {
-                    return callDeferredFunctions<T>('after next commit', onCommit, result, source)
-                } catch (e) {
-                    // Rejects, never throws: SynchronousPromise would give the error to the rollback branch below
-                    return this.queryRunner.createRejectedPromise<T>(e)
-                }
-            }, (e) => {
-                const throwError = this.executionErrorOf(source, e, true)
-                const onRollback = this.onRollback
-                this.onRollback = null
-                return callDeferredFunctions<any>('after next rollback', onRollback, undefined, source, e, throwError)
-            }).then((result) => {
-                // Not `.finally`: it swallows rejections on synchronous-promise (fluffynuts/synchronous-promise#53).
-                this.popTransactionStack()
-                return result
-            }, (e) => {
-                this.popTransactionStack()
-                throw e
-            })
+            return this.queryRunner
+                .executeInTransaction<T>(
+                    () => {
+                        this.pushTransactionStack()
+                        try {
+                            const result = this.queryRunner.createResolvedPromise(fn())
+                            return result
+                                .then((fnResult) => {
+                                    const beforeCommit = this.beforeCommit
+                                    this.beforeCommit = null
+                                    return callDeferredFunctionsStoppingOnError('before next commit', beforeCommit, fnResult, source)
+                                })
+                                .catch((e) => {
+                                    throw this.executionErrorOf(source, e, true)
+                                })
+                        } catch (e) {
+                            // Rejects, never throws: see README.md, "`transaction(fn, isolationLevel?)`"
+                            return this.queryRunner.createRejectedPromise<T>(this.executionErrorOf(source, e, true))
+                        }
+                    },
+                    this.queryRunner,
+                    executionParams,
+                )
+                .then(
+                    (result) => {
+                        const onCommit = this.onCommit
+                        this.onCommit = null
+                        try {
+                            return callDeferredFunctions<T>('after next commit', onCommit, result, source)
+                        } catch (e) {
+                            // Rejects, never throws: SynchronousPromise would give the error to the rollback branch below
+                            return this.queryRunner.createRejectedPromise<T>(e)
+                        }
+                    },
+                    (e) => {
+                        const throwError = this.executionErrorOf(source, e, true)
+                        const onRollback = this.onRollback
+                        this.onRollback = null
+                        return callDeferredFunctions<any>('after next rollback', onRollback, undefined, source, e, throwError)
+                    },
+                )
+                .then(
+                    (result) => {
+                        // Not `.finally`: it swallows rejections on synchronous-promise (fluffynuts/synchronous-promise#53).
+                        this.popTransactionStack()
+                        return result
+                    },
+                    (e) => {
+                        this.popTransactionStack()
+                        throw e
+                    },
+                )
         } catch (e) {
             return this.queryRunner.createRejectedPromise(this.executionErrorOf(source, e, true))
         }
@@ -177,20 +226,31 @@ export class TransactionState {
 
     beginTransaction(source: QueryExecutionSource, isolationLevel: TransactionIsolationLevel<any> | undefined): Promise<void> {
         if (!this.queryRunner.lowLevelTransactionManagementSupported) {
-            return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'LOW_LEVEL_TRANSACTION_NOT_SUPPORTED' }, 'This query runner only supports a transaction with connection.transaction(fn)'))
+            return this.queryRunner.createRejectedPromise(
+                new TsSqlQueryExecutionError(
+                    source,
+                    { reason: 'LOW_LEVEL_TRANSACTION_NOT_SUPPORTED' },
+                    'This query runner only supports a transaction with connection.transaction(fn)',
+                ),
+            )
         }
         if (this.connection.isTransactionActive() && !this.queryRunner.nestedTransactionsSupported) {
-            return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, 'Nested transactions not supported'))
+            return this.queryRunner.createRejectedPromise(
+                new TsSqlQueryExecutionError(source, { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, 'Nested transactions not supported'),
+            )
         }
         const opts: any = isolationLevel || []
         const executionParams = executionParamsOf(source, opts, this.sqlBuilder, [])
         try {
-            return this.queryRunner.executeBeginTransaction(executionParams).then((result) => {
-                this.pushTransactionStack()
-                return result
-            }, (e) => {
-                throw this.executionErrorOf(source, e, true)
-            })
+            return this.queryRunner.executeBeginTransaction(executionParams).then(
+                (result) => {
+                    this.pushTransactionStack()
+                    return result
+                },
+                (e) => {
+                    throw this.executionErrorOf(source, e, true)
+                },
+            )
         } catch (e) {
             return this.queryRunner.createRejectedPromise(this.executionErrorOf(source, e, true))
         }
@@ -198,7 +258,9 @@ export class TransactionState {
 
     commit(source: QueryExecutionSource): Promise<void> {
         if (!this.connection.isTransactionActive()) {
-            return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction'))
+            return this.queryRunner.createRejectedPromise(
+                new TsSqlQueryExecutionError(source, { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction'),
+            )
         }
         const opts: any = []
         const executionParams = executionParamsOf(source, opts, this.sqlBuilder, [])
@@ -221,39 +283,51 @@ export class TransactionState {
                     return this.rollbackAfterFailedBeforeCommit(e)
                 }
                 if (isPromise(result)) {
-                    return result.then(undefined, (e) => this.rollbackAfterFailedBeforeCommit(e)).then(() => {
-                        try {
-                            return this.queryRunner.executeCommit(executionParams).then(() => {
-                                committed = true
-                                const onCommit = this.onCommit
-                                this.onCommit = null
-                                return callDeferredFunctions('after next commit', onCommit, undefined, source)
-                            }, (e) => {
+                    return result
+                        .then(undefined, (e) => this.rollbackAfterFailedBeforeCommit(e))
+                        .then(() => {
+                            try {
+                                return this.queryRunner.executeCommit(executionParams).then(
+                                    () => {
+                                        committed = true
+                                        const onCommit = this.onCommit
+                                        this.onCommit = null
+                                        return callDeferredFunctions('after next commit', onCommit, undefined, source)
+                                    },
+                                    (e) => {
+                                        this.beforeCommit = false
+                                        throw this.executionErrorOf(source, e, false)
+                                    },
+                                )
+                            } catch (e) {
                                 this.beforeCommit = false
                                 throw this.executionErrorOf(source, e, false)
-                            })
-                        } catch (e) {
-                            this.beforeCommit = false
-                            throw this.executionErrorOf(source, e, false)
-                        }
-                    }).then(() => {
-                        this.popTransactionStack()
-                    }, popWhenCommitted)
+                            }
+                        })
+                        .then(() => {
+                            this.popTransactionStack()
+                        }, popWhenCommitted)
                 }
             }
-            return this.queryRunner.executeCommit(executionParams).then(() => {
-                committed = true
-                const onCommit = this.onCommit
-                this.onCommit = null
-                return callDeferredFunctions('after next commit', onCommit, undefined, source)
-            }, (e) => {
-                if (beforeCommit) {
-                    this.beforeCommit = false
-                }
-                throw this.executionErrorOf(source, e, false)
-            }).then(() => {
-                this.popTransactionStack()
-            }, popWhenCommitted)
+            return this.queryRunner
+                .executeCommit(executionParams)
+                .then(
+                    () => {
+                        committed = true
+                        const onCommit = this.onCommit
+                        this.onCommit = null
+                        return callDeferredFunctions('after next commit', onCommit, undefined, source)
+                    },
+                    (e) => {
+                        if (beforeCommit) {
+                            this.beforeCommit = false
+                        }
+                        throw this.executionErrorOf(source, e, false)
+                    },
+                )
+                .then(() => {
+                    this.popTransactionStack()
+                }, popWhenCommitted)
         } catch (e) {
             if (beforeCommit) {
                 this.beforeCommit = false
@@ -282,45 +356,59 @@ export class TransactionState {
      * transaction is rolled back, as `transaction(fn)` does.
      */
     private rollbackAfterFailedBeforeCommit(error: unknown): Promise<void> {
-        return this.connection.rollback().then(() => {
-            throw error
-        }, (rollbackError) => {
-            // SynchronousPromise also calls this function when the one above throws the error
-            if (rollbackError !== error && error instanceof TsSqlQueryExecutionError) {
-                if (rollbackError instanceof TsSqlQueryExecutionError && rollbackError.errorReason.reason === 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION') {
-                    error.attachAdditionalError(rollbackError, 'after next rollback')
-                } else {
-                    error.attachRollbackError(rollbackError)
+        return this.connection.rollback().then(
+            () => {
+                throw error
+            },
+            (rollbackError) => {
+                // SynchronousPromise also calls this function when the one above throws the error
+                if (rollbackError !== error && error instanceof TsSqlQueryExecutionError) {
+                    if (rollbackError instanceof TsSqlQueryExecutionError && rollbackError.errorReason.reason === 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION') {
+                        error.attachAdditionalError(rollbackError, 'after next rollback')
+                    } else {
+                        error.attachRollbackError(rollbackError)
+                    }
                 }
-            }
-            throw error
-        })
+                throw error
+            },
+        )
     }
 
     rollback(source: QueryExecutionSource): Promise<void> {
         if (!this.connection.isTransactionActive()) {
-            return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction'))
+            return this.queryRunner.createRejectedPromise(
+                new TsSqlQueryExecutionError(source, { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction'),
+            )
         }
         const opts: any = []
         const executionParams = executionParamsOf(source, opts, this.sqlBuilder, [])
         try {
-            return this.queryRunner.executeRollback(executionParams).then(() => {
-                const onRollback = this.onRollback
-                this.onRollback = null
-                return callDeferredFunctions('after next rollback', onRollback, undefined, source)
-            }, (e) => {
-                const throwError = this.executionErrorOf(source, e, false)
-                const onRollback = this.onRollback
-                this.onRollback = null
-                return callDeferredFunctions('after next rollback', onRollback, undefined, source, e, throwError)
-            }).then((result) => {
-                // Not `.finally`: it swallows rejections on synchronous-promise (fluffynuts/synchronous-promise#53).
-                this.popTransactionStack()
-                return result
-            }, (e) => {
-                this.popTransactionStack()
-                throw e
-            })
+            return this.queryRunner
+                .executeRollback(executionParams)
+                .then(
+                    () => {
+                        const onRollback = this.onRollback
+                        this.onRollback = null
+                        return callDeferredFunctions('after next rollback', onRollback, undefined, source)
+                    },
+                    (e) => {
+                        const throwError = this.executionErrorOf(source, e, false)
+                        const onRollback = this.onRollback
+                        this.onRollback = null
+                        return callDeferredFunctions('after next rollback', onRollback, undefined, source, e, throwError)
+                    },
+                )
+                .then(
+                    (result) => {
+                        // Not `.finally`: it swallows rejections on synchronous-promise (fluffynuts/synchronous-promise#53).
+                        this.popTransactionStack()
+                        return result
+                    },
+                    (e) => {
+                        this.popTransactionStack()
+                        throw e
+                    },
+                )
         } catch (e) {
             return this.queryRunner.createRejectedPromise(this.executionErrorOf(source, e, false))
         }

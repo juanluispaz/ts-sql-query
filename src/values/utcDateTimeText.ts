@@ -107,7 +107,9 @@ export function isDateTimeTextOutOfCalendar(text: string): boolean {
             return true
         }
     }
-    return (hoursText !== undefined && Number(hoursText) > 23)
-        || (minutesText !== undefined && Number(minutesText) > 59)
-        || (secondsText !== undefined && Number(secondsText) > 59)
+    return (
+        (hoursText !== undefined && Number(hoursText) > 23) ||
+        (minutesText !== undefined && Number(minutesText) > 59) ||
+        (secondsText !== undefined && Number(secondsText) > 59)
+    )
 }

@@ -26,7 +26,11 @@ export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQuer
         const column = (connection as { options?: { transform?: { column?: unknown } } }).options?.transform?.column
         const columnFrom = typeof column === 'function' ? column : (column as { from?: unknown } | undefined)?.from
         if (columnFrom) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'transform', value: columnFrom }, this.constructor.name + ' requires a Bun.SQL connection without a transform that renames the columns of the results (transform.column.from, SQL.camel, SQL.toCamel...): the library reads each column by its name')
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_CONFIGURATION', name: 'transform', value: columnFrom },
+                this.constructor.name +
+                    ' requires a Bun.SQL connection without a transform that renames the columns of the results (transform.column.from, SQL.camel, SQL.toCamel...): the library reads each column by its name',
+            )
         }
         this.currentDatabase = database
     }
@@ -45,11 +49,17 @@ export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQuer
     }
     protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
         // then is called to ensure the query is executed
-        return this.rejectWhenRolledBackByTheDatabase() || this.getSql().unsafe(query, this.driverParams(params)).then(resultItself, this.statementOfTheTransactionFailed)
+        return (
+            this.rejectWhenRolledBackByTheDatabase() ||
+            this.getSql().unsafe(query, this.driverParams(params)).then(resultItself, this.statementOfTheTransactionFailed)
+        )
     }
     protected executeMutation(query: string, params: any[]): Promise<number> {
         // then is called to ensure the query is executed
-        return this.rejectWhenRolledBackByTheDatabase() || this.getSql().unsafe(query, this.driverParams(params)).then(countOf, this.statementOfTheTransactionFailed)
+        return (
+            this.rejectWhenRolledBackByTheDatabase() ||
+            this.getSql().unsafe(query, this.driverParams(params)).then(countOf, this.statementOfTheTransactionFailed)
+        )
     }
     protected driverName(): string {
         return 'Bun SQL'
@@ -57,7 +67,11 @@ export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQuer
     protected releaseReservedConnection(reserved: ReservedSQL): void {
         reserved.release().catch(ignoreReleaseFailure)
     }
-    protected beginNativeTransaction<T>(_opts: BeginTransactionOpts, options: string | undefined, callback: (transaction: TransactionSQL) => Promise<T>): Promise<T> {
+    protected beginNativeTransaction<T>(
+        _opts: BeginTransactionOpts,
+        options: string | undefined,
+        callback: (transaction: TransactionSQL) => Promise<T>,
+    ): Promise<T> {
         if (options) {
             return this.connection.begin(options, callback) as Promise<T>
         } else {

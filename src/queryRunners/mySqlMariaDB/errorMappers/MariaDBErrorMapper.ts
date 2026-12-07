@@ -1,6 +1,11 @@
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import type { DatabaseType } from '../../QueryRunner.js'
-import { getMySqlMariaDBEngineErrorReason, getMySqlMariaDBErrorCodeName, getMySqlMariaDBErrorNumberFromCode, isMySqlMariaDBEngineError } from './MySqlMariaDBErrorMapper.js'
+import {
+    getMySqlMariaDBEngineErrorReason,
+    getMySqlMariaDBErrorCodeName,
+    getMySqlMariaDBErrorNumberFromCode,
+    isMySqlMariaDBEngineError,
+} from './MySqlMariaDBErrorMapper.js'
 import { reversedMap, withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
 
 /**
@@ -80,21 +85,9 @@ const MARIADB_DRIVER_ERROR_CODE_NUMBERS = new Map<string, number>([
 const MARIADB_DRIVER_ERROR_NUMBER_CODES = reversedMap(MARIADB_DRIVER_ERROR_CODE_NUMBERS)
 const MARIADB_DRIVER_ERROR_NUMBERS = new Set(MARIADB_DRIVER_ERROR_CODE_NUMBERS.values())
 
-const MARIADB_NETWORK_ERROR_CODES = new Set([
-    'ECONNREFUSED',
-    'ECONNRESET',
-    'EPIPE',
-    'ENOTFOUND',
-    'EAI_AGAIN',
-    'EHOSTUNREACH',
-    'ENETUNREACH',
-    'ECONNABORTED',
-])
+const MARIADB_NETWORK_ERROR_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', 'ECONNABORTED'])
 
-const MARIADB_TIMEOUT_ERROR_CODES = new Set([
-    'ETIMEDOUT',
-    'ESOCKETTIMEDOUT',
-])
+const MARIADB_TIMEOUT_ERROR_CODES = new Set(['ETIMEDOUT', 'ESOCKETTIMEDOUT'])
 
 const MARIADB_TLS_CONFIGURATION_ERROR_CODES = new Set([
     'ERR_TLS_CERT_ALTNAME_INVALID',
@@ -120,11 +113,13 @@ export function getMariaDBErrorReason(error: unknown, database?: DatabaseType): 
  * driver, with a Node error code of the network, a timeout or TLS, or with a message the driver raises.
  */
 export function isMariaDBError(error: unknown): error is SqlError {
-    return !!error && error instanceof Error && (
-        isMySqlMariaDBEngineError(error)
-        || isMariaDBKnownDriverError(error)
-        || isMariaDBNodeError(error)
-        || isMariaDBDriverMessage((error as Error).message || '')
+    return (
+        !!error &&
+        error instanceof Error &&
+        (isMySqlMariaDBEngineError(error) ||
+            isMariaDBKnownDriverError(error) ||
+            isMariaDBNodeError(error) ||
+            isMariaDBDriverMessage((error as Error).message || ''))
     )
 }
 
@@ -143,8 +138,9 @@ function getMariaDBDriverOrEngineErrorReason(error: SqlError, database?: Databas
     }
     const message = error.sqlMessage || error.message || ''
 
-    const reason = getKnownMariaDBDriverErrorReason(error, message, database)
-        || getMySqlMariaDBEngineErrorReason({
+    const reason =
+        getKnownMariaDBDriverErrorReason(error, message, database) ||
+        getMySqlMariaDBEngineErrorReason({
             database,
             errno: error.errno,
             code: error.code,
@@ -163,7 +159,11 @@ function getMariaDBDriverOrEngineErrorReason(error: SqlError, database?: Databas
  * connection, TLS, authentication, parameters, identifiers, files, session configuration, features, protocol), or else
  * by a Node error code or its message; `undefined` when they aren't one of them.
  */
-function getKnownMariaDBDriverErrorReason(error: SqlError, message = error.sqlMessage || error.message || '', database?: DatabaseType): TsSqlErrorReason | undefined {
+function getKnownMariaDBDriverErrorReason(
+    error: SqlError,
+    message = error.sqlMessage || error.message || '',
+    database?: DatabaseType,
+): TsSqlErrorReason | undefined {
     const code = getMariaDBStringCode(error)
     const driverCode = getMariaDBDriverErrorCode(error)
     const databaseErrorCode = getMariaDBDatabaseErrorCode(error, database)
@@ -219,9 +219,21 @@ function getKnownMariaDBDriverErrorReason(error: SqlError, message = error.sqlMe
         case 'ER_PRIVATE_FIELDS_USE':
             return { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode, databaseErrorMessage, statementErrorType: 'invalid identifier' }
         case 'ER_DUPLICATE_FIELD':
-            return { reason: 'SQL_AMBIGUOUS_IDENTIFIER', databaseErrorCode, databaseErrorMessage, identifier: extractMariaDBQuotedName(message), identifierErrorType: 'duplicate' }
+            return {
+                reason: 'SQL_AMBIGUOUS_IDENTIFIER',
+                databaseErrorCode,
+                databaseErrorMessage,
+                identifier: extractMariaDBQuotedName(message),
+                identifierErrorType: 'duplicate',
+            }
         case 'ER_PREPARE_CLOSED':
-            return { reason: 'SQL_OBJECT_STATE_ERROR', databaseErrorCode, databaseErrorMessage, objectType: 'prepared statement', objectStateErrorType: 'invalid state' }
+            return {
+                reason: 'SQL_OBJECT_STATE_ERROR',
+                databaseErrorCode,
+                databaseErrorMessage,
+                objectType: 'prepared statement',
+                objectStateErrorType: 'invalid state',
+            }
 
         case 'ER_LOCAL_INFILE_NOT_READABLE':
         case 'ER_SQL_FILE_ERROR':
@@ -253,7 +265,13 @@ function getKnownMariaDBDriverErrorReason(error: SqlError, message = error.sqlMe
         case 'ER_MAX_ALLOWED_PACKET': {
             // "query size (16777217) is >= to max_allowed_packet (16777216)": the limit is in bytes
             const maximum = /max_allowed_packet \((\d+)\)/i.exec(databaseErrorMessage || '')
-            return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'statement length', limit: maximum ? Number(maximum[1]) : undefined }
+            return {
+                reason: 'SQL_RESOURCE_LIMIT_REACHED',
+                databaseErrorCode,
+                databaseErrorMessage,
+                resourceType: 'statement length',
+                limit: maximum ? Number(maximum[1]) : undefined,
+            }
         }
 
         case 'ER_UNEXPECTED_PACKET':
@@ -265,7 +283,12 @@ function getKnownMariaDBDriverErrorReason(error: SqlError, message = error.sqlMe
             return { reason: 'SQL_INTERNAL_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'engine internal' }
     }
 
-    if (message === 'pool is closed' || message === 'pool is already closed' || message === 'Cannot add request to pool, pool is closed' || message === 'pool is ending, connection request aborted') {
+    if (
+        message === 'pool is closed' ||
+        message === 'pool is already closed' ||
+        message === 'Cannot add request to pool, pool is closed' ||
+        message === 'pool is ending, connection request aborted'
+    ) {
         return { reason: 'SQL_CONNECTION_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'pool error' }
     }
     if (isMariaDBNetworkErrorCode(code)) {
@@ -293,9 +316,7 @@ function isMariaDBKnownDriverError(error: SqlError): boolean {
 /** Tells whether the code of the error is a Node error code of the network, of a timeout or of a TLS certificate. */
 function isMariaDBNodeError(error: SqlError): boolean {
     const code = getMariaDBStringCode(error)
-    return isMariaDBNetworkErrorCode(code)
-        || isMariaDBTimeoutErrorCode(code)
-        || isMariaDBTlsConfigurationErrorCode(code)
+    return isMariaDBNetworkErrorCode(code) || isMariaDBTimeoutErrorCode(code) || isMariaDBTlsConfigurationErrorCode(code)
 }
 
 /**
@@ -303,12 +324,14 @@ function isMariaDBNodeError(error: SqlError): boolean {
  * a command the server doesn't permit.
  */
 function isMariaDBDriverMessage(message: string): boolean {
-    return message === 'pool is closed'
-        || message === 'pool is already closed'
-        || message === 'Cannot add request to pool, pool is closed'
-        || message === 'pool is ending, connection request aborted'
-        || isMariaDBInvalidConnectionConfigurationMessage(message)
-        || isMariaDBPlainDriverFeatureNotSupportedMessage(message)
+    return (
+        message === 'pool is closed' ||
+        message === 'pool is already closed' ||
+        message === 'Cannot add request to pool, pool is closed' ||
+        message === 'pool is ending, connection request aborted' ||
+        isMariaDBInvalidConnectionConfigurationMessage(message) ||
+        isMariaDBPlainDriverFeatureNotSupportedMessage(message)
+    )
 }
 
 /**
@@ -330,10 +353,12 @@ function getMariaDBDatabaseErrorCode(error: SqlError, database?: DatabaseType): 
  */
 function getMariaDBDatabaseErrorNumber(error: SqlError, database?: DatabaseType): TsSqlDatabaseErrorNumber | undefined {
     const code = getMariaDBStringCode(error)
-    return getMariaDBPositiveErrorNumber(error)
-        ?? (code ? MARIADB_DRIVER_ERROR_CODE_NUMBERS.get(code) : undefined)
-        ?? getMySqlMariaDBErrorNumberFromCode(code, database)
-        ?? error.sqlState
+    return (
+        getMariaDBPositiveErrorNumber(error) ??
+        (code ? MARIADB_DRIVER_ERROR_CODE_NUMBERS.get(code) : undefined) ??
+        getMySqlMariaDBErrorNumberFromCode(code, database) ??
+        error.sqlState
+    )
 }
 
 /** Gives the `errno` of the error when it is a positive number, otherwise `undefined`. */
@@ -388,7 +413,10 @@ function isMariaDBTlsConfigurationErrorCode(code: string | undefined): boolean {
  * Gives the details of an invalid parameter from the code of the driver and the message: `invalid value`, or `missing`
  * with the name of the parameter when the code or the message gives it.
  */
-function getMariaDBInvalidParameterDetails(code: string, message: string): {
+function getMariaDBInvalidParameterDetails(
+    code: string,
+    message: string,
+): {
     parameterErrorType?: 'missing' | 'invalid value' | undefined
     parameterName?: string | undefined
 } {
@@ -440,10 +468,12 @@ function extractMariaDBQuotedName(message: string): string | undefined {
  * collation, `maxAllowedPacket` or `connectAttributes`.
  */
 function isMariaDBInvalidConnectionConfigurationMessage(message: string): boolean {
-    return /^Unknown charset '[^']+'$/.test(message)
-        || /^Unknown collation '[^']+'/.test(message)
-        || /^maxAllowedPacket must be an integer\. was '.+'$/.test(message)
-        || message.startsWith('Failed to parse connectAttributes as JSON: ')
+    return (
+        /^Unknown charset '[^']+'$/.test(message) ||
+        /^Unknown collation '[^']+'/.test(message) ||
+        /^maxAllowedPacket must be an integer\. was '.+'$/.test(message) ||
+        message.startsWith('Failed to parse connectAttributes as JSON: ')
+    )
 }
 
 /** Tells whether the message says that the server doesn't permit the reset command. */

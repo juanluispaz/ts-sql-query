@@ -49,7 +49,6 @@ export function endOfQuotedNamePart(identifier: string, i: number, open: string,
     return end + 1
 }
 
-
 export abstract class AbstractSqlBuilderCore {
     defaultTypeAdapter!: DefaultTypeAdapter
     /** The next a type adapter receives: the type adapter of the requested type, if any, and then the connection */
@@ -77,7 +76,7 @@ export abstract class AbstractSqlBuilderCore {
         return operationsThatNeedParenthesis
     }
     /** The name of a table or view as it is written in the query (a generated name gets the one it has there) */
-    protected _tableOrViewName(tableOrViewImpl: { readonly name: string, readonly generatedName: boolean }, context: SqlBuildContext): string {
+    protected _tableOrViewName(tableOrViewImpl: { readonly name: string; readonly generatedName: boolean }, context: SqlBuildContext): string {
         return tableOrViewImpl.generatedName ? context.generatedNameOf(tableOrViewImpl.name) : tableOrViewImpl.name
     }
     /** Sets the table or view whose columns are written without its name; a dialect may refuse one */
@@ -386,14 +385,18 @@ export abstract class AbstractSqlBuilderCore {
             if (tableOrViewImpl.as) {
                 return this._escape('_old_', true) + '.' + this._escape(this._identifierWithoutQuotes(tableOrViewImpl.as + '__' + nodeColumn[impl].name), true)
             } else {
-                return this._escape('_old_', true) + '.' + this._escape(this._identifierWithoutQuotes(this._tableOrViewName(tableOrViewImpl, context) + '__' + nodeColumn[impl].name), true)
+                return (
+                    this._escape('_old_', true) +
+                    '.' +
+                    this._escape(this._identifierWithoutQuotes(this._tableOrViewName(tableOrViewImpl, context) + '__' + nodeColumn[impl].name), true)
+                )
             }
         }
 
         if (tableOrViewImpl.as) {
             return this._escapedTableOrViewAlias(tableOrViewImpl) + '.' + this._escapedColumnName(nodeColumn)
         } else if (context.safeTableOrView === tableOrView) {
-                return this._escapedColumnName(nodeColumn)
+            return this._escapedColumnName(nodeColumn)
         } else {
             return this._escapedTableOrViewName(tableOrViewImpl, context) + '.' + this._escapedColumnName(nodeColumn)
         }
@@ -531,7 +534,13 @@ export abstract class AbstractSqlBuilderCore {
         const adaptedValue = this._transformParamToDB(value, typeClass, context, forceTypeCast)
         return this._appendParam(adaptedValue, context, typeClass, forceTypeCast)
     }
-    protected _appendValueParenthesisExcluding(value: any, context: SqlBuildContext, typeClass: DataTypeClass, excluding: keyof SqlOperation, forceTypeCast: boolean): string {
+    protected _appendValueParenthesisExcluding(
+        value: any,
+        context: SqlBuildContext,
+        typeClass: DataTypeClass,
+        excluding: keyof SqlOperation,
+        forceTypeCast: boolean,
+    ): string {
         if (value instanceof SqlPart) {
             return this._appendSqlParenthesisExcluding(value, context, excluding, forceTypeCast)
         }
@@ -844,7 +853,13 @@ export abstract class AbstractSqlBuilderCore {
      * and the wrapper converts them.
      */
     protected _needsDistinctConversionWrap(query: SelectData, columns: FlatQueryColumns, context: SqlBuildContext): boolean {
-        if (query.type !== 'plain' || !query.distinct || query.asInlineAggregatedArrayValue || context.resultConversionDeferred || !this._isCurrentRootQuery(query, context)) {
+        if (
+            query.type !== 'plain' ||
+            !query.distinct ||
+            query.asInlineAggregatedArrayValue ||
+            context.resultConversionDeferred ||
+            !this._isCurrentRootQuery(query, context)
+        ) {
             return false
         }
         for (const property in columns) {
@@ -867,12 +882,22 @@ export abstract class AbstractSqlBuilderCore {
      * (`select json_agg(<converted a_N_.result>) from (select distinct <value> as result from ...) a_N_`). Undefined
      * when that isn't the case, and the distinct stays inside the aggregate.
      */
-    protected _getDistinctAggregatedArrayToWrap(query: SelectData, columns: FlatQueryColumns): { property: string, aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource } | undefined {
+    protected _getDistinctAggregatedArrayToWrap(
+        query: SelectData,
+        columns: FlatQueryColumns,
+    ): { property: string; aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource } | undefined {
         if (query.type !== 'plain' || query.asInlineAggregatedArrayValue || query.groupBy.length > 0 || query.having || query.orderBy) {
             return undefined
         }
         const customization = query.customization
-        if (customization && (customization.afterSelectKeyword || customization.beforeColumns || customization.customWindow || customization.beforeOrderByItems || customization.afterOrderByItems)) {
+        if (
+            customization &&
+            (customization.afterSelectKeyword ||
+                customization.beforeColumns ||
+                customization.customWindow ||
+                customization.beforeOrderByItems ||
+                customization.afterOrderByItems)
+        ) {
             return undefined
         }
         let property: string | undefined
@@ -936,7 +961,15 @@ export abstract class AbstractSqlBuilderCore {
             const alias = this._appendColumnAlias(property, context)
             if (withAllColumns) {
                 if (this._isConvertedResultColumn(columns[property]!, context)) {
-                    result += (result ? ', ' : '') + this._appendResultColumnProjection(columns[property]!, wrapperAlias + '.' + this._appendColumnAlias(this._resultConversionInnerAlias(property), context), context) + ' as ' + alias
+                    result +=
+                        (result ? ', ' : '') +
+                        this._appendResultColumnProjection(
+                            columns[property]!,
+                            wrapperAlias + '.' + this._appendColumnAlias(this._resultConversionInnerAlias(property), context),
+                            context,
+                        ) +
+                        ' as ' +
+                        alias
                 }
                 continue
             }

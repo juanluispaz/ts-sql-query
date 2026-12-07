@@ -87,11 +87,23 @@ export class SqlOperation1IfValueNode extends SqlOperation1BaseNode {
 
 export type SqlOperation1ValueSourceIfValueOrIgnore = ValueSourceOf<SqlOperation1IfValueNode>
 
-export function newSqlOperation1ValueSourceIfValueOrNoop(operation: keyof SqlOperation1, valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+export function newSqlOperation1ValueSourceIfValueOrNoop(
+    operation: keyof SqlOperation1,
+    valueSource: AnyType | NodeValueSource,
+    value: any,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): NodeValueSource {
     return newValueSource(typeClass, new SqlOperation1IfValueNode(optionalType, valueSource as NodeValueSource, operation, value, false))
 }
 
-export function newSqlOperation1ValueSourceIfValueOrIgnore(operation: keyof SqlOperation1, valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation1ValueSourceIfValueOrIgnore {
+export function newSqlOperation1ValueSourceIfValueOrIgnore(
+    operation: keyof SqlOperation1,
+    valueSource: AnyType | NodeValueSource,
+    value: any,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): SqlOperation1ValueSourceIfValueOrIgnore {
     return newValueSource(typeClass, new SqlOperation1IfValueNode(optionalType, valueSource as NodeValueSource, operation, value, true))
 }
 
@@ -147,7 +159,13 @@ class SqlOperationInIfValueNode extends SqlOperationInBaseNode {
     }
 }
 
-export function newSqlOperationInValueSourceIfValueOrNoop(operation: '_in' | '_notIn', valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+export function newSqlOperationInValueSourceIfValueOrNoop(
+    operation: '_in' | '_notIn',
+    valueSource: AnyType | NodeValueSource,
+    value: any,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): NodeValueSource {
     return newValueSource(typeClass, new SqlOperationInIfValueNode(optionalType, valueSource as NodeValueSource, operation, value))
 }
 
@@ -209,7 +227,14 @@ class SqlOperation2IfValueNode extends SqlOperation2BaseNode {
     }
 }
 
-export function newSqlOperation2ValueSourceIfValueOrIgnore(operation: keyof SqlOperation2, valueSource: AnyType | NodeValueSource, value: any, value2: any, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+export function newSqlOperation2ValueSourceIfValueOrIgnore(
+    operation: keyof SqlOperation2,
+    valueSource: AnyType | NodeValueSource,
+    value: any,
+    value2: any,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): NodeValueSource {
     return newValueSource(typeClass, new SqlOperation2IfValueNode(optionalType, valueSource as NodeValueSource, operation, value, value2))
 }
 
@@ -248,7 +273,12 @@ class BooleanValueWhenNoValueNode extends ReceiverNode {
     }
 }
 
-export function newBooleanValueWhenNoValueValueSource(operation: '_true' | '_false', valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+export function newBooleanValueWhenNoValueValueSource(
+    operation: '_true' | '_false',
+    valueSource: AnyType | NodeValueSource,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): NodeValueSource {
     return newValueSource(typeClass, new BooleanValueWhenNoValueNode(optionalType, valueSource as NodeValueSource, operation))
 }
 
@@ -304,7 +334,12 @@ class ValueWhenNoValueNode extends ReceiverNode {
     }
 }
 
-export function newValueWhenNoValueValueSource(valueWhenNoValue: NodeValueSource, valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+export function newValueWhenNoValueValueSource(
+    valueWhenNoValue: NodeValueSource,
+    valueSource: AnyType | NodeValueSource,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): NodeValueSource {
     return newValueSource(typeClass, new ValueWhenNoValueNode(optionalType, valueSource as NodeValueSource, valueWhenNoValue))
 }
 
@@ -339,5 +374,5 @@ const neutralConditions: { [OPTIONAL_TYPE in OptionalType]?: NodeValueSource } =
  * without anyone noticing.
  */
 export function createIfValueAlwaysNoop(optionalType: OptionalType): any {
-    return neutralConditions[optionalType] ??= newValueSource(internalDataType('condition'), new IfValueAlwaysNoopNode(optionalType))
+    return (neutralConditions[optionalType] ??= newValueSource(internalDataType('condition'), new IfValueAlwaysNoopNode(optionalType)))
 }

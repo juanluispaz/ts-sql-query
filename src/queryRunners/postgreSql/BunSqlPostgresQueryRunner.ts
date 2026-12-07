@@ -21,7 +21,10 @@ export class BunSqlPostgresQueryRunner extends AbstractBunSqlQueryRunner {
         super(connection, 'postgreSql')
         const adapter = connection.options.adapter
         if (!(adapter === undefined || adapter === 'postgres')) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'adapter', value: adapter }, 'BunSqlPostgresQueryRunner only supports Bun.SQL connections using the postgres adapter')
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_CONFIGURATION', name: 'adapter', value: adapter },
+                'BunSqlPostgresQueryRunner only supports Bun.SQL connections using the postgres adapter',
+            )
         }
     }
     protected override createTransactionOutcome(): PostgresTransactionOutcome {

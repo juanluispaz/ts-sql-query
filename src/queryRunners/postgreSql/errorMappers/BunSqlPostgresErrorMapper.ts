@@ -33,11 +33,14 @@ export function isBunSqlPostgresError(error: unknown): error is BunSqlError {
 function getPostgresErrorReason(error: BunSqlError): TsSqlErrorReason {
     const databaseErrorNumber = getBunPostgresDatabaseErrorNumber(error)
     if (!(error instanceof SQL.PostgresError)) {
-        return withDatabaseErrorNumber({
-            reason: 'SQL_UNKNOWN',
-            databaseErrorCode: getBunPostgresDatabaseErrorCode(error),
-            databaseErrorMessage: error.message,
-        }, databaseErrorNumber)
+        return withDatabaseErrorNumber(
+            {
+                reason: 'SQL_UNKNOWN',
+                databaseErrorCode: getBunPostgresDatabaseErrorCode(error),
+                databaseErrorMessage: error.message,
+            },
+            databaseErrorNumber,
+        )
     }
     const sqlState = getPostgresSqlState(error)
     if (sqlState) {
@@ -84,13 +87,34 @@ function getBunPostgresErrorReason(error: BunSqlPostgresError): TsSqlErrorReason
             return withNumber({ reason: 'SQL_SYNTAX_ERROR', databaseErrorCode, databaseErrorMessage: error.message })
         case 'ERR_POSTGRES_INVALID_QUERY_BINDING':
         case 'ERR_POSTGRES_NOT_TAGGED_CALL':
-            return withNumber({ reason: 'SQL_INVALID_PARAMETER', databaseErrorCode, databaseErrorMessage: error.message, parameterErrorType: 'invalid binding' })
+            return withNumber({
+                reason: 'SQL_INVALID_PARAMETER',
+                databaseErrorCode,
+                databaseErrorMessage: error.message,
+                parameterErrorType: 'invalid binding',
+            })
         case 'ERR_POSTGRES_TOO_MANY_PARAMETERS':
-            return withNumber({ reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage: error.message, resourceType: 'parameters', limit: getBunPostgresMaxParameters(error.message) })
+            return withNumber({
+                reason: 'SQL_RESOURCE_LIMIT_REACHED',
+                databaseErrorCode,
+                databaseErrorMessage: error.message,
+                resourceType: 'parameters',
+                limit: getBunPostgresMaxParameters(error.message),
+            })
         case 'ERR_POSTGRES_UNSAFE_TRANSACTION':
-            return withNumber({ reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage: error.message, transactionErrorType: 'unsupported operation' })
+            return withNumber({
+                reason: 'TRANSACTION_ERROR',
+                databaseErrorCode,
+                databaseErrorMessage: error.message,
+                transactionErrorType: 'unsupported operation',
+            })
         case 'ERR_POSTGRES_COMMIT_ROLLED_BACK':
-            return withNumber({ reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage: error.message, transactionErrorType: 'transaction rolled back' })
+            return withNumber({
+                reason: 'TRANSACTION_ERROR',
+                databaseErrorCode,
+                databaseErrorMessage: error.message,
+                transactionErrorType: 'transaction rolled back',
+            })
         case 'ERR_POSTGRES_INVALID_TRANSACTION_STATE':
             return withNumber({ reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage: error.message, transactionErrorType: 'invalid state' })
         case 'ERR_POSTGRES_UNSUPPORTED_AUTHENTICATION_METHOD':
@@ -107,7 +131,12 @@ function getBunPostgresErrorReason(error: BunSqlPostgresError): TsSqlErrorReason
             return withNumber({ reason: 'SQL_AUTHENTICATION_ERROR', databaseErrorCode, databaseErrorMessage: error.message })
         case 'ERR_POSTGRES_TLS_NOT_AVAILABLE':
         case 'ERR_POSTGRES_TLS_UPGRADE_FAILED':
-            return withNumber({ reason: 'SQL_CONNECTION_ERROR', databaseErrorCode, databaseErrorMessage: error.message, errorType: 'invalid connection configuration' })
+            return withNumber({
+                reason: 'SQL_CONNECTION_ERROR',
+                databaseErrorCode,
+                databaseErrorMessage: error.message,
+                errorType: 'invalid connection configuration',
+            })
         case 'ERR_POSTGRES_INVALID_BINARY_DATA':
         case 'ERR_POSTGRES_INVALID_TIME_FORMAT':
         case 'ERR_POSTGRES_UNSUPPORTED_NUMERIC_FORMAT':
@@ -121,7 +150,7 @@ function getBunPostgresErrorReason(error: BunSqlPostgresError): TsSqlErrorReason
         case 'ERR_POSTGRES_UNSUPPORTED_INTEGER_SIZE':
             return withNumber({ reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage: error.message, errorType: 'out of range' })
         case 'ERR_POSTGRES_UNKNOWN_FORMAT_CODE':
-            // a column came in binary and Bun has no decoder for its data type
+        // a column came in binary and Bun has no decoder for its data type
         case 'ERR_POSTGRES_UNSUPPORTED_BYTEA_FORMAT':
         case 'ERR_POSTGRES_UNSUPPORTED_ARRAY_FORMAT':
         case 'ERR_POSTGRES_MULTIDIMENSIONAL_ARRAY_NOT_SUPPORTED_YET':

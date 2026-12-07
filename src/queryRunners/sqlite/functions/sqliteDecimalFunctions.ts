@@ -1,13 +1,22 @@
 // The decimal functions of SQLite's decimal extension and of the library (see sqliteFunctions.ts)
 
-interface ExactDecimal { negative: boolean, digits: bigint, scale: number }
+interface ExactDecimal {
+    negative: boolean
+    digits: bigint
+    scale: number
+}
 
 function parseExactDecimal(value: unknown): ExactDecimal | null {
     if (value === null || value === undefined) return null
     const text = String(value as unknown).trim()
     let negative = false
     let i = 0
-    if (text[i] === '-') { negative = true; i++ } else if (text[i] === '+') { i++ }
+    if (text[i] === '-') {
+        negative = true
+        i++
+    } else if (text[i] === '+') {
+        i++
+    }
     let digits = ''
     let pointAt = -1
     let exponent = 0
@@ -112,7 +121,7 @@ export function decimalKey(value: unknown): string | null {
     const exponent = (text.length - x.scale + 500000000).toString().padStart(10, '0')
     const significant = text.replace(/0+$/, '')
     if (!x.negative) return '2' + exponent + significant
-    const invert = (digits: string) => digits.replace(/[0-9]/g, digit => String(9 - Number(digit)))
+    const invert = (digits: string) => digits.replace(/[0-9]/g, (digit) => String(9 - Number(digit)))
     return '0' + invert(exponent) + invert(significant) + '~'
 }
 
@@ -138,11 +147,11 @@ function decimalToInteger(value: unknown, up: (negative: boolean) => boolean): s
 
 export function decimalCeil(value: unknown): string | null {
     // The magnitude goes up for a positive number and down (truncated) for a negative one
-    return decimalToInteger(value, negative => !negative)
+    return decimalToInteger(value, (negative) => !negative)
 }
 
 export function decimalFloor(value: unknown): string | null {
-    return decimalToInteger(value, negative => negative)
+    return decimalToInteger(value, (negative) => negative)
 }
 
 export function decimalRound(value: unknown, places: unknown): string | null {
@@ -175,7 +184,9 @@ export function decimalMod(a: unknown, b: unknown): string | null {
  * frame would need every value of the frame in the state, and the same function also serves as a plain aggregate,
  * where that state would grow with every row of the group.
  */
-interface DecimalChoice { value: unknown }
+interface DecimalChoice {
+    value: unknown
+}
 
 export function decimalMinStep(chosen: DecimalChoice | null, value: unknown): DecimalChoice | null {
     if (!parseExactDecimal(value)) return chosen

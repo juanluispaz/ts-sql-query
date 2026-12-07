@@ -311,7 +311,7 @@ const reservedWords = reservedWordsOf({
     WRITE: true,
     XOR: true,
     YEAR_MONTH: true,
-    ZEROFILL: true
+    ZEROFILL: true,
 })
 
 /** Whether the word, in any case, is quoted when it is an identifier */

@@ -65,9 +65,44 @@
  */
 
 import type { SqliteFunctionsOptions } from '../../../connections/sqlite/SqliteConfiguration.js'
-import { decimalAbs, decimalAdd, decimalCeil, decimalChoiceResult, decimalCmp, decimalFloor, decimalKey, decimalMaxStep, decimalMinStep, decimalMod, decimalMul, decimalRound, decimalSub, decimalSumInverse, decimalSumResult, decimalSumStep } from './sqliteDecimalFunctions.js'
+import {
+    decimalAbs,
+    decimalAdd,
+    decimalCeil,
+    decimalChoiceResult,
+    decimalCmp,
+    decimalFloor,
+    decimalKey,
+    decimalMaxStep,
+    decimalMinStep,
+    decimalMod,
+    decimalMul,
+    decimalRound,
+    decimalSub,
+    decimalSumInverse,
+    decimalSumResult,
+    decimalSumStep,
+} from './sqliteDecimalFunctions.js'
 import { uuidBlob, uuidStr, uuidV7 } from './sqliteUuidFunctions.js'
-import { dateTimePlusDuration, datePlusDuration, dateWith, dayInMonthOrError, durationAdd, durationNegated, durationPart, durationRound, durationRoundOf, durationSum, durationText, durationTotal, durationTotalOf, instantPlusDuration, roundTo, utcOfEpoch, zonedWall } from './sqliteTemporalFunctions.js'
+import {
+    dateTimePlusDuration,
+    datePlusDuration,
+    dateWith,
+    dayInMonthOrError,
+    durationAdd,
+    durationNegated,
+    durationPart,
+    durationRound,
+    durationRoundOf,
+    durationSum,
+    durationText,
+    durationTotal,
+    durationTotalOf,
+    instantPlusDuration,
+    roundTo,
+    utcOfEpoch,
+    zonedWall,
+} from './sqliteTemporalFunctions.js'
 
 /** A scalar SQL function */
 interface SqliteScalarFunction {
@@ -181,7 +216,10 @@ const sqliteAggregateFunctions: readonly SqliteAggregateFunction[] = [
 ]
 
 /** A function of the database, as pragma function_list gives it */
-interface SqliteFunctionOfTheDatabase { readonly name: unknown, readonly narg: unknown }
+interface SqliteFunctionOfTheDatabase {
+    readonly name: unknown
+    readonly narg: unknown
+}
 
 /**
  * The functions to register: the ones of the library that the options don't skip, except the ones the database already
@@ -189,7 +227,10 @@ interface SqliteFunctionOfTheDatabase { readonly name: unknown, readonly narg: u
  * and that don't replace an existing one (the uuid functions do). readFunctions runs sqliteFunctionListQuery on the
  * database; when the list can't be read, every one the options don't skip.
  */
-export function sqliteFunctionsToRegister(readFunctions: () => unknown, options: SqliteFunctionsOptions | undefined): { scalar: SqliteScalarFunction[], aggregate: SqliteAggregateFunction[] } {
+export function sqliteFunctionsToRegister(
+    readFunctions: () => unknown,
+    options: SqliteFunctionsOptions | undefined,
+): { scalar: SqliteScalarFunction[]; aggregate: SqliteAggregateFunction[] } {
     let existing: readonly SqliteFunctionOfTheDatabase[] | undefined
     try {
         existing = readFunctions() as SqliteFunctionOfTheDatabase[]
@@ -218,7 +259,12 @@ export function sqliteFunctionsToRegister(readFunctions: () => unknown, options:
     return { scalar, aggregate }
 }
 
-function isSkippedOrInTheDatabase(skip: ReadonlySet<string>, existing: readonly SqliteFunctionOfTheDatabase[] | undefined, name: string, arity: number): boolean {
+function isSkippedOrInTheDatabase(
+    skip: ReadonlySet<string>,
+    existing: readonly SqliteFunctionOfTheDatabase[] | undefined,
+    name: string,
+    arity: number,
+): boolean {
     if (skip.has(name)) {
         return true
     }

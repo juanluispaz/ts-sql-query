@@ -79,7 +79,7 @@ export class MySql2PoolQueryRunner extends AbstractPoolQueryRunner {
         return queryRunner
     }
     protected releaseQueryRunner(queryRunner: QueryRunner): void {
-        (queryRunner.getNativeRunner() as PoolConnection).release()
+        ;(queryRunner.getNativeRunner() as PoolConnection).release()
     }
 
     override getErrorReason(error: unknown): TsSqlErrorReason {
@@ -95,5 +95,4 @@ export class MySql2PoolQueryRunner extends AbstractPoolQueryRunner {
     static isSqlError(error: unknown): boolean {
         return MySql2QueryRunner.isSqlError(error)
     }
-
 }

@@ -1,5 +1,14 @@
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
-import type { DefaultTypeAdapter, TypeAdapter, ProjectionComparison, ProjectionOutput, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../typeAdapters/TypeAdapter.js'
+import type {
+    DefaultTypeAdapter,
+    TypeAdapter,
+    ProjectionComparison,
+    ProjectionOutput,
+    TypeAdapterPlaceholderContext,
+    TypeAdapterProjectionContext,
+    TypeAdapterValueFromDBContext,
+    TypeAdapterValueToDBContext,
+} from '../typeAdapters/TypeAdapter.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
 import { QueryParamContextImpl, type QueryContextImpl } from '../queryRunners/QueryContextImpl.js'
@@ -15,7 +24,9 @@ interface RequestedTypeOfProjection {
 }
 
 /** The context the type adapters receive, pointed at what is processed: see README.md, "The context of the type adapters" */
-export class TypeAdapterContextImpl implements TypeAdapterValueToDBContext, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext {
+export class TypeAdapterContextImpl
+    implements TypeAdapterValueToDBContext, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext
+{
     readonly connectionConfiguration: ConnectionConfiguration
 
     /** The types and forceTypeCast of what is processed when it isn't a parameter */
@@ -64,7 +75,13 @@ export class TypeAdapterContextImpl implements TypeAdapterValueToDBContext, Type
      * library decided of forceTypeCast; without a parameter (a value transformed only to look at it, the literal null),
      * at the own state of the context
      */
-    prepareParam(param: QueryParamContextImpl | undefined, index: number | undefined, forceTypeCast: boolean, originalType: DataTypeClass, sqlDataType: SqlDataType | undefined): void {
+    prepareParam(
+        param: QueryParamContextImpl | undefined,
+        index: number | undefined,
+        forceTypeCast: boolean,
+        originalType: DataTypeClass,
+        sqlDataType: SqlDataType | undefined,
+    ): void {
         const state = param ?? this.own
         this.state = state
         this.param = param
@@ -88,7 +105,12 @@ export class TypeAdapterContextImpl implements TypeAdapterValueToDBContext, Type
      * Prepares the context for the transformProjection of a value of that original type, for output, in the query with
      * that context (none when the projection is only looked at)
      */
-    prepareProjection(originalType: DataTypeClass, sqlDataType: SqlDataType | undefined, output: ProjectionOutput, queryContext: QueryContextImpl | undefined): void {
+    prepareProjection(
+        originalType: DataTypeClass,
+        sqlDataType: SqlDataType | undefined,
+        output: ProjectionOutput,
+        queryContext: QueryContextImpl | undefined,
+    ): void {
         this.clearParam()
         this.pendingProjection = undefined
         this.queryContext = queryContext
@@ -103,7 +125,13 @@ export class TypeAdapterContextImpl implements TypeAdapterValueToDBContext, Type
      * Prepares the context for the transformValueFromDB of a value of that original type; its requested type is the one
      * the projection of the value requests for output (resolved when it is read), or the original one without it
      */
-    prepareRead(originalType: DataTypeClass, sqlDataType: SqlDataType | undefined, projector: RequestedTypeOfProjection | undefined, value: AnyValueSource | undefined, output: ProjectionOutput): void {
+    prepareRead(
+        originalType: DataTypeClass,
+        sqlDataType: SqlDataType | undefined,
+        projector: RequestedTypeOfProjection | undefined,
+        value: AnyValueSource | undefined,
+        output: ProjectionOutput,
+    ): void {
         this.clearParam()
         this.queryContext = undefined
         this.own.setOriginalType(unadaptedClassOf(originalType))

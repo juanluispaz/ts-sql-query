@@ -319,7 +319,7 @@ const reservedWords = reservedWordsOf({
     XOR: true,
     YEAR_MONTH: true,
     ZEROFILL: true,
-    _FILENAME: true
+    _FILENAME: true,
 })
 
 /** Whether the word, in any case, is quoted when it is an identifier */

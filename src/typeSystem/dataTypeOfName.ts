@@ -22,10 +22,16 @@ interface OfFamily {
 /** The class of the data type of that type name on that family, made the first time */
 export function dataTypeOfName(family: OfFamily, typeName: unknown, options: readonly unknown[]): Function {
     if (Object.hasOwn(family, 'type')) {
-        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'of', value: family.type }, 'of makes a data type of a family; ' + family.type + ' is already a data type')
+        throw new TsSqlProcessingError(
+            { reason: 'INVALID_CONFIGURATION', name: 'of', value: family.type },
+            'of makes a data type of a family; ' + family.type + ' is already a data type',
+        )
     }
     if (typeof typeName !== 'string' || !typeName) {
-        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'typeName', value: typeName }, 'Invalid type name of a data type of ' + family.name + ': ' + String(typeName))
+        throw new TsSqlProcessingError(
+            { reason: 'INVALID_CONFIGURATION', name: 'typeName', value: typeName },
+            'Invalid type name of a data type of ' + family.name + ': ' + String(typeName),
+        )
     }
     const statics = family[ofStatics](options)
     let types = Object.hasOwn(family, typesOfNameKey) ? family[typesOfNameKey] : undefined
@@ -36,7 +42,10 @@ export function dataTypeOfName(family: OfFamily, typeName: unknown, options: rea
     const made = types[typeName]
     if (made) {
         if (!sameStatics(made, statics)) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'typeName', value: typeName }, 'Another data type of ' + family.name + ' was made with the type name ' + typeName + ' and other options')
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_CONFIGURATION', name: 'typeName', value: typeName },
+                'Another data type of ' + family.name + ' was made with the type name ' + typeName + ' and other options',
+            )
         }
         return made
     }

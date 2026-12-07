@@ -11,7 +11,14 @@ import type { TransactionIsolationLevel } from '../Connection.js'
 import type { ResultObjectValuesForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsNull.js'
 import type { source, valueType } from '../../vocabulary/marks.js'
-import { aggregateAsArrayDistinctOf, aggregateAsArrayOfOneColumnDistinctOf, anyValueOf, beginTransactionOptsOf, stringConcatDistinctOf, sequenceOf } from '../connectionMembers.js'
+import {
+    aggregateAsArrayDistinctOf,
+    aggregateAsArrayOfOneColumnDistinctOf,
+    anyValueOf,
+    beginTransactionOptsOf,
+    stringConcatDistinctOf,
+    sequenceOf,
+} from '../connectionMembers.js'
 import type { SameDB } from '../../vocabulary/sources.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
 import { postgreSqlZonedParam } from '../../queryRunners/postgreSql/postgreSqlParamMetadata.js'
@@ -54,7 +61,7 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      *   Below this breakpoint, the FROM-subquery is used to capture pre-update
      *   values and the updated table is aliased as `_new_`.
      */
-    protected declare compatibilityVersion: number
+    declare protected compatibilityVersion: number
 
     /**
      * Converts a value sent to the database as the type requested for it in the context, as the connection of every
@@ -178,8 +185,6 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      */
     protected ignoreNullInMinAndMaxValue: boolean = false
 
-
-
     /** A connection to PostgreSQL that sends its queries through the query runner given */
     constructor(queryRunner: QueryRunner, sqlBuilder = new PostgreSqlSqlBuilder()) {
         super(queryRunner, sqlBuilder, PostgreSqlConnectionImpl)
@@ -191,13 +196,21 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
      * insert
      */
-    protected sequence<TYPE extends DataTypeName>(name: string, type: TYPE, adapter?: TypeAdapter): Sequence<DataTypeValueSourceOfName<TYPE, NNoTableOrViewRequired<NConnection<'postgreSql', NAME>>, 'required'>>
+    protected sequence<TYPE extends DataTypeName>(
+        name: string,
+        type: TYPE,
+        adapter?: TypeAdapter,
+    ): Sequence<DataTypeValueSourceOfName<TYPE, NNoTableOrViewRequired<NConnection<'postgreSql', NAME>>, 'required'>>
     /**
      * A sequence of the database, with its name and the data type of its values, declared as a property of the
      * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
      * insert
      */
-    protected sequence<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'postgreSql', NAME>>, TYPE, 'required'>>
+    protected sequence<TYPE extends AnyNullableType>(
+        name: string,
+        type: TypeClass<TYPE>,
+        adapter?: TypeAdapter,
+    ): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'postgreSql', NAME>>, TYPE, 'required'>>
     protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): Sequence<any> {
         return sequenceOf(name, type, adapter)
     }
@@ -205,23 +218,47 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
     /**
      * As `aggregateAsArray`, with each different object once: two objects are the same when all their properties are
      */
-    aggregateAsArrayDistinct<COLUMNS extends AggregatedArrayColumns<NConnection<'postgreSql', NAME>>>(columns: COLUMNS & NNotNestedAggregate<SourceOfAggregatedArray<COLUMNS>, NConnection<'postgreSql', NAME>>): ValueSource<SourceOfAggregatedArray<COLUMNS> | NAggregate<NConnection<'postgreSql', NAME>>, AggregatedArrayProjectableAsNullableType<Array<{ [P in keyof ResultObjectValuesForAggregatedArray<COLUMNS>]: ResultObjectValuesForAggregatedArray<COLUMNS>[P] }>, Array<{ [P in keyof ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P] }>>, 'required'> {
+    aggregateAsArrayDistinct<COLUMNS extends AggregatedArrayColumns<NConnection<'postgreSql', NAME>>>(
+        columns: COLUMNS & NNotNestedAggregate<SourceOfAggregatedArray<COLUMNS>, NConnection<'postgreSql', NAME>>,
+    ): ValueSource<
+        SourceOfAggregatedArray<COLUMNS> | NAggregate<NConnection<'postgreSql', NAME>>,
+        AggregatedArrayProjectableAsNullableType<
+            Array<{ [P in keyof ResultObjectValuesForAggregatedArray<COLUMNS>]: ResultObjectValuesForAggregatedArray<COLUMNS>[P] }>,
+            Array<{
+                [
+                    P in keyof ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>
+                ]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P]
+            }>
+        >,
+        'required'
+    > {
         return aggregateAsArrayDistinctOf(columns)
     }
     /** As `aggregateAsArrayOfOneColumn`, with each different value once */
-    aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'postgreSql', NAME>>): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'postgreSql', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
+    aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(
+        value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'postgreSql', NAME>>,
+    ): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'postgreSql', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
         return aggregateAsArrayOfOneColumnDistinctOf(value)
     }
     /**
      * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
      * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows
      */
-    stringConcatDistinct<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'postgreSql', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'postgreSql', NAME>>): ValueSource<SOURCE | NAggregate<NConnection<'postgreSql', NAME>>, StringType, 'optional'>
+    stringConcatDistinct<SOURCE extends NSource>(
+        value: ValueSourceLike<SOURCE, StringType, any> &
+            SameDB<NConnection<'postgreSql', NAME>> &
+            NNotNestedAggregate<SOURCE, NConnection<'postgreSql', NAME>>,
+    ): ValueSource<SOURCE | NAggregate<NConnection<'postgreSql', NAME>>, StringType, 'optional'>
     /**
      * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
      * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows
      */
-    stringConcatDistinct<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'postgreSql', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'postgreSql', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'postgreSql', NAME>>, StringType, 'optional'>
+    stringConcatDistinct<SOURCE extends NSource>(
+        value: ValueSourceLike<SOURCE, StringType, any> &
+            SameDB<NConnection<'postgreSql', NAME>> &
+            NNotNestedAggregate<SOURCE, NConnection<'postgreSql', NAME>>,
+        separator: string,
+    ): ValueSource<SOURCE | NAggregate<NConnection<'postgreSql', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
         return stringConcatDistinctOf(value, separator)
     }
@@ -230,7 +267,9 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      * `any_value(value)`: any value of the group, for a column that isn't in the group by, of the data type of the
      * value. Optional: when some rows of the group have null, the result can be null even if others have a value
      */
-    anyValue<TYPE extends TypedValueSource<any, any, any>>(value: TYPE & SameDB<NConnection<'postgreSql', NAME>> & NNotNestedAggregate<TYPE[typeof source], NConnection<'postgreSql', NAME>>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'postgreSql', NAME>>, TYPE, 'optional'> {
+    anyValue<TYPE extends TypedValueSource<any, any, any>>(
+        value: TYPE & SameDB<NConnection<'postgreSql', NAME>> & NNotNestedAggregate<TYPE[typeof source], NConnection<'postgreSql', NAME>>,
+    ): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'postgreSql', NAME>>, TYPE, 'optional'> {
         return anyValueOf(value)
     }
 
@@ -247,17 +286,22 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      * access mode (`'read write'`, the default, or `'read only'`), or only the access mode. `'read committed'` is the
      * default of PostgreSQL, and `'snapshot'` is its `REPEATABLE READ`
      */
-    isolationLevel(level: 'read committed' | 'snapshot' | 'serializable', accessMode?: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'postgreSql', NAME>>
+    isolationLevel(
+        level: 'read committed' | 'snapshot' | 'serializable',
+        accessMode?: 'read write' | 'read only',
+    ): TransactionIsolationLevel<NConnection<'postgreSql', NAME>>
     /**
      * An isolation level for `transaction` and `beginTransaction`, named as the SQL standard does, with an optional
      * access mode (`'read write'`, the default, or `'read only'`), or only the access mode. `'read committed'` is the
      * default of PostgreSQL, and `'snapshot'` is its `REPEATABLE READ`
      */
     isolationLevel(accessMode: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'postgreSql', NAME>>
-    isolationLevel(level: 'read committed' | 'snapshot' | 'serializable' | 'read write' | 'read only', accessMode?: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'postgreSql', NAME>> {
+    isolationLevel(
+        level: 'read committed' | 'snapshot' | 'serializable' | 'read write' | 'read only',
+        accessMode?: 'read write' | 'read only',
+    ): TransactionIsolationLevel<NConnection<'postgreSql', NAME>> {
         return beginTransactionOptsOf(level, accessMode)
     }
-
 }
 
 /** The state of a connection to PostgreSQL: durations are kept in the intervals of the database */
@@ -285,55 +329,132 @@ function postgreSqlFamilyOf(nativeName: string): SqlDataType {
     }
     const n0 = argumentNumber(args[0])
     switch (key) {
-        case 'smallint': case 'int2': return { family: 'exact numeric', scale: 0, bytes: 2 }
-        case 'integer': case 'int': case 'int4': return { family: 'exact numeric', scale: 0, bytes: 4 }
-        case 'bigint': case 'int8': return { family: 'exact numeric', scale: 0, bytes: 8 }
-        case 'numeric': case 'decimal':
+        case 'smallint':
+        case 'int2':
+            return { family: 'exact numeric', scale: 0, bytes: 2 }
+        case 'integer':
+        case 'int':
+        case 'int4':
+            return { family: 'exact numeric', scale: 0, bytes: 4 }
+        case 'bigint':
+        case 'int8':
+            return { family: 'exact numeric', scale: 0, bytes: 8 }
+        case 'numeric':
+        case 'decimal':
             // The scale can be negative: `numeric(5, -2)` keeps multiples of 100
-            return { family: 'exact numeric', precision: n0, scale: n0 === undefined ? undefined : signedArgumentNumber(args[1]) ?? 0 }
-        case 'real': case 'float4': return { family: 'approximate numeric', precision: 24 }
-        case 'double precision': case 'float8': return { family: 'approximate numeric', precision: 53 }
-        case 'float': return { family: 'approximate numeric', precision: n0 !== undefined && n0 <= 24 ? 24 : 53 }
-        case 'boolean': case 'bool': return { family: 'boolean' }
-        case 'character varying': case 'varchar':
+            return { family: 'exact numeric', precision: n0, scale: n0 === undefined ? undefined : (signedArgumentNumber(args[1]) ?? 0) }
+        case 'real':
+        case 'float4':
+            return { family: 'approximate numeric', precision: 24 }
+        case 'double precision':
+        case 'float8':
+            return { family: 'approximate numeric', precision: 53 }
+        case 'float':
+            return { family: 'approximate numeric', precision: n0 !== undefined && n0 <= 24 ? 24 : 53 }
+        case 'boolean':
+        case 'bool':
+            return { family: 'boolean' }
+        case 'character varying':
+        case 'varchar':
             return { family: 'character string', length: n0 }
-        case 'character': case 'char': case 'bpchar': return { family: 'character string', length: n0 ?? 1, fixed: true }
-        case 'text': case 'citext': return { family: 'character string' }
-        case 'name': return { family: 'character string', length: 63, lengthUnit: 'octets' }
-        case '"char"': return { family: 'character string', length: 1, lengthUnit: 'octets', fixed: true }
-        case 'bytea': return { family: 'binary string' }
-        case 'date': return { family: 'datetime', fields: 'date' }
-        case 'time': case 'time without time zone': return { family: 'datetime', fields: 'time', precision: n0, timeZone: 'none' }
-        case 'time with time zone': case 'timetz': return { family: 'datetime', fields: 'time', precision: n0, timeZone: 'kept' }
-        case 'timestamp': case 'timestamp without time zone': return { family: 'datetime', fields: 'timestamp', precision: n0, timeZone: 'none' }
-        case 'timestamp with time zone': case 'timestamptz': return { family: 'datetime', fields: 'timestamp', precision: n0, timeZone: 'instant' }
-        case 'uuid': return { family: 'uuid' }
-        case 'json': case 'jsonb': case 'xml': case 'jsonpath': return { family: 'document', format: key }
-        case 'point': case 'line': case 'lseg': case 'box': case 'path': case 'polygon': case 'circle':
+        case 'character':
+        case 'char':
+        case 'bpchar':
+            return { family: 'character string', length: n0 ?? 1, fixed: true }
+        case 'text':
+        case 'citext':
+            return { family: 'character string' }
+        case 'name':
+            return { family: 'character string', length: 63, lengthUnit: 'octets' }
+        case '"char"':
+            return { family: 'character string', length: 1, lengthUnit: 'octets', fixed: true }
+        case 'bytea':
+            return { family: 'binary string' }
+        case 'date':
+            return { family: 'datetime', fields: 'date' }
+        case 'time':
+        case 'time without time zone':
+            return { family: 'datetime', fields: 'time', precision: n0, timeZone: 'none' }
+        case 'time with time zone':
+        case 'timetz':
+            return { family: 'datetime', fields: 'time', precision: n0, timeZone: 'kept' }
+        case 'timestamp':
+        case 'timestamp without time zone':
+            return { family: 'datetime', fields: 'timestamp', precision: n0, timeZone: 'none' }
+        case 'timestamp with time zone':
+        case 'timestamptz':
+            return { family: 'datetime', fields: 'timestamp', precision: n0, timeZone: 'instant' }
+        case 'uuid':
+            return { family: 'uuid' }
+        case 'json':
+        case 'jsonb':
+        case 'xml':
+        case 'jsonpath':
+            return { family: 'document', format: key }
+        case 'point':
+        case 'line':
+        case 'lseg':
+        case 'box':
+        case 'path':
+        case 'polygon':
+        case 'circle':
             return { family: 'spatial', model: 'planar', subtype: key }
-        case 'geometry': case 'geography': {
+        case 'geometry':
+        case 'geography': {
             const srid = argumentNumber(args[1])
             const subtype = args[0]?.toLowerCase()
             return { family: 'spatial', model: key, subtype: subtype || undefined, srid }
         }
-        case 'raster': return { family: 'spatial', model: 'raster' }
-        case 'inet': case 'cidr': case 'macaddr': case 'macaddr8': return { family: 'network address', kind: key }
-        case 'bit': return { family: 'bit string', length: n0 ?? 1, fixed: true }
-        case 'bit varying': case 'varbit': return { family: 'bit string', length: n0 }
-        case 'money': return { family: 'money' }
-        case 'tsvector': return { family: 'text search', kind: 'document' }
-        case 'tsquery': return { family: 'text search', kind: 'query' }
-        case 'tid': return { family: 'row locator', kind: 'physical' }
-        case 'oid': case 'regclass': case 'regtype': case 'regproc': case 'regprocedure': case 'regoper': case 'regoperator':
-        case 'regconfig': case 'regdictionary': case 'regnamespace': case 'regrole': case 'regcollation':
+        case 'raster':
+            return { family: 'spatial', model: 'raster' }
+        case 'inet':
+        case 'cidr':
+        case 'macaddr':
+        case 'macaddr8':
+            return { family: 'network address', kind: key }
+        case 'bit':
+            return { family: 'bit string', length: n0 ?? 1, fixed: true }
+        case 'bit varying':
+        case 'varbit':
+            return { family: 'bit string', length: n0 }
+        case 'money':
+            return { family: 'money' }
+        case 'tsvector':
+            return { family: 'text search', kind: 'document' }
+        case 'tsquery':
+            return { family: 'text search', kind: 'query' }
+        case 'tid':
+            return { family: 'row locator', kind: 'physical' }
+        case 'oid':
+        case 'regclass':
+        case 'regtype':
+        case 'regproc':
+        case 'regprocedure':
+        case 'regoper':
+        case 'regoperator':
+        case 'regconfig':
+        case 'regdictionary':
+        case 'regnamespace':
+        case 'regrole':
+        case 'regcollation':
             return { family: 'system', kind: 'oid' }
-        case 'xid': case 'xid8': case 'cid': case 'pg_lsn': case 'pg_snapshot': case 'txid_snapshot':
+        case 'xid':
+        case 'xid8':
+        case 'cid':
+        case 'pg_lsn':
+        case 'pg_snapshot':
+        case 'txid_snapshot':
             return { family: 'system', kind: key }
-        case 'hstore': return { family: 'collection', kind: 'map', of: { family: 'character string' } }
-        case 'ltree': return { family: 'hierarchy' }
-        case 'vector': return { family: 'vector', dimensions: n0, element: 'float32' }
-        case 'halfvec': return { family: 'vector', dimensions: n0, element: 'float16' }
-        case 'sparsevec': return { family: 'vector', dimensions: n0, element: 'float32', storage: 'sparse' }
+        case 'hstore':
+            return { family: 'collection', kind: 'map', of: { family: 'character string' } }
+        case 'ltree':
+            return { family: 'hierarchy' }
+        case 'vector':
+            return { family: 'vector', dimensions: n0, element: 'float32' }
+        case 'halfvec':
+            return { family: 'vector', dimensions: n0, element: 'float16' }
+        case 'sparsevec':
+            return { family: 'vector', dimensions: n0, element: 'float32', storage: 'sparse' }
     }
     const range = ranges[key]
     if (range) {
@@ -449,7 +570,8 @@ function postgreSqlNativeSqlDataTypeOf(sqlDataType: SqlDataType, compatibilityVe
         }
         case 'vector': {
             const { dimensions, element, storage } = sqlDataType
-            const name = storage === 'sparse' ? 'sparsevec' : element === 'float16' ? 'halfvec' : element === undefined || element === 'float32' ? 'vector' : undefined
+            const name =
+                storage === 'sparse' ? 'sparsevec' : element === 'float16' ? 'halfvec' : element === undefined || element === 'float32' ? 'vector' : undefined
             return name === undefined ? undefined : name + precisionSuffix(dimensions)
         }
         case 'money':
@@ -483,10 +605,24 @@ function rangeNameOf(of: SqlDataType): string | undefined {
     }
     if (of.family === 'datetime') {
         if (of.fields === 'date') return 'daterange'
-        if (of.fields === 'timestamp') return of.timeZone === 'instant' ? 'tstzrange' : of.timeZone === undefined || of.timeZone === 'none' ? 'tsrange' : undefined
+        if (of.fields === 'timestamp')
+            return of.timeZone === 'instant' ? 'tstzrange' : of.timeZone === undefined || of.timeZone === 'none' ? 'tsrange' : undefined
     }
     return undefined
 }
 
-const intervalFields: readonly IntervalSqlDataTypeFields[] = ['year', 'month', 'day', 'hour', 'minute', 'second', 'year to month',
-    'day to hour', 'day to minute', 'day to second', 'hour to minute', 'hour to second', 'minute to second']
+const intervalFields: readonly IntervalSqlDataTypeFields[] = [
+    'year',
+    'month',
+    'day',
+    'hour',
+    'minute',
+    'second',
+    'year to month',
+    'day to hour',
+    'day to minute',
+    'day to second',
+    'hour to minute',
+    'hour to second',
+    'minute to second',
+]

@@ -24,7 +24,11 @@ export interface ReservingUnsafeSql<RESERVED extends UnsafeSql> extends UnsafeSq
  * declare again connection, transaction or lowLevelTransaction: a field declared in a subclass is set to undefined
  * after the constructor of the base.
  */
-export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends ReservingUnsafeSql<RESERVED>, TRANSACTION extends UnsafeSql, RESERVED extends UnsafeSql> extends SqlTransactionQueryRunner {
+export abstract class AbstractReservingSqlQueryRunner<
+    CONNECTION extends ReservingUnsafeSql<RESERVED>,
+    TRANSACTION extends UnsafeSql,
+    RESERVED extends UnsafeSql,
+> extends SqlTransactionQueryRunner {
     /** The `Sql` of the driver the query runner was created with: a pool, a reserved connection or a transaction */
     readonly connection: CONNECTION
     /** The transaction of the driver that executeInTransaction runs in, while it runs */
@@ -56,9 +60,11 @@ export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends Reservi
             return fn(this.connection)
         }
         // Outside a transaction, a connection reserved for fn alone
-        return this.connection.reserve().then(reserved => fn(reserved).finally(() => {
-            this.releaseReservedConnection(reserved)
-        }))
+        return this.connection.reserve().then((reserved) =>
+            fn(reserved).finally(() => {
+                this.releaseReservedConnection(reserved)
+            }),
+        )
     }
     /**
      * Gives a connection the query runner reserved back to the pool. When the driver does it with a promise, its failure
@@ -83,7 +89,10 @@ export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends Reservi
             return reserved.unsafe(query, params).then(
                 (result) => {
                     if (this.isOtherTransactionBegun()) {
-                        const error = new TsSqlProcessingError({ reason: 'FORBIDDEN_CONCURRENT_USAGE' }, 'Forbidden concurrent usage of the query runner was detected when it tried to start a transaction')
+                        const error = new TsSqlProcessingError(
+                            { reason: 'FORBIDDEN_CONCURRENT_USAGE' },
+                            'Forbidden concurrent usage of the query runner was detected when it tried to start a transaction',
+                        )
                         const releaseAndReject = () => {
                             this.releaseReserved(reserved)
                             return this.createRejectedPromise(error)
@@ -96,15 +105,16 @@ export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends Reservi
                 (error) => {
                     this.releaseReserved(reserved)
                     return this.createRejectedPromise(error)
-                }
+                },
             )
         })
-
     }
     protected override executeCommitQuery(query: string, params: any[]): Promise<number> {
         const transaction = this.lowLevelTransaction
         if (!transaction) {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a low level transaction, you cannot commit the transaction'))
+            return this.createRejectedPromise(
+                new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a low level transaction, you cannot commit the transaction'),
+            )
         }
 
         return transaction.unsafe(query, params).then((result) => {
@@ -118,7 +128,9 @@ export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends Reservi
     protected override executeRollbackQuery(query: string, params: any[]): Promise<number> {
         const transaction = this.lowLevelTransaction
         if (!transaction) {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a low level transaction, you cannot rollback the transaction'))
+            return this.createRejectedPromise(
+                new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a low level transaction, you cannot rollback the transaction'),
+            )
         }
         return transaction.unsafe(query, params).then(
             (result) => {
@@ -130,12 +142,11 @@ export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends Reservi
                 this.lowLevelTransaction = undefined
                 this.releaseReserved(transaction)
                 return this.createRejectedPromise(error)
-            }
+            },
         )
     }
     /** Checks the answer to the commit, the transaction being committed when it doesn't throw */
-    protected checkCommit(_command: unknown): void {
-    }
+    protected checkCommit(_command: unknown): void {}
     protected override rollbackAlreadyDoneByTheDatabase(): void {
         const transaction = this.lowLevelTransaction
         if (transaction) {
@@ -176,7 +187,12 @@ export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends Reservi
             return super.executeInTransaction(fn, outermostQueryRunner, opts)
         }
         if (this.transaction || this.lowLevelTransaction) {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, 'Nested transactions are not supported by ' + this.nameInTransactionErrors()))
+            return this.createRejectedPromise(
+                new TsSqlProcessingError(
+                    { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' },
+                    'Nested transactions are not supported by ' + this.nameInTransactionErrors(),
+                ),
+            )
         }
         if (this.givenConnection === 'transaction') {
             return this.createRejectedPromise(transactionInsideGivenTransactionError(this.nameInTransactionErrors(), this.driverName()))
@@ -193,20 +209,27 @@ export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends Reservi
         // runners, and the driver rolls it back
         const callback = (transaction: TRANSACTION) => {
             if (this.transaction || this.lowLevelTransaction) {
-                return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'FORBIDDEN_CONCURRENT_USAGE' }, 'Forbidden concurrent usage of the query runner was detected when it tried to start a transaction'))
+                return this.createRejectedPromise(
+                    new TsSqlProcessingError(
+                        { reason: 'FORBIDDEN_CONCURRENT_USAGE' },
+                        'Forbidden concurrent usage of the query runner was detected when it tried to start a transaction',
+                    ),
+                )
             }
             this.transaction = transaction
             const result = fn()
-            return result.then((value) => {
-                const error = this.transactionOutcome.failureOfTheTransaction()
-                if (error) {
-                    throw error
-                }
-                return value
-            }).finally(() => {
-                this.transaction = undefined
-                this.transactionOutcome.transactionEnded()
-            })
+            return result
+                .then((value) => {
+                    const error = this.transactionOutcome.failureOfTheTransaction()
+                    if (error) {
+                        throw error
+                    }
+                    return value
+                })
+                .finally(() => {
+                    this.transaction = undefined
+                    this.transactionOutcome.transactionEnded()
+                })
         }
         return this.beginNativeTransaction(opts, options, callback)
     }
@@ -214,11 +237,18 @@ export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends Reservi
      * Runs callback in a transaction the driver begins (`begin`), with the options of the transaction when there are
      * some
      */
-    protected abstract beginNativeTransaction<T>(opts: BeginTransactionOpts, options: string | undefined, callback: (transaction: TRANSACTION) => Promise<T>): Promise<T>
+    protected abstract beginNativeTransaction<T>(
+        opts: BeginTransactionOpts,
+        options: string | undefined,
+        callback: (transaction: TRANSACTION) => Promise<T>,
+    ): Promise<T>
 }
 
 function transactionInsideGivenTransactionError(queryRunnerName: string, driverName: string): TsSqlProcessingError {
-    return new TsSqlProcessingError({ reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, queryRunnerName + ' was created with a transaction of ' + driverName + ', and a transaction can\'t begin inside it')
+    return new TsSqlProcessingError(
+        { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' },
+        queryRunnerName + ' was created with a transaction of ' + driverName + ", and a transaction can't begin inside it",
+    )
 }
 
 /** The result of a query as it is: the rows the driver gives */

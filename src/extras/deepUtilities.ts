@@ -11,49 +11,42 @@ import type { TerminalValue } from '../vocabulary/objectTypes.js'
 export type DeepPickPaths<MODEL> = DeepPickPaths1<MODEL>
 type DeepPickPaths1<MODEL> =
     NonNullable<MODEL> extends TerminalValue
-    ? never
-    : {
-        [K in keyof NonNullable<MODEL> & string]:
-            NonNullable<NonNullable<MODEL>[K]> extends TerminalValue
-            ? K
-            : K | `${K}.${DeepPickPaths2<NonNullable<NonNullable<MODEL>[K]>> & string}`
-    }[keyof NonNullable<MODEL> & string]
+        ? never
+        : {
+              [K in keyof NonNullable<MODEL> & string]: NonNullable<NonNullable<MODEL>[K]> extends TerminalValue
+                  ? K
+                  : K | `${K}.${DeepPickPaths2<NonNullable<NonNullable<MODEL>[K]>> & string}`
+          }[keyof NonNullable<MODEL> & string]
 type DeepPickPaths2<MODEL> =
     NonNullable<MODEL> extends TerminalValue
-    ? never
-    : {
-        [K in keyof NonNullable<MODEL> & string]:
-            NonNullable<NonNullable<MODEL>[K]> extends TerminalValue
-            ? K
-            : K | `${K}.${DeepPickPaths3<NonNullable<NonNullable<MODEL>[K]>> & string}`
-    }[keyof NonNullable<MODEL> & string]
+        ? never
+        : {
+              [K in keyof NonNullable<MODEL> & string]: NonNullable<NonNullable<MODEL>[K]> extends TerminalValue
+                  ? K
+                  : K | `${K}.${DeepPickPaths3<NonNullable<NonNullable<MODEL>[K]>> & string}`
+          }[keyof NonNullable<MODEL> & string]
 type DeepPickPaths3<MODEL> =
     NonNullable<MODEL> extends TerminalValue
-    ? never
-    : {
-        [K in keyof NonNullable<MODEL> & string]:
-            NonNullable<NonNullable<MODEL>[K]> extends TerminalValue
-            ? K
-            : K | `${K}.${DeepPickPaths4<NonNullable<NonNullable<MODEL>[K]>> & string}`
-    }[keyof NonNullable<MODEL> & string]
+        ? never
+        : {
+              [K in keyof NonNullable<MODEL> & string]: NonNullable<NonNullable<MODEL>[K]> extends TerminalValue
+                  ? K
+                  : K | `${K}.${DeepPickPaths4<NonNullable<NonNullable<MODEL>[K]>> & string}`
+          }[keyof NonNullable<MODEL> & string]
 type DeepPickPaths4<MODEL> =
     NonNullable<MODEL> extends TerminalValue
-    ? never
-    : {
-        [K in keyof NonNullable<MODEL> & string]:
-            NonNullable<NonNullable<MODEL>[K]> extends TerminalValue
-            ? K
-            : K | `${K}.${DeepPickPaths5<NonNullable<NonNullable<MODEL>[K]>> & string}`
-    }[keyof NonNullable<MODEL> & string]
+        ? never
+        : {
+              [K in keyof NonNullable<MODEL> & string]: NonNullable<NonNullable<MODEL>[K]> extends TerminalValue
+                  ? K
+                  : K | `${K}.${DeepPickPaths5<NonNullable<NonNullable<MODEL>[K]>> & string}`
+          }[keyof NonNullable<MODEL> & string]
 type DeepPickPaths5<MODEL> =
     NonNullable<MODEL> extends TerminalValue
-    ? never
-    : {
-        [K in keyof NonNullable<MODEL> & string]:
-            NonNullable<NonNullable<MODEL>[K]> extends TerminalValue
-            ? K
-            : K
-    }[keyof NonNullable<MODEL> & string]
+        ? never
+        : {
+              [K in keyof NonNullable<MODEL> & string]: NonNullable<NonNullable<MODEL>[K]> extends TerminalValue ? K : K
+          }[keyof NonNullable<MODEL> & string]
 
 // What a nested path can't narrow: the null a property may hold
 type DeepNullOf<MODEL, K extends keyof MODEL> = Extract<MODEL[K], null>
@@ -69,44 +62,39 @@ type DeepPickTail<PATH extends string, KEY extends string> = PATH extends `${KEY
  */
 export type DeepPick<MODEL, PATHS extends string> = DeepPick1<MODEL, PATHS>
 type DeepPick1<MODEL, PATHS extends string> = {
-    [K in keyof MODEL as K extends string ? (K extends DeepPickHead<PATHS> ? K : never) : never]:
-        [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
-            ? MODEL[K]
-            : Extract<K, string> extends PATHS
-            ? MODEL[K]
-            : DeepPick2<NonNullable<MODEL[K]>, DeepPickTail<PATHS, Extract<K, string>>> | DeepNullOf<MODEL, K>
+    [K in keyof MODEL as K extends string ? (K extends DeepPickHead<PATHS> ? K : never) : never]: [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
+        ? MODEL[K]
+        : Extract<K, string> extends PATHS
+          ? MODEL[K]
+          : DeepPick2<NonNullable<MODEL[K]>, DeepPickTail<PATHS, Extract<K, string>>> | DeepNullOf<MODEL, K>
 }
 type DeepPick2<MODEL, PATHS extends string> = {
-    [K in keyof MODEL as K extends string ? (K extends DeepPickHead<PATHS> ? K : never) : never]:
-        [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
-            ? MODEL[K]
-            : Extract<K, string> extends PATHS
-            ? MODEL[K]
-            : DeepPick3<NonNullable<MODEL[K]>, DeepPickTail<PATHS, Extract<K, string>>> | DeepNullOf<MODEL, K>
+    [K in keyof MODEL as K extends string ? (K extends DeepPickHead<PATHS> ? K : never) : never]: [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
+        ? MODEL[K]
+        : Extract<K, string> extends PATHS
+          ? MODEL[K]
+          : DeepPick3<NonNullable<MODEL[K]>, DeepPickTail<PATHS, Extract<K, string>>> | DeepNullOf<MODEL, K>
 }
 type DeepPick3<MODEL, PATHS extends string> = {
-    [K in keyof MODEL as K extends string ? (K extends DeepPickHead<PATHS> ? K : never) : never]:
-        [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
-            ? MODEL[K]
-            : Extract<K, string> extends PATHS
-            ? MODEL[K]
-            : DeepPick4<NonNullable<MODEL[K]>, DeepPickTail<PATHS, Extract<K, string>>> | DeepNullOf<MODEL, K>
+    [K in keyof MODEL as K extends string ? (K extends DeepPickHead<PATHS> ? K : never) : never]: [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
+        ? MODEL[K]
+        : Extract<K, string> extends PATHS
+          ? MODEL[K]
+          : DeepPick4<NonNullable<MODEL[K]>, DeepPickTail<PATHS, Extract<K, string>>> | DeepNullOf<MODEL, K>
 }
 type DeepPick4<MODEL, PATHS extends string> = {
-    [K in keyof MODEL as K extends string ? (K extends DeepPickHead<PATHS> ? K : never) : never]:
-        [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
-            ? MODEL[K]
-            : Extract<K, string> extends PATHS
-            ? MODEL[K]
-            : DeepPick5<NonNullable<MODEL[K]>, DeepPickTail<PATHS, Extract<K, string>>> | DeepNullOf<MODEL, K>
+    [K in keyof MODEL as K extends string ? (K extends DeepPickHead<PATHS> ? K : never) : never]: [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
+        ? MODEL[K]
+        : Extract<K, string> extends PATHS
+          ? MODEL[K]
+          : DeepPick5<NonNullable<MODEL[K]>, DeepPickTail<PATHS, Extract<K, string>>> | DeepNullOf<MODEL, K>
 }
 type DeepPick5<MODEL, PATHS extends string> = {
-    [K in keyof MODEL as K extends string ? (K extends DeepPickHead<PATHS> ? K : never) : never]:
-        [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
-            ? MODEL[K]
-            : Extract<K, string> extends PATHS
-            ? MODEL[K]
-            : MODEL[K]
+    [K in keyof MODEL as K extends string ? (K extends DeepPickHead<PATHS> ? K : never) : never]: [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
+        ? MODEL[K]
+        : Extract<K, string> extends PATHS
+          ? MODEL[K]
+          : MODEL[K]
 }
 
 type DeepOmitWholeKeys<PATHS extends string> = PATHS extends `${string}.${string}` ? never : PATHS
@@ -119,34 +107,29 @@ type DeepOmitWholeKeys<PATHS extends string> = PATHS extends `${string}.${string
  */
 export type DeepOmit<MODEL, PATHS extends string> = DeepOmit1<MODEL, PATHS>
 type DeepOmit1<MODEL, PATHS extends string> = {
-    [K in keyof MODEL as Extract<K, string> extends DeepOmitWholeKeys<PATHS> ? never : K]:
-        [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
-            ? MODEL[K]
-            : DeepOmit2<NonNullable<MODEL[K]>, DeepPickTail<PATHS, Extract<K, string>>> | DeepNullOf<MODEL, K>
+    [K in keyof MODEL as Extract<K, string> extends DeepOmitWholeKeys<PATHS> ? never : K]: [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
+        ? MODEL[K]
+        : DeepOmit2<NonNullable<MODEL[K]>, DeepPickTail<PATHS, Extract<K, string>>> | DeepNullOf<MODEL, K>
 }
 type DeepOmit2<MODEL, PATHS extends string> = {
-    [K in keyof MODEL as Extract<K, string> extends DeepOmitWholeKeys<PATHS> ? never : K]:
-        [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
-            ? MODEL[K]
-            : DeepOmit3<NonNullable<MODEL[K]>, DeepPickTail<PATHS, Extract<K, string>>> | DeepNullOf<MODEL, K>
+    [K in keyof MODEL as Extract<K, string> extends DeepOmitWholeKeys<PATHS> ? never : K]: [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
+        ? MODEL[K]
+        : DeepOmit3<NonNullable<MODEL[K]>, DeepPickTail<PATHS, Extract<K, string>>> | DeepNullOf<MODEL, K>
 }
 type DeepOmit3<MODEL, PATHS extends string> = {
-    [K in keyof MODEL as Extract<K, string> extends DeepOmitWholeKeys<PATHS> ? never : K]:
-        [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
-            ? MODEL[K]
-            : DeepOmit4<NonNullable<MODEL[K]>, DeepPickTail<PATHS, Extract<K, string>>> | DeepNullOf<MODEL, K>
+    [K in keyof MODEL as Extract<K, string> extends DeepOmitWholeKeys<PATHS> ? never : K]: [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
+        ? MODEL[K]
+        : DeepOmit4<NonNullable<MODEL[K]>, DeepPickTail<PATHS, Extract<K, string>>> | DeepNullOf<MODEL, K>
 }
 type DeepOmit4<MODEL, PATHS extends string> = {
-    [K in keyof MODEL as Extract<K, string> extends DeepOmitWholeKeys<PATHS> ? never : K]:
-        [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
-            ? MODEL[K]
-            : DeepOmit5<NonNullable<MODEL[K]>, DeepPickTail<PATHS, Extract<K, string>>> | DeepNullOf<MODEL, K>
+    [K in keyof MODEL as Extract<K, string> extends DeepOmitWholeKeys<PATHS> ? never : K]: [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
+        ? MODEL[K]
+        : DeepOmit5<NonNullable<MODEL[K]>, DeepPickTail<PATHS, Extract<K, string>>> | DeepNullOf<MODEL, K>
 }
 type DeepOmit5<MODEL, PATHS extends string> = {
-    [K in keyof MODEL as Extract<K, string> extends DeepOmitWholeKeys<PATHS> ? never : K]:
-        [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
-            ? MODEL[K]
-            : MODEL[K]
+    [K in keyof MODEL as Extract<K, string> extends DeepOmitWholeKeys<PATHS> ? never : K]: [DeepPickTail<PATHS, Extract<K, string>>] extends [never]
+        ? MODEL[K]
+        : MODEL[K]
 }
 
 /**

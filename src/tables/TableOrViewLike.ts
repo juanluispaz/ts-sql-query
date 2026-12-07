@@ -6,8 +6,7 @@ export interface AnyTableOrView {
     [tableOrView]: true
 }
 
-export interface TableOrViewLike<SOURCE extends NSource> extends AnyTableOrView, HasSource<SOURCE> {
-}
+export interface TableOrViewLike<SOURCE extends NSource> extends AnyTableOrView, HasSource<SOURCE> {}
 
 export interface TableLike<SOURCE extends NSource> extends TableOrViewLike<SOURCE> {
     [sourceKind]: 'table'
@@ -29,8 +28,7 @@ export interface TableOrViewAliasLike<SOURCE extends NSource> extends TableOrVie
     [sourceKind]: 'tableOrViewAlias'
 }
 
-export interface NoTableOrViewRequired<DB extends NDB> extends ViewLike<NNoTableOrViewRequired<DB>> {
-}
+export interface NoTableOrViewRequired<DB extends NDB> extends ViewLike<NNoTableOrViewRequired<DB>> {}
 
 export type NoTableOrViewRequiredOfSameDB<SOURCE extends HasSource<any>> = NoTableOrViewRequired<NGetDBFrom<SOURCE[typeof source]>>
 
@@ -46,8 +44,7 @@ export interface AnyForUseInLeftJoin {
     [sourceKind]: 'forUseInLeftJoin'
 }
 
-export interface ForUseInLeftJoin<SOURCE extends NSource> extends AnyForUseInLeftJoin, HasSource<SOURCE> {
-}
+export interface ForUseInLeftJoin<SOURCE extends NSource> extends AnyForUseInLeftJoin, HasSource<SOURCE> {}
 
 export interface ResolvedShape<SOURCE extends NSource> extends HasSource<SOURCE> {
     [sourceKind]: 'resolvedShape'

@@ -34,13 +34,50 @@ const interval: PostgreSqlParamType = { cast: 'interval', oid: 1186 }
 
 /** The oids of the types of PostgreSQL that have a fixed one, by the name nativeSqlDataTypeOf gives without its arguments */
 const fixedOids: { readonly [cast: string]: number | undefined } = {
-    'boolean': 16, 'int2': 21, 'int4': 23, 'int8': 20, 'float4': 700, 'float8': 701, 'numeric': 1700,
-    'text': 25, 'varchar': 1043, 'bpchar': 1042, 'bytea': 17, 'date': 1082, 'time': 1083,
-    'timetz': 1266, 'timestamp': 1114, 'timestamptz': 1184, 'interval': 1186, 'uuid': 2950,
-    'json': 114, 'jsonb': 3802, 'xml': 142, 'jsonpath': 4072, 'inet': 869, 'cidr': 650, 'macaddr': 829, 'macaddr8': 774,
-    'money': 790, 'varbit': 1562, 'bit varying': 1562, 'point': 600, 'line': 628, 'lseg': 601, 'box': 603, 'path': 602,
-    'polygon': 604, 'circle': 718, 'tsvector': 3614, 'tsquery': 3615, 'oid': 26, 'tid': 27, 'xid': 28, 'cid': 29,
-    'xid8': 5069, 'pg_lsn': 3220,
+    boolean: 16,
+    int2: 21,
+    int4: 23,
+    int8: 20,
+    float4: 700,
+    float8: 701,
+    numeric: 1700,
+    text: 25,
+    varchar: 1043,
+    bpchar: 1042,
+    bytea: 17,
+    date: 1082,
+    time: 1083,
+    timetz: 1266,
+    timestamp: 1114,
+    timestamptz: 1184,
+    interval: 1186,
+    uuid: 2950,
+    json: 114,
+    jsonb: 3802,
+    xml: 142,
+    jsonpath: 4072,
+    inet: 869,
+    cidr: 650,
+    macaddr: 829,
+    macaddr8: 774,
+    money: 790,
+    varbit: 1562,
+    'bit varying': 1562,
+    point: 600,
+    line: 628,
+    lseg: 601,
+    box: 603,
+    path: 602,
+    polygon: 604,
+    circle: 718,
+    tsvector: 3614,
+    tsquery: 3615,
+    oid: 26,
+    tid: 27,
+    xid: 28,
+    cid: 29,
+    xid8: 5069,
+    pg_lsn: 3220,
 }
 
 /** Where a SQL data type keeps, hidden, the PostgreSQL type of a parameter derived from it, for each class of connection */
@@ -92,7 +129,10 @@ function castWithoutArguments(native: string): string {
     if (!native.includes('(')) {
         return native
     }
-    const cast = native.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim()
+    const cast = native
+        .replace(/\s*\([^)]*\)/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
     if (cast === 'char') {
         return 'bpchar'
     }
@@ -175,7 +215,14 @@ export function postgreSqlParamType(requestedType: DataTypeClass | undefined, va
  * A value of a database outside UTC (zoned) is always cast to a timestamptz, which the database converts with its
  * session.
  */
-export function postgreSqlPlaceholder(index: number, value: unknown, requestedType: DataTypeClass | undefined, forceTypeCast: boolean, zoned: boolean = false, ofSqlDataType?: PostgreSqlParamType): string {
+export function postgreSqlPlaceholder(
+    index: number,
+    value: unknown,
+    requestedType: DataTypeClass | undefined,
+    forceTypeCast: boolean,
+    zoned: boolean = false,
+    ofSqlDataType?: PostgreSqlParamType,
+): string {
     const placeholder = '$' + (index + 1)
     if (!forceTypeCast && !zoned) {
         return placeholder
@@ -245,7 +292,8 @@ export function postgreSqlDriverParams(params: any[]): any[] {
         // (and a zoned date and time) as the text of its wall clock in UTC with its offset (see postgreSqlInstantText); a duration
         // as its ISO 8601 text, with the sign of a negative one in each field and its weeks as days (PostgreSQL rejects
         // `-P1D`, and has no weeks)
-        const plainText = plainTemporalText(value, true) ?? postgreSqlInstantText(value) ?? (isDurationValue(value) ? durationIsoTextWithoutWeeks(value, true) : undefined)
+        const plainText =
+            plainTemporalText(value, true) ?? postgreSqlInstantText(value) ?? (isDurationValue(value) ? durationIsoTextWithoutWeeks(value, true) : undefined)
         if (plainText === undefined && (!(value instanceof Date) || requestedType === undefined)) {
             continue
         }

@@ -28,12 +28,10 @@ export abstract class QueryData extends SqlPart {
 
     /** A copy to be changed by a method of the query: see queryBuilders/README.md, "A query is immutable" */
     abstract derive(): this
-
 }
 
 /**
  * The base of the data of a select and of a compound select: a select is recognised by this class (`selectDataOf` of
  * inlineSelect.ts), in this layer, which can't import the classes of the query builders
  */
-export abstract class SelectQueryData extends QueryData {
-}
+export abstract class SelectQueryData extends QueryData {}

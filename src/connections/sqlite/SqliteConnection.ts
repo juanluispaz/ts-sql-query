@@ -13,7 +13,12 @@ import { libraryConversionFromDB } from '../../queryBuilders/AbstractQueryBuilde
 import { pad, setTheHourOfALocalDate, yearText } from '../../values/calendar.js'
 import { aggregateAsArrayDistinctOf, aggregateAsArrayOfOneColumnDistinctOf, anyValueOf, stringConcatDistinctOf } from '../connectionMembers.js'
 import type { SameDB } from '../../vocabulary/sources.js'
-import type { ProjectionOutput, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../../typeAdapters/TypeAdapter.js'
+import type {
+    ProjectionOutput,
+    TypeAdapterProjectionContext,
+    TypeAdapterValueFromDBContext,
+    TypeAdapterValueToDBContext,
+} from '../../typeAdapters/TypeAdapter.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
 import { isBigintClass, isInstantClass, isLocalDateClass, isLocalDateTimeClass, isLocalTimeClass, isPlainTimeClass } from '../../typeSystem/familyQuestions.js'
 import { isKeptInADateClass, isPlainTemporalClass } from '../../queryRunners/plainTemporalValues.js'
@@ -156,11 +161,26 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
     /**
      * As `aggregateAsArray`, with each different object once: two objects are the same when all their properties are
      */
-    aggregateAsArrayDistinct<COLUMNS extends AggregatedArrayColumns<NConnection<'sqlite', NAME>>>(columns: COLUMNS & NNotNestedAggregate<SourceOfAggregatedArray<COLUMNS>, NConnection<'sqlite', NAME>>): ValueSource<SourceOfAggregatedArray<COLUMNS> | NAggregate<NConnection<'sqlite', NAME>>, AggregatedArrayProjectableAsNullableType<Array<{ [P in keyof ResultObjectValuesForAggregatedArray<COLUMNS>]: ResultObjectValuesForAggregatedArray<COLUMNS>[P] }>, Array<{ [P in keyof ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P] }>>, 'required'> {
+    aggregateAsArrayDistinct<COLUMNS extends AggregatedArrayColumns<NConnection<'sqlite', NAME>>>(
+        columns: COLUMNS & NNotNestedAggregate<SourceOfAggregatedArray<COLUMNS>, NConnection<'sqlite', NAME>>,
+    ): ValueSource<
+        SourceOfAggregatedArray<COLUMNS> | NAggregate<NConnection<'sqlite', NAME>>,
+        AggregatedArrayProjectableAsNullableType<
+            Array<{ [P in keyof ResultObjectValuesForAggregatedArray<COLUMNS>]: ResultObjectValuesForAggregatedArray<COLUMNS>[P] }>,
+            Array<{
+                [
+                    P in keyof ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>
+                ]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P]
+            }>
+        >,
+        'required'
+    > {
         return aggregateAsArrayDistinctOf(columns)
     }
     /** As `aggregateAsArrayOfOneColumn`, with each different value once */
-    aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'sqlite', NAME>>): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'sqlite', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
+    aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(
+        value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'sqlite', NAME>>,
+    ): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'sqlite', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
         return aggregateAsArrayOfOneColumnDistinctOf(value)
     }
     /**
@@ -168,7 +188,9 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      * rejects `distinct` with a separator, so there is no separator to give (`stringConcat(value, separator)` takes one,
      * with the repeated texts). Optional: no value without rows
      */
-    stringConcatDistinct<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'sqlite', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'sqlite', NAME>>): ValueSource<SOURCE | NAggregate<NConnection<'sqlite', NAME>>, StringType, 'optional'>
+    stringConcatDistinct<SOURCE extends NSource>(
+        value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'sqlite', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'sqlite', NAME>>,
+    ): ValueSource<SOURCE | NAggregate<NConnection<'sqlite', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: ValueSourceLike<any, StringType, any>): ValueSource<any, StringType, 'optional'> {
         return stringConcatDistinctOf(value, undefined)
     }
@@ -178,7 +200,9 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      * value is written as it is, a bare column, which SQLite takes from one of the rows of the group. Optional: when some
      * rows of the group have null, the result can be null even if others have a value
      */
-    anyValue<TYPE extends TypedValueSource<any, any, any>>(value: TYPE & SameDB<NConnection<'sqlite', NAME>> & NNotNestedAggregate<TYPE[typeof source], NConnection<'sqlite', NAME>>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'sqlite', NAME>>, TYPE, 'optional'> {
+    anyValue<TYPE extends TypedValueSource<any, any, any>>(
+        value: TYPE & SameDB<NConnection<'sqlite', NAME>> & NNotNestedAggregate<TYPE[typeof source], NConnection<'sqlite', NAME>>,
+    ): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'sqlite', NAME>>, TYPE, 'optional'> {
         return anyValueOf(value)
     }
 
@@ -205,7 +229,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      *   and `strftime('%s', ...)` / `julianday()` arithmetic is used to obtain
      *   Unix timestamps.
      */
-    protected declare compatibilityVersion: number
+    declare protected compatibilityVersion: number
 
     /**
      * How a date, a time or a date and time is stored (the argument says which): as a text, in the zone of the
@@ -239,7 +263,8 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      */
     protected override transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
         const declared = context.requestedSqlDataType
-        const sqlDataType = declared !== undefined && sqlDataTypeDescribes(declared, context.requestedType) ? declared : typeSqlDataTypeOf(context.requestedType)
+        const sqlDataType =
+            declared !== undefined && sqlDataTypeDescribes(declared, context.requestedType) ? declared : typeSqlDataTypeOf(context.requestedType)
         if (context.output === 'aggregatedArrayValue' && sqlDataType?.family === 'approximate numeric') {
             // The JSON functions write a real with 15 significant digits: it goes as the JSON number of its 17 (printf
             // gives at most 16 without '!'). An integer goes the same way, as the double it is, so that a distinct
@@ -247,7 +272,17 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             // reads it only from SQLite 3.42) and a number of a text: those are written by the JSON function. The JSON
             // text keeps which values are equal, not their order
             context.comparison = 'columnEquality'
-            return "case when typeof(" + sql + ") in ('real', 'integer') and abs(" + sql + ") < 9e999 then json(printf('%!.17g', " + sql + ")) else " + sql + ' end'
+            return (
+                'case when typeof(' +
+                sql +
+                ") in ('real', 'integer') and abs(" +
+                sql +
+                ") < 9e999 then json(printf('%!.17g', " +
+                sql +
+                ')) else ' +
+                sql +
+                ' end'
+            )
         }
         return super.transformProjection(sql, context)
     }
@@ -264,10 +299,17 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
         if (isPlainTemporalClass(context.requestedType)) {
             // A Temporal value without zone kept as a number (a Julian day, a Unix time) is read as the digits of the
             // UTC instant it gives; a text is read by the connection, with all its digits
-            const kind: SqliteDateTimeFormatType = isKeptInADateClass(context.requestedType) ? 'date' : isPlainTimeClass(context.requestedType) ? 'time' : 'dateTime'
+            const kind: SqliteDateTimeFormatType = isKeptInADateClass(context.requestedType)
+                ? 'date'
+                : isPlainTimeClass(context.requestedType)
+                  ? 'time'
+                  : 'dateTime'
             const number = numberReceived(value)
             if (number !== undefined) {
-                return super.transformValueFromDB(new Date(connectionImplOf<SqliteConnectionImpl>(this).millisecondsOfNumber(number, kind, this.getDateTimeFormat(kind))), context)
+                return super.transformValueFromDB(
+                    new Date(connectionImplOf<SqliteConnectionImpl>(this).millisecondsOfNumber(number, kind, this.getDateTimeFormat(kind))),
+                    context,
+                )
             }
             return super.transformValueFromDB(value, context)
         }
@@ -286,26 +328,45 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                 }
             } else if (typeof value === 'string') {
                 const format = this.getDateTimeFormat('dateTime')
-                const textZone = format.startsWith('UTC') || (!format.startsWith('localdate') && this.treatUnexpectedStringDateTimeAsUTC) ? 'UTC' : temporal.Now.timeZoneId()
+                const textZone =
+                    format.startsWith('UTC') || (!format.startsWith('localdate') && this.treatUnexpectedStringDateTimeAsUTC) ? 'UTC' : temporal.Now.timeZoneId()
                 const received = parseInstantText(value, textZone, context.requestedType.type)
                 if (received) {
                     return received
                 }
             }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type }, 'Invalid instant value received from the db: ' + String(value as unknown))
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type },
+                'Invalid instant value received from the db: ' + String(value as unknown),
+            )
         }
         if (isLocalDateClass(context.requestedType)) {
-            const result = connectionImplOf<SqliteConnectionImpl>(this).dateOfReceived(value, 'date', context.requestedType.type, this.getDateTimeFormat('date'))
+            const result = connectionImplOf<SqliteConnectionImpl>(this).dateOfReceived(
+                value,
+                'date',
+                context.requestedType.type,
+                this.getDateTimeFormat('date'),
+            )
             setTheHourOfALocalDate(result)
             return result
         }
         if (isLocalTimeClass(context.requestedType)) {
-            const result = connectionImplOf<SqliteConnectionImpl>(this).dateOfReceived(value, 'time', context.requestedType.type, this.getDateTimeFormat('time'))
+            const result = connectionImplOf<SqliteConnectionImpl>(this).dateOfReceived(
+                value,
+                'time',
+                context.requestedType.type,
+                this.getDateTimeFormat('time'),
+            )
             result.setFullYear(1970, 0, 1)
             return result
         }
         if (isLocalDateTimeClass(context.requestedType)) {
-            return connectionImplOf<SqliteConnectionImpl>(this).dateOfReceived(value, 'dateTime', context.requestedType.type, this.getDateTimeFormat('dateTime'))
+            return connectionImplOf<SqliteConnectionImpl>(this).dateOfReceived(
+                value,
+                'dateTime',
+                context.requestedType.type,
+                this.getDateTimeFormat('dateTime'),
+            )
         }
         return super.transformValueFromDB(value, context)
     }
@@ -324,7 +385,10 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             if (typeof value === 'bigint') {
                 return value.toString()
             }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, 'Invalid bigint value to send to the db: ' + String(value as unknown))
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type },
+                'Invalid bigint value to send to the db: ' + String(value as unknown),
+            )
         }
         if (isInstantClass(context.requestedType)) {
             // Checked by the connection: an instant, kept in the format of a localDateTime (getDateTimeFormat('dateTime')):
@@ -337,8 +401,17 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
         if (isPlainTemporalClass(context.requestedType)) {
             // Checked by the connection: a Temporal value of the type, kept in the format of its type (getDateTimeFormat)
             const checked = super.transformValueToDB(value, context)
-            const kind: SqliteDateTimeFormatType = isKeptInADateClass(context.requestedType) ? 'date' : isPlainTimeClass(context.requestedType) ? 'time' : 'dateTime'
-            return sqlitePlainTemporalValue(checked as TemporalPlainDate | TemporalPlainTime | TemporalPlainDateTime, kind, this.getDateTimeFormat(kind), context.requestedType.type)
+            const kind: SqliteDateTimeFormatType = isKeptInADateClass(context.requestedType)
+                ? 'date'
+                : isPlainTimeClass(context.requestedType)
+                  ? 'time'
+                  : 'dateTime'
+            return sqlitePlainTemporalValue(
+                checked as TemporalPlainDate | TemporalPlainTime | TemporalPlainDateTime,
+                kind,
+                this.getDateTimeFormat(kind),
+                context.requestedType.type,
+            )
         }
         if (isLocalDateClass(context.requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
@@ -354,23 +427,35 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                         return sqliteDateTimeText(value, 'date', sqliteFormatFlagsOf(dateTimeFormat))
                 }
             }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDate value to send to the db: ${String(value as unknown)} (type ${typeof value})`)
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type },
+                `Invalid localDate value to send to the db: ${String(value as unknown)} (type ${typeof value})`,
+            )
         }
         if (isLocalTimeClass(context.requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
                 const dateTimeFormat = this.getDateTimeFormat('time')
                 switch (dateTimeFormat) {
                     case 'Julian day as real number':
-                        return millisecondsToJulian(Date.UTC(1970, 0, 1, value.getUTCHours(), value.getUTCMinutes(), value.getUTCSeconds(), value.getUTCMilliseconds())) - 2440587.5 /* 1970-01-01 */
+                        return (
+                            millisecondsToJulian(
+                                Date.UTC(1970, 0, 1, value.getUTCHours(), value.getUTCMinutes(), value.getUTCSeconds(), value.getUTCMilliseconds()),
+                            ) - 2440587.5
+                        ) /* 1970-01-01 */
                     case 'Unix time seconds as integer':
-                        return Math.trunc(Date.UTC(1970, 0, 1, value.getUTCHours(), value.getUTCMinutes(), value.getUTCSeconds(), value.getUTCMilliseconds()) / 1000)
+                        return Math.trunc(
+                            Date.UTC(1970, 0, 1, value.getUTCHours(), value.getUTCMinutes(), value.getUTCSeconds(), value.getUTCMilliseconds()) / 1000,
+                        )
                     case 'Unix time milliseconds as integer':
                         return Date.UTC(1970, 0, 1, value.getUTCHours(), value.getUTCMinutes(), value.getUTCSeconds(), value.getUTCMilliseconds())
                     default:
                         return sqliteDateTimeText(value, 'time', sqliteFormatFlagsOf(dateTimeFormat))
                 }
             }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localTime value to send to the db: ${String(value as unknown)} (type ${typeof value})`)
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type },
+                `Invalid localTime value to send to the db: ${String(value as unknown)} (type ${typeof value})`,
+            )
         }
         if (isLocalDateTimeClass(context.requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
@@ -386,7 +471,10 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                         return sqliteDateTimeText(value, 'dateTime', sqliteFormatFlagsOf(dateTimeFormat))
                 }
             }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDateTime value to send to the db: ${String(value as unknown)} (type ${typeof value})`)
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type },
+                `Invalid localDateTime value to send to the db: ${String(value as unknown)} (type ${typeof value})`,
+            )
         }
         return super.transformValueToDB(value, context)
     }
@@ -428,7 +516,10 @@ class SqliteConnectionImpl extends ConnectionImpl {
             }
         } else if (typeof value === 'string') {
             if (isDateTimeTextOutOfCalendar(value)) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${value} (out of the calendar)`)
+                throw new TsSqlProcessingError(
+                    { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName },
+                    `Invalid ${localTypeNameOf(kind)} value received from the db: ${value} (out of the calendar)`,
+                )
             }
             const text = kind === 'time' && value.trim() !== '' && !containsDate(value) ? '1970-01-01 ' + value : value
             const match = sqliteDateTextPattern.exec(text.trim())
@@ -458,10 +549,16 @@ class SqliteConnectionImpl extends ConnectionImpl {
                 result.setUTCHours(0, 0, 0, 0)
             }
         } else {
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${String(value as unknown)} (type ${typeof value})`)
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName },
+                `Invalid ${localTypeNameOf(kind)} value received from the db: ${String(value as unknown)} (type ${typeof value})`,
+            )
         }
         if (isNaN(result.getTime())) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${String(value as unknown)} (.getTime() returns NaN)`)
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName },
+                `Invalid ${localTypeNameOf(kind)} value received from the db: ${String(value as unknown)} (.getTime() returns NaN)`,
+            )
         }
         return result
     }
@@ -541,7 +638,10 @@ function sqliteFormatFlagsOf(dateTimeFormat: SqliteDateTimeFormat): number {
         case 'Unix time milliseconds as integer':
             return numberFormat
         default:
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat },
+                'Invalid sqlite date time format: ' + dateTimeFormat,
+            )
     }
 }
 
@@ -555,18 +655,17 @@ function sqliteDateTimeText(value: Date, kind: SqliteDateTimeFormatType, flags: 
     const inUtc = kind !== 'date' && (flags & textInUtc) !== 0
     let text = ''
     if (kind !== 'time') {
-        text = inUtc
-            ? utcDateText(value)
-            : yearText(value.getFullYear()) + '-' + pad(value.getMonth() + 1, 2) + '-' + pad(value.getDate(), 2)
+        text = inUtc ? utcDateText(value) : yearText(value.getFullYear()) + '-' + pad(value.getMonth() + 1, 2) + '-' + pad(value.getDate(), 2)
         if (kind === 'date') {
             return text
         }
         text += (flags & textWithTSeparator) !== 0 ? 'T' : ' '
     }
     if (inUtc) {
-        text += (flags & textWithMilliseconds) !== 0
-            ? utcTimeText(value)
-            : pad(value.getUTCHours(), 2) + ':' + pad(value.getUTCMinutes(), 2) + ':' + pad(value.getUTCSeconds(), 2)
+        text +=
+            (flags & textWithMilliseconds) !== 0
+                ? utcTimeText(value)
+                : pad(value.getUTCHours(), 2) + ':' + pad(value.getUTCMinutes(), 2) + ':' + pad(value.getUTCSeconds(), 2)
     } else {
         text += pad(value.getHours(), 2) + ':' + pad(value.getMinutes(), 2) + ':' + pad(value.getSeconds(), 2)
         if ((flags & textWithMilliseconds) !== 0) {
@@ -628,7 +727,8 @@ function sqliteDateOfMatch(match: RegExpExecArray | null, text: string, inUtc: b
     result.setUTCHours(hours, minutes, seconds, milliseconds)
     if (offsetText !== undefined && offsetText.toUpperCase() !== 'Z') {
         const digits = offsetText.slice(1).replace(':', '')
-        const offsetMinutes = Number(digits.slice(0, digits.length > 2 ? digits.length - 2 : digits.length)) * 60 + (digits.length > 2 ? Number(digits.slice(-2)) : 0)
+        const offsetMinutes =
+            Number(digits.slice(0, digits.length > 2 ? digits.length - 2 : digits.length)) * 60 + (digits.length > 2 ? Number(digits.slice(-2)) : 0)
         result.setTime(result.getTime() - (offsetText[0] === '-' ? -offsetMinutes : offsetMinutes) * 60000)
     }
     return result
@@ -661,30 +761,73 @@ function sqliteFamilyOf(nativeName: string): SqlDataType {
     const n0 = argumentNumber(args[0])
     const n1 = argumentNumber(args[1])
     switch (key) {
-        case '': case 'any': return { family: 'variant' }
-        case 'int': case 'integer': case 'bigint': case 'int8': return { family: 'exact numeric', scale: 0, bytes: 8 }
-        case 'smallint': case 'int2': return { family: 'exact numeric', scale: 0, bytes: 2 }
-        case 'tinyint': return { family: 'exact numeric', scale: 0, bytes: 1 }
-        case 'mediumint': return { family: 'exact numeric', scale: 0, bytes: 3 }
-        case 'int4': return { family: 'exact numeric', scale: 0, bytes: 4 }
-        case 'decimal': case 'numeric': case 'dec':
-            return { family: 'exact numeric', precision: n0, scale: n0 === undefined ? undefined : n1 ?? 0 }
-        case 'real': case 'double': case 'double precision': case 'float': case 'float8': return { family: 'approximate numeric', precision: 53 }
-        case 'float4': return { family: 'approximate numeric', precision: 24 }
-        case 'boolean': case 'bool': return { family: 'boolean' }
-        case 'text': case 'clob': return { family: 'character string' }
-        case 'varchar': case 'character varying': case 'varchar2': return { family: 'character string', length: n0 }
-        case 'char': case 'character': return { family: 'character string', length: n0 ?? 1, fixed: true }
-        case 'nvarchar': case 'nvarchar2': case 'national character varying': return { family: 'character string', length: n0, national: true }
-        case 'nchar': case 'national character': return { family: 'character string', length: n0 ?? 1, fixed: true, national: true }
-        case 'blob': case 'bytea': return { family: 'binary string' }
-        case 'binary': return { family: 'binary string', length: n0 ?? 1, fixed: true }
-        case 'varbinary': return { family: 'binary string', length: n0 }
-        case 'date': return { family: 'datetime', fields: 'date' }
-        case 'time': return { family: 'datetime', fields: 'time', timeZone: 'none' }
-        case 'datetime': case 'timestamp': return { family: 'datetime', fields: 'timestamp', timeZone: 'none' }
-        case 'uuid': return { family: 'uuid' }
-        case 'json': return { family: 'document', format: 'json' }
+        case '':
+        case 'any':
+            return { family: 'variant' }
+        case 'int':
+        case 'integer':
+        case 'bigint':
+        case 'int8':
+            return { family: 'exact numeric', scale: 0, bytes: 8 }
+        case 'smallint':
+        case 'int2':
+            return { family: 'exact numeric', scale: 0, bytes: 2 }
+        case 'tinyint':
+            return { family: 'exact numeric', scale: 0, bytes: 1 }
+        case 'mediumint':
+            return { family: 'exact numeric', scale: 0, bytes: 3 }
+        case 'int4':
+            return { family: 'exact numeric', scale: 0, bytes: 4 }
+        case 'decimal':
+        case 'numeric':
+        case 'dec':
+            return { family: 'exact numeric', precision: n0, scale: n0 === undefined ? undefined : (n1 ?? 0) }
+        case 'real':
+        case 'double':
+        case 'double precision':
+        case 'float':
+        case 'float8':
+            return { family: 'approximate numeric', precision: 53 }
+        case 'float4':
+            return { family: 'approximate numeric', precision: 24 }
+        case 'boolean':
+        case 'bool':
+            return { family: 'boolean' }
+        case 'text':
+        case 'clob':
+            return { family: 'character string' }
+        case 'varchar':
+        case 'character varying':
+        case 'varchar2':
+            return { family: 'character string', length: n0 }
+        case 'char':
+        case 'character':
+            return { family: 'character string', length: n0 ?? 1, fixed: true }
+        case 'nvarchar':
+        case 'nvarchar2':
+        case 'national character varying':
+            return { family: 'character string', length: n0, national: true }
+        case 'nchar':
+        case 'national character':
+            return { family: 'character string', length: n0 ?? 1, fixed: true, national: true }
+        case 'blob':
+        case 'bytea':
+            return { family: 'binary string' }
+        case 'binary':
+            return { family: 'binary string', length: n0 ?? 1, fixed: true }
+        case 'varbinary':
+            return { family: 'binary string', length: n0 }
+        case 'date':
+            return { family: 'datetime', fields: 'date' }
+        case 'time':
+            return { family: 'datetime', fields: 'time', timeZone: 'none' }
+        case 'datetime':
+        case 'timestamp':
+            return { family: 'datetime', fields: 'timestamp', timeZone: 'none' }
+        case 'uuid':
+            return { family: 'uuid' }
+        case 'json':
+            return { family: 'document', format: 'json' }
     }
     return { family: 'user-defined', name: nativeName.trim() }
 }
@@ -696,15 +839,25 @@ function sqliteFamilyOf(nativeName: string): SqlDataType {
  * a Julian day (of a time, the fraction of a day since midnight), or a Unix time in seconds or milliseconds. A value
  * whose digits in UTC are no instant (the ends of the range of a Temporal value without zone) can't be a number.
  */
-function sqlitePlainTemporalValue(value: TemporalPlainDate | TemporalPlainTime | TemporalPlainDateTime, kind: SqliteDateTimeFormatType, dateTimeFormat: SqliteDateTimeFormat, typeName: string): string | number {
-    const date = kind === 'time' ? undefined : value as TemporalPlainDate | TemporalPlainDateTime
-    const time = kind === 'date' ? undefined : value as TemporalPlainTime | TemporalPlainDateTime
+function sqlitePlainTemporalValue(
+    value: TemporalPlainDate | TemporalPlainTime | TemporalPlainDateTime,
+    kind: SqliteDateTimeFormatType,
+    dateTimeFormat: SqliteDateTimeFormat,
+    typeName: string,
+): string | number {
+    const date = kind === 'time' ? undefined : (value as TemporalPlainDate | TemporalPlainDateTime)
+    const time = kind === 'date' ? undefined : (value as TemporalPlainTime | TemporalPlainDateTime)
     const flags = sqliteFormatFlagsOf(dateTimeFormat)
     if ((flags & numberFormat) !== 0) {
         // A time counts from 1970-01-01
-        const milliseconds = (date ? utcDayOf(date.year, date.month - 1, date.day) : 0) + (time ? ((time.hour * 60 + time.minute) * 60 + time.second) * 1000 + time.millisecond : 0)
+        const milliseconds =
+            (date ? utcDayOf(date.year, date.month - 1, date.day) : 0) +
+            (time ? ((time.hour * 60 + time.minute) * 60 + time.second) * 1000 + time.millisecond : 0)
         if (!(milliseconds >= -8.64e15 && milliseconds <= 8.64e15)) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName }, `Invalid ${typeName} value to send to the db: ${String(value)} (no instant in UTC to keep as ${dateTimeFormat})`)
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName },
+                `Invalid ${typeName} value to send to the db: ${String(value)} (no instant in UTC to keep as ${dateTimeFormat})`,
+            )
         }
         if (dateTimeFormat === 'Julian day as real number') {
             return kind === 'time' ? millisecondsToJulian(milliseconds) - 2440587.5 /* 1970-01-01 */ : millisecondsToJulian(milliseconds)
@@ -714,7 +867,14 @@ function sqlitePlainTemporalValue(value: TemporalPlainDate | TemporalPlainTime |
     if (!time) {
         return plainDateText(date!)
     }
-    const timeText = pad(time.hour, 2) + ':' + pad(time.minute, 2) + ':' + pad(time.second, 2) + ((flags & textWithMilliseconds) !== 0 ? '.' + pad(time.millisecond, 3) : '') + ((flags & textWithZ) !== 0 ? 'Z' : '')
+    const timeText =
+        pad(time.hour, 2) +
+        ':' +
+        pad(time.minute, 2) +
+        ':' +
+        pad(time.second, 2) +
+        ((flags & textWithMilliseconds) !== 0 ? '.' + pad(time.millisecond, 3) : '') +
+        ((flags & textWithZ) !== 0 ? 'Z' : '')
     if (!date) {
         return timeText
     }

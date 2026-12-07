@@ -15,7 +15,16 @@ import type { SameDB } from '../../vocabulary/sources.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
 import type { ProjectionOutput, TypeAdapterProjectionContext, TypeAdapterValueToDBContext, TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
-import { isBooleanClass, isDurationClass, isInstantClass, isLocalDateTimeClass, isLocalTimeClass, isPlainDateTimeClass, isPlainTimeClass, isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
+import {
+    isBooleanClass,
+    isDurationClass,
+    isInstantClass,
+    isLocalDateTimeClass,
+    isLocalTimeClass,
+    isPlainDateTimeClass,
+    isPlainTimeClass,
+    isZonedDateTimeClass,
+} from '../../typeSystem/familyQuestions.js'
 import { durationSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isDurationValue } from '../../values/temporal/durationValues.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
@@ -129,7 +138,6 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
      */
     protected usePlatformDependentRound: boolean = false
 
-
     /**
      * Collation forced on the **match** operands of `.replaceAll(...)`.
      *
@@ -186,7 +194,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
      * `LISTAGG(DISTINCT …)`, which requires Oracle Database 19c or later (the
      * `DISTINCT` keyword inside `LISTAGG` was added in 19c).
      */
-    protected declare compatibilityVersion: number
+    declare protected compatibilityVersion: number
 
     /** A connection to Oracle that sends its queries through the query runner given */
     constructor(queryRunner: QueryRunner, sqlBuilder = new OracleSqlBuilder()) {
@@ -199,13 +207,21 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
      * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
      * insert
      */
-    protected sequence<TYPE extends DataTypeName>(name: string, type: TYPE, adapter?: TypeAdapter): Sequence<DataTypeValueSourceOfName<TYPE, NNoTableOrViewRequired<NConnection<'oracle', NAME>>, 'required'>>
+    protected sequence<TYPE extends DataTypeName>(
+        name: string,
+        type: TYPE,
+        adapter?: TypeAdapter,
+    ): Sequence<DataTypeValueSourceOfName<TYPE, NNoTableOrViewRequired<NConnection<'oracle', NAME>>, 'required'>>
     /**
      * A sequence of the database, with its name and the data type of its values, declared as a property of the
      * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
      * insert
      */
-    protected sequence<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'oracle', NAME>>, TYPE, 'required'>>
+    protected sequence<TYPE extends AnyNullableType>(
+        name: string,
+        type: TypeClass<TYPE>,
+        adapter?: TypeAdapter,
+    ): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'oracle', NAME>>, TYPE, 'required'>>
     protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): Sequence<any> {
         return sequenceOf(name, type, adapter)
     }
@@ -215,13 +231,18 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
      * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows. It needs
      * Oracle 19c or later
      */
-    stringConcatDistinct<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'oracle', NAME>>): ValueSource<SOURCE | NAggregate<NConnection<'oracle', NAME>>, StringType, 'optional'>
+    stringConcatDistinct<SOURCE extends NSource>(
+        value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'oracle', NAME>>,
+    ): ValueSource<SOURCE | NAggregate<NConnection<'oracle', NAME>>, StringType, 'optional'>
     /**
      * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
      * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows. It needs
      * Oracle 19c or later
      */
-    stringConcatDistinct<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'oracle', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'oracle', NAME>>, StringType, 'optional'>
+    stringConcatDistinct<SOURCE extends NSource>(
+        value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'oracle', NAME>>,
+        separator: string,
+    ): ValueSource<SOURCE | NAggregate<NConnection<'oracle', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
         return stringConcatDistinctOf(value, separator)
     }
@@ -230,7 +251,9 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
      * `any_value(value)`: any value of the group, for a column that isn't in the group by, of the data type of the
      * value. Optional: when some rows of the group have null, the result can be null even if others have a value
      */
-    anyValue<TYPE extends TypedValueSource<any, any, any>>(value: TYPE & SameDB<NConnection<'oracle', NAME>>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'oracle', NAME>>, TYPE, 'optional'> {
+    anyValue<TYPE extends TypedValueSource<any, any, any>>(
+        value: TYPE & SameDB<NConnection<'oracle', NAME>>,
+    ): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'oracle', NAME>>, TYPE, 'optional'> {
         return anyValueOf(value)
     }
 
@@ -267,29 +290,57 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
      * the wall clock it stores or compares with
      */
     protected override transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext): unknown {
-        if ((isLocalDateTimeClass(context.requestedType) || isLocalTimeClass(context.requestedType) || isInstantClass(context.requestedType)) && connectionImplOf(this).isDatabaseOutsideUtc()) {
+        if (
+            (isLocalDateTimeClass(context.requestedType) || isLocalTimeClass(context.requestedType) || isInstantClass(context.requestedType)) &&
+            connectionImplOf(this).isDatabaseOutsideUtc()
+        ) {
             context.setMetadata(oracleZonedParam, true)
         }
-        const durationSqlDataType = isDurationClass(context.requestedType) ? durationSqlDataTypeOf(context.requestedSqlDataType, context.requestedType) : undefined
+        const durationSqlDataType = isDurationClass(context.requestedType)
+            ? durationSqlDataTypeOf(context.requestedSqlDataType, context.requestedType)
+            : undefined
         if (isDurationClass(context.requestedType) && isDurationValue(value) && connectionImplOf(this).isDurationKeptAsInterval(durationSqlDataType)) {
             // An interval of Oracle holds years and months, or days to seconds, never both: a duration that doesn't fit
             // the one of its column (days to seconds unless it says years to month) would lose a part
             const yearToMonth = durationSqlDataType?.family === 'interval' && durationSqlDataType.fields === 'year to month'
             const fits = yearToMonth
-                ? value.weeks === 0 && value.days === 0 && value.hours === 0 && value.minutes === 0 && value.seconds === 0 && value.milliseconds === 0 && value.microseconds === 0 && value.nanoseconds === 0
+                ? value.weeks === 0 &&
+                  value.days === 0 &&
+                  value.hours === 0 &&
+                  value.minutes === 0 &&
+                  value.seconds === 0 &&
+                  value.milliseconds === 0 &&
+                  value.microseconds === 0 &&
+                  value.nanoseconds === 0
                 : value.years === 0 && value.months === 0
             if (!fits) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, 'Invalid duration value to send to the db: ' + String(value) + ' doesn\'t fit an interval ' + (yearToMonth ? 'year to month' : 'day to second'))
+                throw new TsSqlProcessingError(
+                    { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type },
+                    'Invalid duration value to send to the db: ' +
+                        String(value) +
+                        " doesn't fit an interval " +
+                        (yearToMonth ? 'year to month' : 'day to second'),
+                )
             }
         }
         if (isBooleanClass(context.requestedType) && typeof value === 'boolean' && this.booleanStorage !== 'boolean') {
-            return Number(value);
+            return Number(value)
         }
         const result = super.transformValueToDB(value, context)
         if (isLocalTimeClass(context.requestedType) && result instanceof Date && !connectionImplOf(this).isDatabaseOutsideUtc()) {
             // A time of the day is stored on dateOfStoredTimes (its placeholder takes it there outside UTC)
             const date = dateOfStoredTimesOf(this.dateOfStoredTimes)
-            return new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)), result.getUTCHours(), result.getUTCMinutes(), result.getUTCSeconds(), result.getUTCMilliseconds()))
+            return new Date(
+                Date.UTC(
+                    Number(date.slice(0, 4)),
+                    Number(date.slice(5, 7)) - 1,
+                    Number(date.slice(8, 10)),
+                    result.getUTCHours(),
+                    result.getUTCMinutes(),
+                    result.getUTCSeconds(),
+                    result.getUTCMilliseconds(),
+                ),
+            )
         }
         return result
     }
@@ -312,7 +363,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
             if (oracleSqlMacrosInstalled(this.libraryFunctions, this.compatibilityVersion)) {
                 return 'tsq_text_of_zoned(' + sql + ')'
             }
-            return "to_char(" + sql + ", 'YYYY-MM-DD\"T\"HH24:MI:SS.FF9TZH:TZM BC\"[\"TZR\"]\"', 'NLS_DATE_LANGUAGE=AMERICAN')"
+            return 'to_char(' + sql + ', \'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"\', \'NLS_DATE_LANGUAGE=AMERICAN\')'
         }
         if (context.output === 'resultColumn' && isInstantClass(context.requestedType)) {
             // oracledb delivers a date and a time as a Date, which drops the digits below the millisecond: an instant
@@ -326,7 +377,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
                 return ofUtc === undefined ? 'tsq_text_of_instant(' + sql + ')' : 'tsq_text_of_utc(' + ofUtc + ')'
             }
             const utc = ofUtc ?? 'sys_extract_utc(cast(' + sql + ' as timestamp(9) with time zone))'
-            return "to_char(" + utc + ", 'YYYY-MM-DD\"T\"HH24:MI:SS.FF9\"Z\" BC', 'NLS_DATE_LANGUAGE=AMERICAN')"
+            return 'to_char(' + utc + ', \'YYYY-MM-DD"T"HH24:MI:SS.FF9"Z" BC\', \'NLS_DATE_LANGUAGE=AMERICAN\')'
         }
         if (connectionImplOf(this).isDatabaseOutsideUtc()) {
             const zoned = oracleZonedValueSql(sql, context.requestedType, this.dateToConvertTimesBetweenZones)
@@ -343,7 +394,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
                 if (oracleSqlMacrosInstalled(this.libraryFunctions, this.compatibilityVersion)) {
                     return 'tsq_text_of_date(' + sql + ')'
                 }
-                return "to_char(" + sql + ", 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN')"
+                return 'to_char(' + sql + ", 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN')"
             }
             if (isPlainTimeClass(context.requestedType) || isPlainDateTimeClass(context.requestedType)) {
                 context.comparison = 'equality'
@@ -352,8 +403,9 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
                 }
                 // A DATE has no fraction of a second for 'FF9' (ORA-01821): it is cast to a timestamp, unless it already
                 // is one (the result of toPlainDateTime, or the current date and time)
-                const timestamp = sql === 'localtimestamp' || (sql.startsWith('cast(') && sql.endsWith(' as timestamp(9))')) ? sql : 'cast(' + sql + ' as timestamp(9))'
-                return "to_char(" + timestamp + ", 'YYYY-MM-DD\"T\"HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN')"
+                const timestamp =
+                    sql === 'localtimestamp' || (sql.startsWith('cast(') && sql.endsWith(' as timestamp(9))')) ? sql : 'cast(' + sql + ' as timestamp(9))'
+                return 'to_char(' + timestamp + ", 'YYYY-MM-DD\"T\"HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN')"
             }
         }
         return super.transformProjection(sql, context)
@@ -395,61 +447,101 @@ function oracleFamilyOf(nativeName: string): SqlDataType {
     const key = fullKey.replace(/^(sys|mdsys|public)\./, '')
     const n0 = argumentNumber(args[0])
     switch (key) {
-        case 'number': case 'numeric': case 'decimal': case 'dec':
+        case 'number':
+        case 'numeric':
+        case 'decimal':
+        case 'dec':
             // The scale can be negative: `numeric(5, -2)` keeps multiples of 100
-            return { family: 'exact numeric', precision: n0, scale: n0 === undefined ? undefined : signedArgumentNumber(args[1]) ?? 0 }
-        case 'integer': case 'int': case 'smallint': return { family: 'exact numeric', precision: 38, scale: 0 }
-        case 'float': return { family: 'approximate numeric', precision: n0 ?? 126 }
-        case 'real': return { family: 'approximate numeric', precision: 63 }
-        case 'double precision': return { family: 'approximate numeric', precision: 126 }
-        case 'binary_float': return { family: 'approximate numeric', precision: 24 }
-        case 'binary_double': return { family: 'approximate numeric', precision: 53 }
-        case 'boolean': case 'bool': return { family: 'boolean' }
-        case 'char': case 'character': {
+            return { family: 'exact numeric', precision: n0, scale: n0 === undefined ? undefined : (signedArgumentNumber(args[1]) ?? 0) }
+        case 'integer':
+        case 'int':
+        case 'smallint':
+            return { family: 'exact numeric', precision: 38, scale: 0 }
+        case 'float':
+            return { family: 'approximate numeric', precision: n0 ?? 126 }
+        case 'real':
+            return { family: 'approximate numeric', precision: 63 }
+        case 'double precision':
+            return { family: 'approximate numeric', precision: 126 }
+        case 'binary_float':
+            return { family: 'approximate numeric', precision: 24 }
+        case 'binary_double':
+            return { family: 'approximate numeric', precision: 53 }
+        case 'boolean':
+        case 'bool':
+            return { family: 'boolean' }
+        case 'char':
+        case 'character': {
             const length = oracleTextLength.exec((args[0] ?? '1').trim())
             return { family: 'character string', length: length ? Number(length[1]) : undefined, lengthUnit: oracleTextLengthUnit(length), fixed: true }
         }
-        case 'varchar2': case 'varchar': case 'character varying': case 'char varying': {
+        case 'varchar2':
+        case 'varchar':
+        case 'character varying':
+        case 'char varying': {
             const length = args[0] === undefined ? null : oracleTextLength.exec(args[0].trim())
             return { family: 'character string', length: length ? Number(length[1]) : undefined, lengthUnit: oracleTextLengthUnit(length) }
         }
-        case 'nchar': case 'national character': case 'national char': return { family: 'character string', length: n0 ?? 1, fixed: true, national: true }
-        case 'nvarchar2': case 'national character varying': case 'national char varying': case 'nchar varying':
-        {
+        case 'nchar':
+        case 'national character':
+        case 'national char':
+            return { family: 'character string', length: n0 ?? 1, fixed: true, national: true }
+        case 'nvarchar2':
+        case 'national character varying':
+        case 'national char varying':
+        case 'nchar varying': {
             const length = args[0] === undefined ? null : oracleTextLength.exec(args[0].trim())
             return { family: 'character string', length: length ? Number(length[1]) : undefined, lengthUnit: oracleTextLengthUnit(length), national: true }
         }
-        case 'clob': case 'long': return { family: 'character string', largeObject: true }
-        case 'nclob': return { family: 'character string', national: true, largeObject: true }
-        case 'raw': return { family: 'binary string', length: n0 }
-        case 'blob': case 'long raw': return { family: 'binary string', largeObject: true }
-        case 'bfile': return { family: 'binary string', largeObject: true, external: true }
-        case 'date': return { family: 'datetime', fields: 'timestamp', precision: 0, timeZone: 'none' }
-        case 'timestamp': return { family: 'datetime', fields: 'timestamp', precision: n0 ?? 6, timeZone: 'none' }
-        case 'timestamp with local time zone': return { family: 'datetime', fields: 'timestamp', precision: n0 ?? 6, timeZone: 'session' }
-        case 'timestamp with time zone': return { family: 'datetime', fields: 'timestamp', precision: n0 ?? 6, timeZone: 'kept' }
+        case 'clob':
+        case 'long':
+            return { family: 'character string', largeObject: true }
+        case 'nclob':
+            return { family: 'character string', national: true, largeObject: true }
+        case 'raw':
+            return { family: 'binary string', length: n0 }
+        case 'blob':
+        case 'long raw':
+            return { family: 'binary string', largeObject: true }
+        case 'bfile':
+            return { family: 'binary string', largeObject: true, external: true }
+        case 'date':
+            return { family: 'datetime', fields: 'timestamp', precision: 0, timeZone: 'none' }
+        case 'timestamp':
+            return { family: 'datetime', fields: 'timestamp', precision: n0 ?? 6, timeZone: 'none' }
+        case 'timestamp with local time zone':
+            return { family: 'datetime', fields: 'timestamp', precision: n0 ?? 6, timeZone: 'session' }
+        case 'timestamp with time zone':
+            return { family: 'datetime', fields: 'timestamp', precision: n0 ?? 6, timeZone: 'kept' }
         // The leading precision (the digits of the years or the days) isn't a property of the family: the native name keeps it
-        case 'interval year to month': return { family: 'interval', fields: 'year to month' }
+        case 'interval year to month':
+            return { family: 'interval', fields: 'year to month' }
         case 'interval day to second': {
             const fraction = /second\s*\(\s*(\d+)\s*\)/i.exec(nativeName)?.[1]
             return { family: 'interval', fields: 'day to second', precision: fraction === undefined ? 6 : Number(fraction) }
         }
-        case 'json': return { family: 'document', format: 'json' }
-        case 'xmltype': return { family: 'document', format: 'xml' }
-        case 'sdo_geometry': return { family: 'spatial', model: 'geometry' }
-        case 'rowid': return { family: 'row locator', kind: 'physical' }
-        case 'urowid': return { family: 'row locator', kind: 'universal' }
-        case 'anydata': return { family: 'variant' }
+        case 'json':
+            return { family: 'document', format: 'json' }
+        case 'xmltype':
+            return { family: 'document', format: 'xml' }
+        case 'sdo_geometry':
+            return { family: 'spatial', model: 'geometry' }
+        case 'rowid':
+            return { family: 'row locator', kind: 'physical' }
+        case 'urowid':
+            return { family: 'row locator', kind: 'universal' }
+        case 'anydata':
+            return { family: 'variant' }
         case 'vector': {
             const format = args[1]?.trim().toLowerCase()
-            const element = format === 'int8' ? 'int8' : format === 'float64' ? 'float64' : format === 'binary' ? 'binary' : format === 'float32' ? 'float32' : undefined
+            const element =
+                format === 'int8' ? 'int8' : format === 'float64' ? 'float64' : format === 'binary' ? 'binary' : format === 'float32' ? 'float32' : undefined
             const storage = args[2]?.trim().toLowerCase() === 'sparse' ? 'sparse' : undefined
             return { family: 'vector', dimensions: n0, element, storage }
         }
     }
     return { family: 'user-defined', name: nativeName.trim() }
 }
-
 
 /**
  * The type of Oracle for the SQL data type, in that version, or undefined when Oracle can't hold it; a boolean, a uuid
@@ -509,7 +601,13 @@ function oracleNativeSqlDataTypeOf(sqlDataType: SqlDataType, compatibilityVersio
         }
         case 'document':
             // JSON came in Oracle 21
-            return sqlDataType.format === 'json' ? (compatibilityVersion >= 21_000_000 ? 'JSON' : undefined) : sqlDataType.format === 'xml' ? 'XMLTYPE' : undefined
+            return sqlDataType.format === 'json'
+                ? compatibilityVersion >= 21_000_000
+                    ? 'JSON'
+                    : undefined
+                : sqlDataType.format === 'xml'
+                  ? 'XMLTYPE'
+                  : undefined
         case 'spatial':
             return sqlDataType.model === 'geometry' ? 'SDO_GEOMETRY' : undefined
         case 'row locator':

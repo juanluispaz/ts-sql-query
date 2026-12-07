@@ -44,7 +44,7 @@ export function applySets(discovery: Discovery, sets: Sets, shape: Sets | undefi
             continue
         }
         const value = columns[property]
-        if ((mode & IF_VALUE) && !discovery.isValue(value)) {
+        if (mode & IF_VALUE && !discovery.isValue(value)) {
             continue
         }
         sets[property] = value
@@ -60,7 +60,7 @@ export function applySetsForAll(discovery: Discovery, rows: Sets[], shape: Sets 
             continue
         }
         const value = columns[property]
-        if ((mode & IF_VALUE) && !discovery.isValue(value)) {
+        if (mode & IF_VALUE && !discovery.isValue(value)) {
             continue
         }
         for (let j = 0, rowsLength = rows.length; j < rowsLength; j++) {
@@ -149,7 +149,10 @@ function throwDisallowed(error: string | Error, property: string, rowIndex: numb
         throw Object.assign(error, { disallowedProperty: property })
     }
     if (typeof error === 'string') {
-        error = new TsSqlProcessingError({ reason: 'DISALLOWED_BY_QUERY_RULE', message: error, disallowedProperty: property, disallowedRowIndex: rowIndex }, error)
+        error = new TsSqlProcessingError(
+            { reason: 'DISALLOWED_BY_QUERY_RULE', message: error, disallowedProperty: property, disallowedRowIndex: rowIndex },
+            error,
+        )
     }
     throw Object.assign(error, { disallowedProperty: property, disallowedIndex: rowIndex })
 }

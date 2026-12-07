@@ -6,9 +6,25 @@ import { existingQueryContextOf } from './QueryContextImpl.js'
 
 // The names of a zone that is UTC all year (IANA names and their aliases, and the POSIX UTC0), in upper case
 const utcZoneNames = new Set<string>([
-    'UTC', 'UTC0', 'ETC/UTC', 'UCT', 'ETC/UCT',
-    'GMT', 'GMT0', 'GMT+0', 'GMT-0', 'ETC/GMT', 'ETC/GMT0', 'ETC/GMT+0', 'ETC/GMT-0',
-    'UNIVERSAL', 'ETC/UNIVERSAL', 'ZULU', 'ETC/ZULU', 'GREENWICH', 'ETC/GREENWICH',
+    'UTC',
+    'UTC0',
+    'ETC/UTC',
+    'UCT',
+    'ETC/UCT',
+    'GMT',
+    'GMT0',
+    'GMT+0',
+    'GMT-0',
+    'ETC/GMT',
+    'ETC/GMT0',
+    'ETC/GMT+0',
+    'ETC/GMT-0',
+    'UNIVERSAL',
+    'ETC/UNIVERSAL',
+    'ZULU',
+    'ETC/ZULU',
+    'GREENWICH',
+    'ETC/GREENWICH',
 ])
 
 /** Whether the name of a zone is one of a zone that is UTC all year; a leading `:` (POSIX) is ignored */
@@ -77,8 +93,23 @@ export function rejectSessionNotInDatabaseZone(session: SessionTimeZone | undefi
     if (databaseInUtc ? isUtcSessionTimeZone(session.timeZone) : session.timeZone.trim().toLowerCase() === databaseTimeZone.trim().toLowerCase()) {
         return undefined
     }
-    return Promise.reject(new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: session.name, value: session.value },
-        session.queryRunner + " requires the session in the zone of the database, the databaseTimeZone of the connection ('" + databaseTimeZone + "'): " + session.origin + " sets the session to '" + session.timeZone + "'. " + (databaseInUtc
-            ? "Set the session to UTC or leave it unset; if the database isn't in UTC, declare its zone in the databaseTimeZone of the connection instead of moving the session to UTC"
-            : (session.howToSet ? session.howToSet.replace('{zone}', databaseTimeZone) : "Set the session to '" + databaseTimeZone + "' or leave it unset") + ": in another zone, what the database produces in it (now(), a default) is not in the zone of its data")))
+    return Promise.reject(
+        new TsSqlProcessingError(
+            { reason: 'INVALID_CONFIGURATION', name: session.name, value: session.value },
+            session.queryRunner +
+                " requires the session in the zone of the database, the databaseTimeZone of the connection ('" +
+                databaseTimeZone +
+                "'): " +
+                session.origin +
+                " sets the session to '" +
+                session.timeZone +
+                "'. " +
+                (databaseInUtc
+                    ? "Set the session to UTC or leave it unset; if the database isn't in UTC, declare its zone in the databaseTimeZone of the connection instead of moving the session to UTC"
+                    : (session.howToSet
+                          ? session.howToSet.replace('{zone}', databaseTimeZone)
+                          : "Set the session to '" + databaseTimeZone + "' or leave it unset") +
+                      ': in another zone, what the database produces in it (now(), a default) is not in the zone of its data'),
+        ),
+    )
 }

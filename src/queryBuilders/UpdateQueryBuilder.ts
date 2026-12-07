@@ -3,13 +3,43 @@ import { getColumnOfObject, type DBColumn } from '../tables/Column.js'
 import type { JoinData, QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns, getOldValueOfColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
 import type { AnyTableOrView, ForUseInLeftJoin, TableLike, WithViewLike } from '../tables/TableOrViewLike.js'
-import type { UpdateExpression, ExecutableUpdate, UpdateCustomization, ExecutableUpdateReturning, CustomizableExecutableUpdateReturning, CustomizableExecutableUpdateProjectableAsNullable, UpdateReturningColumns } from '../expressions/update.js'
+import type {
+    UpdateExpression,
+    ExecutableUpdate,
+    UpdateCustomization,
+    ExecutableUpdateReturning,
+    CustomizableExecutableUpdateReturning,
+    CustomizableExecutableUpdateProjectableAsNullable,
+    UpdateReturningColumns,
+} from '../expressions/update.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { from, resultType, source, queryState, using } from '../vocabulary/marks.js'
-import { executionParamsOf, type QueryCopyConstructor, resultColumnsOf, facadeConstructorOf, checkRowCount, executeManyRows, executeOneRow, rejectExecution } from './AbstractQueryBuilder.js'
+import {
+    executionParamsOf,
+    type QueryCopyConstructor,
+    resultColumnsOf,
+    facadeConstructorOf,
+    checkRowCount,
+    executeManyRows,
+    executeOneRow,
+    rejectExecution,
+} from './AbstractQueryBuilder.js'
 import { AbstractSetsQueryBuilder, MutationData } from './AbstractMutationQueryBuilder.js'
 import { addJoin, addOnToLastJoin, addWithsOfJoins, joinsAreAllowed, joinsHaveAggregation } from './joins.js'
-import { applySets, copySets, disallowOtherSets, disallowSets, ignoreSets, keepOnlySets, listedColumns, IF_HAS_NO_VALUE, IF_HAS_VALUE, IF_NOT_SET, IF_SET, IF_VALUE } from './sets.js'
+import {
+    applySets,
+    copySets,
+    disallowOtherSets,
+    disallowSets,
+    ignoreSets,
+    keepOnlySets,
+    listedColumns,
+    IF_HAS_NO_VALUE,
+    IF_HAS_VALUE,
+    IF_NOT_SET,
+    IF_SET,
+    IF_VALUE,
+} from './sets.js'
 import { expandColumnNames, flattenSets, flattenShape, tableWithColumnPaths } from '../tables/columnPaths.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { LogicalValueSourceLike } from '../typeSystem/base.js'
@@ -23,8 +53,8 @@ import { impl } from '../nodes/impl.js'
 /** The data of an update */
 export class UpdateData extends MutationData {
     table: TableLike<any>
-    shape?: { [property: string] : DBColumn | string } | undefined
-    sets: { [property: string] : any}
+    shape?: { [property: string]: DBColumn | string } | undefined
+    sets: { [property: string]: any }
     where?: ValueSourceNode | undefined
     allowNoWhere: boolean
     withs: Array<WithViewLike<any>>
@@ -54,7 +84,7 @@ export class UpdateData extends MutationData {
             return this.query
         }
         this.generateWiths()
-        this.query = this.sqlBuilder._buildUpdate(this, new SqlBuildContext(this.params = []))
+        this.query = this.sqlBuilder._buildUpdate(this, new SqlBuildContext((this.params = [])))
         return this.query
     }
 
@@ -118,20 +148,20 @@ export class UpdateData extends MutationData {
     }
     setFlattenedColumns(columns: any, mode: number): any {
         const result = this.derive()
-        const sets = result.sets = copySets(this.sets)
+        const sets = (result.sets = copySets(this.sets))
         applySets(this.sqlBuilder.discovery, sets, this.shape, columns, mode)
         return result
     }
     ignoreColumns(columns: any[], mode: number): any {
         columns = this.expandColumns(columns)
         const result = this.derive()
-        const sets = result.sets = copySets(this.sets)
+        const sets = (result.sets = copySets(this.sets))
         ignoreSets(this.sqlBuilder.discovery, sets, columns, mode)
         return result
     }
     keepOnlyColumns(kept: { [column: string]: any } | undefined, mode: number): any {
         const result = this.derive()
-        const sets = result.sets = copySets(this.sets)
+        const sets = (result.sets = copySets(this.sets))
         keepOnlySets(this.sqlBuilder.discovery, sets, kept, mode)
         return result
     }
@@ -249,7 +279,15 @@ export class UpdateData extends MutationData {
     }
 }
 
-export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> implements UpdateExpression<any, any, any, any, any, any>, ExecutableUpdate<any, any>, ExecutableUpdateReturning<any, any, any, any>, CustomizableExecutableUpdateReturning<any, any, any, any>, CustomizableExecutableUpdateProjectableAsNullable<any, any, any> {
+export class UpdateQueryBuilder
+    extends AbstractSetsQueryBuilder<UpdateData>
+    implements
+        UpdateExpression<any, any, any, any, any, any>,
+        ExecutableUpdate<any, any>,
+        ExecutableUpdateReturning<any, any, any, any>,
+        CustomizableExecutableUpdateReturning<any, any, any, any>,
+        CustomizableExecutableUpdateProjectableAsNullable<any, any, any>
+{
     declare [source]: any
     declare [from]: any
     declare [using]: any
@@ -290,7 +328,13 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
+            const executionParams = executionParamsOf(
+                source,
+                this[impl].params!,
+                this[impl].sqlBuilder,
+                resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
+                this[impl].customization,
+            )
             if (!this[impl].hasColumnsToSet()) {
                 return this[impl].sqlBuilder.queryRunner.createResolvedPromise(null)
             }
@@ -303,9 +347,17 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
+            const executionParams = executionParamsOf(
+                source,
+                this[impl].params!,
+                this[impl].sqlBuilder,
+                resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
+                this[impl].customization,
+            )
             if (!this[impl].hasColumnsToSet()) {
-                return this[impl].sqlBuilder.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, {reason: 'NO_COLUMN_SETS' }, 'No values to update because no column is set'))
+                return this[impl].sqlBuilder.queryRunner.createRejectedPromise(
+                    new TsSqlQueryExecutionError(source, { reason: 'NO_COLUMN_SETS' }, 'No values to update because no column is set'),
+                )
             }
             return executeOneRow(this[impl], source, executionParams, this[impl].oneColumn, 'updateReturningOneColumnOneRow', 'updateReturningOneRow', true)
         } catch (e) {
@@ -316,12 +368,25 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
+            const executionParams = executionParamsOf(
+                source,
+                this[impl].params!,
+                this[impl].sqlBuilder,
+                resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
+                this[impl].customization,
+            )
             let result
             if (!this[impl].hasColumnsToSet()) {
                 result = this[impl].sqlBuilder.queryRunner.createResolvedPromise<any[]>([])
             } else {
-                result = executeManyRows(this[impl], source, executionParams, this[impl].oneColumn, 'updateReturningOneColumnManyRows', 'updateReturningManyRows')
+                result = executeManyRows(
+                    this[impl],
+                    source,
+                    executionParams,
+                    this[impl].oneColumn,
+                    'updateReturningOneColumnManyRows',
+                    'updateReturningManyRows',
+                )
             }
 
             if (min !== undefined || max !== undefined) {
@@ -357,7 +422,10 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
             if (typeof value === 'string' || isColumn(value)) {
                 const currentShapeValue = currentShape[property]
                 if (typeof currentShapeValue === 'string' || isColumn(currentShapeValue)) {
-                    throw new TsSqlProcessingError({ reason: 'INVALID_SHAPE_OVERRIDE', property }, 'You cannot override the previously defined shape property with name ' + property)
+                    throw new TsSqlProcessingError(
+                        { reason: 'INVALID_SHAPE_OVERRIDE', property },
+                        'You cannot override the previously defined shape property with name ' + property,
+                    )
                 }
             }
         }

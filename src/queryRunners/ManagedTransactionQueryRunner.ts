@@ -129,7 +129,12 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
         }
         const transactionLevel = this.transactionLevel
         if (!this.nestedTransactionsSupported && this.isTransactionActive()) {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, this.database + " doesn't support nested transactions (using " + this.constructor.name + ")"))
+            return this.createRejectedPromise(
+                new TsSqlProcessingError(
+                    { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' },
+                    this.database + " doesn't support nested transactions (using " + this.constructor.name + ')',
+                ),
+            )
         }
         let begun
         try {
@@ -140,13 +145,18 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
         return begun.then(() => {
             this.transactionLevel++
             if (this.transactionLevel !== transactionLevel + 1) {
-                throw new TsSqlProcessingError({ reason: 'FORBIDDEN_CONCURRENT_USAGE' }, 'Forbidden concurrent usage of the query runner was detected when it tried to start a transaction.')
+                throw new TsSqlProcessingError(
+                    { reason: 'FORBIDDEN_CONCURRENT_USAGE' },
+                    'Forbidden concurrent usage of the query runner was detected when it tried to start a transaction.',
+                )
             }
         })
     }
     executeCommit(opts: CommitOpts = []): Promise<void> {
         if (!this.isTransactionActive() && this.validateInTransaction()) {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a transaction, you cannot commit the transaction'))
+            return this.createRejectedPromise(
+                new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a transaction, you cannot commit the transaction'),
+            )
         }
         if (this.transactionOutcome.isRolledBackByTheDatabase()) {
             return this.createRejectedPromise(this.transactionOutcome.rolledBackError())
@@ -158,20 +168,25 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
     }
     executeRollback(opts: RollbackOpts = []): Promise<void> {
         if (!this.isTransactionActive() && this.validateInTransaction()) {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a transaction, you cannot rollback the transaction'))
+            return this.createRejectedPromise(
+                new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a transaction, you cannot rollback the transaction'),
+            )
         }
         if (this.transactionOutcome.rollbackAlreadyDone()) {
             this.rollbackAlreadyDoneByTheDatabase()
             this.transactionEnded()
             return this.createResolvedPromise(undefined)
         }
-        return this.doRollback(opts).then(() => {
-            this.transactionEnded()
-        }, (error) => {
-            // A rollback that failed ends the transaction too: nothing else can be done with it
-            this.transactionEnded()
-            throw error
-        })
+        return this.doRollback(opts).then(
+            () => {
+                this.transactionEnded()
+            },
+            (error) => {
+                // A rollback that failed ends the transaction too: nothing else can be done with it
+                this.transactionEnded()
+                throw error
+            },
+        )
     }
     isTransactionActive(): boolean {
         return this.transactionLevel > 0
@@ -212,8 +227,7 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
         return true
     }
     /** The rollback of a transaction the database already rolled back: nothing is sent, the transaction ends */
-    protected rollbackAlreadyDoneByTheDatabase(): void {
-    }
+    protected rollbackAlreadyDoneByTheDatabase(): void {}
 
     /**
      * Whether the query runner was created for a transaction something else began and ends (the forUseInTransaction
@@ -224,7 +238,12 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
     }
     /** Rejects a transaction that begins on a query runner created for a transaction something else manages */
     protected rejectBeginInsideAManagedTransaction(): Promise<never> {
-        return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, this.constructor.name + ' runs in a transaction that something else manages: a transaction cannot begin on it'))
+        return this.createRejectedPromise(
+            new TsSqlProcessingError(
+                { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' },
+                this.constructor.name + ' runs in a transaction that something else manages: a transaction cannot begin on it',
+            ),
+        )
     }
 
     /**

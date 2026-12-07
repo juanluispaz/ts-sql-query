@@ -1,18 +1,23 @@
-import type { TemporalDuration, TemporalInstant, TemporalPlainDate, TemporalPlainDateTime, TemporalPlainMonthDay, TemporalPlainTime, TemporalPlainYearMonth, TemporalZonedDateTime } from './temporalTypes.js'
+import type {
+    TemporalDuration,
+    TemporalInstant,
+    TemporalPlainDate,
+    TemporalPlainDateTime,
+    TemporalPlainMonthDay,
+    TemporalPlainTime,
+    TemporalPlainYearMonth,
+    TemporalZonedDateTime,
+} from './temporalTypes.js'
 
 /*
  * Force TS to show the real structure type
  * https://stackoverflow.com/questions/57683303/how-can-i-see-the-full-expanded-contract-of-a-typescript-type/57683652#57683652
- * 
+ *
  * Recursive version cannot be used because it will cause expand over clases, like Date
  * There is no way to detect class instances: https://github.com/microsoft/TypeScript/issues/29063
  */
 
-export type Expand<T> = T extends object
-    ? T extends infer O
-      ? { [K in keyof O]: O[K] }
-      : never
-    : T
+export type Expand<T> = T extends object ? (T extends infer O ? { [K in keyof O]: O[K] } : never) : T
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -25,23 +30,21 @@ export type UsableKeyOf<T> = keyof {
 /*
  * Detect the required keys of an object (the ones that aren't optional)
  * https://gist.github.com/eddiemoore/7873191f366675e520e802a9fb2531d8
- * 
+ *
  * This works with exactOptionalPropertyTypes in tsconfig
- * 
+ *
  * Only string keys will be returned, non-string keys are not used in ts-sql-query
  */
 
 type Undefined<T> = { [P in UsableKeyOf<T>]: P extends undefined ? T[P] : never }
 
 type FilterFlags<Base, Condition> = {
-  [Key in keyof Base]-?: Base[Key] extends Condition ? Key : never
-};
+    [Key in keyof Base]-?: Base[Key] extends Condition ? Key : never
+}
 
-type AllowedNames<Base, Condition> =
-  FilterFlags<Base, Condition>[keyof Base]
+type AllowedNames<Base, Condition> = FilterFlags<Base, Condition>[keyof Base]
 
-type SubType<Base, Condition> =
-  Pick<Base, AllowedNames<Base, Condition>>
+type SubType<Base, Condition> = Pick<Base, AllowedNames<Base, Condition>>
 
 export type RequiredKeys<T> = NonNullable<keyof SubType<Undefined<T>, never>>
 
@@ -64,9 +67,29 @@ export type RequiredKeys<T> = NonNullable<keyof SubType<Undefined<T>, never>>
  *   projection to recurse into.
  */
 export type PrimitiveValue = string | number | boolean | bigint | symbol | null | undefined
-export type TerminalValueObject = Date | TemporalPlainDate | TemporalPlainTime | TemporalPlainDateTime | TemporalPlainYearMonth | TemporalPlainMonthDay | TemporalDuration | TemporalInstant | TemporalZonedDateTime | RegExp | ArrayBuffer | SharedArrayBuffer | ArrayBufferView
-export type NonValueObject = ((...args: any[]) => any) | ReadonlyArray<any> | ReadonlyMap<any, any> | ReadonlySet<any> | WeakMap<object, any> | WeakSet<object> | Promise<any>
+export type TerminalValueObject =
+    | Date
+    | TemporalPlainDate
+    | TemporalPlainTime
+    | TemporalPlainDateTime
+    | TemporalPlainYearMonth
+    | TemporalPlainMonthDay
+    | TemporalDuration
+    | TemporalInstant
+    | TemporalZonedDateTime
+    | RegExp
+    | ArrayBuffer
+    | SharedArrayBuffer
+    | ArrayBufferView
+export type NonValueObject =
+    | ((...args: any[]) => any)
+    | ReadonlyArray<any>
+    | ReadonlyMap<any, any>
+    | ReadonlySet<any>
+    | WeakMap<object, any>
+    | WeakSet<object>
+    | Promise<any>
 export type TerminalValue = PrimitiveValue | TerminalValueObject | NonValueObject
 
 export type MandatoryPropertiesOf<TYPE> = Exclude<keyof TYPE, OptionalPropertiesOf<TYPE>> // Do the subtraction to deal with union types
-export type OptionalPropertiesOf<TYPE> = ({ [K in keyof TYPE]-?: null extends TYPE[K] ? K : undefined extends TYPE[K] ? K : never })[keyof TYPE]
+export type OptionalPropertiesOf<TYPE> = { [K in keyof TYPE]-?: null extends TYPE[K] ? K : undefined extends TYPE[K] ? K : never }[keyof TYPE]

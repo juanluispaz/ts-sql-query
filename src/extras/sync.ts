@@ -37,7 +37,6 @@ export function sync<T>(promise: Promise<T>): T {
 
     throw new TsSqlProcessingError(
         { reason: 'SYNCHRONOUS_PROMISE_EXPECTED' },
-        'You performed a real async operation (not a synchronous database call) ' +
-            'inside a function meant to execute synchronous database queries.',
+        'You performed a real async operation (not a synchronous database call) ' + 'inside a function meant to execute synchronous database queries.',
     )
 }

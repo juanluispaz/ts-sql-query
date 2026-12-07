@@ -6,7 +6,14 @@ import type { AnyValueSource } from '../typeSystem/valueSource.js'
 
 /** A column of the select list as it was written, for the group by that refers to it */
 // `name`: the alias of the column; `paramsStart` / `paramsEnd`: the range of the params the column's SQL consumed
-export type SelectColumnSql = { sql: string, name: string, position: number, paramsStart: number, paramsEnd: number, shadowedByGroupByColumn?: boolean | undefined }
+export type SelectColumnSql = {
+    sql: string
+    name: string
+    position: number
+    paramsStart: number
+    paramsEnd: number
+    shadowedByGroupByColumn?: boolean | undefined
+}
 
 /** The state of one construction: see src/sqlBuilders/README.md, "`SqlBuildContext`: the state of one construction" */
 export class SqlBuildContext {

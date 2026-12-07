@@ -100,7 +100,10 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
         return paramTypes ? { parsers, paramTypes } : parsers === pgLiteParsers ? pgLiteQueryOptions : pgLitePlainTemporalQueryOptions
     }
     protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
-        return this.rejectWhenRolledBackByTheDatabase() || this.connection.query(query, postgreSqlDriverParams(params), this.queryOptions(params)).then(rowsOf, this.statementOfTheTransactionFailed)
+        return (
+            this.rejectWhenRolledBackByTheDatabase() ||
+            this.connection.query(query, postgreSqlDriverParams(params), this.queryOptions(params)).then(rowsOf, this.statementOfTheTransactionFailed)
+        )
     }
     protected override executeDatabaseSchemaModification(query: string, params: any[]): Promise<void> {
         // A script of several statements, without params, runs whole with exec: a query with the extended protocol
@@ -111,7 +114,10 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
         return this.rejectWhenRolledBackByTheDatabase() || this.connection.exec(query).then(nothing, this.statementOfTheTransactionFailed)
     }
     protected executeMutation(query: string, params: any[]): Promise<number> {
-        return this.rejectWhenRolledBackByTheDatabase() || this.connection.query(query, postgreSqlDriverParams(params), this.queryOptions(params)).then(affectedRowsOf, this.statementOfTheTransactionFailed)
+        return (
+            this.rejectWhenRolledBackByTheDatabase() ||
+            this.connection.query(query, postgreSqlDriverParams(params), this.queryOptions(params)).then(affectedRowsOf, this.statementOfTheTransactionFailed)
+        )
     }
     protected override executeCommitQuery(query: string, params: any[]): Promise<number> {
         return this.connection.query(query, params).then((result) => {
@@ -145,7 +151,6 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
     static isSqlError(error: unknown): boolean {
         return error instanceof TsSqlError || isPgLiteError(error)
     }
-
 }
 
 /**

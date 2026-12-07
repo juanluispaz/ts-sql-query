@@ -56,7 +56,10 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
      * integer of 0 or more
      */
     declare static readonly of: {
-        <VALUE_TYPE extends ScaledBigInt<number>, TYPE_NAME extends string>(typeName: TYPE_NAME, scale: number): DataTypeOfClass<ScaledBigIntsType<VALUE_TYPE, TYPE_NAME>>
+        <VALUE_TYPE extends ScaledBigInt<number>, TYPE_NAME extends string>(
+            typeName: TYPE_NAME,
+            scale: number,
+        ): DataTypeOfClass<ScaledBigIntsType<VALUE_TYPE, TYPE_NAME>>
         /** Only so that the family extends AdditiveType, whose values can be of any type: it can't be called */
         (typeName: never, ...options: never[]): never
     }
@@ -64,7 +67,10 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
     static override [ofStatics](options: readonly unknown[]): OfStatics {
         const scale = options[0]
         if (options.length !== 1 || typeof scale !== 'number' || !Number.isSafeInteger(scale) || scale < 0) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'scale', value: scale }, 'Invalid scale of a scaled bigint: ' + String(scale) + ' is not an integer of 0 or more')
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_CONFIGURATION', name: 'scale', value: scale },
+                'Invalid scale of a scaled bigint: ' + String(scale) + ' is not an integer of 0 or more',
+            )
         }
         const sqlDataType: SqlDataType = { family: 'exact numeric', scale }
         return { sqlDataType }
@@ -105,7 +111,9 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
      * The number rounded to the decimals given, `round(x, decimals)`, of the same data type; ties go away from zero. A
      * number of decimals given with a fraction is rounded to an integer; null when either is null
      */
-    roundn<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    roundn<VALUE extends NumberOperand>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     roundn(value: any): any {
         return operation1(this, '_roundn', value, computedTypeClassOf(this))
     }
@@ -180,7 +188,9 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
     /**
      * The number raised to the power given, `power(x, value)`, as a double: it can't be exact; null when either is null
      */
-    power<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    power<VALUE extends NumberOperand>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     power(value: any): any {
         return operation1(this, '_power', value, DoubleType)
     }
@@ -193,7 +203,9 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
      * The logarithm of the number in the base given, `log(base, x)` (`log(x, base)` on SQL Server), as a double: it
      * can't be exact; null when either is null
      */
-    logn<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    logn<VALUE extends NumberOperand>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     logn(value: any): any {
         return operation1(this, '_logn', value, DoubleType)
     }
@@ -206,7 +218,9 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
      * The arc tangent of the number divided by the one given, `atan2(x, value)` (`atn2` on SQL Server), in radians and
      * in the quadrant of the signs of both, as a double: it can't be exact; null when either is null
      */
-    atan2<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    atan2<VALUE extends NumberOperand>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     atan2(value: any): any {
         return operation1(this, '_atan2', value, DoubleType)
     }
@@ -216,7 +230,9 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
 type NonNegativeScale<SCALE extends number> = `${SCALE}` extends `-${string}` ? never : unknown
 
 /** The class of the data type of the values `ScaledBigInt<SCALE>` (see ScaledBigIntType.of) */
-export type ScaledBigIntTypeClass<SCALE extends number> = Pick<typeof ScaledBigIntsType, Exclude<keyof typeof ScaledBigIntsType, 'prototype'>> & { readonly prototype: ScaledBigIntType<SCALE> } & (abstract new (...args: any[]) => ScaledBigIntType<SCALE>)
+export type ScaledBigIntTypeClass<SCALE extends number> = Pick<typeof ScaledBigIntsType, Exclude<keyof typeof ScaledBigIntsType, 'prototype'>> & {
+    readonly prototype: ScaledBigIntType<SCALE>
+} & (abstract new (...args: any[]) => ScaledBigIntType<SCALE>)
 
 /** A value no one has: the type of the arguments of a signature that is there only to be compatible, never called */
 declare const notCallable: unique symbol
@@ -239,7 +255,10 @@ export abstract class ScaledBigIntType<SCALE extends number> extends ScaledBigIn
     static override of(typeName: NotCallable, scale: number): never
     static override of(scale: unknown): unknown {
         if (typeof scale !== 'number' || !Number.isSafeInteger(scale) || scale < 0) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'scale', value: scale }, 'Invalid scale of a scaled bigint: ' + String(scale) + ' is not an integer of 0 or more')
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_CONFIGURATION', name: 'scale', value: scale },
+                'Invalid scale of a scaled bigint: ' + String(scale) + ' is not an integer of 0 or more',
+            )
         }
         let result = typesOfScale[scale]
         if (!result) {

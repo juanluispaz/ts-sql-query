@@ -25,7 +25,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     protected _getUuidStrategy(): 'string' | 'binary' {
         // 'string as sent' stores a uuid as 'string' does; only the connection reads it otherwise
         const strategy = this.connectionConfiguration.uuidStrategy
-        return strategy === 'string as sent' ? 'string' : strategy as 'string' | 'binary' | undefined || 'binary'
+        return strategy === 'string as sent' ? 'string' : (strategy as 'string' | 'binary' | undefined) || 'binary'
     }
     override _isReservedKeyword(word: string): boolean {
         return isMySqlReservedWord(word)
@@ -76,7 +76,13 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         // The row alias must sit between the VALUES clause and ON DUPLICATE KEY UPDATE
         return ' as ' + this._escape(this._updateNewAlias(), true) + result
     }
-    protected override _buildInsertSelectSource(query: InsertData, from: SelectData, columns: string, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }): string {
+    protected override _buildInsertSelectSource(
+        query: InsertData,
+        from: SelectData,
+        columns: string,
+        context: SqlBuildContext,
+        columnsForInsert: { [name: string]: DBColumn | undefined },
+    ): string {
         const select = super._buildInsertSelectSource(query, from, columns, context, columnsForInsert)
         if (this.connectionConfiguration.compatibilityVersion < 8_000_019 || !query.valuesForInsert) {
             return select
@@ -124,7 +130,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
             return this._appendValue(value.replace(/[\\$]/g, '\\$&'), context, typeClass, forceTypeCast)
         }
         // The backslash first, so the backslash added for `$` is not doubled again
-        return "replace(" + super._escapeRegexpReplacementText(value, context, typeClass, forceTypeCast) + ", '$', '" + this._literalBackslash() + "$')"
+        return 'replace(' + super._escapeRegexpReplacementText(value, context, typeClass, forceTypeCast) + ", '$', '" + this._literalBackslash() + "$')"
     }
     protected override _appendAggregateArrayValue(value: AnyValueSource, distinct: boolean, context: SqlBuildContext): string {
         if (isUuidValueSource(asNodeValueSource(value)) && this._getUuidStrategy() === 'binary') {

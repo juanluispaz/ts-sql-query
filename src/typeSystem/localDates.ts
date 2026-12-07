@@ -20,7 +20,10 @@ function datePartOf(valueSource: AnyType, operation: keyof SqlFunction0): any {
  */
 export abstract class LocalDatesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<LocalDatesType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
+        typeName: TYPE_NAME,
+        ...options: never[]
+    ) => DataTypeOfClass<LocalDatesType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = localDateSqlDataType
 
     /** The day of the month, as an int from 1 to 31: what `getUTCDate()` of the Date read gives */
@@ -67,7 +70,10 @@ export abstract class LocalDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
  */
 export abstract class LocalTimesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<LocalTimesType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
+        typeName: TYPE_NAME,
+        ...options: never[]
+    ) => DataTypeOfClass<LocalTimesType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = localTimeSqlDataType
 
     /** The hours, as an int from 0 to 23: what `getUTCHours()` of the Date read gives */
@@ -114,7 +120,10 @@ export abstract class LocalTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
  */
 export abstract class LocalDateTimesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<LocalDateTimesType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
+        typeName: TYPE_NAME,
+        ...options: never[]
+    ) => DataTypeOfClass<LocalDateTimesType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = localDateTimeSqlDataType
 
     /** The day of the month, as an int from 1 to 31: what `getUTCDate()` of the Date read gives */

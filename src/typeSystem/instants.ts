@@ -1,7 +1,15 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { ComparableType } from './comparable.js'
 import { temporalFor } from '../values/temporal/temporal.js'
-import type { TemporalDifferenceOptions, TemporalDuration, TemporalInstant, TemporalRoundingOptions, TemporalTimeDurationLike, TemporalTimeUnit, TemporalTimeDurationLikeOfQuery } from '../vocabulary/temporalTypes.js'
+import type {
+    TemporalDifferenceOptions,
+    TemporalDuration,
+    TemporalInstant,
+    TemporalRoundingOptions,
+    TemporalTimeDurationLike,
+    TemporalTimeUnit,
+    TemporalTimeDurationLikeOfQuery,
+} from '../vocabulary/temporalTypes.js'
 import type { IntOfQuery, AnyValueSource, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
 import type { DataTypeOf, AnyType, OperandOfType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { NSource } from '../vocabulary/sourceName.js'
@@ -37,10 +45,18 @@ function inUtcOf(valueSource: AnyType | AnyValueSource): any {
  * here, as Temporal rejects it; a value source with them makes the query fail
  */
 function withDuration(valueSource: AnyType, operation: '_instantAddDuration' | '_instantSubtractDuration', duration: unknown): any {
-    const fields = duration as { years?: unknown, months?: unknown, weeks?: unknown, days?: unknown } | null
-    if (fields !== null && typeof fields === 'object' && !isValueSource(fields) && ((fields.years ?? 0) !== 0 || (fields.months ?? 0) !== 0 || (fields.weeks ?? 0) !== 0 || (fields.days ?? 0) !== 0)) {
+    const fields = duration as { years?: unknown; months?: unknown; weeks?: unknown; days?: unknown } | null
+    if (
+        fields !== null &&
+        typeof fields === 'object' &&
+        !isValueSource(fields) &&
+        ((fields.years ?? 0) !== 0 || (fields.months ?? 0) !== 0 || (fields.weeks ?? 0) !== 0 || (fields.days ?? 0) !== 0)
+    ) {
         // As Temporal: an instant has no calendar nor zone to give a day its length
-        throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: duration, typeName: 'duration' }, 'An instant only adds or subtracts hours and smaller units, as in Temporal: ' + String(duration))
+        throw new TsSqlProcessingError(
+            { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: duration, typeName: 'duration' },
+            'An instant only adds or subtracts hours and smaller units, as in Temporal: ' + String(duration),
+        )
     }
     return operation1(inUtcOf(valueSource), operation, durationArgument(duration, timeDurationFieldNames), computedTypeClassOf(valueSource))
 }
@@ -53,7 +69,10 @@ function withDuration(valueSource: AnyType, operation: '_instantAddDuration' | '
 function difference(valueSource: AnyType, operation: '_until' | '_since', other: unknown, options: unknown): any {
     const normalized = instantDifferenceOptionsOf(options)
     if (!normalized) {
-        throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'instant' }, 'Invalid options of ' + operation.slice(1) + ' of an instant: ' + JSON.stringify(options))
+        throw new TsSqlProcessingError(
+            { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'instant' },
+            'Invalid options of ' + operation.slice(1) + ' of an instant: ' + JSON.stringify(options),
+        )
     }
     const operand = isValueSource(other) ? other : newSqlOperationConstValueSource(other, computedTypeClassOf(valueSource), 'required')
     return newSqlOperation2ValueSource(operation, inUtcOf(valueSource), inUtcOf(operand), normalized, DurationType, getOptionalType2(valueSource, operand))
@@ -72,12 +91,19 @@ export function instantFromEpoch(value: unknown, operation: '_instantFromEpochMi
     let instant: TemporalInstant
     try {
         const temporal = temporalFor('instant')
-        instant = operation === '_instantFromEpochMilliseconds' ? temporal.Instant.fromEpochMilliseconds(value as number) : temporal.Instant.fromEpochNanoseconds(value as bigint)
+        instant =
+            operation === '_instantFromEpochMilliseconds'
+                ? temporal.Instant.fromEpochMilliseconds(value as number)
+                : temporal.Instant.fromEpochNanoseconds(value as bigint)
     } catch (error) {
         if (error instanceof TsSqlProcessingError) {
             throw error
         }
-        throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: 'instant' }, 'Invalid ' + (operation === '_instantFromEpochMilliseconds' ? 'milliseconds' : 'nanoseconds') + ' since the epoch of an instant: ' + String(value), error)
+        throw new TsSqlProcessingError(
+            { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: 'instant' },
+            'Invalid ' + (operation === '_instantFromEpochMilliseconds' ? 'milliseconds' : 'nanoseconds') + ' since the epoch of an instant: ' + String(value),
+            error,
+        )
     }
     return newSqlOperationConstValueSource(instant, InstantType, 'required')
 }
@@ -100,7 +126,10 @@ const instantSqlDataType: SqlDataType = { family: 'datetime', fields: 'timestamp
  */
 export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<InstantsType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
+        typeName: TYPE_NAME,
+        ...options: never[]
+    ) => DataTypeOfClass<InstantsType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = instantSqlDataType
 
     /** The milliseconds since 1970-01-01T00:00Z, as an int, rounded down: Temporal's `epochMilliseconds` */
@@ -147,7 +176,10 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
      */
     toZonedDateTimeISO(this: OfDatabaseWithZoneRules, timeZone: string): ValueSource<SourceOf<this>, ZonedDateTimeType, OptionalityOf<this>>
     /** The instant in the zone of the string given, a zonedDateTime: Temporal's `toZonedDateTimeISO` */
-    toZonedDateTimeISO<VALUE extends OperandOfType<'type:string:'>>(this: OfDatabaseWithZoneRules, timeZone: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, ZonedDateTimeType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    toZonedDateTimeISO<VALUE extends OperandOfType<'type:string:'>>(
+        this: OfDatabaseWithZoneRules,
+        timeZone: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, ZonedDateTimeType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     toZonedDateTimeISO(timeZone: unknown): any {
         return zonedOfInstant(this, timeZone, ZonedDateTimeType)
     }
@@ -160,9 +192,13 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
      * The instant plus the duration given, as Temporal's `add`: of hours and smaller units only (a day has no fixed
      * length without a zone). The duration is a value source: the query fails when it has days, weeks, months or years
      */
-    add<VALUE extends OperandOfType<'type:duration:'>>(duration: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    add<VALUE extends OperandOfType<'type:duration:'>>(
+        duration: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** The value plus the duration of the fields given, as Temporal's `add`, where a field is an integer or an int of the query, like a column (`{ hours: tShift.hours }`): the database knows its value. The query fails, as Temporal throws, when the fields have different signs */
-    add<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(duration: TemporalTimeDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
+    add<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(
+        duration: TemporalTimeDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
+    ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     add(duration: unknown): any {
         return withDuration(this, '_instantAddDuration', duration)
     }
@@ -172,9 +208,13 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
      * The instant minus the duration given, as Temporal's `subtract`: of hours and smaller units only. The duration is
      * a value source: the query fails when it has days, weeks, months or years
      */
-    subtract<VALUE extends OperandOfType<'type:duration:'>>(duration: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    subtract<VALUE extends OperandOfType<'type:duration:'>>(
+        duration: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** The value minus the duration of the fields given, as Temporal's `subtract`, where a field is an integer or an int of the query, like a column (`{ hours: tShift.hours }`). The query fails, as Temporal throws, when the fields have different signs */
-    subtract<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(duration: TemporalTimeDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
+    subtract<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(
+        duration: TemporalTimeDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
+    ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     subtract(duration: unknown): any {
         return withDuration(this, '_instantSubtractDuration', duration)
     }
@@ -196,14 +236,20 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
      * The duration from this instant to the other one, as Temporal's `until`: in seconds and smaller units by default;
      * `largestUnit` asks for minutes or hours, and `smallestUnit`, `roundingIncrement` and `roundingMode` round it
      */
-    until<VALUE extends OperandOf<this>>(other: VALUE, options?: TemporalDifferenceOptions<TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    until<VALUE extends OperandOf<this>>(
+        other: VALUE,
+        options?: TemporalDifferenceOptions<TemporalTimeUnit>,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     until(other: unknown, options?: unknown): any {
         return difference(this, '_until', other, options)
     }
     /** The duration from the other instant to this one, as Temporal's `since`: `until` with the rounding mode inverted, negated */
     since(other: VALUE_TYPE, options?: TemporalDifferenceOptions<TemporalTimeUnit>): ValueSource<SourceOf<this>, DurationType, OptionalityOf<this>>
     /** The duration from the other instant to this one, as Temporal's `since`: `until` with the rounding mode inverted, negated */
-    since<VALUE extends OperandOf<this>>(other: VALUE, options?: TemporalDifferenceOptions<TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    since<VALUE extends OperandOf<this>>(
+        other: VALUE,
+        options?: TemporalDifferenceOptions<TemporalTimeUnit>,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     since(other: unknown, options?: unknown): any {
         return difference(this, '_since', other, options)
     }

@@ -23,7 +23,10 @@ export function registerDataType(dataType: DataTypeClass): void {
     const value: unknown = dataType
     if (typeof value !== 'function' || !Object.hasOwn(value, 'type') || typeof dataType.type !== 'string' || !dataType.type) {
         const className = typeof value === 'function' ? value.name : String(value)
-        throw new TsSqlProcessingError({ reason: 'DATA_TYPE_WITHOUT_TYPE_NAME', className }, 'The data type ' + className + ' has no type name of its own (its static type) to register it by')
+        throw new TsSqlProcessingError(
+            { reason: 'DATA_TYPE_WITHOUT_TYPE_NAME', className },
+            'The data type ' + className + ' has no type name of its own (its static type) to register it by',
+        )
     }
     registerDataTypeNamed(dataType.type, dataType)
 }
@@ -38,7 +41,10 @@ export function registerDataTypeNamed(name: string, dataType: DataTypeClass): vo
         return
     }
     if (registered) {
-        throw new TsSqlProcessingError({ reason: 'DATA_TYPE_ALREADY_REGISTERED', typeName: name }, 'Another data type is already registered with the type name ' + name)
+        throw new TsSqlProcessingError(
+            { reason: 'DATA_TYPE_ALREADY_REGISTERED', typeName: name },
+            'Another data type is already registered with the type name ' + name,
+        )
     }
     dataTypes[name] = dataType
 }
@@ -58,7 +64,10 @@ export function registerDataTypeOfPatternName(resolver: (name: string) => DataTy
 export function registeredDataType(name: string): DataTypeClass {
     const result = dataTypes[name] ?? dataTypeOfPatternName?.(name)
     if (!result) {
-        throw new TsSqlProcessingError({ reason: 'UNKNOWN_DATA_TYPE', typeName: name }, 'Unknown data type: ' + name + '; a data type of yours is given by its class, or by its type name once registered with registerDataType')
+        throw new TsSqlProcessingError(
+            { reason: 'UNKNOWN_DATA_TYPE', typeName: name },
+            'Unknown data type: ' + name + '; a data type of yours is given by its class, or by its type name once registered with registerDataType',
+        )
     }
     return result
 }

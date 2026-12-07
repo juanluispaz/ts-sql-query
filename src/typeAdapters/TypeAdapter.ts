@@ -301,9 +301,12 @@ export function withSqlDataType(sqlDataType: SqlDataType, adapter?: TypeAdapter)
     }
     const current = adapter.sqlDataType
     if (current !== undefined && current !== sqlDataType && JSON.stringify(current) !== JSON.stringify(sqlDataType)) {
-        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'sqlDataType', value: sqlDataType }, 'The type adapter already says another SQL data type (' + JSON.stringify(current) + '): give each column a new instance of its type adapter')
+        throw new TsSqlProcessingError(
+            { reason: 'INVALID_CONFIGURATION', name: 'sqlDataType', value: sqlDataType },
+            'The type adapter already says another SQL data type (' + JSON.stringify(current) + '): give each column a new instance of its type adapter',
+        )
     }
-    (adapter as { sqlDataType?: SqlDataType | undefined }).sqlDataType = sqlDataType
+    ;(adapter as { sqlDataType?: SqlDataType | undefined }).sqlDataType = sqlDataType
     return adapter as TypeAdapter & { readonly sqlDataType: SqlDataType }
 }
 

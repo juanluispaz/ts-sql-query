@@ -73,7 +73,7 @@ export interface PlainSelectData extends WithQueryData {
     connectBy?: ValueSourceNode | undefined // Oracle
     connectByNoCycle?: boolean | undefined // Oracle
     having?: ValueSourceNode | undefined
-    groupBy:  Array<AnyValueSource>
+    groupBy: Array<AnyValueSource>
     /** The group by entries the user named by their select column name (`groupBy('alias')`) */
     groupByColumnNames?: Set<AnyValueSource> | undefined
     // The columns of the select the having refers to (having(columns => ...))
@@ -104,7 +104,7 @@ export interface CompoundSelectData extends WithQueryData {
 
 export interface InsertData extends WithQueryData {
     table: TableLike<any>
-    shape?: { [property: string] : string } | undefined
+    shape?: { [property: string]: string } | undefined
     sets: { [property: string]: any }
     multiple?: { [property: string]: any }[] | undefined
     idColumn?: DBColumn | undefined
@@ -115,7 +115,7 @@ export interface InsertData extends WithQueryData {
     onConflictOnColumns?: AnyValueSource[] | undefined
     onConflictOnColumnsWhere?: ValueSourceNode | undefined
     onConflictDoNothing?: boolean | undefined
-    onConflictUpdateShape?: { [property: string] : string } | undefined
+    onConflictUpdateShape?: { [property: string]: string } | undefined
     onConflictUpdateSets?: { [property: string]: any } | undefined
     onConflictUpdateWhere?: ValueSourceNode | undefined
     // The `valuesForInsert()` table, when the on conflict reads it (see README.md, "Insert")
@@ -124,8 +124,8 @@ export interface InsertData extends WithQueryData {
 
 export interface UpdateData extends WithQueryData {
     table: TableLike<any>
-    shape?: { [property: string] : DBColumn | string } | undefined
-    sets: { [property: string] : any}
+    shape?: { [property: string]: DBColumn | string } | undefined
+    sets: { [property: string]: any }
     where?: ValueSourceNode | undefined
     allowNoWhere: boolean
     customization?: UpdateCustomization<any, any> | undefined
@@ -137,7 +137,7 @@ export interface UpdateData extends WithQueryData {
 }
 
 export interface DeleteData extends WithQueryData {
-    table: TableLike<any>,
+    table: TableLike<any>
     where?: ValueSourceNode | undefined
     allowNoWhere: boolean
     customization?: DeleteCustomization<any, any> | undefined
@@ -485,22 +485,28 @@ export interface AggregateFunctions1or2 {
     _stringConcatDistinct(context: SqlBuildContext, separator: string | undefined, value: any): string
 }
 
-export interface SqlOperationStatic0 extends SqlFunctionStatic0 {
-}
+export interface SqlOperationStatic0 extends SqlFunctionStatic0 {}
 
-export interface SqlOperationStatic1 extends SqlFunctionStatic1 {
-}
+export interface SqlOperationStatic1 extends SqlFunctionStatic1 {}
 
-export interface SqlOperation0 extends SqlComparator0, SqlBoolean0, SqlFunction0 {
-}
+export interface SqlOperation0 extends SqlComparator0, SqlBoolean0, SqlFunction0 {}
 
-export interface SqlOperation1 extends SqlComparator1, SqlBoolean1, SqlFunction1 {
-}
+export interface SqlOperation1 extends SqlComparator1, SqlBoolean1, SqlFunction1 {}
 
-export interface SqlOperation2 extends SqlComparator2, SqlFunction2 {
-}
+export interface SqlOperation2 extends SqlComparator2, SqlFunction2 {}
 
-export interface SqlOperation extends SqlOperationStatic0, SqlOperationStatic1, SqlOperation0, SqlOperation1, SqlOperation2, SqlSequenceOperation, SqlFragmentOperation, AggregateFunctions0, AggregateFunctions1, AggregateFunctions1or2 {
+export interface SqlOperation
+    extends
+        SqlOperationStatic0,
+        SqlOperationStatic1,
+        SqlOperation0,
+        SqlOperation1,
+        SqlOperation2,
+        SqlSequenceOperation,
+        SqlFragmentOperation,
+        AggregateFunctions0,
+        AggregateFunctions1,
+        AggregateFunctions1or2 {
     _collate(context: SqlBuildContext, valueSource: SqlPart, collation: string): string
     _inlineSelectAsValue(query: SelectData, context: SqlBuildContext): string
     _asNullValue(context: SqlBuildContext, typeClass: DataTypeClass): string

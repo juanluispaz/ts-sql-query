@@ -28,13 +28,19 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
         super(connection, config.database || 'mySql')
         const adapter = connection.options.adapter
         if (!(adapter === 'mysql' || adapter === 'mariadb')) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'adapter', value: adapter }, 'BunSqlMySqlQueryRunner only supports Bun.SQL connections using the mysql or mariadb adapter')
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_CONFIGURATION', name: 'adapter', value: adapter },
+                'BunSqlMySqlQueryRunner only supports Bun.SQL connections using the mysql or mariadb adapter',
+            )
         }
         // Without foundRows an UPDATE counts only the rows whose values changed, not the rows it matched,
         // so the update count (and the min/max checks of executeUpdate) would be wrong.
         const foundRows = connection.options.foundRows
         if (foundRows !== true) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'foundRows', value: foundRows }, 'BunSqlMySqlQueryRunner requires a Bun.SQL connection created with foundRows: true (or ?foundRows=true in the connection URL)')
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_CONFIGURATION', name: 'foundRows', value: foundRows },
+                'BunSqlMySqlQueryRunner requires a Bun.SQL connection created with foundRows: true (or ?foundRows=true in the connection URL)',
+            )
         }
     }
     override useDatabase(database: DatabaseType): void {
@@ -45,7 +51,9 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
     }
     protected override executeMutation(query: string, params: any[]): Promise<number> {
         const sql = this.getSql()
-        return this.rejectWhenRolledBackByTheDatabase() || sql.unsafe(query, this.driverParams(params)).then(affectedRowsOf, this.statementOfTheTransactionFailed)
+        return (
+            this.rejectWhenRolledBackByTheDatabase() || sql.unsafe(query, this.driverParams(params)).then(affectedRowsOf, this.statementOfTheTransactionFailed)
+        )
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {
         if (this.containsInsertReturningClause(query, params)) {
@@ -70,7 +78,11 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
         this.getTransactionLevel(opts)
         return this.getTransactionAccessMode(opts)
     }
-    protected override beginNativeTransaction<T>(opts: BeginTransactionOpts, options: string | undefined, callback: (transaction: TransactionSQL) => Promise<T>): Promise<T> {
+    protected override beginNativeTransaction<T>(
+        opts: BeginTransactionOpts,
+        options: string | undefined,
+        callback: (transaction: TransactionSQL) => Promise<T>,
+    ): Promise<T> {
         const level = this.getTransactionLevel(opts)
         if (!level) {
             return super.beginNativeTransaction(opts, options, callback)
@@ -78,11 +90,14 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
         // SET TRANSACTION applies only to the next transaction started on that connection,
         // so the level must be set on the connection the transaction then runs on.
         return this.connection.reserve().then((reserved) => {
-            return reserved.unsafe('set transaction isolation level ' + level).then(() => {
-                return (options ? reserved.begin(options, callback) : reserved.begin(callback)) as Promise<T>
-            }).finally(() => {
-                this.releaseReservedConnection(reserved)
-            })
+            return reserved
+                .unsafe('set transaction isolation level ' + level)
+                .then(() => {
+                    return (options ? reserved.begin(options, callback) : reserved.begin(callback)) as Promise<T>
+                })
+                .finally(() => {
+                    this.releaseReservedConnection(reserved)
+                })
         })
     }
     protected override createBeginTransactionQuery(opts: BeginTransactionOpts): string {

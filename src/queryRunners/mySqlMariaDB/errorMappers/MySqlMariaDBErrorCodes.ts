@@ -3321,10 +3321,7 @@ export const MARIADB_ERROR_CODE_NUMBERS = new Map<string, number>([
  * The names of the errors of MySQL and MariaDB with their numbers, both catalogs joined; where both have the same name,
  * MariaDB's number is kept.
  */
-export const MYSQL_MARIADB_ERROR_CODE_NUMBERS = new Map<string, number>([
-    ...MYSQL_ERROR_CODE_NUMBERS,
-    ...MARIADB_ERROR_CODE_NUMBERS,
-])
+export const MYSQL_MARIADB_ERROR_CODE_NUMBERS = new Map<string, number>([...MYSQL_ERROR_CODE_NUMBERS, ...MARIADB_ERROR_CODE_NUMBERS])
 
 /**
  * The names of the MySQL errors by their number, only the numbers with a single name; used to name an error of MySQL.
@@ -3365,9 +3362,14 @@ export const MYSQL_CHECK_CONSTRAINT_ERROR_NUMBERS = new Set([3819])
 /** The error numbers of a value too long, mapped to `SQL_INVALID_VALUE` of type `too long`. */
 export const MYSQL_INVALID_VALUE_TOO_LONG_ERROR_NUMBERS = new Set([1162, 1406, 1917, 3046, 3056, 3150, 3151, 3718, 3907, 4159, 4160, 4202])
 /** The error numbers of a value out of range, mapped to `SQL_INVALID_VALUE` of type `out of range`. */
-export const MYSQL_INVALID_VALUE_OUT_OF_RANGE_ERROR_NUMBERS = new Set([1264, 1690, 1916, 3020, 3048, 3049, 3050, 3051, 3155, 3669, 3706, 3737, 3738, 3739, 3740, 4103, 4105, 4106, 4124, 4125, 4126, 4127])
+export const MYSQL_INVALID_VALUE_OUT_OF_RANGE_ERROR_NUMBERS = new Set([
+    1264, 1690, 1916, 3020, 3048, 3049, 3050, 3051, 3155, 3669, 3706, 3737, 3738, 3739, 3740, 4103, 4105, 4106, 4124, 4125, 4126, 4127,
+])
 /** The error numbers of an invalid JSON value, mapped to `SQL_INVALID_VALUE` of type `invalid json`. */
-export const MYSQL_INVALID_JSON_ERROR_NUMBERS = new Set([3140, 3141, 3144, 3145, 3146, 3147, 3156, 3157, 3158, 3853, 3903, 3966, 3967, 4035, 4036, 4037, 4038, 4039, 4041, 4042, 4044, 4045, 4046, 4048, 4049, 4050, 4051, 4076, 4176, 4178, 4179, 4186, 4193])
+export const MYSQL_INVALID_JSON_ERROR_NUMBERS = new Set([
+    3140, 3141, 3144, 3145, 3146, 3147, 3156, 3157, 3158, 3853, 3903, 3966, 3967, 4035, 4036, 4037, 4038, 4039, 4041, 4042, 4044, 4045, 4046, 4048, 4049, 4050,
+    4051, 4076, 4176, 4178, 4179, 4186, 4193,
+])
 /** The error numbers of a database not found, mapped to `SQL_OBJECT_NOT_FOUND`. */
 export const MYSQL_DATABASE_NOT_FOUND_ERROR_NUMBERS = new Set([1008, 1046, 1049, 3503])
 /** The error numbers of a table or view not found, mapped to `SQL_OBJECT_NOT_FOUND`. */
@@ -3396,15 +3398,23 @@ export const MYSQL_SYNTAX_ERROR_NUMBERS = new Set([1064, 1149])
  * The error numbers of an invalid parameter or argument, mapped to `SQL_INVALID_PARAMETER` with the details read from
  * the message.
  */
-export const MYSQL_INVALID_PARAMETER_ERROR_NUMBERS = new Set([1107, 1108, 1210, 1230, 1231, 1232, 1277, 1318, 1330, 1331, 1332, 1333, 1414, 1582, 1583, 1584, 1758, 1912, 2031, 2033, 2034, 2035, 2036, 2060, 2072, 4080, 4187, 45016, 45017])
+export const MYSQL_INVALID_PARAMETER_ERROR_NUMBERS = new Set([
+    1107, 1108, 1210, 1230, 1231, 1232, 1277, 1318, 1330, 1331, 1332, 1333, 1414, 1582, 1583, 1584, 1758, 1912, 2031, 2033, 2034, 2035, 2036, 2060, 2072, 4080,
+    4187, 45016, 45017,
+])
 /** The error numbers of a permission denied, mapped to `SQL_PERMISSION_DENIED`. */
-export const MYSQL_PERMISSION_DENIED_ERROR_NUMBERS = new Set([1095, 1142, 1143, 1144, 1211, 1227, 1269, 1370, 1403, 1410, 1961, 1962, 1979, 2068, 3059, 4151, 4166, 3552])
+export const MYSQL_PERMISSION_DENIED_ERROR_NUMBERS = new Set([
+    1095, 1142, 1143, 1144, 1211, 1227, 1269, 1370, 1403, 1410, 1961, 1962, 1979, 2068, 3059, 4151, 4166, 3552,
+])
 /** The error numbers of an authentication refused, mapped to `SQL_AUTHENTICATION_ERROR`. */
 export const MYSQL_AUTHENTICATION_ERROR_NUMBERS = new Set([1045, 1698, 1873, 2049, 2059, 2061, 2067, 4150])
 /** The error numbers of an access refused to a database or from a host, mapped to `SQL_AUTHORIZATION_ERROR`. */
 export const MYSQL_AUTHORIZATION_ERROR_NUMBERS = new Set([1044, 1130])
 /** The error numbers of a connection error, mapped to `SQL_CONNECTION_ERROR` with the type of error of the number. */
-export const MYSQL_CONNECTION_ERROR_NUMBERS = new Set([1042, 1043, 1047, 1053, 1080, 1081, 1129, 1152, 1154, 1155, 1156, 1157, 1158, 1160, 1184, 1189, 1190, 1218, 1927, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2009, 2012, 2013, 2016, 2017, 2018, 2024, 2025, 2026, 2027, 2038, 2039, 2040, 2041, 2042, 2043, 2044, 2045, 2046, 2047, 2055, 2064, 2066, 2070, 2075, 3032])
+export const MYSQL_CONNECTION_ERROR_NUMBERS = new Set([
+    1042, 1043, 1047, 1053, 1080, 1081, 1129, 1152, 1154, 1155, 1156, 1157, 1158, 1160, 1184, 1189, 1190, 1218, 1927, 2001, 2002, 2003, 2004, 2005, 2006, 2007,
+    2009, 2012, 2013, 2016, 2017, 2018, 2024, 2025, 2026, 2027, 2038, 2039, 2040, 2041, 2042, 2043, 2044, 2045, 2046, 2047, 2055, 2064, 2066, 2070, 2075, 3032,
+])
 /** The error numbers of a timeout of the connection, mapped to `SQL_TIMEOUT` of type `connection`. */
 export const MYSQL_CONNECTION_TIMEOUT_ERROR_NUMBERS = new Set([1159, 1161])
 /** The error numbers of a lack of memory, mapped to `SQL_RESOURCE_LIMIT_REACHED` of resource `memory`. */
@@ -3457,15 +3467,26 @@ export const MYSQL_IO_SEEK_ERROR_NUMBERS = new Set([33])
 /** The error numbers of an error with a path or a directory, mapped to `SQL_IO_ERROR` of type `path`. */
 export const MYSQL_IO_PATH_ERROR_NUMBERS = new Set([7, 14, 15, 16, 17, 26, 1010, 1025, 1085, 1086, 2063, 2069])
 /** The error numbers of an error of configuration, mapped to `SQL_CONFIGURATION_ERROR` of type `runtime parameter`. */
-export const MYSQL_CONFIGURATION_ERROR_NUMBERS = new Set([22, 47, 48, 49, 51, 52, 53, 54, 59, 60, 63, 64, 65, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 84, 1193, 1238, 1284, 1286, 1911, 2019, 2028, 2074, 3003, 3009, 3027, 4065, 4133, 4167, 4182, 4185, 4200])
+export const MYSQL_CONFIGURATION_ERROR_NUMBERS = new Set([
+    22, 47, 48, 49, 51, 52, 53, 54, 59, 60, 63, 64, 65, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 84, 1193, 1238, 1284, 1286, 1911, 2019, 2028, 2074,
+    3003, 3009, 3027, 4065, 4133, 4167, 4182, 4185, 4200,
+])
 /** The error numbers of a corruption, mapped to `SQL_DATABASE_CORRUPTED` with what is corrupted by the number. */
 export const MYSQL_DATABASE_CORRUPTED_ERROR_NUMBERS = new Set([1033, 1034, 1035, 1194, 1195, 1244, 1256, 1259, 1712, 3000, 4064])
 /** The error numbers of a write where only reads are allowed, mapped to `SQL_READ_ONLY_VIOLATION`. */
 export const MYSQL_READ_ONLY_ERROR_NUMBERS = new Set([1036, 1099, 1207, 1223, 1792])
 /** The error numbers of a feature not supported, mapped to `SQL_FEATURE_NOT_SUPPORTED`. */
-export const MYSQL_FEATURE_NOT_SUPPORTED_ERROR_NUMBERS = new Set([1112, 1115, 1118, 1148, 1163, 1164, 1178, 1235, 1312, 1314, 1335, 1336, 1415, 1460, 1845, 1846, 1907, 1910, 1925, 1970, 1971, 2054, 2065, 3005, 3012, 3031, 3060, 4022, 4032, 4033, 4047, 4053, 4057, 4061, 4062, 4063, 4069, 4077, 4111, 4120, 4132, 4137, 4138, 4165, 4184, 4194, 4195, 4223, 4225])
+export const MYSQL_FEATURE_NOT_SUPPORTED_ERROR_NUMBERS = new Set([
+    1112, 1115, 1118, 1148, 1163, 1164, 1178, 1235, 1312, 1314, 1335, 1336, 1415, 1460, 1845, 1846, 1907, 1910, 1925, 1970, 1971, 2054, 2065, 3005, 3012, 3031,
+    3060, 4022, 4032, 4033, 4047, 4053, 4057, 4061, 4062, 4063, 4069, 4077, 4111, 4120, 4132, 4137, 4138, 4165, 4184, 4194, 4195, 4223, 4225,
+])
 /** The error numbers of an invalid definition, mapped to `SQL_INVALID_SQL_STATEMENT` of type `invalid definition`. */
-export const MYSQL_INVALID_DEFINITION_ERROR_NUMBERS = new Set([1005, 1063, 1067, 1068, 1069, 1070, 1071, 1073, 1074, 1075, 1089, 1101, 1113, 1120, 1121, 1167, 1170, 1171, 1173, 1239, 1252, 1280, 1281, 1320, 1322, 1323, 1327, 1337, 1338, 1407, 1425, 1426, 1427, 1439, 1453, 1458, 1901, 1903, 1904, 1905, 1967, 3007, 3014, 3018, 4005, 4006, 4008, 4009, 4011, 4012, 4013, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4021, 4023, 4024, 4030, 4058, 4097, 4108, 4110, 4113, 4116, 4119, 4121, 4122, 4123, 4126, 4128, 4130, 4131, 4152, 4154, 4155, 4157, 4169, 4170, 4171, 4174, 4180, 4191, 4197, 4198, 4199])
+export const MYSQL_INVALID_DEFINITION_ERROR_NUMBERS = new Set([
+    1005, 1063, 1067, 1068, 1069, 1070, 1071, 1073, 1074, 1075, 1089, 1101, 1113, 1120, 1121, 1167, 1170, 1171, 1173, 1239, 1252, 1280, 1281, 1320, 1322, 1323,
+    1327, 1337, 1338, 1407, 1425, 1426, 1427, 1439, 1453, 1458, 1901, 1903, 1904, 1905, 1967, 3007, 3014, 3018, 4005, 4006, 4008, 4009, 4011, 4012, 4013, 4014,
+    4015, 4016, 4017, 4018, 4019, 4020, 4021, 4023, 4024, 4030, 4058, 4097, 4108, 4110, 4113, 4116, 4119, 4121, 4122, 4123, 4126, 4128, 4130, 4131, 4152, 4154,
+    4155, 4157, 4169, 4170, 4171, 4174, 4180, 4191, 4197, 4198, 4199,
+])
 /** The error numbers of an invalid reference, mapped to `SQL_INVALID_SQL_STATEMENT` of type `invalid reference`. */
 export const MYSQL_INVALID_REFERENCE_ERROR_NUMBERS = new Set([1093, 1240, 1247, 1250, 1980, 4007, 4029, 4100, 4129, 4156, 4221])
 /**
@@ -3479,7 +3500,10 @@ export const MYSQL_INVALID_IDENTIFIER_ERROR_NUMBERS = new Set([1059, 1102, 1103,
  * The error numbers of a statement or clause where it isn't allowed, mapped to `SQL_INVALID_SQL_STATEMENT` of type
  * `invalid statement context`.
  */
-export const MYSQL_INVALID_STATEMENT_CONTEXT_ERROR_NUMBERS = new Set([1090, 1096, 1175, 1192, 1204, 1221, 1225, 1228, 1229, 1233, 1234, 1243, 1313, 1324, 1923, 1930, 1933, 1954, 3004, 3016, 4105, 4106, 4116, 4119, 4121, 4122, 4140, 4141, 4142, 4143, 4144, 4158, 4172, 4177, 4180, 4205, 4224])
+export const MYSQL_INVALID_STATEMENT_CONTEXT_ERROR_NUMBERS = new Set([
+    1090, 1096, 1175, 1192, 1204, 1221, 1225, 1228, 1229, 1233, 1234, 1243, 1313, 1324, 1923, 1930, 1933, 1954, 3004, 3016, 4105, 4106, 4116, 4119, 4121, 4122,
+    4140, 4141, 4142, 4143, 4144, 4158, 4172, 4177, 4180, 4205, 4224,
+])
 /**
  * The error numbers of what can't be done inside a transaction, mapped to `TRANSACTION_ERROR` of type
  * `active transaction`.
@@ -3496,7 +3520,10 @@ export const MYSQL_CURSOR_INVALID_STATE_ERROR_NUMBERS = new Set([1325, 1326])
 /** The error numbers of a misuse of the client API, mapped to `SQL_INTERNAL_ERROR` of type `api misuse`. */
 export const MYSQL_API_MISUSE_ERROR_NUMBERS = new Set([2014, 2029, 2030, 2048, 2050, 2051, 2052, 2053, 2056, 2057, 2058, 2062, 2071, 2073])
 /** The error numbers of an invalid value, mapped to `SQL_INVALID_VALUE` of type `invalid value`. */
-export const MARIADB_INVALID_VALUE_ERROR_NUMBERS = new Set([1918, 3033, 3034, 3035, 3036, 3037, 3038, 3039, 3040, 3041, 3042, 3043, 3045, 3047, 4054, 4055, 4066, 4070, 4078, 4079, 4101, 4102, 4104, 4127, 4153, 4164, 4193])
+export const MARIADB_INVALID_VALUE_ERROR_NUMBERS = new Set([
+    1918, 3033, 3034, 3035, 3036, 3037, 3038, 3039, 3040, 3041, 3042, 3043, 3045, 3047, 4054, 4055, 4066, 4070, 4078, 4079, 4101, 4102, 4104, 4127, 4153, 4164,
+    4193,
+])
 /** The error numbers of a value in an invalid format, mapped to `SQL_INVALID_VALUE` of type `invalid format`. */
 export const MARIADB_INVALID_FORMAT_ERROR_NUMBERS = new Set([1919, 1921, 1958, 3020, 3055, 4098, 4203, 4204])
 /** The error numbers of a value in an invalid encoding, mapped to `SQL_INVALID_VALUE` of type `invalid encoding`. */
@@ -3518,7 +3545,10 @@ export const MARIADB_CARDINALITY_ERROR_NUMBERS = new Set([4002, 4099, 4196, 4201
 /** The error numbers of a statement that took too long, mapped to `SQL_TIMEOUT` of type `statement`. */
 export const MARIADB_STATEMENT_TIMEOUT_ERROR_NUMBERS = new Set([1931, 1969, 4192])
 /** The error numbers of an error of replication or of another server, mapped to `SQL_EXTERNAL_DATA_SOURCE_ERROR`. */
-export const MARIADB_EXTERNAL_DATA_SOURCE_ERROR_NUMBERS = new Set([1935, 1936, 1937, 1938, 1939, 1940, 1941, 1942, 1943, 1945, 1946, 1947, 1948, 1949, 1950, 1951, 1952, 1955, 1956, 1963, 1966, 3001, 3002, 3006, 3017, 3021, 3022, 3023, 3030, 4052, 4056, 4067, 4068, 4072, 4073, 4088, 4168, 4175, 4188, 4189, 4226])
+export const MARIADB_EXTERNAL_DATA_SOURCE_ERROR_NUMBERS = new Set([
+    1935, 1936, 1937, 1938, 1939, 1940, 1941, 1942, 1943, 1945, 1946, 1947, 1948, 1949, 1950, 1951, 1952, 1955, 1956, 1963, 1966, 3001, 3002, 3006, 3017, 3021,
+    3022, 3023, 3030, 4052, 4056, 4067, 4068, 4072, 4073, 4088, 4168, 4175, 4188, 4189, 4226,
+])
 /** The error numbers of an error raised inside a routine, mapped to `SQL_ROUTINE_ERROR`. */
 export const MARIADB_ROUTINE_ERROR_NUMBERS = new Set([3052, 3053, 4027, 4028, 4183])
 /** The error numbers of a corrupted sequence, mapped to `SQL_DATABASE_CORRUPTED` of type `sequence`. */

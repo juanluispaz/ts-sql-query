@@ -187,8 +187,8 @@ function getKnownPostgresJsDriverErrorReasonWithoutNumber(error: PostgresJsError
         case 'MESSAGE_NOT_SUPPORTED':
             return { reason: 'SQL_FEATURE_NOT_SUPPORTED', databaseErrorCode: code, databaseErrorMessage }
         case 'PROTOCOL_ERROR':
-            // A message of the server with an invalid length; it closes the connection, and comes as the cause of
-            // CONNECTION_CLOSED
+        // A message of the server with an invalid length; it closes the connection, and comes as the cause of
+        // CONNECTION_CLOSED
         case 'STATEMENT_PENDING':
             // A prepared statement used before the server described it
             return { reason: 'SQL_INTERNAL_ERROR', databaseErrorCode: code, databaseErrorMessage, errorType: 'engine internal' }
@@ -239,7 +239,7 @@ function getTypeName(error: PostgresJsError): string | undefined {
 
 /** Gives the error as an error of the server when it is named `PostgresError`, otherwise `undefined`. */
 function asDatabaseError(error: PostgresJsError): PostgresJsDatabaseError | undefined {
-    return error.name === 'PostgresError' ? error as PostgresJsDatabaseError : undefined
+    return error.name === 'PostgresError' ? (error as PostgresJsDatabaseError) : undefined
 }
 
 /**
@@ -258,8 +258,7 @@ function getPostgresJsDatabaseErrorNumber(error: PostgresJsError): TsSqlDatabase
 
 /** Tells whether the message is the one of a statement cancelled by the user, with or without the SQLSTATE in front. */
 function isPostgresJsQueryCancelledMessage(message: string): boolean {
-    return message === '57014: canceling statement due to user request'
-        || message === 'canceling statement due to user request'
+    return message === '57014: canceling statement due to user request' || message === 'canceling statement due to user request'
 }
 
 /**
@@ -267,11 +266,13 @@ function isPostgresJsQueryCancelledMessage(message: string): boolean {
  * SSL.
  */
 function isPostgresJsInvalidConnectionConfigurationCode(code: string): boolean {
-    return code === 'CERT_HAS_EXPIRED'
-        || code === 'DEPTH_ZERO_SELF_SIGNED_CERT'
-        || code === 'SELF_SIGNED_CERT_IN_CHAIN'
-        || code === 'ERR_TLS_CERT_ALTNAME_INVALID'
-        || code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE'
-        || code.startsWith('ERR_TLS_')
-        || code.startsWith('ERR_SSL_')
+    return (
+        code === 'CERT_HAS_EXPIRED' ||
+        code === 'DEPTH_ZERO_SELF_SIGNED_CERT' ||
+        code === 'SELF_SIGNED_CERT_IN_CHAIN' ||
+        code === 'ERR_TLS_CERT_ALTNAME_INVALID' ||
+        code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' ||
+        code.startsWith('ERR_TLS_') ||
+        code.startsWith('ERR_SSL_')
+    )
 }

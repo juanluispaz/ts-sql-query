@@ -1,6 +1,12 @@
 import type { DataTypeClass } from './dataTypeClass.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
-import type { DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../typeAdapters/TypeAdapter.js'
+import type {
+    DefaultTypeAdapter,
+    TypeAdapterPlaceholderContext,
+    TypeAdapterProjectionContext,
+    TypeAdapterValueFromDBContext,
+    TypeAdapterValueToDBContext,
+} from '../typeAdapters/TypeAdapter.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { HasSource } from '../vocabulary/sources.js'
 import type { operandTypeName, optionalType, source, typeName, valueSourceType, valueType } from '../vocabulary/marks.js'
@@ -23,7 +29,7 @@ export abstract class BaseType<VALUE_TYPE> extends ValueSourceRuntime {
         // The name of a class that doesn't say its type: the one of the class of the data type, also for the subclass
         // that carries a type adapter
         Object.defineProperty(this, 'type', {
-            get(this: { [unadaptedClass]?: { name: string }, name: string }): string {
+            get(this: { [unadaptedClass]?: { name: string }; name: string }): string {
                 return (this[unadaptedClass] ?? this).name
             },
             configurable: true,
@@ -86,7 +92,13 @@ export interface TypeClass<TYPE extends AnyType> {
  * `type:Money:`); never for a class without a type name of its own (`type:${string}:`, or a family taken as a value,
  * whose type name is any)
  */
-export type TypeNameOf<TYPE> = TYPE extends { [typeName]: `type:${infer NAME}:${string}` } ? (string extends NAME ? never : `${any}` extends NAME ? never : NAME) : never
+export type TypeNameOf<TYPE> = TYPE extends { [typeName]: `type:${infer NAME}:${string}` }
+    ? string extends NAME
+        ? never
+        : `${any}` extends NAME
+          ? never
+          : NAME
+    : never
 
 /** Any class of a data type */
 export type AnyTypeClass = TypeClass<AnyType>
@@ -95,25 +107,38 @@ export type AnyTypeClass = TypeClass<AnyType>
 export type DataTypeOfClass<TYPE extends AnyType> = TypeClass<TYPE> & DataTypeClass
 
 /** What a value source adds to its data type: its source and its optionality */
-export interface ValueSourceOfType<SOURCE extends NSource, TYPE extends AnyType, OPTIONAL_TYPE extends OptionalType> extends TypedValueSource<SOURCE, TYPE[typeof valueType], OPTIONAL_TYPE> {
+export interface ValueSourceOfType<SOURCE extends NSource, TYPE extends AnyType, OPTIONAL_TYPE extends OptionalType> extends TypedValueSource<
+    SOURCE,
+    TYPE[typeof valueType],
+    OPTIONAL_TYPE
+> {
     /** The data type of the value source, for TypeScript only */
     [valueSourceType]: TYPE
 }
 
 /** A value source: its data type, with its source and its optionality */
-export type ValueSource<SOURCE extends NSource, TYPE extends AnyType, OPTIONAL_TYPE extends OptionalType> = TYPE & ValueSourceOfType<SOURCE, TYPE, OPTIONAL_TYPE>
+export type ValueSource<SOURCE extends NSource, TYPE extends AnyType, OPTIONAL_TYPE extends OptionalType> = TYPE &
+    ValueSourceOfType<SOURCE, TYPE, OPTIONAL_TYPE>
 
 /**
  * What a position that takes a value source of an operand NType accepts: its source, its optionality and that NType, no
  * methods. Generic in the NType and not in the data type, so two data types of the same operand NType (int and double)
  * are the same input for TypeScript
  */
-export interface ValueSourceOfOperandLike<SOURCE extends NSource, OPERAND_TYPE_NAME extends string, OPTIONAL_TYPE extends OptionalType> extends TypedValueSource<SOURCE, any, OPTIONAL_TYPE> {
+export interface ValueSourceOfOperandLike<
+    SOURCE extends NSource,
+    OPERAND_TYPE_NAME extends string,
+    OPTIONAL_TYPE extends OptionalType,
+> extends TypedValueSource<SOURCE, any, OPTIONAL_TYPE> {
     [typeName]: OPERAND_TYPE_NAME
 }
 
 /** What a position that takes a value source of the data type accepts (an int position takes a double) */
-export type ValueSourceLike<SOURCE extends NSource, TYPE extends AnyType, OPTIONAL_TYPE extends OptionalType> = ValueSourceOfOperandLike<SOURCE, TYPE[typeof operandTypeName], OPTIONAL_TYPE>
+export type ValueSourceLike<SOURCE extends NSource, TYPE extends AnyType, OPTIONAL_TYPE extends OptionalType> = ValueSourceOfOperandLike<
+    SOURCE,
+    TYPE[typeof operandTypeName],
+    OPTIONAL_TYPE
+>
 
 /** The value source of the same data type and optionality with another source (a column of an alias, of a with, ...) */
 export type RemapValueSourceType<SOURCE extends NSource, VALUE_SOURCE> =
@@ -174,10 +199,16 @@ export interface ConditionOfType<SOURCE extends NSource, TYPE extends AnyType, O
 // keeps giving any, as with an indexed access. unknown extends X comes first because it is cheap (README.md, "A value
 // source is its data type plus where it is")
 /** The source of a value source: the tables and views it reaches, which a query must have, and what marks it (an aggregate) */
-export type SourceOf<X> = unknown extends X ? (0 extends (1 & X) ? any : never) : X extends { [source]: infer SOURCE extends NSource } ? SOURCE : never
+export type SourceOf<X> = unknown extends X ? (0 extends 1 & X ? any : never) : X extends { [source]: infer SOURCE extends NSource } ? SOURCE : never
 /** The optionality of a value source: `'required'`, `'optional'`, ... */
-export type OptionalityOf<X> = unknown extends X ? (0 extends (1 & X) ? any : never) : X extends { [optionalType]: infer OPTIONAL_TYPE extends OptionalType } ? OPTIONAL_TYPE : never
+export type OptionalityOf<X> = unknown extends X
+    ? 0 extends 1 & X
+        ? any
+        : never
+    : X extends { [optionalType]: infer OPTIONAL_TYPE extends OptionalType }
+      ? OPTIONAL_TYPE
+      : never
 /** The data type of a value source (or the data type itself) */
-export type DataTypeOf<X> = unknown extends X ? (0 extends (1 & X) ? any : X) : X extends { [valueSourceType]: infer TYPE extends AnyType } ? TYPE : X
+export type DataTypeOf<X> = unknown extends X ? (0 extends 1 & X ? any : X) : X extends { [valueSourceType]: infer TYPE extends AnyType } ? TYPE : X
 /** The type of the value of a value source or of a data type */
-export type ValueTypeOf<X> = unknown extends X ? (0 extends (1 & X) ? any : never) : X extends { [valueType]: infer VALUE_TYPE } ? VALUE_TYPE : never
+export type ValueTypeOf<X> = unknown extends X ? (0 extends 1 & X ? any : never) : X extends { [valueType]: infer VALUE_TYPE } ? VALUE_TYPE : never

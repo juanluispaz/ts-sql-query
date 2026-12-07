@@ -10,19 +10,12 @@ import '../../typeSystem/registerDataTypes.js'
 
 // The key of the state of a library object: test/lib/queryIntrospection.ts reads the walks of a query (whether it is
 // allowed, whether it has an aggregation, the pseudo-tables it discovers), which have no public API yet
-export {
-    impl,
-} from '../../nodes/impl.js'
+export { impl } from '../../nodes/impl.js'
 
 // The context of a query and of its parameters: the runner tests send SQL written by hand, without a SQL builder that
 // fills the context a query runner reads, so test/runners/lib fills it as the SQL builder does
-export {
-    queryContextOf,
-    queryParamContextOf,
-} from '../../queryRunners/QueryContextImpl.js'
+export { queryContextOf, queryParamContextOf } from '../../queryRunners/QueryContextImpl.js'
 
 // The class registered with a type name: test/runners/lib/params.ts gives the query runner the class of a type named
 // as the SQL builder does, including the names a test registers with registerDataType; no public API reads the registry
-export {
-    registeredDataType,
-} from '../../typeSystem/dataTypeRegistry.js'
+export { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'

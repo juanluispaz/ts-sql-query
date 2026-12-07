@@ -45,7 +45,9 @@ function parseDateTimeText(text: string, typeName: string): DateTimeTextParts | 
     try {
         // The constructor rejects the digits out of the calendar, as from with overflow: 'reject'
         dateTime = new temporal.PlainDateTime(
-            year, month, day,
+            year,
+            month,
+            day,
             hoursText === undefined ? 0 : Number(hoursText),
             minutesText === undefined ? 0 : Number(minutesText),
             secondsText === undefined ? 0 : Number(secondsText),
@@ -120,7 +122,9 @@ export function parsePlainDateTimeText(text: string, databaseTimeZone: string, t
     if (!parts || parts.offsetSeconds === undefined) {
         return parts?.dateTime
     }
-    return instantOfParts(parts as DateTimeTextParts & { readonly offsetSeconds: number }, typeName)?.toZonedDateTimeISO(databaseTimeZone).toPlainDateTime()
+    return instantOfParts(parts as DateTimeTextParts & { readonly offsetSeconds: number }, typeName)
+        ?.toZonedDateTimeISO(databaseTimeZone)
+        .toPlainDateTime()
 }
 
 /**

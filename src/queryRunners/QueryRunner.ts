@@ -1,4 +1,4 @@
-import type { TsSqlErrorReason } from "../errors/TsSqlErrorReason.js"
+import type { TsSqlErrorReason } from '../errors/TsSqlErrorReason.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
@@ -109,13 +109,35 @@ export interface QueryRunner {
 export type DatabaseType = 'mariaDB' | 'mySql' | 'oracle' | 'postgreSql' | 'sqlite' | 'sqlServer'
 
 /** The types of query and statement a query runner executes, the shape of their result included (see executeQuery) */
-export type QueryType = 'selectOneRow' | 'selectManyRows' | 'selectOneColumnOneRow' | 'selectOneColumnManyRows' |
-    'insert' | 'insertReturningLastInsertedId' | 'insertReturningMultipleLastInsertedId' |
-    'insertReturningOneRow' | 'insertReturningManyRows' | 'insertReturningOneColumnOneRow' | 'insertReturningOneColumnManyRows' |
-    'update' | 'updateReturningOneRow' | 'updateReturningManyRows' | 'updateReturningOneColumnOneRow' | 'updateReturningOneColumnManyRows' |
-    'delete' | 'deleteReturningOneRow' | 'deleteReturningManyRows' | 'deleteReturningOneColumnOneRow' | 'deleteReturningOneColumnManyRows' |
-    'executeProcedure' | 'executeFunction' | 'beginTransaction' | 'commit' | 'rollback' |
-    'executeDatabaseSchemaModification' | 'executeConnectionConfiguration'
+export type QueryType =
+    | 'selectOneRow'
+    | 'selectManyRows'
+    | 'selectOneColumnOneRow'
+    | 'selectOneColumnManyRows'
+    | 'insert'
+    | 'insertReturningLastInsertedId'
+    | 'insertReturningMultipleLastInsertedId'
+    | 'insertReturningOneRow'
+    | 'insertReturningManyRows'
+    | 'insertReturningOneColumnOneRow'
+    | 'insertReturningOneColumnManyRows'
+    | 'update'
+    | 'updateReturningOneRow'
+    | 'updateReturningManyRows'
+    | 'updateReturningOneColumnOneRow'
+    | 'updateReturningOneColumnManyRows'
+    | 'delete'
+    | 'deleteReturningOneRow'
+    | 'deleteReturningManyRows'
+    | 'deleteReturningOneColumnOneRow'
+    | 'deleteReturningOneColumnManyRows'
+    | 'executeProcedure'
+    | 'executeFunction'
+    | 'beginTransaction'
+    | 'commit'
+    | 'rollback'
+    | 'executeDatabaseSchemaModification'
+    | 'executeConnectionConfiguration'
 
 /** The types of query executeQuery executes: every one but the statements of a transaction */
 export type ExecutableQueryType = Exclude<QueryType, 'beginTransaction' | 'commit' | 'rollback'>
@@ -124,25 +146,37 @@ export type ExecutableQueryType = Exclude<QueryType, 'beginTransaction' | 'commi
  * What executeQuery gives for each type of query: the rows (`any[]`) or the value of a column of each row, the number
  * of rows changed, nothing, or one row or one value (`any`, undefined without a row)
  */
-export type QueryResultOf<TYPE extends ExecutableQueryType> =
-    TYPE extends 'selectManyRows' | 'insertReturningManyRows' | 'updateReturningManyRows' | 'deleteReturningManyRows'
-        | 'selectOneColumnManyRows' | 'insertReturningMultipleLastInsertedId' | 'insertReturningOneColumnManyRows'
-        | 'updateReturningOneColumnManyRows' | 'deleteReturningOneColumnManyRows' ? any[]
-    : TYPE extends 'insert' | 'update' | 'delete' ? number
-    : TYPE extends 'executeProcedure' | 'executeDatabaseSchemaModification' | 'executeConnectionConfiguration' ? void
-    : any
+export type QueryResultOf<TYPE extends ExecutableQueryType> = TYPE extends
+    | 'selectManyRows'
+    | 'insertReturningManyRows'
+    | 'updateReturningManyRows'
+    | 'deleteReturningManyRows'
+    | 'selectOneColumnManyRows'
+    | 'insertReturningMultipleLastInsertedId'
+    | 'insertReturningOneColumnManyRows'
+    | 'updateReturningOneColumnManyRows'
+    | 'deleteReturningOneColumnManyRows'
+    ? any[]
+    : TYPE extends 'insert' | 'update' | 'delete'
+      ? number
+      : TYPE extends 'executeProcedure' | 'executeDatabaseSchemaModification' | 'executeConnectionConfiguration'
+        ? void
+        : any
 
 /** The constructor of the promises a query runner gives, like `Promise` or `SynchronousPromise` */
 export type PromiseProvider = PromiseConstructorLike & {
-    resolve: typeof Promise.resolve,
-    reject: typeof Promise.reject,
+    resolve: typeof Promise.resolve
+    reject: typeof Promise.reject
     // Only resolve and reject: SynchronousPromise has no race, and the typing of its all and allSettled isn't the one
     // of the standard library
 }
 
 // `[undefined, accessMode]` when only an access mode was requested
 /** The options of the begin of a transaction: its isolation level and its access mode */
-export type BeginTransactionOpts = [transactionLevel?: 'read uncommitted' | 'read committed' | 'repeatable read' | 'snapshot' | 'serializable' | undefined, accessMode?: 'read write' | 'read only' | undefined]
+export type BeginTransactionOpts = [
+    transactionLevel?: 'read uncommitted' | 'read committed' | 'repeatable read' | 'snapshot' | 'serializable' | undefined,
+    accessMode?: 'read write' | 'read only' | undefined,
+]
 /** The options of a commit: none */
 export type CommitOpts = []
 /** The options of a rollback: none */
@@ -254,11 +288,11 @@ export interface QueryResultColumn {
 /** Where the query was executed from, as the stack of the call says */
 export interface FunctionExecutingQueryInformation {
     /** The name of the function that executed the query */
-    functionName?: string | undefined,
+    functionName?: string | undefined
     /** The file of that function */
-    fileName?: string | undefined,
+    fileName?: string | undefined
     /** The line in that file */
-    lineNumber?: string | undefined,
+    lineNumber?: string | undefined
     /** The column in that line */
     positionNumber?: string | undefined
 }

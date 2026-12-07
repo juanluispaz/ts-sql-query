@@ -26,7 +26,8 @@ export function daysInMonth(year: number, month: number): number {
 // A date, a time or both, with an optional offset: `2024-01-14`, `09:15:30.123`, `2024-01-14 09:15:30.123456`,
 // `2024-01-14T09:15:30.1230000`, `2024-01-14 09:15:30+09`, `...+05:30`, `...+00:14:44`, `...Z`. The groups: year,
 // month, day, hours, minutes, seconds, fraction of a second, offset, and the era the patterns below add
-const dateTimeTextSource = /^(?:([+-]?\d{4,6})-(\d\d)-(\d\d))?(?:(?:^|[T ])(\d\d):(\d\d)(?::(\d\d)(?:[.,](\d+))?)?)?(?:\s*(Z|[+-]\d\d(?::?\d\d(?::?\d\d)?)?))?/.source
+const dateTimeTextSource = /^(?:([+-]?\d{4,6})-(\d\d)-(\d\d))?(?:(?:^|[T ])(\d\d):(\d\d)(?::(\d\d)(?:[.,](\d+))?)?)?(?:\s*(Z|[+-]\d\d(?::?\d\d(?::?\d\d)?)?))?/
+    .source
 
 /** A date, a time or both (see above), with an optional PostgreSQL era `BC`: `0044-03-15 BC` */
 export const dateTimeTextPattern = new RegExp(dateTimeTextSource + '( BC)?$', 'i')

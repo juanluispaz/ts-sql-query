@@ -18,7 +18,7 @@ interface NativeTypeParts {
  * on the object given, a new one from the reading of the name, not on a copy
  */
 export function withNativeName(sqlDataType: SqlDataType, database: DatabaseType, nativeName: string): SqlDataType {
-    (sqlDataType as { native?: SqlDataTypeNative }).native = { [database]: nativeName }
+    ;(sqlDataType as { native?: SqlDataTypeNative }).native = { [database]: nativeName }
     return sqlDataType
 }
 
@@ -110,11 +110,13 @@ export function unquotedArgument(arg: string): string {
     const text = arg.trim()
     if (text.length >= 2 && (text[0] === "'" || text[0] === '"') && text[text.length - 1] === text[0]) {
         const quote = text[0]
-        return text.slice(1, -1).split(quote + quote).join(quote)
+        return text
+            .slice(1, -1)
+            .split(quote + quote)
+            .join(quote)
     }
     return text
 }
-
 
 export function nativeNameFor(sqlDataType: SqlDataType, database: DatabaseType): string | undefined {
     return sqlDataType.native?.[database]
@@ -123,11 +125,16 @@ export function nativeNameFor(sqlDataType: SqlDataType, database: DatabaseType):
 /** An integer of that many bytes: the number of decimal digits its range takes */
 export function integerDigits(bytes: 1 | 2 | 3 | 4 | 8, unsigned: boolean): number {
     switch (bytes) {
-        case 1: return 3
-        case 2: return 5
-        case 3: return unsigned ? 8 : 7
-        case 4: return 10
-        case 8: return unsigned ? 20 : 19
+        case 1:
+            return 3
+        case 2:
+            return 5
+        case 3:
+            return unsigned ? 8 : 7
+        case 4:
+            return 10
+        case 8:
+            return unsigned ? 20 : 19
     }
 }
 

@@ -10,7 +10,13 @@ import { ConnectionImpl } from '../ConnectionImpl.js'
 import type { ResultObjectValuesForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsNull.js'
 import type { source, valueType } from '../../vocabulary/marks.js'
-import { aggregateAsArrayDistinctOf, aggregateAsArrayOfOneColumnDistinctOf, beginTransactionOptsOf, stringConcatDistinctOf, sequenceOf } from '../connectionMembers.js'
+import {
+    aggregateAsArrayDistinctOf,
+    aggregateAsArrayOfOneColumnDistinctOf,
+    beginTransactionOptsOf,
+    stringConcatDistinctOf,
+    sequenceOf,
+} from '../connectionMembers.js'
 import type { SameDB } from '../../vocabulary/sources.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
 import type { ValueSourceOf, TypedValueSource } from '../../typeSystem/valueSource.js'
@@ -79,7 +85,7 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractCon
      * emit `NEXTVAL(seq)` / `LASTVAL(seq)`; both fail at the server on older
      * versions, so don't expose sequences when targeting MariaDB < 10.3.
      */
-    protected declare compatibilityVersion: number
+    declare protected compatibilityVersion: number
 
     /**
      * Use MariaDB's native, platform-dependent `round(<double>)` when applying
@@ -135,13 +141,21 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractCon
      * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
      * insert
      */
-    protected sequence<TYPE extends DataTypeName>(name: string, type: TYPE, adapter?: TypeAdapter): Sequence<DataTypeValueSourceOfName<TYPE, NNoTableOrViewRequired<NConnection<'mariaDB', NAME>>, 'required'>>
+    protected sequence<TYPE extends DataTypeName>(
+        name: string,
+        type: TYPE,
+        adapter?: TypeAdapter,
+    ): Sequence<DataTypeValueSourceOfName<TYPE, NNoTableOrViewRequired<NConnection<'mariaDB', NAME>>, 'required'>>
     /**
      * A sequence of the database, with its name and the data type of its values, declared as a property of the
      * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
      * insert
      */
-    protected sequence<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'mariaDB', NAME>>, TYPE, 'required'>>
+    protected sequence<TYPE extends AnyNullableType>(
+        name: string,
+        type: TypeClass<TYPE>,
+        adapter?: TypeAdapter,
+    ): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'mariaDB', NAME>>, TYPE, 'required'>>
     protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): Sequence<any> {
         return sequenceOf(name, type, adapter)
     }
@@ -149,23 +163,43 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractCon
     /**
      * As `aggregateAsArray`, with each different object once: two objects are the same when all their properties are
      */
-    aggregateAsArrayDistinct<COLUMNS extends AggregatedArrayColumns<NConnection<'mariaDB', NAME>>>(columns: COLUMNS & NNotNestedAggregate<SourceOfAggregatedArray<COLUMNS>, NConnection<'mariaDB', NAME>>): ValueSource<SourceOfAggregatedArray<COLUMNS> | NAggregate<NConnection<'mariaDB', NAME>>, AggregatedArrayProjectableAsNullableType<Array<{ [P in keyof ResultObjectValuesForAggregatedArray<COLUMNS>]: ResultObjectValuesForAggregatedArray<COLUMNS>[P] }>, Array<{ [P in keyof ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P] }>>, 'required'> {
+    aggregateAsArrayDistinct<COLUMNS extends AggregatedArrayColumns<NConnection<'mariaDB', NAME>>>(
+        columns: COLUMNS & NNotNestedAggregate<SourceOfAggregatedArray<COLUMNS>, NConnection<'mariaDB', NAME>>,
+    ): ValueSource<
+        SourceOfAggregatedArray<COLUMNS> | NAggregate<NConnection<'mariaDB', NAME>>,
+        AggregatedArrayProjectableAsNullableType<
+            Array<{ [P in keyof ResultObjectValuesForAggregatedArray<COLUMNS>]: ResultObjectValuesForAggregatedArray<COLUMNS>[P] }>,
+            Array<{
+                [
+                    P in keyof ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>
+                ]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P]
+            }>
+        >,
+        'required'
+    > {
         return aggregateAsArrayDistinctOf(columns)
     }
     /** As `aggregateAsArrayOfOneColumn`, with each different value once */
-    aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'mariaDB', NAME>>): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'mariaDB', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
+    aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(
+        value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'mariaDB', NAME>>,
+    ): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'mariaDB', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
         return aggregateAsArrayOfOneColumnDistinctOf(value)
     }
     /**
      * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
      * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows
      */
-    stringConcatDistinct<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'mariaDB', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mariaDB', NAME>>): ValueSource<SOURCE | NAggregate<NConnection<'mariaDB', NAME>>, StringType, 'optional'>
+    stringConcatDistinct<SOURCE extends NSource>(
+        value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'mariaDB', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mariaDB', NAME>>,
+    ): ValueSource<SOURCE | NAggregate<NConnection<'mariaDB', NAME>>, StringType, 'optional'>
     /**
      * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
      * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows
      */
-    stringConcatDistinct<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'mariaDB', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mariaDB', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'mariaDB', NAME>>, StringType, 'optional'>
+    stringConcatDistinct<SOURCE extends NSource>(
+        value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'mariaDB', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mariaDB', NAME>>,
+        separator: string,
+    ): ValueSource<SOURCE | NAggregate<NConnection<'mariaDB', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
         return stringConcatDistinctOf(value, separator)
     }
@@ -184,7 +218,10 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractCon
      * `REPEATABLE READ`, its default; until MariaDB 11.6.2, or with `innodb_snapshot_isolation` off, a write isn't
      * refused when the row changed after the snapshot
      */
-    isolationLevel(level: 'read uncommitted' | 'read committed' | 'snapshot' | 'serializable', accessMode?: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mariaDB', NAME>>
+    isolationLevel(
+        level: 'read uncommitted' | 'read committed' | 'snapshot' | 'serializable',
+        accessMode?: 'read write' | 'read only',
+    ): TransactionIsolationLevel<NConnection<'mariaDB', NAME>>
     /**
      * An isolation level for `transaction` and `beginTransaction`, named as the SQL standard does, with an optional
      * access mode (`'read write'`, the default, or `'read only'`), or only the access mode. `'snapshot'` is MariaDB's
@@ -192,7 +229,10 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractCon
      * refused when the row changed after the snapshot
      */
     isolationLevel(accessMode: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mariaDB', NAME>>
-    isolationLevel(level: 'read uncommitted' | 'read committed' | 'snapshot' | 'serializable' | 'read write' | 'read only', accessMode?: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mariaDB', NAME>> {
+    isolationLevel(
+        level: 'read uncommitted' | 'read committed' | 'snapshot' | 'serializable' | 'read write' | 'read only',
+        accessMode?: 'read write' | 'read only',
+    ): TransactionIsolationLevel<NConnection<'mariaDB', NAME>> {
         return beginTransactionOptsOf(level, accessMode)
     }
 }

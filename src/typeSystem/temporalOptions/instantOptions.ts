@@ -7,19 +7,30 @@
 
 import { plainTemporalRoundingModes, type PlainTemporalRounding } from './plainTemporalRounding.js'
 
-const timeUnitOrder: Record<string, number | undefined> = Object.setPrototypeOf({
-    hour: 4, minute: 5, second: 6, millisecond: 7, microsecond: 8, nanosecond: 9,
-} satisfies Record<string, number | undefined>, null)
+const timeUnitOrder: Record<string, number | undefined> = Object.setPrototypeOf(
+    {
+        hour: 4,
+        minute: 5,
+        second: 6,
+        millisecond: 7,
+        microsecond: 8,
+        nanosecond: 9,
+    } satisfies Record<string, number | undefined>,
+    null,
+)
 
 /** The nanoseconds of each unit of the time, and how many of it a day has */
-const timeUnits: Record<string, { readonly nanoseconds: bigint, readonly inADay: number } | undefined> = Object.setPrototypeOf({
-    hour: { nanoseconds: 3_600_000_000_000n, inADay: 24 },
-    minute: { nanoseconds: 60_000_000_000n, inADay: 1440 },
-    second: { nanoseconds: 1_000_000_000n, inADay: 86_400 },
-    millisecond: { nanoseconds: 1_000_000n, inADay: 86_400_000 },
-    microsecond: { nanoseconds: 1000n, inADay: 86_400_000_000 },
-    nanosecond: { nanoseconds: 1n, inADay: 86_400_000_000_000 },
-} satisfies Record<string, { readonly nanoseconds: bigint, readonly inADay: number } | undefined>, null)
+const timeUnits: Record<string, { readonly nanoseconds: bigint; readonly inADay: number } | undefined> = Object.setPrototypeOf(
+    {
+        hour: { nanoseconds: 3_600_000_000_000n, inADay: 24 },
+        minute: { nanoseconds: 60_000_000_000n, inADay: 1440 },
+        second: { nanoseconds: 1_000_000_000n, inADay: 86_400 },
+        millisecond: { nanoseconds: 1_000_000n, inADay: 86_400_000 },
+        microsecond: { nanoseconds: 1000n, inADay: 86_400_000_000 },
+        nanosecond: { nanoseconds: 1n, inADay: 86_400_000_000_000 },
+    } satisfies Record<string, { readonly nanoseconds: bigint; readonly inADay: number } | undefined>,
+    null,
+)
 
 /** The unit of the time named, in the singular or the plural; null when it isn't one, undefined when not given */
 function timeUnitOf(name: unknown): string | undefined | null {
@@ -42,7 +53,7 @@ export function instantDifferenceOptionsOf(value: unknown, defaultLargestUnit: '
     if (value !== undefined && (value === null || typeof value !== 'object')) {
         return undefined
     }
-    const options = (value ?? {}) as { largestUnit?: unknown, smallestUnit?: unknown, roundingIncrement?: unknown, roundingMode?: unknown }
+    const options = (value ?? {}) as { largestUnit?: unknown; smallestUnit?: unknown; roundingIncrement?: unknown; roundingMode?: unknown }
     const smallest = timeUnitOf(options.smallestUnit)
     const largest = options.largestUnit === 'auto' ? undefined : timeUnitOf(options.largestUnit)
     if (smallest === null || largest === null) {
@@ -59,7 +70,11 @@ export function instantDifferenceOptionsOf(value: unknown, defaultLargestUnit: '
  * time, an increment that doesn't divide a day, an unknown mode
  */
 export function instantRoundingOf(value: unknown): PlainTemporalRounding | undefined {
-    const options = (typeof value === 'string' ? { smallestUnit: value } : value) as { smallestUnit?: unknown, roundingIncrement?: unknown, roundingMode?: unknown } | null
+    const options = (typeof value === 'string' ? { smallestUnit: value } : value) as {
+        smallestUnit?: unknown
+        roundingIncrement?: unknown
+        roundingMode?: unknown
+    } | null
     if (options === null || typeof options !== 'object') {
         return undefined
     }

@@ -199,7 +199,7 @@ const reservedWords = reservedWordsOf({
     WHILE: true,
     WITH: true,
     WRITETEXT: true,
-    XMLNAMESPACES: true
+    XMLNAMESPACES: true,
 })
 
 /** Whether the word, in any case, is quoted when it is an identifier */

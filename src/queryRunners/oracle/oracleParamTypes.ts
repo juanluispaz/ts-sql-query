@@ -65,14 +65,28 @@ function exponentOfLastDigit(magnitude: number): number {
  * also a time that the zone of the process skips. Only in the binds given to oracledb, never in the params.
  */
 class OracleUtcDigitsDate extends Date {
-    override getFullYear(): number { return this.getUTCFullYear() }
-    override getMonth(): number { return this.getUTCMonth() }
-    override getDate(): number { return this.getUTCDate() }
-    override getHours(): number { return this.getUTCHours() }
-    override getMinutes(): number { return this.getUTCMinutes() }
-    override getSeconds(): number { return this.getUTCSeconds() }
+    override getFullYear(): number {
+        return this.getUTCFullYear()
+    }
+    override getMonth(): number {
+        return this.getUTCMonth()
+    }
+    override getDate(): number {
+        return this.getUTCDate()
+    }
+    override getHours(): number {
+        return this.getUTCHours()
+    }
+    override getMinutes(): number {
+        return this.getUTCMinutes()
+    }
+    override getSeconds(): number {
+        return this.getUTCSeconds()
+    }
     // Thick reads the fraction with this one
-    override getMilliseconds(): number { return this.getUTCMilliseconds() }
+    override getMilliseconds(): number {
+        return this.getUTCMilliseconds()
+    }
 }
 
 /**
@@ -84,7 +98,12 @@ class OracleUtcDigitsDate extends Date {
  * Date goes as it is; otherwise a copy whose local getters are the UTC ones. Undefined for any other value, which is
  * bound as it is. Called when the query is executed: the params of the query don't change.
  */
-export function oracleTemporalBind(value: unknown, requestedType: DataTypeClass | undefined, processInUtc: boolean, ofDate: boolean): { val: Date, type: 'date' | 'timestamp' } | undefined {
+export function oracleTemporalBind(
+    value: unknown,
+    requestedType: DataTypeClass | undefined,
+    processInUtc: boolean,
+    ofDate: boolean,
+): { val: Date; type: 'date' | 'timestamp' } | undefined {
     if (!(value instanceof Date) || isNaN(value.getTime())) {
         return undefined
     }
@@ -145,13 +164,34 @@ export function oraclePlaceholder(placeholder: string, params: any[], index: num
     if (plain !== undefined && isInstantValue(value) && isOracleZonedParam(params, index)) {
         // An instant of a database outside UTC: the wall clock of its instant in UTC, converted to the wall clock of the
         // session (the zone of the database), the one a column without zone keeps and compares with
-        const ofDate = existingParamContextOf(params, index)?.getMetadata(oracleDateParam) === true && (value as { epochNanoseconds: bigint }).epochNanoseconds % 1_000_000_000n === 0n
-        return 'cast(from_tz(' + plain.conversion + '(' + placeholder + ", '" + plain.format + "', 'NLS_DATE_LANGUAGE=AMERICAN'), '+00:00') at local as " + (ofDate ? 'date)' : 'timestamp)')
+        const ofDate =
+            existingParamContextOf(params, index)?.getMetadata(oracleDateParam) === true &&
+            (value as { epochNanoseconds: bigint }).epochNanoseconds % 1_000_000_000n === 0n
+        return (
+            'cast(from_tz(' +
+            plain.conversion +
+            '(' +
+            placeholder +
+            ", '" +
+            plain.format +
+            "', 'NLS_DATE_LANGUAGE=AMERICAN'), '+00:00') at local as " +
+            (ofDate ? 'date)' : 'timestamp)')
+        )
     }
     if (plain !== undefined && isZonedDateTimeValue(value)) {
         // A zoned date and time: the wall clock of its instant in UTC, in its zone, written by its name (Temporal checked
         // it): the instant it is, without the ambiguity of a wall clock the zone repeats
-        return '(from_tz(' + plain.conversion + '(' + placeholder + ", '" + plain.format + "', 'NLS_DATE_LANGUAGE=AMERICAN'), '+00:00') at time zone '" + value.timeZoneId.replaceAll("'", "''") + "')"
+        return (
+            '(from_tz(' +
+            plain.conversion +
+            '(' +
+            placeholder +
+            ", '" +
+            plain.format +
+            "', 'NLS_DATE_LANGUAGE=AMERICAN'), '+00:00') at time zone '" +
+            value.timeZoneId.replaceAll("'", "''") +
+            "')"
+        )
     }
     if (plain !== undefined) {
         // A Temporal value without zone is sent as its text, converted with a format of its own, whatever the formats
@@ -189,7 +229,11 @@ export function oraclePlaceholder(placeholder: string, params: any[], index: num
  * (`to_timestamp(:0, 'YYYY-MM-DD HH24:MI:SS.FF9 BC')`), or a DATE when it is the value of a DATE column (`ofDate`) of
  * whole seconds, which the column compares with as it is, so its index can be used. Undefined for any other value.
  */
-export function oraclePlainTemporalForm(value: unknown, ofDate: boolean, timeDate: string = '1972-01-01'): { text: string, conversion: 'to_date' | 'to_timestamp', format: string } | undefined {
+export function oraclePlainTemporalForm(
+    value: unknown,
+    ofDate: boolean,
+    timeDate: string = '1972-01-01',
+): { text: string; conversion: 'to_date' | 'to_timestamp'; format: string } | undefined {
     const temporal = temporalIfAvailable()
     if (!temporal || value === null || typeof value !== 'object') {
         return undefined
@@ -230,7 +274,11 @@ export function oraclePlainTemporalForm(value: unknown, ofDate: boolean, timeDat
  * oraclePlainTemporalForm): an instant of a database outside UTC always as a TIMESTAMP, which its placeholder converts
  * (see oraclePlaceholder)
  */
-export function oraclePlainTemporalFormOfParam(params: any[], index: number, value: unknown): { text: string, conversion: 'to_date' | 'to_timestamp', format: string } | undefined {
+export function oraclePlainTemporalFormOfParam(
+    params: any[],
+    index: number,
+    value: unknown,
+): { text: string; conversion: 'to_date' | 'to_timestamp'; format: string } | undefined {
     const ofDate = existingParamContextOf(params, index)?.getMetadata(oracleDateParam) === true && !(isInstantValue(value) && isOracleZonedParam(params, index))
     return oraclePlainTemporalForm(value, ofDate, dateOfStoredTimesOf(existingQueryContextOf(params)?.connectionConfiguration?.dateOfStoredTimes))
 }

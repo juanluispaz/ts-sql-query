@@ -55,7 +55,7 @@ export abstract class AbstractMutationQueryBuilder<DATA extends MutationData = M
     returningOneColumn(column: AnyValueSource): any {
         const result = this[impl].derive()
         result.oneColumn = true
-        result.columns = { 'result': column }
+        result.columns = { result: column }
         return this.facadeOf(result)
     }
 }

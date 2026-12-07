@@ -16,7 +16,7 @@ export function addJoin<T extends QueryWithJoins>(query: T, joinType: JoinData['
     const result = query.derive()
     const join: JoinData = {
         joinType: joinType,
-        tableOrView: tableOrView
+        tableOrView: tableOrView,
     }
     if (optional) {
         join.optional = true
@@ -37,7 +37,7 @@ export function addOnToLastJoin<T extends QueryWithJoins>(query: T, condition: L
     const joinWithOn: JoinData = {
         joinType: join.joinType,
         tableOrView: join.tableOrView,
-        on: andConditionNode(join.on, condition)
+        on: andConditionNode(join.on, condition),
     }
     if (join.optional) {
         joinWithOn.optional = true

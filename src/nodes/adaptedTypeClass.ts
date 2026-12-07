@@ -133,7 +133,12 @@ export function computedTextClassOf(typeClass: DataTypeClass, receiver: object, 
     const index = (largeObject ? 1 : 0) + (national ? 2 : 0)
     let adapter = computedTextAdapters[index]
     if (!adapter) {
-        const sqlDataType: SqlDataType = largeObject && national ? { family: 'character string', largeObject: true, national: true } : largeObject ? { family: 'character string', largeObject: true } : { family: 'character string', national: true }
+        const sqlDataType: SqlDataType =
+            largeObject && national
+                ? { family: 'character string', largeObject: true, national: true }
+                : largeObject
+                  ? { family: 'character string', largeObject: true }
+                  : { family: 'character string', national: true }
         adapter = computedTextAdapters[index] = new ComputedTextAdapter(sqlDataType)
     }
     return adaptedTypeClassOf(typeClass, adapter)

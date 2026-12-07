@@ -47,7 +47,13 @@ export class ConsoleLogQueryRunner<T extends QueryRunner> extends LoggingQueryRu
             console.log(`${ts}${queryType}${phase}`, query, params)
         }
     }
-    protected override logQueryResult(queryType: QueryType, query: string, params: any[], result: any, timestamps: { startedAt: bigint, endedAt: bigint }): void {
+    protected override logQueryResult(
+        queryType: QueryType,
+        query: string,
+        params: any[],
+        result: any,
+        timestamps: { startedAt: bigint; endedAt: bigint },
+    ): void {
         if (!this.logEnd) {
             return
         }
@@ -67,7 +73,7 @@ export class ConsoleLogQueryRunner<T extends QueryRunner> extends LoggingQueryRu
             }
         }
     }
-    protected override logQueryError(queryType: QueryType, query: string, params: any[], error: any, timestamps: { startedAt: bigint, endedAt: bigint }): void {
+    protected override logQueryError(queryType: QueryType, query: string, params: any[], error: any, timestamps: { startedAt: bigint; endedAt: bigint }): void {
         if (!this.logEnd) {
             return
         }
@@ -80,10 +86,12 @@ export class ConsoleLogQueryRunner<T extends QueryRunner> extends LoggingQueryRu
         }
     }
     /** The start of the line written when a query ends: its timestamp, its duration, its type and the phase */
-    private endPrefix(queryType: QueryType, timestamps: { startedAt: bigint, endedAt: bigint }, phase: string): string {
+    private endPrefix(queryType: QueryType, timestamps: { startedAt: bigint; endedAt: bigint }, phase: string): string {
         const opts = this.opts
         const ts = opts.logTimestamps ? `[${formatDuration(timestamps.endedAt, this.timeGranularity)}]` : ''
-        const duration = opts.logDurations ? `[Took ${formatDuration(timestamps.endedAt - timestamps.startedAt, this.timeGranularity)}${this.timeGranularity}]` : ''
+        const duration = opts.logDurations
+            ? `[Took ${formatDuration(timestamps.endedAt - timestamps.startedAt, this.timeGranularity)}${this.timeGranularity}]`
+            : ''
         const separator = opts.logTimestamps || opts.logDurations ? ' ' : ''
         return `${ts}${duration}${separator}${queryType}${phase}`
     }
@@ -92,8 +100,11 @@ export class ConsoleLogQueryRunner<T extends QueryRunner> extends LoggingQueryRu
 /** A number of nanoseconds in the unit given, truncated */
 function formatDuration(durationNS: bigint, granularity: TimeGranularity): bigint {
     switch (granularity) {
-        case 'ns': return durationNS
-        case 'us': return durationNS / 1000n
-        case 'ms': return durationNS / 1000000n
+        case 'ns':
+            return durationNS
+        case 'us':
+            return durationNS / 1000n
+        case 'ms':
+            return durationNS / 1000000n
     }
 }

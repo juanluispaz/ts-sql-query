@@ -17,16 +17,18 @@ export function getSqlite3WasmOO1ErrorReason(error: unknown): TsSqlErrorReason {
  * Tells whether the error comes from sqlite-wasm: an `Error` named `SQLite3Error`, or one with a numeric `resultCode`.
  */
 export function isSqlite3WasmOO1Error(error: unknown): error is Sqlite3WasmDBError {
-    return !!error && error instanceof Error && (
-        (error as Sqlite3WasmDBError).name === 'SQLite3Error'
-        || typeof (error as Sqlite3WasmDBError).resultCode === 'number'
+    return (
+        !!error &&
+        error instanceof Error &&
+        ((error as Sqlite3WasmDBError).name === 'SQLite3Error' || typeof (error as Sqlite3WasmDBError).resultCode === 'number')
     )
 }
 
 /** An error of sqlite-wasm, with the SQLite result code in `resultCode`. */
-type Sqlite3WasmDBError = SQLite3Error & Error & {
-    resultCode: number
-}
+type Sqlite3WasmDBError = SQLite3Error &
+    Error & {
+        resultCode: number
+    }
 
 /**
  * Gives the reason of an error of sqlite-wasm. The messages the OO1 API raises itself (a locked or closed statement, a
@@ -82,7 +84,7 @@ function getSqlite3WasmErrorReason(error: Sqlite3WasmDBError): TsSqlErrorReason 
 
     return withOriginalSqlite3WasmErrorMessage(
         getSqliteEngineErrorReason({ code: getSqlite3WasmErrorCode(error), databaseErrorCode, databaseErrorNumber, message }),
-        databaseErrorMessage
+        databaseErrorMessage,
     )
 }
 
@@ -91,9 +93,7 @@ function getSqlite3WasmErrorReason(error: Sqlite3WasmDBError): TsSqlErrorReason 
  * text of the error.
  */
 function normalizeSqlite3WasmErrorMessage(message: string): string {
-    return message
-        .replace(/^SQLITE_[A-Z0-9_]+:\s*sqlite3 result code\s+-?\d+:\s*/i, '')
-        .replace(/^SQLITE_[A-Z0-9_]+:\s*/i, '')
+    return message.replace(/^SQLITE_[A-Z0-9_]+:\s*sqlite3 result code\s+-?\d+:\s*/i, '').replace(/^SQLITE_[A-Z0-9_]+:\s*/i, '')
 }
 
 /** Gives the reason with `databaseErrorMessage` set to the original message, when there is one. */

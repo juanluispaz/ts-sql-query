@@ -12,10 +12,31 @@ export function oracleSessionTimeZone(queryRunner: string): SessionTimeZone {
     // An unset ORA_SDTZ is not the zone of the database: oracledb gives the session the offset of the process
     const howToSet = "Set the environment variable ORA_SDTZ to '{zone}' before the connections are opened"
     if (sessionTimeZone) {
-        return { queryRunner, timeZone: sessionTimeZone, name: 'ORA_SDTZ', value: sessionTimeZone, origin: 'the environment variable ORA_SDTZ, from which oracledb sets the zone of the session when it connects,', howToSet }
+        return {
+            queryRunner,
+            timeZone: sessionTimeZone,
+            name: 'ORA_SDTZ',
+            value: sessionTimeZone,
+            origin: 'the environment variable ORA_SDTZ, from which oracledb sets the zone of the session when it connects,',
+            howToSet,
+        }
     }
     if (isProcessInUtc()) {
-        return { queryRunner, timeZone: 'UTC', name: 'ORA_SDTZ', value: sessionTimeZone, origin: 'ORA_SDTZ is not set, and oracledb, when it connects, with the process in UTC,', howToSet }
+        return {
+            queryRunner,
+            timeZone: 'UTC',
+            name: 'ORA_SDTZ',
+            value: sessionTimeZone,
+            origin: 'ORA_SDTZ is not set, and oracledb, when it connects, with the process in UTC,',
+            howToSet,
+        }
     }
-    return { queryRunner, timeZone: 'the offset of the process', name: 'ORA_SDTZ', value: sessionTimeZone, origin: 'ORA_SDTZ is not set, and oracledb, when it connects,', howToSet }
+    return {
+        queryRunner,
+        timeZone: 'the offset of the process',
+        name: 'ORA_SDTZ',
+        value: sessionTimeZone,
+        origin: 'ORA_SDTZ is not set, and oracledb, when it connects,',
+        howToSet,
+    }
 }

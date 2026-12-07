@@ -13,7 +13,6 @@ import { existingQueryContextOf } from '../QueryContextImpl.js'
 import { isDoubleClass } from '../../typeSystem/familyQuestions.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
-
 /** The options of MySql2QueryRunner */
 export interface MySql2QueryRunnerConfig {
     /** The database: 'mySql' by default; the connection sets its own when it receives the query runner */
@@ -58,7 +57,7 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
     getNativeRunner(): Connection {
         return this.connection
     }
-    
+
     getCurrentNativeConnection(): Connection | undefined {
         return this.isTransactionActive() ? this.connection : undefined
     }
@@ -80,15 +79,18 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
         return this.query(query, params, this.typeCastAlways, insertIdOf)
     }
     private query<T>(query: string, params: any[], typeCast: boolean, resultOf: (results: any) => T): Promise<T> {
-        return this.rejectWhenRolledBackByTheDatabase() || new Promise<T>((resolve, reject) => {
-            this.connection.query(mySql2QueryOptions(query, typeCast), mySqlMariaDBDriverParams(params), (error: QueryError | null, results: any) => {
-                if (error) {
-                    reject(error)
-                } else {
-                    resolve(resultOf(results))
-                }
-            })
-        }).catch(this.statementOfTheTransactionFailed)
+        return (
+            this.rejectWhenRolledBackByTheDatabase() ||
+            new Promise<T>((resolve, reject) => {
+                this.connection.query(mySql2QueryOptions(query, typeCast), mySqlMariaDBDriverParams(params), (error: QueryError | null, results: any) => {
+                    if (error) {
+                        reject(error)
+                    } else {
+                        resolve(resultOf(results))
+                    }
+                })
+            }).catch(this.statementOfTheTransactionFailed)
+        )
     }
     protected override isTransactionOpenInTheDatabase(error: unknown): boolean | undefined {
         return isTransactionOpenAfterMySqlMariaDBError(this.getErrorReason(error))
@@ -168,7 +170,7 @@ interface MySql2QueryOptions {
      * has a double: a DECIMAL as its text, a DOUBLE and a FLOAT read from their text, and every other value as mysql2
      * reads it with these options
      */
-    readonly typeCast?: (field: { type: string, string(encoding?: string): string | null }, next: () => unknown) => unknown
+    readonly typeCast?: (field: { type: string; string(encoding?: string): string | null }, next: () => unknown) => unknown
     /** The SQL of the query */
     readonly sql: string
 }
@@ -198,7 +200,7 @@ function mySql2QueryOptions(sql: string, typeCast: boolean): MySql2QueryOptions 
  * values: every query of the library is given the typeCast of the library, which replaces the one of the connection
  */
 function isTypeCastAlwaysNeeded(connection: Connection): boolean {
-    const config = (connection as { config?: { typeCast?: unknown, decimalNumbers?: unknown } }).config
+    const config = (connection as { config?: { typeCast?: unknown; decimalNumbers?: unknown } }).config
     return typeof config?.typeCast === 'function' || config?.typeCast === false || config?.decimalNumbers === true
 }
 
@@ -208,7 +210,7 @@ function isTypeCastAlwaysNeeded(connection: Connection): boolean {
  * short one digit by digit, which can give the double next to the one MySQL sent: 982.3500870738889 is read as
  * 982.3500870738887), the rest as mysql2 does
  */
-function mySql2TypeCast(field: { type: string, string(encoding?: string): string | null }, next: () => unknown): unknown {
+function mySql2TypeCast(field: { type: string; string(encoding?: string): string | null }, next: () => unknown): unknown {
     if (field.type === 'NEWDECIMAL' || field.type === 'DECIMAL') {
         return field.string('ascii')
     }

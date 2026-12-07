@@ -11,7 +11,12 @@ import type { TemporalObject } from '../../vocabulary/temporalTypes.js'
 export function temporalFor(typeName: string): TemporalObject {
     const temporal = (globalThis as { Temporal?: TemporalObject }).Temporal
     if (temporal === undefined) {
-        throw new TsSqlProcessingError({ reason: 'TEMPORAL_NOT_AVAILABLE', typeName }, 'The values of the type ' + typeName + ' are Temporal values, and this runtime has no Temporal: use a runtime with it (Node 26, Bun 1.4) or install a polyfill in the global object')
+        throw new TsSqlProcessingError(
+            { reason: 'TEMPORAL_NOT_AVAILABLE', typeName },
+            'The values of the type ' +
+                typeName +
+                ' are Temporal values, and this runtime has no Temporal: use a runtime with it (Node 26, Bun 1.4) or install a polyfill in the global object',
+        )
     }
     return temporal
 }
@@ -30,8 +35,15 @@ export function isTemporalValue(value: unknown): boolean {
         return false
     }
     const temporal = temporalIfAvailable()
-    return !!temporal && (value instanceof temporal.PlainDate || value instanceof temporal.PlainTime
-        || value instanceof temporal.PlainDateTime || value instanceof temporal.PlainYearMonth
-        || value instanceof temporal.PlainMonthDay || value instanceof temporal.Instant
-        || value instanceof temporal.ZonedDateTime || value instanceof temporal.Duration)
+    return (
+        !!temporal &&
+        (value instanceof temporal.PlainDate ||
+            value instanceof temporal.PlainTime ||
+            value instanceof temporal.PlainDateTime ||
+            value instanceof temporal.PlainYearMonth ||
+            value instanceof temporal.PlainMonthDay ||
+            value instanceof temporal.Instant ||
+            value instanceof temporal.ZonedDateTime ||
+            value instanceof temporal.Duration)
+    )
 }

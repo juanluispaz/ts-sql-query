@@ -27,7 +27,7 @@ export function mySqlMariaDBPlaceholder(placeholder: string, params: any[], inde
     if (digits.precision > 65 || digits.scale > 30) {
         rejectExactDecimalParam(value, requestedType?.type ?? '', index, 'decimal(65, 30)')
     }
-    if ((existingParamContextOf(params, index)?.isValueForColumn === true)) {
+    if (existingParamContextOf(params, index)?.isValueForColumn === true) {
         return placeholder
     }
     return 'cast(' + placeholder + ' as decimal(' + digits.precision + ', ' + digits.scale + '))'
@@ -127,4 +127,3 @@ export function bunSqlMySqlDriverParams(params: any[]): any[] {
     }
     return result
 }
-

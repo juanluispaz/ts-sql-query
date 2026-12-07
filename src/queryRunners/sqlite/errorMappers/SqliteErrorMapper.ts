@@ -1,8 +1,5 @@
 import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
-import {
-    SQLITE_ERROR_CODE_NAMES,
-    SQLITE_ERROR_CODE_NUMBERS,
-} from './SqliteErrorCodes.js'
+import { SQLITE_ERROR_CODE_NAMES, SQLITE_ERROR_CODE_NUMBERS } from './SqliteErrorCodes.js'
 import { numberValue, withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
 
 /** An error raised by SQLite, as the mapper of a driver hands it to `getSqliteEngineErrorReason`. */
@@ -43,7 +40,13 @@ function getSqliteEngineErrorReasonInternal(error: SqliteEngineError): TsSqlErro
     const upper = message.toUpperCase()
 
     if (code === 'SQLITE_CONSTRAINT_DATATYPE' || (code === 'SQLITE_CONSTRAINT' && /^cannot store \w+ value in \w+ column /i.test(message))) {
-        return { reason: 'SQL_INVALID_VALUE', errorType: 'invalid value', columnName: extractColumnPathLastSegment(message), databaseErrorCode, databaseErrorMessage }
+        return {
+            reason: 'SQL_INVALID_VALUE',
+            errorType: 'invalid value',
+            columnName: extractColumnPathLastSegment(message),
+            databaseErrorCode,
+            databaseErrorMessage,
+        }
     }
     if (code.startsWith('SQLITE_CONSTRAINT')) {
         return getSqliteConstraintReason(code, message, databaseErrorCode, databaseErrorMessage)
@@ -96,7 +99,13 @@ function getSqliteEngineErrorReasonInternal(error: SqliteEngineError): TsSqlErro
         case 'SQLITE_FORMAT':
             return { reason: 'SQL_INTERNAL_ERROR', errorType: 'engine internal', databaseErrorCode, databaseErrorMessage }
         case 'SQLITE_ERROR_MISSING_COLLSEQ':
-            return { reason: 'SQL_OBJECT_NOT_FOUND', objectType: 'collation', objectName: extractSqliteMissingCollationName(message), databaseErrorCode, databaseErrorMessage }
+            return {
+                reason: 'SQL_OBJECT_NOT_FOUND',
+                objectType: 'collation',
+                objectName: extractSqliteMissingCollationName(message),
+                databaseErrorCode,
+                databaseErrorMessage,
+            }
         case 'SQLITE_ERROR_RETRY':
             return { reason: 'SQL_INTERNAL_ERROR', errorType: 'engine internal', databaseErrorCode, databaseErrorMessage }
         case 'SQLITE_ERROR_SNAPSHOT':
@@ -105,9 +114,21 @@ function getSqliteEngineErrorReasonInternal(error: SqliteEngineError): TsSqlErro
             if (upper.includes('STATEMENT TOO LONG')) {
                 return { reason: 'SQL_RESOURCE_LIMIT_REACHED', resourceType: 'statement length', databaseErrorCode, databaseErrorMessage }
             }
-            return { reason: 'SQL_INVALID_VALUE', errorType: 'too long', columnName: extractColumnPathLastSegment(message), databaseErrorCode, databaseErrorMessage }
+            return {
+                reason: 'SQL_INVALID_VALUE',
+                errorType: 'too long',
+                columnName: extractColumnPathLastSegment(message),
+                databaseErrorCode,
+                databaseErrorMessage,
+            }
         case 'SQLITE_MISMATCH':
-            return { reason: 'SQL_INVALID_VALUE', errorType: 'invalid value', columnName: extractColumnPathLastSegment(message), databaseErrorCode, databaseErrorMessage }
+            return {
+                reason: 'SQL_INVALID_VALUE',
+                errorType: 'invalid value',
+                columnName: extractColumnPathLastSegment(message),
+                databaseErrorCode,
+                databaseErrorMessage,
+            }
         case 'SQLITE_RANGE':
             return { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'invalid index', databaseErrorCode, databaseErrorMessage }
         case 'SQLITE_MISUSE':
@@ -195,7 +216,27 @@ function getSqliteIoErrorReason(code: string, databaseErrorCode: TsSqlDatabaseEr
 }
 
 /** Gives the type of I/O error of an extended `SQLITE_IOERR` code, `unknown` for the ones not listed. */
-function getSqliteIoErrorType(code: string): 'read' | 'write' | 'fsync' | 'truncate' | 'file stat' | 'lock' | 'unlock' | 'delete' | 'file not found' | 'access' | 'shared memory' | 'seek' | 'mmap' | 'path' | 'atomic write' | 'close' | 'reserved extension' | 'unknown' {
+function getSqliteIoErrorType(
+    code: string,
+):
+    | 'read'
+    | 'write'
+    | 'fsync'
+    | 'truncate'
+    | 'file stat'
+    | 'lock'
+    | 'unlock'
+    | 'delete'
+    | 'file not found'
+    | 'access'
+    | 'shared memory'
+    | 'seek'
+    | 'mmap'
+    | 'path'
+    | 'atomic write'
+    | 'close'
+    | 'reserved extension'
+    | 'unknown' {
     switch (code) {
         case 'SQLITE_IOERR_READ':
         case 'SQLITE_IOERR_SHORT_READ':
@@ -267,7 +308,12 @@ function getSqliteCorruptionReason(code: string, databaseErrorCode: TsSqlDatabas
  * Gives the reason the message of the error says, for when the code doesn't decide it, or `undefined` when no known
  * text is in the message. It receives the message both upper-cased, to search in it, and as it is, to read the names.
  */
-function getSqliteEngineMessageReason(upper: string, message: string, databaseErrorCode: TsSqlDatabaseErrorCode | undefined, databaseErrorMessage?: string): TsSqlErrorReason | undefined {
+function getSqliteEngineMessageReason(
+    upper: string,
+    message: string,
+    databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
+    databaseErrorMessage?: string,
+): TsSqlErrorReason | undefined {
     if (upper.includes('CANNOT START A TRANSACTION WITHIN A TRANSACTION') || upper.includes('BEGIN INSIDE A TRANSACTION')) {
         return { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED', databaseErrorCode, databaseErrorMessage }
     }
@@ -310,25 +356,69 @@ function getSqliteEngineMessageReason(upper: string, message: string, databaseEr
         return { reason: 'SQL_OBJECT_NOT_FOUND', objectType: 'trigger', objectName: extractAfterColon(message), databaseErrorCode, databaseErrorMessage }
     }
     if (upper.includes('UNKNOWN DATABASE')) {
-        return { reason: 'SQL_OBJECT_NOT_FOUND', objectType: 'database', objectName: extractUnknownDatabaseName(message), databaseErrorCode, databaseErrorMessage }
+        return {
+            reason: 'SQL_OBJECT_NOT_FOUND',
+            objectType: 'database',
+            objectName: extractUnknownDatabaseName(message),
+            databaseErrorCode,
+            databaseErrorMessage,
+        }
     }
     if (upper.includes('TABLE ') && upper.includes(' ALREADY EXISTS')) {
-        return { reason: 'SQL_OBJECT_ALREADY_EXISTS', objectType: 'table or view', objectName: extractObjectAlreadyExistsName(message), databaseErrorCode, databaseErrorMessage }
+        return {
+            reason: 'SQL_OBJECT_ALREADY_EXISTS',
+            objectType: 'table or view',
+            objectName: extractObjectAlreadyExistsName(message),
+            databaseErrorCode,
+            databaseErrorMessage,
+        }
     }
     if (upper.includes('VIEW ') && upper.includes(' ALREADY EXISTS')) {
-        return { reason: 'SQL_OBJECT_ALREADY_EXISTS', objectType: 'table or view', objectName: extractObjectAlreadyExistsName(message), databaseErrorCode, databaseErrorMessage }
+        return {
+            reason: 'SQL_OBJECT_ALREADY_EXISTS',
+            objectType: 'table or view',
+            objectName: extractObjectAlreadyExistsName(message),
+            databaseErrorCode,
+            databaseErrorMessage,
+        }
     }
     if (upper.includes('INDEX ') && upper.includes(' ALREADY EXISTS')) {
-        return { reason: 'SQL_OBJECT_ALREADY_EXISTS', objectType: 'index', objectName: extractObjectAlreadyExistsName(message), databaseErrorCode, databaseErrorMessage }
+        return {
+            reason: 'SQL_OBJECT_ALREADY_EXISTS',
+            objectType: 'index',
+            objectName: extractObjectAlreadyExistsName(message),
+            databaseErrorCode,
+            databaseErrorMessage,
+        }
     }
     if (upper.includes('TRIGGER ') && upper.includes(' ALREADY EXISTS')) {
-        return { reason: 'SQL_OBJECT_ALREADY_EXISTS', objectType: 'trigger', objectName: extractObjectAlreadyExistsName(message), databaseErrorCode, databaseErrorMessage }
+        return {
+            reason: 'SQL_OBJECT_ALREADY_EXISTS',
+            objectType: 'trigger',
+            objectName: extractObjectAlreadyExistsName(message),
+            databaseErrorCode,
+            databaseErrorMessage,
+        }
     }
     if (upper.includes('CANNOT MODIFY') && upper.includes('BECAUSE IT IS A VIEW')) {
-        return { reason: 'SQL_OBJECT_STATE_ERROR', objectStateErrorType: 'wrong object type', objectType: 'table or view', objectName: extractCannotModifyObjectName(message), databaseErrorCode, databaseErrorMessage }
+        return {
+            reason: 'SQL_OBJECT_STATE_ERROR',
+            objectStateErrorType: 'wrong object type',
+            objectType: 'table or view',
+            objectName: extractCannotModifyObjectName(message),
+            databaseErrorCode,
+            databaseErrorMessage,
+        }
     }
     if (upper.includes('CANNOT CREATE INDEX ON VIEW') || upper.includes('VIEWS MAY NOT BE INDEXED')) {
-        return { reason: 'SQL_OBJECT_STATE_ERROR', objectStateErrorType: 'wrong object type', objectType: 'table or view', objectName: extractAfterKeyword(message, 'view'), databaseErrorCode, databaseErrorMessage }
+        return {
+            reason: 'SQL_OBJECT_STATE_ERROR',
+            objectStateErrorType: 'wrong object type',
+            objectType: 'table or view',
+            objectName: extractAfterKeyword(message, 'view'),
+            databaseErrorCode,
+            databaseErrorMessage,
+        }
     }
     if (upper.includes('AMBIGUOUS COLUMN NAME:')) {
         return {
@@ -362,25 +452,38 @@ function getSqliteEngineMessageReason(upper: string, message: string, databaseEr
     if (upper.includes('DATABASE IS LOCKED') || upper.includes('DATABASE TABLE IS LOCKED')) {
         return { reason: 'SQL_TIMEOUT', timeoutType: 'database file busy', databaseErrorCode, databaseErrorMessage }
     }
-    if (upper.includes('CANNOT VACUUM FROM WITHIN A TRANSACTION')
-        || upper.includes('CANNOT CHANGE INTO WAL MODE FROM WITHIN A TRANSACTION')) {
+    if (upper.includes('CANNOT VACUUM FROM WITHIN A TRANSACTION') || upper.includes('CANNOT CHANGE INTO WAL MODE FROM WITHIN A TRANSACTION')) {
         return { reason: 'TRANSACTION_ERROR', transactionErrorType: 'active transaction', databaseErrorCode, databaseErrorMessage }
     }
     if (upper.includes('TOO MANY SQL VARIABLES') || upper.includes('VARIABLE NUMBER MUST BE BETWEEN ?1 AND ?')) {
         return { reason: 'SQL_RESOURCE_LIMIT_REACHED', resourceType: 'parameters', limit: extractSqliteLimit(message), databaseErrorCode, databaseErrorMessage }
     }
-    if (upper.includes('TOO MANY COLUMNS')
-        || upper.includes('TOO MANY TERMS IN COMPOUND SELECT')
-        || upper.includes('TOO MANY TERMS IN ORDER BY CLAUSE')
-        || upper.includes('TOO MANY TERMS IN GROUP BY CLAUSE')
-        || upper.includes('TOO MANY ARGUMENTS ON FUNCTION')
-        || /AT MOST \d+ TABLES IN A JOIN/.test(upper)
-        || upper.includes('TOO MANY FROM CLAUSE TERMS')
-        || upper.includes('TOO MANY REFERENCES TO')) {
-        return { reason: 'SQL_RESOURCE_LIMIT_REACHED', resourceType: 'statement elements', limit: extractSqliteLimit(message), databaseErrorCode, databaseErrorMessage }
+    if (
+        upper.includes('TOO MANY COLUMNS') ||
+        upper.includes('TOO MANY TERMS IN COMPOUND SELECT') ||
+        upper.includes('TOO MANY TERMS IN ORDER BY CLAUSE') ||
+        upper.includes('TOO MANY TERMS IN GROUP BY CLAUSE') ||
+        upper.includes('TOO MANY ARGUMENTS ON FUNCTION') ||
+        /AT MOST \d+ TABLES IN A JOIN/.test(upper) ||
+        upper.includes('TOO MANY FROM CLAUSE TERMS') ||
+        upper.includes('TOO MANY REFERENCES TO')
+    ) {
+        return {
+            reason: 'SQL_RESOURCE_LIMIT_REACHED',
+            resourceType: 'statement elements',
+            limit: extractSqliteLimit(message),
+            databaseErrorCode,
+            databaseErrorMessage,
+        }
     }
     if (upper.includes('EXPRESSION TREE IS TOO LARGE') || upper.includes('PARSER STACK OVERFLOW')) {
-        return { reason: 'SQL_RESOURCE_LIMIT_REACHED', resourceType: 'statement complexity', limit: extractSqliteLimit(message), databaseErrorCode, databaseErrorMessage }
+        return {
+            reason: 'SQL_RESOURCE_LIMIT_REACHED',
+            resourceType: 'statement complexity',
+            limit: extractSqliteLimit(message),
+            databaseErrorCode,
+            databaseErrorMessage,
+        }
     }
     if (upper.includes('NO SUCH SAVEPOINT:')) {
         return { reason: 'TRANSACTION_ERROR', transactionErrorType: 'invalid savepoint', databaseErrorCode, databaseErrorMessage }
@@ -426,7 +529,12 @@ function getSqliteEngineMessageReason(upper: string, message: string, databaseEr
  * the message carries, read from the extended code or from the message; a constraint raised by a trigger gives
  * `SQL_USER_DEFINED_ERROR`.
  */
-function getSqliteConstraintReason(code: string, message: string, databaseErrorCode: TsSqlDatabaseErrorCode | undefined, databaseErrorMessage?: string): TsSqlErrorReason {
+function getSqliteConstraintReason(
+    code: string,
+    message: string,
+    databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
+    databaseErrorMessage?: string,
+): TsSqlErrorReason {
     const upper = message.toUpperCase()
     if (code === 'SQLITE_CONSTRAINT_FOREIGNKEY' || upper.includes('FOREIGN KEY CONSTRAINT FAILED')) {
         return { reason: 'SQL_CONSTRAINT_VIOLATED', constraintType: 'foreign key', databaseErrorCode, databaseErrorMessage }
@@ -441,7 +549,13 @@ function getSqliteConstraintReason(code: string, message: string, databaseErrorC
             databaseErrorMessage,
         }
     }
-    if (code === 'SQLITE_CONSTRAINT_UNIQUE' || code === 'SQLITE_CONSTRAINT_PRIMARYKEY' || code === 'SQLITE_CONSTRAINT_ROWID' || upper.includes('UNIQUE CONSTRAINT FAILED:') || upper.includes('PRIMARY KEY')) {
+    if (
+        code === 'SQLITE_CONSTRAINT_UNIQUE' ||
+        code === 'SQLITE_CONSTRAINT_PRIMARYKEY' ||
+        code === 'SQLITE_CONSTRAINT_ROWID' ||
+        upper.includes('UNIQUE CONSTRAINT FAILED:') ||
+        upper.includes('PRIMARY KEY')
+    ) {
         return {
             reason: 'SQL_CONSTRAINT_VIOLATED',
             constraintType: 'unique',
@@ -497,13 +611,19 @@ function getSqliteInvalidParameterMessageReason(
     upper: string,
     message: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
-    databaseErrorMessage?: string
+    databaseErrorMessage?: string,
 ): TsSqlErrorReason | undefined {
     if (upper.includes('BIND OR COLUMN INDEX OUT OF RANGE')) {
         return { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'invalid index', databaseErrorCode, databaseErrorMessage }
     }
     if (upper.includes('BIND INDEX') && upper.includes('IS OUT OF RANGE')) {
-        return { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'invalid index', parameterIndex: extractBindIndex(message), databaseErrorCode, databaseErrorMessage }
+        return {
+            reason: 'SQL_INVALID_PARAMETER',
+            parameterErrorType: 'invalid index',
+            parameterIndex: extractBindIndex(message),
+            databaseErrorCode,
+            databaseErrorMessage,
+        }
     }
     if (upper.includes('WRONG NUMBER OF ARGUMENTS TO FUNCTION')) {
         return { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'wrong count', databaseErrorCode, databaseErrorMessage }
@@ -519,7 +639,13 @@ function getSqliteInvalidParameterMessageReason(
         }
     }
     if (upper.includes('MISSING NAMED PARAMETER "') || upper.includes('MISSING PARAMETER "')) {
-        return { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'missing', parameterName: extractQuotedName(message), databaseErrorCode, databaseErrorMessage }
+        return {
+            reason: 'SQL_INVALID_PARAMETER',
+            parameterErrorType: 'missing',
+            parameterName: extractQuotedName(message),
+            databaseErrorCode,
+            databaseErrorMessage,
+        }
     }
     if (upper.includes('MISSING NAMED PARAMETERS') || upper.includes('TOO FEW PARAMETER VALUES WERE PROVIDED')) {
         return { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'missing', databaseErrorCode, databaseErrorMessage }
@@ -527,15 +653,23 @@ function getSqliteInvalidParameterMessageReason(
     if (upper.includes('TOO MANY PARAMETER VALUES WERE PROVIDED')) {
         return { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'too many', databaseErrorCode, databaseErrorMessage }
     }
-    if (upper.includes('DATA TYPE IS NOT SUPPORTED')
-        || upper.includes('UNSUPPORTED BIND() ARGUMENT TYPE:')
-        || upper.includes('SQLITE3 CAN ONLY BIND NUMBERS, STRINGS, BIGINTS, BUFFERS, AND NULL')
-        || upper.includes('BINDING EXPECTED STRING, TYPEDARRAY, BOOLEAN, NUMBER, BIGINT OR NULL')
-        || upper === 'EXPECTED STRING') {
+    if (
+        upper.includes('DATA TYPE IS NOT SUPPORTED') ||
+        upper.includes('UNSUPPORTED BIND() ARGUMENT TYPE:') ||
+        upper.includes('SQLITE3 CAN ONLY BIND NUMBERS, STRINGS, BIGINTS, BUFFERS, AND NULL') ||
+        upper.includes('BINDING EXPECTED STRING, TYPEDARRAY, BOOLEAN, NUMBER, BIGINT OR NULL') ||
+        upper === 'EXPECTED STRING'
+    ) {
         return { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'invalid type', databaseErrorCode, databaseErrorMessage }
     }
     if (upper.includes('INVALID BIND() PARAMETER NAME:')) {
-        return { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'invalid name', parameterName: extractAfterColon(message), databaseErrorCode, databaseErrorMessage }
+        return {
+            reason: 'SQL_INVALID_PARAMETER',
+            parameterErrorType: 'invalid name',
+            parameterName: extractAfterColon(message),
+            databaseErrorCode,
+            databaseErrorMessage,
+        }
     }
     if (upper.includes('THIS STATEMENT HAS NO BINDABLE PARAMETERS')) {
         return { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'not bindable', databaseErrorCode, databaseErrorMessage }
@@ -543,14 +677,16 @@ function getSqliteInvalidParameterMessageReason(
     if (upper.includes('THIS STATEMENT ALREADY HAS BOUND PARAMETERS')) {
         return { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'already bound', databaseErrorCode, databaseErrorMessage }
     }
-    if (upper.includes('INVALID BIND() ARGUMENTS')
-        || upper.includes('EXPECTED BINDINGS TO BE AN OBJECT OR ARRAY')
-        || upper.includes('EXPECTED OBJECT OR ARRAY')
-        || upper === 'EXPECTED ARRAY'
-        || upper.includes('WHEN BINDING AN ARRAY, AN INDEX ARGUMENT IS NOT PERMITTED')
-        || upper.includes('WHEN BINDING AN OBJECT, AN INDEX ARGUMENT IS NOT PERMITTED')
-        || upper.includes('YOU CANNOT SPECIFY NAMED PARAMETERS IN TWO DIFFERENT OBJECTS')
-        || upper.includes('NAMED PARAMETERS CAN ONLY BE PASSED WITHIN PLAIN OBJECTS')) {
+    if (
+        upper.includes('INVALID BIND() ARGUMENTS') ||
+        upper.includes('EXPECTED BINDINGS TO BE AN OBJECT OR ARRAY') ||
+        upper.includes('EXPECTED OBJECT OR ARRAY') ||
+        upper === 'EXPECTED ARRAY' ||
+        upper.includes('WHEN BINDING AN ARRAY, AN INDEX ARGUMENT IS NOT PERMITTED') ||
+        upper.includes('WHEN BINDING AN OBJECT, AN INDEX ARGUMENT IS NOT PERMITTED') ||
+        upper.includes('YOU CANNOT SPECIFY NAMED PARAMETERS IN TWO DIFFERENT OBJECTS') ||
+        upper.includes('NAMED PARAMETERS CAN ONLY BE PASSED WITHIN PLAIN OBJECTS')
+    ) {
         return { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'invalid binding', databaseErrorCode, databaseErrorMessage }
     }
     return undefined
@@ -636,28 +772,30 @@ function extractObjectAlreadyExistsName(message: string): string | undefined {
 
 /** Whether the message, upper-cased, is about an aggregate function where it isn't allowed. */
 function isSqliteGroupingStatementError(upper: string): boolean {
-    return upper.includes('MISUSE OF AGGREGATE FUNCTION')
-        || upper.includes('AGGREGATE FUNCTIONS ARE NOT ALLOWED')
-        || upper.includes('AGGREGATES PROHIBITED')
+    return upper.includes('MISUSE OF AGGREGATE FUNCTION') || upper.includes('AGGREGATE FUNCTIONS ARE NOT ALLOWED') || upper.includes('AGGREGATES PROHIBITED')
 }
 
 /** Whether the message, upper-cased, is about a window function or a window definition that isn't valid. */
 function isSqliteWindowingStatementError(upper: string): boolean {
-    return upper.includes('MISUSE OF WINDOW FUNCTION')
-        || upper.includes('WINDOW FUNCTIONS ARE NOT ALLOWED')
-        || upper.includes('NO SUCH WINDOW:')
-        || upper.includes('CANNOT OVERRIDE FRAME SPECIFICATION OF WINDOW')
-        || upper.includes('CANNOT OVERRIDE PARTITION CLAUSE OF WINDOW')
-        || upper.includes('CANNOT OVERRIDE ORDER BY CLAUSE OF WINDOW')
-        || upper.includes('UNSUPPORTED FRAME SPECIFICATION')
+    return (
+        upper.includes('MISUSE OF WINDOW FUNCTION') ||
+        upper.includes('WINDOW FUNCTIONS ARE NOT ALLOWED') ||
+        upper.includes('NO SUCH WINDOW:') ||
+        upper.includes('CANNOT OVERRIDE FRAME SPECIFICATION OF WINDOW') ||
+        upper.includes('CANNOT OVERRIDE PARTITION CLAUSE OF WINDOW') ||
+        upper.includes('CANNOT OVERRIDE ORDER BY CLAUSE OF WINDOW') ||
+        upper.includes('UNSUPPORTED FRAME SPECIFICATION')
+    )
 }
 
 /** Whether the message, upper-cased, is about a recursive query that isn't valid or a circular reference. */
 function isSqliteRecursiveStatementError(upper: string): boolean {
-    return upper.includes('MULTIPLE REFERENCES TO RECURSIVE TABLE')
-        || upper.includes('RECURSIVE REFERENCE IN A SUBQUERY')
-        || upper.includes('RECURSIVE AGGREGATE QUERIES NOT SUPPORTED')
-        || upper.includes('CIRCULAR REFERENCE:')
+    return (
+        upper.includes('MULTIPLE REFERENCES TO RECURSIVE TABLE') ||
+        upper.includes('RECURSIVE REFERENCE IN A SUBQUERY') ||
+        upper.includes('RECURSIVE AGGREGATE QUERIES NOT SUPPORTED') ||
+        upper.includes('CIRCULAR REFERENCE:')
+    )
 }
 
 /** Gives the name after `unknown database` in the message, without the quotes around it. */

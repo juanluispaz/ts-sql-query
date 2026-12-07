@@ -115,8 +115,20 @@ export interface DatetimeSqlDataType extends SqlDataTypeCommon {
     readonly timeZone?: 'none' | 'session' | 'instant' | 'kept' | undefined
 }
 /** The fields of an interval, as the SQL standard names them */
-export type IntervalSqlDataTypeFields = 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second' | 'year to month'
-    | 'day to hour' | 'day to minute' | 'day to second' | 'hour to minute' | 'hour to second' | 'minute to second'
+export type IntervalSqlDataTypeFields =
+    | 'year'
+    | 'month'
+    | 'day'
+    | 'hour'
+    | 'minute'
+    | 'second'
+    | 'year to month'
+    | 'day to hour'
+    | 'day to minute'
+    | 'day to second'
+    | 'hour to minute'
+    | 'hour to second'
+    | 'minute to second'
 
 /** A span of time, by the fields it counts (PostgreSQL `interval`, Oracle `INTERVAL DAY TO SECOND`) */
 export interface IntervalSqlDataType extends SqlDataTypeCommon {
@@ -279,9 +291,28 @@ export interface UserDefinedSqlDataType extends SqlDataTypeCommon {
  * to write the query and to send each parameter with the type of the database, where it gives a better query; the
  * connection of each database converts it from and to its own names (`sqlDataTypeFrom`, `nativeSqlDataTypeOf`)
  */
-export type SqlDataType = ExactNumericSqlDataType | ApproximateNumericSqlDataType | BooleanSqlDataType
-    | CharacterStringSqlDataType | BinaryStringSqlDataType | DatetimeSqlDataType | IntervalSqlDataType | UuidSqlDataType
-    | DocumentSqlDataType | SpatialSqlDataType | NetworkAddressSqlDataType | BitStringSqlDataType
-    | EnumerationSqlDataType | CollectionSqlDataType | VectorSqlDataType | MoneySqlDataType | TextSearchSqlDataType
-    | RowLocatorSqlDataType | RowVersionSqlDataType | VariantSqlDataType | HierarchySqlDataType | SystemSqlDataType
-    | StructuredSqlDataType | UserDefinedSqlDataType
+export type SqlDataType =
+    | ExactNumericSqlDataType
+    | ApproximateNumericSqlDataType
+    | BooleanSqlDataType
+    | CharacterStringSqlDataType
+    | BinaryStringSqlDataType
+    | DatetimeSqlDataType
+    | IntervalSqlDataType
+    | UuidSqlDataType
+    | DocumentSqlDataType
+    | SpatialSqlDataType
+    | NetworkAddressSqlDataType
+    | BitStringSqlDataType
+    | EnumerationSqlDataType
+    | CollectionSqlDataType
+    | VectorSqlDataType
+    | MoneySqlDataType
+    | TextSearchSqlDataType
+    | RowLocatorSqlDataType
+    | RowVersionSqlDataType
+    | VariantSqlDataType
+    | HierarchySqlDataType
+    | SystemSqlDataType
+    | StructuredSqlDataType
+    | UserDefinedSqlDataType

@@ -39,7 +39,7 @@ export class OracleDBPoolPromiseQueryRunner extends AbstractOracleDBPoolQueryRun
         return queryRunnerParamBindings.OracleDBPoolPromiseQueryRunner(params, value, type)
     }
     protected getConnection(): Promise<Connection> {
-        return this.promisePool.then(pool => pool.getConnection())
+        return this.promisePool.then((pool) => pool.getConnection())
     }
 
     static getErrorReason(error: unknown): TsSqlErrorReason {

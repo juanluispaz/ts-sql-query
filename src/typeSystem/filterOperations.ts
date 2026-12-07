@@ -18,7 +18,13 @@ export type FilterOperationNamesOf<CLASS> = CLASS extends { [filterOperation]: (
  */
 type ExposableNamesIn<INSTANCE> = {
     [K in keyof INSTANCE & string]: INSTANCE[K] extends (value?: any) => { [typeName]: `type:${string}:logical:` }
-        ? (INSTANCE[K] extends (...args: infer PARAMETERS) => any ? (PARAMETERS extends [] ? K : PARAMETERS extends [any] ? K : never) : never)
+        ? INSTANCE[K] extends (...args: infer PARAMETERS) => any
+            ? PARAMETERS extends []
+                ? K
+                : PARAMETERS extends [any]
+                  ? K
+                  : never
+            : never
         : never
 }[keyof INSTANCE & string]
 
@@ -36,8 +42,19 @@ type ExposableNamesIn<INSTANCE> = {
  * }
  * ```
  */
-export function exposeFilterOperations<CLASS extends { prototype: object }, FAMILY extends { [filterOperation]: (operation: never) => unknown } | undefined, const NAMES extends readonly ExposableNamesIn<CLASS['prototype']>[]>(_dataType: CLASS, family: FAMILY, names: NAMES, aliases?: { readonly [alias: string]: FilterOperationNamesOf<FAMILY> | NAMES[number] }): (operation: FilterOperationNamesOf<FAMILY> | NAMES[number]) => string | undefined {
-    const methods = new Map<string, string>(family === undefined ? undefined : (family[filterOperation] as unknown as FilterOperationsOfClass)[filterOperationMethodsKey])
+export function exposeFilterOperations<
+    CLASS extends { prototype: object },
+    FAMILY extends { [filterOperation]: (operation: never) => unknown } | undefined,
+    const NAMES extends readonly ExposableNamesIn<CLASS['prototype']>[],
+>(
+    _dataType: CLASS,
+    family: FAMILY,
+    names: NAMES,
+    aliases?: { readonly [alias: string]: FilterOperationNamesOf<FAMILY> | NAMES[number] },
+): (operation: FilterOperationNamesOf<FAMILY> | NAMES[number]) => string | undefined {
+    const methods = new Map<string, string>(
+        family === undefined ? undefined : (family[filterOperation] as unknown as FilterOperationsOfClass)[filterOperationMethodsKey],
+    )
     for (let i = 0, length = names.length; i < length; i++) {
         const name = names[i]!
         methods.set(name, name)

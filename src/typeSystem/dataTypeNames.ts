@@ -60,14 +60,21 @@ type ScaleDigit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
 /** The name of the data type of the scaled bigints of a scale, `'ScaledBigInt<2>'` */
 export type ScaledBigIntName = `ScaledBigInt<${ScaleDigit}${string}>`
 /** The data type of the name of a scaled bigint: never for what isn't an integer scale (`'ScaledBigInt<1.5>'`) */
-type ScaledBigIntTypeOfName<NAME extends ScaledBigIntName> =
-    NAME extends `ScaledBigInt<${infer SCALE extends number}>` ? (`${SCALE}` extends `${string}.${string}` | `${string}e${string}` ? never : ScaledBigIntType<SCALE>) : never
+type ScaledBigIntTypeOfName<NAME extends ScaledBigIntName> = NAME extends `ScaledBigInt<${infer SCALE extends number}>`
+    ? `${SCALE}` extends `${string}.${string}` | `${string}e${string}`
+        ? never
+        : ScaledBigIntType<SCALE>
+    : never
 
 /** The name of a data type known by name: a built-in one, or one of yours declared in DataTypes */
 export type DataTypeName = Extract<keyof DataTypes, string>
 
 /** The data type of a type name */
-export type DataTypeOfName<NAME extends DataTypeName> = NAME extends ScaledBigIntName ? ScaledBigIntTypeOfName<NAME> : DataTypes[NAME] extends infer TYPE extends AnyType ? TYPE : never
+export type DataTypeOfName<NAME extends DataTypeName> = NAME extends ScaledBigIntName
+    ? ScaledBigIntTypeOfName<NAME>
+    : DataTypes[NAME] extends infer TYPE extends AnyType
+      ? TYPE
+      : never
 
 /** The type of the value of a type name */
 export type DataTypeValueOfName<NAME extends DataTypeName> = ValueTypeOf<DataTypeOfName<NAME>>
@@ -102,13 +109,21 @@ type DataTypeFragments<NO_SOURCE extends NSource, OPTIONAL_TYPE extends Optional
 }
 
 /** The value source of a type name (see the maps above): DataTypeValueSources<SOURCE, OPTIONAL_TYPE>[TYPE] */
-export type DataTypeValueSourceOfName<TYPE extends DataTypeName, SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> =
-    TYPE extends ScaledBigIntName ? ValueSource<SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE> : DataTypeValueSources<SOURCE, OPTIONAL_TYPE>[TYPE]
+export type DataTypeValueSourceOfName<TYPE extends DataTypeName, SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> = TYPE extends ScaledBigIntName
+    ? ValueSource<SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE>
+    : DataTypeValueSources<SOURCE, OPTIONAL_TYPE>[TYPE]
 
 /** The fragment expression of a type name (see the maps above): DataTypeFragments<...>[TYPE] */
-export type DataTypeFragmentOfName<TYPE extends DataTypeName, NO_SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType, EXTRA_SOURCE extends NSource = never> =
-    TYPE extends ScaledBigIntName ? FragmentExpression<NO_SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE, EXTRA_SOURCE> : DataTypeFragments<NO_SOURCE, OPTIONAL_TYPE, EXTRA_SOURCE>[TYPE]
+export type DataTypeFragmentOfName<
+    TYPE extends DataTypeName,
+    NO_SOURCE extends NSource,
+    OPTIONAL_TYPE extends OptionalType,
+    EXTRA_SOURCE extends NSource = never,
+> = TYPE extends ScaledBigIntName
+    ? FragmentExpression<NO_SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE, EXTRA_SOURCE>
+    : DataTypeFragments<NO_SOURCE, OPTIONAL_TYPE, EXTRA_SOURCE>[TYPE]
 
 /** What a position that takes a value of a type name accepts (see the maps above): DataTypeInputs<...>[TYPE] */
-export type DataTypeInputOfName<TYPE extends DataTypeName, SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> =
-    TYPE extends ScaledBigIntName ? ValueSourceLike<SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE> : DataTypeInputs<SOURCE, OPTIONAL_TYPE>[TYPE]
+export type DataTypeInputOfName<TYPE extends DataTypeName, SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> = TYPE extends ScaledBigIntName
+    ? ValueSourceLike<SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE>
+    : DataTypeInputs<SOURCE, OPTIONAL_TYPE>[TYPE]

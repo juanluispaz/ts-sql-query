@@ -11,7 +11,19 @@ import { addInlineQueryWiths, selectDataOf } from './inlineSelect.js'
 import { getOptionalType2 } from './operands.js'
 import { classOf, isComputedTextClass, keptClassOf, unadaptedClassOf } from './adaptedTypeClass.js'
 import type { AnyType } from '../typeSystem/base.js'
-import { type Discovery, oldValuesOf, valuesForInsertOf, hasAggregationIn, isAllowedIn, registerRequiredColumnOf, registerTableOrViewOf, addWithsOf, QueryPart, operandOf, operandsOf } from './queryPart.js'
+import {
+    type Discovery,
+    oldValuesOf,
+    valuesForInsertOf,
+    hasAggregationIn,
+    isAllowedIn,
+    registerRequiredColumnOf,
+    registerTableOrViewOf,
+    addWithsOf,
+    QueryPart,
+    operandOf,
+    operandsOf,
+} from './queryPart.js'
 
 /**
  * The class the values given to an operation are converted with: the one of its result when it is of the data type of
@@ -60,7 +72,12 @@ export class SqlOperation0Node extends ReceiverNode {
 
 export type SqlOperation0ValueSource = ValueSourceOf<SqlOperation0Node>
 
-function newSqlOperation0ValueSource(operation: keyof SqlFunction0 | keyof SqlBoolean0, valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation0ValueSource {
+function newSqlOperation0ValueSource(
+    operation: keyof SqlFunction0 | keyof SqlBoolean0,
+    valueSource: AnyType | NodeValueSource,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): SqlOperation0ValueSource {
     return newValueSource(typeClass, new SqlOperation0Node(optionalType, valueSource as NodeValueSource, operation))
 }
 
@@ -80,7 +97,12 @@ class SqlOperationCollateNode extends ReceiverNode {
     }
 }
 
-export function newSqlOperationCollateValueSource(valueSource: AnyType | NodeValueSource, collation: string, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+export function newSqlOperationCollateValueSource(
+    valueSource: AnyType | NodeValueSource,
+    collation: string,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): NodeValueSource {
     return newValueSource(typeClass, new SqlOperationCollateNode(optionalType, valueSource as NodeValueSource, collation))
 }
 
@@ -100,7 +122,12 @@ class SqlOperationIsNullNode extends ReceiverNode {
     }
 }
 
-export function newSqlOperationIsNullValueSource(operation: keyof SqlComparator0, valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+export function newSqlOperationIsNullValueSource(
+    operation: keyof SqlComparator0,
+    valueSource: AnyType | NodeValueSource,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): NodeValueSource {
     return newValueSource(typeClass, new SqlOperationIsNullNode(optionalType, valueSource as NodeValueSource, operation))
 }
 
@@ -117,7 +144,12 @@ export abstract class SqlOperation1BaseNode extends ReceiverNode {
         this.valuePart = this.value instanceof QueryPart ? this.value : undefined
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver, this.operation, this.value), this.value, argumentClassOf(this, this.receiver.valueSource, this.operation))
+        return sqlBuilder[this.operation](
+            context,
+            sqlBuilder._typedOperand(this.receiver, this.operation, this.value),
+            this.value,
+            argumentClassOf(this, this.receiver.valueSource, this.operation),
+        )
     }
     override operationName(): keyof SqlOperation {
         return this.operation
@@ -149,12 +181,17 @@ export abstract class SqlOperation1BaseNode extends ReceiverNode {
 }
 
 /** A function or an operator of the receiver with one operand (equals, add, concat, valueWhenNull, is, ...); the flattening of a concat recognises it by its class */
-export class SqlOperation1Node extends SqlOperation1BaseNode {
-}
+export class SqlOperation1Node extends SqlOperation1BaseNode {}
 
 export type SqlOperation1ValueSource = ValueSourceOf<SqlOperation1Node>
 
-export function newSqlOperation1ValueSource(operation: keyof SqlOperation1, valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation1ValueSource {
+export function newSqlOperation1ValueSource(
+    operation: keyof SqlOperation1,
+    valueSource: AnyType | NodeValueSource,
+    value: any,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): SqlOperation1ValueSource {
     return newValueSource(typeClass, new SqlOperation1Node(optionalType, valueSource as NodeValueSource, operation, value))
 }
 
@@ -169,7 +206,12 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
         this.value = Array.isArray(value) ? operandsOf(value) : operandOf(value)
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver, this.operation, this.value), this.value, argumentClassOf(this, this.receiver.valueSource, this.operation))
+        return sqlBuilder[this.operation](
+            context,
+            sqlBuilder._typedOperand(this.receiver, this.operation, this.value),
+            this.value,
+            argumentClassOf(this, this.receiver.valueSource, this.operation),
+        )
     }
     override operationName(): keyof SqlOperation {
         return this.operation
@@ -284,10 +326,15 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
 }
 
 /** `in` / `notIn` with a list, a value source or a select */
-class SqlOperationInNode extends SqlOperationInBaseNode {
-}
+class SqlOperationInNode extends SqlOperationInBaseNode {}
 
-export function newSqlOperationInValueSource(operation: '_in' | '_notIn', valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+export function newSqlOperationInValueSource(
+    operation: '_in' | '_notIn',
+    valueSource: AnyType | NodeValueSource,
+    value: any,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): NodeValueSource {
     return newValueSource(typeClass, new SqlOperationInNode(optionalType, valueSource as NodeValueSource, operation, value))
 }
 
@@ -308,7 +355,13 @@ export abstract class SqlOperation2BaseNode extends ReceiverNode {
         this.value2Part = this.value2 instanceof QueryPart ? this.value2 : undefined
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver, this.operation, this.value, this.value2), this.value, this.value2, argumentClassOf(this, this.receiver.valueSource, this.operation))
+        return sqlBuilder[this.operation](
+            context,
+            sqlBuilder._typedOperand(this.receiver, this.operation, this.value, this.value2),
+            this.value,
+            this.value2,
+            argumentClassOf(this, this.receiver.valueSource, this.operation),
+        )
     }
     override operationName(): keyof SqlOperation {
         return this.operation
@@ -335,20 +388,34 @@ export abstract class SqlOperation2BaseNode extends ReceiverNode {
         return this.receiver.getValuesForInsert(discovery) || this.valuePart?.getValuesForInsert(discovery) || this.value2Part?.getValuesForInsert(discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        return this.receiver.isAllowed(discovery) && (this.valuePart === undefined || this.valuePart.isAllowed(discovery)) && (this.value2Part === undefined || this.value2Part.isAllowed(discovery))
+        return (
+            this.receiver.isAllowed(discovery) &&
+            (this.valuePart === undefined || this.valuePart.isAllowed(discovery)) &&
+            (this.value2Part === undefined || this.value2Part.isAllowed(discovery))
+        )
     }
     override hasAggregation(discovery: Discovery): boolean {
-        return this.receiver.hasAggregation(discovery) || (this.valuePart !== undefined && this.valuePart.hasAggregation(discovery)) || (this.value2Part !== undefined && this.value2Part.hasAggregation(discovery))
+        return (
+            this.receiver.hasAggregation(discovery) ||
+            (this.valuePart !== undefined && this.valuePart.hasAggregation(discovery)) ||
+            (this.value2Part !== undefined && this.value2Part.hasAggregation(discovery))
+        )
     }
 }
 
 /** A function of the receiver with two operands (between, substr, replaceAll, ...) */
-export class SqlOperation2Node extends SqlOperation2BaseNode {
-}
+export class SqlOperation2Node extends SqlOperation2BaseNode {}
 
 export type SqlOperation2ValueSource = ValueSourceOf<SqlOperation2Node>
 
-export function newSqlOperation2ValueSource(operation: keyof SqlOperation2, valueSource: AnyType | NodeValueSource, value: any, value2: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation2ValueSource {
+export function newSqlOperation2ValueSource(
+    operation: keyof SqlOperation2,
+    valueSource: AnyType | NodeValueSource,
+    value: any,
+    value2: any,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): SqlOperation2ValueSource {
     return newValueSource(typeClass, new SqlOperation2Node(optionalType, valueSource as NodeValueSource, operation, value, value2))
 }
 

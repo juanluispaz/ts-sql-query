@@ -13,8 +13,7 @@ import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of NodeSqliteQueryRunner */
-export interface NodeSqliteQueryRunnerConfig extends SqliteQueryRunnerOptions {
-}
+export interface NodeSqliteQueryRunnerConfig extends SqliteQueryRunnerOptions {}
 
 /**
  * The query runner of SQLite through `node:sqlite`, over a `DatabaseSync`. The driver is synchronous: with
@@ -83,7 +82,10 @@ export class NodeSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<Da
  */
 export function registerSqliteFunctions(db: DatabaseSync, options?: SqliteFunctionsOptions): void {
     if (typeof db.function !== 'function' || typeof db.aggregate !== 'function') {
-        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'db', value: db }, 'registerSqliteFunctions needs the function and aggregate methods of node:sqlite, which this version of Node doesn\'t have')
+        throw new TsSqlProcessingError(
+            { reason: 'INVALID_CONFIGURATION', name: 'db', value: db },
+            "registerSqliteFunctions needs the function and aggregate methods of node:sqlite, which this version of Node doesn't have",
+        )
     }
     const toRegister = sqliteFunctionsToRegister(() => db.prepare(sqliteFunctionListQuery).all(), options)
     for (let i = 0, length = toRegister.scalar.length; i < length; i++) {

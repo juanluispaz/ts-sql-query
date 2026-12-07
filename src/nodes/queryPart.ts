@@ -64,8 +64,7 @@ export abstract class SqlPart extends QueryPart {
  * has no member: a table, a view, values or a `with` extends it, and every name of their prototype would be a name its
  * columns can't take. See README.md, "The protocol of the parts of a query"
  */
-export abstract class LibraryObject {
-}
+export abstract class LibraryObject {}
 
 /**
  * The part of a value a node keeps, classified once where the value enters (see src/CONVENTIONS.md, section 1): the
@@ -125,7 +124,12 @@ export function registerTableOrViewOf(value: unknown, discovery: Discovery, requ
     queryPartOf(value)?.registerTableOrView(discovery, requiredTablesOrViews)
 }
 
-export function registerRequiredColumnOf(value: unknown, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+export function registerRequiredColumnOf(
+    value: unknown,
+    discovery: Discovery,
+    requiredColumns: Set<DBColumn>,
+    onlyForTablesOrViews: Set<AnyTableOrView>,
+): void {
     queryPartOf(value)?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
 }
 

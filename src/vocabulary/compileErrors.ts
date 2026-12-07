@@ -30,27 +30,33 @@ export type DatabaseNameOf<T extends HasSource<any>> = DatabaseNames[NGetDBTypeF
  * A member the database of the query doesn't have: `<WHAT> is not available on <database>; it is on <AVAILABLE_ON>`,
  * followed by HINT when there is another way to write it
  */
-export type NotOnThisDatabase<T extends HasSource<any>, WHAT extends string, AVAILABLE_ON extends string, HINT extends string = ''> =
-    CompileError<`${WHAT} is not available on ${DatabaseNameOf<T>}; it is on ${AVAILABLE_ON}${HINT extends '' ? '' : `. ${HINT}`}`>
+export type NotOnThisDatabase<
+    T extends HasSource<any>,
+    WHAT extends string,
+    AVAILABLE_ON extends string,
+    HINT extends string = '',
+> = CompileError<`${WHAT} is not available on ${DatabaseNameOf<T>}; it is on ${AVAILABLE_ON}${HINT extends '' ? '' : `. ${HINT}`}`>
 
 /**
  * A member that the fluent interface of a statement offers only in a later state, a compile error in this one; `any`
  * where the interface is instantiated with `any` (the classes that implement the fluent interfaces), so the method of
  * the class implements it
  */
-export type CompileErrorInThisState<T, MESSAGE extends string> = unknown extends T ? (0 extends (1 & T) ? any : CompileError<MESSAGE>) : CompileError<MESSAGE>
+export type CompileErrorInThisState<T, MESSAGE extends string> = unknown extends T ? (0 extends 1 & T ? any : CompileError<MESSAGE>) : CompileError<MESSAGE>
 
 /** A method of an update or a delete that needs its where first */
-export type NeedsWhere<T, WHAT extends string, STATEMENT extends 'update' | 'delete'> =
-    CompileErrorInThisState<T, `${WHAT} needs a where first: add where(...), or start with ${STATEMENT extends 'update' ? 'updateAllowingNoWhere' : 'deleteAllowingNoWhereFrom'}(...) to ${STATEMENT} every row`>
+export type NeedsWhere<T, WHAT extends string, STATEMENT extends 'update' | 'delete'> = CompileErrorInThisState<
+    T,
+    `${WHAT} needs a where first: add where(...), or start with ${STATEMENT extends 'update' ? 'updateAllowingNoWhere' : 'deleteAllowingNoWhereFrom'}(...) to ${STATEMENT} every row`
+>
 
 /**
  * A method of an insert that needs a value for every required column: one message per column missing, MISSING_COLUMNS
  * being the names (of the columns, or of the shape when the insert is shaped), and per required column of the table
  * that the shape doesn't have, MISSING_IN_SHAPE
  */
-export type NeedsRequiredColumns<T, WHAT extends string, MISSING_COLUMNS, MISSING_IN_SHAPE = never> =
-    CompileErrorInThisState<T,
-        | `${WHAT} needs a value for the required column ${MISSING_COLUMNS & string}: give it with set(...)`
-        | `${WHAT} needs the required column ${MISSING_IN_SHAPE & string}, which the shape doesn't have: add it with extendShape(...)`
-    >
+export type NeedsRequiredColumns<T, WHAT extends string, MISSING_COLUMNS, MISSING_IN_SHAPE = never> = CompileErrorInThisState<
+    T,
+    | `${WHAT} needs a value for the required column ${MISSING_COLUMNS & string}: give it with set(...)`
+    | `${WHAT} needs the required column ${MISSING_IN_SHAPE & string}, which the shape doesn't have: add it with extendShape(...)`
+>

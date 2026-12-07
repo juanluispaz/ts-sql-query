@@ -4,7 +4,16 @@
 
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { existingQueryContextOf } from './QueryContextImpl.js'
-import { isDurationClass, isInstantClass, isPlainDateClass, isPlainDateTimeClass, isPlainMonthDayClass, isPlainTimeClass, isPlainYearMonthClass, isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
+import {
+    isDurationClass,
+    isInstantClass,
+    isPlainDateClass,
+    isPlainDateTimeClass,
+    isPlainMonthDayClass,
+    isPlainTimeClass,
+    isPlainYearMonthClass,
+    isZonedDateTimeClass,
+} from '../typeSystem/familyQuestions.js'
 import { temporalIfAvailable } from '../values/temporal/temporal.js'
 import type { TemporalPlainDateTime } from '../vocabulary/temporalTypes.js'
 import { plainDateText, plainTimeText } from '../values/temporal/plainDateTimeText.js'
@@ -68,7 +77,10 @@ export function isKeptInADateClass(typeClass: DataTypeClass | undefined): boolea
  * or an instant
  */
 function isReadAsTextClass(typeClass: DataTypeClass | undefined): boolean {
-    return typeClass !== undefined && (isPlainTemporalClass(typeClass) || isDurationClass(typeClass) || isInstantClass(typeClass) || isZonedDateTimeClass(typeClass))
+    return (
+        typeClass !== undefined &&
+        (isPlainTemporalClass(typeClass) || isDurationClass(typeClass) || isInstantClass(typeClass) || isZonedDateTimeClass(typeClass))
+    )
 }
 
 /**

@@ -1,6 +1,11 @@
 import type { DatabaseError } from 'pg'
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
-import { getPostgresEngineErrorReason, isPostgresParameterCountWrappedMessage, isPostgresSqlStateOfError, POSTGRES_MAX_PARAMETERS } from './PostgresErrorMapper.js'
+import {
+    getPostgresEngineErrorReason,
+    isPostgresParameterCountWrappedMessage,
+    isPostgresSqlStateOfError,
+    POSTGRES_MAX_PARAMETERS,
+} from './PostgresErrorMapper.js'
 import { getStringOrNumberProperty, getStringProperty, withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
 
 /**
@@ -102,7 +107,11 @@ function getPgDriverErrorReasonWithoutNumber(error: PgDriverError): TsSqlErrorRe
     if (message === 'Query read timeout') {
         return { reason: 'SQL_TIMEOUT', databaseErrorCode, databaseErrorMessage, timeoutType: 'statement' }
     }
-    if (message === 'timeout expired' || message === 'timeout exceeded when trying to connect' || message === 'Connection terminated due to connection timeout') {
+    if (
+        message === 'timeout expired' ||
+        message === 'timeout exceeded when trying to connect' ||
+        message === 'Connection terminated due to connection timeout'
+    ) {
         return { reason: 'SQL_TIMEOUT', databaseErrorCode, databaseErrorMessage, timeoutType: 'connection' }
     }
 
@@ -128,7 +137,11 @@ function getPgDriverErrorReasonWithoutNumber(error: PgDriverError): TsSqlErrorRe
     if (message.startsWith('Prepared statements must be unique - ')) {
         return { reason: 'SQL_INVALID_PARAMETER', databaseErrorCode, databaseErrorMessage, parameterErrorType: 'invalid value' }
     }
-    if (message === 'Query values must be an array' || message === 'Parameters must be an array' || message === 'Passing a function as the first parameter to pool.query is not supported') {
+    if (
+        message === 'Query values must be an array' ||
+        message === 'Parameters must be an array' ||
+        message === 'Passing a function as the first parameter to pool.query is not supported'
+    ) {
         return { reason: 'SQL_INVALID_PARAMETER', databaseErrorCode, databaseErrorMessage, parameterErrorType: 'invalid type' }
     }
     if (message === 'Callback is required' || message === 'Must provide a connection callback') {
@@ -142,31 +155,38 @@ function getPgDriverErrorReasonWithoutNumber(error: PgDriverError): TsSqlErrorRe
         return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'invalid value' }
     }
 
-    if (message === 'Connection terminated' || message === 'Connection terminated unexpectedly'
-        || message === 'Client has encountered a connection error and is not queryable'
-        || message === 'Client was closed and is not queryable'
-        || message === 'Must be connected to start reader'
-        || message === 'Must be connected to start writer'
-        || isPgNativeConnectionMessage(lower)) {
+    if (
+        message === 'Connection terminated' ||
+        message === 'Connection terminated unexpectedly' ||
+        message === 'Client has encountered a connection error and is not queryable' ||
+        message === 'Client was closed and is not queryable' ||
+        message === 'Must be connected to start reader' ||
+        message === 'Must be connected to start writer' ||
+        isPgNativeConnectionMessage(lower)
+    ) {
         return { reason: 'SQL_CONNECTION_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'connection lost' }
     }
-    if (message === 'Cannot use a pool after calling end on the pool'
-        || message === 'Release called on client which has already been released to the pool.'
-        || message === 'Called end on pool more than once') {
+    if (
+        message === 'Cannot use a pool after calling end on the pool' ||
+        message === 'Release called on client which has already been released to the pool.' ||
+        message === 'Called end on pool more than once'
+    ) {
         return { reason: 'SQL_CONNECTION_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'pool error' }
     }
 
     if (message.startsWith('Received unexpected ') && message.endsWith(' message from backend.')) {
         return { reason: 'SQL_INTERNAL_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'engine internal' }
     }
-    if (message.startsWith('Unknown authenticationOk message type ')
-        || message.startsWith('unrecognized command status: ')
-        || message.startsWith('Unrecognized read status: ')
-        || message === 'Unable to set non-blocking to true'
-        || message === 'Something went wrong dispatching the query'
-        || message === 'Unable to allocate cancel struct'
-        || message === 'unexpected condition'
-        || isPgSaslInternalError(message)) {
+    if (
+        message.startsWith('Unknown authenticationOk message type ') ||
+        message.startsWith('unrecognized command status: ') ||
+        message.startsWith('Unrecognized read status: ') ||
+        message === 'Unable to set non-blocking to true' ||
+        message === 'Something went wrong dispatching the query' ||
+        message === 'Unable to allocate cancel struct' ||
+        message === 'unexpected condition' ||
+        isPgSaslInternalError(message)
+    ) {
         return { reason: 'SQL_INTERNAL_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'engine internal' }
     }
     if (message === 'Binary mode not supported yet') {
@@ -223,28 +243,34 @@ function getPgErrorMessage(error: PgDriverError): string {
  * name).
  */
 function isPgInvalidConnectionConfigurationCode(code: string | undefined): boolean {
-    return code === 'CERT_HAS_EXPIRED'
-        || code === 'DEPTH_ZERO_SELF_SIGNED_CERT'
-        || code === 'SELF_SIGNED_CERT_IN_CHAIN'
-        || code === 'ERR_TLS_CERT_ALTNAME_INVALID'
-        || code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE'
+    return (
+        code === 'CERT_HAS_EXPIRED' ||
+        code === 'DEPTH_ZERO_SELF_SIGNED_CERT' ||
+        code === 'SELF_SIGNED_CERT_IN_CHAIN' ||
+        code === 'ERR_TLS_CERT_ALTNAME_INVALID' ||
+        code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE'
+    )
 }
 
 /** Tells whether the message, in lower case, says that the connection to the server couldn't be made or was closed. */
 function isPgNativeConnectionMessage(lower: string): boolean {
-    return lower.startsWith('connection to server')
-        || lower.includes('could not connect')
-        || lower.includes('server closed the connection unexpectedly')
-        || lower.includes('no connection to the server')
-        || lower.includes('connection not open')
+    return (
+        lower.startsWith('connection to server') ||
+        lower.includes('could not connect') ||
+        lower.includes('server closed the connection unexpectedly') ||
+        lower.includes('no connection to the server') ||
+        lower.includes('connection not open')
+    )
 }
 
 /** Tells whether the message is one of the checks of the buffers of the SASL authentication of pg. */
 function isPgSaslInternalError(message: string): boolean {
-    return message === 'first argument must be a Buffer'
-        || message === 'second argument must be a Buffer'
-        || message === 'Buffer lengths must match'
-        || message === 'Buffers cannot be empty'
+    return (
+        message === 'first argument must be a Buffer' ||
+        message === 'second argument must be a Buffer' ||
+        message === 'Buffer lengths must match' ||
+        message === 'Buffers cannot be empty'
+    )
 }
 
 /**
@@ -253,8 +279,7 @@ function isPgSaslInternalError(message: string): boolean {
  */
 function isPgInvalidParameterError(message: string): boolean {
     const lower = message.toLowerCase()
-    return lower.includes('bind message supplies')
-        || lower.includes('there is no parameter $')
+    return lower.includes('bind message supplies') || lower.includes('there is no parameter $')
 }
 
 /** Tells whether the message says how many arguments must be supplied (`Must supply N arguments`). */

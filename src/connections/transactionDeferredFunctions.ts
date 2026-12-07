@@ -4,15 +4,37 @@ export function isPromise(value: unknown): value is PromiseLike<unknown> {
     return value !== null && typeof value === 'object' && typeof (value as { then?: unknown }).then === 'function'
 }
 
-export function callDeferredFunctions<T>(name: 'before next commit' | 'after next commit' | 'after next rollback', fns: Array<() => void | Promise<void>> | null | undefined, result: T, source: QueryExecutionSource, transactionError?: Error, throwError?: unknown) : T | Promise<T> {
+export function callDeferredFunctions<T>(
+    name: 'before next commit' | 'after next commit' | 'after next rollback',
+    fns: Array<() => void | Promise<void>> | null | undefined,
+    result: T,
+    source: QueryExecutionSource,
+    transactionError?: Error,
+    throwError?: unknown,
+): T | Promise<T> {
     return internalCallDeferredFunctions(false, name, fns, result, source, transactionError, throwError)
 }
 
-export function callDeferredFunctionsStoppingOnError<T>(name: 'before next commit' | 'after next commit' | 'after next rollback', fns: Array<() => void | Promise<void>> | null | false | undefined, result: T, source: QueryExecutionSource, transactionError?: Error, throwError?: unknown) : T | Promise<T> {
+export function callDeferredFunctionsStoppingOnError<T>(
+    name: 'before next commit' | 'after next commit' | 'after next rollback',
+    fns: Array<() => void | Promise<void>> | null | false | undefined,
+    result: T,
+    source: QueryExecutionSource,
+    transactionError?: Error,
+    throwError?: unknown,
+): T | Promise<T> {
     return internalCallDeferredFunctions(true, name, fns, result, source, transactionError, throwError)
 }
 
-function internalCallDeferredFunctions<T>(stopOnFirstError: boolean, name: 'before next commit' | 'after next commit' | 'after next rollback', fns: Array<() => void | Promise<void>> | null | false | undefined, result: T, source: QueryExecutionSource, transactionError?: Error, throwError?: unknown) : T | Promise<T> {
+function internalCallDeferredFunctions<T>(
+    stopOnFirstError: boolean,
+    name: 'before next commit' | 'after next commit' | 'after next rollback',
+    fns: Array<() => void | Promise<void>> | null | false | undefined,
+    result: T,
+    source: QueryExecutionSource,
+    transactionError?: Error,
+    throwError?: unknown,
+): T | Promise<T> {
     if (!fns) {
         if (throwError) {
             throw throwError as unknown
@@ -21,13 +43,13 @@ function internalCallDeferredFunctions<T>(stopOnFirstError: boolean, name: 'befo
     }
 
     let promise: Promise<void> | undefined
-    const errorContainer: ErrorContainer = { 
+    const errorContainer: ErrorContainer = {
         // An error of the application has no place for more errors: a function that fails
         // becomes the error, with that one as its transactionError
         error: throwError instanceof TsSqlQueryExecutionError ? throwError : undefined,
         name,
         source,
-        transactionError
+        transactionError,
     }
     for (let i = 0, length = fns.length; i < length; i++) {
         const fn = fns[i]!
@@ -46,23 +68,28 @@ function internalCallDeferredFunctions<T>(stopOnFirstError: boolean, name: 'befo
                 }
             }
         } else {
-            promise = promise.then(callDeferredFunctionAsThen.bind(undefined, fn, i, errorContainer, true), stopOnFirstError ? undefined : callDeferredFunctionAsThen.bind(undefined, fn, i, errorContainer, false))
+            promise = promise.then(
+                callDeferredFunctionAsThen.bind(undefined, fn, i, errorContainer, true),
+                stopOnFirstError ? undefined : callDeferredFunctionAsThen.bind(undefined, fn, i, errorContainer, false),
+            )
         }
     }
     if (promise) {
         // Not then(onFulfilled, onRejected): SynchronousPromise also calls onRejected with what onFulfilled throws
-        return promise.then(undefined, (e) => {
-            collectError(errorContainer, asDeferredError(errorContainer, e))
-            throw errorContainer.error!
-        }).then(() => {
-            if (errorContainer.error) {
-                throw errorContainer.error
-            }
-            if (throwError) {
-                throw throwError as unknown
-            }
-            return result
-        })
+        return promise
+            .then(undefined, (e) => {
+                collectError(errorContainer, asDeferredError(errorContainer, e))
+                throw errorContainer.error!
+            })
+            .then(() => {
+                if (errorContainer.error) {
+                    throw errorContainer.error
+                }
+                if (throwError) {
+                    throw throwError as unknown
+                }
+                return result
+            })
     }
     if (errorContainer.error) {
         throw errorContainer.error
@@ -73,7 +100,13 @@ function internalCallDeferredFunctions<T>(stopOnFirstError: boolean, name: 'befo
     return result
 }
 
-function callDeferredFunctionAsThen(fn: () => void | Promise<void>, index: number, errorContainer: ErrorContainer, isThen: boolean, executionError: void | Error): void | Promise<void> {
+function callDeferredFunctionAsThen(
+    fn: () => void | Promise<void>,
+    index: number,
+    errorContainer: ErrorContainer,
+    isThen: boolean,
+    executionError: void | Error,
+): void | Promise<void> {
     if (!isThen && executionError) {
         collectError(errorContainer, asDeferredError(errorContainer, executionError))
     }
@@ -94,7 +127,11 @@ function isDeferredError(e: unknown): e is TsSqlQueryExecutionError {
 }
 
 function deferredError(errorContainer: ErrorContainer, fn: () => void | Promise<void>, index: number, cause: unknown): TsSqlQueryExecutionError {
-    const err = new TsSqlQueryExecutionError(errorContainer.source, { reason: 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION', fn, index, deferredType: errorContainer.name }, cause).attachTransactionSource(errorContainer.source)
+    const err = new TsSqlQueryExecutionError(
+        errorContainer.source,
+        { reason: 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION', fn, index, deferredType: errorContainer.name },
+        cause,
+    ).attachTransactionSource(errorContainer.source)
     if (errorContainer.transactionError) {
         err.attachTransactionError(errorContainer.transactionError)
     }

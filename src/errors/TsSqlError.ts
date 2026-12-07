@@ -24,7 +24,7 @@ export class TsSqlError extends Error {
             super(errorReason.reason, { cause: errorCause })
         }
 
-        this.name = "TsSqlError"
+        this.name = 'TsSqlError'
 
         defineHiddenProperty(this, 'errorReason', errorReason)
     }
@@ -32,7 +32,7 @@ export class TsSqlError extends Error {
 
 /**
  * Error thrown during the execution of a query.
- * 
+ *
  * Note: This error always wraps any TsSqlProcessingError
  */
 export class TsSqlQueryExecutionError extends TsSqlError {
@@ -56,7 +56,7 @@ export class TsSqlQueryExecutionError extends TsSqlError {
         defineHiddenProperty(this, 'source', source)
         this.stack = this.stack + '\nSource: ' + source.stack
 
-        this.name = "TsSqlQueryExecutionError"
+        this.name = 'TsSqlQueryExecutionError'
     }
 
     /**
@@ -94,39 +94,43 @@ export class TsSqlQueryExecutionError extends TsSqlError {
             defineHiddenProperty(this, 'additionalErrors', additionalErrors)
         }
         additionalErrors.push(additional)
-        this.stack = this.stack + '\n-------------------------------------------------------------\n'
-            + 'An additional error happened during the ' + name + ' processing in another handler.\n'
-            + 'Additional error: ' + (additional instanceof Error ? additional.stack : additional)
+        this.stack =
+            this.stack +
+            '\n-------------------------------------------------------------\n' +
+            'An additional error happened during the ' +
+            name +
+            ' processing in another handler.\n' +
+            'Additional error: ' +
+            (additional instanceof Error ? additional.stack : additional)
         return this
     }
 }
 
 /**
  * Collect information where the query was requested to be executed (the causality chain).
- * 
+ *
  * Note: This is not used as an error, only as a marker to collect the call stack.
  */
 export class QueryExecutionSource extends Error {
     constructor(message: string) {
         super(message)
         // Don't read `stack` here: the engine would format it on every execution (src/queryBuilders/README.md)
-        this.name = "QueryExecutionSource"
+        this.name = 'QueryExecutionSource'
     }
 }
 
 /**
  * Error thrown by ts-sql-query in different places.
- * 
+ *
  * Note: This error is always wrapped by TsSqlQueryExecutionError when the query is requested to be executed.
  */
 export class TsSqlProcessingError extends TsSqlError {
-
     constructor(errorReason: TsSqlErrorReason, message: string)
     constructor(errorReason: TsSqlErrorReason, message: string, cause: unknown)
     constructor(errorReason: TsSqlErrorReason, messageOrCause: unknown)
     constructor(errorReason: TsSqlErrorReason, message: unknown, cause?: unknown) {
         super(errorReason, message as any, cause)
-        this.name = "TsSqlProcessingError"
+        this.name = 'TsSqlProcessingError'
     }
 }
 
@@ -136,6 +140,6 @@ function defineHiddenProperty(target: object, name: string, value: unknown): voi
         value,
         writable: true,
         enumerable: false,
-        configurable: true
+        configurable: true,
     })
 }

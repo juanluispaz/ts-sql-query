@@ -13,12 +13,16 @@ type FiltersOfNames = { [NAME in DataTypeName]: FilterOf<DataTypeOfName<NAME>> }
 export type FilterTypeOf<TYPE> =
     // The name of a data type, a built-in one or one of the user (`total: 'Money'`)
     // The name of a scaled bigint of a scale (`'ScaledBigInt<2>'`), whose entry in FiltersOfNames is the same for every scale
-    TYPE extends ScaledBigIntName ? FilterOf<DataTypeOfName<TYPE>> :
-    TYPE extends DataTypeName ? FiltersOfNames[TYPE] :
-    TYPE extends { [valueSourceType]: infer DATA_TYPE } ? FilterOf<DATA_TYPE> :
-    // A data type, like the class of a type of the user (`total: MoneyType`)
-    TYPE extends AnyType ? FilterOf<TYPE> :
-    never
+    TYPE extends ScaledBigIntName
+        ? FilterOf<DataTypeOfName<TYPE>>
+        : TYPE extends DataTypeName
+          ? FiltersOfNames[TYPE]
+          : TYPE extends { [valueSourceType]: infer DATA_TYPE }
+            ? FilterOf<DATA_TYPE>
+            : // A data type, like the class of a type of the user (`total: MoneyType`)
+              TYPE extends AnyType
+              ? FilterOf<TYPE>
+              : never
 
 /**
  * How the definition of a dynamic condition declares a column without its value source: by the name of a data type
@@ -48,40 +52,42 @@ type DynamicDefinition5 = {
  * filters, nested up to 10 filters deep (the filter and 9 filters nested in it); a group of the definition is a
  * filter of its own, and its count starts again
  */
-export type DynamicCondition<DEFINITION extends DynamicDefinition, EXTENSION extends DynamicConditionExtension = never> =
-    LogicalFilter1<DynamicConditionFields<DEFINITION, EXTENSION>>
+export type DynamicCondition<DEFINITION extends DynamicDefinition, EXTENSION extends DynamicConditionExtension = never> = LogicalFilter1<
+    DynamicConditionFields<DEFINITION, EXTENSION>
+>
 
 type DynamicConditionFields<DEFINITION, EXTENSION> = {
-    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?:
-        DEFINITION[KEY] extends AnyValueSource | DynamicColumnType
-        ? ColumnFilterWithExtension<FilterTypeOf<DEFINITION[KEY]>, EXTENSION> : DEFINITION[KEY] extends DynamicDefinition
-        ? LogicalFilter1<DynamicConditionFields2<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
-        : never
+    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?: DEFINITION[KEY] extends AnyValueSource | DynamicColumnType
+        ? ColumnFilterWithExtension<FilterTypeOf<DEFINITION[KEY]>, EXTENSION>
+        : DEFINITION[KEY] extends DynamicDefinition
+          ? LogicalFilter1<DynamicConditionFields2<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
+          : never
 } & ExtensionRules<EXTENSION>
 type DynamicConditionFields2<DEFINITION, EXTENSION> = {
-    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?:
-        DEFINITION[KEY] extends AnyValueSource | DynamicColumnType
-        ? ColumnFilterWithExtension<FilterTypeOf<DEFINITION[KEY]>, EXTENSION> : DEFINITION[KEY] extends DynamicDefinition
-        ? LogicalFilter1<DynamicConditionFields3<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
-        : never
+    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?: DEFINITION[KEY] extends AnyValueSource | DynamicColumnType
+        ? ColumnFilterWithExtension<FilterTypeOf<DEFINITION[KEY]>, EXTENSION>
+        : DEFINITION[KEY] extends DynamicDefinition
+          ? LogicalFilter1<DynamicConditionFields3<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
+          : never
 } & ExtensionRules<EXTENSION>
 type DynamicConditionFields3<DEFINITION, EXTENSION> = {
-    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?:
-        DEFINITION[KEY] extends AnyValueSource | DynamicColumnType
-        ? ColumnFilterWithExtension<FilterTypeOf<DEFINITION[KEY]>, EXTENSION> : DEFINITION[KEY] extends DynamicDefinition
-        ? LogicalFilter1<DynamicConditionFields4<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
-        : never
+    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?: DEFINITION[KEY] extends AnyValueSource | DynamicColumnType
+        ? ColumnFilterWithExtension<FilterTypeOf<DEFINITION[KEY]>, EXTENSION>
+        : DEFINITION[KEY] extends DynamicDefinition
+          ? LogicalFilter1<DynamicConditionFields4<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
+          : never
 } & ExtensionRules<EXTENSION>
 type DynamicConditionFields4<DEFINITION, EXTENSION> = {
-    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?:
-        DEFINITION[KEY] extends AnyValueSource | DynamicColumnType
-        ? ColumnFilterWithExtension<FilterTypeOf<DEFINITION[KEY]>, EXTENSION> : DEFINITION[KEY] extends DynamicDefinition
-        ? LogicalFilter1<DynamicConditionFields5<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
-        : never
+    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?: DEFINITION[KEY] extends AnyValueSource | DynamicColumnType
+        ? ColumnFilterWithExtension<FilterTypeOf<DEFINITION[KEY]>, EXTENSION>
+        : DEFINITION[KEY] extends DynamicDefinition
+          ? LogicalFilter1<DynamicConditionFields5<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
+          : never
 } & ExtensionRules<EXTENSION>
 type DynamicConditionFields5<DEFINITION, EXTENSION> = {
-    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?:
-        DEFINITION[KEY] extends AnyValueSource | DynamicColumnType ? ColumnFilterWithExtension<FilterTypeOf<DEFINITION[KEY]>, EXTENSION> : never
+    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?: DEFINITION[KEY] extends AnyValueSource | DynamicColumnType
+        ? ColumnFilterWithExtension<FilterTypeOf<DEFINITION[KEY]>, EXTENSION>
+        : never
 } & ExtensionRules<EXTENSION>
 
 type LogicalFilter1<FIELDS> = {
@@ -139,92 +145,97 @@ type ExtensionRules<EXTENSION> = {
     [KEY in DynamicConditionExtensionKeys<EXTENSION>]?: EXTENSION[KEY] extends DynamicConditionRule<infer TYPE> ? TYPE : never
 }
 
-export type MapValueSourceToFilter<TYPE> =
-    TYPE extends { [valueSourceType]: infer DATA_TYPE } ? FilterOf<DATA_TYPE> :
-    // A value source without a data type: no operation
-    TYPE extends TypedValueSource<any, any, any> ? Record<never, never> :
-    never
+export type MapValueSourceToFilter<TYPE> = TYPE extends { [valueSourceType]: infer DATA_TYPE }
+    ? FilterOf<DATA_TYPE>
+    : // A value source without a data type: no operation
+      TYPE extends TypedValueSource<any, any, any>
+      ? Record<never, never>
+      : never
 
 export type Filterable = DataToProjectOfAny
 
 export type DynamicConditionExtension = DataToProjectOf<DynamicConditionRule<any>>
 export type DynamicConditionRule<T> = (rule: T) => LogicalValueSourceLike<any, any>
 
-type NonReplacedField<DEFINITION, EXTENSION> = Exclude<UsableKeyOf<DEFINITION>, DynamicConditionExtensionKeys<EXTENSION>> 
-type DynamicConditionExtensionKeys<EXTENSION> = {[K in keyof EXTENSION]: EXTENSION[K] extends DynamicConditionRule<any> ? K : never }[keyof EXTENSION]
+type NonReplacedField<DEFINITION, EXTENSION> = Exclude<UsableKeyOf<DEFINITION>, DynamicConditionExtensionKeys<EXTENSION>>
+type DynamicConditionExtensionKeys<EXTENSION> = { [K in keyof EXTENSION]: EXTENSION[K] extends DynamicConditionRule<any> ? K : never }[keyof EXTENSION]
 
 type DynamicConditionColumnExtension<EXTENSION> = {
-    [KEY in keyof EXTENSION]?:
-        EXTENSION[KEY] extends DynamicConditionRule<infer TYPE> ? TYPE
-        : EXTENSION[KEY] extends DynamicConditionExtension ? DynamicConditionColumnExtension2<EXTENSION[KEY]>
-        : never
+    [KEY in keyof EXTENSION]?: EXTENSION[KEY] extends DynamicConditionRule<infer TYPE>
+        ? TYPE
+        : EXTENSION[KEY] extends DynamicConditionExtension
+          ? DynamicConditionColumnExtension2<EXTENSION[KEY]>
+          : never
 }
 type DynamicConditionColumnExtension2<EXTENSION> = {
-    [KEY in keyof EXTENSION]?:
-        EXTENSION[KEY] extends DynamicConditionRule<infer TYPE> ? TYPE
-        : EXTENSION[KEY] extends DynamicConditionExtension ? DynamicConditionColumnExtension3<EXTENSION[KEY]>
-        : never
+    [KEY in keyof EXTENSION]?: EXTENSION[KEY] extends DynamicConditionRule<infer TYPE>
+        ? TYPE
+        : EXTENSION[KEY] extends DynamicConditionExtension
+          ? DynamicConditionColumnExtension3<EXTENSION[KEY]>
+          : never
 }
 type DynamicConditionColumnExtension3<EXTENSION> = {
-    [KEY in keyof EXTENSION]?:
-        EXTENSION[KEY] extends DynamicConditionRule<infer TYPE> ? TYPE
-        : EXTENSION[KEY] extends DynamicConditionExtension ? DynamicConditionColumnExtension4<EXTENSION[KEY]>
-        : never
+    [KEY in keyof EXTENSION]?: EXTENSION[KEY] extends DynamicConditionRule<infer TYPE>
+        ? TYPE
+        : EXTENSION[KEY] extends DynamicConditionExtension
+          ? DynamicConditionColumnExtension4<EXTENSION[KEY]>
+          : never
 }
 type DynamicConditionColumnExtension4<EXTENSION> = {
-    [KEY in keyof EXTENSION]?:
-        EXTENSION[KEY] extends DynamicConditionRule<infer TYPE> ? TYPE
-        : EXTENSION[KEY] extends DynamicConditionExtension ? DynamicConditionColumnExtension5<EXTENSION[KEY]>
-        : never
+    [KEY in keyof EXTENSION]?: EXTENSION[KEY] extends DynamicConditionRule<infer TYPE>
+        ? TYPE
+        : EXTENSION[KEY] extends DynamicConditionExtension
+          ? DynamicConditionColumnExtension5<EXTENSION[KEY]>
+          : never
 }
 type DynamicConditionColumnExtension5<EXTENSION> = {
-    [KEY in keyof EXTENSION]?:
-        EXTENSION[KEY] extends DynamicConditionRule<infer TYPE> ? TYPE
-        : never
+    [KEY in keyof EXTENSION]?: EXTENSION[KEY] extends DynamicConditionRule<infer TYPE> ? TYPE : never
 }
 
-type ColumnFilterWithExtension<COLUMN_FILTER, EXTENSION> =
-    [EXTENSION] extends [never] ? COLUMN_FILTER
+type ColumnFilterWithExtension<COLUMN_FILTER, EXTENSION> = [EXTENSION] extends [never]
+    ? COLUMN_FILTER
     : Omit<COLUMN_FILTER, keyof EXTENSION> & DynamicConditionColumnExtension<EXTENSION>
 
 /**
  * The filter `withValues` receives, of the fields given to `dynamicConditionFor`: as a DynamicCondition, nested up to
  * 10 filters deep
  */
-export type DynamicFilter<DEFINITION extends Filterable, EXTENSION extends DynamicConditionExtension = never> =
-    LogicalFilter1<DynamicFilterFields<DEFINITION, EXTENSION>>
+export type DynamicFilter<DEFINITION extends Filterable, EXTENSION extends DynamicConditionExtension = never> = LogicalFilter1<
+    DynamicFilterFields<DEFINITION, EXTENSION>
+>
 
 type DynamicFilterFields<DEFINITION, EXTENSION> = {
-    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?:
-        DEFINITION[KEY] extends AnyValueSource
-        ? ColumnFilterWithExtension<MapValueSourceToFilter<DEFINITION[KEY]>, EXTENSION> : DEFINITION[KEY] extends Filterable
-        ? LogicalFilter1<DynamicFilterFields2<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
-        : never
+    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?: DEFINITION[KEY] extends AnyValueSource
+        ? ColumnFilterWithExtension<MapValueSourceToFilter<DEFINITION[KEY]>, EXTENSION>
+        : DEFINITION[KEY] extends Filterable
+          ? LogicalFilter1<DynamicFilterFields2<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
+          : never
 } & ([EXTENSION] extends [never] ? unknown : ExtensionRules<EXTENSION>)
 type DynamicFilterFields2<DEFINITION, EXTENSION> = {
-    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?:
-        DEFINITION[KEY] extends AnyValueSource
-        ? ColumnFilterWithExtension<MapValueSourceToFilter<DEFINITION[KEY]>, EXTENSION> : DEFINITION[KEY] extends Filterable
-        ? LogicalFilter1<DynamicFilterFields3<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
-        : never
+    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?: DEFINITION[KEY] extends AnyValueSource
+        ? ColumnFilterWithExtension<MapValueSourceToFilter<DEFINITION[KEY]>, EXTENSION>
+        : DEFINITION[KEY] extends Filterable
+          ? LogicalFilter1<DynamicFilterFields3<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
+          : never
 } & ([EXTENSION] extends [never] ? unknown : ExtensionRules<EXTENSION>)
 type DynamicFilterFields3<DEFINITION, EXTENSION> = {
-    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?:
-        DEFINITION[KEY] extends AnyValueSource
-        ? ColumnFilterWithExtension<MapValueSourceToFilter<DEFINITION[KEY]>, EXTENSION> : DEFINITION[KEY] extends Filterable
-        ? LogicalFilter1<DynamicFilterFields4<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
-        : never
+    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?: DEFINITION[KEY] extends AnyValueSource
+        ? ColumnFilterWithExtension<MapValueSourceToFilter<DEFINITION[KEY]>, EXTENSION>
+        : DEFINITION[KEY] extends Filterable
+          ? LogicalFilter1<DynamicFilterFields4<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
+          : never
 } & ([EXTENSION] extends [never] ? unknown : ExtensionRules<EXTENSION>)
 type DynamicFilterFields4<DEFINITION, EXTENSION> = {
-    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?:
-        DEFINITION[KEY] extends AnyValueSource
-        ? ColumnFilterWithExtension<MapValueSourceToFilter<DEFINITION[KEY]>, EXTENSION> : DEFINITION[KEY] extends Filterable
-        ? LogicalFilter1<DynamicFilterFields5<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
-        : never
+    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?: DEFINITION[KEY] extends AnyValueSource
+        ? ColumnFilterWithExtension<MapValueSourceToFilter<DEFINITION[KEY]>, EXTENSION>
+        : DEFINITION[KEY] extends Filterable
+          ? LogicalFilter1<DynamicFilterFields5<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
+          : never
 } & ([EXTENSION] extends [never] ? unknown : ExtensionRules<EXTENSION>)
 type DynamicFilterFields5<DEFINITION, EXTENSION> = {
-    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?:
-        DEFINITION[KEY] extends AnyValueSource ? ColumnFilterWithExtension<MapValueSourceToFilter<DEFINITION[KEY]>, EXTENSION> : never
+    [KEY in NonReplacedField<DEFINITION, EXTENSION>]?: DEFINITION[KEY] extends AnyValueSource
+        ? ColumnFilterWithExtension<MapValueSourceToFilter<DEFINITION[KEY]>, EXTENSION>
+        : never
 } & ([EXTENSION] extends [never] ? unknown : ExtensionRules<EXTENSION>)
 
 export interface DynamicConditionExpression<DEFINITION extends Filterable, EXTENSION extends DynamicConditionExtension> {
@@ -233,7 +244,9 @@ export interface DynamicConditionExpression<DEFINITION extends Filterable, EXTEN
      * its field, joined with `and`; `and`, `or` and `not` combine filters, and an operation without a value adds no
      * condition
      */
-    withValues(filter: DynamicFilter<DEFINITION, EXTENSION>): ValueSource<SourceOfDefinition<DEFINITION> | SourceOfDefinition<EXTENSION>, BooleanType, 'optional'>
+    withValues(
+        filter: DynamicFilter<DEFINITION, EXTENSION>,
+    ): ValueSource<SourceOfDefinition<DEFINITION> | SourceOfDefinition<EXTENSION>, BooleanType, 'optional'>
 }
 
 type SourceOfDefinition<TYPE> = [TYPE] extends [never] ? never : GetDataToProjectSource<TYPE>

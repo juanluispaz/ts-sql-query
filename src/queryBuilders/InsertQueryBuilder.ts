@@ -2,14 +2,68 @@ import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SelectData } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns, getValuesForInsertOfColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
 import type { AnyTableOrView, TableLike, WithViewLike } from '../tables/TableOrViewLike.js'
-import type { InsertCustomization, InsertExpression, ExecutableInsert, ExecutableInsertReturning, CustomizableExecutableMultipleInsert, CustomizableExecutableInsertFromSelect, CustomizableExecutableInsertReturningLastInsertedId, CustomizableExecutableSimpleInsert, ComposableCustomizableExecutableInsert, ExecutableInsertReturningLastInsertedId, CustomizableExecutableInsert, OnConflictDoMultipleInsert, InsertOnConflictSetsExpression, OnConflictOnColumnWhere, CustomizableExecutableInsertFromSelectOnConflict, CustomizableExecutableSimpleInsertOnConflict, CustomizableExecutableInsertDefaultValues, OnConflictDoSimpleInsert, CustomizableExecutableMultipleInsertOnConflict, CustomizableExecutableInsertFromSelectOnConflictOptional, CustomizableExecutableSimpleInsertOnConflictOptional, CustomizableExecutableMultipleInsertOnConflictOptional, ShapedInsertOnConflictSetsExpression, ComposableCustomizableExecutableInsertProjectableAsNullable, ComposableCustomizableExecutableInsertOptionalProjectableAsNullable, OnConflictDoInsertFromSelect, InsertValuesExpression, InsertRowsExpression, OnConflictDoUpdateWhere } from '../expressions/insert.js'
+import type {
+    InsertCustomization,
+    InsertExpression,
+    ExecutableInsert,
+    ExecutableInsertReturning,
+    CustomizableExecutableMultipleInsert,
+    CustomizableExecutableInsertFromSelect,
+    CustomizableExecutableInsertReturningLastInsertedId,
+    CustomizableExecutableSimpleInsert,
+    ComposableCustomizableExecutableInsert,
+    ExecutableInsertReturningLastInsertedId,
+    CustomizableExecutableInsert,
+    OnConflictDoMultipleInsert,
+    InsertOnConflictSetsExpression,
+    OnConflictOnColumnWhere,
+    CustomizableExecutableInsertFromSelectOnConflict,
+    CustomizableExecutableSimpleInsertOnConflict,
+    CustomizableExecutableInsertDefaultValues,
+    OnConflictDoSimpleInsert,
+    CustomizableExecutableMultipleInsertOnConflict,
+    CustomizableExecutableInsertFromSelectOnConflictOptional,
+    CustomizableExecutableSimpleInsertOnConflictOptional,
+    CustomizableExecutableMultipleInsertOnConflictOptional,
+    ShapedInsertOnConflictSetsExpression,
+    ComposableCustomizableExecutableInsertProjectableAsNullable,
+    ComposableCustomizableExecutableInsertOptionalProjectableAsNullable,
+    OnConflictDoInsertFromSelect,
+    InsertValuesExpression,
+    InsertRowsExpression,
+    OnConflictDoUpdateWhere,
+} from '../expressions/insert.js'
 import { type DBColumn, getColumnOfObject } from '../tables/Column.js'
 import { columnPathsOf, expandColumnNames, flattenSets, flattenShape, tableWithColumnPaths } from '../tables/columnPaths.js'
 import { TsSqlError, TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { from, resultType, source, queryState, using } from '../vocabulary/marks.js'
-import { type QueryCopyConstructor, executionParamsOf, resultColumnsOf, unnamedResultColumn, facadeConstructorOf, checkRowCount, executeManyRows, executeOneRow, rejectExecution } from './AbstractQueryBuilder.js'
+import {
+    type QueryCopyConstructor,
+    executionParamsOf,
+    resultColumnsOf,
+    unnamedResultColumn,
+    facadeConstructorOf,
+    checkRowCount,
+    executeManyRows,
+    executeOneRow,
+    rejectExecution,
+} from './AbstractQueryBuilder.js'
 import { AbstractSetsQueryBuilder, MutationData } from './AbstractMutationQueryBuilder.js'
-import { applySets, applySetsForAll, copySets, disallowOtherSets, disallowSets, ignoreSets, keepOnlySets, listedColumns, IF_HAS_NO_VALUE, IF_HAS_VALUE, IF_NOT_SET, IF_SET, IF_VALUE } from './sets.js'
+import {
+    applySets,
+    applySetsForAll,
+    copySets,
+    disallowOtherSets,
+    disallowSets,
+    ignoreSets,
+    keepOnlySets,
+    listedColumns,
+    IF_HAS_NO_VALUE,
+    IF_HAS_VALUE,
+    IF_NOT_SET,
+    IF_SET,
+    IF_VALUE,
+} from './sets.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { AnyValueSource, ExecutableSelectQueryLike } from '../typeSystem/valueSource.js'
 import type { LogicalValueSourceLike } from '../typeSystem/base.js'
@@ -25,7 +79,7 @@ import { type HasImpl, impl } from '../nodes/impl.js'
 /** The data of an insert */
 export class InsertData extends MutationData {
     table: TableLike<any>
-    shape?: { [property: string] : string } | undefined
+    shape?: { [property: string]: string } | undefined
     sets: { [property: string]: any }
     multiple?: { [property: string]: any }[] | undefined
     isMultiple: boolean
@@ -37,7 +91,7 @@ export class InsertData extends MutationData {
     onConflictOnColumns?: AnyValueSource[] | undefined
     onConflictOnColumnsWhere?: ValueSourceNode | undefined
     onConflictDoNothing?: boolean | undefined
-    onConflictUpdateShape?: { [property: string] : string } | undefined
+    onConflictUpdateShape?: { [property: string]: string } | undefined
     onConflictUpdateSets?: { [property: string]: any } | undefined
     onConflictUpdateWhere?: ValueSourceNode | undefined
     valuesForInsert?: AnyTableOrView | undefined
@@ -104,11 +158,15 @@ export class InsertData extends MutationData {
         try {
             const adapterContext = this.sqlBuilder._prepareTypeAdapterReadContext(idColumn, undefined)
             return this.sqlBuilder.nextTypeAdapter.transformValueFromDB(value, adapterContext)
-        } catch(e) {
+        } catch (e) {
             if (e instanceof TsSqlError) {
                 if (rowIndex !== undefined) {
                     const reason = e.errorReason.reason
-                    if (reason === 'INVALID_VALUE_RECEIVED_FROM_DATABASE' || reason === 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE' || reason === 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE') {
+                    if (
+                        reason === 'INVALID_VALUE_RECEIVED_FROM_DATABASE' ||
+                        reason === 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE' ||
+                        reason === 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE'
+                    ) {
                         e.errorReason.rowIndex = rowIndex
                     }
                 }
@@ -129,13 +187,13 @@ export class InsertData extends MutationData {
 
         this.generateWiths()
         if (this.from) {
-            this.query = this.sqlBuilder._buildInsertFromSelect(this, new SqlBuildContext(this.params = []))
+            this.query = this.sqlBuilder._buildInsertFromSelect(this, new SqlBuildContext((this.params = [])))
         } else if (this.multiple) {
-            this.query = this.sqlBuilder._buildInsertMultiple(this, new SqlBuildContext(this.params = []))
+            this.query = this.sqlBuilder._buildInsertMultiple(this, new SqlBuildContext((this.params = [])))
         } else if (this.sets === DEFAULT_VALUES) {
-            this.query = this.sqlBuilder._buildInsertDefaultValues(this, new SqlBuildContext(this.params = []))
+            this.query = this.sqlBuilder._buildInsertDefaultValues(this, new SqlBuildContext((this.params = [])))
         } else {
-            this.query = this.sqlBuilder._buildInsert(this, new SqlBuildContext(this.params = []))
+            this.query = this.sqlBuilder._buildInsert(this, new SqlBuildContext((this.params = [])))
         }
         return this.query
     }
@@ -166,7 +224,7 @@ export class InsertData extends MutationData {
             return [newSets]
         }
 
-        const result : { [property: string]: any }[] = []
+        const result: { [property: string]: any }[] = []
         for (let i = 0, length = multiple.length; i < length; i++) {
             result.push(copySets(multiple[i]!))
         }
@@ -182,11 +240,11 @@ export class InsertData extends MutationData {
 
         const onConflictUpdateSets = result.onConflictUpdateSets
         if (onConflictUpdateSets) {
-            const sets = result.onConflictUpdateSets = copySets(onConflictUpdateSets)
+            const sets = (result.onConflictUpdateSets = copySets(onConflictUpdateSets))
             result.valuesForInsert = result.valuesForInsert || getValuesForInsertOfColumns(result.sqlBuilder.discovery, columns)
             applySets(result.sqlBuilder.discovery, sets, result.onConflictUpdateShape, columns, mode)
         } else {
-            const sets = result.sets = copySets(result.sets)
+            const sets = (result.sets = copySets(result.sets))
             applySets(result.sqlBuilder.discovery, sets, result.shape, columns, mode)
         }
         return result
@@ -197,14 +255,14 @@ export class InsertData extends MutationData {
         const sqlBuilder = result.sqlBuilder
         const onConflictUpdateSets = result.onConflictUpdateSets
         if (onConflictUpdateSets) {
-            ignoreSets(sqlBuilder.discovery, result.onConflictUpdateSets = copySets(onConflictUpdateSets), columns, mode)
+            ignoreSets(sqlBuilder.discovery, (result.onConflictUpdateSets = copySets(onConflictUpdateSets)), columns, mode)
         } else if (result.multiple) {
             const multiple = result.getSetsForMultipleInsert()
             for (let j = 0, length = multiple.length; j < length; j++) {
                 ignoreSets(sqlBuilder.discovery, multiple[j]!, columns, mode)
             }
         } else {
-            ignoreSets(sqlBuilder.discovery, result.sets = copySets(result.sets), columns, mode)
+            ignoreSets(sqlBuilder.discovery, (result.sets = copySets(result.sets)), columns, mode)
         }
         return result
     }
@@ -214,14 +272,14 @@ export class InsertData extends MutationData {
         const sqlBuilder = result.sqlBuilder
         const onConflictUpdateSets = result.onConflictUpdateSets
         if (onConflictUpdateSets) {
-            keepOnlySets(sqlBuilder.discovery, result.onConflictUpdateSets = copySets(onConflictUpdateSets), kept, mode)
+            keepOnlySets(sqlBuilder.discovery, (result.onConflictUpdateSets = copySets(onConflictUpdateSets)), kept, mode)
         } else if (result.multiple) {
             const multiple = result.getSetsForMultipleInsert()
             for (let j = 0, length = multiple.length; j < length; j++) {
                 keepOnlySets(sqlBuilder.discovery, multiple[j]!, kept, mode)
             }
         } else {
-            keepOnlySets(sqlBuilder.discovery, result.sets = copySets(result.sets), kept, mode)
+            keepOnlySets(sqlBuilder.discovery, (result.sets = copySets(result.sets)), kept, mode)
         }
         return result
     }
@@ -277,7 +335,7 @@ export class InsertData extends MutationData {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
         }
 
-        const sets = this.onConflictUpdateSets = {}
+        const sets = (this.onConflictUpdateSets = {})
         const shape = this.shape
         if (shape) {
             this.onConflictUpdateShape = shape
@@ -483,7 +541,38 @@ export class InsertData extends MutationData {
     }
 }
 
-export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> implements InsertExpression<any, any, any, any>, ExecutableInsertReturningLastInsertedId<any, any, any>, ExecutableInsert<any, any>, CustomizableExecutableMultipleInsert<any, any, any>, CustomizableExecutableInsertFromSelect<any, any, any>, CustomizableExecutableInsertReturningLastInsertedId<any, any, any>, CustomizableExecutableSimpleInsert<any, any, any>, ComposableCustomizableExecutableInsert<any, any, any, any>, ExecutableInsertReturning<any, any, any, any>, CustomizableExecutableInsert<any, any>, OnConflictDoMultipleInsert<any, any, any>, InsertOnConflictSetsExpression<any, any, any, any>, ShapedInsertOnConflictSetsExpression<any, any, any, any, any>, OnConflictOnColumnWhere<any, any, any>, CustomizableExecutableInsertFromSelectOnConflict<any, any>, CustomizableExecutableSimpleInsertOnConflict<any, any>, CustomizableExecutableInsertDefaultValues<any, any>, OnConflictDoSimpleInsert<any, any, any>, CustomizableExecutableMultipleInsertOnConflict<any, any>, CustomizableExecutableInsertFromSelectOnConflictOptional<any, any>, CustomizableExecutableSimpleInsertOnConflictOptional<any, any>, CustomizableExecutableMultipleInsertOnConflictOptional<any, any>, ComposableCustomizableExecutableInsertProjectableAsNullable<any, any, any>, ComposableCustomizableExecutableInsertOptionalProjectableAsNullable<any, any, any>, OnConflictDoInsertFromSelect<any, any, any>, InsertValuesExpression<any, any, any, any, any>, InsertRowsExpression<any, any, any, any, any>, OnConflictDoUpdateWhere<any, any, any> {
+export class InsertQueryBuilder
+    extends AbstractSetsQueryBuilder<InsertData>
+    implements
+        InsertExpression<any, any, any, any>,
+        ExecutableInsertReturningLastInsertedId<any, any, any>,
+        ExecutableInsert<any, any>,
+        CustomizableExecutableMultipleInsert<any, any, any>,
+        CustomizableExecutableInsertFromSelect<any, any, any>,
+        CustomizableExecutableInsertReturningLastInsertedId<any, any, any>,
+        CustomizableExecutableSimpleInsert<any, any, any>,
+        ComposableCustomizableExecutableInsert<any, any, any, any>,
+        ExecutableInsertReturning<any, any, any, any>,
+        CustomizableExecutableInsert<any, any>,
+        OnConflictDoMultipleInsert<any, any, any>,
+        InsertOnConflictSetsExpression<any, any, any, any>,
+        ShapedInsertOnConflictSetsExpression<any, any, any, any, any>,
+        OnConflictOnColumnWhere<any, any, any>,
+        CustomizableExecutableInsertFromSelectOnConflict<any, any>,
+        CustomizableExecutableSimpleInsertOnConflict<any, any>,
+        CustomizableExecutableInsertDefaultValues<any, any>,
+        OnConflictDoSimpleInsert<any, any, any>,
+        CustomizableExecutableMultipleInsertOnConflict<any, any>,
+        CustomizableExecutableInsertFromSelectOnConflictOptional<any, any>,
+        CustomizableExecutableSimpleInsertOnConflictOptional<any, any>,
+        CustomizableExecutableMultipleInsertOnConflictOptional<any, any>,
+        ComposableCustomizableExecutableInsertProjectableAsNullable<any, any, any>,
+        ComposableCustomizableExecutableInsertOptionalProjectableAsNullable<any, any, any>,
+        OnConflictDoInsertFromSelect<any, any, any>,
+        InsertValuesExpression<any, any, any, any, any>,
+        InsertRowsExpression<any, any, any, any, any>,
+        OnConflictDoUpdateWhere<any, any, any>
+{
     declare [source]: any
     declare [from]: any
     declare [using]: any
@@ -498,7 +587,13 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, this[impl].idColumn ? unnamedResultColumn(this[impl].idColumn) : [], this[impl].customization)
+            const executionParams = executionParamsOf(
+                source,
+                this[impl].params!,
+                this[impl].sqlBuilder,
+                this[impl].idColumn ? unnamedResultColumn(this[impl].idColumn) : [],
+                this[impl].customization,
+            )
             const idColumn = this[impl].idColumn
             const multiple = this[impl].multiple
             let result
@@ -515,43 +610,64 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
                     throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(e), e)
                 })
             } else if (!multiple && !this[impl].from) {
-                result = this[impl].sqlBuilder.queryRunner.executeQuery('insertReturningLastInsertedId', this[impl].query, executionParams).then((value) => {
-                    if (value === undefined) {
-                        value = null
-                    }
-                    const nodeIdColumn = asDBColumnValueSource(idColumn)
-                    const result = this[impl].readInsertedId(idColumn, value, undefined)
-                    if (!this[impl].onConflictDoNothing && !this[impl].onConflictUpdateWhere && !this[impl].sqlBuilder._isInsertOnConflictUpdateSetEmpty(this[impl])) {
-                        if (result === undefined) {
-                            throw new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
-                        } else if (result === null) {
-                            throw new TsSqlProcessingError({ reason: 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE', value: result, typeName: valueSourceTypeNameOf(nodeIdColumn) }, 'Expected a value as result of the insert returning last inserted id, but null value was found')
+                result = this[impl].sqlBuilder.queryRunner
+                    .executeQuery('insertReturningLastInsertedId', this[impl].query, executionParams)
+                    .then((value) => {
+                        if (value === undefined) {
+                            value = null
                         }
-                    }
-                    if (this[impl].isMultiple) {
-                        return [result]
-                    } else {
-                        return result
-                    }
-                }).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(e), e)
-                })
+                        const nodeIdColumn = asDBColumnValueSource(idColumn)
+                        const result = this[impl].readInsertedId(idColumn, value, undefined)
+                        if (
+                            !this[impl].onConflictDoNothing &&
+                            !this[impl].onConflictUpdateWhere &&
+                            !this[impl].sqlBuilder._isInsertOnConflictUpdateSetEmpty(this[impl])
+                        ) {
+                            if (result === undefined) {
+                                throw new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
+                            } else if (result === null) {
+                                throw new TsSqlProcessingError(
+                                    { reason: 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE', value: result, typeName: valueSourceTypeNameOf(nodeIdColumn) },
+                                    'Expected a value as result of the insert returning last inserted id, but null value was found',
+                                )
+                            }
+                        }
+                        if (this[impl].isMultiple) {
+                            return [result]
+                        } else {
+                            return result
+                        }
+                    })
+                    .catch((e) => {
+                        throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(e), e)
+                    })
             } else {
-                result = this[impl].sqlBuilder.queryRunner.executeQuery('insertReturningMultipleLastInsertedId', this[impl].query, executionParams).then((rows) => {
-                    const nodeIdColumn = asDBColumnValueSource(idColumn)
-                    const length = rows.length
-                    const output = new Array(length)
-                    for (let index = 0; index < length; index++) {
-                        const result = this[impl].readInsertedId(idColumn, rows[index], index)
-                        if (result === null || result === undefined) {
-                            throw new TsSqlProcessingError({ reason: 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE', value: result, typeName: valueSourceTypeNameOf(nodeIdColumn), rowIndex: index }, 'Expected a value as result of the insert returning last inserted id, but null or undefined value was found')
+                result = this[impl].sqlBuilder.queryRunner
+                    .executeQuery('insertReturningMultipleLastInsertedId', this[impl].query, executionParams)
+                    .then((rows) => {
+                        const nodeIdColumn = asDBColumnValueSource(idColumn)
+                        const length = rows.length
+                        const output = new Array(length)
+                        for (let index = 0; index < length; index++) {
+                            const result = this[impl].readInsertedId(idColumn, rows[index], index)
+                            if (result === null || result === undefined) {
+                                throw new TsSqlProcessingError(
+                                    {
+                                        reason: 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE',
+                                        value: result,
+                                        typeName: valueSourceTypeNameOf(nodeIdColumn),
+                                        rowIndex: index,
+                                    },
+                                    'Expected a value as result of the insert returning last inserted id, but null or undefined value was found',
+                                )
+                            }
+                            output[index] = result
                         }
-                        output[index] = result
-                    }
-                    return output
-                }).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(e), e)
-                })
+                        return output
+                    })
+                    .catch((e) => {
+                        throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(e), e)
+                    })
             }
             if (min !== undefined || max !== undefined) {
                 result = result.then((result: any) => {
@@ -580,7 +696,13 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
+            const executionParams = executionParamsOf(
+                source,
+                this[impl].params!,
+                this[impl].sqlBuilder,
+                resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
+                this[impl].customization,
+            )
             const multiple = this[impl].multiple
             if (multiple && multiple.length <= 0) {
                 return this[impl].sqlBuilder.queryRunner.createResolvedPromise(null)
@@ -594,11 +716,19 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
+            const executionParams = executionParamsOf(
+                source,
+                this[impl].params!,
+                this[impl].sqlBuilder,
+                resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
+                this[impl].customization,
+            )
             const multiple = this[impl].multiple
             if (multiple && multiple.length <= 0) {
                 const noResult = new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
-                return this[impl].sqlBuilder.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(noResult), noResult))
+                return this[impl].sqlBuilder.queryRunner.createRejectedPromise(
+                    new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(noResult), noResult),
+                )
             }
             return executeOneRow(this[impl], source, executionParams, this[impl].oneColumn, 'insertReturningOneColumnOneRow', 'insertReturningOneRow', true)
         } catch (e) {
@@ -609,13 +739,26 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
+            const executionParams = executionParamsOf(
+                source,
+                this[impl].params!,
+                this[impl].sqlBuilder,
+                resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
+                this[impl].customization,
+            )
             const multiple = this[impl].multiple
             let result
             if (multiple && multiple.length <= 0) {
                 result = this[impl].sqlBuilder.queryRunner.createResolvedPromise<any[]>([])
             } else {
-                result = executeManyRows(this[impl], source, executionParams, this[impl].oneColumn, 'insertReturningOneColumnManyRows', 'insertReturningManyRows')
+                result = executeManyRows(
+                    this[impl],
+                    source,
+                    executionParams,
+                    this[impl].oneColumn,
+                    'insertReturningOneColumnManyRows',
+                    'insertReturningManyRows',
+                )
             }
             if (min !== undefined || max !== undefined) {
                 result = result.then((rows) => {
@@ -658,7 +801,10 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
             if (typeof value === 'string' || isColumn(value)) {
                 const currentShapeValue = shape[property]
                 if (typeof currentShapeValue === 'string' || isColumn(currentShapeValue)) {
-                    throw new TsSqlProcessingError({ reason: 'INVALID_SHAPE_OVERRIDE', property }, 'You cannot override the previously defined shape property with name ' + property)
+                    throw new TsSqlProcessingError(
+                        { reason: 'INVALID_SHAPE_OVERRIDE', property },
+                        'You cannot override the previously defined shape property with name ' + property,
+                    )
                 }
             }
         }
@@ -720,7 +866,6 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
         return new InsertQueryBuilderOf(this[impl].keepOnlyColumns(undefined, IF_HAS_NO_VALUE))
     }
 
-
     setForAll(columns: any): any {
         return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, 0))
     }
@@ -773,7 +918,13 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
         const allowed = listedColumns(this[impl].expandColumns(columns))
         const multiple = this[impl].multiple
         if (this[impl].onConflictUpdateSets) {
-            disallowOtherSets(error, this[impl].onConflictUpdateSets, this[impl].onConflictUpdateShape || tableWithColumnPaths(this[impl].table), allowed, undefined)
+            disallowOtherSets(
+                error,
+                this[impl].onConflictUpdateSets,
+                this[impl].onConflictUpdateShape || tableWithColumnPaths(this[impl].table),
+                allowed,
+                undefined,
+            )
         } else if (multiple) {
             const shape = this[impl].shape || tableWithColumnPaths(this[impl].table)
             for (let j = 0, length = multiple.length; j < length; j++) {
@@ -896,12 +1047,18 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
                 continue
             }
             if (result.idColumn) {
-                throw new TsSqlProcessingError({ reason: 'NO_AUTOGENERATED_ID_COLUMN_FOUND' }, 'To call returningLastInsertedId() the table must define only one autogenerated primary key column')
+                throw new TsSqlProcessingError(
+                    { reason: 'NO_AUTOGENERATED_ID_COLUMN_FOUND' },
+                    'To call returningLastInsertedId() the table must define only one autogenerated primary key column',
+                )
             }
             result.idColumn = column
         }
         if (!result.idColumn) {
-            throw new TsSqlProcessingError({ reason: 'NO_AUTOGENERATED_ID_COLUMN_FOUND' }, 'To call returningLastInsertedId() the table must define one autogenerated primary key column')
+            throw new TsSqlProcessingError(
+                { reason: 'NO_AUTOGENERATED_ID_COLUMN_FOUND' },
+                'To call returningLastInsertedId() the table must define one autogenerated primary key column',
+            )
         }
         return new InsertQueryBuilderOf(result)
     }
@@ -951,7 +1108,6 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
     doUpdateSetIfValue(columns: any): any {
         return new InsertQueryBuilderOf(this[impl].doUpdateSet(columns, IF_VALUE))
     }
-
 
     where(condition: LogicalValueSourceLike<any, any>): any {
         const result = this[impl].derive()

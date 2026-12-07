@@ -43,7 +43,9 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
      * Both booleans, SQL `and`. A condition without a value (of an `*IfValue` method, `onlyWhen` or
      * `ignoreWhen`) is left out, and the result is this boolean
      */
-    and<VALUE extends LogicalOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    and<VALUE extends LogicalOperand>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     and(value: any): any {
         return newSqlOperation1ValueSource('_and', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
@@ -56,7 +58,9 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
      * Either boolean, SQL `or`. A condition without a value (of an `*IfValue` method, `onlyWhen` or
      * `ignoreWhen`) is left out, and the result is this boolean
      */
-    or<VALUE extends LogicalOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    or<VALUE extends LogicalOperand>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     or(value: any): any {
         return newSqlOperation1ValueSource('_or', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
@@ -124,15 +128,17 @@ export abstract class BooleanConditionType extends BooleanType {
             return this.falseWhenNoValue()
         }
 
-        return newValueWhenNoValueValueSource(value, vs, keptClassOf(vs, sameTypeClassOf(vs)), mergeOptional(vs[impl].optionalType, asNodeValueSource(value)[impl].optionalType))
+        return newValueWhenNoValueValueSource(
+            value,
+            vs,
+            keptClassOf(vs, sameTypeClassOf(vs)),
+            mergeOptional(vs[impl].optionalType, asNodeValueSource(value)[impl].optionalType),
+        )
     }
 }
 
-
-
 /** The root of the conditions */
-export abstract class ConditionType extends BaseType<boolean> {
-}
+export abstract class ConditionType extends BaseType<boolean> {}
 
 /** A condition that is ignored (the neutral) when the value it compares has no value */
 export abstract class IfType extends ConditionType {
@@ -152,13 +158,17 @@ export abstract class IfType extends ConditionType {
      * with no value on either side, no condition. With `true`, `false` or a boolean value the result is a
      * boolean value, which always has one
      */
-    abstract and<VALUE extends BooleanOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    abstract and<VALUE extends BooleanOperand>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /**
      * Both conditions, SQL `and`. A side without a value is left out: the result is the other side, and
      * with no value on either side, no condition. With `true`, `false` or a boolean value the result is a
      * boolean value, which always has one
      */
-    abstract and<VALUE extends LogicalOperand>(value: VALUE): IfValueSource<SourceOf<this> | SourceOf<VALUE>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    abstract and<VALUE extends LogicalOperand>(
+        value: VALUE,
+    ): IfValueSource<SourceOf<this> | SourceOf<VALUE>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /**
      * Either condition, SQL `or`. A side without a value is left out: the result is the other side, and
      * with no value on either side, no condition. With `true`, `false` or a boolean value the result is a
@@ -170,13 +180,17 @@ export abstract class IfType extends ConditionType {
      * with no value on either side, no condition. With `true`, `false` or a boolean value the result is a
      * boolean value, which always has one
      */
-    abstract or<VALUE extends BooleanOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    abstract or<VALUE extends BooleanOperand>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /**
      * Either condition, SQL `or`. A side without a value is left out: the result is the other side, and
      * with no value on either side, no condition. With `true`, `false` or a boolean value the result is a
      * boolean value, which always has one
      */
-    abstract or<VALUE extends LogicalOperand>(value: VALUE): IfValueSource<SourceOf<this> | SourceOf<VALUE>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    abstract or<VALUE extends LogicalOperand>(
+        value: VALUE,
+    ): IfValueSource<SourceOf<this> | SourceOf<VALUE>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** This condition when `condition` is true; when it is false, no condition */
     abstract onlyWhen(condition: boolean): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     /** This condition when `condition` is false; when it is true, no condition */
@@ -204,13 +218,17 @@ export abstract class IfType extends ConditionType {
      * value the result is a boolean value; with a condition, a condition that can still have
      * no value
      */
-    abstract valueWhenNoValue<VALUE extends BooleanOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    abstract valueWhenNoValue<VALUE extends BooleanOperand>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /**
      * This condition, or the one given when it has no value. With `true`, `false` or a boolean
      * value the result is a boolean value; with a condition, a condition that can still have
      * no value
      */
-    abstract valueWhenNoValue<VALUE extends LogicalOperand>(value: VALUE): IfValueSource<SourceOf<this> | SourceOf<VALUE>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    abstract valueWhenNoValue<VALUE extends LogicalOperand>(
+        value: VALUE,
+    ): IfValueSource<SourceOf<this> | SourceOf<VALUE>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
 }
 
 /** A condition that always applies, and keeps applying when it is combined with others */
@@ -229,7 +247,9 @@ export abstract class AlwaysIfType extends ConditionType {
      * Both conditions, SQL `and`. A side without a value is left out: the result is the other side, and
      * with no value on either side, no condition
      */
-    abstract and<VALUE extends LogicalOperand>(value: VALUE): AlwaysIfValueSource<SourceOf<this> | SourceOf<VALUE>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    abstract and<VALUE extends LogicalOperand>(
+        value: VALUE,
+    ): AlwaysIfValueSource<SourceOf<this> | SourceOf<VALUE>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /**
      * Either condition, SQL `or`. A side without a value is left out: the result is the other side, and
      * with no value on either side, no condition
@@ -239,7 +259,9 @@ export abstract class AlwaysIfType extends ConditionType {
      * Either condition, SQL `or`. A side without a value is left out: the result is the other side, and
      * with no value on either side, no condition
      */
-    abstract or<VALUE extends LogicalOperand>(value: VALUE): AlwaysIfValueSource<SourceOf<this> | SourceOf<VALUE>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    abstract or<VALUE extends LogicalOperand>(
+        value: VALUE,
+    ): AlwaysIfValueSource<SourceOf<this> | SourceOf<VALUE>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** This condition when `condition` is true; when it is false, no condition */
     abstract onlyWhen(condition: boolean): AlwaysIfValueSource<SourceOf<this>, OptionalityOf<this>>
     /** This condition when `condition` is false; when it is true, no condition */
@@ -251,7 +273,9 @@ export abstract class AlwaysIfType extends ConditionType {
     /** This condition, or the value given when it has no value */
     abstract valueWhenNoValue(value: boolean): AlwaysIfValueSource<SourceOf<this>, OptionalityOf<this>>
     /** This condition, or the value given when it has no value */
-    abstract valueWhenNoValue<VALUE extends LogicalOperand>(value: VALUE): AlwaysIfValueSource<SourceOf<this> | SourceOf<VALUE>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    abstract valueWhenNoValue<VALUE extends LogicalOperand>(
+        value: VALUE,
+    ): AlwaysIfValueSource<SourceOf<this> | SourceOf<VALUE>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
 }
 
 /**
@@ -266,7 +290,8 @@ export type IfValueSource<SOURCE extends NSource, OPTIONAL_TYPE extends Optional
  * a condition is built (the result of `dynamicBooleanExpressionUsing`). Like an
  * `IfValueSource`, it can have no value
  */
-export type AlwaysIfValueSource<SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> = AlwaysIfType & ConditionOfType<SOURCE, AlwaysIfType, OPTIONAL_TYPE>
+export type AlwaysIfValueSource<SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> = AlwaysIfType &
+    ConditionOfType<SOURCE, AlwaysIfType, OPTIONAL_TYPE>
 
 /** A condition, or a boolean value, used as a condition that always applies (the where of a query, the on of a join) */
 export function asAlwaysIfValueSource<VALUE extends LogicalOperand>(valueSource: VALUE): AlwaysIfValueSource<SourceOf<VALUE>, OptionalityOf<VALUE>> {

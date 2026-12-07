@@ -1,6 +1,11 @@
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import type { DatabaseType } from '../../QueryRunner.js'
-import { getMySqlMariaDBEngineErrorReason, getMySqlMariaDBErrorCodeName, getMySqlMariaDBErrorNumberFromCode, isMySqlMariaDBEngineErrorCode } from './MySqlMariaDBErrorMapper.js'
+import {
+    getMySqlMariaDBEngineErrorReason,
+    getMySqlMariaDBErrorCodeName,
+    getMySqlMariaDBErrorNumberFromCode,
+    isMySqlMariaDBEngineErrorCode,
+} from './MySqlMariaDBErrorMapper.js'
 import { withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
 
 /**
@@ -15,21 +20,9 @@ type MySql2DriverError = Error & {
     syscall?: string | undefined
 }
 
-const MYSQL2_NETWORK_ERROR_CODES = new Set([
-    'ECONNREFUSED',
-    'ECONNRESET',
-    'EPIPE',
-    'ENOTFOUND',
-    'EAI_AGAIN',
-    'EHOSTUNREACH',
-    'ENETUNREACH',
-    'ECONNABORTED',
-])
+const MYSQL2_NETWORK_ERROR_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', 'ECONNABORTED'])
 
-const MYSQL2_TIMEOUT_ERROR_CODES = new Set([
-    'ETIMEDOUT',
-    'ESOCKETTIMEDOUT',
-])
+const MYSQL2_TIMEOUT_ERROR_CODES = new Set(['ETIMEDOUT', 'ESOCKETTIMEDOUT'])
 
 const MYSQL2_DRIVER_ERROR_CODES = new Set([
     'PROTOCOL_CONNECTION_LOST',
@@ -61,10 +54,10 @@ export function getMySql2ErrorReason(error: unknown, database?: DatabaseType): T
  * message the driver raises.
  */
 export function isMySql2Error(error: unknown): error is MySql2DriverError {
-    return !!error && error instanceof Error && (
-        isMySql2EngineError(error)
-        || isMySql2KnownDriverError(error)
-        || isMySql2DriverMessage(getMySql2ErrorMessage(error))
+    return (
+        !!error &&
+        error instanceof Error &&
+        (isMySql2EngineError(error) || isMySql2KnownDriverError(error) || isMySql2DriverMessage(getMySql2ErrorMessage(error)))
     )
 }
 
@@ -76,16 +69,19 @@ export function isMySql2Error(error: unknown): error is MySql2DriverError {
 function getMySql2DriverOrEngineErrorReason(error: MySql2DriverError, database?: DatabaseType): TsSqlErrorReason {
     const message = getMySql2ErrorMessage(error)
 
-    const reason = getKnownMySql2DriverErrorReason(error, message, database)
-        || (isMySql2EngineError(error) ? getMySqlMariaDBEngineErrorReason({
-            database,
-            errno: getMySql2ErrorNumber(error),
-            code: getMySql2EngineErrorCode(error),
-            sqlState: getMySql2SqlState(error),
-            databaseErrorCode: getMySql2DatabaseErrorCode(error, database),
-            databaseErrorNumber: getMySql2DatabaseErrorNumber(error, database),
-            message,
-        }) : { reason: 'UNKNOWN' })
+    const reason =
+        getKnownMySql2DriverErrorReason(error, message, database) ||
+        (isMySql2EngineError(error)
+            ? getMySqlMariaDBEngineErrorReason({
+                  database,
+                  errno: getMySql2ErrorNumber(error),
+                  code: getMySql2EngineErrorCode(error),
+                  sqlState: getMySql2SqlState(error),
+                  databaseErrorCode: getMySql2DatabaseErrorCode(error, database),
+                  databaseErrorNumber: getMySql2DatabaseErrorNumber(error, database),
+                  message,
+              })
+            : { reason: 'UNKNOWN' })
 
     // An UNKNOWN reason carries no number
     return reason.reason === 'UNKNOWN' ? reason : withDatabaseErrorNumber(reason, getMySql2DatabaseErrorNumber(error, database))
@@ -96,7 +92,11 @@ function getMySql2DriverOrEngineErrorReason(error: MySql2DriverError, database?:
  * connection, network, timeouts, configuration, authentication, protocol, misuse of the API, parameters); `undefined`
  * when they aren't one of them.
  */
-function getKnownMySql2DriverErrorReason(error: MySql2DriverError, message = getMySql2ErrorMessage(error), database?: DatabaseType): TsSqlErrorReason | undefined {
+function getKnownMySql2DriverErrorReason(
+    error: MySql2DriverError,
+    message = getMySql2ErrorMessage(error),
+    database?: DatabaseType,
+): TsSqlErrorReason | undefined {
     const code = getMySql2StringCode(error)
     const databaseErrorCode = getMySql2DatabaseErrorCode(error, database)
     const databaseErrorMessage = message || undefined
@@ -147,9 +147,7 @@ function getKnownMySql2DriverErrorReason(error: MySql2DriverError, message = get
 
 /** Tells whether the error comes from the server: it has an error number, a SQLSTATE or a code of the engine. */
 function isMySql2EngineError(error: MySql2DriverError): boolean {
-    return getMySql2ErrorNumber(error) !== undefined
-        || getMySql2SqlState(error) !== undefined
-        || getMySql2EngineErrorCode(error) !== undefined
+    return getMySql2ErrorNumber(error) !== undefined || getMySql2SqlState(error) !== undefined || getMySql2EngineErrorCode(error) !== undefined
 }
 
 /** Tells whether the code of the error is one mysql2 gives itself, or a code of Node for the network or a timeout. */
@@ -160,11 +158,7 @@ function isMySql2KnownDriverError(error: MySql2DriverError): boolean {
 
 /** Tells whether the code is one mysql2 gives itself, or a code of Node for the network or a timeout. */
 function isMySql2KnownDriverCode(code: string | undefined): boolean {
-    return !!code && (
-        MYSQL2_DRIVER_ERROR_CODES.has(code)
-        || isMySql2NetworkErrorCode(code)
-        || isMySql2TimeoutErrorCode(code)
-    )
+    return !!code && (MYSQL2_DRIVER_ERROR_CODES.has(code) || isMySql2NetworkErrorCode(code) || isMySql2TimeoutErrorCode(code))
 }
 
 /**
@@ -189,10 +183,12 @@ function getMySql2ErrorMessage(error: MySql2DriverError): string {
  * function.
  */
 function isMySql2InvalidParameterMessage(message: string): boolean {
-    return message === 'Bind parameters must be array if namedPlaceholders parameter is not enabled'
-        || message === 'Bind parameters must not contain undefined'
-        || message === 'Bind parameters must not contain undefined. To pass SQL NULL specify JS null'
-        || message === 'Bind parameters must not contain function(s). To pass the body of a function as a string call .toString() first'
+    return (
+        message === 'Bind parameters must be array if namedPlaceholders parameter is not enabled' ||
+        message === 'Bind parameters must not contain undefined' ||
+        message === 'Bind parameters must not contain undefined. To pass SQL NULL specify JS null' ||
+        message === 'Bind parameters must not contain function(s). To pass the body of a function as a string call .toString() first'
+    )
 }
 
 /**
@@ -210,17 +206,19 @@ function getMySql2InvalidParameterDetails(message: string): {
 
 /** Tells whether the message is one mysql2 raises itself. */
 function isMySql2DriverMessage(message: string): boolean {
-    return message === 'Pool is closed.'
-        || message === 'No connections available.'
-        || message === 'Queue limit reached.'
-        || message === "Can't add new command when connection is in closed state"
-        || message === "Can't write in closed state"
-        || isMySql2InvalidConnectionConfigurationMessage(message)
-        || isMySql2AuthenticationMessage(message)
-        || isMySql2ProtocolMessage(message)
-        || isMySql2PromiseOrApiMisuseMessage(message)
-        || isMySql2InvalidParameterMessage(message)
-        || isMySql2PrivateObjectPropertyMessage(message)
+    return (
+        message === 'Pool is closed.' ||
+        message === 'No connections available.' ||
+        message === 'Queue limit reached.' ||
+        message === "Can't add new command when connection is in closed state" ||
+        message === "Can't write in closed state" ||
+        isMySql2InvalidConnectionConfigurationMessage(message) ||
+        isMySql2AuthenticationMessage(message) ||
+        isMySql2ProtocolMessage(message) ||
+        isMySql2PromiseOrApiMisuseMessage(message) ||
+        isMySql2InvalidParameterMessage(message) ||
+        isMySql2PrivateObjectPropertyMessage(message)
+    )
 }
 
 /**
@@ -228,41 +226,51 @@ function isMySql2DriverMessage(message: string): boolean {
  * or authentication data.
  */
 function isMySql2InvalidConnectionConfigurationMessage(message: string): boolean {
-    return message === 'Server does not support secure connection'
-        || message === '"user" connection config property must be a string'
-        || message === '"database" connection config property must be a string'
-        || message === 'HandshakeResponse authToken must be a Buffer when provided'
-        || message === 'HandshakeResponse authPluginName must be a string when provided'
-        || /^SSL profile must be an object, instead it's a .+$/.test(message)
-        || /^Unknown charset '[^']+'$/.test(message)
-        || /^Unknown SSL profile '[^']+'$/.test(message)
+    return (
+        message === 'Server does not support secure connection' ||
+        message === '"user" connection config property must be a string' ||
+        message === '"database" connection config property must be a string' ||
+        message === 'HandshakeResponse authToken must be a Buffer when provided' ||
+        message === 'HandshakeResponse authPluginName must be a string when provided' ||
+        /^SSL profile must be an object, instead it's a .+$/.test(message) ||
+        /^Unknown charset '[^']+'$/.test(message) ||
+        /^Unknown SSL profile '[^']+'$/.test(message)
+    )
 }
 
 /** Tells whether the message is one mysql2 raises during the authentication with a plugin. */
 function isMySql2AuthenticationMessage(message: string): boolean {
-    return message === 'AuthPluginMoreData received but no auth plugin instance found'
-        || message.startsWith('Server requested authentication using mysql_clear_password, ')
-        || message.startsWith('Server requests authentication using unknown plugin ')
-        || /^Unexpected data in AuthMoreData packet received by .+ plugin in .+ state\.$/.test(message)
-        || /^Unexpected data in AuthMoreData packet received by .+ plugin in STATE_FINAL state\.$/.test(message)
-        || /^Invalid AuthMoreData packet received by .+ plugin in STATE_TOKEN_SENT state\.$/.test(message)
+    return (
+        message === 'AuthPluginMoreData received but no auth plugin instance found' ||
+        message.startsWith('Server requested authentication using mysql_clear_password, ') ||
+        message.startsWith('Server requests authentication using unknown plugin ') ||
+        /^Unexpected data in AuthMoreData packet received by .+ plugin in .+ state\.$/.test(message) ||
+        /^Unexpected data in AuthMoreData packet received by .+ plugin in STATE_FINAL state\.$/.test(message) ||
+        /^Invalid AuthMoreData packet received by .+ plugin in STATE_TOKEN_SENT state\.$/.test(message)
+    )
 }
 
 /** Tells whether the message is one mysql2 raises for a packet of the server it didn't expect. */
 function isMySql2ProtocolMessage(message: string): boolean {
-    return message === 'Unexpected packet during handshake phase'
-        || message === 'Unexpected packet while no commands in the queue'
-        || message === 'Expected EOF packet'
-        || message === 'Expected EOF packet after parameters'
-        || message === 'Expected EOF packet after fields'
-        || /^Should not reach here: .+$/.test(message)
+    return (
+        message === 'Unexpected packet during handshake phase' ||
+        message === 'Unexpected packet while no commands in the queue' ||
+        message === 'Expected EOF packet' ||
+        message === 'Expected EOF packet after parameters' ||
+        message === 'Expected EOF packet after fields' ||
+        /^Should not reach here: .+$/.test(message)
+    )
 }
 
 /** Tells whether the message is one mysql2 raises when a callback or a promise is used with the wrong client. */
 function isMySql2PromiseOrApiMisuseMessage(message: string): boolean {
-    return message === 'Callback function is not available with promise clients.'
-        || message.startsWith('no Promise implementation available.')
-        || message.startsWith('You have tried to call .then(), .catch(), or invoked await on the result of query that is not a promise, which is a programming error.')
+    return (
+        message === 'Callback function is not available with promise clients.' ||
+        message.startsWith('no Promise implementation available.') ||
+        message.startsWith(
+            'You have tried to call .then(), .catch(), or invoked await on the result of query that is not a promise, which is a programming error.',
+        )
+    )
 }
 
 /**

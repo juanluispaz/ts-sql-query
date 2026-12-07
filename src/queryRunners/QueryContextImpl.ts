@@ -212,7 +212,7 @@ function functionExecutingQueryOf(stack: string | undefined): FunctionExecutingQ
         functionName,
         fileName: fileMatch[1],
         lineNumber: fileMatch[2],
-        positionNumber: fileMatch[3]
+        positionNumber: fileMatch[3],
     }
 }
 

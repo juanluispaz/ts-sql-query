@@ -29,22 +29,62 @@ export interface PostgresEngineError {
 /** The types of constraint a `SQL_CONSTRAINT_VIOLATED` reason of PostgreSQL can carry. */
 type ConstraintType = 'unique' | 'not null' | 'foreign key' | 'check' | 'exclusion' | 'restrict'
 /** The types of error a `SQL_INVALID_VALUE` reason of PostgreSQL can carry. */
-type InvalidValueErrorType = 'out of range' | 'too long' | 'invalid value' | 'invalid format' | 'invalid encoding' |
-    'invalid json' | 'invalid xml' | 'invalid regular expression' | 'null not allowed' | 'sequence limit'
+type InvalidValueErrorType =
+    | 'out of range'
+    | 'too long'
+    | 'invalid value'
+    | 'invalid format'
+    | 'invalid encoding'
+    | 'invalid json'
+    | 'invalid xml'
+    | 'invalid regular expression'
+    | 'null not allowed'
+    | 'sequence limit'
 /** The types of identifier a `SQL_AMBIGUOUS_IDENTIFIER` reason of PostgreSQL can carry. */
 type IdentifierType = 'column' | 'routine' | 'parameter' | 'alias' | 'object'
 /** Whether an identifier of a `SQL_AMBIGUOUS_IDENTIFIER` reason is ambiguous or duplicate. */
 type IdentifierErrorType = 'ambiguous' | 'duplicate'
 /** The types of object a reason about an object of PostgreSQL can carry. */
-type ObjectType = 'schema' | 'table' | 'table or view' | 'column' | 'routine' | 'sequence' | 'database' | 'collation' |
-    'index' | 'trigger' | 'cursor' | 'prepared statement' | 'role'
+type ObjectType =
+    | 'schema'
+    | 'table'
+    | 'table or view'
+    | 'column'
+    | 'routine'
+    | 'sequence'
+    | 'database'
+    | 'collation'
+    | 'index'
+    | 'trigger'
+    | 'cursor'
+    | 'prepared statement'
+    | 'role'
 /** The types of statement error a `SQL_INVALID_SQL_STATEMENT` reason of PostgreSQL can carry. */
-type StatementErrorType = 'incomplete statement' | 'invalid definition' | 'type mismatch' | 'invalid statement context' |
-    'invalid identifier' | 'invalid reference' | 'invalid grouping' | 'invalid windowing' | 'invalid recursion' |
-    'invalid locator' | 'case not found' | 'invalid argument'
+type StatementErrorType =
+    | 'incomplete statement'
+    | 'invalid definition'
+    | 'type mismatch'
+    | 'invalid statement context'
+    | 'invalid identifier'
+    | 'invalid reference'
+    | 'invalid grouping'
+    | 'invalid windowing'
+    | 'invalid recursion'
+    | 'invalid locator'
+    | 'case not found'
+    | 'invalid argument'
 /** The types of parameter error a `SQL_INVALID_PARAMETER` reason of PostgreSQL can carry. */
-type ParameterErrorType = 'missing' | 'too many' | 'wrong count' | 'invalid name' | 'invalid index' |
-    'invalid type' | 'invalid value' | 'invalid binding' | 'not bindable' | 'already bound'
+type ParameterErrorType =
+    | 'missing'
+    | 'too many'
+    | 'wrong count'
+    | 'invalid name'
+    | 'invalid index'
+    | 'invalid type'
+    | 'invalid value'
+    | 'invalid binding'
+    | 'not bindable'
+    | 'already bound'
 
 /**
  * Gives the reason of an error raised by PostgreSQL, from its SQLSTATE code: the codes handled one by one first, then
@@ -70,7 +110,7 @@ export function getPostgresEngineErrorReason(error: PostgresEngineError): TsSqlE
         getPostgresErrorReasonFromClass(error, code, databaseErrorCode, databaseErrorMessage),
         databaseErrorCode,
         databaseErrorNumber,
-        databaseErrorMessage
+        databaseErrorMessage,
     )
 }
 
@@ -110,7 +150,7 @@ function withPostgresDatabaseErrorMetadata(
     reason: TsSqlErrorReason,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorNumber: TsSqlDatabaseErrorNumber | undefined,
-    databaseErrorMessage: string | undefined
+    databaseErrorMessage: string | undefined,
 ): TsSqlErrorReason {
     const reasonMetadata = reason as {
         databaseErrorCode?: TsSqlDatabaseErrorCode | undefined
@@ -133,7 +173,7 @@ function getPostgresSpecificErrorReason(
     error: PostgresEngineError,
     code: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
-    databaseErrorMessage: string | undefined
+    databaseErrorMessage: string | undefined,
 ): TsSqlErrorReason | undefined {
     switch (code) {
         case '00000':
@@ -143,7 +183,13 @@ function getPostgresSpecificErrorReason(
             return { reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage, transactionErrorType: 'outcome unknown' }
         case '08P01':
             if (isPostgresParameterCountWrappedMessage(error.message || '')) {
-                return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'parameters', limit: POSTGRES_MAX_PARAMETERS }
+                return {
+                    reason: 'SQL_RESOURCE_LIMIT_REACHED',
+                    databaseErrorCode,
+                    databaseErrorMessage,
+                    resourceType: 'parameters',
+                    limit: POSTGRES_MAX_PARAMETERS,
+                }
             }
             if (isPostgresInvalidParameterMessage(error.message || '')) {
                 return getInvalidParameter(error, getPostgresInvalidParameterDetails(error.message || '', 'invalid binding'))
@@ -338,7 +384,13 @@ function getPostgresSpecificErrorReason(
             return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'statement complexity' }
         case '54011':
         case '54023':
-            return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'statement elements', limit: extractPostgresLimit(error.message || '') }
+            return {
+                reason: 'SQL_RESOURCE_LIMIT_REACHED',
+                databaseErrorCode,
+                databaseErrorMessage,
+                resourceType: 'statement elements',
+                limit: extractPostgresLimit(error.message || ''),
+            }
         case '53100':
             return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'disk' }
         case '53200':
@@ -401,7 +453,7 @@ function getPostgresErrorReasonFromClass(
     error: PostgresEngineError,
     code: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
-    databaseErrorMessage: string | undefined
+    databaseErrorMessage: string | undefined,
 ): TsSqlErrorReason {
     if (code.startsWith('01')) {
         return { reason: 'SQL_INTERNAL_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'engine internal' }
@@ -563,7 +615,7 @@ function getPostgresExternalRoutineInvocationReason(
     error: PostgresEngineError,
     code: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
-    databaseErrorMessage: string | undefined
+    databaseErrorMessage: string | undefined,
 ): TsSqlErrorReason {
     switch (code) {
         case '39004':
@@ -585,7 +637,7 @@ function getPostgresForeignDataWrapperReason(
     error: PostgresEngineError,
     code: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
-    databaseErrorMessage: string | undefined
+    databaseErrorMessage: string | undefined,
 ): TsSqlErrorReason {
     switch (code) {
         case 'HV001':
@@ -631,7 +683,7 @@ function getPostgresForeignDataWrapperReason(
 function getPostgresPlPgSqlReason(
     code: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
-    databaseErrorMessage: string | undefined
+    databaseErrorMessage: string | undefined,
 ): TsSqlErrorReason {
     switch (code) {
         case 'P0001':
@@ -696,7 +748,7 @@ function getInvalidParameter(
         parameterIndex?: number | undefined
         expectedParameterCount?: number | undefined
         actualParameterCount?: number | undefined
-    }
+    },
 ): TsSqlErrorReason {
     return {
         reason: 'SQL_INVALID_PARAMETER',
@@ -715,7 +767,7 @@ function getAmbiguousIdentifier(
     identifierType: IdentifierType,
     identifierErrorType: IdentifierErrorType,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
-    databaseErrorMessage: string | undefined
+    databaseErrorMessage: string | undefined,
 ): TsSqlErrorReason {
     return {
         reason: 'SQL_AMBIGUOUS_IDENTIFIER',
@@ -761,7 +813,7 @@ function getObjectAlreadyExists(error: PostgresEngineError, objectType?: Exclude
 function getObjectStateError(
     error: PostgresEngineError,
     objectStateErrorType?: 'dependent objects still exist' | 'object in use' | 'invalid state' | 'wrong object type',
-    objectType?: ObjectType
+    objectType?: ObjectType,
 ): TsSqlErrorReason {
     return {
         reason: 'SQL_OBJECT_STATE_ERROR',
@@ -801,10 +853,7 @@ function getObjectName(error: PostgresEngineError, objectType?: ObjectType): str
         case 'role':
             return extractQuotedName(error.message || '')
         default:
-            return stringValue(error.tableName)
-                || stringValue(error.columnName)
-                || stringValue(error.constraintName)
-                || extractQuotedName(error.message || '')
+            return stringValue(error.tableName) || stringValue(error.columnName) || stringValue(error.constraintName) || extractQuotedName(error.message || '')
     }
 }
 
@@ -845,8 +894,7 @@ function extractPostgresLimit(message: string): number | undefined {
 /** Whether the message is about the parameters sent: a wrong number of them, or a parameter that doesn't exist. */
 function isPostgresInvalidParameterMessage(message: string): boolean {
     const lower = message.toLowerCase()
-    return lower.includes('bind message supplies')
-        || lower.includes('there is no parameter $')
+    return lower.includes('bind message supplies') || lower.includes('there is no parameter $')
 }
 
 /**
@@ -855,7 +903,7 @@ function isPostgresInvalidParameterMessage(message: string): boolean {
  */
 function getPostgresInvalidParameterDetails(
     message: string,
-    fallbackParameterErrorType: ParameterErrorType
+    fallbackParameterErrorType: ParameterErrorType,
 ): {
     parameterErrorType: ParameterErrorType
     parameterIndex?: number | undefined

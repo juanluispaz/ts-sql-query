@@ -110,7 +110,7 @@ const reservedWords = reservedWordsOf({
     WHEN: true,
     WHERE: true,
     WINDOW: true,
-    WITH: true
+    WITH: true,
 })
 
 /** Whether the word, in any case, is quoted when it is an identifier */

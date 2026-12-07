@@ -55,10 +55,10 @@ export class MariaDBPoolQueryRunner extends AbstractPoolQueryRunner {
         return queryRunnerParamBindings.MariaDBPoolQueryRunner(params, value, type)
     }
     protected createQueryRunner(): Promise<QueryRunner> {
-        return this.pool.getConnection().then(mariaDBConnection => new MariaDBQueryRunner(mariaDBConnection, this.queryRunnerConfig))
+        return this.pool.getConnection().then((mariaDBConnection) => new MariaDBQueryRunner(mariaDBConnection, this.queryRunnerConfig))
     }
     protected releaseQueryRunner(queryRunner: QueryRunner): void {
-        (queryRunner.getNativeRunner() as PoolConnection).release().catch(ignoreReleaseFailure)
+        ;(queryRunner.getNativeRunner() as PoolConnection).release().catch(ignoreReleaseFailure)
     }
 
     override getErrorReason(error: unknown): TsSqlErrorReason {
@@ -74,5 +74,4 @@ export class MariaDBPoolQueryRunner extends AbstractPoolQueryRunner {
     static isSqlError(error: unknown): boolean {
         return MariaDBQueryRunner.isSqlError(error)
     }
-
 }

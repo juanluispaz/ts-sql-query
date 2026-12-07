@@ -22,10 +22,18 @@ export function roundTo(value: unknown, step: unknown, mode: unknown): unknown {
     const doubled = 2n * (r < 0n ? -r : r)
     let result: bigint
     switch (mode) {
-        case 'trunc': result = q; break
-        case 'floor': result = v < 0n ? away : q; break
-        case 'ceil': result = v > 0n ? away : q; break
-        case 'expand': result = away; break
+        case 'trunc':
+            result = q
+            break
+        case 'floor':
+            result = v < 0n ? away : q
+            break
+        case 'ceil':
+            result = v > 0n ? away : q
+            break
+        case 'expand':
+            result = away
+            break
         default:
             if (doubled > s) {
                 result = away
@@ -60,7 +68,6 @@ export function zonedWall(zoned: unknown): unknown {
     return dateTime.slice(0, dateTime.length - (dateTime.endsWith('Z') ? 1 : 6))
 }
 
-
 /**
  * tsq_duration_part: a part of the ISO 8601 text of a duration, as the same function of the library on the other
  * databases reads it: 'M' the months (its years too), 'D' the days (its weeks too), 'S' the whole seconds of its time,
@@ -73,7 +80,9 @@ export function durationPart(value: unknown, part: unknown): number | null {
     if (value === null || value === undefined) {
         return null
     }
-    const text = String(value as unknown).trim().toUpperCase()
+    const text = String(value as unknown)
+        .trim()
+        .toUpperCase()
     let i = 0
     let sign = 1
     if (text[0] === '-' || text[0] === '+') {
@@ -97,8 +106,26 @@ export function durationPart(value: unknown, part: unknown): number | null {
             if (/[1-9]/.test(number)) {
                 nonzero = true
                 const fraction = Number(((number.split('.')[1] ?? '') + '000000000').slice(0, 9))
-                const index = c === 'Y' ? 0 : c === 'M' && !inTime ? 1 : c === 'W' ? 2 : c === 'D' ? 3 : c === 'H' ? 4 : c === 'M' ? 5
-                    : whole !== 0 ? 6 : fraction >= 1_000_000 ? 7 : fraction >= 1000 ? 8 : 9
+                const index =
+                    c === 'Y'
+                        ? 0
+                        : c === 'M' && !inTime
+                          ? 1
+                          : c === 'W'
+                            ? 2
+                            : c === 'D'
+                              ? 3
+                              : c === 'H'
+                                ? 4
+                                : c === 'M'
+                                  ? 5
+                                  : whole !== 0
+                                    ? 6
+                                    : fraction >= 1_000_000
+                                      ? 7
+                                      : fraction >= 1000
+                                        ? 8
+                                        : 9
                 largest = Math.min(largest, index)
             }
             if (part === 'M' && !inTime && c === 'Y') {
@@ -117,8 +144,15 @@ export function durationPart(value: unknown, part: unknown): number | null {
                 result += whole
             } else if (part === 'N' && c === 'S' && number.includes('.')) {
                 result = Number((number.split('.')[1]! + '000000000').slice(0, 9))
-            } else if ((part === 'years' && !inTime && c === 'Y') || (part === 'months' && !inTime && c === 'M') || (part === 'weeks' && c === 'W') || (part === 'days' && c === 'D')
-                || (part === 'hours' && inTime && c === 'H') || (part === 'minutes' && inTime && c === 'M') || (part === 'seconds' && c === 'S')) {
+            } else if (
+                (part === 'years' && !inTime && c === 'Y') ||
+                (part === 'months' && !inTime && c === 'M') ||
+                (part === 'weeks' && c === 'W') ||
+                (part === 'days' && c === 'D') ||
+                (part === 'hours' && inTime && c === 'H') ||
+                (part === 'minutes' && inTime && c === 'M') ||
+                (part === 'seconds' && c === 'S')
+            ) {
                 result = whole
             }
             number = ''
@@ -158,7 +192,16 @@ function bigintArgument(value: unknown): bigint | null {
  * and the weeks of the days to the weeks too ('week'); the time is written in hours, minutes and seconds ('week', 'day', 'hour'), minutes and seconds
  * ('minute') or seconds ('second'); every field with the sign of the duration; null when a field is null
  */
-export function durationText(years: unknown, months: unknown, weeks: unknown, days: unknown, hours: unknown, minutes: unknown, nanoseconds: unknown, unit: unknown): string | null {
+export function durationText(
+    years: unknown,
+    months: unknown,
+    weeks: unknown,
+    days: unknown,
+    hours: unknown,
+    minutes: unknown,
+    nanoseconds: unknown,
+    unit: unknown,
+): string | null {
     if (typeof nanoseconds === 'string' && !/^-?\d+$/.test(nanoseconds)) {
         // The nanoseconds given as text are a real: SQLite turned an integer that overflowed its 64 bits (a difference
         // of more than 292 years) into one, which has lost digits
@@ -250,9 +293,32 @@ function roundsAway(num: bigint, den: bigint, mode: string, negative: boolean, r
     if (num >= den) {
         return true
     }
-    const unsigned = mode === 'ceil' ? (negative ? 'zero' : 'infinity') : mode === 'floor' ? (negative ? 'infinity' : 'zero')
-        : mode === 'halfCeil' ? (negative ? 'halfZero' : 'halfInfinity') : mode === 'halfFloor' ? (negative ? 'halfInfinity' : 'halfZero')
-            : mode === 'expand' ? 'infinity' : mode === 'trunc' ? 'zero' : mode === 'halfExpand' ? 'halfInfinity' : mode === 'halfTrunc' ? 'halfZero' : 'halfEven'
+    const unsigned =
+        mode === 'ceil'
+            ? negative
+                ? 'zero'
+                : 'infinity'
+            : mode === 'floor'
+              ? negative
+                  ? 'infinity'
+                  : 'zero'
+              : mode === 'halfCeil'
+                ? negative
+                    ? 'halfZero'
+                    : 'halfInfinity'
+                : mode === 'halfFloor'
+                  ? negative
+                      ? 'halfInfinity'
+                      : 'halfZero'
+                  : mode === 'expand'
+                    ? 'infinity'
+                    : mode === 'trunc'
+                      ? 'zero'
+                      : mode === 'halfExpand'
+                        ? 'halfInfinity'
+                        : mode === 'halfTrunc'
+                          ? 'halfZero'
+                          : 'halfEven'
     if (unsigned === 'zero') {
         return false
     }
@@ -266,9 +332,18 @@ function roundsAway(num: bigint, den: bigint, mode: string, negative: boolean, r
     return unsigned === 'halfInfinity' || (unsigned === 'halfEven' && !r1IsEven)
 }
 
-const nanosecondsOfUnit: Record<string, bigint | undefined> = Object.setPrototypeOf({
-    day: 86_400_000_000_000n, hour: 3_600_000_000_000n, minute: 60_000_000_000n, second: 1_000_000_000n, millisecond: 1_000_000n, microsecond: 1000n, nanosecond: 1n,
-} satisfies Record<string, bigint | undefined>, null)
+const nanosecondsOfUnit: Record<string, bigint | undefined> = Object.setPrototypeOf(
+    {
+        day: 86_400_000_000_000n,
+        hour: 3_600_000_000_000n,
+        minute: 60_000_000_000n,
+        second: 1_000_000_000n,
+        millisecond: 1_000_000n,
+        microsecond: 1000n,
+        nanosecond: 1n,
+    } satisfies Record<string, bigint | undefined>,
+    null,
+)
 
 /**
  * tsq_duration_round: the duration from one date and time (its year, month, day and nanoseconds of the day) to another,
@@ -276,12 +351,37 @@ const nanosecondsOfUnit: Record<string, bigint | undefined> = Object.setPrototyp
  * unit, the increment and the mode given (the mode of until: since passes it negated, and -1 as sign to negate the
  * result), as Temporal rounds it to the calendar from the first date; its ISO 8601 text. A date is one at 00:00
  */
-export function durationRound(year1: unknown, month1: unknown, day1: unknown, nanoseconds1: unknown, year2: unknown, month2: unknown, day2: unknown, nanoseconds2: unknown, largestUnit: unknown, smallestUnit: unknown, roundingIncrement: unknown, roundingMode: unknown, negation: unknown): string | null {
+export function durationRound(
+    year1: unknown,
+    month1: unknown,
+    day1: unknown,
+    nanoseconds1: unknown,
+    year2: unknown,
+    month2: unknown,
+    day2: unknown,
+    nanoseconds2: unknown,
+    largestUnit: unknown,
+    smallestUnit: unknown,
+    roundingIncrement: unknown,
+    roundingMode: unknown,
+    negation: unknown,
+): string | null {
     const ns1 = bigintArgument(nanoseconds1)
     const ns2 = bigintArgument(nanoseconds2)
     const increment = bigintArgument(roundingIncrement)
     const resultSign = bigintArgument(negation)
-    if (year1 === null || month1 === null || day1 === null || year2 === null || month2 === null || day2 === null || ns1 === null || ns2 === null || increment === null || resultSign === null) {
+    if (
+        year1 === null ||
+        month1 === null ||
+        day1 === null ||
+        year2 === null ||
+        month2 === null ||
+        day2 === null ||
+        ns1 === null ||
+        ns2 === null ||
+        increment === null ||
+        resultSign === null
+    ) {
         return null
     }
     const y1 = Number(year1)
@@ -330,7 +430,7 @@ export function durationRound(year1: unknown, month1: unknown, day1: unknown, na
         months = BigInt(k) - years * 12n
         days = BigInt(e2Adjusted - daysOfDatePlusMonths(y1, m1, d1, k))
     }
-    const sign = (BigInt(e2 - e1) * day + ns2 - ns1) < 0n ? -1n : 1n
+    const sign = BigInt(e2 - e1) * day + ns2 - ns1 < 0n ? -1n : 1n
     if (smallest === 'year' || smallest === 'month' || smallest === 'week') {
         let r1: bigint
         let startMonths = years * 12n + months
@@ -338,15 +438,15 @@ export function durationRound(year1: unknown, month1: unknown, day1: unknown, na
         let startWeeks = 0n
         let endWeeks = 0n
         if (smallest === 'year') {
-            r1 = years / increment * increment
+            r1 = (years / increment) * increment
             startMonths = r1 * 12n
             endMonths = (r1 + increment * sign) * 12n
         } else if (smallest === 'month') {
-            r1 = months / increment * increment
+            r1 = (months / increment) * increment
             startMonths = years * 12n + r1
             endMonths = startMonths + increment * sign
         } else {
-            r1 = (largest === 'week' ? weeks : days / 7n) / increment * increment
+            r1 = ((largest === 'week' ? weeks : days / 7n) / increment) * increment
             startWeeks = r1
             endWeeks = r1 + increment * sign
         }
@@ -369,7 +469,12 @@ export function durationRound(year1: unknown, month1: unknown, day1: unknown, na
             months = 0n
         } else if (smallest === 'month') {
             months = units
-            if (up && largest === 'year' && sign * BigInt(daysOfDatePlusMonths(y1, m1, d1, Number(years * 12n + units)) - daysOfDatePlusMonths(y1, m1, d1, Number((years + sign) * 12n))) >= 0n) {
+            if (
+                up &&
+                largest === 'year' &&
+                sign * BigInt(daysOfDatePlusMonths(y1, m1, d1, Number(years * 12n + units)) - daysOfDatePlusMonths(y1, m1, d1, Number((years + sign) * 12n))) >=
+                    0n
+            ) {
                 years += sign
                 months = 0n
             }
@@ -395,7 +500,11 @@ export function durationRound(year1: unknown, month1: unknown, day1: unknown, na
             weeks += sign
             days = 0n
             time = 0n
-        } else if (expanded && largest !== 'week' && reachesEnd(sign, e2 - daysOfDatePlusMonths(y1, m1, d1, Number(years * 12n + months + sign)), ns2 - ns1 + rounded - toRound)) {
+        } else if (
+            expanded &&
+            largest !== 'week' &&
+            reachesEnd(sign, e2 - daysOfDatePlusMonths(y1, m1, d1, Number(years * 12n + months + sign)), ns2 - ns1 + rounded - toRound)
+        ) {
             days = 0n
             time = 0n
             if (largest === 'year' && reachesEnd(sign, e2 - daysOfDatePlusMonths(y1, m1, d1, Number((years + sign) * 12n)), ns2 - ns1 + rounded - toRound)) {
@@ -447,7 +556,17 @@ function exactQuotient(a: bigint, b: bigint): number {
  * counted from it, a month or a year with the days of the calendar there; without one a day is 24 hours, and a
  * duration with months or weeks, or a unit of them, is an error. A double, rounded once; null when an argument is null
  */
-export function durationTotal(months: unknown, weeks: unknown, days: unknown, seconds: unknown, nanoseconds: unknown, year: unknown, month: unknown, dayOfMonth: unknown, unit: unknown): number | null {
+export function durationTotal(
+    months: unknown,
+    weeks: unknown,
+    days: unknown,
+    seconds: unknown,
+    nanoseconds: unknown,
+    year: unknown,
+    month: unknown,
+    dayOfMonth: unknown,
+    unit: unknown,
+): number | null {
     if (typeof nanoseconds === 'string' && !/^-?\d+$/.test(nanoseconds)) {
         // The nanoseconds of a difference given as text are a real: SQLite turned an integer that overflowed its 64 bits
         // (a difference of more than 292 years) into one, which has lost digits
@@ -526,7 +645,17 @@ export function durationTotal(months: unknown, weeks: unknown, days: unknown, se
  * the other databases: a duration with years, months or weeks is an error, a day is 24 hours, and the sum is balanced up
  * to the largest field of the two; its ISO 8601 text. Null when an argument is null
  */
-export function durationAdd(largest1: unknown, days1: unknown, seconds1: unknown, nanoseconds1: unknown, largest2: unknown, days2: unknown, seconds2: unknown, nanoseconds2: unknown, sign: unknown): string | null {
+export function durationAdd(
+    largest1: unknown,
+    days1: unknown,
+    seconds1: unknown,
+    nanoseconds1: unknown,
+    largest2: unknown,
+    days2: unknown,
+    seconds2: unknown,
+    nanoseconds2: unknown,
+    sign: unknown,
+): string | null {
     const d1 = bigintArgument(days1)
     const s1 = bigintArgument(seconds1)
     const n1 = bigintArgument(nanoseconds1)
@@ -649,9 +778,9 @@ function plusDuration(value: unknown, duration: unknown, sign: unknown, date: bo
     const start = first.getTime()
     let time = start + (date ? 0 : parts.nanoseconds / 1000000)
     if (date) {
-        time += (s * days + Math.trunc(s * seconds / 86400)) * 86400000
+        time += (s * days + Math.trunc((s * seconds) / 86400)) * 86400000
     } else {
-        time += s * days * 86400000 + Math.round((s * seconds + s * nanoseconds / 1000000000) * 1000)
+        time += s * days * 86400000 + Math.round((s * seconds + (s * nanoseconds) / 1000000000) * 1000)
     }
     return textOfTime(time, date)
 }
@@ -663,7 +792,17 @@ function textOfTime(milliseconds: number, date: boolean): string {
     if (date) {
         return day
     }
-    return day + ' ' + pad(value.getUTCHours(), 2) + ':' + pad(value.getUTCMinutes(), 2) + ':' + pad(value.getUTCSeconds(), 2) + '.' + pad(value.getUTCMilliseconds(), 3)
+    return (
+        day +
+        ' ' +
+        pad(value.getUTCHours(), 2) +
+        ':' +
+        pad(value.getUTCMinutes(), 2) +
+        ':' +
+        pad(value.getUTCSeconds(), 2) +
+        '.' +
+        pad(value.getUTCMilliseconds(), 3)
+    )
 }
 
 /** tsq_date_plus_duration: a date plus a duration, as the date functions add it (see plusDuration) */
@@ -688,7 +827,15 @@ export function instantPlusDuration(value: unknown, duration: unknown, sign: unk
  * tsq_duration_round_of: the duration from one date and time to another (their texts, YYYY-MM-DD HH:MM:SS.SSS, as the
  * date functions write them) rounded to the calendar, as tsq_duration_round of their parts
  */
-export function durationRoundOf(one: unknown, two: unknown, largestUnit: unknown, smallestUnit: unknown, increment: unknown, mode: unknown, negation: unknown): unknown {
+export function durationRoundOf(
+    one: unknown,
+    two: unknown,
+    largestUnit: unknown,
+    smallestUnit: unknown,
+    increment: unknown,
+    mode: unknown,
+    negation: unknown,
+): unknown {
     const a = dateTimeParts(one)
     const b = dateTimeParts(two)
     if (!a || !b) {
@@ -698,7 +845,7 @@ export function durationRoundOf(one: unknown, two: unknown, largestUnit: unknown
 }
 
 /** The year, the month, the day and the nanoseconds of the day of a text YYYY-MM-DD HH:MM:SS.SSS, or undefined */
-function dateTimeParts(value: unknown): { year: number, month: number, day: number, nanoseconds: number } | undefined {
+function dateTimeParts(value: unknown): { year: number; month: number; day: number; nanoseconds: number } | undefined {
     if (value === null || value === undefined) {
         return undefined
     }
@@ -713,12 +860,32 @@ function dateTimeParts(value: unknown): { year: number, month: number, day: numb
 
 /** tsq_duration_sum: two ISO 8601 texts of durations added (sign 1) or subtracted (-1), as tsq_duration_add of their parts */
 export function durationSum(one: unknown, two: unknown, sign: unknown): string | null {
-    return durationAdd(durationPart(one, 'largest'), durationPart(one, 'days'), durationPart(one, 'S'), durationPart(one, 'N'), durationPart(two, 'largest'), durationPart(two, 'days'), durationPart(two, 'S'), durationPart(two, 'N'), sign)
+    return durationAdd(
+        durationPart(one, 'largest'),
+        durationPart(one, 'days'),
+        durationPart(one, 'S'),
+        durationPart(one, 'N'),
+        durationPart(two, 'largest'),
+        durationPart(two, 'days'),
+        durationPart(two, 'S'),
+        durationPart(two, 'N'),
+        sign,
+    )
 }
 
 /** tsq_duration_total_of: the ISO 8601 text of a duration in a unit, as tsq_duration_total of its parts */
 export function durationTotalOf(value: unknown, year: unknown, month: unknown, dayOfMonth: unknown, unit: unknown): number | null {
-    return durationTotal(durationPart(value, 'M'), durationPart(value, 'weeks'), durationPart(value, 'days'), durationPart(value, 'S'), durationPart(value, 'N'), year, month, dayOfMonth, unit)
+    return durationTotal(
+        durationPart(value, 'M'),
+        durationPart(value, 'weeks'),
+        durationPart(value, 'days'),
+        durationPart(value, 'S'),
+        durationPart(value, 'N'),
+        year,
+        month,
+        dayOfMonth,
+        unit,
+    )
 }
 
 /** The days from 1970-01-01 to a date plus a number of weeks, months or years ('week', 'month', 'year'), the day kept in the month */

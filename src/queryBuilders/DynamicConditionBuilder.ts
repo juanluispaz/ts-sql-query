@@ -35,12 +35,15 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
 
     processFilter(filter: DynamicFilter<any, any>, definitionColumns: QueryColumns, extension: any, prefix: string): ValueSource<any, BooleanType, any> {
         let result: ValueSource<any, BooleanType, any> = createIfValueAlwaysNoop('required')
-        
+
         if (filter === null || filter === undefined) {
             return result
         }
         if (typeof filter !== 'object' || filter instanceof Date || isTemporalValue(filter)) {
-            throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value: filter, path: prefix }, 'Invalid dynamic filter condition received; an object is expected. Received value: ' + String(filter as unknown))
+            throw new TsSqlProcessingError(
+                { reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value: filter, path: prefix },
+                'Invalid dynamic filter condition received; an object is expected. Received value: ' + String(filter as unknown),
+            )
         }
 
         for (const key in filter) {
@@ -51,7 +54,10 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                     continue
                 }
                 if (!Array.isArray(value)) {
-                    throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value: filter, path: prefix }, 'The and conjunction expect an array as value')
+                    throw new TsSqlProcessingError(
+                        { reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value: filter, path: prefix },
+                        'The and conjunction expect an array as value',
+                    )
                 }
                 condition = this.processAndFilter(value, definitionColumns, extension, prefix)
             } else if (key === 'or') {
@@ -59,7 +65,10 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                     continue
                 }
                 if (!Array.isArray(value)) {
-                    throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value: filter, path: prefix }, 'The or conjunction expect an array as value')
+                    throw new TsSqlProcessingError(
+                        { reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value: filter, path: prefix },
+                        'The or conjunction expect an array as value',
+                    )
                 }
                 condition = this.processOrFilter(value, definitionColumns, extension, prefix)
             } else if (key === 'not') {
@@ -75,13 +84,22 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
             } else {
                 const column = Object.hasOwn(definitionColumns, key) ? definitionColumns[key] : undefined
                 if (!column || !isUsableValue(column, definitionColumns)) {
-                    throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_UNKNOWN_COLUMN', path: joinPath(prefix, key) }, 'Unknown column with name "' + joinPath(prefix, key) + '" provided as dynamic filter condition')
+                    throw new TsSqlProcessingError(
+                        { reason: 'DYNAMIC_CONDITION_UNKNOWN_COLUMN', path: joinPath(prefix, key) },
+                        'Unknown column with name "' + joinPath(prefix, key) + '" provided as dynamic filter condition',
+                    )
                 }
                 if (value === null || value === undefined) {
                     continue
                 }
                 if (typeof value !== 'object' || value instanceof Date || isTemporalValue(value)) {
-                    throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value, path: joinPath(prefix, key) }, 'Invalid dynamic filter condition received for the column "' + joinPath(prefix, key) + '"; an object is expected. Received value: ' + String(value))
+                    throw new TsSqlProcessingError(
+                        { reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value, path: joinPath(prefix, key) },
+                        'Invalid dynamic filter condition received for the column "' +
+                            joinPath(prefix, key) +
+                            '"; an object is expected. Received value: ' +
+                            String(value),
+                    )
                 }
                 if (isValueSource(column)) {
                     condition = this.processColumnFilter(value, column, extension, joinPath(prefix, key))
@@ -120,7 +138,10 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
             const valueClass = classOf(valueSource) as FilterOperationsClass
             const operation = filterMethodOf(valueClass, key)
             if (operation === undefined) {
-                throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path: column, name: key }, 'Unknown operation with name "' + key + '" for the column "' + column + '" provided as dynamic filter condition')
+                throw new TsSqlProcessingError(
+                    { reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path: column, name: key },
+                    'Unknown operation with name "' + key + '" for the column "' + column + '" provided as dynamic filter condition',
+                )
             }
 
             if (!this.sqlBuilder._isValue(value)) {
@@ -184,7 +205,10 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 continue
             }
 
-            throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path, name: key }, 'Unknown operation with name "' + key + '" for "' + path + '" provided as dynamic filter condition')
+            throw new TsSqlProcessingError(
+                { reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path, name: key },
+                'Unknown operation with name "' + key + '" for "' + path + '" provided as dynamic filter condition',
+            )
         }
         return result
     }
@@ -224,14 +248,37 @@ interface ExtensionErrorDetails {
 function extensionConditionOf(extensionResult: unknown, value: unknown, path: string, name: string, isRule: boolean): ValueSource<any, BooleanType, any> {
     let error: TsSqlProcessingError
     if (!isValueSource(extensionResult)) {
-        error = new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE', processedValue: value, returnedValue: extensionResult, path, extensionName: name }, 'Invalid return type for the ' + (isRule ? 'rule ' + name + ' at ' + path : 'extension ' + path) + '. Expected a boolean value source, but found ' + extensionResult + '. Processed value: ' + value)
+        error = new TsSqlProcessingError(
+            { reason: 'DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE', processedValue: value, returnedValue: extensionResult, path, extensionName: name },
+            'Invalid return type for the ' +
+                (isRule ? 'rule ' + name + ' at ' + path : 'extension ' + path) +
+                '. Expected a boolean value source, but found ' +
+                extensionResult +
+                '. Processed value: ' +
+                value,
+        )
     } else {
         const nodeValueSource = asNodeValueSource(extensionResult)
         if (isBooleanValueSource(nodeValueSource) || isIfValueAlwaysNoop(extensionResult)) {
             return extensionResult as ValueSource<any, BooleanType, any>
         }
         const returnedTypeName = valueSourceTypeNameOf(nodeValueSource)
-        error = new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE', processedValue: value, returnedValue: extensionResult, returnedTypeName, path, extensionName: name }, 'Invalid return type for the ' + (isRule ? 'rule ' + name + ' at ' + path : 'extension ' + path) + '. Expected a boolean value source, but found a value source with type ' + returnedTypeName + '. Processed value: ' + value)
+        error = new TsSqlProcessingError(
+            {
+                reason: 'DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE',
+                processedValue: value,
+                returnedValue: extensionResult,
+                returnedTypeName,
+                path,
+                extensionName: name,
+            },
+            'Invalid return type for the ' +
+                (isRule ? 'rule ' + name + ' at ' + path : 'extension ' + path) +
+                '. Expected a boolean value source, but found a value source with type ' +
+                returnedTypeName +
+                '. Processed value: ' +
+                value,
+        )
     }
     const details: ExtensionErrorDetails = isRule
         ? { path, rule: name, extensionResult, processedValue: value }
@@ -261,9 +308,29 @@ function conditionOf(result: unknown, value: unknown, column: string, key: strin
             return result as ValueSource<any, BooleanType, any>
         }
         const returnedTypeName = valueSourceTypeNameOf(nodeValueSource)
-        throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_OPERATION_RETURN_TYPE', processedValue: value, returnedTypeName, path: column, name: key }, 'Invalid return type for the operation ' + key + ' at ' + column + '. Expected a boolean value source, but found a value source with type ' + returnedTypeName + '. Processed value: ' + value)
+        throw new TsSqlProcessingError(
+            { reason: 'DYNAMIC_CONDITION_INVALID_OPERATION_RETURN_TYPE', processedValue: value, returnedTypeName, path: column, name: key },
+            'Invalid return type for the operation ' +
+                key +
+                ' at ' +
+                column +
+                '. Expected a boolean value source, but found a value source with type ' +
+                returnedTypeName +
+                '. Processed value: ' +
+                value,
+        )
     }
-    throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_OPERATION_RETURN_TYPE', processedValue: value, path: column, name: key }, 'Invalid return type for the operation ' + key + ' at ' + column + '. Expected a boolean value source, but found ' + result + '. Processed value: ' + value)
+    throw new TsSqlProcessingError(
+        { reason: 'DYNAMIC_CONDITION_INVALID_OPERATION_RETURN_TYPE', processedValue: value, path: column, name: key },
+        'Invalid return type for the operation ' +
+            key +
+            ' at ' +
+            column +
+            '. Expected a boolean value source, but found ' +
+            result +
+            '. Processed value: ' +
+            value,
+    )
 }
 
 /**
@@ -273,7 +340,10 @@ function conditionOf(result: unknown, value: unknown, column: string, key: strin
 function operationFor(valueSource: any, operation: string, column: string, key: string): (value?: any) => any {
     const method = valueSource[operation]
     if (typeof method !== 'function') {
-        throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path: column, name: key }, 'Unknown operation with name "' + key + '" for the column "' + column + '" provided as dynamic filter condition')
+        throw new TsSqlProcessingError(
+            { reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path: column, name: key },
+            'Unknown operation with name "' + key + '" for the column "' + column + '" provided as dynamic filter condition',
+        )
     }
     return method
 }

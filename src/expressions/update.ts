@@ -2,14 +2,30 @@ import type { ForUseInLeftJoin, TableOrViewLike, ResolvedShape } from '../tables
 import type { HasSource, OfDB, OfSameDB } from '../vocabulary/sources.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { from, source, using, queryState, resultType } from '../vocabulary/marks.js'
-import type { InputOfColumn, InputOfOptionalColumn, PartialInputOfGroup, ShapeOfColumns, UpdateValuesOfGroup, ColumnPathsOf, ColumnsKeyOf, OptionalColumnsForSetOf, RequiredColumnsForSetOf } from '../complexProjections/columnGroups.js'
+import type {
+    InputOfColumn,
+    InputOfOptionalColumn,
+    PartialInputOfGroup,
+    ShapeOfColumns,
+    UpdateValuesOfGroup,
+    ColumnPathsOf,
+    ColumnsKeyOf,
+    OptionalColumnsForSetOf,
+    RequiredColumnsForSetOf,
+} from '../complexProjections/columnGroups.js'
 import type { ColumnsForSetOf, ColumnsForSetOfWithShape, ResolveShape } from '../tables/tableOrViewTypes.js'
 import type { WritableDBColumn } from '../tables/Column.js'
 import type { NNoTableOrViewRequiredFrom, NOldValuesFrom, NSource } from '../vocabulary/sourceName.js'
 import type { DataToProject } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
-import type { AnyValueSource, ExecutableUpdateQueryLike, ValueSourceOf, ValueSourceValueType, ValueSourceValueTypeForResult } from '../typeSystem/valueSource.js'
+import type {
+    AnyValueSource,
+    ExecutableUpdateQueryLike,
+    ValueSourceOf,
+    ValueSourceValueType,
+    ValueSourceValueTypeForResult,
+} from '../typeSystem/valueSource.js'
 import type { LogicalValueSourceLike } from '../typeSystem/base.js'
 import type { CompileError, CompileErrorInThisState, NotOnThisDatabase } from '../vocabulary/compileErrors.js'
 
@@ -37,7 +53,8 @@ export interface UpdateExpressionBase<TABLE extends HasSource<any>, USING extend
     [using]: USING
 }
 
-export interface ExecutableUpdate<TABLE extends HasSource<any>, USING extends HasSource<any>> extends UpdateExpressionBase<TABLE, USING>, ExecutableUpdateQueryLike<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, number> {
+export interface ExecutableUpdate<TABLE extends HasSource<any>, USING extends HasSource<any>>
+    extends UpdateExpressionBase<TABLE, USING>, ExecutableUpdateQueryLike<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, number> {
     /**
      * Executes the update and gives the number of updated rows. With `min` or `max`, the promise is rejected when the
      * number is lower (`MINIMUM_ROWS_NOT_REACHED`) or greater (`MAXIMUM_ROWS_EXCEEDED`); the database has already
@@ -71,7 +88,14 @@ export type UpdateFromState = 'no from or join' | 'one from' | 'several from' | 
  * An update as it is built. Each method returns a new query and leaves the one it is called on as it was, so a query
  * can be refined in several ways from the same starting point. SHAPE is the shape given with shapedAs, or undefined.
  */
-export interface UpdateExpression<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, FROM extends UpdateFromState> extends UpdateExpressionBase<TABLE, USING> {
+export interface UpdateExpression<
+    TABLE extends HasSource<any>,
+    USING extends HasSource<any>,
+    SHAPE,
+    WHERE extends UpdateWhereState,
+    SETS extends UpdateSetsState,
+    FROM extends UpdateFromState,
+> extends UpdateExpressionBase<TABLE, USING> {
     // What makes it an update ready to execute, which a fragment can contain, once it has its values and its where
     [source]: NNoTableOrViewRequiredFrom<TABLE[typeof source]>
     [queryState]: [SETS, WHERE] extends ['sets', 'where given' | 'where optional'] ? 'ExecutableUpdateQuery' : 'UpdateQueryNotReady'
@@ -86,15 +110,19 @@ export interface UpdateExpression<TABLE extends HasSource<any>, USING extends Ha
     shapedAs: SHAPE extends ResolvedShape<any>
         ? CompileError<'shapedAs gives the shape once: add to it with extendShape(...)'>
         : SETS extends 'sets'
-        ? CompileError<'shapedAs goes before the values: call it before set(...)'>
-        : <NEW_SHAPE extends UpdateShape<TABLE, USING>>(shape: NEW_SHAPE) => UpdateExpression<TABLE, USING, ResolveShape<TABLE, NEW_SHAPE>, WHERE, SETS, CloseJoin<FROM>>
+          ? CompileError<'shapedAs goes before the values: call it before set(...)'>
+          : <NEW_SHAPE extends UpdateShape<TABLE, USING>>(
+                shape: NEW_SHAPE,
+            ) => UpdateExpression<TABLE, USING, ResolveShape<TABLE, NEW_SHAPE>, WHERE, SETS, CloseJoin<FROM>>
     /**
      * Adds properties to the shape given with `shapedAs`. A property of the shape can't change: trying it throws an
      * error with the reason `INVALID_SHAPE_OVERRIDE`. A `set` called before it left out the properties the shape didn't
      * have yet
      */
     extendShape: SHAPE extends ResolvedShape<any>
-        ? <EXTEND_SHAPE extends UpdateShape<TABLE, USING>>(shape: EXTEND_SHAPE) => UpdateExpression<TABLE, USING, SHAPE & ResolveShape<TABLE, EXTEND_SHAPE>, WHERE, SETS, CloseJoin<FROM>>
+        ? <EXTEND_SHAPE extends UpdateShape<TABLE, USING>>(
+              shape: EXTEND_SHAPE,
+          ) => UpdateExpression<TABLE, USING, SHAPE & ResolveShape<TABLE, EXTEND_SHAPE>, WHERE, SETS, CloseJoin<FROM>>
         : CompileError<'extendShape adds to a shape: give it first with shapedAs(...)'>
     /**
      * Starts the values to update, empty, to add them with the other methods; with `columns`, as `set`. If no column is
@@ -218,7 +246,10 @@ export interface UpdateExpression<TABLE extends HasSource<any>, USING extends Ha
      * missing when it is null, undefined, an empty string (unless the connection allows empty strings) or an empty
      * array
      */
-    disallowIfNoValue(errorMessage: string, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfNoValue(
+        errorMessage: string,
+        ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]
+    ): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
     /**
      * Throws an error when it is called, so the query is never executed, if one of the listed columns is not set, or
      * set with a missing value. It checks the values set so far. The error is the one given, or one with the reason
@@ -232,7 +263,10 @@ export interface UpdateExpression<TABLE extends HasSource<any>, USING extends Ha
      * checks the values set so far. The error is the one given, or one with the reason `DISALLOWED_BY_QUERY_RULE` and
      * the message given; either way, `disallowedProperty` has the column
      */
-    disallowAnyOtherSet(errorMessage: string, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowAnyOtherSet(
+        errorMessage: string,
+        ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]
+    ): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
     /**
      * Throws an error when it is called, so the query is never executed, if a column that is not listed is set. It
      * checks the values set so far. The error is the one given, or one with the reason `DISALLOWED_BY_QUERY_RULE` and
@@ -250,7 +284,10 @@ export interface UpdateExpression<TABLE extends HasSource<any>, USING extends Ha
     /** As `setIfNotSet`, only when `when` is true; when it is false, the query stays as it is */
     setIfNotSetWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
     /** As `setIfNotSetIfValue`, only when `when` is true; when it is false, the query stays as it is */
-    setIfNotSetIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfNotSetIfValueWhen(
+        when: boolean,
+        columns: OptionalUpdateSets<TABLE, USING, SHAPE>,
+    ): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
     /** As `ignoreIfSet`, only when `when` is true; when it is false, the query stays as it is */
     ignoreIfSetWhen(when: boolean, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
     /** As `keepOnly`, only when `when` is true; when it is false, the query stays as it is */
@@ -258,11 +295,17 @@ export interface UpdateExpression<TABLE extends HasSource<any>, USING extends Ha
     /** As `setIfHasValue`, only when `when` is true; when it is false, the query stays as it is */
     setIfHasValueWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
     /** As `setIfHasValueIfValue`, only when `when` is true; when it is false, the query stays as it is */
-    setIfHasValueIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfHasValueIfValueWhen(
+        when: boolean,
+        columns: OptionalUpdateSets<TABLE, USING, SHAPE>,
+    ): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
     /** As `setIfHasNoValue`, only when `when` is true; when it is false, the query stays as it is */
     setIfHasNoValueWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
     /** As `setIfHasNoValueIfValue`, only when `when` is true; when it is false, the query stays as it is */
-    setIfHasNoValueIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfHasNoValueIfValueWhen(
+        when: boolean,
+        columns: OptionalUpdateSets<TABLE, USING, SHAPE>,
+    ): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
     /** As `ignoreIfHasValue`, only when `when` is true; when it is false, the query stays as it is */
     ignoreIfHasValueWhen(when: boolean, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
     /** As `ignoreIfHasNoValue`, only when `when` is true; when it is false, the query stays as it is */
@@ -270,25 +313,65 @@ export interface UpdateExpression<TABLE extends HasSource<any>, USING extends Ha
     /** As `ignoreAnySetWithNoValue`, only when `when` is true; when it is false, the query stays as it is */
     ignoreAnySetWithNoValueWhen(when: boolean): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
     /** As `disallowIfSet`, only when `when` is true; when it is false, the query stays as it is */
-    disallowIfSetWhen(when: boolean, errorMessage: string, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfSetWhen(
+        when: boolean,
+        errorMessage: string,
+        ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]
+    ): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
     /** As `disallowIfSet`, only when `when` is true; when it is false, the query stays as it is */
-    disallowIfSetWhen(when: boolean, error: Error, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfSetWhen(
+        when: boolean,
+        error: Error,
+        ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]
+    ): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
     /** As `disallowIfNotSet`, only when `when` is true; when it is false, the query stays as it is */
-    disallowIfNotSetWhen(when: boolean, errorMessage: string, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfNotSetWhen(
+        when: boolean,
+        errorMessage: string,
+        ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]
+    ): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
     /** As `disallowIfNotSet`, only when `when` is true; when it is false, the query stays as it is */
-    disallowIfNotSetWhen(when: boolean, error: Error, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfNotSetWhen(
+        when: boolean,
+        error: Error,
+        ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]
+    ): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
     /** As `disallowIfValue`, only when `when` is true; when it is false, the query stays as it is */
-    disallowIfValueWhen(when: boolean, errorMessage: string, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfValueWhen(
+        when: boolean,
+        errorMessage: string,
+        ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]
+    ): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
     /** As `disallowIfValue`, only when `when` is true; when it is false, the query stays as it is */
-    disallowIfValueWhen(when: boolean, error: Error, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfValueWhen(
+        when: boolean,
+        error: Error,
+        ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]
+    ): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
     /** As `disallowIfNoValue`, only when `when` is true; when it is false, the query stays as it is */
-    disallowIfNoValueWhen(when: boolean, errorMessage: string, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfNoValueWhen(
+        when: boolean,
+        errorMessage: string,
+        ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]
+    ): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
     /** As `disallowIfNoValue`, only when `when` is true; when it is false, the query stays as it is */
-    disallowIfNoValueWhen(when: boolean, error: Error, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfNoValueWhen(
+        when: boolean,
+        error: Error,
+        ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]
+    ): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
     /** As `disallowAnyOtherSet`, only when `when` is true; when it is false, the query stays as it is */
-    disallowAnyOtherSetWhen(when: boolean, errorMessage: string, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowAnyOtherSetWhen(
+        when: boolean,
+        errorMessage: string,
+        ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]
+    ): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
     /** As `disallowAnyOtherSet`, only when `when` is true; when it is false, the query stays as it is */
-    disallowAnyOtherSetWhen(when: boolean, error: Error, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowAnyOtherSetWhen(
+        when: boolean,
+        error: Error,
+        ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]
+    ): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
 
     /**
      * Adds a table or view to read in the update, `from <table>`, like the `from` of a select: the condition that
@@ -357,141 +440,172 @@ export interface UpdateExpression<TABLE extends HasSource<any>, USING extends Ha
     returningOneColumn: Ready<TABLE, WHERE, SETS, 'returningOneColumn', ReturningOneColumnFnType<TABLE, USING>>
 }
 
-type UpdateColumnsForSet<TABLE extends HasSource<any>, SHAPE> = SHAPE extends ResolvedShape<any> ? ColumnsForSetOfWithShape<TABLE, SHAPE> : ColumnsForSetOf<TABLE>
+type UpdateColumnsForSet<TABLE extends HasSource<any>, SHAPE> =
+    SHAPE extends ResolvedShape<any> ? ColumnsForSetOfWithShape<TABLE, SHAPE> : ColumnsForSetOf<TABLE>
 
-type Ready<TABLE extends HasSource<any>, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, WHAT extends string, FN> =
-    [SETS, WHERE] extends ['sets', 'where given' | 'where optional'] ? FN
-    : CompileErrorInThisState<TABLE,
-        | (SETS extends 'no sets' ? `${WHAT} needs the values to set first: call set(...)` : never)
-        | (WHERE extends 'where required' ? `${WHAT} needs a where first: add where(...), or start with updateAllowingNoWhere(...) to update every row` : never)
-    >
+type Ready<TABLE extends HasSource<any>, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, WHAT extends string, FN> = [SETS, WHERE] extends [
+    'sets',
+    'where given' | 'where optional',
+]
+    ? FN
+    : CompileErrorInThisState<
+          TABLE,
+          | (SETS extends 'no sets' ? `${WHAT} needs the values to set first: call set(...)` : never)
+          | (WHERE extends 'where required'
+                ? `${WHAT} needs a where first: add where(...), or start with updateAllowingNoWhere(...) to update every row`
+                : never)
+      >
 
 type CloseJoin<FROM extends UpdateFromState> = FROM extends 'join open' ? 'joins' : FROM
 
-type FromFn<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, FROM extends UpdateFromState> =
-    FROM extends 'join open' | 'joins'
+type FromFn<
+    TABLE extends HasSource<any>,
+    USING extends HasSource<any>,
+    SHAPE,
+    WHERE extends UpdateWhereState,
+    SETS extends UpdateSetsState,
+    FROM extends UpdateFromState,
+> = FROM extends 'join open' | 'joins'
     ? CompileError<'from after a join is not available: write the tables of from before the joins'>
-    : <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, FROM extends 'no from or join' ? 'one from' : 'several from'>
+    : <T2 extends TableOrViewLike<any>>(
+          table: T2 & OfSameDB<TABLE>,
+      ) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, FROM extends 'no from or join' ? 'one from' : 'several from'>
 
-type JoinFn<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, FROM extends UpdateFromState> =
-    FROM extends 'several from'
+type JoinFn<
+    TABLE extends HasSource<any>,
+    USING extends HasSource<any>,
+    SHAPE,
+    WHERE extends UpdateWhereState,
+    SETS extends UpdateSetsState,
+    FROM extends UpdateFromState,
+> = FROM extends 'several from'
     ? CompileError<'a join after several tables of from is not available: it would bind only to the last one; write the condition in the where'>
     : FROM extends 'no from or join'
-    ? (
-        // Right after the table of the update, only MariaDB and MySQL write a join; after a table of from, every
+      ? // Right after the table of the update, only MariaDB and MySQL write a join; after a table of from, every
         // database does
         TABLE extends OfDB<'mariaDB' | 'mySql'>
-        ? <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
-        : UpdateJoinNotAvailable<TABLE>
-    )
-    : <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
+          ? <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
+          : UpdateJoinNotAvailable<TABLE>
+      : <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
 
-type LeftJoinFn<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, FROM extends UpdateFromState> =
-    FROM extends 'several from'
+type LeftJoinFn<
+    TABLE extends HasSource<any>,
+    USING extends HasSource<any>,
+    SHAPE,
+    WHERE extends UpdateWhereState,
+    SETS extends UpdateSetsState,
+    FROM extends UpdateFromState,
+> = FROM extends 'several from'
     ? CompileError<'a join after several tables of from is not available: it would bind only to the last one; write the condition in the where'>
     : FROM extends 'no from or join'
-    ? (
-        TABLE extends OfDB<'mariaDB' | 'mySql'>
-        ? <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
-        : UpdateJoinNotAvailable<TABLE>
-    )
-    : <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
+      ? TABLE extends OfDB<'mariaDB' | 'mySql'>
+          ? <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
+          : UpdateJoinNotAvailable<TABLE>
+      : <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
 
-type OnFn<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, FROM extends UpdateFromState> =
-    FROM extends 'join open'
+type OnFn<
+    TABLE extends HasSource<any>,
+    USING extends HasSource<any>,
+    SHAPE,
+    WHERE extends UpdateWhereState,
+    SETS extends UpdateSetsState,
+    FROM extends UpdateFromState,
+> = FROM extends 'join open'
     ? (condition: LogicalValueSourceLike<USING[typeof source], any>) => UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, 'join open'>
     : CompileError<'on goes right after its join: join(...).on(...)'>
 
 // Only MariaDB and MySQL write a join right after the table of the update; the others take the other tables with
 // from(...), and the joins after it
-type UpdateJoinNotAvailable<TABLE extends HasSource<any>> =
-    NotOnThisDatabase<TABLE, 'join right after the table of an update', 'MariaDB and MySQL', 'Add the other table with from(...), and join after it if needed'>
+type UpdateJoinNotAvailable<TABLE extends HasSource<any>> = NotOnThisDatabase<
+    TABLE,
+    'join right after the table of an update',
+    'MariaDB and MySQL',
+    'Add the other table with from(...), and join after it if needed'
+>
 
 export type UpdateSets<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE> = UpdateSetsContent<TABLE, USING[typeof source], SHAPE>
-export type UpdateSetsContent<CONTAINER, ALLOWING extends NSource, SHAPE> = 
+export type UpdateSetsContent<CONTAINER, ALLOWING extends NSource, SHAPE> =
     SHAPE extends ResolvedShape<any>
-    ? (
-        {
-            [P in RequiredColumnsForSetOf<SHAPE>]?: InputTypeOfColumnAllowing<SHAPE, P, ALLOWING>
-        } & {
-            [P in OptionalColumnsForSetOf<SHAPE >]?: InputTypeOfOptionalColumnAllowing<SHAPE, P, ALLOWING>
-        }
-    ): (
-        {
-            [P in RequiredColumnsForSetOf<CONTAINER>]?: InputTypeOfColumnAllowing<CONTAINER, P, ALLOWING>
-        } & {
-            [P in OptionalColumnsForSetOf<CONTAINER>]?: InputTypeOfOptionalColumnAllowing<CONTAINER, P, ALLOWING>
-        }
-    )
+        ? {
+              [P in RequiredColumnsForSetOf<SHAPE>]?: InputTypeOfColumnAllowing<SHAPE, P, ALLOWING>
+          } & {
+              [P in OptionalColumnsForSetOf<SHAPE>]?: InputTypeOfOptionalColumnAllowing<SHAPE, P, ALLOWING>
+          }
+        : {
+              [P in RequiredColumnsForSetOf<CONTAINER>]?: InputTypeOfColumnAllowing<CONTAINER, P, ALLOWING>
+          } & {
+              [P in OptionalColumnsForSetOf<CONTAINER>]?: InputTypeOfOptionalColumnAllowing<CONTAINER, P, ALLOWING>
+          }
 
 type UpdateValueOf<COLUMN> = COLUMN extends AnyValueSource ? ValueSourceValueType<COLUMN> : UpdateValuesOfGroup<COLUMN>
 
-export type UpdateValues<CONTAINER, SHAPE> = 
-    SHAPE extends ResolvedShape<any> 
-    ? (
-        {
-            [P in RequiredColumnsForSetOf<SHAPE>]?: UpdateValueOf<SHAPE[P]>
-        } & {
-            [P in OptionalColumnsForSetOf<SHAPE>]?: UpdateValueOf<SHAPE[P]>
-        }
-    ): (
-        {
-            [P in RequiredColumnsForSetOf<CONTAINER>]?: UpdateValueOf<CONTAINER[P]>
-        } & {
-            [P in OptionalColumnsForSetOf<CONTAINER>]?: UpdateValueOf<CONTAINER[P]>
-        }
-    )
-
-export type UpdateShape<TABLE extends HasSource<any>, USING extends HasSource<any>> = 
-    TABLE extends OfDB<'mariaDB' | 'mySql'>
-    ? ShapeOfColumns<ValueSourceOf<USING[typeof source]> & WritableDBColumn | ColumnPathsOf<TABLE>>
-    : ShapeOfColumns<ValueSourceOf<TABLE[typeof source]> & WritableDBColumn | ColumnPathsOf<TABLE>>
-
-export type OptionalUpdateSets<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE> = OptionalUpdateSetsContent<TABLE, USING[typeof source], SHAPE>
-type OptionalUpdateSetsContent<TABLE, ALLOWING extends NSource, SHAPE> = 
+export type UpdateValues<CONTAINER, SHAPE> =
     SHAPE extends ResolvedShape<any>
-    ? (
-        {
-            [P in RequiredColumnsForSetOf<SHAPE>]?: InputTypeOfColumnAllowing<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
-        } & {
-            [P in OptionalColumnsForSetOf<SHAPE>]?: InputTypeOfOptionalColumnAllowing<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
-        }
-    ) : (
-        {
-            [P in RequiredColumnsForSetOf<TABLE>]?: InputTypeOfColumnAllowing<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
-        } & {
-            [P in OptionalColumnsForSetOf<TABLE>]?: InputTypeOfOptionalColumnAllowing<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
-        }
-    )
+        ? {
+              [P in RequiredColumnsForSetOf<SHAPE>]?: UpdateValueOf<SHAPE[P]>
+          } & {
+              [P in OptionalColumnsForSetOf<SHAPE>]?: UpdateValueOf<SHAPE[P]>
+          }
+        : {
+              [P in RequiredColumnsForSetOf<CONTAINER>]?: UpdateValueOf<CONTAINER[P]>
+          } & {
+              [P in OptionalColumnsForSetOf<CONTAINER>]?: UpdateValueOf<CONTAINER[P]>
+          }
 
-type InputTypeOfColumnAllowing<CONTAINER, K extends ColumnsKeyOf<CONTAINER>, ALLOWING extends NSource, MODE = 'value'> =
-    CONTAINER[K] extends AnyValueSource
+export type UpdateShape<TABLE extends HasSource<any>, USING extends HasSource<any>> =
+    TABLE extends OfDB<'mariaDB' | 'mySql'>
+        ? ShapeOfColumns<(ValueSourceOf<USING[typeof source]> & WritableDBColumn) | ColumnPathsOf<TABLE>>
+        : ShapeOfColumns<(ValueSourceOf<TABLE[typeof source]> & WritableDBColumn) | ColumnPathsOf<TABLE>>
+
+export type OptionalUpdateSets<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE> = OptionalUpdateSetsContent<
+    TABLE,
+    USING[typeof source],
+    SHAPE
+>
+type OptionalUpdateSetsContent<TABLE, ALLOWING extends NSource, SHAPE> =
+    SHAPE extends ResolvedShape<any>
+        ? {
+              [P in RequiredColumnsForSetOf<SHAPE>]?: InputTypeOfColumnAllowing<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
+          } & {
+              [P in OptionalColumnsForSetOf<SHAPE>]?: InputTypeOfOptionalColumnAllowing<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
+          }
+        : {
+              [P in RequiredColumnsForSetOf<TABLE>]?: InputTypeOfColumnAllowing<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
+          } & {
+              [P in OptionalColumnsForSetOf<TABLE>]?: InputTypeOfOptionalColumnAllowing<TABLE, P, ALLOWING, 'ifValue'> | null | undefined
+          }
+
+type InputTypeOfColumnAllowing<CONTAINER, K extends ColumnsKeyOf<CONTAINER>, ALLOWING extends NSource, MODE = 'value'> = CONTAINER[K] extends AnyValueSource
     ? InputOfColumn<CONTAINER[K], ALLOWING>
     : PartialInputOfGroup<CONTAINER[K], ALLOWING, MODE extends 'ifValue' ? null | undefined : never>
 
-type InputTypeOfOptionalColumnAllowing<CONTAINER, K extends ColumnsKeyOf<CONTAINER>, ALLOWING extends NSource, MODE = 'value'> =
-    CONTAINER[K] extends AnyValueSource
+type InputTypeOfOptionalColumnAllowing<
+    CONTAINER,
+    K extends ColumnsKeyOf<CONTAINER>,
+    ALLOWING extends NSource,
+    MODE = 'value',
+> = CONTAINER[K] extends AnyValueSource
     ? InputOfOptionalColumn<CONTAINER[K], ALLOWING>
     : PartialInputOfGroup<CONTAINER[K], ALLOWING, MODE extends 'ifValue' ? null | undefined : never> | null | undefined
 
-
-export interface ExecutableUpdateReturning<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends UpdateExpressionBase<TABLE, USING>, ExecutableUpdateQueryLike<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
+export interface ExecutableUpdateReturning<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT>
+    extends UpdateExpressionBase<TABLE, USING>, ExecutableUpdateQueryLike<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
     /**
      * Executes the update and gives the returned row, or `null` when no row was updated. More than one row rejects the
      * promise (`MORE_THAN_ONE_ROW`), after the database has updated them
      */
-    executeUpdateNoneOrOne(): Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] }) | null>
+    executeUpdateNoneOrOne(): Promise<(COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] }) | null>
     /**
      * Executes the update and gives the returned row. No row rejects the promise (`NO_RESULT`), and more than one too
      * (`MORE_THAN_ONE_ROW`), after the database has updated them
      */
-    executeUpdateOne(): Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] })>
+    executeUpdateOne(): Promise<COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] }>
     /**
      * Executes the update and gives the returned rows, an empty array when none was updated. With `min` or `max`, the
      * promise is rejected when the number of rows is lower (`MINIMUM_ROWS_NOT_REACHED`) or greater
      * (`MAXIMUM_ROWS_EXCEEDED`); the database has already updated the rows: inside a transaction, a rollback undoes it
      */
-    executeUpdateMany(min?: number, max?: number): Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] })[]>
+    executeUpdateMany(min?: number, max?: number): Promise<(COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] })[]>
 
     /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query(): string
@@ -499,7 +613,12 @@ export interface ExecutableUpdateReturning<TABLE extends HasSource<any>, USING e
     params(): any[]
 }
 
-export interface CustomizableExecutableUpdateReturning<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends ExecutableUpdateReturning<TABLE, USING, COLUMNS, RESULT> {
+export interface CustomizableExecutableUpdateReturning<
+    TABLE extends HasSource<any>,
+    USING extends HasSource<any>,
+    COLUMNS,
+    RESULT,
+> extends ExecutableUpdateReturning<TABLE, USING, COLUMNS, RESULT> {
     /**
      * Raw SQL in fixed positions of the update (hooks), and a name and data for its execution: for what has no method,
      * like a hint. Called once, with all the hooks in the same object
@@ -507,7 +626,11 @@ export interface CustomizableExecutableUpdateReturning<TABLE extends HasSource<a
     customizeQuery(customization: UpdateCustomization<TABLE, USING>): ExecutableUpdateReturning<TABLE, USING, COLUMNS, RESULT>
 }
 
-export interface CustomizableExecutableUpdateProjectableAsNullable<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS> extends CustomizableExecutableUpdateReturning<TABLE, USING, COLUMNS, ResultObjectValues<COLUMNS>> {
+export interface CustomizableExecutableUpdateProjectableAsNullable<
+    TABLE extends HasSource<any>,
+    USING extends HasSource<any>,
+    COLUMNS,
+> extends CustomizableExecutableUpdateReturning<TABLE, USING, COLUMNS, ResultObjectValues<COLUMNS>> {
     /**
      * The optional values of the returned rows as properties that are always present, with `null` when there is no
      * value, instead of properties that are missing
@@ -517,16 +640,24 @@ export interface CustomizableExecutableUpdateProjectableAsNullable<TABLE extends
 
 type ReturningFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
     TABLE extends OfDB<'postgreSql' | 'sqlServer' | 'oracle' | 'mariaDB'>
-    ? <COLUMNS extends UpdateReturningColumns<USING[typeof source] | NOldValuesFrom<TABLE[typeof source]>>>(columns: COLUMNS) => CustomizableExecutableUpdateProjectableAsNullable<TABLE, USING, COLUMNS>
-    : TABLE extends OfDB<'sqlite'>
-    ? <COLUMNS extends UpdateReturningColumns<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>>>(columns: COLUMNS) => CustomizableExecutableUpdateProjectableAsNullable<TABLE, USING, COLUMNS>
-    : NotOnThisDatabase<TABLE, 'returning in an update', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
+        ? <COLUMNS extends UpdateReturningColumns<USING[typeof source] | NOldValuesFrom<TABLE[typeof source]>>>(
+              columns: COLUMNS,
+          ) => CustomizableExecutableUpdateProjectableAsNullable<TABLE, USING, COLUMNS>
+        : TABLE extends OfDB<'sqlite'>
+          ? <COLUMNS extends UpdateReturningColumns<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>>>(
+                columns: COLUMNS,
+            ) => CustomizableExecutableUpdateProjectableAsNullable<TABLE, USING, COLUMNS>
+          : NotOnThisDatabase<TABLE, 'returning in an update', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
 
 type ReturningOneColumnFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
     TABLE extends OfDB<'postgreSql' | 'sqlServer' | 'oracle' | 'mariaDB'>
-    ? <COLUMN extends ValueSourceOf<USING[typeof source] | NOldValuesFrom<TABLE[typeof source]>>>(column: COLUMN) => CustomizableExecutableUpdateReturning<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
-    : TABLE  extends OfDB<'sqlite'>
-    ? <COLUMN extends ValueSourceOf<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>> | NOldValuesFrom<TABLE[typeof source]>>(column: COLUMN) => CustomizableExecutableUpdateReturning<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
-    : NotOnThisDatabase<TABLE, 'returningOneColumn in an update', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
+        ? <COLUMN extends ValueSourceOf<USING[typeof source] | NOldValuesFrom<TABLE[typeof source]>>>(
+              column: COLUMN,
+          ) => CustomizableExecutableUpdateReturning<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
+        : TABLE extends OfDB<'sqlite'>
+          ? <COLUMN extends ValueSourceOf<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>> | NOldValuesFrom<TABLE[typeof source]>>(
+                column: COLUMN,
+            ) => CustomizableExecutableUpdateReturning<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
+          : NotOnThisDatabase<TABLE, 'returningOneColumn in an update', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
 
 export type UpdateReturningColumns<SOURCE extends NSource> = DataToProject<SOURCE>

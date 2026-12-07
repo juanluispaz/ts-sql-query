@@ -117,7 +117,10 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, Tr
             // A query with a Temporal value without zone among its result columns is read as the text of each value
             // (raw), which keeps all the digits of its fraction of a second: the parser of each column gives the
             // others what postgres.js would
-            return sql.unsafe(query, driverParams).raw().then((result) => getResult(rowsOfRawResult(result, plainTemporalColumns)), this.statementOfTheTransactionFailed)
+            return sql
+                .unsafe(query, driverParams)
+                .raw()
+                .then((result) => getResult(rowsOfRawResult(result, plainTemporalColumns)), this.statementOfTheTransactionFailed)
         }
         // then is called to ensure the query is executed
         return sql.unsafe(query, driverParams).then(getResult, this.statementOfTheTransactionFailed)
@@ -158,7 +161,11 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, Tr
         return this.givenConnection !== 'reserved'
     }
     // The callback gives any, as postgres.js unwraps the array a transaction gives (UnwrapPromiseArray)
-    protected beginNativeTransaction<T>(_opts: BeginTransactionOpts, options: string | undefined, callback: (transaction: TransactionSql) => Promise<any>): Promise<T> {
+    protected beginNativeTransaction<T>(
+        _opts: BeginTransactionOpts,
+        options: string | undefined,
+        callback: (transaction: TransactionSql) => Promise<any>,
+    ): Promise<T> {
         if (options) {
             return this.connection.begin(options, callback) as Promise<T>
         } else {
@@ -195,17 +202,25 @@ const transformDirections = ['column', 'value', 'row'] as const
  *   process, and the values in the database are in UTC.
  */
 function requirePostgresJsOptions(connection: unknown): void {
-    const options = (connection as { options?: { transform?: any, infer?: unknown } }).options
+    const options = (connection as { options?: { transform?: any; infer?: unknown } }).options
     const transform = options?.transform
     for (let i = 0, length = transformDirections.length; i < length; i++) {
         const name = transformDirections[i]!
         const from = transform?.[name]?.from
         if (from) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'transform', value: transform }, 'PostgresQueryRunner requires a postgres.js client without a transform of the results (transform.' + name + '.from): the library reads each column by its name, with its value as the database gives it')
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_CONFIGURATION', name: 'transform', value: transform },
+                'PostgresQueryRunner requires a postgres.js client without a transform of the results (transform.' +
+                    name +
+                    '.from): the library reads each column by its name, with its value as the database gives it',
+            )
         }
     }
     if (options?.infer === true && !isProcessInUtc()) {
-        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'infer', value: true }, 'PostgresQueryRunner requires a postgres.js client without infer: true when the process does not run in UTC: with it postgres.js reads a timestamp with the zone of the process, and the date and time values are in UTC')
+        throw new TsSqlProcessingError(
+            { reason: 'INVALID_CONFIGURATION', name: 'infer', value: true },
+            'PostgresQueryRunner requires a postgres.js client without infer: true when the process does not run in UTC: with it postgres.js reads a timestamp with the zone of the process, and the date and time values are in UTC',
+        )
     }
 }
 
@@ -224,9 +239,22 @@ function postgresJsSessionTimeZone(connection: unknown): SessionTimeZone | undef
             const key = keys[i]!
             const value: unknown = (connectionSettings as Record<string, unknown>)[key]
             const name = key.toLowerCase()
-            const timeZone = name === 'timezone' ? (value === undefined || value === null ? undefined : String(value as unknown)) : name === 'options' ? postgreSqlOptionsTimeZone(value) : undefined
+            const timeZone =
+                name === 'timezone'
+                    ? value === undefined || value === null
+                        ? undefined
+                        : String(value as unknown)
+                    : name === 'options'
+                      ? postgreSqlOptionsTimeZone(value)
+                      : undefined
             if (timeZone !== undefined) {
-                session = { queryRunner: 'PostgresQueryRunner', timeZone, name: 'connection', value: connectionSettings, origin: "postgres.js's connection." + key }
+                session = {
+                    queryRunner: 'PostgresQueryRunner',
+                    timeZone,
+                    name: 'connection',
+                    value: connectionSettings,
+                    origin: "postgres.js's connection." + key,
+                }
             }
         }
     }
@@ -242,7 +270,7 @@ const utf8 = new TextDecoder()
  * the Temporal values without zone, which stay their text. The count of a mutation is kept.
  */
 function rowsOfRawResult(result: any, plainTemporalColumns: string[]): any {
-    const columns: { name: string, parser?: ((text: string) => unknown) | null | undefined }[] = result.columns ?? []
+    const columns: { name: string; parser?: ((text: string) => unknown) | null | undefined }[] = result.columns ?? []
     const columnsLength = columns.length
     // Whether each column is parsed, or stays its text
     const parsed: boolean[] = new Array(columnsLength)

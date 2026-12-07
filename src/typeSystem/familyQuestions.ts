@@ -170,7 +170,10 @@ function isOf(typeClass: DataTypeClass, family: number): boolean {
         return (kept.families & family) !== 0
     }
     if (familyClasses === undefined) {
-        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'The families of the data types are not registered: registerDataTypes.ts was not loaded')
+        throw new TsSqlProcessingError(
+            { reason: 'INTERNAL', internalErrorType: 'illegal state' },
+            'The families of the data types are not registered: registerDataTypes.ts was not loaded',
+        )
     }
     const families = computeFamilies(typeClass, familyClasses)
     // A class that can't take a property (frozen by the user) computes them on each call
@@ -251,7 +254,10 @@ export function valuesOfEnumClass(typeClass: DataTypeClass): readonly unknown[] 
     if (values === null || Array.isArray(values)) {
         return values
     }
-    throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'values', value: typeClass.type }, 'The enumeration ' + typeClass.type + " doesn't say its values: static override readonly values = [...] as const, or null for any value")
+    throw new TsSqlProcessingError(
+        { reason: 'INVALID_CONFIGURATION', name: 'values', value: typeClass.type },
+        'The enumeration ' + typeClass.type + " doesn't say its values: static override readonly values = [...] as const, or null for any value",
+    )
 }
 /** An exact decimal whose value is a dnum: a dnumDecimal or a decimal of the user of the dnum family */
 export function isDnumDecimalClass(typeClass: DataTypeClass): boolean {

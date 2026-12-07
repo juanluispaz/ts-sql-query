@@ -104,12 +104,14 @@ function getPgLiteDriverErrorReason(error: unknown): TsSqlErrorReason | undefine
         return { reason: 'SQL_FEATURE_NOT_SUPPORTED', databaseErrorMessage }
     }
 
-    if (message === 'Invalid dataDir, must be a valid path'
-        || message.startsWith('Invalid FS bundle size: ')
-        || message.startsWith('Unknown package: ')
-        || message === 'Database already exists, cannot load from tarball'
-        || message.startsWith('INITDB failed to initialize: ')
-        || message.startsWith('Bad substitution: ')) {
+    if (
+        message === 'Invalid dataDir, must be a valid path' ||
+        message.startsWith('Invalid FS bundle size: ') ||
+        message.startsWith('Unknown package: ') ||
+        message === 'Database already exists, cannot load from tarball' ||
+        message.startsWith('INITDB failed to initialize: ') ||
+        message.startsWith('Bad substitution: ')
+    ) {
         return { reason: 'SQL_CONFIGURATION_ERROR', databaseErrorMessage, configurationErrorType: 'runtime parameter' }
     }
 
@@ -129,14 +131,16 @@ function getPgLiteDriverErrorReason(error: unknown): TsSqlErrorReason | undefine
         return { reason: 'SQL_INTERNAL_ERROR', databaseErrorMessage, errorType: 'api misuse' }
     }
 
-    if (message === 'Unhandled cmd'
-        || message === 'Assertion failed'
-        || message === 'PGlite single mode already running'
-        || message === 'PGlite failed to initialize properly'
-        || message.startsWith('Unknown authenticationOk message type ')
-        || message.startsWith('Unhandled pclose ')
-        || message.startsWith('Unexpected popen mode value ')
-        || message.startsWith('Cannot process startup packet + ')) {
+    if (
+        message === 'Unhandled cmd' ||
+        message === 'Assertion failed' ||
+        message === 'PGlite single mode already running' ||
+        message === 'PGlite failed to initialize properly' ||
+        message.startsWith('Unknown authenticationOk message type ') ||
+        message.startsWith('Unhandled pclose ') ||
+        message.startsWith('Unexpected popen mode value ') ||
+        message.startsWith('Cannot process startup packet + ')
+    ) {
         return { reason: 'SQL_INTERNAL_ERROR', databaseErrorMessage, errorType: 'engine internal' }
     }
 

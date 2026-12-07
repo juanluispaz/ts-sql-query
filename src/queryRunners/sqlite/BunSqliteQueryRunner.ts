@@ -3,8 +3,8 @@
 import type { DatabaseType } from '../QueryRunner.js'
 import type { Database } from 'bun:sqlite'
 import { AbstractSqliteStatementQueryRunner, type SqliteQueryRunnerOptions, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
-import { TsSqlError } from "../../errors/TsSqlError.js"
-import type { TsSqlErrorReason } from "../../errors/TsSqlErrorReason.js"
+import { TsSqlError } from '../../errors/TsSqlError.js'
+import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getBunSqliteErrorReason, isBunSqliteError } from './errorMappers/BunSqliteErrorMapper.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
@@ -14,8 +14,7 @@ import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of BunSqliteQueryRunner */
-export interface BunSqliteQueryRunnerConfig extends SqliteQueryRunnerOptions {
-}
+export interface BunSqliteQueryRunnerConfig extends SqliteQueryRunnerOptions {}
 
 /**
  * The query runner of SQLite through `bun:sqlite`, over a `Database`. The driver is synchronous: with

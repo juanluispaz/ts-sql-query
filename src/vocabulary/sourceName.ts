@@ -2,17 +2,17 @@ import type { HasSource } from './sources.js'
 import type { DataToProject } from '../complexProjections/dataToProject.js'
 
 /*
- * Note: 
+ * Note:
  * - DB argument is not enforced to make easier to TS process it
  * - Sources are enforced at the end of the process
  * - Source names always end in / to ease inferring matches
- * 
+ *
  * Possible strings (using $ for interpolated values)
- * 
+ *
  * Connection
  * - NConnection:             $DB_TYPE:$DB_NAME/
  * - NDB (NConnection alias): $DB_TYPE:DB_$NAME/
- * 
+ *
  * Source of data:
  * - NTable:                  $DB_TYPE:DB_$NAME/table:$NAME/
  * - NTable (with alias):     $DB_TYPE:DB_$NAME/table:$NAME/alias:$ALIAS/
@@ -22,7 +22,7 @@ import type { DataToProject } from '../complexProjections/dataToProject.js'
  * - NValues (with alias):    $DB_TYPE:DB_$NAME/values:$NAME/alias:$ALIAS/
  * - NWith:                   $DB_TYPE:DB_$NAME/with:$NAME/
  * - NWith (with alias):      $DB_TYPE:DB_$NAME/with:$NAME/alias:$ALIAS/
- * 
+ *
  * Source of data (for left join):
  * - NTable:                  $DB_TYPE:DB_$NAME/leftJoin-table:$NAME/
  * - NTable (with alias):     $DB_TYPE:DB_$NAME/leftJoin-table:$NAME/alias:$ALIAS/
@@ -32,7 +32,7 @@ import type { DataToProject } from '../complexProjections/dataToProject.js'
  * - NValues (with alias):    $DB_TYPE:DB_$NAME/leftJoin-values:$NAME/alias:$ALIAS/
  * - NWith:                   $DB_TYPE:DB_$NAME/leftJoin-with:$NAME/
  * - NWith (with alias):      $DB_TYPE:DB_$NAME/leftJoin-with:$NAME/alias:$ALIAS/
- * 
+ *
  * Special source of data:
  * - NNoTableOrViewRequired:  $DB_TYPE:DB_$NAME/noTableOrViewRequired/
  * - NOldValues:              $DB_TYPE:DB_$NAME/oldValues:$NAME/
@@ -44,7 +44,7 @@ import type { DataToProject } from '../complexProjections/dataToProject.js'
  * Customized tables or views:
  * The original $NAME will be extended with +customizedAs~$CUSTOMIZATION_NAME
  */
-export type NDBType ='mariaDB' | 'mySql' | 'oracle' | 'postgreSql' | 'sqlite' | 'sqlServer'
+export type NDBType = 'mariaDB' | 'mySql' | 'oracle' | 'postgreSql' | 'sqlite' | 'sqlServer'
 export type NGetDBTypeFrom<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDBType}:${any}` ? DB_TYPE : never
 export type NConnection<DB_TYPE extends NDBType, DB_NAME extends string> = `${DB_TYPE}:${DB_NAME}/`
 export type NDBWithType<DB_TYPE extends NDBType> = `${DB_TYPE}:${any}`
@@ -80,27 +80,33 @@ export type NAggregateFrom<SOURCE extends NSource> = NAggregate<NGetDBFrom<SOURC
  * unresolved and TS requires both of its results, which that argument meets through the constraint of its source,
  * and a nested aggregate of it doesn't
  */
-export type NNotNestedAggregate<SOURCE extends NSource, DB extends NDB> =
-    string extends SOURCE ? unknown
-    : NGetDBTypeFrom<DB> extends 'oracle' ? unknown
-    : NAggregate<DB> extends SOURCE ? HasSource<NNotAggregate<DB>> | DataToProject<NNotAggregate<DB>> : unknown
+export type NNotNestedAggregate<SOURCE extends NSource, DB extends NDB> = string extends SOURCE
+    ? unknown
+    : NGetDBTypeFrom<DB> extends 'oracle'
+      ? unknown
+      : NAggregate<DB> extends SOURCE
+        ? HasSource<NNotAggregate<DB>> | DataToProject<NNotAggregate<DB>>
+        : unknown
 /** Any source of the database that isn't an aggregate */
 export type NNotAggregate<DB extends NDB> = `${DB}${NType | `${NJoinType}-${NType}`}:${any}` | NNoTableOrViewRequired<DB> | NRecursive<DB> | NCompoundable<DB>
 export type NSourceAllowingAggregate<SOURCE extends NSource> = SOURCE | NAggregateFrom<SOURCE>
 export type NSource = string // Combines all source type in table, view, values, etc.
 export type NType = 'table' | 'view' | 'values' | 'with' /* Special types with name: */ | 'oldValues' | 'valuesForInsert'
 export type NJoinType = 'leftJoin'
-export type NGetNameFrom<SOURCE extends NSource> = 
-    SOURCE extends `${NDBType}:${any}/${NType}:${infer NAME}/${any}` 
-    ? NAME 
-    : SOURCE extends `${NDBType}:${any}/${NJoinType}-${NType}:${infer NAME}/${any}` 
-    ? NAME 
+export type NGetNameFrom<SOURCE extends NSource> = SOURCE extends `${NDBType}:${any}/${NType}:${infer NAME}/${any}`
+    ? NAME
+    : SOURCE extends `${NDBType}:${any}/${NJoinType}-${NType}:${infer NAME}/${any}`
+      ? NAME
+      : never
+export type NAsLeftJoin<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDBType}:${infer DB_NAME}/${infer REST}`
+    ? `${DB_TYPE}:${DB_NAME}/leftJoin-${REST}`
     : never
-export type NAsLeftJoin<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDBType}:${infer DB_NAME}/${infer REST}` ? `${DB_TYPE}:${DB_NAME}/leftJoin-${REST}` : never
 export type NAnyLeftJoin = `${any}/leftJoin-${any}`
-export type NCustomizeAs<SOURCE extends NSource, CUSTOMIZATION_NAME extends string> = 
-    SOURCE extends `${infer DB_TYPE extends NDBType}:${infer DB_NAME}/${infer TYPE extends NType}:${infer NAME}/${infer REST}`
+export type NCustomizeAs<
+    SOURCE extends NSource,
+    CUSTOMIZATION_NAME extends string,
+> = SOURCE extends `${infer DB_TYPE extends NDBType}:${infer DB_NAME}/${infer TYPE extends NType}:${infer NAME}/${infer REST}`
     ? `${DB_TYPE}:${DB_NAME}/${TYPE}:${NAME}+customizedAs~${CUSTOMIZATION_NAME}/${REST}`
     : SOURCE extends `${infer DB_TYPE extends NDBType}:${infer DB_NAME}/${infer JOIN_TYPE extends NJoinType}-${infer TYPE extends NType}:${infer NAME}/${infer REST}`
-    ? `${DB_TYPE}:${DB_NAME}/${JOIN_TYPE}-${TYPE}:${NAME}+customizedAs~${CUSTOMIZATION_NAME}/${REST}`
-    : never
+      ? `${DB_TYPE}:${DB_NAME}/${JOIN_TYPE}-${TYPE}:${NAME}+customizedAs~${CUSTOMIZATION_NAME}/${REST}`
+      : never

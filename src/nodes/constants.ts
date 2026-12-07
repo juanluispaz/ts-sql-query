@@ -87,10 +87,10 @@ class SqlOperationStatic1Node extends ValueSourceNode {
         return this.valuePart?.getValuesForInsert(discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        return (this.valuePart === undefined || this.valuePart.isAllowed(discovery))
+        return this.valuePart === undefined || this.valuePart.isAllowed(discovery)
     }
     override hasAggregation(discovery: Discovery): boolean {
-        return (this.valuePart !== undefined && this.valuePart.hasAggregation(discovery))
+        return this.valuePart !== undefined && this.valuePart.hasAggregation(discovery)
     }
 }
 
@@ -151,10 +151,10 @@ abstract class ConstBaseNode extends ValueSourceNode {
         return this.valuePart?.getValuesForInsert(discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        return (this.valuePart === undefined || this.valuePart.isAllowed(discovery))
+        return this.valuePart === undefined || this.valuePart.isAllowed(discovery)
     }
     override hasAggregation(discovery: Discovery): boolean {
-        return (this.valuePart !== undefined && this.valuePart.hasAggregation(discovery))
+        return this.valuePart !== undefined && this.valuePart.hasAggregation(discovery)
     }
     /** The same const written with its type */
     abstract typedCopy(): ConstBaseNode

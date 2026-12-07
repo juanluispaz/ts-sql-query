@@ -35,8 +35,17 @@ export function isFieldOfTheQuery(field: unknown): field is PlainTemporalFieldOf
 
 /** Whether a field of the fields given to with is of the query */
 export function hasFieldOfTheQuery(given: PlainTemporalFields): boolean {
-    return isFieldOfTheQuery(given.year) || isFieldOfTheQuery(given.month) || isFieldOfTheQuery(given.day) || isFieldOfTheQuery(given.hour) || isFieldOfTheQuery(given.minute)
-        || isFieldOfTheQuery(given.second) || isFieldOfTheQuery(given.millisecond) || isFieldOfTheQuery(given.microsecond) || isFieldOfTheQuery(given.nanosecond)
+    return (
+        isFieldOfTheQuery(given.year) ||
+        isFieldOfTheQuery(given.month) ||
+        isFieldOfTheQuery(given.day) ||
+        isFieldOfTheQuery(given.hour) ||
+        isFieldOfTheQuery(given.minute) ||
+        isFieldOfTheQuery(given.second) ||
+        isFieldOfTheQuery(given.millisecond) ||
+        isFieldOfTheQuery(given.microsecond) ||
+        isFieldOfTheQuery(given.nanosecond)
+    )
 }
 
 const dateFieldNames = ['year', 'month', 'monthCode', 'day'] as const
@@ -82,7 +91,12 @@ function isNaNField(value: number | PlainTemporalFieldOfQuery | undefined): bool
  * year and the month are given; a day the month of the value hasn't is rejected by the query. inYear is the year of a
  * value that doesn't give one (the reference year of a day of a month)
  */
-export function plainTemporalFieldsOf(value: unknown, fields: 'date' | 'time' | 'timestamp', reject: boolean = false, inYear?: number): PlainTemporalFields | undefined {
+export function plainTemporalFieldsOf(
+    value: unknown,
+    fields: 'date' | 'time' | 'timestamp',
+    reject: boolean = false,
+    inYear?: number,
+): PlainTemporalFields | undefined {
     if (value === null || typeof value !== 'object') {
         return undefined
     }
@@ -136,14 +150,23 @@ export function plainTemporalFieldsOf(value: unknown, fields: 'date' | 'time' | 
         if (isNaNField(hour) || isNaNField(minute) || isNaNField(second) || isNaNField(millisecond) || isNaNField(microsecond) || isNaNField(nanosecond)) {
             return undefined
         }
-        if (reject && (outOf(hour, 23) || outOf(minute, 59) || outOf(second, 59) || outOf(millisecond, 999) || outOf(microsecond, 999) || outOf(nanosecond, 999))) {
+        if (
+            reject &&
+            (outOf(hour, 23) || outOf(minute, 59) || outOf(second, 59) || outOf(millisecond, 999) || outOf(microsecond, 999) || outOf(nanosecond, 999))
+        ) {
             return undefined
         }
     }
     return {
-        year, month, day,
-        hour: constrained(hour, 23), minute: constrained(minute, 59), second: constrained(second, 59),
-        millisecond: constrained(millisecond, 999), microsecond: constrained(microsecond, 999), nanosecond: constrained(nanosecond, 999),
+        year,
+        month,
+        day,
+        hour: constrained(hour, 23),
+        minute: constrained(minute, 59),
+        second: constrained(second, 59),
+        millisecond: constrained(millisecond, 999),
+        microsecond: constrained(microsecond, 999),
+        nanosecond: constrained(nanosecond, 999),
     }
 }
 

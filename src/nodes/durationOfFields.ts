@@ -7,12 +7,22 @@ import { mergeOptional, type OptionalType } from '../typeSystem/valueSource.js'
 import { ValueSourceNode, type NodeValueSource, asNodeValueSource, newValueSource } from './ValueSourceNode.js'
 import { impl } from './impl.js'
 import { isValueSource } from './valueSourceRoot.js'
-import { type Discovery, operandOf, addWithsOf, oldValuesOf, valuesForInsertOf, hasAggregationIn, isAllowedIn, registerRequiredColumnOf, registerTableOrViewOf } from './queryPart.js'
+import {
+    type Discovery,
+    operandOf,
+    addWithsOf,
+    oldValuesOf,
+    valuesForInsertOf,
+    hasAggregationIn,
+    isAllowedIn,
+    registerRequiredColumnOf,
+    registerTableOrViewOf,
+} from './queryPart.js'
 
 /** The names of the fields of a duration, from the largest */
 export const durationFieldNames = ['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds', 'milliseconds', 'microseconds', 'nanoseconds'] as const
 
-export type DurationFieldName = typeof durationFieldNames[number]
+export type DurationFieldName = (typeof durationFieldNames)[number]
 
 /** The names of the fields that `with` of a value without zone puts in place of its own */
 const withFieldNames = ['year', 'month', 'day', 'hour', 'minute', 'second', 'millisecond', 'microsecond', 'nanosecond'] as const

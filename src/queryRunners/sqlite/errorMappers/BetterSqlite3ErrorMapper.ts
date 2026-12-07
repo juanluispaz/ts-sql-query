@@ -76,16 +76,17 @@ function getBetterSqlite3DriverErrorReason(error: BetterSqlite3DriverError): TsS
         return undefined
     }
 
-    if (message === 'Cannot open database because the directory does not exist'
-        || message === 'Cannot save backup because the directory does not exist'
-        || message === 'In-memory/temporary databases cannot be readonly') {
+    if (
+        message === 'Cannot open database because the directory does not exist' ||
+        message === 'Cannot save backup because the directory does not exist' ||
+        message === 'In-memory/temporary databases cannot be readonly'
+    ) {
         return { reason: 'SQL_CONNECTION_ERROR', errorType: 'invalid connection configuration', databaseErrorMessage }
     }
     if (message === 'The database connection is not open') {
         return { reason: 'SQL_CONNECTION_ERROR', errorType: 'connection lost', databaseErrorMessage }
     }
-    if (message === 'This database connection is busy executing a query'
-        || message === 'This statement is busy executing a query') {
+    if (message === 'This database connection is busy executing a query' || message === 'This statement is busy executing a query') {
         return { reason: 'FORBIDDEN_CONCURRENT_USAGE', databaseErrorMessage }
     }
     if (isBetterSqlite3InvalidParameterMessage(message)) {
@@ -121,8 +122,7 @@ function getBetterSqlite3DriverErrorReason(error: BetterSqlite3DriverError): TsS
  */
 function isBetterSqlite3Stack(error: Error): boolean {
     const stack = error.stack || ''
-    return stack.includes('node_modules/better-sqlite3/')
-        || stack.includes('node_modules\\better-sqlite3\\')
+    return stack.includes('node_modules/better-sqlite3/') || stack.includes('node_modules\\better-sqlite3\\')
 }
 
 /**
@@ -147,16 +147,17 @@ function isBetterSqlite3InvalidParameterMessage(message: string): boolean {
  * Tells whether the message says that a user-defined function or a virtual table gave back a bigint too big for SQLite.
  */
 function isBetterSqlite3TooBigReturnedValueMessage(message: string): boolean {
-    return /^User-defined function .+\(\) returned a bigint that was too big$/.test(message)
-        || /^Virtual table module ".+" yielded a bigint that was too big$/.test(message)
+    return (
+        /^User-defined function .+\(\) returned a bigint that was too big$/.test(message) ||
+        /^Virtual table module ".+" yielded a bigint that was too big$/.test(message)
+    )
 }
 
 /**
  * Tells whether the message says that a user-defined function or a virtual table gave back a value SQLite can't take.
  */
 function isBetterSqlite3InvalidReturnedValueMessage(message: string): boolean {
-    return /^User-defined function .+\(\) returned an invalid value$/.test(message)
-        || /^Virtual table module ".+" yielded an invalid value$/.test(message)
+    return /^User-defined function .+\(\) returned an invalid value$/.test(message) || /^Virtual table module ".+" yielded an invalid value$/.test(message)
 }
 
 /**
@@ -205,14 +206,16 @@ function isBetterSqlite3ApiMisuseMessage(message: string, fromBetterSqlite3Stack
  * by pattern.
  */
 function isBetterSqlite3DynamicApiMisuseMessage(message: string): boolean {
-    return /^Expected the ".+" option to be (?:a boolean|a function)$/.test(message)
-        || /^Missing required option ".+"$/.test(message)
-        || /^Virtual table module ".+" did not return a table definition object$/.test(message)
-        || /^Virtual table module ".+" (?:used|returned) a table definition without a "(?:rows|columns)" property$/.test(message)
-        || /^Virtual table module ".+" (?:used|returned) a table definition with .+$/.test(message)
-        || /^Virtual table module ".+" yielded something that isn't a valid row object$/.test(message)
-        || /^Virtual table module ".+" yielded a row with (?:an incorrect number of columns|missing columns)$/.test(message)
-        || /^Virtual table module ".+" yielded a row with an undeclared column ".+"$/.test(message)
+    return (
+        /^Expected the ".+" option to be (?:a boolean|a function)$/.test(message) ||
+        /^Missing required option ".+"$/.test(message) ||
+        /^Virtual table module ".+" did not return a table definition object$/.test(message) ||
+        /^Virtual table module ".+" (?:used|returned) a table definition without a "(?:rows|columns)" property$/.test(message) ||
+        /^Virtual table module ".+" (?:used|returned) a table definition with .+$/.test(message) ||
+        /^Virtual table module ".+" yielded something that isn't a valid row object$/.test(message) ||
+        /^Virtual table module ".+" yielded a row with (?:an incorrect number of columns|missing columns)$/.test(message) ||
+        /^Virtual table module ".+" yielded a row with an undeclared column ".+"$/.test(message)
+    )
 }
 
 /**

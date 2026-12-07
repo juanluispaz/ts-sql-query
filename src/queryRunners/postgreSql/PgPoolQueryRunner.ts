@@ -69,7 +69,7 @@ export class PgPoolQueryRunner extends AbstractPoolQueryRunner {
         return queryRunner
     }
     protected releaseQueryRunner(queryRunner: QueryRunner): void {
-        (queryRunner.getNativeRunner() as PoolClient).release()
+        ;(queryRunner.getNativeRunner() as PoolClient).release()
     }
     override get nestedTransactionsSupported(): boolean {
         return !!this.config?.allowNestedTransactions
@@ -81,12 +81,11 @@ export class PgPoolQueryRunner extends AbstractPoolQueryRunner {
     override isSqlError(error: unknown): boolean {
         return PgQueryRunner.isSqlError(error)
     }
-    
+
     static getErrorReason(error: unknown): TsSqlErrorReason {
         return PgQueryRunner.getErrorReason(error)
     }
     static isSqlError(error: unknown): boolean {
         return PgQueryRunner.isSqlError(error)
     }
-
 }

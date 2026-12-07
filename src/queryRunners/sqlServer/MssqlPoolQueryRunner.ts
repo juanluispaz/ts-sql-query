@@ -1,8 +1,8 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } from '../QueryRunner.js'
 import mssql, { type ConnectionPool, type IResult, type ISqlType, type ISqlTypeFactory, type Request, type Transaction } from 'mssql'
 import { ManagedTransactionQueryRunner } from '../ManagedTransactionQueryRunner.js'
-import { TsSqlError, TsSqlProcessingError } from "../../errors/TsSqlError.js"
-import type { TsSqlErrorReason } from "../../errors/TsSqlErrorReason.js"
+import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
+import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getMssqlErrorReason, isMssqlError } from './errorMappers/MssqlErrorMapper.js'
 import { isProcessInUtc } from '../processTimeZone.js'
@@ -56,17 +56,28 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         if (!isProcessInUtc() && (pool as any).config?.options?.useUTC === false) {
             // With useUTC false, tedious writes and reads a date and time with the local getters, and the date and
             // time values are in UTC (a Transaction gives the configuration of its pool)
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'useUTC', value: false }, 'MssqlPoolQueryRunner requires a pool without useUTC: false (true is the default of tedious) when the process does not run in UTC: the date and time values are in UTC')
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_CONFIGURATION', name: 'useUTC', value: false },
+                'MssqlPoolQueryRunner requires a pool without useUTC: false (true is the default of tedious) when the process does not run in UTC: the date and time values are in UTC',
+            )
         }
-        const options = (pool as { config?: { options?: { camelCaseColumns?: unknown, columnNameReplacer?: unknown, textsize?: unknown } } }).config?.options
+        const options = (pool as { config?: { options?: { camelCaseColumns?: unknown; columnNameReplacer?: unknown; textsize?: unknown } } }).config?.options
         if (typeof options?.textsize === 'number' && options.textsize < 2147483647) {
             // tedious sets the TEXTSIZE of each connection: a text of a max type beyond it is cut without an error
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'textsize', value: options.textsize }, 'MssqlPoolQueryRunner requires a pool without a textsize below the default of tedious (2147483647): a longer text of a varchar(max), nvarchar(max) or varbinary(max) value would be cut without an error')
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_CONFIGURATION', name: 'textsize', value: options.textsize },
+                'MssqlPoolQueryRunner requires a pool without a textsize below the default of tedious (2147483647): a longer text of a varchar(max), nvarchar(max) or varbinary(max) value would be cut without an error',
+            )
         }
         if (options?.camelCaseColumns === true || options?.columnNameReplacer) {
             // tedious renames the columns of the results, which the library reads by their name
             const name = options.camelCaseColumns === true ? 'camelCaseColumns' : 'columnNameReplacer'
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name, value: options[name] }, 'MssqlPoolQueryRunner requires a pool without ' + name + ': tedious renames with it the columns of the results, and the library reads each column by its name')
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_CONFIGURATION', name, value: options[name] },
+                'MssqlPoolQueryRunner requires a pool without ' +
+                    name +
+                    ': tedious renames with it the columns of the results, and the library reads each column by its name',
+            )
         }
         // A transaction gives its requests like the pool, and only a pool is asked to begin (see doBeginTransaction)
         this.pool = pool as ConnectionPool
@@ -161,7 +172,10 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         } else if (level === 'serializable') {
             isolationLevel = ISOLATION_LEVEL.SERIALIZABLE
         } else {
-            throw new TsSqlProcessingError({ reason: 'TRANSACTION_LEVEL_NOT_SUPPORTED', transactionLevel: level }, this.database + " doesn't support the transactions level: " + level)
+            throw new TsSqlProcessingError(
+                { reason: 'TRANSACTION_LEVEL_NOT_SUPPORTED', transactionLevel: level },
+                this.database + " doesn't support the transactions level: " + level,
+            )
         }
 
         const transaction = this.pool.transaction()
@@ -170,39 +184,46 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         // connection would run every later query outside a transaction at that level; it is put back before the
         // transaction ends (see restoreConnectionIsolationLevel).
         this.restoreIsolationLevel = isolationLevel !== undefined && isolationLevel !== this.connectionIsolationLevel()
-        return (isolationLevel === undefined ? transaction.begin() : transaction.begin(isolationLevel)).then(() => {
-            // A deadlock victim, or an error that dooms the transaction (a failed conversion, any error with
-            // XACT_ABORT ON): the server rolls the transaction back by itself, and mssql tells it with an aborted
-            // rollback
-            transaction.on('rollback', (aborted: boolean) => {
-                if (aborted && this.transaction === transaction) {
-                    this.transactionOutcome.rolledBackByTheDatabase()
+        return (isolationLevel === undefined ? transaction.begin() : transaction.begin(isolationLevel)).then(
+            () => {
+                // A deadlock victim, or an error that dooms the transaction (a failed conversion, any error with
+                // XACT_ABORT ON): the server rolls the transaction back by itself, and mssql tells it with an aborted
+                // rollback
+                transaction.on('rollback', (aborted: boolean) => {
+                    if (aborted && this.transaction === transaction) {
+                        this.transactionOutcome.rolledBackByTheDatabase()
+                    }
+                })
+                if (this.restoreIsolationLevel) {
+                    this.watchTransactionConnection(transaction)
                 }
-            })
-            if (this.restoreIsolationLevel) {
-                this.watchTransactionConnection(transaction)
-            }
-        }, (error) => {
-            if (this.transaction === transaction) {
-                this.transaction = undefined
-                this.restoreIsolationLevel = false
-                this.transactionConnection = undefined
-            }
-            throw error
-        })
+            },
+            (error) => {
+                if (this.transaction === transaction) {
+                    this.transaction = undefined
+                    this.restoreIsolationLevel = false
+                    this.transactionConnection = undefined
+                }
+                throw error
+            },
+        )
     }
     protected doCommit(_opts: CommitOpts): Promise<void> {
         const transaction = this.transaction!
-        return this.restoreConnectionIsolationLevel(transaction).then(() => transaction.commit()).then(() => {
-            this.transaction = undefined
-        })
+        return this.restoreConnectionIsolationLevel(transaction)
+            .then(() => transaction.commit())
+            .then(() => {
+                this.transaction = undefined
+            })
     }
     protected doRollback(_opts: RollbackOpts): Promise<void> {
         const transaction = this.transaction!
-        return this.restoreConnectionIsolationLevel(transaction).then(() => transaction.rollback()).finally(() => {
-            this.transaction = undefined
-            this.transactionOutcome.transactionEnded()
-        })
+        return this.restoreConnectionIsolationLevel(transaction)
+            .then(() => transaction.rollback())
+            .finally(() => {
+                this.transaction = undefined
+                this.transactionOutcome.transactionEnded()
+            })
     }
     /** mssql already gave the connection back to the pool (flagged as broken when its isolation level had to be put back, see watchTransactionConnection) */
     protected override rollbackAlreadyDoneByTheDatabase(): void {
@@ -250,11 +271,17 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         this.transactionConnection = undefined
         const words = isolationLevelWords[this.connectionIsolationLevel()] ?? 'read committed'
         // As a batch: run through sp_executesql (what query() does) a SET only lasts until the call returns
-        return transaction.request().batch('set transaction isolation level ' + words).then(() => undefined, () => {
-            if (nativeConnection) {
-                nativeConnection.hasError = true
-            }
-        })
+        return transaction
+            .request()
+            .batch('set transaction isolation level ' + words)
+            .then(
+                () => undefined,
+                () => {
+                    if (nativeConnection) {
+                        nativeConnection.hasError = true
+                    }
+                },
+            )
     }
     override isTransactionActive(): boolean {
         return !!this.transaction
@@ -331,7 +358,11 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
             const length = sqlDataType.length
             return TYPES.VarChar(length !== undefined && !sqlDataType.largeObject && value.length <= length ? length : mssql.MAX)
         }
-        if (sqlDataType.family === 'datetime' && sqlDataType.fields === 'timestamp' && (value instanceof Date || value === null || isPlainTemporalValue(value) || isInstantValue(value))) {
+        if (
+            sqlDataType.family === 'datetime' &&
+            sqlDataType.fields === 'timestamp' &&
+            (value instanceof Date || value === null || isPlainTemporalValue(value) || isInstantValue(value))
+        ) {
             const native = existingQueryContextOf(params)?.connectionConfiguration?.nativeSqlDataTypeOf(sqlDataType)
             if (native === 'datetime') {
                 return { type: TYPES.DateTime }
@@ -421,7 +452,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         } else if (typeof value === 'boolean') {
             return TYPES.Bit
         } else if (Array.isArray(value)) {
-            return (value.length > 0 ? this.inferType(value[0]) : TYPES.NVarChar)
+            return value.length > 0 ? this.inferType(value[0]) : TYPES.NVarChar
         } else if (value instanceof Date) {
             return TYPES.DateTime2
         } else if (isPlainTemporalValue(value)) {
@@ -490,7 +521,10 @@ function rowsAffectedOf(result: IResult<any>): number {
 export function sqlServerTransactionAccessMode(database: DatabaseType, opts: BeginTransactionOpts): undefined {
     const accessMode = opts[1]
     if (accessMode) {
-        throw new TsSqlProcessingError({ reason: 'TRANSACTION_ACCESS_MODE_NOT_SUPPORTED', accessMode }, database + " doesn't support the transactions access mode: " + accessMode)
+        throw new TsSqlProcessingError(
+            { reason: 'TRANSACTION_ACCESS_MODE_NOT_SUPPORTED', accessMode },
+            database + " doesn't support the transactions access mode: " + accessMode,
+        )
     }
     return undefined
 }

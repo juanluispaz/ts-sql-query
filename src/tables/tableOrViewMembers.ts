@@ -46,7 +46,12 @@ export function declaredColumn(tableOrView: AnyTableOrView, name: string, type: 
 }
 
 /** `virtualColumnFromFragment` and `optionalVirtualColumnFromFragment` */
-export function virtualColumnOfFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, optionalType: OptionalType, adapter: TypeAdapter | undefined): any {
+export function virtualColumnOfFragment(
+    type: string | AnyTypeClass,
+    fn: (fragment: any) => AnyValueSource,
+    optionalType: OptionalType,
+    adapter: TypeAdapter | undefined,
+): any {
     const typeClass = dataTypeClassFrom(type)
     return createValueSourceFromBuilder(fn, new FragmentQueryBuilder(typeClass, optionalType, adapter), typeClass, optionalType, adapter)
 }

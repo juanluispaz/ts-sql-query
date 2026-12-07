@@ -42,7 +42,8 @@ export function offsetNanosecondsOf(value: unknown): bigint | undefined {
     if (Number(hours) > 23 || Number(minutes ?? '0') > 59 || Number(seconds ?? '0') > 59) {
         return undefined
     }
-    const total = ((BigInt(hours!) * 60n + BigInt(minutes ?? '0')) * 60n + BigInt(seconds ?? '0')) * 1_000_000_000n + BigInt(((fraction ?? '') + '000000000').slice(0, 9))
+    const total =
+        ((BigInt(hours!) * 60n + BigInt(minutes ?? '0')) * 60n + BigInt(seconds ?? '0')) * 1_000_000_000n + BigInt(((fraction ?? '') + '000000000').slice(0, 9))
     return sign === '-' ? -total : total
 }
 
@@ -54,7 +55,7 @@ export function zonedWithInterpretationOf(options: unknown, offsetField: unknown
     if (options !== undefined && (options === null || typeof options !== 'object')) {
         return undefined
     }
-    const given = (options ?? {}) as { disambiguation?: unknown, offset?: unknown }
+    const given = (options ?? {}) as { disambiguation?: unknown; offset?: unknown }
     const disambiguation = given.disambiguation ?? 'compatible'
     const offset = given.offset ?? 'prefer'
     if (!isZonedDisambiguation(disambiguation) || (offset !== 'use' && offset !== 'prefer' && offset !== 'reject' && offset !== 'ignore')) {

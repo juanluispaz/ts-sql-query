@@ -46,7 +46,7 @@ type DatabaseCorruptedReason = Extract<TsSqlErrorReason, { reason: 'SQL_DATABASE
 /** The `SQL_INTERNAL_ERROR` member of `TsSqlErrorReason`. */
 type InternalErrorReason = Extract<TsSqlErrorReason, { reason: 'SQL_INTERNAL_ERROR' }>
 /** The table and the column read from the message of an error. */
-type OracleTableColumnNames = { tableName?: string | undefined, columnName?: string | undefined }
+type OracleTableColumnNames = { tableName?: string | undefined; columnName?: string | undefined }
 
 /** The error with its fields resolved, as the functions of this module read it. */
 interface OracleErrorContext {
@@ -122,7 +122,10 @@ function getOracleErrorContext(error: OracleEngineError): OracleErrorContext {
 function getOracleErrorReasonFromNumber(context: OracleErrorContext): TsSqlErrorReason | undefined {
     switch (context.errorNum) {
         case 1:
-            return getConstraintViolation(context, 'unique', { constraintName: extractOracleConstraintName(context.message), ...extractOracleUniqueTableAndColumnNames(context.message) })
+            return getConstraintViolation(context, 'unique', {
+                constraintName: extractOracleConstraintName(context.message),
+                ...extractOracleUniqueTableAndColumnNames(context.message),
+            })
         case 1400:
         case 1407:
             return getConstraintViolation(context, 'not null', extractOracleTableAndColumnNames(context.message))
@@ -177,7 +180,10 @@ function getOracleErrorReasonFromNumber(context: OracleErrorContext): TsSqlError
             return getInvalidValue(context, 'invalid value', extractOracleTableAndColumnNames(context.message))
 
         case 942:
-            return getObjectNotFound(context, 'table or view', { objectName: extractOracleObjectName(context.message), tableName: extractOracleTableName(context.message) || extractOracleObjectName(context.message) })
+            return getObjectNotFound(context, 'table or view', {
+                objectName: extractOracleObjectName(context.message),
+                tableName: extractOracleTableName(context.message) || extractOracleObjectName(context.message),
+            })
         case 904:
             return getInvalidIdentifierReason(context)
         case 1418:
@@ -189,15 +195,24 @@ function getOracleErrorReasonFromNumber(context: OracleErrorContext): TsSqlError
         case 4080:
             return getObjectNotFound(context, 'trigger', { objectName: extractOracleObjectName(context.message) })
         case 955:
-            return getObjectAlreadyExists(context, getOracleExistingObjectTypeFromMessage(context.message), { objectName: extractOracleObjectName(context.message) })
+            return getObjectAlreadyExists(context, getOracleExistingObjectTypeFromMessage(context.message), {
+                objectName: extractOracleObjectName(context.message),
+            })
         case 1408:
             return getObjectAlreadyExists(context, 'index', { objectName: extractOracleObjectName(context.message) })
         case 1430:
-            return getObjectAlreadyExists(context, 'column', { columnName: extractOracleColumnName(context.message), objectName: extractOracleColumnName(context.message) })
+            return getObjectAlreadyExists(context, 'column', {
+                columnName: extractOracleColumnName(context.message),
+                objectName: extractOracleColumnName(context.message),
+            })
         case 2264:
-            return getObjectAlreadyExists(context, undefined, { objectName: extractOracleConstraintName(context.message) || extractOracleObjectName(context.message) })
+            return getObjectAlreadyExists(context, undefined, {
+                objectName: extractOracleConstraintName(context.message) || extractOracleObjectName(context.message),
+            })
         case 4063:
-            return getObjectStateError(context, 'invalid state', getOracleObjectTypeFromMessage(context.message), { objectName: extractOracleObjectName(context.message) })
+            return getObjectStateError(context, 'invalid state', getOracleObjectTypeFromMessage(context.message), {
+                objectName: extractOracleObjectName(context.message),
+            })
         case 4098:
             return getObjectStateError(context, 'invalid state', 'trigger', { objectName: extractOracleObjectName(context.message) })
         case 6575:
@@ -219,9 +234,7 @@ function getOracleErrorReasonFromNumber(context: OracleErrorContext): TsSqlError
                 // PLS-00183: too many bind variables, in the block the library writes for a multi-row insert
                 return getResourceLimit(context, 'parameters')
             }
-            return context.lowerMessage.includes('pls-')
-                ? getRoutineError(context)
-                : getSyntaxError(context)
+            return context.lowerMessage.includes('pls-') ? getRoutineError(context) : getSyntaxError(context)
         case 932:
         case 1790:
             return getInvalidSqlStatement(context, 'type mismatch')
@@ -366,7 +379,10 @@ function getOracleErrorReasonFromMessage(context: OracleErrorContext): TsSqlErro
     }
 
     if (lower.includes('unique constraint') || lower.includes('unique index')) {
-        return getConstraintViolation(context, 'unique', { constraintName: extractOracleConstraintName(context.message), ...extractOracleTableAndColumnNames(context.message) })
+        return getConstraintViolation(context, 'unique', {
+            constraintName: extractOracleConstraintName(context.message),
+            ...extractOracleTableAndColumnNames(context.message),
+        })
     }
     if (lower.includes('parent key not found') || lower.includes('child record found') || lower.includes('foreign key')) {
         return getConstraintViolation(context, 'foreign key', { constraintName: extractOracleConstraintName(context.message) })
@@ -374,7 +390,7 @@ function getOracleErrorReasonFromMessage(context: OracleErrorContext): TsSqlErro
     if (lower.includes('check constraint')) {
         return getConstraintViolation(context, 'check', { constraintName: extractOracleConstraintName(context.message) })
     }
-    if (lower.includes('cannot insert null') || lower.includes('cannot update') && lower.includes(' to null')) {
+    if (lower.includes('cannot insert null') || (lower.includes('cannot update') && lower.includes(' to null'))) {
         return getConstraintViolation(context, 'not null', extractOracleTableAndColumnNames(context.message))
     }
     if (lower.includes('value too large') || lower.includes('inserted value too large')) {
@@ -399,7 +415,10 @@ function getOracleErrorReasonFromMessage(context: OracleErrorContext): TsSqlErro
         return getInvalidValue(context, 'invalid value', extractOracleTableAndColumnNames(context.message))
     }
     if (lower.includes('table or view') && lower.includes('does not exist')) {
-        return getObjectNotFound(context, 'table or view', { objectName: extractOracleObjectName(context.message), tableName: extractOracleTableName(context.message) || extractOracleObjectName(context.message) })
+        return getObjectNotFound(context, 'table or view', {
+            objectName: extractOracleObjectName(context.message),
+            tableName: extractOracleTableName(context.message) || extractOracleObjectName(context.message),
+        })
     }
     if (lower.includes('sequence') && lower.includes('does not exist')) {
         return getObjectNotFound(context, 'sequence', { objectName: extractOracleObjectName(context.message) })
@@ -411,10 +430,14 @@ function getOracleErrorReasonFromMessage(context: OracleErrorContext): TsSqlErro
         return getInvalidIdentifierReason(context)
     }
     if (lower.includes('already used by an existing object') || lower.includes('already exists')) {
-        return getObjectAlreadyExists(context, getOracleExistingObjectTypeFromMessage(context.message), { objectName: extractOracleObjectName(context.message) })
+        return getObjectAlreadyExists(context, getOracleExistingObjectTypeFromMessage(context.message), {
+            objectName: extractOracleObjectName(context.message),
+        })
     }
     if (lower.includes('has errors') || lower.includes('is in an invalid state') || lower.includes('failed re-validation')) {
-        return getObjectStateError(context, 'invalid state', getOracleObjectTypeFromMessage(context.message), { objectName: extractOracleObjectName(context.message) })
+        return getObjectStateError(context, 'invalid state', getOracleObjectTypeFromMessage(context.message), {
+            objectName: extractOracleObjectName(context.message),
+        })
     }
     if (lower.includes('ambiguous')) {
         return getAmbiguousIdentifier(context, undefined, 'ambiguous', extractQuotedName(context.message))
@@ -446,7 +469,7 @@ function getOracleErrorReasonFromMessage(context: OracleErrorContext): TsSqlErro
     if (lower.includes('read only') || lower.includes('read-only')) {
         return getReadOnlyViolation(context)
     }
-    if (lower.includes('invalid username') || lower.includes('password') && lower.includes('expired') || lower.includes('account is locked')) {
+    if (lower.includes('invalid username') || (lower.includes('password') && lower.includes('expired')) || lower.includes('account is locked')) {
         return getAuthenticationError(context)
     }
     if (lower.includes('insufficient privileges')) {
@@ -491,7 +514,11 @@ function getOracleErrorReasonFromMessage(context: OracleErrorContext): TsSqlErro
     if (lower.includes('inconsistent datatypes')) {
         return getInvalidSqlStatement(context, 'type mismatch')
     }
-    if (lower.includes('syntax') || lower.includes('missing') && (lower.includes('keyword') || lower.includes('parenthesis') || lower.includes('expression')) || lower.includes('sql command not properly ended')) {
+    if (
+        lower.includes('syntax') ||
+        (lower.includes('missing') && (lower.includes('keyword') || lower.includes('parenthesis') || lower.includes('expression'))) ||
+        lower.includes('sql command not properly ended')
+    ) {
         return getSyntaxError(context)
     }
 
@@ -513,27 +540,48 @@ function getMetadata(context: OracleMetadata): OracleMetadata {
 }
 
 /** Builds a `SQL_CONSTRAINT_VIOLATED` reason with the type of constraint and the names given. */
-function getConstraintViolation(context: OracleErrorContext, constraintType?: ConstraintReason['constraintType'], details: Pick<ConstraintReason, 'constraintName' | 'tableName' | 'columnName'> = {}): TsSqlErrorReason {
+function getConstraintViolation(
+    context: OracleErrorContext,
+    constraintType?: ConstraintReason['constraintType'],
+    details: Pick<ConstraintReason, 'constraintName' | 'tableName' | 'columnName'> = {},
+): TsSqlErrorReason {
     return { reason: 'SQL_CONSTRAINT_VIOLATED', ...getMetadata(context), constraintType, ...details }
 }
 
 /** Builds a `SQL_INVALID_VALUE` reason with the type of error and the details given. */
-function getInvalidValue(context: OracleErrorContext, errorType?: InvalidValueReason['errorType'], details: Pick<InvalidValueReason, 'tableName' | 'columnName' | 'typeName'> = {}): TsSqlErrorReason {
+function getInvalidValue(
+    context: OracleErrorContext,
+    errorType?: InvalidValueReason['errorType'],
+    details: Pick<InvalidValueReason, 'tableName' | 'columnName' | 'typeName'> = {},
+): TsSqlErrorReason {
     return { reason: 'SQL_INVALID_VALUE', ...getMetadata(context), errorType, ...details }
 }
 
 /** Builds a `SQL_OBJECT_NOT_FOUND` reason with the type of object and the names given. */
-function getObjectNotFound(context: OracleErrorContext, objectType?: ObjectNotFoundReason['objectType'], details: Pick<ObjectNotFoundReason, 'schemaName' | 'tableName' | 'columnName' | 'objectName'> = {}): TsSqlErrorReason {
+function getObjectNotFound(
+    context: OracleErrorContext,
+    objectType?: ObjectNotFoundReason['objectType'],
+    details: Pick<ObjectNotFoundReason, 'schemaName' | 'tableName' | 'columnName' | 'objectName'> = {},
+): TsSqlErrorReason {
     return { reason: 'SQL_OBJECT_NOT_FOUND', ...getMetadata(context), objectType, ...details }
 }
 
 /** Builds a `SQL_OBJECT_ALREADY_EXISTS` reason with the type of object and the names given. */
-function getObjectAlreadyExists(context: OracleErrorContext, objectType?: ObjectAlreadyExistsReason['objectType'], details: Pick<ObjectAlreadyExistsReason, 'schemaName' | 'tableName' | 'columnName' | 'objectName'> = {}): TsSqlErrorReason {
+function getObjectAlreadyExists(
+    context: OracleErrorContext,
+    objectType?: ObjectAlreadyExistsReason['objectType'],
+    details: Pick<ObjectAlreadyExistsReason, 'schemaName' | 'tableName' | 'columnName' | 'objectName'> = {},
+): TsSqlErrorReason {
     return { reason: 'SQL_OBJECT_ALREADY_EXISTS', ...getMetadata(context), objectType, ...details }
 }
 
 /** Builds a `SQL_OBJECT_STATE_ERROR` reason with the type of error, the type of object and the names given. */
-function getObjectStateError(context: OracleErrorContext, objectStateErrorType?: ObjectStateReason['objectStateErrorType'], objectType?: ObjectStateReason['objectType'], details: Pick<ObjectStateReason, 'schemaName' | 'tableName' | 'columnName' | 'objectName'> = {}): TsSqlErrorReason {
+function getObjectStateError(
+    context: OracleErrorContext,
+    objectStateErrorType?: ObjectStateReason['objectStateErrorType'],
+    objectType?: ObjectStateReason['objectType'],
+    details: Pick<ObjectStateReason, 'schemaName' | 'tableName' | 'columnName' | 'objectName'> = {},
+): TsSqlErrorReason {
     return { reason: 'SQL_OBJECT_STATE_ERROR', ...getMetadata(context), objectStateErrorType, objectType, ...details }
 }
 
@@ -543,12 +591,20 @@ function getInvalidSqlStatement(context: OracleErrorContext, statementErrorType?
 }
 
 /** Builds a `SQL_INVALID_PARAMETER` reason with the details of the parameter given. */
-function getInvalidParameter(context: OracleErrorContext, details: Pick<InvalidParameterReason, 'parameterErrorType' | 'parameterName' | 'parameterIndex' | 'expectedParameterCount' | 'actualParameterCount'> = {}): TsSqlErrorReason {
+function getInvalidParameter(
+    context: OracleErrorContext,
+    details: Pick<InvalidParameterReason, 'parameterErrorType' | 'parameterName' | 'parameterIndex' | 'expectedParameterCount' | 'actualParameterCount'> = {},
+): TsSqlErrorReason {
     return { reason: 'SQL_INVALID_PARAMETER', ...getMetadata(context), ...details }
 }
 
 /** Builds a `SQL_AMBIGUOUS_IDENTIFIER` reason with the identifier and its types given. */
-function getAmbiguousIdentifier(context: OracleErrorContext, identifierType?: AmbiguousIdentifierReason['identifierType'], identifierErrorType?: AmbiguousIdentifierReason['identifierErrorType'], identifier?: string): TsSqlErrorReason {
+function getAmbiguousIdentifier(
+    context: OracleErrorContext,
+    identifierType?: AmbiguousIdentifierReason['identifierType'],
+    identifierErrorType?: AmbiguousIdentifierReason['identifierErrorType'],
+    identifier?: string,
+): TsSqlErrorReason {
     return { reason: 'SQL_AMBIGUOUS_IDENTIFIER', ...getMetadata(context), identifier, identifierType, identifierErrorType }
 }
 

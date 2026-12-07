@@ -63,19 +63,18 @@ export class MssqlPoolPromiseQueryRunner extends AbstractPoolQueryRunner {
         return queryRunner
     }
     protected releaseQueryRunner(_queryRunner: QueryRunner): void {}
-    
+
     override getErrorReason(error: unknown): TsSqlErrorReason {
         return MssqlPoolQueryRunner.getErrorReason(error)
     }
     override isSqlError(error: unknown): boolean {
         return MssqlPoolQueryRunner.isSqlError(error)
     }
-    
+
     static getErrorReason(error: unknown): TsSqlErrorReason {
         return MssqlPoolQueryRunner.getErrorReason(error)
     }
     static isSqlError(error: unknown): boolean {
         return MssqlPoolQueryRunner.isSqlError(error)
     }
-
 }

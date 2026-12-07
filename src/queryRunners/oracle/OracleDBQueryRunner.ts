@@ -12,7 +12,14 @@ import { oracleOutParam, queryRunnerParamBindings } from '../queryRunnerParams.j
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
 import { sqlDataTypeDescribes, temporalFieldsOf, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
-import { isOracleDoubleBeyondNumber, isOracleObjectValueParam, isOracleOutBindParam, isOracleZonedParam, oraclePlainTemporalFormOfParam, oracleTemporalBind } from './oracleParamTypes.js'
+import {
+    isOracleDoubleBeyondNumber,
+    isOracleObjectValueParam,
+    isOracleOutBindParam,
+    isOracleZonedParam,
+    oraclePlainTemporalFormOfParam,
+    oracleTemporalBind,
+} from './oracleParamTypes.js'
 import { durationIsoTextWithoutWeeks, isDurationValue } from '../../values/temporal/durationValues.js'
 import { decimalsOfSqlDataType, exactDecimalTextWithDecimals } from '../../values/exactDecimalValues.js'
 import { isPlainTemporalClass } from '../plainTemporalValues.js'
@@ -134,7 +141,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
                     continue
                 }
                 if (column.name) {
-                    (names ??= new Map<string, number | undefined>()).set(column.name, decimalsOfSqlDataType(sqlDataType))
+                    ;(names ??= new Map<string, number | undefined>()).set(column.name, decimalsOfSqlDataType(sqlDataType))
                 } else {
                     unnamed = true
                     unnamedDecimals = decimalsOfSqlDataType(sqlDataType)
@@ -160,7 +167,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
             return rejected
         }
         const binds = this.bindParams(params)
-        const executed = this.connection.execute(withBindsComment(query, binds, params.length), binds, {autoCommit: this.autoCommit()})
+        const executed = this.connection.execute(withBindsComment(query, binds, params.length), binds, { autoCommit: this.autoCommit() })
         // A multi-row INSERT is executed as an anonymous PL/SQL block, for
         // which Oracle doesn't populate rowsAffected; the SqlBuilder recorded
         // the affected-row count instead (see OracleSqlBuilder._buildInsertMultiple).
@@ -176,13 +183,13 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
             return rejected
         }
         const binds = this.bindParams(params, true)
-        return this.connection.execute(withBindsComment(query, binds, params.length), binds, {autoCommit: this.autoCommit()}).then((result) => {
+        return this.connection.execute(withBindsComment(query, binds, params.length), binds, { autoCommit: this.autoCommit() }).then((result) => {
             const outBinds = result.outBinds
             if (!hasLobs(outBinds)) {
                 // The usual case: nothing to read, no promise nor copy of the OUT binds
                 return this.processOutBinds(params, outBinds)
             }
-            return readLobsOfOutBinds(outBinds).then(read => this.processOutBinds(params, read))
+            return readLobsOfOutBinds(outBinds).then((read) => this.processOutBinds(params, read))
         })
     }
     /**
@@ -196,7 +203,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
             return rejected
         }
         const binds = this.bindParams(params, false, true)
-        return this.connection.execute(withBindsComment(query, binds, params.length), binds, {autoCommit: this.autoCommit()}).then(nothing)
+        return this.connection.execute(withBindsComment(query, binds, params.length), binds, { autoCommit: this.autoCommit() }).then(nothing)
     }
     /**
      * The params as oracledb binds them by name: the placeholders this runner emits are named after the index of their
@@ -231,13 +238,33 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
                 // (a VARCHAR2 can't hold it, ORA-22835), and one of a known length in a buffer of that length
                 // A Temporal value without zone and an instant are returned as the text its RETURNING writes (to_char), and a duration
                 // as the text of its interval: both without a type, as a string
-                const sqlDataType = param?.requestedSqlDataType?.family === 'character string' && sqlDataTypeDescribes(param.requestedSqlDataType, requestedType) ? param.requestedSqlDataType : undefined
+                const sqlDataType =
+                    param?.requestedSqlDataType?.family === 'character string' && sqlDataTypeDescribes(param.requestedSqlDataType, requestedType)
+                        ? param.requestedSqlDataType
+                        : undefined
                 const lob = sqlDataType?.largeObject ? (sqlDataType.national ? oracleDb.DB_TYPE_NCLOB : oracleDb.DB_TYPE_CLOB) : undefined
-                const dbType = declared ?? lob ?? (isPlainTemporalClass(requestedType) || (requestedType !== undefined && (isInstantClass(requestedType) || isZonedDateTimeClass(requestedType))) ? undefined : temporalFieldsOf(requestedType) !== undefined ? oracleDb.DB_TYPE_TIMESTAMP_TZ : this.oracleDbType(requestedType, nativeBoolean))
+                const dbType =
+                    declared ??
+                    lob ??
+                    (isPlainTemporalClass(requestedType) ||
+                    (requestedType !== undefined && (isInstantClass(requestedType) || isZonedDateTimeClass(requestedType)))
+                        ? undefined
+                        : temporalFieldsOf(requestedType) !== undefined
+                          ? oracleDb.DB_TYPE_TIMESTAMP_TZ
+                          : this.oracleDbType(requestedType, nativeBoolean))
                 // A text, or a value received as one, is returned in a buffer of maxSize bytes; a character of a text
                 // is up to 4 bytes (AL32UTF8)
-                const lengthBytes = sqlDataType?.length !== undefined && !sqlDataType.largeObject ? (sqlDataType.lengthUnit === 'octets' ? sqlDataType.length : sqlDataType.length * 4) : undefined
-                const maxSize = (isOracleDBBindType(declaredBind) ? declaredBind.maxSize : undefined) ?? lengthBytes ?? this.config?.returningMaxSize ?? defaultReturningMaxSize
+                const lengthBytes =
+                    sqlDataType?.length !== undefined && !sqlDataType.largeObject
+                        ? sqlDataType.lengthUnit === 'octets'
+                            ? sqlDataType.length
+                            : sqlDataType.length * 4
+                        : undefined
+                const maxSize =
+                    (isOracleDBBindType(declaredBind) ? declaredBind.maxSize : undefined) ??
+                    lengthBytes ??
+                    this.config?.returningMaxSize ??
+                    defaultReturningMaxSize
                 if (dbType === undefined || (dbType === oracleDb.DB_TYPE_NUMBER && declared === undefined)) {
                     // Without a type, oracledb returns an OUT value as a string; a number, with all its digits
                     result[i] = { ...value, maxSize }
@@ -252,7 +279,11 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
                 result[i] = { val: value, type: declared }
                 continue
             }
-            if ((procedure || nativeBoolean) && typeSqlDataTypeOf(requestedType)?.family === 'boolean' && (value === 1 || value === 0 || value === null || value === undefined || typeof value === 'boolean')) {
+            if (
+                (procedure || nativeBoolean) &&
+                typeSqlDataTypeOf(requestedType)?.family === 'boolean' &&
+                (value === 1 || value === 0 || value === null || value === undefined || typeof value === 'boolean')
+            ) {
                 result[i] = { val: value === null || value === undefined ? null : !!value, type: oracleDb.DB_TYPE_BOOLEAN }
                 continue
             }
@@ -333,7 +364,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
     }
     protected override doSetTransaction(sql: string, _opts: BeginTransactionOpts): Promise<void> {
         // SET TRANSACTION opens the transaction it configures, so it must not be committed
-        return this.connection.execute(sql, [], {autoCommit: false}).then(nothing)
+        return this.connection.execute(sql, [], { autoCommit: false }).then(nothing)
     }
     protected beginTransactionInTheDriver(_opts: BeginTransactionOpts): Promise<void> {
         // Oracle begins the transaction by itself with the first statement; the level and the access mode, when given,
@@ -368,7 +399,10 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         }
         if (typeof outBinds !== 'object' || Array.isArray(outBinds)) {
             // Bound by name, oracledb returns the OUT binds as an object keyed by their name (the index of the param)
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid out binds returned', value: outBinds }, 'Invalid outBinds returned by the database')
+            throw new TsSqlProcessingError(
+                { reason: 'INTERNAL', internalErrorType: 'invalid out binds returned', value: outBinds },
+                'Invalid outBinds returned by the database',
+            )
         }
 
         const rows: any[][] = []
@@ -531,20 +565,34 @@ function valueCode(value: unknown): string {
  */
 function dbTypeCode(type: unknown): string {
     switch (type) {
-        case oracleDb.DB_TYPE_NUMBER: return 'n'
-        case oracleDb.DB_TYPE_BINARY_DOUBLE: return 'f'
-        case oracleDb.DB_TYPE_VARCHAR: return 't'
-        case oracleDb.DB_TYPE_NVARCHAR: return 'T'
-        case oracleDb.DB_TYPE_CLOB: return 'c'
-        case oracleDb.DB_TYPE_NCLOB: return 'C'
-        case oracleDb.DB_TYPE_DATE: return 'a'
-        case oracleDb.DB_TYPE_TIMESTAMP: return 'd'
-        case oracleDb.DB_TYPE_TIMESTAMP_TZ: return 'z'
-        case oracleDb.DB_TYPE_TIMESTAMP_LTZ: return 'l'
-        case oracleDb.DB_TYPE_BOOLEAN: return 'b'
-        case oracleDb.DB_TYPE_JSON: return 'j'
-        case oracleDb.DB_TYPE_RAW: return 'x'
-        case oracleDb.DB_TYPE_BLOB: return 'B'
+        case oracleDb.DB_TYPE_NUMBER:
+            return 'n'
+        case oracleDb.DB_TYPE_BINARY_DOUBLE:
+            return 'f'
+        case oracleDb.DB_TYPE_VARCHAR:
+            return 't'
+        case oracleDb.DB_TYPE_NVARCHAR:
+            return 'T'
+        case oracleDb.DB_TYPE_CLOB:
+            return 'c'
+        case oracleDb.DB_TYPE_NCLOB:
+            return 'C'
+        case oracleDb.DB_TYPE_DATE:
+            return 'a'
+        case oracleDb.DB_TYPE_TIMESTAMP:
+            return 'd'
+        case oracleDb.DB_TYPE_TIMESTAMP_TZ:
+            return 'z'
+        case oracleDb.DB_TYPE_TIMESTAMP_LTZ:
+            return 'l'
+        case oracleDb.DB_TYPE_BOOLEAN:
+            return 'b'
+        case oracleDb.DB_TYPE_JSON:
+            return 'j'
+        case oracleDb.DB_TYPE_RAW:
+            return 'x'
+        case oracleDb.DB_TYPE_BLOB:
+            return 'B'
     }
     const num: unknown = typeof type === 'object' && type !== null ? (type as { num?: unknown }).num : type
     if (typeof num === 'number' && Number.isInteger(num)) {
@@ -610,14 +658,22 @@ function readLobsOfOutBinds(outBinds: any): Promise<any> {
         const key = keys[i]!
         const value = result[key]
         if (isLob(value)) {
-            reads.push(value.getData().then((data: unknown) => { result[key] = data }))
+            reads.push(
+                value.getData().then((data: unknown) => {
+                    result[key] = data
+                }),
+            )
         } else if (Array.isArray(value) && value.some(isLob)) {
             const values = value.slice()
             result[key] = values
             for (let index = 0, length = values.length; index < length; index++) {
                 const item = values[index]
                 if (isLob(item)) {
-                    reads.push(item.getData().then((data: unknown) => { values[index] = data }))
+                    reads.push(
+                        item.getData().then((data: unknown) => {
+                            values[index] = data
+                        }),
+                    )
                 }
             }
         }
@@ -681,7 +737,15 @@ function textFetchTypeOf(metadata: Metadata<any>, decimalsOfSqlDataType: number 
     const scale = metadata.scale
     // A NUMBER(p, s) says its scale, from -84 (a negative one has no decimals: NUMBER(5, -2) keeps multiples of 100); a
     // FLOAT says -127, and a NUMBER without a precision (a computed value) says nothing
-    const decimals = metadata.dbType === oracleDb.DB_TYPE_NUMBER && precision !== undefined && precision > 0 && scale !== undefined && Number.isSafeInteger(scale) && scale > -127 ? Math.max(scale, 0) : decimalsOfSqlDataType
+    const decimals =
+        metadata.dbType === oracleDb.DB_TYPE_NUMBER &&
+        precision !== undefined &&
+        precision > 0 &&
+        scale !== undefined &&
+        Number.isSafeInteger(scale) &&
+        scale > -127
+            ? Math.max(scale, 0)
+            : decimalsOfSqlDataType
     if (decimals !== undefined && decimals > 0) {
         return { type: oracleDb.DB_TYPE_VARCHAR, converter: decimalsTextConverterOf(decimals) }
     }
@@ -743,5 +807,10 @@ function oracleFetchTypeHandler(metadata: Metadata<any>): FetchTypeResponse {
 /** Whether the SQL data type requested for the parameter is a JSON document that describes its value */
 function isJsonSqlDataTypeOf(param: QueryParamContext | undefined): boolean {
     const sqlDataType = param?.requestedSqlDataType
-    return sqlDataType !== undefined && sqlDataType.family === 'document' && sqlDataType.format === 'json' && sqlDataTypeDescribes(sqlDataType, param!.requestedType)
+    return (
+        sqlDataType !== undefined &&
+        sqlDataType.family === 'document' &&
+        sqlDataType.format === 'json' &&
+        sqlDataTypeDescribes(sqlDataType, param!.requestedType)
+    )
 }

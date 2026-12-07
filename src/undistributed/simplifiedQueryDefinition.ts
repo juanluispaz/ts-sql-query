@@ -368,8 +368,7 @@ interface MultipliableValueSource<T, TYPE_NAME extends string> extends AdditiveV
  * Represents an integer of a type of yours that extends `IntegersType`, sent to and received from the database as an
  * int, or as a bigint when its SQL data type doesn't fit in a number
  */
-interface IntegersValueSource<T, TYPE_NAME extends string> extends MultipliableValueSource<T, TYPE_NAME> {
-}
+interface IntegersValueSource<T, TYPE_NAME extends string> extends MultipliableValueSource<T, TYPE_NAME> {}
 
 /**
  * Represents an exact decimal number of a type of yours that extends `DecimalsType`, sent to and received from the
@@ -555,16 +554,37 @@ interface UuidsValueSource<T, TYPE_NAME extends string> extends ComparableValueS
 }
 
 /** A unit of a time, in the singular or the plural */
-type TimeUnit = 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond' | 'hours' | 'minutes' | 'seconds' | 'milliseconds' | 'microseconds' | 'nanoseconds'
+type TimeUnit =
+    | 'hour'
+    | 'minute'
+    | 'second'
+    | 'millisecond'
+    | 'microsecond'
+    | 'nanosecond'
+    | 'hours'
+    | 'minutes'
+    | 'seconds'
+    | 'milliseconds'
+    | 'microseconds'
+    | 'nanoseconds'
 /** How a value is rounded, as Temporal names it */
 type DateUnit = 'year' | 'month' | 'week' | 'day' | 'years' | 'months' | 'weeks' | 'days'
 /** The options of until and since: the largest unit of the duration ('auto' by default), and its rounding */
-interface DifferenceOptions<UNIT> { largestUnit?: UNIT | 'auto', smallestUnit?: UNIT, roundingIncrement?: number, roundingMode?: RoundingMode }
+interface DifferenceOptions<UNIT> {
+    largestUnit?: UNIT | 'auto'
+    smallestUnit?: UNIT
+    roundingIncrement?: number
+    roundingMode?: RoundingMode
+}
 /**
  * The fields of a duration (as Temporal's DurationLike), each a number or an int of the query, like a column; the result
  * has the sources of all of them and is optional when one of them is
  */
-type DurationLikeOfQuery = { [FIELD in 'years' | 'months' | 'weeks' | 'days' | 'hours' | 'minutes' | 'seconds' | 'milliseconds' | 'microseconds' | 'nanoseconds']?: number | NumberValueSource }
+type DurationLikeOfQuery = {
+    [FIELD in 'years' | 'months' | 'weeks' | 'days' | 'hours' | 'minutes' | 'seconds' | 'milliseconds' | 'microseconds' | 'nanoseconds']?:
+        | number
+        | NumberValueSource
+}
 
 type RoundingMode = 'ceil' | 'floor' | 'expand' | 'trunc' | 'halfCeil' | 'halfFloor' | 'halfExpand' | 'halfTrunc' | 'halfEven'
 
@@ -599,7 +619,10 @@ interface PlainDateValueSource extends ComparableValueSource<Temporal.PlainDate,
     /** The date minus a duration, as Temporal's subtract */
     subtract(duration: Temporal.Duration | DurationLikeOfQuery | DurationValueSource, options?: { overflow?: 'constrain' | 'reject' }): PlainDateValueSource
     /** With the fields given in place of its own, as Temporal's with: each taken to its range, the day to the last one of the month */
-    with(fields: { year?: number | NumberValueSource, month?: number | NumberValueSource, monthCode?: string, day?: number | NumberValueSource }, options?: { overflow?: 'constrain' | 'reject' }): PlainDateValueSource
+    with(
+        fields: { year?: number | NumberValueSource; month?: number | NumberValueSource; monthCode?: string; day?: number | NumberValueSource },
+        options?: { overflow?: 'constrain' | 'reject' },
+    ): PlainDateValueSource
     /** The duration from this date to the other one, as Temporal's until: in days by default (hours for a time) */
     until(other: Temporal.PlainDate | PlainDateValueSource, options?: DifferenceOptions<DateUnit>): DurationValueSource
     /** The duration from the other date to this one, as Temporal's since: until with the rounding mode negated, negated */
@@ -622,10 +645,19 @@ interface PlainYearMonthValueSource extends ComparableValueSource<Temporal.Plain
     monthsInYear(): NumberValueSource
     inLeapYear(): BooleanValueSource
     /** Plus or minus a duration of years and months, as Temporal's add and subtract */
-    add(duration: Temporal.Duration | { years?: number | NumberValueSource, months?: number | NumberValueSource } | DurationValueSource, options?: { overflow?: 'constrain' | 'reject' }): PlainYearMonthValueSource
-    subtract(duration: Temporal.Duration | { years?: number | NumberValueSource, months?: number | NumberValueSource } | DurationValueSource, options?: { overflow?: 'constrain' | 'reject' }): PlainYearMonthValueSource
+    add(
+        duration: Temporal.Duration | { years?: number | NumberValueSource; months?: number | NumberValueSource } | DurationValueSource,
+        options?: { overflow?: 'constrain' | 'reject' },
+    ): PlainYearMonthValueSource
+    subtract(
+        duration: Temporal.Duration | { years?: number | NumberValueSource; months?: number | NumberValueSource } | DurationValueSource,
+        options?: { overflow?: 'constrain' | 'reject' },
+    ): PlainYearMonthValueSource
     /** With another year or month, as Temporal's with */
-    with(fields: { year?: number | NumberValueSource, month?: number | NumberValueSource, monthCode?: string }, options?: { overflow?: 'constrain' | 'reject' }): PlainYearMonthValueSource
+    with(
+        fields: { year?: number | NumberValueSource; month?: number | NumberValueSource; monthCode?: string },
+        options?: { overflow?: 'constrain' | 'reject' },
+    ): PlainYearMonthValueSource
     /** The duration to or from another month of a year, in years and months, as Temporal's until and since */
     until(other: Temporal.PlainYearMonth | PlainYearMonthValueSource, options?: DifferenceOptions<'year' | 'month'>): DurationValueSource
     since(other: Temporal.PlainYearMonth | PlainYearMonthValueSource, options?: DifferenceOptions<'year' | 'month'>): DurationValueSource
@@ -642,7 +674,10 @@ interface PlainMonthDayValueSource extends EqualableValueSource<Temporal.PlainMo
     monthCode(): StringValueSource
     day(): NumberValueSource
     /** With another month or day, the day taken to the last one of the month in a leap year or the year given, as Temporal's with */
-    with(fields: { month?: number | NumberValueSource, monthCode?: string, day?: number | NumberValueSource, year?: number | NumberValueSource }, options?: { overflow?: 'constrain' | 'reject' }): PlainMonthDayValueSource
+    with(
+        fields: { month?: number | NumberValueSource; monthCode?: string; day?: number | NumberValueSource; year?: number | NumberValueSource },
+        options?: { overflow?: 'constrain' | 'reject' },
+    ): PlainMonthDayValueSource
     /** The date in the year given, February 29 taken to the 28th (as Temporal's toPlainDate) */
     toPlainDate(fields: { year: number | NumberValueSource }): PlainDateValueSource
 }
@@ -666,9 +701,19 @@ interface PlainTimeValueSource extends ComparableValueSource<Temporal.PlainTime,
     /** The time minus a duration, as Temporal's subtract */
     subtract(duration: Temporal.Duration | DurationLikeOfQuery | DurationValueSource, options?: { overflow?: 'constrain' | 'reject' }): PlainTimeValueSource
     /** With the fields given in place of its own, as Temporal's with: each taken to its range, the day to the last one of the month */
-    with(fields: { hour?: number | NumberValueSource, minute?: number | NumberValueSource, second?: number | NumberValueSource, millisecond?: number | NumberValueSource, microsecond?: number | NumberValueSource, nanosecond?: number | NumberValueSource }, options?: { overflow?: 'constrain' | 'reject' }): PlainTimeValueSource
+    with(
+        fields: {
+            hour?: number | NumberValueSource
+            minute?: number | NumberValueSource
+            second?: number | NumberValueSource
+            millisecond?: number | NumberValueSource
+            microsecond?: number | NumberValueSource
+            nanosecond?: number | NumberValueSource
+        },
+        options?: { overflow?: 'constrain' | 'reject' },
+    ): PlainTimeValueSource
     /** Rounded, as Temporal's round: to a unit, or to multiples of roundingIncrement of smallestUnit in a roundingMode (halfExpand by default) */
-    round(options: TimeUnit | { smallestUnit: TimeUnit, roundingIncrement?: number, roundingMode?: RoundingMode }): PlainTimeValueSource
+    round(options: TimeUnit | { smallestUnit: TimeUnit; roundingIncrement?: number; roundingMode?: RoundingMode }): PlainTimeValueSource
     /** The duration from this time to the other one, as Temporal's until: in days by default (hours for a time) */
     until(other: Temporal.PlainTime | PlainTimeValueSource, options?: DifferenceOptions<TimeUnit>): DurationValueSource
     /** The duration from the other time to this one, as Temporal's since: until with the rounding mode negated, negated */
@@ -719,13 +764,32 @@ interface PlainDateTimeValueSource extends ComparableValueSource<Temporal.PlainD
     /** The date and time minus a duration, as Temporal's subtract */
     subtract(duration: Temporal.Duration | DurationLikeOfQuery | DurationValueSource, options?: { overflow?: 'constrain' | 'reject' }): PlainDateTimeValueSource
     /** With the fields given in place of its own, as Temporal's with: each taken to its range, the day to the last one of the month */
-    with(fields: { year?: number | NumberValueSource, month?: number | NumberValueSource, monthCode?: string, day?: number | NumberValueSource, hour?: number | NumberValueSource, minute?: number | NumberValueSource, second?: number | NumberValueSource, millisecond?: number | NumberValueSource, microsecond?: number | NumberValueSource, nanosecond?: number | NumberValueSource }, options?: { overflow?: 'constrain' | 'reject' }): PlainDateTimeValueSource
+    with(
+        fields: {
+            year?: number | NumberValueSource
+            month?: number | NumberValueSource
+            monthCode?: string
+            day?: number | NumberValueSource
+            hour?: number | NumberValueSource
+            minute?: number | NumberValueSource
+            second?: number | NumberValueSource
+            millisecond?: number | NumberValueSource
+            microsecond?: number | NumberValueSource
+            nanosecond?: number | NumberValueSource
+        },
+        options?: { overflow?: 'constrain' | 'reject' },
+    ): PlainDateTimeValueSource
     /** Rounded, as Temporal's round: to a unit, or to multiples of roundingIncrement of smallestUnit in a roundingMode (halfExpand by default) */
-    round(options: TimeUnit | 'day' | 'days' | { smallestUnit: TimeUnit | 'day' | 'days', roundingIncrement?: number, roundingMode?: RoundingMode }): PlainDateTimeValueSource
+    round(
+        options: TimeUnit | 'day' | 'days' | { smallestUnit: TimeUnit | 'day' | 'days'; roundingIncrement?: number; roundingMode?: RoundingMode },
+    ): PlainDateTimeValueSource
     /** The instant of this date and time as a wall clock of the zone of the database, as Temporal's toZonedDateTime(zone).toInstant() */
     toInstant(): InstantValueSource
     /** The wall clock in the zone given, as Temporal's toZonedDateTime with its disambiguation; only on Oracle and PostgreSQL */
-    toZonedDateTime(timeZone: string | StringValueSource, options?: { disambiguation?: 'compatible' | 'earlier' | 'later' | 'reject' }): ZonedDateTimeValueSource
+    toZonedDateTime(
+        timeZone: string | StringValueSource,
+        options?: { disambiguation?: 'compatible' | 'earlier' | 'later' | 'reject' },
+    ): ZonedDateTimeValueSource
     /** The duration from this date and time to the other one, as Temporal's until: in days by default (hours for a time) */
     until(other: Temporal.PlainDateTime | PlainDateTimeValueSource, options?: DifferenceOptions<DateUnit | TimeUnit>): DurationValueSource
     /** The duration from the other date and time to this one, as Temporal's since: until with the rounding mode negated, negated */
@@ -763,7 +827,10 @@ interface DurationValueSource extends EqualableValueSource<Temporal.Duration, 'd
      * or the date of a date and time), counted from it
      */
     total(unit: 'day' | 'days' | TimeUnit | { unit: 'day' | 'days' | TimeUnit }): NumberValueSource
-    total(options: { unit: DateUnit | TimeUnit, relativeTo: Temporal.PlainDate | Temporal.PlainDateTime | PlainDateValueSource | PlainDateTimeValueSource }): NumberValueSource
+    total(options: {
+        unit: DateUnit | TimeUnit
+        relativeTo: Temporal.PlainDate | Temporal.PlainDateTime | PlainDateValueSource | PlainDateTimeValueSource
+    }): NumberValueSource
     /**
      * The duration plus or minus another one, as Temporal's add and subtract: a day is 24 hours, the sum balanced up to
      * the largest field of the two; a duration with years, months or weeks fails the query
@@ -786,13 +853,17 @@ interface InstantValueSource extends ComparableValueSource<Temporal.Instant, 'in
     toPlainDate(): PlainDateValueSource
     toPlainTime(): PlainTimeValueSource
     /** The instant plus or minus a duration of hours and smaller units only, as Temporal's add and subtract */
-    add(duration: Temporal.Duration | Pick<DurationLikeOfQuery, 'hours' | 'minutes' | 'seconds' | 'milliseconds' | 'microseconds' | 'nanoseconds'>): InstantValueSource
-    subtract(duration: Temporal.Duration | Pick<DurationLikeOfQuery, 'hours' | 'minutes' | 'seconds' | 'milliseconds' | 'microseconds' | 'nanoseconds'>): InstantValueSource
+    add(
+        duration: Temporal.Duration | Pick<DurationLikeOfQuery, 'hours' | 'minutes' | 'seconds' | 'milliseconds' | 'microseconds' | 'nanoseconds'>,
+    ): InstantValueSource
+    subtract(
+        duration: Temporal.Duration | Pick<DurationLikeOfQuery, 'hours' | 'minutes' | 'seconds' | 'milliseconds' | 'microseconds' | 'nanoseconds'>,
+    ): InstantValueSource
     /** The instant plus or minus a duration of the query: the query fails when it has days, weeks, months or years */
     add(duration: DurationValueSource): InstantValueSource
     subtract(duration: DurationValueSource): InstantValueSource
     /** The instant rounded, as Temporal's round: an increment of the unit that divides a day */
-    round(options: TimeUnit | { smallestUnit: TimeUnit, roundingIncrement?: number, roundingMode?: RoundingMode }): InstantValueSource
+    round(options: TimeUnit | { smallestUnit: TimeUnit; roundingIncrement?: number; roundingMode?: RoundingMode }): InstantValueSource
     /** The duration to or from the other instant, as Temporal's until and since: in seconds by default, up to hours */
     until(other: Temporal.Instant | InstantValueSource, options?: DifferenceOptions<TimeUnit>): DurationValueSource
     since(other: Temporal.Instant | InstantValueSource, options?: DifferenceOptions<TimeUnit>): DurationValueSource
@@ -842,14 +913,35 @@ interface ZonedDateTimeValueSource extends ComparableValueSource<Temporal.ZonedD
     add(duration: Temporal.Duration | DurationLikeOfQuery | DurationValueSource, options?: { overflow?: 'constrain' | 'reject' }): ZonedDateTimeValueSource
     subtract(duration: Temporal.Duration | DurationLikeOfQuery | DurationValueSource, options?: { overflow?: 'constrain' | 'reject' }): ZonedDateTimeValueSource
     /** With other fields of its date and time in its zone, keeping its offset when the zone still has it, as Temporal's with */
-    with(fields: { year?: number | NumberValueSource, month?: number | NumberValueSource, monthCode?: string, day?: number | NumberValueSource, hour?: number | NumberValueSource, minute?: number | NumberValueSource, second?: number | NumberValueSource, millisecond?: number | NumberValueSource, microsecond?: number | NumberValueSource, nanosecond?: number | NumberValueSource, offset?: string }, options?: { overflow?: 'constrain' | 'reject', disambiguation?: 'compatible' | 'earlier' | 'later' | 'reject', offset?: 'use' | 'prefer' | 'ignore' | 'reject' }): ZonedDateTimeValueSource
+    with(
+        fields: {
+            year?: number | NumberValueSource
+            month?: number | NumberValueSource
+            monthCode?: string
+            day?: number | NumberValueSource
+            hour?: number | NumberValueSource
+            minute?: number | NumberValueSource
+            second?: number | NumberValueSource
+            millisecond?: number | NumberValueSource
+            microsecond?: number | NumberValueSource
+            nanosecond?: number | NumberValueSource
+            offset?: string
+        },
+        options?: {
+            overflow?: 'constrain' | 'reject'
+            disambiguation?: 'compatible' | 'earlier' | 'later' | 'reject'
+            offset?: 'use' | 'prefer' | 'ignore' | 'reject'
+        },
+    ): ZonedDateTimeValueSource
     /** At the time of the day given, or at the start of its day, as Temporal's withPlainTime */
     withPlainTime(time?: Temporal.PlainTime | PlainTimeValueSource): ZonedDateTimeValueSource
     /** The start of its day in its zone, and the hours of its day there, as Temporal's startOfDay and hoursInDay */
     startOfDay(): ZonedDateTimeValueSource
     hoursInDay(): NumberValueSource
     /** Rounded, as Temporal's round: to the start of its day or the next one, or its wall clock to a unit of the time */
-    round(options: 'day' | 'days' | TimeUnit | { smallestUnit: 'day' | 'days' | TimeUnit, roundingIncrement?: number, roundingMode?: RoundingMode }): ZonedDateTimeValueSource
+    round(
+        options: 'day' | 'days' | TimeUnit | { smallestUnit: 'day' | 'days' | TimeUnit; roundingIncrement?: number; roundingMode?: RoundingMode },
+    ): ZonedDateTimeValueSource
     /**
      * The duration to or from the other one, as Temporal's until and since: in hours by default (their instants); in days
      * or larger units the days of the calendar in their zone, with the function of the library tsq_zoned_until
@@ -943,11 +1035,6 @@ interface AggregatedArrayValueSourceProjectableAsNullable<T> extends AggregatedA
     projectingOptionalValuesAsNullable(): AggregatedArrayValueSource<T>
 }
 
-
-
-
-
-
 interface Connection {
     /** Query runner used to create the connection */
     readonly queryRunner: QueryRunner
@@ -971,15 +1058,18 @@ interface Connection {
      * - Oracle: 'read committed', 'snapshot', or only the access mode
      * - SQL Server: 'read uncommitted', 'read committed', 'repeatable read', 'snapshot', 'serializable', without access mode
      */
-    isolationLevel(level: 'read uncommitted' | 'read committed' | 'repeatable read' | 'snapshot' | 'serializable', accessMode?: 'read write' | 'read only'): TransactionIsolationLevel
+    isolationLevel(
+        level: 'read uncommitted' | 'read committed' | 'repeatable read' | 'snapshot' | 'serializable',
+        accessMode?: 'read write' | 'read only',
+    ): TransactionIsolationLevel
     isolationLevel(accessMode: 'read write' | 'read only'): TransactionIsolationLevel
     // Functions that defer code to the end of the transaction. They throw if there is no open transaction
-    executeBeforeNextCommit(fn: ()=> void): void
-    executeBeforeNextCommit(fn: ()=> Promise<void>): void
-    executeAfterNextCommit(fn: ()=> void): void
-    executeAfterNextCommit(fn: ()=> Promise<void>): void
-    executeAfterNextRollback(fn: ()=> void): void
-    executeAfterNextRollback(fn: ()=> Promise<void>): void
+    executeBeforeNextCommit(fn: () => void): void
+    executeBeforeNextCommit(fn: () => Promise<void>): void
+    executeAfterNextCommit(fn: () => void): void
+    executeAfterNextCommit(fn: () => Promise<void>): void
+    executeAfterNextRollback(fn: () => void): void
+    executeAfterNextRollback(fn: () => Promise<void>): void
     /** Throws if there is no open transaction */
     getTransactionMetadata(): Map<unknown, unknown>
 
@@ -997,14 +1087,40 @@ interface Connection {
     subSelectUsing(table: Table | View | OuterJoinSource): SelectExpression
     subSelectUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource): SelectExpression
     subSelectUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource): SelectExpression
-    subSelectUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource, table4: Table | View | OuterJoinSource): SelectExpression
-    subSelectUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource, table4: Table | View | OuterJoinSource, table5: Table | View | OuterJoinSource): SelectExpression
+    subSelectUsing(
+        table1: Table | View | OuterJoinSource,
+        table2: Table | View | OuterJoinSource,
+        table3: Table | View | OuterJoinSource,
+        table4: Table | View | OuterJoinSource,
+    ): SelectExpression
+    subSelectUsing(
+        table1: Table | View | OuterJoinSource,
+        table2: Table | View | OuterJoinSource,
+        table3: Table | View | OuterJoinSource,
+        table4: Table | View | OuterJoinSource,
+        table5: Table | View | OuterJoinSource,
+    ): SelectExpression
     subSelectDistinctUsing(table: Table | View | OuterJoinSource): SelectExpression
     subSelectDistinctUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource): SelectExpression
-    subSelectDistinctUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource): SelectExpression
-    subSelectDistinctUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource, table4: Table | View | OuterJoinSource): SelectExpression
-    subSelectDistinctUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource, table4: Table | View | OuterJoinSource, table5: Table | View | OuterJoinSource): SelectExpression
-    
+    subSelectDistinctUsing(
+        table1: Table | View | OuterJoinSource,
+        table2: Table | View | OuterJoinSource,
+        table3: Table | View | OuterJoinSource,
+    ): SelectExpression
+    subSelectDistinctUsing(
+        table1: Table | View | OuterJoinSource,
+        table2: Table | View | OuterJoinSource,
+        table3: Table | View | OuterJoinSource,
+        table4: Table | View | OuterJoinSource,
+    ): SelectExpression
+    subSelectDistinctUsing(
+        table1: Table | View | OuterJoinSource,
+        table2: Table | View | OuterJoinSource,
+        table3: Table | View | OuterJoinSource,
+        table4: Table | View | OuterJoinSource,
+        table5: Table | View | OuterJoinSource,
+    ): SelectExpression
+
     // Default value of a column, for inserts and updates. Not available on SQLite
     default(): Default
 
@@ -1034,7 +1150,7 @@ interface Connection {
 
     // Methods that create a value source with an optional constant value
     optionalConst<T>(value: T | null | undefined, type: DataTypeName | DataTypeClass, adapter?: TypeAdapter): ValueSource<T>
-    
+
     // The exists and not exists of a subquery
     exists(select: Subquery): BooleanValueSource
     notExists(select: Subquery): BooleanValueSource
@@ -1089,8 +1205,8 @@ interface Connection {
     // Same as fragmentWithType, but the produced value is treated as an aggregate
     aggregateFragmentWithType(type: DataTypeName | DataTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): FragmentExpression
 
-    /** 
-     * This is a template, you can call as: .rawFragment`sql text with ${valueSourceParam}` 
+    /**
+     * This is a template, you can call as: .rawFragment`sql text with ${valueSourceParam}`
      */
     rawFragment(sql: TemplateStringsArray, ...p: Array<AnyValueSource | Subquery>): RawFragment
 
@@ -1099,7 +1215,13 @@ interface Connection {
 
     // Protected methods that call a function. Any failure rejects the promise.
     // With 'optional' the promise also resolves to null; to simplify, that isn't written in the signatures below.
-    executeFunction<T>(functionName: string, params: readonly AnyValueSource[], returnType: DataTypeName | DataTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): Promise<T>
+    executeFunction<T>(
+        functionName: string,
+        params: readonly AnyValueSource[],
+        returnType: DataTypeName | DataTypeClass,
+        required: 'required' | 'optional',
+        adapter?: TypeAdapter,
+    ): Promise<T>
 
     // Protected methods to define a sequence (only available on MariaDB, Oracle, PostgreSQL and SQL Server)
     sequence<T>(name: string, type: DataTypeName | DataTypeClass, adapter?: TypeAdapter): Sequence<ValueSource<T>>
@@ -1140,9 +1262,24 @@ interface Connection {
      */
     dynamicBooleanExpressionUsing(table: Table | View | OuterJoinSource): AlwaysIfValueSource
     dynamicBooleanExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource): AlwaysIfValueSource
-    dynamicBooleanExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource): AlwaysIfValueSource
-    dynamicBooleanExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource, table4: Table | View | OuterJoinSource): AlwaysIfValueSource
-    dynamicBooleanExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource, table4: Table | View | OuterJoinSource, table5: Table | View | OuterJoinSource): AlwaysIfValueSource
+    dynamicBooleanExpressionUsing(
+        table1: Table | View | OuterJoinSource,
+        table2: Table | View | OuterJoinSource,
+        table3: Table | View | OuterJoinSource,
+    ): AlwaysIfValueSource
+    dynamicBooleanExpressionUsing(
+        table1: Table | View | OuterJoinSource,
+        table2: Table | View | OuterJoinSource,
+        table3: Table | View | OuterJoinSource,
+        table4: Table | View | OuterJoinSource,
+    ): AlwaysIfValueSource
+    dynamicBooleanExpressionUsing(
+        table1: Table | View | OuterJoinSource,
+        table2: Table | View | OuterJoinSource,
+        table3: Table | View | OuterJoinSource,
+        table4: Table | View | OuterJoinSource,
+        table5: Table | View | OuterJoinSource,
+    ): AlwaysIfValueSource
 
     /**
      * As dynamicBooleanExpressionUsing, for the condition of a having: it also takes aggregates,
@@ -1150,9 +1287,24 @@ interface Connection {
      */
     dynamicHavingExpressionUsing(table: Table | View | OuterJoinSource): AlwaysIfValueSource
     dynamicHavingExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource): AlwaysIfValueSource
-    dynamicHavingExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource): AlwaysIfValueSource
-    dynamicHavingExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource, table4: Table | View | OuterJoinSource): AlwaysIfValueSource
-    dynamicHavingExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource, table4: Table | View | OuterJoinSource, table5: Table | View | OuterJoinSource): AlwaysIfValueSource
+    dynamicHavingExpressionUsing(
+        table1: Table | View | OuterJoinSource,
+        table2: Table | View | OuterJoinSource,
+        table3: Table | View | OuterJoinSource,
+    ): AlwaysIfValueSource
+    dynamicHavingExpressionUsing(
+        table1: Table | View | OuterJoinSource,
+        table2: Table | View | OuterJoinSource,
+        table3: Table | View | OuterJoinSource,
+        table4: Table | View | OuterJoinSource,
+    ): AlwaysIfValueSource
+    dynamicHavingExpressionUsing(
+        table1: Table | View | OuterJoinSource,
+        table2: Table | View | OuterJoinSource,
+        table3: Table | View | OuterJoinSource,
+        table4: Table | View | OuterJoinSource,
+        table5: Table | View | OuterJoinSource,
+    ): AlwaysIfValueSource
 
     /**
      * Creates a condition whose criteria is provided by an external system
@@ -1166,13 +1318,15 @@ interface Connection {
      * The first argument of the returned function is the table or view, the second argument
      * is a name for the customization; the additional arguments are the same defined in the fn function.
      */
-    createTableOrViewCustomization(fn: (table: AnyValueSource, alias: AnyValueSource, ...params: any[]) => RawFragment): (tableOrView: Table | View, name: string, ...params: any[]) => CustomizedTableOrView
+    createTableOrViewCustomization(
+        fn: (table: AnyValueSource, alias: AnyValueSource, ...params: any[]) => RawFragment,
+    ): (tableOrView: Table | View, name: string, ...params: any[]) => CustomizedTableOrView
 
     /*
      * Configurations
      */
 
-    /** 
+    /**
      * Protected property that changes how an empty string is treated.
      * By default an empty string is treated as null. To send and receive empty strings, set this property to true.
      * Default value: false
@@ -1224,8 +1378,8 @@ interface Connection {
 }
 
 interface FragmentExpression {
-    /** 
-     * This is a template, you can call as: .sql`sql text with ${valueSourceParam}` 
+    /**
+     * This is a template, you can call as: .sql`sql text with ${valueSourceParam}`
      * You can specify up to 7 parameters.
      */
     sql(sql: TemplateStringsArray, ...p: AnyValueSource[]): AnyValueSource
@@ -1257,7 +1411,7 @@ interface FragmentBuilderMaybeOptional {
      * The impl function will receive the proper ValueSource type according to the argument definition.
      * The number of arguments is the same specified in the function buildFragmentWithMaybeOptionalArgs (up to 5 arguments).
      * The arguments of the returned function will have the proper parameters type.
-     * The function will return an optional value if any of the provided arguments when invoked is optional; 
+     * The function will return an optional value if any of the provided arguments when invoked is optional;
      * otherwise, the return type will be marked as required.
      * All arguments that can be optional must be marked as optional; the return fragment must be marked as optional.
      */
@@ -1308,7 +1462,19 @@ type DynamicFilter = {
  * types: equality for boolean and the enums, also comparison for the numbers and the dates, also the text operators for
  * string; the uuids accept the text operators too, with a string, and apply asString before them.
  */
-type FieldFilter = BooleanFilter | NumberFilter | BigintFilter | StringFilter | StringDecimalFilter | DnumDecimalFilter | DateFilter | TimeFilter | DateTimeFilter | EqualableFilter<any> | ComparableFilter<any> | UuidsFilter<any>
+type FieldFilter =
+    | BooleanFilter
+    | NumberFilter
+    | BigintFilter
+    | StringFilter
+    | StringDecimalFilter
+    | DnumDecimalFilter
+    | DateFilter
+    | TimeFilter
+    | DateTimeFilter
+    | EqualableFilter<any>
+    | ComparableFilter<any>
+    | UuidsFilter<any>
 
 interface NullableFilter {
     isNull?: boolean
@@ -1419,14 +1585,14 @@ interface UuidsFilter<TYPE> extends ComparableFilter<TYPE> {
     notContainsInsensitive?: TYPE
 }
 
-interface BooleanFilter extends EqualableFilter<boolean> { }
-interface NumberFilter extends ComparableFilter<number> { }
-interface BigintFilter extends ComparableFilter<bigint> { }
-interface DateFilter extends ComparableFilter<Date> { }
-interface TimeFilter extends ComparableFilter<Date> { }
-interface DateTimeFilter extends ComparableFilter<Date> { }
-interface StringDecimalFilter extends ComparableFilter<string> { }
-interface DnumDecimalFilter extends ComparableFilter<Dnum> { }
+interface BooleanFilter extends EqualableFilter<boolean> {}
+interface NumberFilter extends ComparableFilter<number> {}
+interface BigintFilter extends ComparableFilter<bigint> {}
+interface DateFilter extends ComparableFilter<Date> {}
+interface TimeFilter extends ComparableFilter<Date> {}
+interface DateTimeFilter extends ComparableFilter<Date> {}
+interface StringDecimalFilter extends ComparableFilter<string> {}
+interface DnumDecimalFilter extends ComparableFilter<Dnum> {}
 
 // Protected configuration properties that each connection adds
 interface MariaDBConnectionConfiguration {
@@ -1462,10 +1628,33 @@ interface PostgreSqlConnectionConfiguration {
 
 interface SqliteConnectionConfiguration {
     uuidStrategy: 'string' | 'string as sent' | 'uuid-extension' // Default: 'uuid-extension'
-    decimalStrategy: 'text' | 'canonical text' | 'decimal-functions' | 'decimal-functions with canonical text' | 'decimal-extension and tsq-functions' | 'decimal-extension and tsq-functions with canonical text' // Default: 'decimal-extension and tsq-functions with canonical text'
+    decimalStrategy:
+        | 'text'
+        | 'canonical text'
+        | 'decimal-functions'
+        | 'decimal-functions with canonical text'
+        | 'decimal-extension and tsq-functions'
+        | 'decimal-extension and tsq-functions with canonical text' // Default: 'decimal-extension and tsq-functions with canonical text'
     libraryFunctions: 'installed' | 'not installed' // Default: 'not installed'
     /** Protected method with the format of a date, a time or a date time. By default, 'localdate milliseconds as text' */
-    getDateTimeFormat(type: 'date' | 'time' | 'dateTime'): 'localdate seconds as text' | 'localdate milliseconds as text' | 'localdate seconds as text using T separator' | 'localdate milliseconds as text using T separator' | 'UTC seconds as text' | 'UTC milliseconds as text' | 'UTC seconds as text using T separator' | 'UTC milliseconds as text using T separator' | 'UTC seconds as text using Z timezone' | 'UTC milliseconds as text using Z timezone' | 'UTC seconds as text using T separator and Z timezone' | 'UTC milliseconds as text using T separator and Z timezone' | 'Julian day as real number' | 'Unix time seconds as integer' | 'Unix time milliseconds as integer'
+    getDateTimeFormat(
+        type: 'date' | 'time' | 'dateTime',
+    ):
+        | 'localdate seconds as text'
+        | 'localdate milliseconds as text'
+        | 'localdate seconds as text using T separator'
+        | 'localdate milliseconds as text using T separator'
+        | 'UTC seconds as text'
+        | 'UTC milliseconds as text'
+        | 'UTC seconds as text using T separator'
+        | 'UTC milliseconds as text using T separator'
+        | 'UTC seconds as text using Z timezone'
+        | 'UTC milliseconds as text using Z timezone'
+        | 'UTC seconds as text using T separator and Z timezone'
+        | 'UTC milliseconds as text using T separator and Z timezone'
+        | 'Julian day as real number'
+        | 'Unix time seconds as integer'
+        | 'Unix time milliseconds as integer'
     sqliteRunsInApplicationTimeZone: boolean // Default: false
     usePlatformDependentRound: boolean // Default: false
     treatUnexpectedIntegerDateTimeAsJulian: boolean // Default: false
@@ -1481,12 +1670,6 @@ interface SqlServerConnectionConfiguration {
     libraryFunctions: 'installed' | 'not installed' // Default: 'not installed'
     replaceCollation: string // Default: 'Latin1_General_BIN2'
 }
-
-
-
-
-
-
 
 interface Table {
     /** Defines an alias for the table to be used in select queries */
@@ -1511,13 +1694,13 @@ interface Table {
 
     // Protected methods that create an optional column that admits null
     optionalColumn<T>(name: string, type: DataTypeName | DataTypeClass, adapter?: TypeAdapter): ValueSource<T>
-    
+
     // Protected methods that create a required column that doesn't admit null and has a default value on insert
     columnWithDefaultValue<T>(name: string, type: DataTypeName | DataTypeClass, adapter?: TypeAdapter): ValueSource<T>
-    
+
     // Protected methods that create an optional column that admits null and has a default value on insert
     optionalColumnWithDefaultValue<T>(name: string, type: DataTypeName | DataTypeClass, adapter?: TypeAdapter): ValueSource<T>
-    
+
     // Protected methods that create a primary key column autogenerated in the database
     // When you insert you don't need to specify this column
     autogeneratedPrimaryKey<T>(name: string, type: DataTypeName | DataTypeClass, adapter?: TypeAdapter): ValueSource<T>
@@ -1525,7 +1708,7 @@ interface Table {
     // Protected methods that create a primary key column not automatically generated
     // When you insert you must specify this column
     primaryKey<T>(name: string, type: DataTypeName | DataTypeClass, adapter?: TypeAdapter): ValueSource<T>
-      
+
     // Protected methods that create a primary key column generated by a sequence
     // When you insert you don't need to specify this column, it will be added automatically by ts-sql-query
     // Only available on MariaDB, Oracle, PostgreSQL and SQL Server
@@ -1538,15 +1721,19 @@ interface Table {
     optionalComputedColumn<T>(name: string, type: DataTypeName | DataTypeClass, adapter?: TypeAdapter): ValueSource<T>
 
     // Protected methods that create a column from a sql fragment in the table
-    virtualColumnFromFragment<T>(type: DataTypeName | DataTypeClass, fn: (fragment: FragmentExpression) => ValueSource<T>, adapter?: TypeAdapter): ValueSource<T>
+    virtualColumnFromFragment<T>(
+        type: DataTypeName | DataTypeClass,
+        fn: (fragment: FragmentExpression) => ValueSource<T>,
+        adapter?: TypeAdapter,
+    ): ValueSource<T>
 
     // Protected methods that create an optional column from a sql fragment in the table
-    optionalVirtualColumnFromFragment<T>(type: DataTypeName | DataTypeClass, fn: (fragment: FragmentExpression) => ValueSource<T>, adapter?: TypeAdapter): ValueSource<T>
+    optionalVirtualColumnFromFragment<T>(
+        type: DataTypeName | DataTypeClass,
+        fn: (fragment: FragmentExpression) => ValueSource<T>,
+        adapter?: TypeAdapter,
+    ): ValueSource<T>
 }
-
-
-
-
 
 interface View {
     /** Defines an alias for the view to be used in select queries */
@@ -1563,16 +1750,19 @@ interface View {
     optionalColumn<T>(name: string, type: DataTypeName | DataTypeClass, adapter?: TypeAdapter): ValueSource<T>
 
     // Protected methods that create a column from a sql fragment in the view
-    virtualColumnFromFragment<T>(type: DataTypeName | DataTypeClass, fn: (fragment: FragmentExpression) => ValueSource<T>, adapter?: TypeAdapter): ValueSource<T>
+    virtualColumnFromFragment<T>(
+        type: DataTypeName | DataTypeClass,
+        fn: (fragment: FragmentExpression) => ValueSource<T>,
+        adapter?: TypeAdapter,
+    ): ValueSource<T>
 
     // Protected methods that create an optional column from a sql fragment in the view
-    optionalVirtualColumnFromFragment<T>(type: DataTypeName | DataTypeClass, fn: (fragment: FragmentExpression) => ValueSource<T>, adapter?: TypeAdapter): ValueSource<T>
+    optionalVirtualColumnFromFragment<T>(
+        type: DataTypeName | DataTypeClass,
+        fn: (fragment: FragmentExpression) => ValueSource<T>,
+        adapter?: TypeAdapter,
+    ): ValueSource<T>
 }
-
-
-
-
-
 
 interface Values {
     /** Defines an alias for the view to be used in select queries */
@@ -1597,16 +1787,19 @@ interface Values {
     optionalColumn<T>(type: DataTypeName | DataTypeClass, adapter?: TypeAdapter): ValueSource<T>
 
     // Protected methods that create a column from a sql fragment in the view
-    virtualColumnFromFragment<T>(type: DataTypeName | DataTypeClass, fn: (fragment: FragmentExpression) => ValueSource<T>, adapter?: TypeAdapter): ValueSource<T>
+    virtualColumnFromFragment<T>(
+        type: DataTypeName | DataTypeClass,
+        fn: (fragment: FragmentExpression) => ValueSource<T>,
+        adapter?: TypeAdapter,
+    ): ValueSource<T>
 
     // Protected methods that create an optional column from a sql fragment in the view
-    optionalVirtualColumnFromFragment<T>(type: DataTypeName | DataTypeClass, fn: (fragment: FragmentExpression) => ValueSource<T>, adapter?: TypeAdapter): ValueSource<T>
+    optionalVirtualColumnFromFragment<T>(
+        type: DataTypeName | DataTypeClass,
+        fn: (fragment: FragmentExpression) => ValueSource<T>,
+        adapter?: TypeAdapter,
+    ): ValueSource<T>
 }
-
-
-
-
-
 
 /** An insert is immutable: each method returns a new insert and leaves the one it is called on as it was */
 interface InsertExpression {
@@ -1617,7 +1810,7 @@ interface InsertExpression {
      * The only values to be inserted are the ones included in the shape.
      */
     shapedAs(shape: InsertShape): this
-    /** 
+    /**
      * Extends the previously set shape.
      * The values set after extending the shape will allow you to include the new properties in the extended shape.
      */
@@ -1627,189 +1820,189 @@ interface InsertExpression {
     values(columns: InsertSets): this
     /** Inserts multiple rows in the database */
     values(columns: readonly InsertSets[]): this
-    /** 
+    /**
      * Sets the values for insert. An undefined value writes a null.
      * This doesn't apply when you are setting the values for insert in an insert of multiple values.
      */
     set(columns: InsertSets): this
-    /** 
-     * Sets a value only if the provided value is not null, undefined, empty string 
-     * (only when the allowEmptyString flag in the connection is not set to true, 
+    /**
+     * Sets a value only if the provided value is not null, undefined, empty string
+     * (only when the allowEmptyString flag in the connection is not set to true,
      * that is the default behaviour) or an empty array.
      * This doesn't apply when you are setting the values for insert in an insert of multiple values.
      */
     setIfValue(columns: OptionalInsertSets): this
-    /** 
+    /**
      * Sets a value only if the column was previously set.
      * This doesn't apply when you are setting the values for insert in an insert of multiple values.
      */
     setIfSet(columns: InsertSets): this
-    /** 
-     * Sets a value only if the column was previously set and the provided value is not null, undefined, empty string 
-     * (only when the allowEmptyString flag in the connection is not set to true, 
+    /**
+     * Sets a value only if the column was previously set and the provided value is not null, undefined, empty string
+     * (only when the allowEmptyString flag in the connection is not set to true,
      * that is the default behaviour) or an empty array.
      * This doesn't apply when you are setting the values for insert in an insert of multiple values.
      */
     setIfSetIfValue(columns: OptionalInsertSets): this
-    /** 
+    /**
      * Sets a value only if the column was not previously set.
      * This doesn't apply when you are setting the values for insert in an insert of multiple values.
      */
     setIfNotSet(columns: InsertSets): this
-    /** 
-     * Sets a value only if the column was not previously set and the provided value is not null, undefined, empty string 
-     * (only when the allowEmptyString flag in the connection is not set to true, 
+    /**
+     * Sets a value only if the column was not previously set and the provided value is not null, undefined, empty string
+     * (only when the allowEmptyString flag in the connection is not set to true,
      * that is the default behaviour) or an empty array.
      * This doesn't apply when you are setting the values for insert in an insert of multiple values.
      */
     setIfNotSetIfValue(columns: OptionalInsertSets): this
-    /** 
+    /**
      * Unsets the listed columns previously set.
      * It can be used in an insert of multiple values.
      */
     ignoreIfSet(...columns: string[]): this
-    /** 
+    /**
      * Keeps only the listed columns previously set.
      * It can be used in an insert of multiple values.
      */
     keepOnly(...columns: string[]): this
 
-    /** 
+    /**
      * Sets a value for the specified columns that were previously given a value.
-     * It is considered that the column has a value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
+     * It is considered that the column has a value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
      * set to true, that is the default behaviour) or an empty array.
      * This doesn't apply when you are setting the values for insert in an insert of multiple values.
      */
     setIfHasValue(columns: InsertSets): this
-    /** 
-     * Sets a value for the specified columns that were previously given a value, 
-     * only if the provided value is not null, undefined, empty string 
-     * (only when the allowEmptyString flag in the connection is not set to true, 
+    /**
+     * Sets a value for the specified columns that were previously given a value,
+     * only if the provided value is not null, undefined, empty string
+     * (only when the allowEmptyString flag in the connection is not set to true,
      * that is the default behaviour) or an empty array.
-     * It is considered that the column has a value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
+     * It is considered that the column has a value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
      * set to true, that is the default behaviour) or an empty array.
      * This doesn't apply when you are setting the values for insert in an insert of multiple values.
      */
     setIfHasValueIfValue(columns: OptionalInsertSets): this
-    /** 
+    /**
      * Sets a value for the specified columns that have no value to set.
-     * It is considered that the column has a value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
+     * It is considered that the column has a value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
      * set to true, that is the default behaviour) or an empty array.
      * This doesn't apply when you are setting the values for insert in an insert of multiple values.
      */
     setIfHasNoValue(columns: InsertSets): this
-    /** 
-     * Sets a value for the specified columns that have no value to set 
-     * only if the provided value is not null, undefined, empty string 
-     * (only when the allowEmptyString flag in the connection is not set to true, 
+    /**
+     * Sets a value for the specified columns that have no value to set
+     * only if the provided value is not null, undefined, empty string
+     * (only when the allowEmptyString flag in the connection is not set to true,
      * that is the default behaviour) or an empty array.
-     * It is considered that the column has a value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
+     * It is considered that the column has a value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
      * set to true, that is the default behaviour) or an empty array.
      * This doesn't apply when you are setting the values for insert in an insert of multiple values.
      */
     setIfHasNoValueIfValue(columns: OptionalInsertSets): this
-    /** 
+    /**
      * Unsets the listed columns if they have a value to set.
-     * It is considered that the column has a value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
+     * It is considered that the column has a value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
      * set to true, that is the default behaviour) or an empty array.
      * It can be used in an insert of multiple values.
      */
     ignoreIfHasValue(...columns: string[]): this
-    /** 
+    /**
      * Unsets the listed columns if they have no value to set.
-     * It is considered that the column has a value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
+     * It is considered that the column has a value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
      * set to true, that is the default behaviour) or an empty array.
      * It can be used in an insert of multiple values.
      */
     ignoreIfHasNoValue(...columns: string[]): this
-    /** 
+    /**
      * Unsets all columns that were set with no value.
-     * It is considered that the column has a value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
+     * It is considered that the column has a value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
      * set to true, that is the default behaviour) or an empty array.
      * It can be used in an insert of multiple values.
      */
     ignoreAnySetWithNoValue(): this
 
-    /** 
+    /**
      * This only applies in an insert of multiple values.
-     * Sets the values for insert 
+     * Sets the values for insert
      */
     setForAll(columns: InsertSets): this
-    /** 
+    /**
      * This only applies in an insert of multiple values.
-     * Sets a value only if the provided value is not null, undefined, empty string 
-     * (only when the allowEmptyString flag in the connection is not set to true, 
-     * that is the default behaviour) or an empty array 
+     * Sets a value only if the provided value is not null, undefined, empty string
+     * (only when the allowEmptyString flag in the connection is not set to true,
+     * that is the default behaviour) or an empty array
      */
     setForAllIfValue(columns: OptionalInsertSets): this
-    /** 
+    /**
      * This only applies in an insert of multiple values.
-     * Sets a value only if the column was previously set 
+     * Sets a value only if the column was previously set
      */
     setForAllIfSet(columns: InsertSets): this
-    /** 
+    /**
      * This only applies in an insert of multiple values.
-     * Sets a value only if the column was previously set and the provided value is not null, undefined, empty string 
-     * (only when the allowEmptyString flag in the connection is not set to true, 
-     * that is the default behaviour) or an empty array 
+     * Sets a value only if the column was previously set and the provided value is not null, undefined, empty string
+     * (only when the allowEmptyString flag in the connection is not set to true,
+     * that is the default behaviour) or an empty array
      */
     setForAllIfSetIfValue(columns: OptionalInsertSets): this
-    /** 
+    /**
      * This only applies in an insert of multiple values.
-     * Sets a value only if the column was not previously set 
+     * Sets a value only if the column was not previously set
      */
     setForAllIfNotSet(columns: InsertSets): this
-    /** 
+    /**
      * This only applies in an insert of multiple values.
-     * Sets a value only if the column was not previously set and the provided value is not null, undefined, empty string 
-     * (only when the allowEmptyString flag in the connection is not set to true, 
-     * that is the default behaviour) or an empty array 
+     * Sets a value only if the column was not previously set and the provided value is not null, undefined, empty string
+     * (only when the allowEmptyString flag in the connection is not set to true,
+     * that is the default behaviour) or an empty array
      */
     setForAllIfNotSetIfValue(columns: OptionalInsertSets): this
 
-    /** 
+    /**
      * This only applies in an insert of multiple values.
      * Sets a value for the specified columns that were previously given a value.
-     * It is considered that the column has a value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
-     * set to true, that is the default behaviour) or an empty array 
+     * It is considered that the column has a value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
+     * set to true, that is the default behaviour) or an empty array
      */
     setForAllIfHasValue(columns: InsertSets): this
-    /** 
+    /**
      * This only applies in an insert of multiple values.
-     * Sets a value for the specified columns that were previously given a value, 
-     * only if the provided value is not null, undefined, empty string 
-     * (only when the allowEmptyString flag in the connection is not set to true, 
+     * Sets a value for the specified columns that were previously given a value,
+     * only if the provided value is not null, undefined, empty string
+     * (only when the allowEmptyString flag in the connection is not set to true,
      * that is the default behaviour) or an empty array.
-     * It is considered that the column has a value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
-     * set to true, that is the default behaviour) or an empty array 
+     * It is considered that the column has a value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
+     * set to true, that is the default behaviour) or an empty array
      */
     setForAllIfHasValueIfValue(columns: OptionalInsertSets): this
-    /** 
+    /**
      * This only applies in an insert of multiple values.
      * Sets a value for the specified columns that have no value to set.
-     * It is considered that the column has a value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
-     * set to true, that is the default behaviour) or an empty array 
+     * It is considered that the column has a value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
+     * set to true, that is the default behaviour) or an empty array
      */
     setForAllIfHasNoValue(columns: InsertSets): this
-    /** 
+    /**
      * This only applies in an insert of multiple values.
-     * Sets a value for the specified columns that have no value to set 
-     * only if the provided value is not null, undefined, empty string 
-     * (only when the allowEmptyString flag in the connection is not set to true, 
+     * Sets a value for the specified columns that have no value to set
+     * only if the provided value is not null, undefined, empty string
+     * (only when the allowEmptyString flag in the connection is not set to true,
      * that is the default behaviour) or an empty array.
-     * It is considered that the column has a value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
-     * set to true, that is the default behaviour) or an empty array 
+     * It is considered that the column has a value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
+     * set to true, that is the default behaviour) or an empty array
      */
     setForAllIfHasNoValueIfValue(columns: OptionalInsertSets): this
 
@@ -1825,17 +2018,17 @@ interface InsertExpression {
     disallowIfNotSet(error: Error, ...columns: string[]): this
     /**
      * Throws an error, when it is called, if the indicated properties were set with a value.
-     * It is considered that the column has a value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
-     * set to true, that is the default behaviour) or an empty array 
+     * It is considered that the column has a value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
+     * set to true, that is the default behaviour) or an empty array
      */
     disallowIfValue(errorMessage: string, ...columns: string[]): this
     disallowIfValue(error: Error, ...columns: string[]): this
     /**
      * Throws an error, when it is called, if the indicated properties were not set or have no value.
-     * It is considered that the column has a value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
-     * set to true, that is the default behaviour) or an empty array 
+     * It is considered that the column has a value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
+     * set to true, that is the default behaviour) or an empty array
      */
     disallowIfNoValue(errorMessage: string, ...columns: string[]): this
     disallowIfNoValue(error: Error, ...columns: string[]): this
@@ -1900,7 +2093,7 @@ interface InsertExpression {
     /** Insert from a select */
     from(select: Subquery): this
 
-    /** 
+    /**
      * Indicates that the query must return the last inserted id. Only available when the table has an autogenerated primary key.
      * Note: inserting multiple rows, or with an on conflict clause, it is not available on MySQL.
      * Inserting from a select, it is not available on MySQL and Oracle.
@@ -1916,11 +2109,11 @@ interface InsertExpression {
     onConflictDoUpdateDynamicSet(columns: UpdateSets): this
     /** Specifies the "on conflict do update set" clause, setting the columns provided as argument */
     onConflictDoUpdateSet(columns: UpdateSets): this
-    /** 
+    /**
      * Specifies the "on conflict do update set" clause, setting the columns provided as argument.
-     * Sets a value only if the provided value is not null, undefined, empty string 
-     * (only when the allowEmptyString flag in the connection is not set to true, 
-     * that is the default behaviour) or an empty array 
+     * Sets a value only if the provided value is not null, undefined, empty string
+     * (only when the allowEmptyString flag in the connection is not set to true,
+     * that is the default behaviour) or an empty array
      */
     onConflictDoUpdateSetIfValue(columns: OptionalUpdateSets): this
     /** Specifies the "on conflict" clause indicating the index columns expected by this clause. Only available on PostgreSQL and SQLite */
@@ -1936,11 +2129,11 @@ interface InsertExpression {
     doUpdateDynamicSet(columns: UpdateSets): this
     /** Specifies the "do update set" clause, setting the columns provided as argument */
     doUpdateSet(columns: UpdateSets): this
-    /** 
+    /**
      * Specifies the "do update set" clause, setting the columns provided as argument.
-     * Sets a value only if the provided value is not null, undefined, empty string 
-     * (only when the allowEmptyString flag in the connection is not set to true, 
-     * that is the default behaviour) or an empty array 
+     * Sets a value only if the provided value is not null, undefined, empty string
+     * (only when the allowEmptyString flag in the connection is not set to true,
+     * that is the default behaviour) or an empty array
      */
     doUpdateSetIfValue(columns: OptionalUpdateSets): this
 
@@ -1952,7 +2145,7 @@ interface InsertExpression {
 
     /**
      * Executes the insert. By default it returns the number of inserted rows
-     * 
+     *
      * @param min Minimum number of rows that must be inserted. If it isn't reached, the promise is rejected
      * @param max Maximum number of rows that can be inserted. If it is exceeded, the promise is rejected
      */
@@ -1963,7 +2156,7 @@ interface InsertExpression {
     params(): any[]
 
     // Returning methods, not available on MySQL. Inserting from a select, not available on Oracle either
-    /** 
+    /**
      * Specifies the returning clause.
      * It must be an object where the name of the property is the name of the resulting property
      * and the value is the ValueSource where the value will be obtained.
@@ -1971,21 +2164,21 @@ interface InsertExpression {
     returning(columns: InsertReturningValues): this
     /** Returns the optional values as null instead of optional undefined values. It can only be used immediately after returning(...) */
     projectingOptionalValuesAsNullable(): this
-    /** 
+    /**
      * Specifies the returning clause of a query that returns only one column.
      * It receives as argument the ValueSource where the value will be obtained.
      */
     returningOneColumn(column: AnyValueSource): this
     /** Executes the insert query that returns one or no result from the database */
     executeInsertNoneOrOne(): Promise<RESULT | null>
-    /** 
+    /**
      * Executes the insert query that returns one result from the database.
      * If the database returns no result, the promise is rejected.
      */
     executeInsertOne(): Promise<RESULT>
-    /** 
-     * Executes the insert query that returns zero or many results from the database 
-     * 
+    /**
+     * Executes the insert query that returns zero or many results from the database
+     *
      * @param min Minimum number of rows that must be inserted. If it isn't reached, the promise is rejected
      * @param max Maximum number of rows that can be inserted. If it is exceeded, the promise is rejected
      */
@@ -2006,16 +2199,13 @@ type InsertSets = { [columnName: string]: any }
 type OptionalInsertSets = { [columnName: string]: any }
 /**
  * Returning projection of the value that will be retrieved from the database.
- * 
+ *
  * It must be an object where the name of the property is the name of the resulting property
  * and the value is the ValueSource where the value will be obtained.
  */
 type InsertReturningValues = { [columnName: string]: AnyValueSource }
 /** Shape of the values to set */
 type InsertShape = { [propertyNameInValues: string]: string /* column name in the insert table */ }
-
-
-
 
 /** An update is immutable: each method returns a new update and leaves the one it is called on as it was; set and where can come in any order */
 interface UpdateExpression {
@@ -2026,33 +2216,33 @@ interface UpdateExpression {
      * The only values to be updated are the ones included in the shape.
      */
     shapedAs(shape: UpdateShape): this
-    /** 
+    /**
      * Extends the previously set shape.
      * The values set after extending the shape will allow you to include the new properties in the extended shape.
      */
     extendShape(shape: UpdateShape): this
-    
+
     /** Sets the values for update. An undefined value writes a null */
     set(columns: UpdateSets): this
     /**
-     * Sets a value only if the provided value is not null, undefined, empty string 
-     * (only when the allowEmptyString flag in the connection is not set to true, 
-     * that is the default behaviour) or an empty array 
+     * Sets a value only if the provided value is not null, undefined, empty string
+     * (only when the allowEmptyString flag in the connection is not set to true,
+     * that is the default behaviour) or an empty array
      */
     setIfValue(columns: OptionalUpdateSets): this
     /** Sets a value only if the column was previously set */
     setIfSet(columns: UpdateSets): this
     /**
-     * Sets a value only if the column was previously set and the provided value is not null, undefined, empty string 
-     * (only when the allowEmptyString flag in the connection is not set to true, 
+     * Sets a value only if the column was previously set and the provided value is not null, undefined, empty string
+     * (only when the allowEmptyString flag in the connection is not set to true,
      * that is the default behaviour) or an empty array
      */
     setIfSetIfValue(columns: OptionalUpdateSets): this
     /** Sets a value only if the column was not previously set */
     setIfNotSet(columns: UpdateSets): this
-    /** 
-     * Sets a value only if the column was not previously set and the provided value is not null, undefined, empty string 
-     * (only when the allowEmptyString flag in the connection is not set to true, 
+    /**
+     * Sets a value only if the column was not previously set and the provided value is not null, undefined, empty string
+     * (only when the allowEmptyString flag in the connection is not set to true,
      * that is the default behaviour) or an empty array
      */
     setIfNotSetIfValue(columns: OptionalUpdateSets): this
@@ -2061,59 +2251,59 @@ interface UpdateExpression {
     /** Keeps only the previously set columns listed. */
     keepOnly(...columns: string[]): this
 
-    /** 
+    /**
      * Sets a value for the specified columns that were previously assigned a value.
-     * It is considered the column has value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
-     * set to true, that is the default behaviour) or an empty array 
+     * It is considered the column has value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
+     * set to true, that is the default behaviour) or an empty array
      */
     setIfHasValue(columns: UpdateSets): this
-    /** 
+    /**
      * Sets a value for the specified columns that were previously assigned a value
-     *  only if the provided value is not null, undefined, empty string 
-     * (only when the allowEmptyString flag in the connection is not set to true, 
+     *  only if the provided value is not null, undefined, empty string
+     * (only when the allowEmptyString flag in the connection is not set to true,
      * that is the default behaviour) or an empty array.
-     * It is considered the column has value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
-     * set to true, that is the default behaviour) or an empty array 
+     * It is considered the column has value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
+     * set to true, that is the default behaviour) or an empty array
      */
     setIfHasValueIfValue(columns: OptionalUpdateSets): this
-    /** 
+    /**
      * Sets a value for the specified columns that have no value to set.
-     * It is considered the column has value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
-     * set to true, that is the default behaviour) or an empty array 
+     * It is considered the column has value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
+     * set to true, that is the default behaviour) or an empty array
      */
     setIfHasNoValue(columns: UpdateSets): this
-    /** 
-     * Sets a value for the specified columns that have no value to set 
-     * only if the provided value is not null, undefined, empty string 
-     * (only when the allowEmptyString flag in the connection is not set to true, 
+    /**
+     * Sets a value for the specified columns that have no value to set
+     * only if the provided value is not null, undefined, empty string
+     * (only when the allowEmptyString flag in the connection is not set to true,
      * that is the default behaviour) or an empty array.
-     * It is considered the column has value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
-     * set to true, that is the default behaviour) or an empty array 
+     * It is considered the column has value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
+     * set to true, that is the default behaviour) or an empty array
      */
     setIfHasNoValueIfValue(columns: OptionalUpdateSets): this
-    /** 
+    /**
      * Unsets the listed columns if they have a value set.
-     * It is considered the column has value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
-     * set to true, that is the default behaviour) or an empty array 
+     * It is considered the column has value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
+     * set to true, that is the default behaviour) or an empty array
      */
     ignoreIfHasValue(...columns: string[]): this
-    /** 
+    /**
      * Unsets the listed columns if they have no value set.
-     * It is considered the column has value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
-     * set to true, that is the default behaviour) or an empty array 
+     * It is considered the column has value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
+     * set to true, that is the default behaviour) or an empty array
      */
     ignoreIfHasNoValue(...columns: string[]): this
-    /** 
+    /**
      * Unsets all columns that were set with no value.
-     * It is considered the column has value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
-     * set to true, that is the default behaviour) or an empty array 
+     * It is considered the column has value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
+     * set to true, that is the default behaviour) or an empty array
      */
     ignoreAnySetWithNoValue(): this
 
@@ -2129,17 +2319,17 @@ interface UpdateExpression {
     disallowIfNotSet(error: Error, ...columns: string[]): this
     /**
      * Throws an error, when it is called, if the indicated properties were set with a value.
-     * It is considered the column has value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
-     * set to true, that is the default behaviour) or an empty array 
+     * It is considered the column has value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
+     * set to true, that is the default behaviour) or an empty array
      */
     disallowIfValue(errorMessage: string, ...columns: string[]): this
     disallowIfValue(error: Error, ...columns: string[]): this
     /**
      * Throws an error, when it is called, if the indicated properties were not set or have no value.
-     * It is considered the column has value if it was set with a value that is not null, 
-     * undefined, empty string (only when the allowEmptyString flag in the connection is not 
-     * set to true, that is the default behaviour) or an empty array 
+     * It is considered the column has value if it was set with a value that is not null,
+     * undefined, empty string (only when the allowEmptyString flag in the connection is not
+     * set to true, that is the default behaviour) or an empty array
      */
     disallowIfNoValue(errorMessage: string, ...columns: string[]): this
     disallowIfNoValue(error: Error, ...columns: string[]): this
@@ -2188,7 +2378,7 @@ interface UpdateExpression {
 
     /**
      * Executes the update returning the number of updated rows
-     * 
+     *
      * @param min Minimum number of rows that must be updated. If it isn't reached, the promise is rejected
      * @param max Maximum number of rows that can be updated. If it is exceeded, the promise is rejected
      */
@@ -2199,32 +2389,32 @@ interface UpdateExpression {
     params(): any[]
 
     // Returning methods, not available on MySQL
-    /** 
+    /**
      * Specifies the returning clause.
      * It must be an object where the name of the property is the name of the resulting property
      * and the value is the ValueSource where the value will be obtained.
      */
     returning(columns: UpdateReturningValues): this
-    /** 
+    /**
      * Returns the optional values as null instead of optional undefined values.
-     * It can only be used immediately after returning(...) 
+     * It can only be used immediately after returning(...)
      */
     projectingOptionalValuesAsNullable(): this
-    /** 
+    /**
      * Specifies the returning clause of a query that returns only one column.
      * It receives as argument the ValueSource where the value will be obtained.
      */
     returningOneColumn(column: AnyValueSource): this
     /** Executes the update query that returns one or no result from the database */
     executeUpdateNoneOrOne(): Promise<RESULT | null>
-    /** 
+    /**
      * Executes the update query that returns one result from the database.
      * If the database returns no result, the promise is rejected.
      */
     executeUpdateOne(): Promise<RESULT>
-    /** 
-     * Executes the update query that returns zero or many results from the database 
-     * 
+    /**
+     * Executes the update query that returns zero or many results from the database
+     *
      * @param min Minimum number of rows that must be updated. If it isn't reached, the promise is rejected
      * @param max Maximum number of rows that can be updated. If it is exceeded, the promise is rejected
      */
@@ -2238,13 +2428,13 @@ interface UpdateExpression {
     join(table: Table | View): this
     /** Adds an inner join to the update query */
     innerJoin(table: Table | View): this
-    /** 
-     * Adds a left join to the update query. 
+    /**
+     * Adds a left join to the update query.
      * Note: to use a table or view here you must first call forUseInLeftJoin on it
      */
     leftJoin(source: OuterJoinSource): this
-    /** 
-     * Adds a left outer join to the update query. 
+    /**
+     * Adds a left outer join to the update query.
      * Note: to use a table or view here you must first call forUseInLeftJoin on it
      */
     leftOuterJoin(source: OuterJoinSource): this
@@ -2267,15 +2457,13 @@ type UpdateSets = { [columnName: string]: any }
 type OptionalUpdateSets = { [columnName: string]: any }
 /**
  * Returning projection of the value that will be retrieved from the database.
- * 
+ *
  * It must be an object where the name of the property is the name of the resulting property
  * and the value is the ValueSource where the value will be obtained.
  */
 type UpdateReturningValues = { [columnName: string]: AnyValueSource }
 /** Shape of the values to set */
 type UpdateShape = { [propertyNameInValues: string]: string /* column name in the update table */ | AnyValueSource }
-
-
 
 /** A delete is immutable: each method returns a new delete and leaves the one it is called on as it was */
 interface DeleteExpression {
@@ -2284,7 +2472,7 @@ interface DeleteExpression {
 
     /**
      * Executes the delete returning the number of deleted rows
-     * 
+     *
      * @param min Minimum number of rows that must be deleted. If it isn't reached, the promise is rejected
      * @param max Maximum number of rows that can be deleted. If it is exceeded, the promise is rejected
      */
@@ -2295,28 +2483,28 @@ interface DeleteExpression {
     params(): any[]
 
     // Returning methods, not available on MySQL
-    /** 
+    /**
      * Specifies the returning clause.
      * The object keys define the names of the resulting properties, and the values specify the ValueSource to retrieve from.
      */
     returning(columns: DeleteReturningValues): this
     /** Returns the optional values as null instead of optional undefined values. It can only be used immediately after returning(...) */
     projectingOptionalValuesAsNullable(): this
-    /** 
+    /**
      * Specifies the returning clause of a query that returns only one column.
      * It receives as argument the ValueSource where the value will be obtained.
      */
     returningOneColumn(column: AnyValueSource): this
     /** Executes the delete query and returns one or no result */
     executeDeleteNoneOrOne(): Promise<RESULT | null>
-    /** 
+    /**
      * Executes the delete query that returns one result from the database.
      * If the database returns no result, the promise is rejected.
      */
     executeDeleteOne(): Promise<RESULT>
-    /** 
-     * Executes the delete query that returns zero or many results from the database 
-     * 
+    /**
+     * Executes the delete query that returns zero or many results from the database
+     *
      * @param min Minimum number of rows that must be deleted. If it isn't reached, the promise is rejected
      * @param max Maximum number of rows that can be deleted. If it is exceeded, the promise is rejected
      */
@@ -2330,13 +2518,13 @@ interface DeleteExpression {
     join(table: Table | View): this
     /** Adds an inner join to the delete query */
     innerJoin(table: Table | View): this
-    /** 
-     * Adds a left join to the delete query. 
+    /**
+     * Adds a left join to the delete query.
      * Note: You must call forUseInLeftJoin on a table or view before using it in a left join
      */
     leftJoin(source: OuterJoinSource): this
-    /** 
-     * Adds a left outer join to the delete query. 
+    /**
+     * Adds a left outer join to the delete query.
      * Note: You must call forUseInLeftJoin on a table or view before using it in a left join
      */
     leftOuterJoin(source: OuterJoinSource): this
@@ -2355,15 +2543,11 @@ interface DeleteExpression {
 
 /**
  * Returning projection of the values that will be retrieved from the database.
- * 
+ *
  * It must be an object where the name of the property is the name of the resulting property
  * and the value is the ValueSource where the value will be obtained.
  */
 type DeleteReturningValues = { [columnName: string]: AnyValueSource }
-
-
-
-
 
 /**
  * A select as it is built. Each method returns a new query and leaves the one it is called on as it was.
@@ -2380,13 +2564,13 @@ interface SelectExpression {
     join(table: Table | View): this
     /** Adds an inner join to the select query */
     innerJoin(table: Table | View): this
-    /** 
-     * Adds a left join to the select query. 
+    /**
+     * Adds a left join to the select query.
      * Note: to use a table or view here you must first call forUseInLeftJoin on it
      */
     leftJoin(source: OuterJoinSource): this
-    /** 
-     * Adds a left outer join to the select query. 
+    /**
+     * Adds a left outer join to the select query.
      * Note: to use a table or view here you must first call forUseInLeftJoin on it
      */
     leftOuterJoin(source: OuterJoinSource): this
@@ -2402,16 +2586,16 @@ interface SelectExpression {
 
     /** Adds a condition to the where; called several times, the conditions are joined with and */
     where(condition: BooleanValueSource): this
-    
+
     /** Specifies the group by of the select query */
     groupBy(...columns: AnyValueSource[]): this
-    /** 
+    /**
      * Specifies the group by of the select query.
-     * 
+     *
      * If you already defined the select clause, you can use the name of
      * the properties returned by the select instead of its definition: the
      * group by refers to that column of the select.
-     * 
+     *
      * Note: this overload is only available if you define the select clause first.
      */
     groupBy(...columns: string[]): this
@@ -2419,7 +2603,7 @@ interface SelectExpression {
      * Groups by every column of the select that is not an aggregate and refers
      * to a table or view (constants are left out), each one referred to as a
      * column of the select, like groupBy('<column name>').
-     * 
+     *
      * Note: only available if you define the select clause first.
      */
     groupByNonAggregatedColumns(): this
@@ -2430,12 +2614,12 @@ interface SelectExpression {
      * function receives them (with the same shape as the select) and each one is
      * written as the same expression the select list computes, with the same
      * parameters (by its alias on MySQL and MariaDB).
-     * 
+     *
      * Note: this overload is only available if you define the select clause first.
      */
     having(condition: (columns: SelectValues) => BooleanValueSource): this
 
-    /** 
+    /**
      * Specifies the select clause.
      * It must be an object where the name of the property is the name of the resulting property
      * and the value is the ValueSource where the value will be obtained.
@@ -2443,17 +2627,17 @@ interface SelectExpression {
     select(columns: SelectValues): this
     /** Returns the optional values as null instead of optional undefined values. Available once the select clause is given */
     projectingOptionalValuesAsNullable(): this
-    /** 
+    /**
      * Specifies the select clause of a query that returns only one column.
      * It receives as argument the ValueSource where the value will be obtained.
      */
     selectOneColumn(column: AnyValueSource): this
-    /** 
+    /**
      * Specifies the select clause of a query that returns only one column with count(*).
      */
     selectCountAll(): this
 
-    /** 
+    /**
      * Specifies an order by. It receives the name of a column returned by the query
      * (if you select one column, its name is 'result'), a value source or a raw fragment.
      */
@@ -2499,45 +2683,45 @@ interface SelectExpression {
 
     /** Executes the select query that returns one or no result from the database */
     executeSelectNoneOrOne(): Promise<RESULT | null>
-    /** 
+    /**
      * Executes the select query that returns one result from the database.
      * If the database returns no result, the promise is rejected.
      */
     executeSelectOne(): Promise<RESULT>
     /** Executes the select query that returns zero or many results from the database */
     executeSelectMany(): Promise<RESULT[]>
-    /** 
+    /**
      * Executes the select query that returns zero or many results from the database.
-     * It sends two queries: one to get the data from the database, 
-     * and another one to get the count of all data without the limit and the offset. 
+     * It sends two queries: one to get the data from the database,
+     * and another one to get the count of all data without the limit and the offset.
      */
-    executeSelectPage(): Promise<{ data: RESULT[], count: number }>
-    /** 
+    executeSelectPage(): Promise<{ data: RESULT[]; count: number }>
+    /**
      * Executes the select query as a select page, including extra properties in the resulting object.
      * If the object provided by argument includes the property count, the query that counts the data is omitted and
-     * this value is used. If the object provided by argument includes the property data, the query that extracts 
+     * this value is used. If the object provided by argument includes the property data, the query that extracts
      * the data is omitted and this value is used.
      */
-    executeSelectPage<EXTRAS extends {}>(extras: EXTRAS): Promise<{ data: RESULT[], count: number } & EXTRAS>
-    
+    executeSelectPage<EXTRAS extends {}>(extras: EXTRAS): Promise<{ data: RESULT[]; count: number } & EXTRAS>
+
     /**
-     * Uses a select query as a view in another select. 
+     * Uses a select query as a view in another select.
      * This select is included as a with clause in the final sql.
-     * 
+     *
      * @param as name of the with clause in the final query (must be unique per final query)
      */
     forUseInQueryAs(as: string): View
 
     /**
-     * Uses a select query as an inline query value in another select. 
+     * Uses a select query as an inline query value in another select.
      */
     forUseAsInlineQueryValue(): AnyValueSource
 
     /**
-     * Uses a select query as an inline object array value in another select. 
+     * Uses a select query as an inline object array value in another select.
      */
     forUseAsInlineAggregatedArrayValue(): AggregatedArrayValueSource<this>
-    
+
     /** Returns the sql query to be executed in the database */
     query(): string
     /** Returns the required parameters by the sql query */
@@ -2563,12 +2747,23 @@ interface SelectExpression {
  * Modes of sorting in an order by.
  * If the database doesn't support one of them, it is emulated.
  */
-type OrderByMode = 'asc' | 'desc' | 'asc nulls first' | 'asc nulls last' | 'desc nulls first' | 'desc nulls last' | 'insensitive' |
-                   'asc insensitive' | 'desc insensitive' | 'asc nulls first insensitive' | 'asc nulls last insensitive' | 
-                   'desc nulls first insensitive' | 'desc nulls last insensitive'
+type OrderByMode =
+    | 'asc'
+    | 'desc'
+    | 'asc nulls first'
+    | 'asc nulls last'
+    | 'desc nulls first'
+    | 'desc nulls last'
+    | 'insensitive'
+    | 'asc insensitive'
+    | 'desc insensitive'
+    | 'asc nulls first insensitive'
+    | 'asc nulls last insensitive'
+    | 'desc nulls first insensitive'
+    | 'desc nulls last insensitive'
 /**
  * Select projection of the value that will be retrieved from the database.
- * 
+ *
  * It must be an object where the name of the property is the name of the resulting property
  * and the value is the ValueSource where the value will be obtained.
  */
@@ -2583,23 +2778,30 @@ type Subquery = SelectExpression
  */
 type CompoundableSubquery = SelectExpression
 
-
-
-
-
-
-
 /**
  * The data type of each type name (here, the value source it gives): the built-in ones, and the ones of the user
  * registered with registerDataType and declared here (`declare module 'ts-sql-query' { interface DataTypes { Cents: CentsType } }`)
  */
 interface DataTypes {
-    boolean: BooleanValueSource, int: NumberValueSource, bigint: BigintValueSource, double: NumberValueSource,
-    stringDecimal: StringDecimalValueSource, dnumDecimal: DnumDecimalValueSource, string: StringValueSource, uuid: UuidValueSource,
-    localDate: LocalDateValueSource, localTime: LocalTimeValueSource, localDateTime: LocalDateTimeValueSource,
-    plainDate: PlainDateValueSource, plainTime: PlainTimeValueSource, plainDateTime: PlainDateTimeValueSource,
-    plainYearMonth: PlainYearMonthValueSource, plainMonthDay: PlainMonthDayValueSource,
-    duration: DurationValueSource, instant: InstantValueSource, zonedDateTime: ZonedDateTimeValueSource
+    boolean: BooleanValueSource
+    int: NumberValueSource
+    bigint: BigintValueSource
+    double: NumberValueSource
+    stringDecimal: StringDecimalValueSource
+    dnumDecimal: DnumDecimalValueSource
+    string: StringValueSource
+    uuid: UuidValueSource
+    localDate: LocalDateValueSource
+    localTime: LocalTimeValueSource
+    localDateTime: LocalDateTimeValueSource
+    plainDate: PlainDateValueSource
+    plainTime: PlainTimeValueSource
+    plainDateTime: PlainDateTimeValueSource
+    plainYearMonth: PlainYearMonthValueSource
+    plainMonthDay: PlainMonthDayValueSource
+    duration: DurationValueSource
+    instant: InstantValueSource
+    zonedDateTime: ZonedDateTimeValueSource
     /** The scaled bigints of every scale, by their name: `'ScaledBigInt<2>'`, with no registration */
     [name: `ScaledBigInt<${number}>`]: ScaledBigIntsValueSource<any, any>
 }
@@ -2607,7 +2809,7 @@ type DataTypeName = keyof DataTypes
 /** Registers a data type of the user by the type name of its class (its static type) */
 declare function registerDataType(dataType: DataTypeClass): void
 /** The class of a data type: a built-in one, like `StringType`, or one of the user that extends a family */
-type DataTypeClass = { readonly type: string, readonly sqlDataType?: SqlDataType | undefined }
+type DataTypeClass = { readonly type: string; readonly sqlDataType?: SqlDataType | undefined }
 
 /** Every method is optional: where one is missing, the rest of the chain (next) does its work */
 interface TypeAdapter {
@@ -2713,7 +2915,7 @@ declare class ForceTypeCast implements TypeAdapter {
 
 // END
 
-/******************** 
+/********************
  * Noops to make the compiler happy
  */
 
@@ -2730,10 +2932,34 @@ type ConnectionConfiguration = any
 /** The type of a value in the database: its family with what refines it (see SqlDataType in TypeAdapter.ts) */
 type SqlDataType = any
 
-void function (_c: Connection, _v: Values, _config: MariaDBConnectionConfiguration | MySqlConnectionConfiguration | OracleConnectionConfiguration | PostgreSqlConnectionConfiguration | SqliteConnectionConfiguration | SqlServerConnectionConfiguration) { return null}
+void function (
+    _c: Connection,
+    _v: Values,
+    _config:
+        | MariaDBConnectionConfiguration
+        | MySqlConnectionConfiguration
+        | OracleConnectionConfiguration
+        | PostgreSqlConnectionConfiguration
+        | SqliteConnectionConfiguration
+        | SqlServerConnectionConfiguration,
+) {
+    return null
+}
 interface ValueSource<T, TYPE_NAME extends string = string> {
     makeCompilerHappy_type: T
     makeCompilerHappy_typeName: TYPE_NAME
 }
 // The value sources of the data types, each one given by the methods that take a data type (see ValueSource<T>)
-void function (_uuid: UuidValueSource, _integers: IntegersValueSource<any, any>, _decimals: DecimalsValueSource<any, any>, _scaledBigInts: ScaledBigIntsValueSource<any, any>, _reals: RealsValueSource<any, any>, _uuids: UuidsValueSource<any, any>, _localDates: LocalDatesValueSource<any, any>, _localTimes: LocalTimesValueSource<any, any>, _localDateTimes: LocalDateTimesValueSource<any, any>) { return null }
+void function (
+    _uuid: UuidValueSource,
+    _integers: IntegersValueSource<any, any>,
+    _decimals: DecimalsValueSource<any, any>,
+    _scaledBigInts: ScaledBigIntsValueSource<any, any>,
+    _reals: RealsValueSource<any, any>,
+    _uuids: UuidsValueSource<any, any>,
+    _localDates: LocalDatesValueSource<any, any>,
+    _localTimes: LocalTimesValueSource<any, any>,
+    _localDateTimes: LocalDateTimesValueSource<any, any>,
+) {
+    return null
+}

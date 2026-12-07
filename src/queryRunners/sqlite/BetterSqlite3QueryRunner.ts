@@ -1,8 +1,8 @@
 import type { DatabaseType } from '../QueryRunner.js'
 import type { Database } from 'better-sqlite3'
 import { AbstractSqliteStatementQueryRunner, type SqliteQueryRunnerOptions, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
-import { TsSqlError } from "../../errors/TsSqlError.js"
-import type { TsSqlErrorReason } from "../../errors/TsSqlErrorReason.js"
+import { TsSqlError } from '../../errors/TsSqlError.js'
+import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getBetterSqlite3ErrorReason, isBetterSqlite3Error } from './errorMappers/BetterSqlite3ErrorMapper.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
@@ -13,8 +13,7 @@ import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of BetterSqlite3QueryRunner */
-export interface BetterSqlite3QueryRunnerConfig extends SqliteQueryRunnerOptions {
-}
+export interface BetterSqlite3QueryRunnerConfig extends SqliteQueryRunnerOptions {}
 
 /**
  * The query runner of SQLite through `better-sqlite3`, over a `Database`. The driver is synchronous: with

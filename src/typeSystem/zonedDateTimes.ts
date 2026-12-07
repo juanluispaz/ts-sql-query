@@ -2,7 +2,24 @@ import type { DataTypeClass } from './dataTypeClass.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { ComparableType } from './comparable.js'
 import { temporalFor } from '../values/temporal/temporal.js'
-import type { TemporalDateUnit, TemporalDifferenceOptions, TemporalDisambiguation, TemporalDuration, TemporalDurationLike, TemporalOffsetOption, TemporalOverflowOptions, TemporalPlainDateFields, TemporalPlainTime, TemporalPlainTimeFields, TemporalRoundingOptions, TemporalTimeUnit, TemporalZonedDateTime, TemporalDurationLikeOfQuery, TemporalPlainDateFieldsOfQuery, TemporalPlainTimeFieldsOfQuery } from '../vocabulary/temporalTypes.js'
+import type {
+    TemporalDateUnit,
+    TemporalDifferenceOptions,
+    TemporalDisambiguation,
+    TemporalDuration,
+    TemporalDurationLike,
+    TemporalOffsetOption,
+    TemporalOverflowOptions,
+    TemporalPlainDateFields,
+    TemporalPlainTime,
+    TemporalPlainTimeFields,
+    TemporalRoundingOptions,
+    TemporalTimeUnit,
+    TemporalZonedDateTime,
+    TemporalDurationLikeOfQuery,
+    TemporalPlainDateFieldsOfQuery,
+    TemporalPlainTimeFieldsOfQuery,
+} from '../vocabulary/temporalTypes.js'
 import type { IntOfQuery, AnyValueSource, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
 import type { DataTypeOf, AnyType, OperandOfType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { NSource, NDBWithType } from '../vocabulary/sourceName.js'
@@ -67,7 +84,11 @@ function wallClockIn(wallClock: AnyType, zoned: AnyType, interpretation: unknown
 
 /** The zoned date and time plus or minus a duration, as Temporal's `add` and `subtract` */
 function withDuration(valueSource: AnyType, operation: '_zonedAddDuration' | '_zonedSubtractDuration', duration: unknown, options: unknown): any {
-    const rejecting = isRejectingOverflow(options) ? (operation === '_zonedAddDuration' ? '_zonedAddDurationRejecting' : '_zonedSubtractDurationRejecting') : operation
+    const rejecting = isRejectingOverflow(options)
+        ? operation === '_zonedAddDuration'
+            ? '_zonedAddDurationRejecting'
+            : '_zonedSubtractDurationRejecting'
+        : operation
     return operation1(valueSource, rejecting, durationArgument(duration, durationFieldNames), computedTypeClassOf(valueSource))
 }
 
@@ -79,7 +100,10 @@ function withDuration(valueSource: AnyType, operation: '_zonedAddDuration' | '_z
 function difference(valueSource: AnyType, operation: '_until' | '_since', other: unknown, options: unknown): any {
     const settings = plainTemporalDifferenceOf(options, 'timestamp', false, 'hour')
     if (!settings) {
-        throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'zonedDateTime' }, 'Invalid options of ' + operation.slice(1) + ' of a zoned date and time: ' + JSON.stringify(options))
+        throw new TsSqlProcessingError(
+            { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'zonedDateTime' },
+            'Invalid options of ' + operation.slice(1) + ' of a zoned date and time: ' + JSON.stringify(options),
+        )
     }
     const operand = isValueSource(other) ? other : newSqlOperationConstValueSource(other, computedTypeClassOf(valueSource), 'required')
     const optionalType = getOptionalType2(valueSource, operand)
@@ -87,7 +111,14 @@ function difference(valueSource: AnyType, operation: '_until' | '_since', other:
     if (largestUnit === 'year' || largestUnit === 'month' || largestUnit === 'week' || largestUnit === 'day') {
         return newSqlOperation2ValueSource(operation === '_until' ? '_zonedUntil' : '_zonedSince', valueSource, operand, options, DurationType, optionalType)
     }
-    return newSqlOperation2ValueSource(operation, inUtcOf(valueSource), inUtcOf(operand), instantDifferenceOptionsOf(options, 'hour'), DurationType, optionalType)
+    return newSqlOperation2ValueSource(
+        operation,
+        inUtcOf(valueSource),
+        inUtcOf(operand),
+        instantDifferenceOptionsOf(options, 'hour'),
+        DurationType,
+        optionalType,
+    )
 }
 
 /** The wall clock in UTC of the instant of the zoned date and time, a plainDateTime: where the time is computed */
@@ -108,7 +139,11 @@ function checkedTimeZone(timeZone: unknown): unknown {
         if (error instanceof TsSqlProcessingError) {
             throw error
         }
-        throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: timeZone, typeName: 'zonedDateTime' }, 'Invalid time zone: ' + String(timeZone), error)
+        throw new TsSqlProcessingError(
+            { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: timeZone, typeName: 'zonedDateTime' },
+            'Invalid time zone: ' + String(timeZone),
+            error,
+        )
     }
 }
 
@@ -120,8 +155,11 @@ export function zonedOfInstant(instant: AnyType, timeZone: unknown, typeClass: D
 /** The wall clock of the value source in the zone given, with its disambiguation (see PlainDateTimesType.toZonedDateTime) */
 export function zonedOfWallClock(wallClock: AnyType, timeZone: unknown, options: unknown): any {
     const disambiguation = (options as { disambiguation?: unknown } | undefined)?.disambiguation ?? 'compatible'
-    if (options !== undefined && (options === null || typeof options !== 'object') || !isZonedDisambiguation(disambiguation)) {
-        throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'zonedDateTime' }, 'Invalid options of toZonedDateTime: ' + JSON.stringify(options))
+    if ((options !== undefined && (options === null || typeof options !== 'object')) || !isZonedDisambiguation(disambiguation)) {
+        throw new TsSqlProcessingError(
+            { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'zonedDateTime' },
+            'Invalid options of toZonedDateTime: ' + JSON.stringify(options),
+        )
     }
     const zone = checkedTimeZone(timeZone)
     return newSqlOperation2ValueSource('_plainDateTimeToZoned', wallClock, zone, disambiguation, ZonedDateTimeType, getOptionalType2(wallClock, zone))
@@ -134,7 +172,10 @@ export function zonedOfWallClock(wallClock: AnyType, timeZone: unknown, options:
  */
 export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<ZonedDateTimesType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
+        typeName: TYPE_NAME,
+        ...options: never[]
+    ) => DataTypeOfClass<ZonedDateTimesType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = zonedDateTimeSqlDataType
 
     /** The instant of the zoned date and time: Temporal's `toInstant` */
@@ -240,7 +281,10 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The same instant in the zone given (an IANA name or an offset), of the same data type: Temporal's `withTimeZone` */
     withTimeZone(this: OfDatabaseWithZoneRules, timeZone: string): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /** The same instant in the zone of the string given (an IANA name or an offset), of the same data type: Temporal's `withTimeZone` */
-    withTimeZone<VALUE extends OperandOfType<'type:string:'>>(this: OfDatabaseWithZoneRules, timeZone: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    withTimeZone<VALUE extends OperandOfType<'type:string:'>>(
+        this: OfDatabaseWithZoneRules,
+        timeZone: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     withTimeZone(timeZone: unknown): any {
         return zonedOfInstant(this.toInstant(), timeZone, computedTypeClassOf(this))
     }
@@ -252,20 +296,44 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      * when it repeats it); then its hours and smaller units are added to that instant. The duration is a
      * Temporal.Duration or its fields (`{ days: 1, hours: 2 }`)
      */
-    add(this: OfDatabaseWithZoneRules, duration: TemporalDuration | TemporalDurationLike, options?: TemporalOverflowOptions): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
+    add(
+        this: OfDatabaseWithZoneRules,
+        duration: TemporalDuration | TemporalDurationLike,
+        options?: TemporalOverflowOptions,
+    ): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /** The zoned date and time plus the duration given, as Temporal's `add`, a duration value source */
-    add<VALUE extends OperandOfType<'type:duration:'>>(this: OfDatabaseWithZoneRules, duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    add<VALUE extends OperandOfType<'type:duration:'>>(
+        this: OfDatabaseWithZoneRules,
+        duration: VALUE,
+        options?: TemporalOverflowOptions,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** The value plus the duration of the fields given, as Temporal's `add`, where a field is an integer or an int of the query, like a column (`{ days: tInvoice.graceDays }`): the database knows its value. The query fails, as Temporal throws, when the fields have different signs */
-    add<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(this: OfDatabaseWithZoneRules, duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
+    add<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(
+        this: OfDatabaseWithZoneRules,
+        duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
+        options?: TemporalOverflowOptions,
+    ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     add(duration: unknown, options?: unknown): any {
         return withDuration(this, '_zonedAddDuration', duration, options)
     }
     /** The zoned date and time minus the duration given, as Temporal's `subtract`: `add` of the duration negated */
-    subtract(this: OfDatabaseWithZoneRules, duration: TemporalDuration | TemporalDurationLike, options?: TemporalOverflowOptions): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
+    subtract(
+        this: OfDatabaseWithZoneRules,
+        duration: TemporalDuration | TemporalDurationLike,
+        options?: TemporalOverflowOptions,
+    ): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /** The zoned date and time minus the duration given, as Temporal's `subtract`, a duration value source */
-    subtract<VALUE extends OperandOfType<'type:duration:'>>(this: OfDatabaseWithZoneRules, duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    subtract<VALUE extends OperandOfType<'type:duration:'>>(
+        this: OfDatabaseWithZoneRules,
+        duration: VALUE,
+        options?: TemporalOverflowOptions,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** The value minus the duration of the fields given, as Temporal's `subtract`, where a field is an integer or an int of the query, like a column (`{ days: tInvoice.graceDays }`). The query fails, as Temporal throws, when the fields have different signs */
-    subtract<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(this: OfDatabaseWithZoneRules, duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
+    subtract<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(
+        this: OfDatabaseWithZoneRules,
+        duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
+        options?: TemporalOverflowOptions,
+    ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     subtract(duration: unknown, options?: unknown): any {
         return withDuration(this, '_zonedSubtractDuration', duration, options)
     }
@@ -276,17 +344,35 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      * the field `offset` gives another one), otherwise disambiguated (`disambiguation`); `offset: 'use'` takes the
      * offset as it is, `'ignore'` disambiguates always, and `'reject'` makes the query fail when the zone hasn't it
      */
-    with(this: OfDatabaseWithZoneRules, fields: TemporalPlainDateFields & TemporalPlainTimeFields & { readonly offset?: string | undefined }, options?: TemporalOverflowOptions & { readonly disambiguation?: TemporalDisambiguation | undefined, readonly offset?: TemporalOffsetOption | undefined }): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
+    with(
+        this: OfDatabaseWithZoneRules,
+        fields: TemporalPlainDateFields & TemporalPlainTimeFields & { readonly offset?: string | undefined },
+        options?: TemporalOverflowOptions & {
+            readonly disambiguation?: TemporalDisambiguation | undefined
+            readonly offset?: TemporalOffsetOption | undefined
+        },
+    ): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /**
      * The zoned date and time with the fields given in place of the ones of its wall clock, as Temporal's `with`, where a
      * field is an integer or an int of the query, like a column (see with of a plainDateTime)
      */
-    with<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(this: OfDatabaseWithZoneRules, fields: TemporalPlainDateFieldsOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>> & TemporalPlainTimeFieldsOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>> & { readonly offset?: string | undefined }, options?: TemporalOverflowOptions & { readonly disambiguation?: TemporalDisambiguation | undefined, readonly offset?: TemporalOffsetOption | undefined }): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
+    with<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(
+        this: OfDatabaseWithZoneRules,
+        fields: TemporalPlainDateFieldsOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>> &
+            TemporalPlainTimeFieldsOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>> & { readonly offset?: string | undefined },
+        options?: TemporalOverflowOptions & {
+            readonly disambiguation?: TemporalDisambiguation | undefined
+            readonly offset?: TemporalOffsetOption | undefined
+        },
+    ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     with(fields: unknown, options?: unknown): any {
         const offsetField = fields !== null && typeof fields === 'object' ? (fields as { offset?: unknown }).offset : undefined
         const interpretation = zonedWithInterpretationOf(options, offsetField)
         if (!interpretation) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: offsetField === undefined ? options : fields, typeName: 'zonedDateTime' }, 'Invalid fields or options of with of a zoned date and time: ' + JSON.stringify(fields) + ', ' + JSON.stringify(options))
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: offsetField === undefined ? options : fields, typeName: 'zonedDateTime' },
+                'Invalid fields or options of with of a zoned date and time: ' + JSON.stringify(fields) + ', ' + JSON.stringify(options),
+            )
         }
         let onlyOffset = offsetField !== undefined
         for (const name in fields as object) {
@@ -294,7 +380,12 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
                 onlyOffset = false
             }
         }
-        const wall = onlyOffset ? plainDateTimeOf(referenceOf(this)) : plainDateTimeOf(referenceOf(this)).with(fields, options === null || options === undefined ? undefined : { overflow: (options as { overflow?: unknown }).overflow })
+        const wall = onlyOffset
+            ? plainDateTimeOf(referenceOf(this))
+            : plainDateTimeOf(referenceOf(this)).with(
+                  fields,
+                  options === null || options === undefined ? undefined : { overflow: (options as { overflow?: unknown }).overflow },
+              )
         return wallClockIn(wall, this, interpretation)
     }
     /**
@@ -303,7 +394,10 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     withPlainTime(this: OfDatabaseWithZoneRules, time?: TemporalPlainTime): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /** The zoned date and time at the time of the day of the plainTime given, as Temporal's `withPlainTime` */
-    withPlainTime<VALUE extends OperandOfType<'type:plainTime:'>>(this: OfDatabaseWithZoneRules, time: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    withPlainTime<VALUE extends OperandOfType<'type:plainTime:'>>(
+        this: OfDatabaseWithZoneRules,
+        time: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     withPlainTime(time?: unknown): any {
         if (time === undefined) {
             // Offered on the databases that compute with the rules of the zones, as this method (see OfDatabaseWithZoneRules)
@@ -330,11 +424,17 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      * options, to multiples of `roundingIncrement` of `smallestUnit` in the `roundingMode` given (`'halfExpand'` by
      * default), taken back to its zone keeping its offset when the zone still has it
      */
-    round(this: OfDatabaseWithZoneRules, options: TemporalTimeUnit | 'day' | 'days' | TemporalRoundingOptions<TemporalTimeUnit | 'day' | 'days'>): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
+    round(
+        this: OfDatabaseWithZoneRules,
+        options: TemporalTimeUnit | 'day' | 'days' | TemporalRoundingOptions<TemporalTimeUnit | 'day' | 'days'>,
+    ): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     round(options: unknown): any {
         const rounding = plainTemporalRoundingOf(options, 'timestamp')
         if (!rounding) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'zonedDateTime' }, 'Invalid options to round a zoned date and time: ' + JSON.stringify(options))
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'zonedDateTime' },
+                'Invalid options to round a zoned date and time: ' + JSON.stringify(options),
+            )
         }
         if (rounding.step === 86_400_000_000_000n) {
             return operation1(this, '_zonedRoundToDay', rounding.mode, computedTypeClassOf(this))
@@ -347,16 +447,32 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      * their zone (both must be in the same zone, or the query fails), each with its length there; `smallestUnit`,
      * `roundingIncrement` and `roundingMode` round it
      */
-    until(this: OfDatabaseWithZoneRules, other: VALUE_TYPE, options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>): ValueSource<SourceOf<this>, DurationType, OptionalityOf<this>>
+    until(
+        this: OfDatabaseWithZoneRules,
+        other: VALUE_TYPE,
+        options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>,
+    ): ValueSource<SourceOf<this>, DurationType, OptionalityOf<this>>
     /** The duration from this zoned date and time to the other one, as Temporal's `until` */
-    until<VALUE extends OperandOf<this>>(this: OfDatabaseWithZoneRules, other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    until<VALUE extends OperandOf<this>>(
+        this: OfDatabaseWithZoneRules,
+        other: VALUE,
+        options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     until(other: unknown, options?: unknown): any {
         return difference(this, '_until', other, options)
     }
     /** The duration from the other zoned date and time to this one, as Temporal's `since`: `until` with the rounding mode inverted, negated */
-    since(this: OfDatabaseWithZoneRules, other: VALUE_TYPE, options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>): ValueSource<SourceOf<this>, DurationType, OptionalityOf<this>>
+    since(
+        this: OfDatabaseWithZoneRules,
+        other: VALUE_TYPE,
+        options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>,
+    ): ValueSource<SourceOf<this>, DurationType, OptionalityOf<this>>
     /** The duration from the other zoned date and time to this one, as Temporal's `since` */
-    since<VALUE extends OperandOf<this>>(this: OfDatabaseWithZoneRules, other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    since<VALUE extends OperandOf<this>>(
+        this: OfDatabaseWithZoneRules,
+        other: VALUE,
+        options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     since(other: unknown, options?: unknown): any {
         return difference(this, '_since', other, options)
     }

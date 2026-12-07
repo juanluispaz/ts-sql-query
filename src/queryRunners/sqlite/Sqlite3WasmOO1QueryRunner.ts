@@ -13,8 +13,7 @@ import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of Sqlite3WasmOO1QueryRunner */
-export interface Sqlite3WasmOO1QueryRunnerConfig extends SqliteQueryRunnerOptions {
-}
+export interface Sqlite3WasmOO1QueryRunnerConfig extends SqliteQueryRunnerOptions {}
 
 /**
  * The query runner of SQLite through the OO1 API of the official WebAssembly build (`@sqlite.org/sqlite-wasm`),
@@ -48,7 +47,7 @@ export class Sqlite3WasmOO1QueryRunner extends AbstractSqliteQueryRunner<Databas
             return rejected
         }
         try {
-            this.connection.exec({sql: query, bind: sqliteDriverParams(params)})
+            this.connection.exec({ sql: query, bind: sqliteDriverParams(params) })
             return this.promise.resolve(this.connection.changes())
         } catch (e) {
             return this.statementOfTheTransactionFailed(e)
@@ -63,7 +62,7 @@ export class Sqlite3WasmOO1QueryRunner extends AbstractSqliteQueryRunner<Databas
             return rejected
         }
         try {
-            this.connection.exec({sql: query, bind: sqliteDriverParams(params)})
+            this.connection.exec({ sql: query, bind: sqliteDriverParams(params) })
             // A suppressed `on conflict do nothing` inserts no row; `last_insert_rowid()`
             // then still holds the previous statement's id, so fall back to null (the
             // same absence the RETURNING path reports) when nothing was inserted.
@@ -151,7 +150,7 @@ export function registerSqliteFunctions(db: Database, sqlite3: Sqlite3Static, op
             xFinal: (ctxPtr: number): SqlValue => {
                 // Without rows SQLite gives no aggregate context, and the state is null
                 const key = stateKey(ctxPtr, false)
-                const state = key ? states.get(key) ?? null : null
+                const state = key ? (states.get(key) ?? null) : null
                 states.delete(key)
                 return result(state) as SqlValue
             },
@@ -161,7 +160,7 @@ export function registerSqliteFunctions(db: Database, sqlite3: Sqlite3Static, op
                 ...options,
                 xValue: (ctxPtr: number): SqlValue => {
                     const key = stateKey(ctxPtr, false)
-                    return result(key ? states.get(key) ?? null : null) as SqlValue
+                    return result(key ? (states.get(key) ?? null) : null) as SqlValue
                 },
                 xInverse: (ctxPtr: number, value: SqlValue) => {
                     const key = stateKey(ctxPtr, true)

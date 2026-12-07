@@ -2,7 +2,20 @@ import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { ComparableType } from './comparable.js'
 import { EqualableType } from './equalable.js'
 import { localDateSqlDataType } from './dateTimeSqlDataTypes.js'
-import type { TemporalDifferenceOptions, TemporalDuration, TemporalOverflowOptions, TemporalPlainMonthDay, TemporalPlainMonthDayFields, TemporalPlainYearMonth, TemporalPlainYearMonthFields, TemporalYearMonthDurationLike, TemporalYearMonthUnit, TemporalYearMonthDurationLikeOfQuery, TemporalPlainMonthDayFieldsOfQuery, TemporalPlainYearMonthFieldsOfQuery } from '../vocabulary/temporalTypes.js'
+import type {
+    TemporalDifferenceOptions,
+    TemporalDuration,
+    TemporalOverflowOptions,
+    TemporalPlainMonthDay,
+    TemporalPlainMonthDayFields,
+    TemporalPlainYearMonth,
+    TemporalPlainYearMonthFields,
+    TemporalYearMonthDurationLike,
+    TemporalYearMonthUnit,
+    TemporalYearMonthDurationLikeOfQuery,
+    TemporalPlainMonthDayFieldsOfQuery,
+    TemporalPlainYearMonthFieldsOfQuery,
+} from '../vocabulary/temporalTypes.js'
 import type { IntOfQuery, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
 import type { DataTypeOf, AnyType, OperandOfType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { NSource } from '../vocabulary/sourceName.js'
@@ -73,7 +86,10 @@ function partOf(valueSource: AnyType, operation: keyof SqlFunction0): any {
  */
 export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<PlainYearMonthsType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
+        typeName: TYPE_NAME,
+        ...options: never[]
+    ) => DataTypeOfClass<PlainYearMonthsType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = localDateSqlDataType
 
     /** The year, as an int: Temporal's `year` */
@@ -113,26 +129,44 @@ export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> 
     }
 
     /** The month of the year plus the duration of years and months given, as Temporal's `add` (a Temporal.Duration or its fields) */
-    add(duration: TemporalDuration | TemporalYearMonthDurationLike, options?: TemporalOverflowOptions): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
+    add(
+        duration: TemporalDuration | TemporalYearMonthDurationLike,
+        options?: TemporalOverflowOptions,
+    ): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /**
      * The month of the year plus the duration of the query given, as Temporal's `add`: its years and months; the query
      * fails when it has weeks, days or a time, as Temporal throws
      */
-    add<VALUE extends OperandOfType<'type:duration:'>>(duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    add<VALUE extends OperandOfType<'type:duration:'>>(
+        duration: VALUE,
+        options?: TemporalOverflowOptions,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** The value plus the duration of the fields given, as Temporal's `add`, where a field is an integer or an int of the query, like a column (`{ months: tPlan.months }`): the database knows its value. The query fails, as Temporal throws, when the fields have different signs */
-    add<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(duration: TemporalYearMonthDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
+    add<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(
+        duration: TemporalYearMonthDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
+        options?: TemporalOverflowOptions,
+    ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     add(duration: unknown, options?: unknown): any {
         return yearMonthWithDuration(this, '_addDuration', duration, options)
     }
     /** The month of the year minus the duration of years and months given, as Temporal's `subtract` */
-    subtract(duration: TemporalDuration | TemporalYearMonthDurationLike, options?: TemporalOverflowOptions): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
+    subtract(
+        duration: TemporalDuration | TemporalYearMonthDurationLike,
+        options?: TemporalOverflowOptions,
+    ): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /**
      * The month of the year minus the duration of the query given, as Temporal's `subtract`: its years and months; the
      * query fails when it has weeks, days or a time, as Temporal throws
      */
-    subtract<VALUE extends OperandOfType<'type:duration:'>>(duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    subtract<VALUE extends OperandOfType<'type:duration:'>>(
+        duration: VALUE,
+        options?: TemporalOverflowOptions,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** The value minus the duration of the fields given, as Temporal's `subtract`, where a field is an integer or an int of the query, like a column (`{ months: tPlan.months }`). The query fails, as Temporal throws, when the fields have different signs */
-    subtract<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(duration: TemporalYearMonthDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
+    subtract<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(
+        duration: TemporalYearMonthDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
+        options?: TemporalOverflowOptions,
+    ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     subtract(duration: unknown, options?: unknown): any {
         return yearMonthWithDuration(this, '_subtractDuration', duration, options)
     }
@@ -146,14 +180,22 @@ export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> 
      * integer or an int of the query, like a column: the database takes the month to 12, or makes the query fail where
      * Temporal throws (a month below 1; with `{ overflow: 'reject' }`, above 12)
      */
-    with<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(fields: TemporalPlainYearMonthFieldsOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
+    with<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(
+        fields: TemporalPlainYearMonthFieldsOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
+        options?: TemporalOverflowOptions,
+    ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     with(fields: unknown, options?: unknown): any {
         const reject = isRejectingOverflow(options)
         const given = plainTemporalFieldsOf(fields, 'date', reject)
         if (!given || given.day !== undefined || (given.year === undefined && given.month === undefined)) {
             throw invalid(typeClassOf(this).type, fields, 'Invalid fields of a month of a year')
         }
-        return operation1(this, reject ? '_yearMonthWithRejecting' : '_yearMonthWith', withFieldsArgument(fields, computedTypeClassOf(this)), computedTypeClassOf(this))
+        return operation1(
+            this,
+            reject ? '_yearMonthWithRejecting' : '_yearMonthWith',
+            withFieldsArgument(fields, computedTypeClassOf(this)),
+            computedTypeClassOf(this),
+        )
     }
     /**
      * The duration from this month of the year to the other one, as Temporal's `until`: in years and months by default;
@@ -161,14 +203,20 @@ export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> 
      */
     until(other: VALUE_TYPE, options?: TemporalDifferenceOptions<TemporalYearMonthUnit>): ValueSource<SourceOf<this>, DurationType, OptionalityOf<this>>
     /** The duration from this month of the year to the other one, as Temporal's `until` */
-    until<VALUE extends OperandOf<this>>(other: VALUE, options?: TemporalDifferenceOptions<TemporalYearMonthUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    until<VALUE extends OperandOf<this>>(
+        other: VALUE,
+        options?: TemporalDifferenceOptions<TemporalYearMonthUnit>,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     until(other: unknown, options?: unknown): any {
         return plainTemporalDifference(this, '_until', other, options)
     }
     /** The duration from the other month of the year to this one, as Temporal's `since`: `until` with the mode inverted, negated */
     since(other: VALUE_TYPE, options?: TemporalDifferenceOptions<TemporalYearMonthUnit>): ValueSource<SourceOf<this>, DurationType, OptionalityOf<this>>
     /** The duration from the other month of the year to this one, as Temporal's `since` */
-    since<VALUE extends OperandOf<this>>(other: VALUE, options?: TemporalDifferenceOptions<TemporalYearMonthUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    since<VALUE extends OperandOf<this>>(
+        other: VALUE,
+        options?: TemporalDifferenceOptions<TemporalYearMonthUnit>,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     since(other: unknown, options?: unknown): any {
         return plainTemporalDifference(this, '_since', other, options)
     }
@@ -179,7 +227,9 @@ export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> 
      * the query, like a column: the day taken to the last one of the month, and the query failing for a day below 1, as
      * Temporal throws
      */
-    toPlainDate<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(fields: { readonly day: IntOfQuery<SOURCE2, OPTIONAL_TYPE2> }): ValueSource<SourceOf<this> | SOURCE2, PlainDateType, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
+    toPlainDate<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(fields: {
+        readonly day: IntOfQuery<SOURCE2, OPTIONAL_TYPE2>
+    }): ValueSource<SourceOf<this> | SOURCE2, PlainDateType, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     toPlainDate(fields: unknown): any {
         const day = (fields as { day?: unknown } | null)?.day
         if (isValueSource(day)) {
@@ -199,7 +249,10 @@ export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> 
  */
 export abstract class PlainMonthDaysType<VALUE_TYPE, TYPE_NAME extends string> extends EqualableType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<PlainMonthDaysType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
+        typeName: TYPE_NAME,
+        ...options: never[]
+    ) => DataTypeOfClass<PlainMonthDaysType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = localDateSqlDataType
 
     /** The code of the month, `'M01'` to `'M12'`: Temporal's `monthCode` (a Temporal.PlainMonthDay has no `month`) */
@@ -217,13 +270,21 @@ export abstract class PlainMonthDaysType<VALUE_TYPE, TYPE_NAME extends string> e
      * the day, the day taken to the last one of the month (in the year given, or in a leap year), or rejected with
      * `{ overflow: 'reject' }`
      */
-    with(fields: TemporalPlainMonthDayFields & { readonly year?: number | undefined }, options?: TemporalOverflowOptions): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
+    with(
+        fields: TemporalPlainMonthDayFields & { readonly year?: number | undefined },
+        options?: TemporalOverflowOptions,
+    ): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /**
      * The day of the month with the fields given in place of its own, as Temporal's `with`, where a field is an integer or
      * an int of the query, like a column: the database takes it to its range, or makes the query fail where Temporal
      * throws (a month or a day below 1; with `{ overflow: 'reject' }`, out of its range)
      */
-    with<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(fields: TemporalPlainMonthDayFieldsOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>> & { readonly year?: number | IntOfQuery<SOURCE2, OPTIONAL_TYPE2> | undefined }, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
+    with<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(
+        fields: TemporalPlainMonthDayFieldsOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>> & {
+            readonly year?: number | IntOfQuery<SOURCE2, OPTIONAL_TYPE2> | undefined
+        },
+        options?: TemporalOverflowOptions,
+    ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     with(fields: unknown, options?: unknown): any {
         const reject = isRejectingOverflow(options)
         const given = plainTemporalFieldsOf(fields, 'date', reject)
@@ -245,7 +306,9 @@ export abstract class PlainMonthDaysType<VALUE_TYPE, TYPE_NAME extends string> e
      * The date of this day of the month in the year of the query given, a plainDate: Temporal's `toPlainDate({ year })`
      * with an int of the query, like a column (February 29 is the 28th in a year without it)
      */
-    toPlainDate<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(fields: { readonly year: IntOfQuery<SOURCE2, OPTIONAL_TYPE2> }): ValueSource<SourceOf<this> | SOURCE2, PlainDateType, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
+    toPlainDate<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(fields: {
+        readonly year: IntOfQuery<SOURCE2, OPTIONAL_TYPE2>
+    }): ValueSource<SourceOf<this> | SOURCE2, PlainDateType, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     toPlainDate(fields: unknown): any {
         const year = (fields as { year?: unknown } | null)?.year
         if (isValueSource(year)) {

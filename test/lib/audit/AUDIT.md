@@ -118,10 +118,12 @@ The TypeScript compiler API is the motor.
   Even `uuid-literal` (anchored on the string's *shape*, not its static type)
   and `as-any` (which tolerates named patterns rather than resolving intent)
   avoid the checker.
-- **Type-aware rules** would need a `ts.Program` + checker (the slow lane,
-  ~tens of seconds). None exist today — a future rule that genuinely needs a
-  literal's static type would be separated by *cost of analysis*, not a
-  `--quick`/`--deep` split, and would measure/report its wall time.
+- **Type-aware rules** need a program + checker (the slow lane). One exists:
+  `sync-pending`, which asks the checker where an awaited value comes from, a
+  program per `-sync` cell holding only the files of that cell. A future rule
+  that genuinely needs a literal's static type would be separated by *cost of
+  analysis*, not a `--quick`/`--deep` split, and would measure/report its wall
+  time.
 
 The trees come from the API of TypeScript 7.1 through [`test/lib/tsApi.ts`](../tsApi.ts)
 (tsrs as the server, see [`TS_API.md`](../TS_API.md)), like the [indexer](../codeIndexer/CODE_INDEXER.md):
@@ -1279,16 +1281,23 @@ clean preventive gate against a non-deterministic input.
 ### `sync-pending` — a `-sync` cell file still in the asynchronous form
 
 A file of a `-sync` cell (`sqlite/*/<connector>-sync`) that `tests:sync-transform` would still
-rewrite: an `await q.execute…()` or an `await expect(p).rejects.toThrow(e)` copied from the
-asynchronous twin. On a synchronous runner the copied `await` passes (a `SynchronousPromise` is a
-thenable), so the test no longer checks that the query runs synchronously. `main.ts` asks
+rewrite: an `await` of a promise of the connection (a query, `beginTransaction`, `commit`,
+`rollback`, `transaction(() => …)`, its `.then`…) or an `await expect(p).rejects.toThrow(e)` copied
+from the asynchronous twin, or where the tool warns (a `.rejects.<matcher>` with no synchronous form,
+to rewrite by hand). On a synchronous runner the copied `await` passes (a `SynchronousPromise` is a
+thenable), so the test no longer checks that the query runs synchronously. What a promise of the
+connection is, the checker decides from where the value comes (the rules are in the header of
+`syncTransform.ts`): never an `async` function of the file nor a helper of test/lib, whose promise
+`sync()` can't unwrap. `main.ts` asks
 `pendingSyncRewrites` of [`../authoring/syncTransform.ts`](../authoring/syncTransform.ts) (the same
 code as `tests:sync-transform --check`) for the scoped cell files, so the gate and the tool can't
 disagree. A file-level finding, like `symmetry`: no `tests-audit-disable` applies; the fix is
 `tests:sync-transform <file>`.
 
 **Status**: **built** (`error`). Anchor: 2140 files of the -sync cells kept such an `await` when
-it landed; all were rewritten with the tool.
+it landed; all were rewritten with the tool. When the checker began to decide, 200 more files kept
+1320 of them (`beginTransaction`, `commit`, `rollback`, `transaction(() => …)`, a function of the
+file that returns a query): rewritten too.
 
 ## Folder layout
 

@@ -8,6 +8,7 @@ import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { API } from 'typescript/async'
+import { createFileSystemLayer } from 'typescript/fs'
 import type { Checker, Program } from 'typescript/async'
 import type { SourceFile } from 'typescript/ast'
 
@@ -143,6 +144,25 @@ export async function openProgram(api: API, tsconfig: string, keep?: (fileName: 
     const fileNames = keep ? parsed.fileNames.filter(keep) : parsed.fileNames
     const program = await api.createProgram(fileNames, { ...parsed.options, skipLibCheck: true, noEmit: true })
     return { program, checker: program.getProject().checker }
+}
+
+/**
+ * A program over `roots` with the options of a tsconfig, where the files of `texts` (absolute path → text)
+ * are read from there and not from the disk: a text not yet written, or a file that doesn't exist. Dispose
+ * it when done.
+ */
+export async function openProgramOverTexts(api: API, tsconfig: string, roots: readonly string[], texts: ReadonlyMap<string, string>): Promise<{ program: Program, checker: Checker, dispose(): Promise<void> }> {
+    const parsed = await api.parseConfigFile(resolve(tsconfig))
+    const snapshot = await api.createSnapshot({
+        createPrograms: [{ rootFiles: roots.map(f => resolve(f)), compilerOptions: { ...parsed.options, skipLibCheck: true, noEmit: true } }],
+        fileSystem: createFileSystemLayer([...texts].map(([f, t]) => [resolve(f), t] as const)),
+    })
+    const program = snapshot.operation.createdPrograms[0]
+    if (!program) {
+        await snapshot.dispose()
+        throw new Error('test/lib/tsApi.ts: the server created no program')
+    }
+    return { program, checker: program.getProject().checker, dispose: () => snapshot.dispose() }
 }
 
 let shared: Promise<API> | undefined

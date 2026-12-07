@@ -10,7 +10,7 @@ import {
     gitHead, isEntryPoint, isSyncCell, listCells, mergeImports, parseTests, renameTest, renderTest, repoRel, sameTest,
     testFileName, testsByName, topLevel, type Cell, type TestBlock, type TestShape,
 } from './testFile.js'
-import { ensureSyncImport, syncFile, toSyncCode } from './syncTransform.js'
+import { syncFile } from './syncTransform.js'
 import { closeSharedTsApi } from '../tsApi.js'
 
 const HELP = `Usage:
@@ -112,7 +112,7 @@ function fileCoord(rel: string): string {
 }
 
 /** The shape a changed source test takes in a target. */
-async function targetShape(src: TestBlock, existing: TestBlock | undefined, cell: Cell, note: (m: string) => void): Promise<TestShape> {
+function targetShape(src: TestBlock, existing: TestBlock | undefined, note: (m: string) => void): TestShape {
     let shape: TestShape
     if (!existing) shape = { pre: src.pre, inner: src.inner, form: src.form }
     else if (existing.form === 'live') {
@@ -122,9 +122,7 @@ async function targetShape(src: TestBlock, existing: TestBlock | undefined, cell
         if (src.form === 'live') note(`'${src.name}' is commented out here: kept commented out under its marker, with the new body`)
         shape = { pre: existing.pre, inner: src.form === 'live' ? [...src.pre, ...src.inner] : src.inner, form: existing.form }
     }
-    let inner = shape.inner
-    if (isSyncCell(cell)) inner = (await toSyncCode(inner.join('\n'))).text.split('\n')
-    return { ...shape, inner: blankLines(inner) }
+    return { ...shape, inner: blankLines(shape.inner) }
 }
 
 async function applyTopLevel(lines: string[], srcText: string, headText: string, warn: (m: string) => void): Promise<string[]> {
@@ -193,7 +191,7 @@ async function propagateTo(srcRel: string, srcText: string, headText: string | u
     const warn = (m: string): void => { report.warnings.push(`${tag}: ${m}`) }
     if (!existsSync(abs(rel))) {
         let text = blankSnapshots(srcText)
-        if (isSyncCell(cell)) text = (await syncFile(text)).text
+        if (isSyncCell(cell)) text = (await syncFile(text, rel)).text
         if (!opts.dryRun) writeFileSync(abs(rel), text)
         report.changed.push(`${opts.dryRun ? 'would create' : 'created'} ${tag}`)
         report.bake.add(tag)
@@ -213,6 +211,9 @@ async function propagateTo(srcRel: string, srcText: string, headText: string | u
         lines = await applyTopLevel(lines, srcText, headText, warn)
         if (describeNonTestLines(headText).join('\n') !== describeNonTestLines(srcText).join('\n')) warn('the describe body outside the tests changed in the source; not propagated')
     }
+    // In a -sync cell, a test goes in the -sync form of the source, decided over the whole source file as if
+    // it were the file of this cell (syncTransform.ts reads it with the checker).
+    const srcInCell = isSyncCell(cell) ? testsByName(parseTests((await syncFile(srcText, rel)).text)) : undefined
     const touched: string[] = []
     let live = false
     for (const n of deleted) {
@@ -222,7 +223,7 @@ async function propagateTo(srcRel: string, srcText: string, headText: string | u
     for (const s of changed) {
         const existing = testsByName(parseTests(lines.join('\n'))).get(s.name)
         const notes: string[] = []
-        const shape = await targetShape(s, existing, cell, m => { notes.push(m) })
+        const shape = targetShape(srcInCell?.get(s.name) ?? s, existing, m => { notes.push(m) })
         if (existing && sameTest(blankShape(existing), shape)) continue
         notes.forEach(warn)
         const rendered = renderTest(shape)
@@ -236,7 +237,8 @@ async function propagateTo(srcRel: string, srcText: string, headText: string | u
     let text = lines.join('\n')
     const merged = await mergeImports(text, srcText)
     text = merged.text
-    if (isSyncCell(cell)) text = await ensureSyncImport(text)
+    // The -sync form is decided over the whole file, with the checker (syncTransform.ts).
+    if (isSyncCell(cell)) text = (await syncFile(text, rel)).text
     if (text === original) return
     if (!opts.dryRun) writeFileSync(abs(rel), text)
     const imports = [...merged.added.map(n => '+' + n), ...merged.removed.map(n => '-' + n)]

@@ -6,7 +6,7 @@ The tools of `test/` that read TypeScript with the compiler open its API through
 | Tool | What it asks the API |
 |---|---|
 | The audit (`tests:audit`, [`audit/`](./audit/)) | the syntax tree of each file it checks |
-| The authoring tools (`tests:propagate`, `tests:mark`, `tests:sync-transform`, [`authoring/`](./authoring/)) | the syntax of a cell file (its imports, the `await`s to rewrite) |
+| The authoring tools (`tests:propagate`, `tests:mark`, `tests:sync-transform`, [`authoring/`](./authoring/)) | the syntax of a cell file (its imports); for the `await`s to rewrite in a `-sync` cell, a program per cell over the texts it is given (`openProgramOverTexts`) and its checker |
 | The code indexer (`tests:index*`, [`codeIndexer/`](./codeIndexer/CODE_INDEXER.md)) | one program over `src/` and `test/` and its checker |
 | `test/runners/general/UnusedImports.test.ts`, `PlainTemporalValues.test.ts` | the syntax of each module of `src/` |
 | [`signatureDoc.ts`](./signatureDoc.ts) | the signature a call resolves to and its JSDoc (what the hover shows) |

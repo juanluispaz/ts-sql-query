@@ -117,7 +117,7 @@ finding. Fix a finding by making the test validate honestly — never by hiding 
 
 **Structure**
 - `symmetry` — **every cell of the WHOLE matrix** (all databases × versions × connectors) must declare the same `.test.ts` files with the same test names in the same order (executed OR commented out). Keep the cells mirror images across dialects: a test that doesn't apply to a dialect is commented out with a `// NOT-APPLICABLE: <reason>` (or `// NOT-SUPPORTED:` / TODO) marker, not dropped. Some files are **excluded** from the comparison (see below). (`error`: the cross-database migration backlog has been worked down and the matrix is mirrored.)
-- `sync-pending` — a file of a `-sync` cell that `tests:sync-transform` would still rewrite: an `await q.execute…()` or `await expect(p).rejects.toThrow(e)` copied from an asynchronous cell. On a synchronous runner the copied `await` passes without checking that the query runs synchronously. Run `bun run tests:sync-transform <file>` (`bun run tests:sync-transform --check` lists them).
+- `sync-pending` — a file of a `-sync` cell that `tests:sync-transform` would still rewrite: an `await` of a promise of the connection (a query, `beginTransaction`, `commit`, `rollback`, `transaction(() => …)`; the checker decides it from where the value comes) or an `await expect(p).rejects.toThrow(e)` copied from an asynchronous cell, or where the tool warns (a `.rejects.<matcher>` with no synchronous form, to rewrite by hand). On a synchronous runner the copied `await` passes without checking that the query runs synchronously. Run `bun run tests:sync-transform <file>` (`bun run tests:sync-transform --check` lists them).
 
 ### Files excluded from symmetry
 

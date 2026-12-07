@@ -232,11 +232,16 @@ async function main(): Promise<number> {
     }
 
     // A file of a -sync cell that `tests:sync-transform` would still rewrite (an `await` copied from an
-    // asynchronous cell passes there without running the query synchronously): `sync-pending`.
+    // asynchronous cell passes there without running the query synchronously), or where it warns of what
+    // has no synchronous form: `sync-pending`.
     const syncFindings: Finding[] = []
     if (!args.only || args.only === 'sync-pending') {
         for (const p of await pendingSyncRewrites(files).finally(closeSharedTsApi)) {
-            syncFindings.push({ rule: 'sync-pending', file: p.file, line: 1, message: `${p.rewrites} rewrite(s) of the asynchronous form pending: run tests:sync-transform ${p.file}` })
+            if (p.rewrites) syncFindings.push({ rule: 'sync-pending', file: p.file, line: 1, message: `${p.rewrites} rewrite(s) of the asynchronous form pending: run tests:sync-transform ${p.file}` })
+            for (const w of p.warnings) {
+                const line = /^line (\d+)/.exec(w)
+                syncFindings.push({ rule: 'sync-pending', file: p.file, line: line ? Number(line[1]) : 1, message: `tests:sync-transform warns: ${w}` })
+            }
         }
     }
 

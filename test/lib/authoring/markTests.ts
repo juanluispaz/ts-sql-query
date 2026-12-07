@@ -8,7 +8,7 @@ import {
     REFERENCE_CELLS, abs, blankLines, cellOfFile, gitHead, isEntryPoint, isSyncCell, mergeImports, parseTests, renderTest,
     resolveTestFiles, testsByName, MARKER_LINE, INDENT, type TestBlock,
 } from './testFile.js'
-import { ensureSyncImport, toSyncCode } from './syncTransform.js'
+import { syncFile } from './syncTransform.js'
 import { closeSharedTsApi } from '../tsApi.js'
 
 const HELP = `Usage:
@@ -144,9 +144,7 @@ async function unmark(text: string, rel: string, a: Args, log: (m: string) => vo
         if (t.form === 'live') { log(`'${name}' is live already`); continue }
         const k = t.pre.findIndex(l => MARKER_LINE.test(l))
         const pre = k >= 0 ? t.pre.slice(0, k) : t.pre
-        let inner = t.inner
-        if (cell && isSyncCell(cell)) inner = (await toSyncCode(inner.join('\n'))).text.split('\n')
-        if (!a.keepSnapshots) inner = blankLines(inner)
+        const inner = a.keepSnapshots ? t.inner : blankLines(t.inner)
         lines.splice(t.start, t.end - t.start, ...renderTest({ pre, inner, form: 'live' }))
         log(`unmarked '${name}' (was ${markerOf(t)})`)
     }
@@ -163,7 +161,7 @@ async function unmark(text: string, rel: string, a: Args, log: (m: string) => vo
         out = merged.text
         if (merged.added.length) log(`imports added: ${merged.added.join(', ')}`)
     }
-    if (cell && isSyncCell(cell)) out = await ensureSyncImport(out)
+    if (cell && isSyncCell(cell)) out = (await syncFile(out, rel)).text
     return out
 }
 

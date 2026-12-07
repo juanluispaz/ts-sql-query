@@ -131,7 +131,7 @@ describe(ctx.label, () => {
                 const injected = steer.make()
                 let caught: unknown
 
-                await conn.beginTransaction()
+                sync(conn.beginTransaction())
                 conn.executeBeforeNextCommit(async () => { /* resolves, then the commit faults */ })
                 faults.failCommit({ error: injected, sync: synchronously })
                 try {

@@ -245,7 +245,7 @@ describe(ctx.label, () => {
         const order: string[] = []
 
         await ctx.withReseed(async () => {
-            await connection.beginTransaction()
+            sync(connection.beginTransaction())
             try {
                 connection.executeBeforeNextCommit(async () => {
                     await Promise.resolve()
@@ -257,7 +257,7 @@ describe(ctx.label, () => {
                 await connection.commit()
                 order.push('commitReturned')
             } catch (e) {
-                await connection.rollback()
+                sync(connection.rollback())
                 throw e
             }
             expect(connection.isTransactionActive()).toBe(false)

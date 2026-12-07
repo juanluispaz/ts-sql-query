@@ -515,13 +515,9 @@ export function createNodeSqliteTestContext(spec: SqliteTestSpec, sync = false):
     let resolvedRealDb: boolean | null = null
     function isNodeSqliteAvailable(): boolean {
         if (resolvedRealDb !== null) return resolvedRealDb
-        try {
-            // dynamic require to avoid bundlers complaining
-            require('node:sqlite')
-            resolvedRealDb = true
-        } catch {
-            resolvedRealDb = false
-        }
+        // `require` doesn't exist in an ES module under Node; getBuiltinModule gives undefined for a module the
+        // runtime doesn't have
+        resolvedRealDb = process.getBuiltinModule('node:sqlite') !== undefined
         return resolvedRealDb
     }
     const version = spec.label.split(' / ')[0] ?? ''

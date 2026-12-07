@@ -292,8 +292,8 @@ the plain object and the data type, `ts-sql-query/library-errors-only` for the e
 | Is it our error? | `instanceof TsSqlError` (and its subclasses) | The docs promise it to the user |
 | Is it an `Error`? | `instanceof Error` | Node 22, supported, has no `Error.isError` (lint: `no-restricted-properties`) |
 | Which error of a driver? | The fields the driver documents (`sqlState`, `code`, `number`, `errno`, `name`); `instanceof` of a driver's class only for classes of the runtime (Bun). One exception: the `TimeoutError` of tarn, the pool of mssql, sets neither a `name` nor a `code`, and its message varies, so it is recognised by the name of its class (`error.constructor.name`); a bundler that minifies the names of the classes breaks it. Another: the `DatabaseError` of pg without a SQLSTATE (a response of the server it can't read) is recognised by `name === 'error'` and a numeric `length`, which pg-protocol sets and pg doesn't document; they are accepted because that error has no documented field that tells it apart, and the `instanceof` of the pg the library imports misses the errors of another copy. A version of pg-protocol that changes them sends that error to `UNKNOWN`, which the synthetic test of the mapper catches | A program can have two copies of a driver |
-| Is it an object, not null, that can have properties (a value of a driver or of the user, the options of Temporal)? | The one helper, `isObjectLike` (`values/plainObjects.ts`): an object or a function, as JavaScript and Temporal count an object; never `typeof v === 'object' && v !== null` | One spelling, which also narrows the type |
-| Is it a plain object? | The one helper, `isPlainObject` (`values/plainObjects.ts`), which accepts `Object.create(null)`: `Object.getPrototypeOf(v) === Object.prototype \|\| === null` | One spelling |
+| Is it an object, not null, that can have properties (a value of a driver or of the user, the options of Temporal)? | The one helper, `isObjectLike` (`errors/plainObjects.ts`): an object or a function, as JavaScript and Temporal count an object; never `typeof v === 'object' && v !== null` | One spelling, which also narrows the type |
+| Is it a plain object? | The one helper, `isPlainObject` (`errors/plainObjects.ts`), which accepts `Object.create(null)`: `Object.getPrototypeOf(v) === Object.prototype \|\| === null` | One spelling |
 
 `instanceof` of a data type class appears only where the family bits are computed (once per class) and in the public
 `static is`.
@@ -379,7 +379,7 @@ How the library keeps the work of the TypeScript compiler low, and how to measur
 
    | Level | Folders | What they are |
    |---|---|---|
-   | 1 | `errors/`, `vocabulary/` | The errors of the library; the types every layer speaks (source names, marks, compile errors, object types) |
+   | 1 | `errors/`, `vocabulary/` | The errors of the library, with the questions every layer asks of a value (`errors/plainObjects.ts`, which the messages of the errors need); the types every layer speaks (source names, marks, compile errors, object types) |
    | 2 | `values/` (`values/temporal/`) | Values of JavaScript without a query: calendar, date texts, exact decimals, access to Temporal |
    | 3 | `sqlDataTypes/`, `typeAdapters/` | The `SqlDataType` model and its native names; the API of the type adapters |
    | 4 | `typeSystem/`, `nodes/`, `tables/` | The model at run time: data types, nodes (and the protocol of section 1), tables and columns |

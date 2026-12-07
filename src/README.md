@@ -22,7 +22,7 @@ them. The root of `src/` has no `.ts`: a file is in the folder of its concept, a
 
 | Level | Folder | What lives there | Its document |
 |---|---|---|---|
-| 1 | [`errors/`](./errors/) | The errors of the library and the union of their reasons (`TsSqlError`, `TsSqlErrorReason`, ...) | [errors/README.md](./errors/README.md) |
+| 1 | [`errors/`](./errors/) | The errors of the library and the union of their reasons (`TsSqlError`, `TsSqlErrorReason`, ...), and the questions every layer asks of a value (`plainObjects.ts`: `isObjectLike`, `isPlainObject`, `propertyOf`, `valueForMessage`) | [errors/README.md](./errors/README.md) |
 | 1 | [`vocabulary/`](./vocabulary/) | The types every layer speaks: the `N*` names of a source, the keys of the marks, the compile errors, the helpers over the type of an object | [vocabulary/README.md](./vocabulary/README.md) |
 | 2 | [`values/`](./values/) | The values of JavaScript without a query: the calendar, the texts of a date, the exact decimals, and `temporal/` (how the library reaches Temporal, the texts of its values) | [values/README.md](./values/README.md) |
 | 3 | [`sqlDataTypes/`](./sqlDataTypes/) | The public model of the SQL data types (`SqlDataType`), their native names, read and written, and the caches kept on them | [sqlDataTypes/README.md](./sqlDataTypes/README.md) |

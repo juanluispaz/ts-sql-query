@@ -1,14 +1,33 @@
 // ts-sql-query/expressions/dynamicConditionUsingFilters: the path of version 1, kept so that code written for it keeps compiling. Each name says where
 // it is imported from in version 2
 
-import type { BigintType, BooleanType, ComparableType, DecimalsType, DoubleType, DynamicCondition as DynamicConditionOfVersion2, EnumType, EqualableType, FilterOf, IntegersType, LocalDateTimeType, LocalDateTimesType, LocalDateType, LocalDatesType, LocalTimeType, LocalTimesType, RealsType, StringType, UuidsType } from '../../v2/index.js'
+import type {
+    BigintType,
+    BooleanType,
+    ComparableType,
+    DecimalsType,
+    DoubleType,
+    DynamicCondition as DynamicConditionOfVersion2,
+    EnumType,
+    EqualableType,
+    FilterOf,
+    IntegersType,
+    LocalDateTimeType,
+    LocalDateTimesType,
+    LocalDateType,
+    LocalDatesType,
+    LocalTimeType,
+    LocalTimesType,
+    RealsType,
+    StringType,
+    UuidsType,
+} from '../../v2/index.js'
 import type { DynamicConditionExtension, DynamicDefinition } from '../../../expressions/dynamicConditionUsingFilters.js'
 import type { AnyValueSource } from '../../../typeSystem/valueSource.js'
 import type { NullableType } from '../../../typeSystem/nullable.js'
 
 /** @deprecated Use FilterOf, imported from 'ts-sql-query', with the data type of the column (`FilterOf<IntType>`) */
-export interface Filter {
-}
+export interface Filter {}
 
 /**
  * @deprecated Use FilterOf, imported from 'ts-sql-query', with the data type of the column (`FilterOf<IntType>`)
@@ -61,28 +80,22 @@ export type TimeFilter = FilterOf<LocalTimeType>
 export type DateTimeFilter = FilterOf<LocalDateTimeType>
 
 /** @deprecated Use FilterOf, imported from 'ts-sql-query', with the data type of the column (`FilterOf<MoneyType>`) */
-export interface CustomIntFilter<TYPE> extends ComparableFilter<TYPE> {
-}
+export interface CustomIntFilter<TYPE> extends ComparableFilter<TYPE> {}
 
 /** @deprecated Use FilterOf, imported from 'ts-sql-query', with the data type of the column (`FilterOf<MoneyType>`) */
-export interface CustomDoubleFilter<TYPE> extends ComparableFilter<TYPE> {
-}
+export interface CustomDoubleFilter<TYPE> extends ComparableFilter<TYPE> {}
 
 /** @deprecated Use FilterOf, imported from 'ts-sql-query', with the data type of the column */
-export interface CustomLocalDateFilter<TYPE> extends ComparableFilter<TYPE> {
-}
+export interface CustomLocalDateFilter<TYPE> extends ComparableFilter<TYPE> {}
 
 /** @deprecated Use FilterOf, imported from 'ts-sql-query', with the data type of the column */
-export interface CustomLocalTimeFilter<TYPE> extends ComparableFilter<TYPE> {
-}
+export interface CustomLocalTimeFilter<TYPE> extends ComparableFilter<TYPE> {}
 
 /** @deprecated Use FilterOf, imported from 'ts-sql-query', with the data type of the column */
-export interface CustomLocalDateTimeFilter<TYPE> extends ComparableFilter<TYPE> {
-}
+export interface CustomLocalDateTimeFilter<TYPE> extends ComparableFilter<TYPE> {}
 
 /** @deprecated Use FilterOf, imported from 'ts-sql-query', with the data type of the column (`FilterOf<CustomerIdType>`) */
-export interface CustomUuidFilter<TYPE> extends FilterOf<UuidsType<TYPE, string>> {
-}
+export interface CustomUuidFilter<TYPE> extends FilterOf<UuidsType<TYPE, string>> {}
 
 /**
  * @deprecated Use DynamicCondition, imported from 'ts-sql-query': a column of a type of yours is declared with its data
@@ -92,32 +105,50 @@ export type DynamicCondition<DEFINITION, EXTENSION extends DynamicConditionExten
     DefinitionOfVersion1<DEFINITION> extends infer RESULT extends DynamicDefinition ? DynamicConditionOfVersion2<RESULT, EXTENSION> : never
 
 // The data type each tuple of version 1 declared
-type ColumnOfVersion1<COLUMN> =
-    COLUMN extends ['customInt', infer T] ? IntegersType<T, string> :
-    COLUMN extends ['customBigint', infer T] ? IntegersType<T, string> :
-    COLUMN extends ['customDouble', infer T] ? RealsType<T, string> :
-    COLUMN extends ['customDecimal', infer T] ? DecimalsType<T, string> :
-    COLUMN extends ['customUuid', infer T] ? UuidsType<T, string> :
-    COLUMN extends ['customLocalDate', infer T] ? LocalDatesType<T, string> :
-    COLUMN extends ['customLocalTime', infer T] ? LocalTimesType<T, string> :
-    COLUMN extends ['customLocalDateTime', infer T] ? LocalDateTimesType<T, string> :
-    COLUMN extends ['enum', infer T] ? EnumType<T, string> :
-    COLUMN extends ['custom', infer T] ? EqualableType<T, string> :
-    COLUMN extends ['customComparable', infer T] ? ComparableType<T, string> :
-    COLUMN
+type ColumnOfVersion1<COLUMN> = COLUMN extends ['customInt', infer T]
+    ? IntegersType<T, string>
+    : COLUMN extends ['customBigint', infer T]
+      ? IntegersType<T, string>
+      : COLUMN extends ['customDouble', infer T]
+        ? RealsType<T, string>
+        : COLUMN extends ['customDecimal', infer T]
+          ? DecimalsType<T, string>
+          : COLUMN extends ['customUuid', infer T]
+            ? UuidsType<T, string>
+            : COLUMN extends ['customLocalDate', infer T]
+              ? LocalDatesType<T, string>
+              : COLUMN extends ['customLocalTime', infer T]
+                ? LocalTimesType<T, string>
+                : COLUMN extends ['customLocalDateTime', infer T]
+                  ? LocalDateTimesType<T, string>
+                  : COLUMN extends ['enum', infer T]
+                    ? EnumType<T, string>
+                    : COLUMN extends ['custom', infer T]
+                      ? EqualableType<T, string>
+                      : COLUMN extends ['customComparable', infer T]
+                        ? ComparableType<T, string>
+                        : COLUMN
 
 // A definition of version 1, with its tuples as data types: up to 5 levels, as a definition of version 2
 type DefinitionOfVersion1<DEFINITION> = {
-    [KEY in keyof DEFINITION]: DEFINITION[KEY] extends AnyValueSource | string | [string, any] ? ColumnOfVersion1<DEFINITION[KEY]> : DefinitionOfVersion1Level2<DEFINITION[KEY]>
+    [KEY in keyof DEFINITION]: DEFINITION[KEY] extends AnyValueSource | string | [string, any]
+        ? ColumnOfVersion1<DEFINITION[KEY]>
+        : DefinitionOfVersion1Level2<DEFINITION[KEY]>
 }
 type DefinitionOfVersion1Level2<DEFINITION> = {
-    [KEY in keyof DEFINITION]: DEFINITION[KEY] extends AnyValueSource | string | [string, any] ? ColumnOfVersion1<DEFINITION[KEY]> : DefinitionOfVersion1Level3<DEFINITION[KEY]>
+    [KEY in keyof DEFINITION]: DEFINITION[KEY] extends AnyValueSource | string | [string, any]
+        ? ColumnOfVersion1<DEFINITION[KEY]>
+        : DefinitionOfVersion1Level3<DEFINITION[KEY]>
 }
 type DefinitionOfVersion1Level3<DEFINITION> = {
-    [KEY in keyof DEFINITION]: DEFINITION[KEY] extends AnyValueSource | string | [string, any] ? ColumnOfVersion1<DEFINITION[KEY]> : DefinitionOfVersion1Level4<DEFINITION[KEY]>
+    [KEY in keyof DEFINITION]: DEFINITION[KEY] extends AnyValueSource | string | [string, any]
+        ? ColumnOfVersion1<DEFINITION[KEY]>
+        : DefinitionOfVersion1Level4<DEFINITION[KEY]>
 }
 type DefinitionOfVersion1Level4<DEFINITION> = {
-    [KEY in keyof DEFINITION]: DEFINITION[KEY] extends AnyValueSource | string | [string, any] ? ColumnOfVersion1<DEFINITION[KEY]> : DefinitionOfVersion1Level5<DEFINITION[KEY]>
+    [KEY in keyof DEFINITION]: DEFINITION[KEY] extends AnyValueSource | string | [string, any]
+        ? ColumnOfVersion1<DEFINITION[KEY]>
+        : DefinitionOfVersion1Level5<DEFINITION[KEY]>
 }
 type DefinitionOfVersion1Level5<DEFINITION> = {
     [KEY in keyof DEFINITION]: ColumnOfVersion1<DEFINITION[KEY]>

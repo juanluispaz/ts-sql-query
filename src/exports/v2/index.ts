@@ -1,18 +1,11 @@
 // ts-sql-query: what works the same on every database: the tables, views and values, the connection types, the data
 // types, the type adapters, the errors, the dynamic queries, the helper types, and the query runners that need no driver
 
-export {
-    type Connection,
-    type TransactionIsolationLevel,
-} from '../../connections/Connection.js'
+export { type Connection, type TransactionIsolationLevel } from '../../connections/Connection.js'
 
-export {
-    Table,
-} from '../../tables/Table.js'
+export { Table } from '../../tables/Table.js'
 
-export {
-    View,
-} from '../../tables/View.js'
+export { View } from '../../tables/View.js'
 
 export {
     CustomBooleanTypeAdapter,
@@ -29,9 +22,7 @@ export {
     withSqlDataType,
 } from '../../typeAdapters/TypeAdapter.js'
 
-export {
-    type DataTypeClass,
-} from '../../typeSystem/dataTypeClass.js'
+export { type DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 
 export {
     type ApproximateNumericSqlDataType,
@@ -64,65 +55,26 @@ export {
     type VectorSqlDataType,
 } from '../../sqlDataTypes/SqlDataType.js'
 
-export {
-    registerDataType,
-} from '../../typeSystem/dataTypeRegistry.js'
+export { registerDataType } from '../../typeSystem/dataTypeRegistry.js'
 
-export {
-    type DataTypeName,
-    type DataTypes,
-} from '../../typeSystem/dataTypeNames.js'
+export { type DataTypeName, type DataTypes } from '../../typeSystem/dataTypeNames.js'
 
-export {
-    BooleanType,
-    type IfValueSource,
-} from '../../typeSystem/logical.js'
+export { BooleanType, type IfValueSource } from '../../typeSystem/logical.js'
 
-export {
-    type ValueSource,
-    type SourceOf,
-    type OptionalityOf,
-    type DataTypeOf,
-    type OperandOf,
-    type DataTypeOfClass,
-} from '../../typeSystem/base.js'
+export { type ValueSource, type SourceOf, type OptionalityOf, type DataTypeOf, type OperandOf, type DataTypeOfClass } from '../../typeSystem/base.js'
 
-export {
-    type CombinedOptionality,
-} from '../../typeSystem/valueSource.js'
+export { type CombinedOptionality } from '../../typeSystem/valueSource.js'
 
-export {
-    EqualableType,
-} from '../../typeSystem/equalable.js'
+export { EqualableType } from '../../typeSystem/equalable.js'
 
-export {
-    ComparableType,
-} from '../../typeSystem/comparable.js'
+export { ComparableType } from '../../typeSystem/comparable.js'
 
-export {
-    AdditiveType,
-    ArithmeticType,
-    DivisibleType,
-    IntegersType,
-    MultipliableType,
-    RealsType,
-} from '../../typeSystem/numeric.js'
+export { AdditiveType, ArithmeticType, DivisibleType, IntegersType, MultipliableType, RealsType } from '../../typeSystem/numeric.js'
 
-export {
-    DoubleType,
-    IntType,
-} from '../../typeSystem/number.js'
-export {
-    BigintType,
-} from '../../typeSystem/bigint.js'
+export { DoubleType, IntType } from '../../typeSystem/number.js'
+export { BigintType } from '../../typeSystem/bigint.js'
 
-export {
-    DecimalsType,
-    DnumDecimalsType,
-    DnumDecimalType,
-    StringDecimalType,
-    type Dnum,
-} from '../../typeSystem/decimals.js'
+export { DecimalsType, DnumDecimalsType, DnumDecimalType, StringDecimalType, type Dnum } from '../../typeSystem/decimals.js'
 export {
     ScaledBigIntsType,
     ScaledBigIntType,
@@ -132,82 +84,31 @@ export {
     type ScaleOf,
 } from '../../typeSystem/scaledBigInts.js'
 
-export {
-    StringType,
-} from '../../typeSystem/strings.js'
+export { StringType } from '../../typeSystem/strings.js'
 
-export {
-    UuidType,
-    UuidsType,
-} from '../../typeSystem/uuids.js'
+export { UuidType, UuidsType } from '../../typeSystem/uuids.js'
 
-export {
-    LocalDateTimeType,
-    LocalDateTimesType,
-    LocalDateType,
-    LocalDatesType,
-    LocalTimeType,
-    LocalTimesType,
-} from '../../typeSystem/localDates.js'
+export { LocalDateTimeType, LocalDateTimesType, LocalDateType, LocalDatesType, LocalTimeType, LocalTimesType } from '../../typeSystem/localDates.js'
 
-export {
-    PlainDateTimeType,
-    PlainDateTimesType,
-    PlainDateType,
-    PlainDatesType,
-    PlainTimeType,
-    PlainTimesType,
-} from '../../typeSystem/plainDates.js'
+export { PlainDateTimeType, PlainDateTimesType, PlainDateType, PlainDatesType, PlainTimeType, PlainTimesType } from '../../typeSystem/plainDates.js'
 
-export {
-    PlainMonthDayType,
-    PlainMonthDaysType,
-    PlainYearMonthType,
-    PlainYearMonthsType,
-} from '../../typeSystem/plainYearMonths.js'
+export { PlainMonthDayType, PlainMonthDaysType, PlainYearMonthType, PlainYearMonthsType } from '../../typeSystem/plainYearMonths.js'
 
-export {
-    DurationType,
-    DurationsType,
-} from '../../typeSystem/durations.js'
+export { DurationType, DurationsType } from '../../typeSystem/durations.js'
 
-export {
-    InstantType,
-    InstantsType,
-} from '../../typeSystem/instants.js'
+export { InstantType, InstantsType } from '../../typeSystem/instants.js'
 
-export {
-    ZonedDateTimeType,
-    ZonedDateTimesType,
-} from '../../typeSystem/zonedDateTimes.js'
+export { ZonedDateTimeType, ZonedDateTimesType } from '../../typeSystem/zonedDateTimes.js'
 
-export {
-    EnumType,
-    type EnumTypeClass,
-} from '../../typeSystem/enum.js'
+export { EnumType, type EnumTypeClass } from '../../typeSystem/enum.js'
 
-export {
-    filterOperation,
-    exposeFilterOperations,
-} from '../../typeSystem/filterOperations.js'
+export { filterOperation, exposeFilterOperations } from '../../typeSystem/filterOperations.js'
 
-export {
-    getQueryContext,
-    type QueryContext,
-    type QueryParamContext,
-} from '../../queryRunners/QueryContext.js'
+export { getQueryContext, type QueryContext, type QueryParamContext } from '../../queryRunners/QueryContext.js'
 
-export {
-    Values,
-    type OpaqueValues,
-} from '../../tables/Values.js'
+export { Values, type OpaqueValues } from '../../tables/Values.js'
 
-export {
-    TsSqlError,
-    TsSqlQueryExecutionError,
-    TsSqlProcessingError,
-    QueryExecutionSource,
-} from '../../errors/TsSqlError.js'
+export { TsSqlError, TsSqlQueryExecutionError, TsSqlProcessingError, QueryExecutionSource } from '../../errors/TsSqlError.js'
 
 export {
     type TsSqlDatabaseErrorCode,
@@ -230,17 +131,9 @@ export {
     type PickValuesPathWithAllPropertiesProjectedAsNullable,
 } from '../../dynamic/pick.js'
 
-export {
-    type DynamicCondition,
-    type FilterOf,
-    type DynamicConditionForModel,
-    type DynamicDefinitionForModel,
-} from '../../dynamic/condition.js'
+export { type DynamicCondition, type FilterOf, type DynamicConditionForModel, type DynamicDefinitionForModel } from '../../dynamic/condition.js'
 
-export {
-    type OrderByForModel,
-    type OrderByMode,
-} from '../../dynamic/orderBy.js'
+export { type OrderByForModel, type OrderByMode } from '../../dynamic/orderBy.js'
 
 export {
     fromRef,
@@ -289,17 +182,9 @@ export {
     extractWritableShapeFrom,
 } from '../../extras/extractColumns.js'
 
-export {
-    sync,
-} from '../../extras/sync.js'
+export { sync } from '../../extras/sync.js'
 
-export {
-    deepPick,
-    deepOmit,
-    type DeepPick,
-    type DeepOmit,
-    type DeepPickPaths,
-} from '../../extras/deepUtilities.js'
+export { deepPick, deepOmit, type DeepPick, type DeepOmit, type DeepPickPaths } from '../../extras/deepUtilities.js'
 
 export {
     type QueryRunner,
@@ -324,26 +209,12 @@ export {
     MockQueryRunner,
 } from '../../queryRunners/MockQueryRunner.js'
 
-export {
-    type NoopQueryRunnerConfig,
-    NoopQueryRunner,
-} from '../../queryRunners/NoopQueryRunner.js'
+export { type NoopQueryRunnerConfig, NoopQueryRunner } from '../../queryRunners/NoopQueryRunner.js'
 
-export {
-    NoExecutionQueryRunner,
-} from '../../queryRunners/NoExecutionQueryRunner.js'
+export { NoExecutionQueryRunner } from '../../queryRunners/NoExecutionQueryRunner.js'
 
-export {
-    type TimeGranularity,
-    type ConsoleLogQueryRunnerOpts,
-    ConsoleLogQueryRunner,
-} from '../../queryRunners/ConsoleLogQueryRunner.js'
+export { type TimeGranularity, type ConsoleLogQueryRunnerOpts, ConsoleLogQueryRunner } from '../../queryRunners/ConsoleLogQueryRunner.js'
 
-export {
-    InterceptorQueryRunner,
-} from '../../queryRunners/InterceptorQueryRunner.js'
+export { InterceptorQueryRunner } from '../../queryRunners/InterceptorQueryRunner.js'
 
-export {
-    type QueryLogger,
-    LoggingQueryRunner,
-} from '../../queryRunners/LoggingQueryRunner.js'
+export { type QueryLogger, LoggingQueryRunner } from '../../queryRunners/LoggingQueryRunner.js'

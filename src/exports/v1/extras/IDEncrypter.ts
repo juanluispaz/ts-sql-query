@@ -57,7 +57,10 @@ export class IDEncrypter {
         const encrypted = cipher.update(buffer)
         const final = cipher.final()
 
-        const result = Buffer.concat([encrypted, final]).toString('base64').replace(/[+/=]/g, c => ENC[c]!) + csHex
+        const result =
+            Buffer.concat([encrypted, final])
+                .toString('base64')
+                .replace(/[+/=]/g, (c) => ENC[c]!) + csHex
         return prefix + result + checksumString(result, prefix)
     }
 
@@ -68,7 +71,7 @@ export class IDEncrypter {
      */
     decrypt(encryptedID: string, prefix: string = ''): bigint {
         let encrypted = encryptedID
-        if (encrypted.length < (16 + prefix.length)) {
+        if (encrypted.length < 16 + prefix.length) {
             throw new Error('Invalid id: ' + encryptedID)
         }
         if (!encrypted.startsWith(prefix)) {
@@ -86,7 +89,7 @@ export class IDEncrypter {
         const pcs = BigInt('0x' + pcsHex)
 
         encrypted = encrypted.substring(0, encrypted.length - 2)
-        encrypted = encrypted.replace(/[-_.]/g, c => DEC[c]!)
+        encrypted = encrypted.replace(/[-_.]/g, (c) => DEC[c]!)
 
         const decipher = createDecipheriv(algorithm, this.shufflePassword(pcs), this.shuffleIV(pcs))
         const buffer = Buffer.from(encrypted, 'base64')
@@ -163,7 +166,7 @@ function checksumString(value: string, prefix: string): string {
 /** @deprecated It goes with IDEncrypter, which can be forged: see the guide "Public ids" of the documentation. It tells whether the string can be an id encrypted by an IDEncrypter with the prefix given, from its length, the prefix and the public checksum of its last two chars, without decrypting it */
 export function isValidEncryptedID(encryptedID: string, prefix: string = ''): boolean {
     let encrypted = encryptedID
-    if (encrypted.length < (16 + prefix.length)) {
+    if (encrypted.length < 16 + prefix.length) {
         return false
     }
     if (!encrypted.startsWith(prefix)) {

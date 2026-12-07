@@ -1,6 +1,7 @@
-// The formatter of the repository (`bun run fmt` writes, `bun run fmt:check` checks; both only over
-// {src,test,scripts}/**/*.{ts,mts,cts,js,mjs,cjs}). Only the options of the style of the repository differ from the
-// defaults of oxfmt; anything else is not a decision to discuss, it is what oxfmt writes.
+// The formatter of the repository (`bun run fmt` writes, `bun run fmt:check` checks; both only over the code,
+// {ts,mts,cts,js,mjs,cjs}, of src/, test/, scripts/, docs/js/ and the root files git tracks). Only the options of the
+// style of the repository differ from the defaults of oxfmt; anything else is not a decision to discuss, it is what
+// oxfmt writes.
 {
     "$schema": "./node_modules/oxfmt/configuration_schema.json",
     "printWidth": 160,

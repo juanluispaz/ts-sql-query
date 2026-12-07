@@ -30,3 +30,6 @@ c297be9557194da662ad7d3a84704c28ea130d35
 
 # Format src/exports with oxfmt
 399c7f432337eaaffad859a37e37b4604f519d65
+
+# Format the code of the root and docs/js with oxfmt
+16d90d0786283ee989c0fe6269f781f7eca75dd4

@@ -7,7 +7,9 @@ Usage:
   fmt [--check] [<path>…]
 
 Formats with oxfmt (the options and the ignored folders are in .oxfmtrc.json):
-  with no path   {src,test,scripts}/**/*.{ts,mts,cts,js,mjs,cjs}
+  with no path   the code of src/, test/, scripts/ and docs/js/
+                 ({ts,mts,cts,js,mjs,cjs}), and the code files of the root of the
+                 repository that git tracks (vitest.config.ts, mcr.config.mjs…)
   <path>…        only those files, or the code of those folders (the ignored
                  folders stay ignored; Markdown, JSON or YAML are never touched)
 
@@ -27,9 +29,12 @@ for a in "$@"; do
         *) paths+=("$a") ;;
     esac
 done
-[ ${#paths[@]} -eq 0 ] && paths=(src test scripts)
-
 cd "$(dirname "$0")/.." || exit 2
+
+if [ ${#paths[@]} -eq 0 ]; then
+    paths=(src test scripts docs/js)
+    while IFS= read -r f; do paths+=("$f"); done < <(git ls-files | grep -E '^[^/]+\.(ts|mts|cts|js|mjs|cjs)$')
+fi
 
 # Only the code: given a folder, oxfmt would also format its Markdown, JSON and YAML
 code='{ts,mts,cts,js,mjs,cjs}'

@@ -146,6 +146,15 @@ An object of the library is anything the library made and the user holds: a valu
    checks it; `.oxlintrc.json` turns it off for the whole file of `TypeAdapterContextImpl`, which is what was
    measured.
 
+   Another exception: a constant read from an instance is a method of the prototype ([`CLAUDE.md`](../CLAUDE.md#module--typescript-conventions)),
+   but the `type` of the data of a select (`PlainSelectData`, `CompoundSelectData`) is a getter of the prototype. A
+   getter keeps `type` a property of a literal type, so `data.type === 'plain'` still narrows the union `SelectData`,
+   which a method can't do, and, on the prototype, it isn't created again in each data as a field would be.
+
+   ```ts
+   class PlainSelectData extends AbstractSelectData { get type(): 'plain' { return 'plain' } … }
+   ```
+
 4. **Inside an internal object (an impl, a node, the data of a query, a context, the SQL builder) there are no
    prefixes.** `private`/`protected` say what is private; `src/exports/` says what is public (section 3). The impl
    has no user names to share its space with, so a prefix would reserve nothing.

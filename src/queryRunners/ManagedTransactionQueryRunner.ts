@@ -68,7 +68,7 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
             case 'executeDatabaseSchemaModification':
                 return this.executeDatabaseSchemaModification(query, params)
             case 'executeConnectionConfiguration':
-                return this.executeMutation(query, params).then(nothing)
+                return this.executeWithoutCount(query, params)
             default:
                 return this.createRejectedPromise(
                     new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'Unknown type of query: ' + valueForMessage(queryType)),
@@ -88,7 +88,7 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
      */
     protected executeMutationReturning(query: string, params: any[]): Promise<any[]> {
         if (existingQueryContextOf(params)?.containsMutationReturningClause === false) {
-            return this.executeMutation(query, params).then(noRows)
+            return this.executeWithoutCount(query, params).then(noRows)
         }
         return this.executeQueryReturning(query, params)
     }
@@ -98,10 +98,17 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
     }
     /** Executes the call of a procedure */
     protected executeProcedure(query: string, params: any[]): Promise<void> {
-        return this.executeMutation(query, params).then(nothing)
+        return this.executeWithoutCount(query, params)
     }
     /** Executes a statement that changes the schema of the database */
     protected executeDatabaseSchemaModification(query: string, params: any[]): Promise<void> {
+        return this.executeWithoutCount(query, params)
+    }
+    /**
+     * Executes a statement whose number of changed rows isn't read: a procedure, a change of the schema, a
+     * configuration of the connection, a returning that collapsed to nothing. By default as a mutation
+     */
+    protected executeWithoutCount(query: string, params: any[]): Promise<void> {
         return this.executeMutation(query, params).then(nothing)
     }
     /**

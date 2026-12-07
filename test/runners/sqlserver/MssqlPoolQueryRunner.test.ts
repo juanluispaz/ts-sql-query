@@ -3,6 +3,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import type { QueryRunner } from '#ts-sql-query'
+import { TsSqlProcessingError } from '#ts-sql-query'
 import { MssqlPoolQueryRunner, MssqlPoolPromiseQueryRunner } from '#ts-sql-query/sqlserver/mssql'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/sqlserver/runners.js'
@@ -157,9 +158,22 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
             .batch(
                 'create trigger rt_rows_changed_log on rt_rows_changed after update as begin insert into rt_rows_logged (n) select i.id from inserted i cross join (values (1), (2), (3), (4), (5)) x(k) end',
             )
+        await pool.request().batch('create view rt_rows_view as select id, v from rt_rows_changed')
+        // An INSTEAD OF trigger that writes other rows before making the change itself
+        await pool
+            .request()
+            .batch(
+                'create trigger rt_rows_view_update on rt_rows_view instead of update as begin insert into rt_rows_logged (n) select i.id from inserted i cross join (values (1), (2), (3), (4), (5)) x(k); update t set v = i.v from rt_rows_changed t join inserted i on i.id = t.id end',
+            )
+        await pool
+            .request()
+            .batch(
+                'create trigger rt_rows_view_delete on rt_rows_view instead of delete as begin insert into rt_rows_logged (n) select d.id from deleted d cross join (values (1), (2), (3), (4), (5)) x(k) end',
+            )
+        await pool.request().batch('create procedure rt_rows_without_count as begin set nocount on; update rt_rows_changed set v = v end')
     }, 300_000)
     afterAll(async () => {
-        await pool?.request().batch('drop table rt_rows_changed; drop table rt_rows_logged')
+        await pool?.request().batch('drop procedure rt_rows_without_count; drop view rt_rows_view; drop table rt_rows_changed; drop table rt_rows_logged')
         await pool?.close()
         await db?.release()
     }, 300_000)
@@ -168,5 +182,40 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
         const runner = new MssqlPoolQueryRunner(pool!)
         expect(await runner.executeQuery('update', 'update rt_rows_changed set v = 1 where id <= 2', [])).toBe(2)
         expect(await runner.executeQuery('update', 'update rt_rows_changed set v = 1 where id = -1', [])).toBe(0)
+    })
+
+    test('a-statement-over-a-view-with-an-instead-of-trigger-gives-the-rows-of-the-statement', async () => {
+        const runner = new MssqlPoolQueryRunner(pool!)
+        // The trigger reports first its own counts, then the one of the statement it replaced
+        expect(await runner.executeQuery('update', 'update rt_rows_view set v = 2 where id <= 2', [])).toBe(2)
+        expect(await runner.executeQuery('delete', 'delete from rt_rows_view where id = 1', [])).toBe(1)
+        expect(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_rows_changed', [])).toBe(3)
+    })
+
+    test('a-statement-under-nocount-in-its-batch-is-rejected-after-it-ran', async () => {
+        const runner = new MssqlPoolQueryRunner(pool!)
+        const error = await rejectionOf(runner.executeQuery('update', 'set nocount on; update rt_rows_changed set v = 3 where id = 3', []))
+        expect(error).toBeInstanceOf(TsSqlProcessingError)
+        expect(error instanceof TsSqlProcessingError && error.errorReason).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'NOCOUNT', value: 'on' })
+        expect(await runner.executeQuery('selectOneColumnOneRow', 'select v from rt_rows_changed where id = 3', [])).toBe(3)
+    })
+
+    test('a-statement-under-nocount-in-the-session-is-rejected-after-it-ran', async () => {
+        const runner = new MssqlPoolQueryRunner(pool!)
+        // The pool has one connection: the session keeps the option between requests. Set through a batch, because
+        // mssql runs a query with sp_executesql, whose SET doesn't outlive it
+        await pool!.request().batch('set nocount on')
+        try {
+            const error = await rejectionOf(runner.executeQuery('insert', 'insert into rt_rows_logged (n) values (4)', []))
+            expect(error instanceof TsSqlProcessingError && error.errorReason).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'NOCOUNT', value: 'on' })
+            expect(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_rows_logged where n = 4', [])).toBe(1)
+        } finally {
+            await pool!.request().batch('set nocount off')
+        }
+    })
+
+    test('a-procedure-under-nocount-runs-without-a-count', async () => {
+        const runner = new MssqlPoolQueryRunner(pool!)
+        expect(await runner.executeQuery('executeProcedure', 'exec rt_rows_without_count', [])).toBeUndefined()
     })
 })

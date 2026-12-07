@@ -444,6 +444,14 @@ The id of an inserted row (no `returning`): mysql2 `insertId`, mariadb `insertId
 `lastInsertRowid`, better-sqlite3/bun:sqlite/node:sqlite `lastInsertRowid`; `null` when no row was inserted. It goes
 through `transformValueFromDB` of the id column like any value.
 
+The number of rows an insert, update or delete without `returning` changed, on mssql: the last count SQL Server
+reports in the request, because a trigger reports its counts before the one of the statement that fired it (an
+INSTEAD OF trigger too); with SQL of several statements written by hand, the count of the last one that reports one.
+With none (NOCOUNT on, in the SQL, the session or the `user options` of the server) it rejects after the statement
+ran, with `INVALID_CONFIGURATION` (`name` `NOCOUNT`); a statement whose count isn't read (a procedure, a change of the
+schema, a configuration) isn't checked. Under NOCOUNT a trigger that turns it off gives its own count, which can't be
+told apart.
+
 ### 3.2 Per data type: what may arrive
 
 What the runners of each database deliver for a value of the data type, all accepted by §3.3. What the drivers deliver by
@@ -636,7 +644,8 @@ Other `INVALID_CONFIGURATION`: `registerSqliteFunctions` on a Node without `func
 `dateToConvertTimesBetweenZones` that is neither a `YYYY-MM-DD` date nor `'today'` with a database outside UTC, a
 `dateOfStoredTimes` that isn't a `YYYY-MM-DD` date, a `dayOfStoredYearMonths` that isn't from 1 to 28 and a
 `yearOfStoredMonthDays` that isn't a leap year, all at the first query (§7.3; `test/runners/general/DatabaseTimeZone.test.ts`); and the errors of postgres.js about
-`target_session_attrs` and `channel_binding`, which its error mapper classifies so.
+`target_session_attrs` and `channel_binding`, which its error mapper classifies so; and NOCOUNT on mssql, which only
+the result of an insert, update or delete without a count shows (§3.1).
 
 ### 5.3 What is the user's (documented, not readable without a query)
 

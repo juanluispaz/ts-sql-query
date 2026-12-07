@@ -1,6 +1,6 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } from '../QueryRunner.js'
 import mssql, { type ConnectionPool, type IResult, type ISqlType, type ISqlTypeFactory, type Request, type Transaction } from 'mssql'
-import { ManagedTransactionQueryRunner } from '../ManagedTransactionQueryRunner.js'
+import { ManagedTransactionQueryRunner, nothing } from '../ManagedTransactionQueryRunner.js'
 import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
@@ -141,6 +141,13 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         return req.query(query).then(recordsetOf, this.statementOfTheTransactionFailed)
     }
     protected executeMutation(query: string, params: any[]): Promise<number> {
+        return this.executeStatement(query, params, rowsAffectedOf)
+    }
+    /** Without NOCOUNT's check: a procedure, a change of the schema or a configuration doesn't report a count */
+    protected override executeWithoutCount(query: string, params: any[]): Promise<void> {
+        return this.executeStatement(query, params, nothing)
+    }
+    private executeStatement<RESULT>(query: string, params: any[], resultOf: (result: IResult<any>) => RESULT): Promise<RESULT> {
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
             return rejected
@@ -150,7 +157,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
             const type = this.getInputType(params, i)
             req.input('' + i, type, driverValueOf(type, params[i]))
         }
-        return req.query(query).then(rowsAffectedOf, this.statementOfTheTransactionFailed)
+        return req.query(query).then(resultOf, this.statementOfTheTransactionFailed)
     }
     /** The aborted rollback of mssql (see doBeginTransaction) already said whether the server rolled the transaction back */
     protected override isTransactionOpenInTheDatabase(_error: unknown): boolean | undefined {
@@ -525,7 +532,15 @@ function recordsetOf(result: IResult<any>): any[] {
 function rowsAffectedOf(result: IResult<any>): number {
     // mssql gives the count of each statement that reports one: those of a trigger come before the one that fired it
     const rowsAffected = result.rowsAffected
-    return rowsAffected[rowsAffected.length - 1]!
+    const count = rowsAffected[rowsAffected.length - 1]
+    if (count === undefined) {
+        // Under SET NOCOUNT ON no statement reports a count, which only the result shows
+        throw new TsSqlProcessingError(
+            { reason: 'INVALID_CONFIGURATION', name: 'NOCOUNT', value: 'on' },
+            'The statement was executed, but SQL Server reported no number of changed rows because NOCOUNT is on (a set nocount on in the same batch, in the session or in the user options of the server): run the statements of the library with NOCOUNT off (set nocount off)',
+        )
+    }
+    return count
 }
 
 /** SQL Server has no access mode for a transaction: undefined without one, and it throws for any */

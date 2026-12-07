@@ -5,12 +5,15 @@
 // run: in two levels, every interface in its instantiation with `any`, where every gate gives its member, and the
 // concrete states a query goes through, taken from the API a user calls. A member is served when the class has it,
 // of a type the state accepts when it isn't a method, and, for a method, when each overload of the state (up to 8; a
-// member with more fails) is served by an overload of the class that takes its arguments, the parameters compared one
+// member with more fails, but when the first two overloads it reads are the same signature) is served by an overload of the class that takes its arguments, the parameters compared one
 // way (a method compared with a method is bivariant, which would let a narrower parameter pass), and whose return
 // serves the return of the state (ReturnServes). A member that is `any` in a state (a gate with `any` arguments gives
 // `any`) must be in the class, and is checked by the concrete states. What it doesn't see: a parameter the class makes
 // required where the state has it optional (TypeScript doesn't compare the optionality of parameters), a generic
-// parameter, compared by its constraint, and the return of a generic signature, which isn't compared.
+// signature, whose parameters and return are compared with its type parameters at their constraints (`unknown` when
+// it has none), and the returns of a member with a generic signature whose return holds a conditional type of its type
+// parameters (`ValueSourceValueTypeForResult<COLUMN>` of `selectOneColumn`): the pattern that reads the returns can't
+// read that signature, and then no return of the member is compared, not only its own.
 // `measure:compiler conformance` measures what this module costs the compiler.
 
 import { PostgreSqlConnection } from '../connections/postgreSql/PostgreSqlConnection.js'
@@ -76,8 +79,9 @@ type AnyFunction = (...args: any) => any
 /**
  * The overloads of a member as [parameters, return], each member of a union apart, read through patterns of 9
  * signatures: TypeScript infers the last overloads of the member on the last signatures of a pattern and repeats the
- * first one on the others. So the first two slots take the same parameters when the member has at most 8, which is
- * what this comparison reads, and different ones when it has more
+ * first one on the others. So the first two slots hold the same signature when the member has at most 8, which is what
+ * this comparison reads, and different ones when it has more; a member of more than 8 whose first two overloads read
+ * are the same signature, repeated, passes for one of 8
  */
 type Overloads<F> = F extends {
     (...args: infer A0): unknown
@@ -90,21 +94,23 @@ type Overloads<F> = F extends {
     (...args: infer A7): unknown
     (...args: infer A8): unknown
 }
-    ? Returns<F> extends [infer R1, infer R2, infer R3, infer R4, infer R5, infer R6, infer R7, infer R8]
+    ? Returns<F> extends [infer R0, infer R1, infer R2, infer R3, infer R4, infer R5, infer R6, infer R7, infer R8]
         ? {
               overloads: [A1, R1] | [A2, R2] | [A3, R3] | [A4, R4] | [A5, R5] | [A6, R6] | [A7, R7] | [A8, R8]
-              upTo8: Same<A0, A1>
+              upTo8: Same<[A0, R0], [A1, R1]>
           }
         : never
     : never
 
 /**
- * The returns of the overloads, in the slots of their parameters. A generic signature doesn't match this pattern
- * (the return inferred and the return checked are instantiated apart), and its return isn't compared: `unknown`, which
- * every return serves
+ * The returns of the overloads, in the slots of their parameters; a generic signature gives its return with its type
+ * parameters at their constraints. A signature whose return holds a conditional type of its type parameters doesn't
+ * match this pattern (the return inferred and the return checked are instantiated apart), and then no return of the
+ * member is compared: `unknown`, which every return serves. Reading each slot with a pattern of its own would keep the
+ * others, at nine patterns a member; the members that meet it today have one signature, so they lose only their own
  */
 type Returns<F> = F extends {
-    (...args: never): unknown
+    (...args: never): infer R0
     (...args: never): infer R1
     (...args: never): infer R2
     (...args: never): infer R3
@@ -114,8 +120,8 @@ type Returns<F> = F extends {
     (...args: never): infer R7
     (...args: never): infer R8
 }
-    ? [R1, R2, R3, R4, R5, R6, R7, R8]
-    : [unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown]
+    ? [R0, R1, R2, R3, R4, R5, R6, R7, R8]
+    : [unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown]
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false
 
@@ -441,13 +447,14 @@ export function statementsServeTheirStates(): void {
 
     // The comparison finds each problem it is for
     {
+        type DeleteState = DeleteExpression<any, any, any, any>
         type NarrowerWhere = Omit<DeleteQueryBuilder, 'where'> & {
             where(condition: LogicalValueSourceLike<any, any> & { readonly narrower: true }): DeleteQueryBuilder
         }
         // @ts-expect-error a where that takes less than the state: a method is bivariant, so it is compared one way
-        servesState<ServesState<DeleteExpression<any, any, any, any>, NarrowerWhere>>()
+        servesState<ServesState<DeleteState, NarrowerWhere>>()
         // @ts-expect-error a member of the state missing in the class
-        servesState<ServesState<DeleteExpression<any, any, any, any>, Omit<DeleteQueryBuilder, 'where'>>>()
+        servesState<ServesState<DeleteState, Omit<DeleteQueryBuilder, 'where'>>>()
 
         interface Overloaded {
             run(value: string): void
@@ -474,9 +481,21 @@ export function statementsServeTheirStates(): void {
         servesState<ServesState<{ run: { readonly message: never; readonly other: string } }, {}>>()
 
         type WhereReturning<RETURN> = Omit<DeleteQueryBuilder, 'where'> & { where(condition: LogicalValueSourceLike<any, any>): RETURN }
-        servesState<ServesState<DeleteExpression<any, any, any, any>, WhereReturning<DeleteQueryBuilder>>>()
+        servesState<ServesState<DeleteState, WhereReturning<DeleteQueryBuilder>>>()
         // @ts-expect-error a method that returns, for the next state, something that isn't a class of a statement
-        servesState<ServesState<DeleteExpression<any, any, any, any>, WhereReturning<string>>>()
+        servesState<ServesState<DeleteState, WhereReturning<string>>>()
+        // Its parameters are the same, so the problem is its return
+        servesState<Same<ServesState<DeleteState, WhereReturning<string>>, 'where: returns another type than the interface'>>()
+
+        interface Generic {
+            run(value: string): number
+            run<T extends number>(value: T): T
+        }
+        servesState<ServesState<Generic, { run(value: string): number; run(value: number): number }>>()
+        // @ts-expect-error a generic overload doesn't hide the return of the others
+        servesState<ServesState<Generic, { run(value: string): string; run(value: number): number }>>()
+        // @ts-expect-error the return of a generic overload is compared, with its type parameter at its constraint
+        servesState<ServesState<Generic, { run(value: string): number; run(value: number): string }>>()
 
         servesState<ServesState<{ run(): Promise<number> }, { run(): Promise<unknown> }>>()
         // @ts-expect-error a method that returns another type than the state
@@ -523,5 +542,18 @@ export function statementsServeTheirStates(): void {
         }
         // @ts-expect-error more overloads than the comparison reads, the first two related (a bivariant comparison misses it)
         servesState<ServesState<NineWithTheFirstTwoRelated, { run(value: string | 3 | 4 | 5 | 6 | 7 | 8 | 9): void }>>()
+        interface NineWithTheFirstTwoOfTheSameParameters {
+            run(value: 1): void
+            run(value: 1): string
+            run(value: 3): void
+            run(value: 4): void
+            run(value: 5): void
+            run(value: 6): void
+            run(value: 7): void
+            run(value: 8): void
+            run(value: 9): void
+        }
+        // @ts-expect-error more overloads than the comparison reads, the first two of the same parameters
+        servesState<ServesState<NineWithTheFirstTwoOfTheSameParameters, { run(value: 1 | 3 | 4 | 5 | 6 | 7 | 8 | 9): string | void }>>()
     }
 }

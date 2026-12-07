@@ -306,11 +306,13 @@ const tCustomer = new TCustomer()
 describe('The context of each execution of a query', () => {
     test('a-query-executed-again-before-the-first-ends-keeps-the-context-of-each-and-shares-the-params', async () => {
         const seen: { params: readonly unknown[]; context: QueryContext }[] = []
+        // The contexts the database received, in the order it received them
+        const received: QueryContext[] = []
         let release!: () => void
         const gate = new Promise<void>((resolve) => {
             release = resolve
         })
-        /** The first execution answers only when the gate opens, after the second one ended */
+        /** The first execution reaches the database only when the gate opens, after the second one ended */
         class FirstWaits extends InterceptorQueryRunner<undefined> {
             override executeQuery<TYPE extends ExecutableQueryType>(
                 queryType: TYPE,
@@ -319,8 +321,10 @@ describe('The context of each execution of a query', () => {
                 context: QueryContext,
             ): Promise<QueryResultOf<TYPE>> {
                 seen.push({ params, context })
-                const result = super.executeQuery(queryType, query, params, context)
-                return seen.length === 1 ? gate.then(() => result) : result
+                if (seen.length === 1) {
+                    return gate.then(() => super.executeQuery(queryType, query, params, context))
+                }
+                return super.executeQuery(queryType, query, params, context)
             }
             onQuery(): undefined {
                 return undefined
@@ -328,27 +332,43 @@ describe('The context of each execution of a query', () => {
             onQueryResult(): void {}
             onQueryError(): void {}
         }
-        const connection = new DBConnection(new FirstWaits(new MockQueryRunner(() => [], { database: 'postgreSql' })))
+        const database = new MockQueryRunner(
+            (_type, _query, _params, index, context) => {
+                received.push(context)
+                return [{ id: index + 1, birthday: new Date(Date.UTC(2024, 0, 15)) }]
+            },
+            { database: 'postgreSql' },
+        )
+        const connection = new DBConnection(new FirstWaits(database))
         const query = connection
             .selectFrom(tCustomer)
             .where(tCustomer.birthday.equals(new Date(Date.UTC(2024, 0, 15))))
-            .select({ id: tCustomer.id })
+            .select({ id: tCustomer.id, birthday: tCustomer.birthday })
         let firstEnded = false
         const first = query.executeSelectMany().then((rows) => {
             firstEnded = true
             return rows
         })
-        expect(await query.executeSelectMany()).toEqual([])
+        // The second runs whole while the first hasn't reached the database; each one reads the date the database gives
+        // as a localDate, a Date at 10:00 UTC of its day
+        expect(await query.executeSelectMany()).toEqual([{ id: 1, birthday: new Date(Date.UTC(2024, 0, 15, 10)) }])
         expect(firstEnded).toBe(false)
+        expect(received.length).toBe(1)
         release()
-        expect(await first).toEqual([])
+        // The first reads its row, after the second, with its own context
+        expect(await first).toEqual([{ id: 2, birthday: new Date(Date.UTC(2024, 0, 15, 10)) }])
         const [one, two] = seen
+        expect(received).toEqual([two!.context, one!.context])
+        expect(received[0]).toBe(two!.context)
+        expect(received[1]).toBe(one!.context)
         // The same params, which no execution changes
         expect(two!.params).toBe(one!.params)
-        // The context of each one, with where each was executed
+        // The context of each one, with where each was executed and the columns it reads
         expect(two!.context).not.toBe(one!.context)
         expect(one!.context.executionStack).toBeDefined()
         expect(two!.context.executionStack).not.toBe(one!.context.executionStack)
+        expect(one!.context.getResultColumn('birthday')?.requestedType).toBe(LocalDateType)
+        expect(two!.context.getResultColumn('birthday')?.requestedType).toBe(LocalDateType)
         // What the construction wrote, shared by both: the type of the parameter
         expect(one!.context.getParam(0)?.requestedType).toBe(LocalDateType)
         expect(two!.context.getParam(0)).toBe(one!.context.getParam(0))

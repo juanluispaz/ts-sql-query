@@ -27,9 +27,11 @@ export interface ReservedConnectionBackConfig {
 }
 
 /**
- * How long the next query waits for the connection before the test says it didn't go back: a release gives it back at
- * once, and the collector of Bun gives back one nobody released in about a second, so a longer wait would let a test
- * pass for that reason
+ * How long the next query (`select 7`, the whole query) may take before the test says the connection didn't go back.
+ * Measured on PostgreSQL 18 and MySQL 26.10, 20 times each case with the 12 cores busy: at most 20 ms (under 1 ms
+ * without load), so 400 ms leaves a margin of 20 times. The collector of Bun gives back a reserved connection nobody
+ * holds in about a second, but sometimes much sooner (87 ms measured): no wait tells the two apart, which is why each
+ * test holds the connection it reserved (held, it is never given back without release(): 4 s measured)
  */
 const WAIT_MS = 400
 

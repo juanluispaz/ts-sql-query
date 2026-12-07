@@ -315,6 +315,38 @@ describe(ctx.label, () => {
         expect(rows).toEqual([{ id: 2 }])
     })
 
+    test('build-aggregate-fragment-with-args-gives-what-it-declares-over-a-left-join', async () => {
+        // The count of the assignees of each issue, reached with a left join, is required, as the count of the library is:
+        // issue 3 has no assignee and counts 0
+        const assignee = tAppUser.forUseInLeftJoinAs('assignee')
+        const expected = [
+            { id: 1, assigned: 1, counted: 1 },
+            { id: 2, assigned: 1, counted: 1 },
+            { id: 3, assigned: 0, counted: 0 },
+            { id: 4, assigned: 1, counted: 1 },
+        ]
+        ctx.mockNext(expected)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(assignee)
+            .on(assignee.id.equals(tIssue.assigneeId))
+            .select({
+                id: tIssue.id,
+                assigned: ctx.conn.aggCountColumn(assignee.id),
+                counted: ctx.conn.count(assignee.id),
+            })
+            .groupBy('id')
+            .orderBy('id')
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id, count(assignee.id) as assigned, count(assignee.id) as counted from issue left join app_user as assignee on assignee.id = issue.assignee_id group by issue.id order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof rows, Array<{ id: number; assigned: number; counted: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
     test('build-fragment-with-args-arity-1-over-bigint-arg', async () => {
         // A 1-ary `buildFragmentWithArgs` whose single arg is a `bigint` —
         // exercises the bigint arg coercion. abs(-5) = 5n.

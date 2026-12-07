@@ -749,6 +749,9 @@ export class DBConnection extends OracleConnection<'DBConnection'> {
     aggSumColumn = this.buildAggregateFragmentWithArgs(this.arg('int', 'required')).as(
         (col) => this.aggregateFragmentWithType('int', 'required').sql`sum(${col})`,
     )
+    aggCountColumn = this.buildAggregateFragmentWithArgs(this.arg('int', 'required')).as(
+        (col) => this.aggregateFragmentWithType('int', 'required').sql`count(${col})`,
+    )
     aggMaxColumnOptional = this.buildAggregateFragmentWithMaybeOptionalArgs(this.arg('int', 'optional')).as(
         (col) => this.aggregateFragmentWithType('int', 'optional').sql`max(${col})`,
     )

@@ -217,12 +217,20 @@ export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends Reservi
 }
 
 /**
- * Gives a reserved connection back to its pool. The release of Bun SQL returns a promise; its failure is ignored (see
- * ignoreReleaseFailure)
+ * Gives a reserved connection back to its pool. The release of Bun SQL returns a promise, the one of postgres.js
+ * nothing; its failure, thrown or as a rejection of any thenable, is ignored (see ignoreReleaseFailure)
  */
 export function releaseIgnoringFailure(reserved: ReservedUnsafeSql): unknown {
-    const released = reserved.release()
-    return released instanceof Promise ? released.then(undefined, ignoreReleaseFailure) : released
+    let released: unknown
+    try {
+        released = reserved.release()
+    } catch {
+        return undefined
+    }
+    if (released !== null && typeof released === 'object' && typeof (released as { then?: unknown }).then === 'function') {
+        return Promise.resolve(released).then(undefined, ignoreReleaseFailure)
+    }
+    return released
 }
 
 function transactionInsideGivenTransactionError(queryRunnerName: string, driverName: string): TsSqlProcessingError {

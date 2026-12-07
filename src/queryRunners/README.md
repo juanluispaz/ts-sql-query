@@ -457,10 +457,13 @@ transaction begun apart runs on a reserved connection:
   `InterceptorQueryRunner` shows them as if they had run.
 - `executeBeginTransaction` reserves a connection (`reserve()`), runs the `begin` there and keeps it in
   `lowLevelTransaction` until the commit or the rollback, which release it. A connection the caller reserved is never
-  released by the runner. Bun SQL's `release()` returns a promise: its failure is ignored (`releaseIgnoringFailure`,
-  as `ignoreReleaseFailure` of the pool runners), since the query already ended and an unhandled rejection ends the
-  process on Node.js and on Bun. Bun 1.4.5 resolves it every time (after a `close()`, a connection the server killed,
-  a failed transaction, a second release, a closed pool), so this is a defence, not a known failure.
+  released by the runner. Bun SQL's `release()` returns a promise, the one of postgres.js nothing: a failure, an
+  exception `release()` throws or the rejection of what it returns (a promise or any other thenable), is ignored
+  (`releaseIgnoringFailure`), for the same reason and in the same way as `ignoreReleaseFailure` of the pool runners:
+  the query, the commit or the rollback already ended with its own outcome, which the failure never replaces, and an
+  unhandled rejection ends the process on Node.js and on Bun. Bun 1.4.5 resolves it every time (after a `close()`, a
+  connection the server killed, a failed transaction, a second release, a closed pool), so this is a defence, not a
+  known failure.
 - A runner created over a transaction of the driver rejects any begin (`NESTED_TRANSACTION_NOT_SUPPORTED`).
 - `PostgresQueryRunner` over a reserved connection can't call `begin` (postgres.js has none there):
   `driverBeginsTheTransaction()` is false and the transaction goes through SQL.

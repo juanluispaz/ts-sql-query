@@ -197,9 +197,10 @@ parameter per argument:
   position, an aggregate included.
 - `FragmentFunctionMaybeOptionalN` needs the type of what is given, for its optionality (a `null` is optional), so its
   type parameter is the whole argument (`SourceOfArgumentGiven`, `OptionalityOfArgumentGiven`); an `any` counts as an
-  optional value.
+  optional value. Both read each member of a union apart: `flag ? t1.req : 5` adds the source of its value source, and
+  its optionality combines the one of each member.
 
-It was one overload per combination, 2^N (32 for five arguments); one signature costs the compiler less
+One signature costs the compiler less than one overload per combination
 ([COMPILER, "Overloads or unions"](../COMPILER.md#overloads-or-unions)) and gives errors on the argument that is wrong.
 What each call infers and rejects is pinned in `test/runners/general/FragmentFunctionInference.test.ts`. The variants:
 

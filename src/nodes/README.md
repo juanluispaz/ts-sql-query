@@ -352,9 +352,10 @@ aggregate form gives the optionality it declares, as `count` of a column of a le
 `FragmentFunctionBuilderIfValue` (`buildFragmentWithArgsIfValue`) returns the neutral condition of the `*IfValue`
 operations when an optional argument in value mode has no value, with the optionality of the condition the function
 builds. `FragmentFunctionBuilderMaybeOptional` (`buildFragmentWithMaybeOptionalArgs`) gives the result the optionality
-its arguments give. The aggregate forms mark the result `isAggregate`. The function of the user can return one of its
-arguments, so what the builder changes on the result goes on a copy of its node, in a new value source of its class
-(`copyOfNode`, `newValueSourceLike`).
+its arguments give; its aggregate form merges it with the one the fragment declares, as `max` over no rows is null. The
+aggregate forms mark the result `isAggregate`. The function of the user can return one of its arguments, so what the
+builder changes on the result goes on a copy of its node, in a new value source of its class (`copyOfNode`,
+`newValueSourceLike`).
 
 ## Rules
 

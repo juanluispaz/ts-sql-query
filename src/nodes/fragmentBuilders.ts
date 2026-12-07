@@ -144,8 +144,10 @@ export class FragmentFunctionBuilderMaybeOptional {
                 optionalType = mergeOptional(optionalType, argOptionalType)
             }
             const result = implementation(...newArgs)
-            const resultWithOptionalType = withOptionalType(result, optionalType)
-            return this.isAggregate ? asAggregate(resultWithOptionalType) : resultWithOptionalType
+            if (this.isAggregate) {
+                return asAggregate(withOptionalType(result, mergeOptional(asNodeValueSource(result)[impl].optionalType, optionalType)))
+            }
+            return withOptionalType(result, optionalType)
         }
     }
 }

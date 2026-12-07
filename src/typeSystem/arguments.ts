@@ -1,4 +1,4 @@
-import type { AnyType, ValueSourceLike, ValueSource, ValueSourceOfType, ValueTypeOf } from './base.js'
+import type { AnyType, OptionalityOf, ValueSourceLike, ValueSource, ValueSourceOfType, ValueTypeOf } from './base.js'
 import type { CombinedOptionality, CombinedOptionalityOfUnion, OptionalType, OptionalTypeOfValue, OptionalValueType } from './valueSource.js'
 import type { DataTypeClass } from './dataTypeClass.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
@@ -106,6 +106,14 @@ export type OptionalityOfArgumentTypedAny<ARG, VALUE> = 0 extends VALUE
 export type OptionalityOfRequiredArguments<EXTRA_SOURCE extends NSource, ARGUMENTS_OPTIONAL_TYPE extends OptionalType> = [EXTRA_SOURCE] extends [never]
     ? ARGUMENTS_OPTIONAL_TYPE
     : 'required'
+
+/**
+ * The optionality of a call of a maybe-optional fragment: the one its arguments give, and, for an aggregate fragment,
+ * whose `EXTRA_SOURCE` is its mark of an aggregate, the one it declares too, as `max` over no rows is null
+ */
+export type OptionalityOfMaybeOptionalCall<EXTRA_SOURCE extends NSource, RESULT, ARGUMENTS_OPTIONAL_TYPE extends OptionalType> = [EXTRA_SOURCE] extends [never]
+    ? ARGUMENTS_OPTIONAL_TYPE
+    : CombinedOptionality<OptionalityOf<RESULT>, ARGUMENTS_OPTIONAL_TYPE>
 
 /** An argument that takes only a value is required inside the fragment of an if-value builder: it is there only with a value */
 type RequiredArgumentWhenValueMode<ARG> =

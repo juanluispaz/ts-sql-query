@@ -51,7 +51,7 @@ describe(ctx.label, () => {
             2,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{ pid: number; total: number; mx: number }>>>()
+        assertType<Exact<typeof rows, Array<{ pid: number; total: number; mx?: number }>>>()
         expect(rows).toEqual(expected)
     })
 

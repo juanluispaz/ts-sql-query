@@ -1412,7 +1412,8 @@ interface FragmentBuilderMaybeOptional {
      * The number of arguments is the same specified in the function buildFragmentWithMaybeOptionalArgs (up to 5 arguments).
      * The arguments of the returned function will have the proper parameters type.
      * The function will return an optional value if any of the provided arguments when invoked is optional;
-     * otherwise, the return type will be marked as required.
+     * otherwise, the return type will be marked as required. In buildAggregateFragmentWithMaybeOptionalArgs the result
+     * also keeps the optional the fragment is marked with, as max over no rows is null.
      * All arguments that can be optional must be marked as optional; the return fragment must be marked as optional.
      */
     as(impl: (...args: AnyValueSource[]) => AnyValueSource): (...args: any) => AnyValueSource

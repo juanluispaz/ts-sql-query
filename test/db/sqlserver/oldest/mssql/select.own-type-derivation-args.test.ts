@@ -229,8 +229,8 @@ describe(ctx.label, () => {
     })
 
     test('aggregate-maybe-optional-arg/own-double-add-binds-the-extra-operand-with-the-argument-data-type', async () => {
-        // Both arguments are present, so the merged result is required:
-        // `sum(100 + 3.5 + 900)` over the single row.
+        // The sum is declared optional, as a sum over no rows is null, so the
+        // result is too: `sum(100 + 3.5 + 900)` over the single row.
         ctx.mockNext(1003.5)
         const v = await ctx.conn
             .selectFrom(tDerivedColumn)
@@ -243,7 +243,7 @@ describe(ctx.label, () => {
             900,
           ]
         `)
-        assertType<Exact<typeof v, number>>()
+        assertType<Exact<typeof v, number | null>>()
         expect(v).toBe(1003.5)
     })
 

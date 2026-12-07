@@ -217,7 +217,9 @@ parameters per argument:
 - `FragmentFunctionMaybeOptionalN` needs the type of what is given, for its optionality (a `null` is optional), so its
   type parameter is the whole argument (`SourceOfArgumentGiven`, `OptionalityOfArgumentGiven`); an `any` counts as an
   optional value. Each form reads each member of a union apart: `flag ? t1.req : 5` adds the source of its value
-  source, and its optionality combines the one of each member.
+  source, and its optionality combines the one of each member. Its aggregate form combines that with the optionality
+  the fragment declares (`OptionalityOfMaybeOptionalCall`), `'optional'` when it takes arguments: `max` over no rows
+  is null, as the `max` of the library is optional.
 
 One signature costs the compiler less than one overload per combination
 ([COMPILER, "Overloads or unions"](../COMPILER.md#overloads-or-unions)) and gives errors on the argument that is wrong.
@@ -227,7 +229,7 @@ What each call infers and rejects is pinned in `test/runners/general/FragmentFun
 |---|---|
 | `FragmentBuilderN` / `FragmentFunctionN` | the value `impl` returns, with that source |
 | `FragmentBuilderNIfValue` / `FragmentFunctionIfValueN` | an `IfValueSource`: a condition left out when an argument created with `valueArg` has no value; `impl` receives those arguments as `ArgForBuilderIfValue` |
-| `FragmentBuilderMaybeOptionalN` / `FragmentFunctionMaybeOptionalN` | the value with the optionality the arguments combine (`CombinedOptionalityOfUnion`); `impl` must return an `'optional'` value |
+| `FragmentBuilderMaybeOptionalN` / `FragmentFunctionMaybeOptionalN` | the value with the optionality the arguments combine (`CombinedOptionalityOfUnion`), and the aggregate form with the one `impl` declares too; `impl` must return an `'optional'` value |
 
 `EXTRA_SOURCE` is added to the source of the result: the aggregate builders (`buildAggregateFragmentWithArgs`) pass
 `NAggregate`, so the result counts as an aggregate for the group by. The run time is

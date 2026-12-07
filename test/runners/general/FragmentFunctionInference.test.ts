@@ -1,14 +1,25 @@
 // What a call of a fragment built with arguments infers, pinned through the public API: the source of the result is
 // the union of the sources of the value sources given (the source of a constant when every argument is a value), its
 // data type is the one of the body, and its optionality is the one of the body, except in a fragment built with
-// `buildFragmentWithMaybeOptionalArgs`, where it combines the optionality of the arguments. Each call gives, in each
+// `buildFragmentWithMaybeOptionalArgs`, where it combines the optionality of the arguments (the aggregate form with the
+// one of the body too). Each call gives, in each
 // argument, a value or a value source of each optionality, up to five arguments; the aggregate builders add the mark
 // of an aggregate to the source. The second test lists what a call rejects.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
-import { IntegersType, NoopQueryRunner, Table, type IntType, type IfValueSource, type SourceOf, type StringType, type ValueSource } from '#ts-sql-query'
+import {
+    IntegersType,
+    MockQueryRunner,
+    NoopQueryRunner,
+    Table,
+    type IntType,
+    type IfValueSource,
+    type SourceOf,
+    type StringType,
+    type ValueSource,
+} from '#ts-sql-query'
 
 declare const unitsBrand: unique symbol
 type Units = number & { readonly [unitsBrand]: true }
@@ -789,7 +800,7 @@ describe('The calls of a fragment built with arguments', () => {
         const r287 = conn.maybeAggregate2(undefined, t2.req.asRequiredInOptionalObject())
         assertType<Exact<typeof r287, ValueSource<S2 | SA, IntType, 'optional'>>>()
         const r288 = conn.maybeAggregate2(t1.req.asRequiredInOptionalObject(), t2.req)
-        assertType<Exact<typeof r288, ValueSource<S1 | S2 | SA, IntType, 'requiredInOptionalObject'>>>()
+        assertType<Exact<typeof r288, ValueSource<S1 | S2 | SA, IntType, 'optional'>>>()
         // buildFragmentWithArgs: a required argument, an optional one, a required one that takes only a value, an optional one that takes only a value, a required one
         const r289 = conn.argsMixed(5, null, 5, undefined, aNumber)
         assertType<Exact<typeof r289, ValueSource<S0, IntType, 'required'>>>()
@@ -1323,7 +1334,7 @@ describe('The calls of a fragment built with arguments', () => {
         const r15 = conn.ifValueAggregate2(1, flag ? t2.opt : null)
         assertType<Exact<typeof r15, IfValueSource<S2 | SA, 'required'>>>()
         const r16 = conn.maybeAggregate2(flag ? t1.req : 5, 1)
-        assertType<Exact<typeof r16, ValueSource<S1 | SA, IntType, 'required'>>>()
+        assertType<Exact<typeof r16, ValueSource<S1 | SA, IntType, 'optional'>>>()
         const r17 = conn.maybeAggregate2(1, flag ? t2.opt : 5)
         assertType<Exact<typeof r17, ValueSource<S2 | SA, IntType, 'optional'>>>()
         // A text
@@ -1386,7 +1397,8 @@ describe('The calls of a fragment built with arguments', () => {
         const r16 = conn.maybeMixed(lj1.req, null, 5, undefined, 1)
         assertType<Exact<typeof r16, ValueSource<L1, IntType, 'optional'>>>()
         // An aggregate fragment gives the optionality it declares: the aggregates of the library don't take the one of
-        // their operand (count(lj1.req) is required); the maybe-optional form gives the one of its arguments
+        // their operand (count(lj1.req) is required); the maybe-optional form combines it with the one of its
+        // arguments, and declared optional (max over no rows is null) it is optional with any argument
         const countOfLeftJoin = conn.count(lj1.req)
         assertType<Exact<typeof countOfLeftJoin, ValueSource<L1 | SA, IntType, 'required'>>>()
         const r17 = conn.argsAggregateRequired(lj1.req)
@@ -1398,9 +1410,9 @@ describe('The calls of a fragment built with arguments', () => {
         const r20 = conn.ifValueAggregateRequired(t1.req.asRequiredInOptionalObject())
         assertType<Exact<typeof r20, IfValueSource<S1 | SA, 'required'>>>()
         const r21 = conn.maybeAggregateRequired(lj1.req)
-        assertType<Exact<typeof r21, ValueSource<L1 | SA, IntType, 'originallyRequired'>>>()
+        assertType<Exact<typeof r21, ValueSource<L1 | SA, IntType, 'optional'>>>()
         const r22 = conn.maybeAggregateRequired(t1.req)
-        assertType<Exact<typeof r22, ValueSource<S1 | SA, IntType, 'required'>>>()
+        assertType<Exact<typeof r22, ValueSource<S1 | SA, IntType, 'optional'>>>()
         expect([reference, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, countOfLeftJoin, r17, r18, r19, r20, r21, r22].length).toBe(
             24,
         )
@@ -1423,6 +1435,47 @@ describe('The calls of a fragment built with arguments', () => {
             Exact<Awaited<ReturnType<typeof query.executeSelectMany>>, Array<{ operation?: number; fragment?: number; maybe?: number; inside: number }>>
         >()
         expect(await query.executeSelectMany()).toEqual([])
+    })
+
+    test('an-aggregate-fragment-reads-a-null-with-the-optionality-it-declares', async () => {
+        // When the query runs, a null of a fragment is read with the optionality the call gives: an aggregate declared
+        // required over a required column of a left join stays required, as count is, so a null is an error; a
+        // maybe-optional aggregate declared optional over a required column is optional, as max over no rows is null
+        const reason = async (row: Record<string, unknown>, run: (rowConnection: DBConnection) => Promise<unknown>): Promise<unknown> => {
+            try {
+                return await run(new DBConnection(new MockQueryRunner(() => [row])))
+            } catch (error) {
+                return (error as { errorReason?: { reason?: unknown } }).errorReason?.reason
+            }
+        }
+        const results = [
+            await reason({ id: 1, assigned: null }, (rowConnection) =>
+                rowConnection
+                    .selectFrom(t1)
+                    .leftJoin(lj2)
+                    .on(lj2.req.equals(t1.req))
+                    .select({ id: t1.req, assigned: rowConnection.argsAggregateRequired(lj2.req) })
+                    .groupBy('id')
+                    .executeSelectMany(),
+            ),
+            await reason({ id: 1, assigned: null }, (rowConnection) =>
+                rowConnection
+                    .selectFrom(t1)
+                    .leftJoin(lj2)
+                    .on(lj2.req.equals(t1.req))
+                    .select({ id: t1.req, assigned: rowConnection.ifValueAggregateRequired(lj2.req).trueWhenNoValue() })
+                    .groupBy('id')
+                    .executeSelectMany(),
+            ),
+            await reason({ highest: null }, (rowConnection) =>
+                rowConnection
+                    .selectFrom(t1)
+                    .where(t1.req.equals(-1))
+                    .select({ highest: rowConnection.maybeAggregateRequired(t1.req) })
+                    .executeSelectMany(),
+            ),
+        ]
+        expect(results).toEqual(['MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE', 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE', [{}]])
     })
 
     test('a-call-rejects-an-argument-of-another-data-type-or-optionality', () => {

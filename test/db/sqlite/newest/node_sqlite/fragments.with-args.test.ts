@@ -352,6 +352,29 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
+    test('build-aggregate-fragment-with-maybe-optional-args-declared-optional-is-optional-over-no-rows', async () => {
+        // The max of the priority, a required column, over no issue is null: the fragment declares it optional and it
+        // stays optional with a required argument, as the max of the library is
+        ctx.mockNext({ highest: null, libraryHighest: null })
+        const row = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(-1))
+            .select({
+                highest: ctx.conn.aggMaxColumnOptional(tIssue.priority),
+                libraryHighest: ctx.conn.max(tIssue.priority),
+            })
+            .executeSelectOne()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(priority) as highest, max(priority) as libraryHighest from issue where id = ?1"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            -1,
+          ]
+        `)
+        assertType<Exact<typeof row, { highest?: number; libraryHighest?: number }>>()
+        expect(row).toEqual({})
+    })
+
     test('build-fragment-with-args-arity-1-over-bigint-arg', async () => {
         // A 1-ary `buildFragmentWithArgs` whose single arg is a `bigint` —
         // exercises the bigint arg coercion. abs(-5) = 5n.
@@ -706,7 +729,7 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof r, number>>()
+        assertType<Exact<typeof r, number | null>>()
         expect(r).toBe(3)
     })
 
@@ -723,7 +746,7 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof r, number>>()
+        assertType<Exact<typeof r, number | null>>()
         expect(r).toBe(4)
     })
 
@@ -740,7 +763,7 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof r, number>>()
+        assertType<Exact<typeof r, number | null>>()
         expect(r).toBe(5)
     })
 
@@ -757,18 +780,17 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof r, number>>()
+        assertType<Exact<typeof r, number | null>>()
         expect(r).toBe(7)
     })
 
     // ── buildAggregateFragmentWithMaybeOptionalArgs: OPTIONAL-result branch.
-    // The five arity tests above pass only REQUIRED columns, so the result is
-    // always `number`. `buildAggregateFragmentWithMaybeOptionalArgs` is a
-    // distinct runtime impl whose optional-stamping fires when ANY passed
-    // value source is optional: feeding `tIssue.assigneeId` (an optional int
-    // column) flips the result to `number | null`. Issue 3 has a NULL
-    // assignee_id, so filtering to it makes `max(... assignee_id)` resolve
-    // NULL — the `| null` inhabitant realized in both modes. ──
+    // The arity tests above declare `max` optional, so their result is
+    // `number | null` even over REQUIRED columns (max over no rows is null);
+    // the count of arity 0 is declared required. Here the operand is optional:
+    // `tIssue.assigneeId` is NULL for issue 3, so filtering to it makes
+    // `max(... assignee_id)` resolve NULL — the `| null` inhabitant realized
+    // in both modes. ──
     test('aggregate-maybe-optional-arity-1-optional-operand-nullable', async () => {
         ctx.mockNext(null)
         const r = await ctx.conn

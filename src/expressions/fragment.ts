@@ -11,6 +11,7 @@ import type {
     ArgForFn,
     MapArgumentToValueSource,
     OptionalityOfArgumentGiven,
+    OptionalityOfMaybeOptionalCall,
     OptionalityOfRequiredArguments,
     ResultOfFragmentCall,
     SourceOfArgumentGiven,
@@ -577,14 +578,15 @@ export interface FragmentFunctionMaybeOptional1<NO_SOURCE extends NSource, A1, R
     /**
      * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
      * expression). The result is optional when an argument is: an optional value of the query, or a value that is
-     * null or undefined
+     * null or undefined. The result of an aggregate fragment is optional also when it is declared so, as `max` over no
+     * rows is null
      */
     <V1 extends TypeOfArgument<A1> | ArgBaseTypeForFn<A1>>(
         a1: V1,
     ): RemapValueSourceTypeWithOptionalType<
         SourceOfFragmentCall<NO_SOURCE, SourceOfArgumentGiven<V1>> | EXTRA_SOURCE,
         RESULT,
-        CombinedOptionalityOfUnion<OptionalityOfArgumentGiven<V1>>
+        OptionalityOfMaybeOptionalCall<EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalityOfArgumentGiven<V1>>>
     >
 }
 
@@ -592,7 +594,8 @@ export interface FragmentFunctionMaybeOptional2<NO_SOURCE extends NSource, A1, A
     /**
      * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
      * expression). The result is optional when an argument is: an optional value of the query, or a value that is
-     * null or undefined
+     * null or undefined. The result of an aggregate fragment is optional also when it is declared so, as `max` over no
+     * rows is null
      */
     <V1 extends TypeOfArgument<A1> | ArgBaseTypeForFn<A1>, V2 extends TypeOfArgument<A2> | ArgBaseTypeForFn<A2>>(
         a1: V1,
@@ -600,7 +603,7 @@ export interface FragmentFunctionMaybeOptional2<NO_SOURCE extends NSource, A1, A
     ): RemapValueSourceTypeWithOptionalType<
         SourceOfFragmentCall<NO_SOURCE, SourceOfArgumentGiven<V1> | SourceOfArgumentGiven<V2>> | EXTRA_SOURCE,
         RESULT,
-        CombinedOptionalityOfUnion<OptionalityOfArgumentGiven<V1> | OptionalityOfArgumentGiven<V2>>
+        OptionalityOfMaybeOptionalCall<EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalityOfArgumentGiven<V1> | OptionalityOfArgumentGiven<V2>>>
     >
 }
 
@@ -608,7 +611,8 @@ export interface FragmentFunctionMaybeOptional3<NO_SOURCE extends NSource, A1, A
     /**
      * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
      * expression). The result is optional when an argument is: an optional value of the query, or a value that is
-     * null or undefined
+     * null or undefined. The result of an aggregate fragment is optional also when it is declared so, as `max` over no
+     * rows is null
      */
     <
         V1 extends TypeOfArgument<A1> | ArgBaseTypeForFn<A1>,
@@ -621,7 +625,11 @@ export interface FragmentFunctionMaybeOptional3<NO_SOURCE extends NSource, A1, A
     ): RemapValueSourceTypeWithOptionalType<
         SourceOfFragmentCall<NO_SOURCE, SourceOfArgumentGiven<V1> | SourceOfArgumentGiven<V2> | SourceOfArgumentGiven<V3>> | EXTRA_SOURCE,
         RESULT,
-        CombinedOptionalityOfUnion<OptionalityOfArgumentGiven<V1> | OptionalityOfArgumentGiven<V2> | OptionalityOfArgumentGiven<V3>>
+        OptionalityOfMaybeOptionalCall<
+            EXTRA_SOURCE,
+            RESULT,
+            CombinedOptionalityOfUnion<OptionalityOfArgumentGiven<V1> | OptionalityOfArgumentGiven<V2> | OptionalityOfArgumentGiven<V3>>
+        >
     >
 }
 
@@ -629,7 +637,8 @@ export interface FragmentFunctionMaybeOptional4<NO_SOURCE extends NSource, A1, A
     /**
      * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
      * expression). The result is optional when an argument is: an optional value of the query, or a value that is
-     * null or undefined
+     * null or undefined. The result of an aggregate fragment is optional also when it is declared so, as `max` over no
+     * rows is null
      */
     <
         V1 extends TypeOfArgument<A1> | ArgBaseTypeForFn<A1>,
@@ -645,8 +654,12 @@ export interface FragmentFunctionMaybeOptional4<NO_SOURCE extends NSource, A1, A
         | SourceOfFragmentCall<NO_SOURCE, SourceOfArgumentGiven<V1> | SourceOfArgumentGiven<V2> | SourceOfArgumentGiven<V3> | SourceOfArgumentGiven<V4>>
         | EXTRA_SOURCE,
         RESULT,
-        CombinedOptionalityOfUnion<
-            OptionalityOfArgumentGiven<V1> | OptionalityOfArgumentGiven<V2> | OptionalityOfArgumentGiven<V3> | OptionalityOfArgumentGiven<V4>
+        OptionalityOfMaybeOptionalCall<
+            EXTRA_SOURCE,
+            RESULT,
+            CombinedOptionalityOfUnion<
+                OptionalityOfArgumentGiven<V1> | OptionalityOfArgumentGiven<V2> | OptionalityOfArgumentGiven<V3> | OptionalityOfArgumentGiven<V4>
+            >
         >
     >
 }
@@ -655,7 +668,8 @@ export interface FragmentFunctionMaybeOptional5<NO_SOURCE extends NSource, A1, A
     /**
      * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
      * expression). The result is optional when an argument is: an optional value of the query, or a value that is
-     * null or undefined
+     * null or undefined. The result of an aggregate fragment is optional also when it is declared so, as `max` over no
+     * rows is null
      */
     <
         V1 extends TypeOfArgument<A1> | ArgBaseTypeForFn<A1>,
@@ -676,12 +690,16 @@ export interface FragmentFunctionMaybeOptional5<NO_SOURCE extends NSource, A1, A
           >
         | EXTRA_SOURCE,
         RESULT,
-        CombinedOptionalityOfUnion<
-            | OptionalityOfArgumentGiven<V1>
-            | OptionalityOfArgumentGiven<V2>
-            | OptionalityOfArgumentGiven<V3>
-            | OptionalityOfArgumentGiven<V4>
-            | OptionalityOfArgumentGiven<V5>
+        OptionalityOfMaybeOptionalCall<
+            EXTRA_SOURCE,
+            RESULT,
+            CombinedOptionalityOfUnion<
+                | OptionalityOfArgumentGiven<V1>
+                | OptionalityOfArgumentGiven<V2>
+                | OptionalityOfArgumentGiven<V3>
+                | OptionalityOfArgumentGiven<V4>
+                | OptionalityOfArgumentGiven<V5>
+            >
         >
     >
 }

@@ -29,6 +29,24 @@ async function messageOf(run: () => Promise<unknown>): Promise<string | undefine
     }
 }
 
+// A value of the request that isn't what its type says, as JSON.parse or a framework hands it
+function valueFromTheRequest(value: unknown): number {
+    return Reflect.get({ value }, 'value')
+}
+
+function messageOfAnIntValue(value: unknown): Promise<string | undefined> {
+    const conn = connection()
+    const idFromTheRequest = valueFromTheRequest(value)
+    return messageOf(() => conn.selectFrom(tThing).where(tThing.id.equals(idFromTheRequest)).select({ id: tThing.id }).executeSelectMany())
+}
+
+function additionalErrorInTheStack(additional: unknown): string {
+    const error = new TsSqlQueryExecutionError(new QueryExecutionSource('The source'), { reason: 'UNSUPPORTED_QUERY' }, 'The query')
+    error.attachAdditionalError(additional, 'test')
+    const stack = error.stack ?? ''
+    return stack.slice(stack.indexOf('Additional error: '))
+}
+
 describe('ErrorMessageValues', () => {
     test('a-long-text-is-cut-in-the-message', async () => {
         const conn = connection()
@@ -91,9 +109,63 @@ describe('ErrorMessageValues', () => {
 
     test('a-text-of-characters-outside-the-basic-plane-is-cut-between-characters', async () => {
         const conn = connection()
-        const idFromTheRequest: number = JSON.parse(JSON.stringify('a' + '😀'.repeat(60)))
+        const idFromTheRequest: number = JSON.parse(JSON.stringify('a' + '😀'.repeat(150)))
         const message = await messageOf(() => conn.selectFrom(tThing).where(tThing.id.equals(idFromTheRequest)).select({ id: tThing.id }).executeSelectMany())
-        expect(message).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid int value to send to the db: a' + '😀'.repeat(49) + '… (121 characters)')
+        expect(message).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid int value to send to the db: a' + '😀'.repeat(99) + '… (151 characters)')
+    })
+
+    test('a-text-of-100-characters-outside-the-basic-plane-is-not-cut', async () => {
+        const conn = connection()
+        const idFromTheRequest: number = JSON.parse(JSON.stringify('😀'.repeat(100)))
+        const message = await messageOf(() => conn.selectFrom(tThing).where(tThing.id.equals(idFromTheRequest)).select({ id: tThing.id }).executeSelectMany())
+        expect(message).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid int value to send to the db: ' + '😀'.repeat(100))
+    })
+
+    test('an-object-whose-to-string-throws-is-written-by-the-name-of-its-class', async () => {
+        class Hostile {
+            toString(): string {
+                throw new Error('toString')
+            }
+        }
+        expect(await messageOfAnIntValue(new Hostile())).toBe(
+            'INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid int value to send to the db: an object of the class Hostile',
+        )
+    })
+
+    test('an-object-whose-getter-and-to-string-throw-is-written-by-the-name-of-its-class', async () => {
+        const hostile = {
+            get field(): string {
+                throw new Error('getter')
+            },
+            toString(): string {
+                throw new Error('toString')
+            },
+        }
+        expect(await messageOfAnIntValue(hostile)).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid int value to send to the db: an object of the class Object')
+    })
+
+    test('a-proxy-whose-traps-throw-is-written-as-an-object-in-the-stack', () => {
+        const hostile = new Proxy(
+            {},
+            {
+                get(): never {
+                    throw new Error('get')
+                },
+                getPrototypeOf(): never {
+                    throw new Error('getPrototypeOf')
+                },
+                ownKeys(): never {
+                    throw new Error('ownKeys')
+                },
+            },
+        )
+        expect(additionalErrorInTheStack(hostile)).toBe('Additional error: an object')
+    })
+
+    test('a-revoked-proxy-is-written-as-an-object-in-the-stack', () => {
+        const { proxy, revoke } = Proxy.revocable({}, {})
+        revoke()
+        expect(additionalErrorInTheStack(proxy)).toBe('Additional error: an object')
     })
 
     test('an-attached-value-that-is-not-an-error-is-cut-in-the-stack', () => {

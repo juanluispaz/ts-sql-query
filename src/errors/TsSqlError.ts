@@ -76,14 +76,14 @@ export class TsSqlQueryExecutionError extends TsSqlError {
     /** Adds the error of a rollback that failed after this error, in `rollbackError` and in the stack */
     attachRollbackError(error: unknown): this {
         defineHiddenProperty(this, 'rollbackError', error)
-        this.stack = this.stack + '\nRollback error: ' + (error instanceof Error ? error.stack : valueForMessage(error))
+        this.stack = this.stack + '\nRollback error: ' + stackOrValueOf(error)
         return this
     }
 
     /** Adds the error that ended the transaction, in `transactionError` and in the stack */
     attachTransactionError(error: unknown): this {
         defineHiddenProperty(this, 'transactionError', error)
-        this.stack = this.stack + '\nTransaction error: ' + (error instanceof Error ? error.stack : valueForMessage(error))
+        this.stack = this.stack + '\nTransaction error: ' + stackOrValueOf(error)
         return this
     }
 
@@ -102,7 +102,7 @@ export class TsSqlQueryExecutionError extends TsSqlError {
             name +
             ' processing in another handler.\n' +
             'Additional error: ' +
-            (additional instanceof Error ? additional.stack : valueForMessage(additional))
+            stackOrValueOf(additional)
         return this
     }
 }
@@ -143,4 +143,16 @@ function defineHiddenProperty(target: object, name: string, value: unknown): voi
         enumerable: false,
         configurable: true,
     })
+}
+
+/** The stack of an Error, else the value as a message writes it; never throws, not even with a revoked proxy */
+function stackOrValueOf(error: unknown): string | undefined {
+    try {
+        if (error instanceof Error) {
+            return error.stack
+        }
+    } catch {
+        // instanceof reads the prototype, which a proxy can refuse
+    }
+    return valueForMessage(error)
 }

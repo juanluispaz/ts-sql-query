@@ -109,6 +109,7 @@ import type {
     ValueSourceOf,
     TypedValueSource,
     IntOfQuery,
+    ConstValueSource,
 } from '../typeSystem/valueSource.js'
 import type { DataTypeName, DataTypeOfName, DataTypeValueOfName, DataTypeValueSourceOfName, DataTypeFragmentOfName } from '../typeSystem/dataTypeNames.js'
 import { DoubleType, IntType, type NumberType } from '../typeSystem/number.js'
@@ -726,7 +727,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         value: DataTypeValueOfName<TYPE>,
         type: TYPE,
         adapter?: TypeAdapter,
-    ): DataTypeValueSourceOfName<TYPE, NNoTableOrViewRequired<DB>, 'required'>
+    ): DataTypeValueSourceOfName<TYPE, NNoTableOrViewRequired<DB>, 'required'> & ConstValueSource
     /**
      * A value given from JavaScript, sent as a parameter, of the data type given (by its name or its class), converted
      * by the type adapter given. It can't be null or undefined: `optionalConst` takes them
@@ -735,7 +736,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         value: ValueTypeOf<TYPE>,
         type: TypeClass<TYPE>,
         adapter?: TypeAdapter,
-    ): ValueSource<NNoTableOrViewRequired<DB>, TYPE, 'required'>
+    ): ValueSource<NNoTableOrViewRequired<DB>, TYPE, 'required'> & ConstValueSource
     const(value: any, type: string | AnyTypeClass, adapter?: TypeAdapter): any {
         // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         return newSqlOperationConstValueSource(value, adaptedTypeClassOf(dataTypeClassFrom(type), adapter), 'required')
@@ -749,7 +750,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         value: DataTypeValueOfName<TYPE> | null | undefined,
         type: TYPE,
         adapter?: TypeAdapter,
-    ): DataTypeValueSourceOfName<TYPE, NNoTableOrViewRequired<DB>, 'optional'>
+    ): DataTypeValueSourceOfName<TYPE, NNoTableOrViewRequired<DB>, 'optional'> & ConstValueSource
     /**
      * As `const`, a value given from JavaScript that can be null or undefined, sent as a parameter (null for both): the
      * value source is optional
@@ -758,7 +759,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         value: ValueTypeOf<TYPE> | null | undefined,
         type: TypeClass<TYPE>,
         adapter?: TypeAdapter,
-    ): ValueSource<NNoTableOrViewRequired<DB>, TYPE, 'optional'>
+    ): ValueSource<NNoTableOrViewRequired<DB>, TYPE, 'optional'> & ConstValueSource
     optionalConst(value: any, type: string | AnyTypeClass, adapter?: TypeAdapter): any {
         // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         return newSqlOperationConstValueSource(value, adaptedTypeClassOf(dataTypeClassFrom(type), adapter), 'optional')

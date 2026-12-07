@@ -2,21 +2,23 @@
 // builder paths that `select.allow-when.composition.test.ts` does not
 // reach: the walk of the gates over a gated value source in
 //
+//   - `.limit(...)` and `.offset(...)` (they also accept an integer of the query),
 //   - a `customizeQuery({...})` raw-fragment hook, and
 //   - a COMPOUND query (`union`/`unionAll`/...) — a gated column in either
 //     member, members built with `subSelectUsing(...)` over an open or a
-//     gated CTE, a gated value source in the compound's `.orderBy(...)`, and
-//     open gates in the compound's `customizeQuery(...)` fragments.
-//
-// The tests of a gated `.limit(...)` or `.offset(...)` are commented out:
-// MySQL and MariaDB take only a number there.
+//     gated CTE, a gated value source in the compound's `.orderBy(...)`, a
+//     gated `.limit(...)` on the compound itself, and open gates in the
+//     compound's `customizeQuery(...)` fragments.
 //
 // These pin the introspection walker (the planned `query.isAllowed()`
 // API, exercised here through the `isQueryAllowed` test seam — see
 // test/lib/queryIntrospection.ts) over query shapes it had no coverage for. The
-// walker runs entirely client-side and renders no SQL.
+// walker runs entirely client-side and renders no SQL. The tests of a gated
+// limit or offset also execute the query: an open gate gives the SQL and the
+// rows, a closed one rejects before any SQL is sent.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
+import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { isQueryAllowed } from '../../../../lib/queryIntrospection.js'
 import { tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
@@ -28,33 +30,27 @@ describe(ctx.label, () => {
         ctx.reset()
     })
 
-    // NOT-APPLICABLE: MySQL and MariaDB take only a number in limit and offset: a value of the query is not typed there
-    /*
     test('allow-when/limit-gated-open-reports-allowed', async () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const query = connection.selectFrom(tProject)
-            .select({ id: tProject.id })
-            .orderBy('id')
-            .limit(connection.const(10, 'int').allowWhen(true, 'limit gate'))
+        const query = connection.selectFrom(tProject).select({ id: tProject.id }).orderBy('id').limit(connection.const(10, 'int').allowWhen(true, 'limit gate'))
         expect(isQueryAllowed(query)).toBe(true)
 
         const rows = await query.executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot()
-        expect(ctx.lastParams).toMatchInlineSnapshot()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project order by id limit ?"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            10,
+          ]
+        `)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
         expect(rows).toEqual(expected)
     })
-    */
 
-    // NOT-APPLICABLE: MySQL and MariaDB take only a number in limit and offset: a value of the query is not typed there
-    /*
     test('allow-when/limit-gated-closed-reports-disallowed', async () => {
         const connection = ctx.conn
-        const query = connection.selectFrom(tProject)
-            .select({ id: tProject.id })
-            .limit(connection.const(10, 'int').allowWhen(false, 'limit gate blocks'))
+        const query = connection.selectFrom(tProject).select({ id: tProject.id }).limit(connection.const(10, 'int').allowWhen(false, 'limit gate blocks'))
         expect(isQueryAllowed(query)).toBe(false)
 
         let thrown: unknown
@@ -67,13 +63,11 @@ describe(ctx.label, () => {
         expect((thrown as Error).message).toContain('limit gate blocks')
         expect(ctx.lastSql).toBe('')
     })
-    */
 
-    // NOT-APPLICABLE: MySQL and MariaDB take only a number in limit and offset: a value of the query is not typed there
-    /*
     test('allow-when/offset-gated-closed-reports-disallowed', async () => {
         const connection = ctx.conn
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
             .limit(10)
             .offset(connection.const(5, 'int').allowWhen(false, 'offset gate blocks'))
@@ -89,15 +83,13 @@ describe(ctx.label, () => {
         expect((thrown as Error).message).toContain('offset gate blocks')
         expect(ctx.lastSql).toBe('')
     })
-    */
 
-    // NOT-APPLICABLE: MySQL and MariaDB take only a number in limit and offset: a value of the query is not typed there
-    /*
     test('allow-when/offset-gated-open-reports-allowed', async () => {
         const expected = [{ id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
             .orderBy('id')
             .limit(10)
@@ -105,12 +97,16 @@ describe(ctx.label, () => {
         expect(isQueryAllowed(query)).toBe(true)
 
         const rows = await query.executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot()
-        expect(ctx.lastParams).toMatchInlineSnapshot()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project order by id limit ? offset ?"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            10,
+            2,
+          ]
+        `)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
         expect(rows).toEqual(expected)
     })
-    */
 
     test('allow-when/customize-query-gated-closed-reports-disallowed', () => {
         // A gated value source embedded in a customizeQuery raw fragment:
@@ -156,17 +152,13 @@ describe(ctx.label, () => {
         expect(isQueryAllowed(query)).toBe(true)
     })
 
-    // NOT-APPLICABLE: MySQL and MariaDB take only a number in limit and offset: a value of the query is not typed there
-    /*
     test('allow-when/compound-limit-gated-closed-reports-disallowed', async () => {
         // A gated `.limit(...)` applied to the COMPOUND result.
         const connection = ctx.conn
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
-            .union(
-                connection.selectFrom(tIssue)
-                    .select({ id: tIssue.id }),
-            )
+            .union(connection.selectFrom(tIssue).select({ id: tIssue.id }))
             .limit(connection.const(10, 'int').allowWhen(false, 'compound limit gate blocks'))
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -180,32 +172,30 @@ describe(ctx.label, () => {
         expect((thrown as Error).message).toContain('compound limit gate blocks')
         expect(ctx.lastSql).toBe('')
     })
-    */
 
-    // NOT-APPLICABLE: MySQL and MariaDB take only a number in limit and offset: a value of the query is not typed there
-    /*
     test('allow-when/compound-limit-gated-open-reports-allowed', async () => {
         // An open gate in the `.limit(...)` of the COMPOUND result.
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
-            .union(
-                connection.selectFrom(tIssue)
-                    .select({ id: tIssue.id }),
-            )
+            .union(connection.selectFrom(tIssue).select({ id: tIssue.id }))
             .orderBy('id')
             .limit(connection.const(2, 'int').allowWhen(true, 'compound limit gate'))
         expect(isQueryAllowed(query)).toBe(true)
 
         const rows = await query.executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot()
-        expect(ctx.lastParams).toMatchInlineSnapshot()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project union select id as id from issue order by id limit ?"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            2,
+          ]
+        `)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
         expect(rows).toEqual(expected)
     })
-    */
 
     test('allow-when/compound-first-member-gated-closed-reports-disallowed', () => {
         // The gate sits in the FIRST member, so the walk must not skip it on

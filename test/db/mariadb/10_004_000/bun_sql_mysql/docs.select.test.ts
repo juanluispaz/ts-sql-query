@@ -354,7 +354,7 @@ describe(ctx.label, () => {
         expect(issues).toEqual(expected)
     })
 
-    // NOT-APPLICABLE: MySQL and MariaDB take only a number in limit and offset: a value of the query is not typed there
+    // NOT-APPLICABLE: MySQL and MariaDB take only a number or a const in limit and offset: an operation or a subquery is not typed there
     /*
     test('docs:select/limit-value-of-the-query', async () => {
         // Section "Limit and offset": a subquery that doesn't refer to the query as the limit.

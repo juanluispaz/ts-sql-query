@@ -3,7 +3,7 @@ import { ComparableType } from './comparable.js'
 import type { IntType } from './number.js'
 import type { NumberOperand, OptionalityOf, SourceOf, DataTypeOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { CombinedOptionality, TypedValueSource } from './valueSource.js'
-import type { additiveValueSource, integerValueSource } from '../vocabulary/marks.js'
+import type { additiveValueSource, integerValueSource, sourceKind } from '../vocabulary/marks.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import { registeredDataType } from './dataTypeRegistry.js'
 import { typeClassOf, computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
@@ -22,6 +22,14 @@ export interface AdditiveValueSourceLike<SOURCE extends NSource> extends TypedVa
  */
 export interface IntegerValueSourceLike<SOURCE extends NSource> extends TypedValueSource<SOURCE, any, 'required'> {
     [integerValueSource]: 'IntegerValueSource'
+}
+
+/**
+ * What limit and offset take on MySQL and MariaDB besides a number: an integer of that source given with `const`, which
+ * is written as a parameter; those databases reject an expression or a subquery there
+ */
+export interface ConstIntegerValueSourceLike<SOURCE extends NSource> extends IntegerValueSourceLike<SOURCE> {
+    [sourceKind]: 'const'
 }
 
 /** A number: the root of the numbers */

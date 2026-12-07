@@ -25,7 +25,7 @@ import type {
     RemapValueSourceTypeWithOptionalType,
 } from '../typeSystem/base.js'
 import type { IntType } from '../typeSystem/number.js'
-import type { IntegerValueSourceLike } from '../typeSystem/numeric.js'
+import type { ConstIntegerValueSourceLike, IntegerValueSourceLike } from '../typeSystem/numeric.js'
 import type { AnyValueSource, ExecutableSelectQueryLike, ValueSourceOf, ValueSourceValueTypeForResult, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import type { BooleanType } from '../typeSystem/logical.js'
@@ -144,11 +144,11 @@ type IsAny<CLAUSES> = boolean extends (CLAUSES extends never ? true : false) ? t
 type First<A extends string, B extends string> = [A] extends [never] ? B : A
 
 /**
- * What limit and offset take besides a number: an integer of the query of no table that is never null. Not on MySQL and
- * MariaDB, whose limit takes only a number or a parameter: a value source there can't tell a const from an operation
+ * What limit and offset take besides a number: an integer of the query of no table that is never null. On MySQL and
+ * MariaDB, only one given with `const`: their limit takes a number or a parameter, never an expression nor a subquery
  */
 type LimitValueSource<REQUIRED extends HasSource<any>> = [REQUIRED] extends [OfDB<'mySql' | 'mariaDB'>]
-    ? NotOnThisDatabase<REQUIRED, 'a value of the query in limit or offset', 'Oracle, PostgreSQL, SQLite and SQL Server', 'Give it a number'>
+    ? ConstIntegerValueSourceLike<NNoTableOrViewRequiredFrom<REQUIRED[typeof source]>>
     : IntegerValueSourceLike<NNoTableOrViewRequiredFrom<REQUIRED[typeof source]>>
 type NeedsColumns<CLAUSES, WHAT extends string> = 'select' extends CLAUSES
     ? never
@@ -452,7 +452,8 @@ export interface SelectExpression<FROM extends HasSource<any>, REQUIRED extends 
     /**
      * Returns at most that number of rows. It applies after the order: without an `orderBy`, the database decides which
      * rows. A number, or an integer of the query that refers to no table and is never null (a `const`, an operation of
-     * them, a subquery that doesn't refer to this query); MySQL and MariaDB take only a number. Written once
+     * them, a subquery that doesn't refer to this query); MySQL and MariaDB take only a number or a `const`. Written
+     * once
      */
     limit: Gate<
         CLAUSES,
@@ -468,8 +469,8 @@ export interface SelectExpression<FROM extends HasSource<any>, REQUIRED extends 
     /**
      * Skips that number of rows. It applies after the order: without an `orderBy`, the database decides which rows. It
      * doesn't need a `limit`. A number, or an integer of the query that refers to no table and is never null (a
-     * `const`, an operation of them, a subquery that doesn't refer to this query); MySQL and MariaDB take only a number.
-     * Written once
+     * `const`, an operation of them, a subquery that doesn't refer to this query); MySQL and MariaDB take only a number
+     * or a `const`. Written once
      */
     offset: Gate<
         CLAUSES,
@@ -734,8 +735,8 @@ export interface CompoundSelectExpression<REQUIRED extends HasSource<any>, CLAUS
     /**
      * Returns at most that number of rows. It applies after the order: without an `orderBy`, the database decides which
      * rows. A number, or an integer of the query that refers to no table and is never null (a `const`, an operation of
-     * them, a subquery that doesn't refer to this query); MySQL and MariaDB take only a number. Written once. It applies
-     * to the whole compound select
+     * them, a subquery that doesn't refer to this query); MySQL and MariaDB take only a number or a `const`. Written
+     * once. It applies to the whole compound select
      */
     limit: Gate<
         CLAUSES,
@@ -751,8 +752,8 @@ export interface CompoundSelectExpression<REQUIRED extends HasSource<any>, CLAUS
     /**
      * Skips that number of rows. It applies after the order: without an `orderBy`, the database decides which rows. It
      * doesn't need a `limit`. A number, or an integer of the query that refers to no table and is never null (a
-     * `const`, an operation of them, a subquery that doesn't refer to this query); MySQL and MariaDB take only a number.
-     * Written once. It applies to the whole compound select
+     * `const`, an operation of them, a subquery that doesn't refer to this query); MySQL and MariaDB take only a number
+     * or a `const`. Written once. It applies to the whole compound select
      */
     offset: Gate<
         CLAUSES,

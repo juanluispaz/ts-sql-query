@@ -243,14 +243,31 @@ function _typeNegatives() {
     // @ts-expect-error string passed to offset
     void connection.selectFrom(tProject).select({ id: tProject.id }).limit(5).offset('a')
 
-    // Rule: limit() and offset() take only a number on MySQL: its limit takes a
-    // number or a parameter, never an expression nor a subquery.
-    // @ts-expect-error a const in limit
-    void connection.selectFrom(tProject).select({ id: tProject.id }).limit(connection.const(5, 'int'))
-    // @ts-expect-error a const in offset
-    void connection.selectFrom(tProject).select({ id: tProject.id }).offset(connection.const(5, 'int'))
-    // @ts-expect-error a const in the limit of a compound select
-    void connection.selectFrom(tProject).select({ id: tProject.id }).union(connection.selectFrom(tIssue).select({ id: tIssue.id })).limit(connection.const(5, 'int'))
+    // Rule: limit() and offset() take, besides a number, only an integer given with const on MySQL: its
+    // limit takes a number or a parameter, never an expression nor a subquery.
+    // @ts-expect-error an operation of consts in limit
+    void connection.selectFrom(tProject).select({ id: tProject.id }).limit(connection.const(5, 'int').add(connection.const(1, 'int')))
+    // @ts-expect-error an operation of consts in offset
+    void connection.selectFrom(tProject).select({ id: tProject.id }).offset(connection.const(5, 'int').multiply(2))
+    // @ts-expect-error a subquery in limit
+    void connection.selectFrom(tProject).select({ id: tProject.id }).limit(connection.subSelectUsing().from(tIssue).selectOneColumn(connection.countAll()).forUseAsInlineQueryValue())
+    // @ts-expect-error an operation of consts in the limit of a compound select
+    void connection.selectFrom(tProject).select({ id: tProject.id }).union(connection.selectFrom(tIssue).select({ id: tIssue.id })).limit(connection.const(5, 'int').add(1))
+    // @ts-expect-error a column of a table in limit
+    void connection.selectFrom(tProject).select({ id: tProject.id }).limit(tProject.id)
+    // @ts-expect-error an optional value in limit
+    void connection.selectFrom(tProject).select({ id: tProject.id }).limit(connection.optionalConst(5, 'int'))
+    // @ts-expect-error a string value in limit
+    void connection.selectFrom(tProject).select({ id: tProject.id }).limit(connection.const('5', 'string'))
+    // @ts-expect-error a double in offset
+    void connection.selectFrom(tProject).select({ id: tProject.id }).offset(connection.const(5, 'double'))
+    // @ts-expect-error a real number of the user in limit
+    void connection.selectFrom(tProject).select({ id: tProject.id }).limit(connection.const(5, MoneyType))
+    // A const of an int, a bigint and an integer of the user is accepted, also with a gate and in a compound select
+    void connection.selectFrom(tProject).select({ id: tProject.id }).limit(connection.const(5, 'int')).offset(connection.const(1n, 'bigint'))
+    void connection.selectFrom(tProject).select({ id: tProject.id }).limit(connection.const(5, CentsType))
+    void connection.selectFrom(tProject).select({ id: tProject.id }).limit(connection.const(5, 'int').allowWhen(true, 'a gate'))
+    void connection.selectFrom(tProject).select({ id: tProject.id }).union(connection.selectFrom(tIssue).select({ id: tIssue.id })).limit(connection.const(5, 'int')).offset(connection.const(1, 'int'))
 
     // Rule: equalsIfValue accepts a nullable value but the type must still
     // match the column's underlying type.

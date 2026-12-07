@@ -10,7 +10,16 @@
 // one given to `allowWhen`, arrives as it is.
 
 import { afterAll, ApplicationError, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlProcessingError, TsSqlQueryExecutionError, MockQueryRunner, sync, type TypeAdapter } from '#ts-sql-query'
+import {
+    TsSqlProcessingError,
+    TsSqlQueryExecutionError,
+    MockQueryRunner,
+    sync,
+    type TypeAdapter,
+    type ExecutableQueryType,
+    type QueryContext,
+    type QueryResultOf,
+} from '#ts-sql-query'
 import { SynchronousPromise } from 'synchronous-promise'
 import { DBConnection, tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
@@ -173,11 +182,16 @@ describe(ctx.label, () => {
     test('a-runner-throwing-when-it-executes-a-select-is-wrapped', () => {
         const runnerError = new ApplicationError('driver failure')
         class ThrowingRunner extends MockQueryRunner {
-            override executeQuery(...args: Parameters<MockQueryRunner['executeQuery']>): ReturnType<MockQueryRunner['executeQuery']> {
-                if (args[0] === 'selectManyRows') {
+            override executeQuery<TYPE extends ExecutableQueryType>(
+                queryType: TYPE,
+                query: string,
+                params: readonly unknown[],
+                context: QueryContext,
+            ): Promise<QueryResultOf<TYPE>> {
+                if (queryType === 'selectManyRows') {
                     throw runnerError
                 }
-                return super.executeQuery(...args)
+                return super.executeQuery(queryType, query, params, context)
             }
         }
         const connection = new DBConnection(new ThrowingRunner(() => [], { promise: SynchronousPromise }), Number.POSITIVE_INFINITY)
@@ -189,11 +203,16 @@ describe(ctx.label, () => {
     test('a-runner-throwing-when-it-executes-the-count-is-wrapped', () => {
         const runnerError = new ApplicationError('driver failure')
         class ThrowingRunner extends MockQueryRunner {
-            override executeQuery(...args: Parameters<MockQueryRunner['executeQuery']>): ReturnType<MockQueryRunner['executeQuery']> {
-                if (args[0] === 'selectOneColumnOneRow') {
+            override executeQuery<TYPE extends ExecutableQueryType>(
+                queryType: TYPE,
+                query: string,
+                params: readonly unknown[],
+                context: QueryContext,
+            ): Promise<QueryResultOf<TYPE>> {
+                if (queryType === 'selectOneColumnOneRow') {
                     throw runnerError
                 }
-                return super.executeQuery(...args)
+                return super.executeQuery(queryType, query, params, context)
             }
         }
         const connection = new DBConnection(new ThrowingRunner(() => [], { promise: SynchronousPromise }), Number.POSITIVE_INFINITY)

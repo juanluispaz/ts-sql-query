@@ -26,8 +26,12 @@ export interface ReservedConnectionBackConfig {
     isolationLevelReserves?: boolean | undefined
 }
 
-/** How long the next query waits for the connection before the test says it didn't go back */
-const WAIT_MS = 5_000
+/**
+ * How long the next query waits for the connection before the test says it didn't go back: a release gives it back at
+ * once, and the collector of Bun gives back one nobody released in about a second, so a longer wait would let a test
+ * pass for that reason
+ */
+const WAIT_MS = 400
 
 export function describeReservedConnectionBack(config: ReservedConnectionBackConfig): void {
     describe.skipIf(!config.realEnabled)(config.label + ': the reserved connection goes back to the pool', () => {

@@ -289,7 +289,7 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('pg: the
                     { id: 2, ts: '2024-01-14 10:15:30.123' },
                 ],
                 read: '2024-01-14T09:15:30.123Z',
-                where: 'select id as "id" from hand_moment where ts = $1::timestamptz order by id',
+                where: 'select id as id from hand_moment where ts = $1::timestamptz order by id',
                 found: [{ id: 1 }, { id: 2 }],
             })
         } finally {
@@ -336,7 +336,7 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('p
                     { id: 2, ts: '2024-01-14 10:15:30.123' },
                 ],
                 read: '2024-01-14T09:15:30.123Z',
-                where: 'select id as "id" from hand_moment where ts = $1 order by id',
+                where: 'select id as id from hand_moment where ts = $1 order by id',
                 found: [{ id: 1 }, { id: 2 }],
             })
         } finally {

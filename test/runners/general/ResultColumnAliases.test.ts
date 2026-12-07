@@ -1,0 +1,89 @@
+// The alias of each column of the result of a query of the library is the one addResultColumn of its query runner
+// gives, written wherever the SQL names that column (the arms of a compound select, its order by, the returning of an
+// insert). SQL written by hand with the context of the connection gets the alias the library writes; with the loose
+// context, the name always quoted.
+
+import { describe, expect, test } from '../../lib/testRunner.js'
+import { MockQueryRunner, Table, createQueryContext, type DataTypeClass, type DataTypeName, type QueryContext } from '#ts-sql-query'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { MySqlConnection } from '#ts-sql-query/mysql'
+import { OracleConnection } from '#ts-sql-query/oracle'
+import { SqlServerConnection } from '#ts-sql-query/sqlserver'
+import { SqliteConnection } from '#ts-sql-query/sqlite'
+import { MariaDBConnection } from '#ts-sql-query/mariadb'
+
+class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
+
+const tCustomer = new (class TCustomer extends Table<DBConnection, 'TCustomer'> {
+    id = this.primaryKey('id', 'int')
+    firstName = this.column('first_name', 'string')
+    constructor() {
+        super('customer')
+    }
+})()
+
+/** A query runner that writes each alias of a column of the result in upper case */
+class UpperCaseAliasRunner extends MockQueryRunner {
+    readonly declared: string[] = []
+    override addResultColumn(name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        super.addResultColumn(name, type, context)
+        this.declared.push(name)
+        return '"' + name.toUpperCase() + '"'
+    }
+}
+
+describe('ResultColumnAliases', () => {
+    test('a-query-of-the-library-writes-the-alias-its-query-runner-gives', async () => {
+        const queries: string[] = []
+        const runner = new UpperCaseAliasRunner((type, query) => {
+            queries.push(query)
+            return type === 'selectManyRows' ? [] : undefined
+        })
+        const conn = new DBConnection(runner)
+        await conn
+            .selectFrom(tCustomer)
+            .select({ id: tCustomer.id, name: tCustomer.firstName })
+            .union(conn.selectFrom(tCustomer).select({ id: tCustomer.id, name: tCustomer.firstName }))
+            .orderBy('name')
+            .executeSelectMany()
+        await conn.insertInto(tCustomer).set({ id: 1, firstName: 'a' }).returning({ id: tCustomer.id }).executeInsertNoneOrOne()
+        expect(queries).toEqual([
+            'select id as "ID", first_name as "NAME" from customer union select id as "ID", first_name as "NAME" from customer order by "NAME"',
+            'insert into customer (id, first_name) values ($1, $2) returning id as "ID"',
+        ])
+        // Declared once for each construction, in the order of the columns of the result
+        expect(runner.declared).toEqual(['id', 'name', 'id'])
+    })
+
+    test('sql-written-by-hand-gets-the-alias-the-library-writes-with-the-context-of-the-connection', () => {
+        const names = ['id', 'firstName', 'Mixed Case', 'select']
+        const connections = {
+            mariaDB: new (class extends MariaDBConnection<'C'> {})(new MockQueryRunner(() => undefined, { database: 'mariaDB' })),
+            mySql: new (class extends MySqlConnection<'C'> {})(new MockQueryRunner(() => undefined, { database: 'mySql' })),
+            oracle: new (class extends OracleConnection<'C'> {})(new MockQueryRunner(() => undefined, { database: 'oracle' })),
+            postgreSql: new (class extends PostgreSqlConnection<'C'> {})(new MockQueryRunner(() => undefined, { database: 'postgreSql' })),
+            sqlite: new (class extends SqliteConnection<'C'> {})(new MockQueryRunner(() => undefined, { database: 'sqlite' })),
+            sqlServer: new (class extends SqlServerConnection<'C'> {})(new MockQueryRunner(() => undefined, { database: 'sqlServer' })),
+        }
+        const aliases: { [database: string]: { connection: string[]; loose: string[] } } = {}
+        for (const [database, connection] of Object.entries(connections)) {
+            const context = connection.createQueryContext()
+            const loose = createQueryContext()
+            aliases[database] = {
+                connection: names.map((name) => connection.queryRunner.addResultColumn(name, 'string', context)),
+                loose: names.map((name) => connection.queryRunner.addResultColumn(name, 'string', loose)),
+            }
+            expect(context.resultColumns?.map((column) => column.name)).toEqual(names)
+        }
+        // The library quotes a name only when it must: a reserved word, a name with a space, and on PostgreSQL and Oracle a
+        // name the database would write in another case
+        expect(aliases).toEqual({
+            mariaDB: { connection: ['id', 'firstName', '`Mixed Case`', '`select`'], loose: ['`id`', '`firstName`', '`Mixed Case`', '`select`'] },
+            mySql: { connection: ['id', 'firstName', '`Mixed Case`', '`select`'], loose: ['`id`', '`firstName`', '`Mixed Case`', '`select`'] },
+            oracle: { connection: ['"id"', '"firstName"', '"Mixed Case"', '"select"'], loose: ['"id"', '"firstName"', '"Mixed Case"', '"select"'] },
+            postgreSql: { connection: ['id', '"firstName"', '"Mixed Case"', '"select"'], loose: ['"id"', '"firstName"', '"Mixed Case"', '"select"'] },
+            sqlite: { connection: ['id', 'firstName', '"Mixed Case"', '"select"'], loose: ['"id"', '"firstName"', '"Mixed Case"', '"select"'] },
+            sqlServer: { connection: ['id', 'firstName', '[Mixed Case]', '[select]'], loose: ['[id]', '[firstName]', '[Mixed Case]', '[select]'] },
+        })
+    })
+})

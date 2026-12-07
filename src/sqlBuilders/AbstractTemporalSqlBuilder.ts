@@ -25,7 +25,7 @@ import {
     type PlainTemporalFields,
 } from '../typeSystem/temporalOptions/plainTemporalFields.js'
 import { dateOfStoredTimesOf, dayOfStoredYearMonthsOf, yearOfStoredMonthDaysOf } from '../values/temporal/temporalReference.js'
-import { plainTemporalRoundingOf, type PlainTemporalRounding } from '../typeSystem/temporalOptions/plainTemporalRounding.js'
+import { plainTemporalRoundingOf, type PlainTemporalRounding, type PlainTemporalRoundingMode } from '../typeSystem/temporalOptions/plainTemporalRounding.js'
 import type { ZonedInterpretation } from '../typeSystem/temporalOptions/zonedOptions.js'
 import { plainTemporalDifferenceOf } from '../typeSystem/temporalOptions/plainTemporalDifference.js'
 import { reusedConstOf } from '../nodes/constants.js'
@@ -518,7 +518,7 @@ export abstract class AbstractTemporalSqlBuilder<
         return this._zonedDateTimeUnsupported()
     }
     /** Rounded to a day, as Temporal's `round('day')`: the start of its day or of the next one in its zone */
-    _zonedRoundToDay(_context: SqlBuildContext, _valueSource: SqlPart, _value: any, _typeClass: DataTypeClass): string {
+    _zonedRoundToDay(_context: SqlBuildContext, _valueSource: SqlPart, _value: PlainTemporalRoundingMode, _typeClass: DataTypeClass): string {
         return this._zonedDateTimeUnsupported()
     }
     /**

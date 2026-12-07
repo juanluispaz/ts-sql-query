@@ -40,6 +40,7 @@ import { AbstractTemporalSqlBuilder } from './AbstractTemporalSqlBuilder.js'
 import { SqlPart, operandOf } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
+import { valueForMessage } from '../values/plainObjects.js'
 
 function isIntersectOperator(operator: CompoundOperator): boolean {
     return operator === 'intersect' || operator === 'intersectAll'
@@ -284,7 +285,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             default:
                 throw new TsSqlProcessingError(
                     { reason: 'INTERNAL', internalErrorType: 'invalid compound operator', operator: compoundOperator },
-                    'Invalid compound operator: ' + compoundOperator,
+                    'Invalid compound operator: ' + valueForMessage(compoundOperator),
                 )
         }
     }
@@ -373,7 +374,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 default:
                     throw new TsSqlProcessingError(
                         { reason: 'INTERNAL', internalErrorType: 'invalid join type', joinType: join.joinType },
-                        'Invalid join type: ' + join.joinType,
+                        'Invalid join type: ' + valueForMessage(join.joinType),
                     )
             }
             fromJoins += this._appendTableOrViewName(join.tableOrView, context)
@@ -1041,7 +1042,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             default:
                 throw new TsSqlProcessingError(
                     { reason: 'INVALID_ORDER_BY_ORDERING', column: this._appendOrderByColumnAlias(entry, query, context), ordering: order },
-                    'Invalid order by: ' + order,
+                    'Invalid order by: ' + valueForMessage(order),
                 )
         }
     }
@@ -1095,7 +1096,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             default:
                 throw new TsSqlProcessingError(
                     { reason: 'INVALID_ORDER_BY_ORDERING', column: this._appendOrderByColumnAlias(entry, query, context), ordering: order },
-                    'Invalid order by: ' + order,
+                    'Invalid order by: ' + valueForMessage(order),
                 )
         }
     }

@@ -3,6 +3,7 @@ import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, RollbackOpt
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { TransactionOutcome } from './transactionOutcome.js'
 import { existingQueryContextOf } from './QueryContextImpl.js'
+import { valueForMessage } from '../values/plainObjects.js'
 
 /**
  * The base of a query runner over one connection of a driver. It executes each type of query with three primitives a
@@ -69,7 +70,9 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
             case 'executeConnectionConfiguration':
                 return this.executeMutation(query, params).then(nothing)
             default:
-                return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'Unknown type of query: ' + queryType))
+                return this.createRejectedPromise(
+                    new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'Unknown type of query: ' + valueForMessage(queryType)),
+                )
         }
     }
 

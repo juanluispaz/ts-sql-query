@@ -254,9 +254,9 @@ function extensionConditionOf(extensionResult: unknown, value: unknown, path: st
             'Invalid return type for the ' +
                 (isRule ? 'rule ' + name + ' at ' + path : 'extension ' + path) +
                 '. Expected a boolean value source, but found ' +
-                extensionResult +
+                valueForMessage(extensionResult) +
                 '. Processed value: ' +
-                value,
+                valueForMessage(value),
         )
     } else {
         const nodeValueSource = asNodeValueSource(extensionResult)
@@ -278,7 +278,7 @@ function extensionConditionOf(extensionResult: unknown, value: unknown, path: st
                 '. Expected a boolean value source, but found a value source with type ' +
                 returnedTypeName +
                 '. Processed value: ' +
-                value,
+                valueForMessage(value),
         )
     }
     const details: ExtensionErrorDetails = isRule
@@ -318,7 +318,7 @@ function conditionOf(result: unknown, value: unknown, column: string, key: strin
                 '. Expected a boolean value source, but found a value source with type ' +
                 returnedTypeName +
                 '. Processed value: ' +
-                value,
+                valueForMessage(value),
         )
     }
     throw new TsSqlProcessingError(
@@ -328,9 +328,9 @@ function conditionOf(result: unknown, value: unknown, column: string, key: strin
             ' at ' +
             column +
             '. Expected a boolean value source, but found ' +
-            result +
+            valueForMessage(result) +
             '. Processed value: ' +
-            value,
+            valueForMessage(value),
     )
 }
 

@@ -129,6 +129,9 @@
                 "typescript/no-misused-promises": "error",
                 "typescript/no-base-to-string": "error",
                 "typescript/restrict-template-expressions": "error",
+                // What restrict-template-expressions checks in a template, in a concatenation: a value of an unknown
+                // type in a message goes through valueForMessage, never as [object Object]
+                "typescript/restrict-plus-operands": "error",
                 "typescript/only-throw-error": "error",
                 "typescript/require-array-sort-compare": "error",
                 "typescript/prefer-promise-reject-errors": "error",

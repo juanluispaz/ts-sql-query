@@ -22,6 +22,7 @@ import { allValuesFromSameLeftJoin } from '../tables/columnsFrom.js'
 import { LibraryObject } from '../nodes/queryPart.js'
 import type { QueryData } from '../nodes/QueryData.js'
 import { impl } from '../nodes/impl.js'
+import { valueForMessage } from '../values/plainObjects.js'
 
 // See README.md, "`derive` and the copy constructors"
 export interface QueryCopyConstructor<T> {
@@ -457,7 +458,7 @@ function transformAggregatedArray(
             if (index !== undefined) {
                 errorMessage += ' at index `' + index + '`'
             }
-            errorMessage += '. ' + e + '. JSON: ' + value
+            errorMessage += '. ' + valueForMessage(e) + '. JSON: ' + valueForMessage(value)
             throw new TsSqlProcessingError(
                 {
                     reason: 'INVALID_JSON_RECEIVED_FROM_DATABASE',

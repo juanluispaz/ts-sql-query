@@ -34,6 +34,7 @@ import { oracleOutBindParam } from './oracle/oracleParamMetadata.js'
 import { bunSqlMySqlSendsAsText, mySqlMariaDBPlaceholder } from './mySqlMariaDB/mySqlMariaDBParamTypes.js'
 import { isPostgreSqlZonedParam, postgreSqlParamTypeOfSqlDataType, postgreSqlPlaceholder, postgreSqlZonedTimeCast } from './postgreSql/postgreSqlParamTypes.js'
 import { sqlServerPlaceholder } from './sqlServer/sqlServerParamTypes.js'
+import { valueForMessage } from '../values/plainObjects.js'
 
 /**
  * Adds the parameter to the params and returns its placeholder, as a query runner does in addParam: the type it is
@@ -257,6 +258,6 @@ export function databaseParamBinding(database: DatabaseType): ParamBinding {
         case 'sqlServer':
             return sqlServer
         default:
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unknown database ' + database)
+            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unknown database ' + valueForMessage(database))
     }
 }

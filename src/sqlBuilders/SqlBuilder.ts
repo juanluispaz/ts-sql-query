@@ -15,6 +15,7 @@ import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { Discovery, SqlPart } from '../nodes/queryPart.js'
 import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
 import type { ValueSourceNode } from '../nodes/ValueSourceNode.js'
+import type { PlainTemporalRoundingMode } from '../typeSystem/temporalOptions/plainTemporalRounding.js'
 
 export type QueryColumns = { [property: string]: AnyValueSource | QueryColumns }
 export type FlatQueryColumns = { [property: string]: AnyValueSource }
@@ -440,7 +441,7 @@ export interface SqlFunction1 {
     _zonedSubtractDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
     _zonedAddDurationRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
     _zonedSubtractDurationRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _zonedRoundToDay(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    _zonedRoundToDay(context: SqlBuildContext, valueSource: SqlPart, value: PlainTemporalRoundingMode, typeClass: DataTypeClass): string
 }
 export interface SqlFunction2 {
     // String

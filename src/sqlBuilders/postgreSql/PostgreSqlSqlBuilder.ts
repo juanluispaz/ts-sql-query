@@ -964,7 +964,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return this._zonedComputedOnce(context, hours, valueSource, 'x')
     }
     /** Rounded to a day, as Temporal's `round('day')`: the start of its day or of the next one in its zone, the nearer one by the length of the day */
-    override _zonedRoundToDay(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
+    override _zonedRoundToDay(context: SqlBuildContext, valueSource: SqlPart, value: PlainTemporalRoundingMode, _typeClass: DataTypeClass): string {
         if (this._libraryFunctionsInstalled()) {
             return (
                 'tsq_zoned_round_day(' +

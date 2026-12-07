@@ -1,4 +1,5 @@
 import type { TsSqlErrorReason } from './TsSqlErrorReason.js'
+import { valueForMessage } from '../values/plainObjects.js'
 
 /**
  * Base class of all errors returned by ts-sql-query.
@@ -75,14 +76,14 @@ export class TsSqlQueryExecutionError extends TsSqlError {
     /** Adds the error of a rollback that failed after this error, in `rollbackError` and in the stack */
     attachRollbackError(error: unknown): this {
         defineHiddenProperty(this, 'rollbackError', error)
-        this.stack = this.stack + '\nRollback error: ' + (error instanceof Error ? error.stack : error)
+        this.stack = this.stack + '\nRollback error: ' + (error instanceof Error ? error.stack : valueForMessage(error))
         return this
     }
 
     /** Adds the error that ended the transaction, in `transactionError` and in the stack */
     attachTransactionError(error: unknown): this {
         defineHiddenProperty(this, 'transactionError', error)
-        this.stack = this.stack + '\nTransaction error: ' + (error instanceof Error ? error.stack : error)
+        this.stack = this.stack + '\nTransaction error: ' + (error instanceof Error ? error.stack : valueForMessage(error))
         return this
     }
 
@@ -101,7 +102,7 @@ export class TsSqlQueryExecutionError extends TsSqlError {
             name +
             ' processing in another handler.\n' +
             'Additional error: ' +
-            (additional instanceof Error ? additional.stack : additional)
+            (additional instanceof Error ? additional.stack : valueForMessage(additional))
         return this
     }
 }

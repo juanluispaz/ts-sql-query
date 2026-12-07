@@ -639,7 +639,7 @@ function sqliteFormatFlagsOf(dateTimeFormat: SqliteDateTimeFormat): number {
         default:
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat },
-                'Invalid sqlite date time format: ' + dateTimeFormat,
+                'Invalid sqlite date time format: ' + valueForMessage(dateTimeFormat),
             )
     }
 }

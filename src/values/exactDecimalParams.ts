@@ -1,4 +1,5 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
+import { valueForMessage } from './plainObjects.js'
 
 /**
  * The digits of the text of an exact decimal sent to the database: its precision and scale as a decimal type counts
@@ -20,6 +21,6 @@ export function exactDecimalDigitsOf(value: unknown): { precision: number; scale
 export function rejectExactDecimalParam(value: unknown, type: string, index: number, widestDecimal: string): never {
     throw new TsSqlProcessingError(
         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type, paramIndex: index },
-        'Invalid decimal value to send to the db: ' + value + " doesn't fit the widest decimal of the database, " + widestDecimal,
+        'Invalid decimal value to send to the db: ' + valueForMessage(value) + " doesn't fit the widest decimal of the database, " + widestDecimal,
     )
 }

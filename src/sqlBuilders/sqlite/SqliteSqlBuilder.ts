@@ -38,6 +38,7 @@ import { ColumnNode } from '../../nodes/column.js'
 import { SqlPart } from '../../nodes/queryPart.js'
 import type { database } from '../../vocabulary/marks.js'
 import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
+import { valueForMessage } from '../../values/plainObjects.js'
 
 /**
  * The canonical text of a decimal: no zeros before the integer part ('0' when it is zero), none at the end of the
@@ -1389,7 +1390,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
             default:
                 throw new TsSqlProcessingError(
                     { reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat },
-                    'Invalid sqlite date time format: ' + dateTimeFormat,
+                    'Invalid sqlite date time format: ' + valueForMessage(dateTimeFormat),
                 )
         }
     }
@@ -1423,7 +1424,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
             default:
                 throw new TsSqlProcessingError(
                     { reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat },
-                    'Invalid sqlite date time format: ' + dateTimeFormat,
+                    'Invalid sqlite date time format: ' + valueForMessage(dateTimeFormat),
                 )
         }
     }
@@ -1463,7 +1464,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
             default:
                 throw new TsSqlProcessingError(
                     { reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat },
-                    'Invalid sqlite date time format: ' + dateTimeFormat,
+                    'Invalid sqlite date time format: ' + valueForMessage(dateTimeFormat),
                 )
         }
     }

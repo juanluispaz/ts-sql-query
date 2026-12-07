@@ -96,7 +96,8 @@ database, so a twin binds as its representative does. That rests on one assumpti
 every cell of a database exports a `ctx` of the same type** (each builds it with the same function of
 the `runners.ts` of its database), so the same text binds to the same declarations in any of its cells.
 The build checks it: it asks the checker the type of `ctx` of each cell that holds a twin or a
-representative, and stops with a message naming the cells when two of them differ. `tests:where-is:check`
+representative, and stops with a message naming the cells when two of them differ
+([`CodeIndexTwins.test.ts`](../../runners/general/CodeIndexTwins.test.ts) makes two cells differ to prove it). `tests:where-is:check`
 checks the result: it resolves a twin on its own, in a program of its own, and compares its refs with
 the rows the index gave it. `meta.deduplicated_test_files` counts the twins.
 

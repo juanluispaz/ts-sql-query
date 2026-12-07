@@ -319,16 +319,18 @@ if (!existsSync(INDEX)) {
             db.all<{ n: number }>(`SELECT count(*) AS n FROM test_ref WHERE symbol_name NOT IN (SELECT name FROM symbol UNION SELECT name FROM member)`)[0]!.n === 0)
 
         // the findings of the audit of the searcher
-        check('reconcile (master): a protected member a def shows is no drift (Connection.compatibilityVersion, Table.column)',
-            db.all<{ n: number }>(`SELECT count(*) AS n FROM reconcile_gap g WHERE g.source='master' AND g.side='extra_in_simplified'
-                AND EXISTS (SELECT 1 FROM member m JOIN symbol s ON s.id=m.symbol_id JOIN module mo ON mo.id=s.module_id
-                            WHERE m.name=g.member_name AND m.access='protected' AND mo.area!='simplified')`)[0]!.n === 0
-            && db.all<{ n: number }>(`SELECT count(*) AS n FROM reconcile WHERE source='master' AND simplified_name IN ('Connection', 'Table')`)[0]!.n === 2)
-        check('reconcile (master): a field no interface declares isn\'t missing (DynamicConditionBuilder.definition)',
-            db.all<{ n: number }>(`SELECT count(*) AS n FROM reconcile_gap g WHERE g.source='master' AND g.side='missing_in_simplified'
-                AND NOT EXISTS (SELECT 1 FROM member m JOIN symbol s ON s.id=m.symbol_id JOIN module mo ON mo.id=s.module_id
-                                WHERE m.name=g.member_name AND m.access='public' AND m.visibility!='internal' AND mo.area!='simplified')`)[0]!.n === 0
-            && db.all<{ n: number }>(`SELECT count(*) AS n FROM reconcile WHERE source='master' AND simplified_name='DynamicConditionExpression'`)[0]!.n === 1)
+        {
+            // The simplified master and the code agree member for member: not one gap, whatever its name or side (a
+            // protected member a def shows, Connection.compatibilityVersion, is documented there; a field no interface
+            // declares, DynamicConditionBuilder.definition, isn't missing).
+            const gaps = db.all<{ g: string }>(`SELECT simplified_name || '.' || member_name || ' (' || side || ')' AS g FROM reconcile_gap
+                WHERE source='master' ORDER BY 1`).map(r => r.g)
+            check('reconcile (master): no gap at all between simplifiedQueryDefinition.ts and the code', gaps.length === 0,
+                `${gaps.length} gap(s): ${gaps.slice(0, 10).join(', ')}`)
+            check('reconcile (master): the defs are reconciled (Connection, Table, DynamicConditionExpression)',
+                db.all<{ n: number }>(`SELECT count(*) AS n FROM reconcile WHERE source='master'
+                    AND simplified_name IN ('Connection', 'Table', 'DynamicConditionExpression')`)[0]!.n === 3)
+        }
         {
             const detail = report(['--search', 'PgPoolQueryRunner', '--for', 'bare', '--tests', 'detail'])
             const summary = report(['--search', 'PgPoolQueryRunner', '--for', 'bare', '--tests', 'summary'])

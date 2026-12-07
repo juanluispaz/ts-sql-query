@@ -115,7 +115,7 @@ async function ctxTypeOf(program: Program, checker: Checker, cellDir: string): P
 // A twin binds as its representative only if the cells of both give `ctx` the same type: the cells of a
 // database export it from their setup.ts, built by the same function of its runners.ts. A cell that
 // changes it would make the rows of its twins wrong, so the build stops and says which.
-async function checkTwinsShareCtx(program: Program, checker: Checker, twins: Map<string, string[]>): Promise<void> {
+export async function checkTwinsShareCtx(program: Program, checker: Checker, twins: Map<string, string[]>): Promise<void> {
     const cellDir = (rel: string): string => rel.split('/').slice(0, 5).join('/')
     const cells = new Set<string>()
     for (const [rep, list] of twins) { cells.add(cellDir(rep)); for (const t of list) cells.add(cellDir(t)) }

@@ -33,15 +33,15 @@ export class WithViewImpl extends TableOrViewRoot implements WithViewLike<any> {
     }
 
     as<ALIAS extends string>(as: ALIAS): AliasedTableOrView<this, ALIAS> {
-        return WithViewImpl.copyOf(this, as) as any
+        return WithViewImpl.copyOf(this, as) as unknown as AliasedTableOrView<this, ALIAS>
     }
     forUseInLeftJoin(): AsForUseInLeftJoin<this> {
-        return this.forUseInLeftJoinAs('') as any
+        return this.forUseInLeftJoinAs('') as unknown as AsForUseInLeftJoin<this>
     }
     forUseInLeftJoinAs<ALIAS extends string>(as: ALIAS): AsAliasedForUseInLeftJoin<this, ALIAS> {
         const result = WithViewImpl.copyOf(this, as)
         result[impl].forUseInLeftJoin = true
         setColumnsForLeftJoin(result)
-        return result as any
+        return result as unknown as AsAliasedForUseInLeftJoin<this, ALIAS>
     }
 }

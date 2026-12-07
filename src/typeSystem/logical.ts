@@ -295,7 +295,7 @@ export type AlwaysIfValueSource<SOURCE extends NSource, OPTIONAL_TYPE extends Op
 
 /** A condition, or a boolean value, used as a condition that always applies (the where of a query, the on of a join) */
 export function asAlwaysIfValueSource<VALUE extends LogicalOperand>(valueSource: VALUE): AlwaysIfValueSource<SourceOf<VALUE>, OptionalityOf<VALUE>> {
-    return valueSource as any
+    return valueSource as unknown as AlwaysIfValueSource<SourceOf<VALUE>, OptionalityOf<VALUE>>
 }
 
 /** The node of a condition that always applies, and-ed with the one the query already has (its where, its having) */

@@ -51,7 +51,7 @@ class TableOf<SOURCE extends NTable<any, any>> extends TableOrViewRuntime implem
      * null in them. A left join takes only this copy
      */
     forUseInLeftJoin(): AsForUseInLeftJoin<this> {
-        return this.forUseInLeftJoinAs('') as any
+        return this.forUseInLeftJoinAs('') as unknown as AsForUseInLeftJoin<this>
     }
     /**
      * As `forUseInLeftJoin`, with another name in the query (its alias), to use it twice, as in a left join of a table

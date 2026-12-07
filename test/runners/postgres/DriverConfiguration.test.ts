@@ -10,6 +10,7 @@ import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import { PgQueryRunner, PgPoolQueryRunner } from '#ts-sql-query/postgresql/pg'
 import { PostgresQueryRunner } from '#ts-sql-query/postgresql/postgres'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { PgLiteQueryRunner } from '#ts-sql-query/postgresql/pglite'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
@@ -168,6 +169,36 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('pg: the
             expect(reasonOf(error)).toBe('INVALID_CONFIGURATION')
             // With max: 1, a query of the pool works only if the client was given back
             expect((await pool.query('select 1 as one')).rows[0]).toEqual({ one: 1 })
+        } finally {
+            await pool.end()
+        }
+    })
+
+    test('a-transaction-of-a-session-in-the-zone-of-the-database-begins-and-commits', async () => {
+        // A session put in the zone the connection declares (databaseTimeZone) is accepted for each statement of the
+        // transaction too: the begin, the commit and the rollback read the zone of the database in the context of the
+        // query, as the queries do
+        const uri = db!.uri + (db!.uri.includes('?') ? '&' : '?') + 'options=' + encodeURIComponent('-c TimeZone=Europe/Madrid')
+        const pool = new pg.Pool({ connectionString: uri, max: 1 })
+        class MadridConnection extends PostgreSqlConnection<'MadridConnection'> {
+            protected override databaseTimeZone = 'Europe/Madrid'
+        }
+        try {
+            const connection = new MadridConnection(new PgPoolQueryRunner(pool))
+            const one = connection.selectFromNoTable().select({ one: connection.const(1, 'int') })
+            expect(await connection.transaction(() => one.executeSelectOne())).toEqual({ one: 1 })
+            const failure = new Error('rolled back')
+            expect(
+                await rejectionOf(
+                    connection.transaction(async () => {
+                        await one.executeSelectOne()
+                        throw failure
+                    }),
+                ),
+            ).toBe(failure)
+            await connection.beginTransaction()
+            expect(await one.executeSelectOne()).toEqual({ one: 1 })
+            await connection.commit()
         } finally {
             await pool.end()
         }

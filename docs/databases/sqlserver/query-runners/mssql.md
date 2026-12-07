@@ -76,6 +76,8 @@ async function main() {
 
 **Required and not checked**: the server's operating system in UTC, which is the zone of the database: `getdate()`, `current_timestamp`, `currentDate()`, `currentTime()` and `currentDateTime()` give the date and time in it. SQL Server has no session zone. See [The zone of the database and the session](../../../advanced/dates-and-times/column-kinds-and-session.md#the-zone-of-the-database-and-the-session).
 
+**Rejected after the statement runs**: **`NOCOUNT` on**. `executeInsert`, `executeUpdate` and `executeDelete` without `returning` give the number of rows SQL Server reports for the statement (a trigger's own changes aren't counted). With `SET NOCOUNT ON`, in the SQL of the same request, in the session or in the `user options` of the server (the value 512), SQL Server reports no number, and the query rejects with a `TsSqlProcessingError` of reason `INVALID_CONFIGURATION` and `name` `'NOCOUNT'`. The statement **did run**: its change is made, and inside a transaction it stays in the transaction until it ends. Run the queries of the library with `NOCOUNT` off (`set nocount off`). Under `NOCOUNT` on, a trigger that turns it off reports the rows it changed, and that number is given instead, without an error.
+
 **Not applied to the queries of the library**: `arrayRowMode`. Each request of the query runner gives its rows as objects; your own requests keep the mode of the pool.
 
 ## Inside a transaction something else manages

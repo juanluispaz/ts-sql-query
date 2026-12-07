@@ -1,6 +1,7 @@
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import { QueryContextImpl } from '../queryRunners/QueryContextImpl.js'
+import type { QueryResultColumn } from '../queryRunners/QueryRunner.js'
 import type { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 
@@ -48,6 +49,10 @@ export class SqlBuildContext {
 
     typeAdapterContext: TypeAdapterContextImpl | undefined
     readonly queryContext: QueryContextImpl
+    /** The columns of the result of the outermost query, declared with `_declareResultColumns` of the SQL builder */
+    resultColumns: readonly QueryResultColumn[] | undefined
+    /** The alias addResultColumn gave each of resultColumns */
+    resultColumnAliases: readonly string[] | undefined
 
     constructor(params: unknown[] = []) {
         this.params = params
@@ -77,6 +82,23 @@ export class SqlBuildContext {
         this.generatedNames = undefined
         this.typeAdapterContext = undefined
         this.queryContext = new QueryContextImpl()
+        this.resultColumns = undefined
+        this.resultColumnAliases = undefined
+    }
+
+    /** The alias of the column of the result of the outermost query with that path, as addResultColumn gave it */
+    resultColumnAliasOf(path: string): string | undefined {
+        const columns = this.resultColumns
+        const aliases = this.resultColumnAliases
+        if (!columns || !aliases) {
+            return undefined
+        }
+        for (let i = 0, length = columns.length; i < length; i++) {
+            if (columns[i]!.path === path) {
+                return aliases[i]
+            }
+        }
+        return undefined
     }
 
     generateUnique(): number {

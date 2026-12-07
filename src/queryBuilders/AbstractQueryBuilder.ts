@@ -1,6 +1,6 @@
-import type { QueryColumns, SqlBuilder, FlatQueryColumns } from '../sqlBuilders/SqlBuilder.js'
-import { flattenQueryColumns, isUsableValue, isUsableValueSource } from '../tables/queryColumns.js'
-import { libraryQueryContextOf, QueryContextImpl, QueryParamContextImpl } from '../queryRunners/QueryContextImpl.js'
+import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
+import { isUsableValue, isUsableValueSource } from '../tables/queryColumns.js'
+import { libraryQueryContextOf, QueryContextImpl, QueryParamContextImpl, QueryResultColumnImpl } from '../queryRunners/QueryContextImpl.js'
 import type { QueryContext } from '../queryRunners/QueryContext.js'
 import type { QueryResultColumn, QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
@@ -73,25 +73,6 @@ export function facadeConstructorOf<DATA extends QueryData, QUERY extends Abstra
 }
 
 /**
- * The columns of the result of a query that projects these columns, in the order the SQL builder writes them (the same
- * flattening), each under the key the query builder reads it from the row; none when there are no columns.
- */
-export function resultColumnsOf(columns: QueryColumns | undefined, sqlBuilder: SqlBuilder): QueryResultColumn[] {
-    const result: QueryResultColumn[] = []
-    if (!columns) {
-        return result
-    }
-    const flat: FlatQueryColumns = {}
-    flattenQueryColumns(columns, flat, '')
-    const types = new QueryParamContextImpl()
-    for (const path in flat) {
-        const valueSource = flat[path]!
-        result.push(resultColumnOf(sqlBuilder._resultColumnKey(path), path, valueSource, sqlBuilder, types))
-    }
-    return result
-}
-
-/**
  * The only column of the result of a query that returns a single value without an alias (a function, the id of an
  * inserted row). Its value is converted (transformProjection) when the SQL builder that writes it is given: the value
  * of a function, not the id of an inserted row.
@@ -111,39 +92,43 @@ function resultColumnOf(
     projectedBy: SqlBuilder | undefined,
     types: QueryParamContextImpl,
 ): QueryResultColumn {
-    const nodeValueSource = asNodeValueSource(valueSource)
-    const originalType = unadaptedClassOf(classOf(nodeValueSource))
-    types.setOriginalType(originalType)
+    const valueClass = classOf(asNodeValueSource(valueSource))
+    const originalType = unadaptedClassOf(valueClass)
+    const result = new QueryResultColumnImpl(path, originalType)
+    result.name = name
+    const originalSqlDataType = sqlDataTypeOf(valueClass)
     if (projectedBy) {
+        types.setOriginalType(originalType)
         projectedBy._resolveRequestedTypeOfProjection(valueSource, 'resultColumn', types)
+        // setOriginalType made the original type the requested one too, until the projection requests another
+        result.requestedType = types.requestedType ?? originalType
+        result.setSqlDataTypes(originalSqlDataType, types.requestedSqlDataType)
+    } else {
+        result.setSqlDataTypes(originalSqlDataType, originalSqlDataType)
     }
-    // setOriginalType made the original type the requested one too, until the projection requests another
-    const requestedType = types.requestedType ?? originalType
-    const originalSqlDataType = sqlDataTypeOf(classOf(nodeValueSource))
-    const requestedSqlDataType = projectedBy ? types.requestedSqlDataType : originalSqlDataType
-    if (originalSqlDataType === undefined && requestedSqlDataType === undefined) {
-        return { name, path, originalType, requestedType }
-    }
-    return { name, path, originalType, requestedType, originalSqlDataType, requestedSqlDataType }
+    return result
 }
 
 /**
  * The context of one execution of the query, built from the context of its construction (`built`, none for a statement
  * of a transaction): where it was executed, the name and metadata the user gave it, the columns of its result, and the
- * configuration of the connection. The query is executed with its params and this context.
+ * configuration of the connection. The query is executed with its params and this context. Without resultColumns, the
+ * columns are the ones the construction declared (`_declareResultColumns` of the SQL builder).
  */
 export function executionContextOf(
     source: Error,
     built: QueryContext | undefined,
     sqlBuilder: SqlBuilder,
-    resultColumns: readonly QueryResultColumn[],
+    resultColumns: readonly QueryResultColumn[] | undefined,
     queryMetadata?: { queryExecutionName?: string; queryExecutionMetadata?: any },
     isSelectPageCountQuery?: boolean,
 ): QueryContextImpl {
     sqlBuilder._checkConnectionConfiguration()
     const queryContext = new QueryContextImpl(built ? libraryQueryContextOf(built) : undefined)
     queryContext.executionSource = source
-    queryContext.resultColumns = resultColumns
+    if (resultColumns) {
+        queryContext.resultColumns = resultColumns
+    }
     queryContext.connectionConfiguration = sqlBuilder.connectionConfiguration
     queryContext.executionName = queryMetadata?.queryExecutionName
     queryContext.executionMetadata = queryMetadata?.queryExecutionMetadata

@@ -9,7 +9,6 @@ import { TsSqlError, TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProces
 import {
     type QueryCopyConstructor,
     executionContextOf,
-    resultColumnsOf,
     unnamedResultColumn,
     facadeConstructorOf,
     checkRowCount,
@@ -160,6 +159,7 @@ export class InsertData extends MutationData {
 
         this.generateWiths()
         const context = new SqlBuildContext((this.params = []))
+        this.sqlBuilder._declareResultColumns(this.columns, context)
         if (this.from) {
             this.query = this.sqlBuilder._buildInsertFromSelect(this, context)
         } else if (this.multiple) {
@@ -635,13 +635,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> {
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionContext = executionContextOf(
-                source,
-                this[impl].queryContext,
-                this[impl].sqlBuilder,
-                resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
-                this[impl].customization,
-            )
+            const executionContext = executionContextOf(source, this[impl].queryContext, this[impl].sqlBuilder, undefined, this[impl].customization)
             const multiple = this[impl].multiple
             if (multiple && multiple.length <= 0) {
                 return this[impl].sqlBuilder.queryRunner.createResolvedPromise(null)
@@ -655,13 +649,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> {
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionContext = executionContextOf(
-                source,
-                this[impl].queryContext,
-                this[impl].sqlBuilder,
-                resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
-                this[impl].customization,
-            )
+            const executionContext = executionContextOf(source, this[impl].queryContext, this[impl].sqlBuilder, undefined, this[impl].customization)
             const multiple = this[impl].multiple
             if (multiple && multiple.length <= 0) {
                 const noResult = new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
@@ -678,13 +666,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> {
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionContext = executionContextOf(
-                source,
-                this[impl].queryContext,
-                this[impl].sqlBuilder,
-                resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
-                this[impl].customization,
-            )
+            const executionContext = executionContextOf(source, this[impl].queryContext, this[impl].sqlBuilder, undefined, this[impl].customization)
             const multiple = this[impl].multiple
             let result
             if (multiple && multiple.length <= 0) {

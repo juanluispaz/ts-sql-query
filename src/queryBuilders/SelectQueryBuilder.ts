@@ -29,7 +29,7 @@ import {
     AbstractQueryBuilder,
     type QueryCopyConstructor,
     executionContextOf,
-    resultColumnsOf,
+    unnamedResultColumn,
     facadeConstructorOf,
     executeManyRows,
     executeOneRow,
@@ -99,6 +99,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
             return this.query
         }
         const context = new SqlBuildContext((this.params = []))
+        this.sqlBuilder._declareResultColumns(this.columns, context)
         this.query = this.sqlBuilder._buildSelect(this.asSelectData(), context)
         this.queryContext = context.queryContext
         return this.query
@@ -106,13 +107,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
     executeSelectOneRow(source: QueryExecutionSource, required: boolean): Promise<any> {
         try {
             this.buildQuery()
-            const executionContext = executionContextOf(
-                source,
-                this.queryContext,
-                this.sqlBuilder,
-                resultColumnsOf(this.columns, this.sqlBuilder),
-                this.customization,
-            )
+            const executionContext = executionContextOf(source, this.queryContext, this.sqlBuilder, undefined, this.customization)
             return executeOneRow(this, source, executionContext, this.oneColumn, 'selectOneColumnOneRow', 'selectOneRow', required)
         } catch (e) {
             return rejectExecution(this, source, e)
@@ -121,13 +116,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
     executeSelectMany(source: QueryExecutionSource): Promise<any> {
         try {
             this.buildQuery()
-            const executionContext = executionContextOf(
-                source,
-                this.queryContext,
-                this.sqlBuilder,
-                resultColumnsOf(this.columns, this.sqlBuilder),
-                this.customization,
-            )
+            const executionContext = executionContextOf(source, this.queryContext, this.sqlBuilder, undefined, this.customization)
             return executeManyRows(this, source, executionContext, this.oneColumn, 'selectOneColumnManyRows', 'selectManyRows')
         } catch (e) {
             return rejectExecution(this, source, e)
@@ -170,7 +159,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
                 source,
                 buildContext.queryContext,
                 this.sqlBuilder,
-                resultColumnsOf({ '': countAll }, this.sqlBuilder),
+                unnamedResultColumn(countAll, this.sqlBuilder),
                 this.customization,
                 true,
             )

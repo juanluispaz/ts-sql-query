@@ -9,7 +9,6 @@ import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } 
 import {
     executionContextOf,
     type QueryCopyConstructor,
-    resultColumnsOf,
     facadeConstructorOf,
     checkRowCount,
     executeManyRows,
@@ -78,6 +77,7 @@ export class UpdateData extends MutationData {
         }
         this.generateWiths()
         const context = new SqlBuildContext((this.params = []))
+        this.sqlBuilder._declareResultColumns(this.columns, context)
         this.query = this.sqlBuilder._buildUpdate(this, context)
         this.queryContext = context.queryContext
         return this.query
@@ -311,13 +311,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> {
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionContext = executionContextOf(
-                source,
-                this[impl].queryContext,
-                this[impl].sqlBuilder,
-                resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
-                this[impl].customization,
-            )
+            const executionContext = executionContextOf(source, this[impl].queryContext, this[impl].sqlBuilder, undefined, this[impl].customization)
             if (!this[impl].hasColumnsToSet()) {
                 return this[impl].sqlBuilder.queryRunner.createResolvedPromise(null)
             }
@@ -330,13 +324,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> {
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionContext = executionContextOf(
-                source,
-                this[impl].queryContext,
-                this[impl].sqlBuilder,
-                resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
-                this[impl].customization,
-            )
+            const executionContext = executionContextOf(source, this[impl].queryContext, this[impl].sqlBuilder, undefined, this[impl].customization)
             if (!this[impl].hasColumnsToSet()) {
                 return this[impl].sqlBuilder.queryRunner.createRejectedPromise(
                     new TsSqlQueryExecutionError(source, { reason: 'NO_COLUMN_SETS' }, 'No values to update because no column is set'),
@@ -351,13 +339,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> {
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionContext = executionContextOf(
-                source,
-                this[impl].queryContext,
-                this[impl].sqlBuilder,
-                resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
-                this[impl].customization,
-            )
+            const executionContext = executionContextOf(source, this[impl].queryContext, this[impl].sqlBuilder, undefined, this[impl].customization)
             let result
             if (!this[impl].hasColumnsToSet()) {
                 result = this[impl].sqlBuilder.queryRunner.createResolvedPromise<any[]>([])

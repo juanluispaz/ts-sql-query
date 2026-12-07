@@ -1,8 +1,8 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
 import { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
-import type { QueryParamContextImpl } from '../queryRunners/QueryContextImpl.js'
+import { QueryParamContextImpl } from '../queryRunners/QueryContextImpl.js'
 import { operationsThatNeedParenthesis, type OperationsThatNeedParenthesis } from './operationsThatNeedParenthesis.js'
-import type { DeleteData, InsertData, UpdateData, SelectData, SqlOperation, FlatQueryColumns, OrderByEntry } from './SqlBuilder.js'
+import type { DeleteData, InsertData, UpdateData, SelectData, SqlOperation, FlatQueryColumns, OrderByEntry, QueryColumns } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn } from '../tables/queryColumns.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
@@ -680,6 +680,12 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     }
     protected _appendColumnAlias(name: string, context: SqlBuildContext): string {
         if (!this._quoteColumnAliasToKeepItsCase()) {
+            if (context.withGeneratedFinished && !context.aggregateArrayWrapped) {
+                const declared = context.resultColumnAliasOf(name)
+                if (declared !== undefined) {
+                    return declared
+                }
+            }
             return this._escape(name, true)
         }
         if (this._isQuotedIdentifier(name)) {
@@ -690,7 +696,47 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             // Not quoted in the with clause, nor in the query that wraps an aggregated array
             return this._escape(name, true)
         }
+        const declared = context.resultColumnAliasOf(name)
+        if (declared !== undefined) {
+            return declared
+        }
         return this._appendColumnAliasKeepingItsCase(name)
+    }
+    _resultColumnAlias(name: string): string {
+        if (!this._quoteColumnAliasToKeepItsCase()) {
+            return this._escape(name, true)
+        }
+        if (this._isQuotedIdentifier(name)) {
+            return name
+        }
+        return this._appendColumnAliasKeepingItsCase(name)
+    }
+    _declareResultColumns(columns: QueryColumns | undefined, context: SqlBuildContext): void {
+        const queryContext = context.queryContext
+        const declared = queryContext.startResultColumns()
+        queryContext.resultColumnAliasWriter = this
+        if (!columns) {
+            return
+        }
+        const flat: FlatQueryColumns = {}
+        flattenQueryColumns(columns, flat, '')
+        const types = new QueryParamContextImpl()
+        const aliases: string[] = []
+        let index = 0
+        for (const path in flat) {
+            const valueSource = flat[path]!
+            const valueClass = classOf(asNodeValueSource(valueSource))
+            const originalType = unadaptedClassOf(valueClass)
+            const column = queryContext.resultColumnAt(index, path, originalType)
+            types.setOriginalType(originalType)
+            this._resolveRequestedTypeOfProjection(valueSource, 'resultColumn', types)
+            column.requestedType = types.requestedType ?? originalType
+            column.setSqlDataTypes(sqlDataTypeOf(valueClass), types.requestedSqlDataType)
+            aliases.push(this.queryRunner.addResultColumn(this._resultColumnKey(path), column.requestedType, queryContext))
+            index++
+        }
+        context.resultColumns = declared
+        context.resultColumnAliases = aliases
     }
     /** The database changes the case of an alias that isn't quoted (PostgreSQL lowers it, Oracle uppers it) */
     protected _quoteColumnAliasToKeepItsCase(): boolean {

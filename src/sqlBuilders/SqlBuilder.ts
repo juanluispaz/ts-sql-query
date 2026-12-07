@@ -201,6 +201,14 @@ export interface SqlBuilder extends SqlOperation {
     _isValue(value: unknown): boolean
     _lowerCaseUuidTextReceived(): boolean
     _resultColumnKey(name: string): string
+    /** The alias of a column of the result as the library writes it, under the key in the row (ResultColumnAliasWriter) */
+    _resultColumnAlias(name: string): string
+    /**
+     * Declares in the context of the construction the columns of the result of the outermost query that projects these
+     * columns (none without them), each with what the library knows of it and the alias addResultColumn of the query
+     * runner gives it, which the SQL builder then writes wherever it writes that column of the result
+     */
+    _declareResultColumns(columns: QueryColumns | undefined, context: SqlBuildContext): void
     _isReservedKeyword(word: string): boolean
     _forceAsIdentifier(identifier: string): string
     _isQuotedIdentifier(identifier: string): boolean

@@ -3,7 +3,7 @@ import { assertDatabase } from './AbstractQueryRunner.js'
 import { ignoreReleaseFailure } from './AbstractPoolQueryRunner.js'
 import { AbstractReservingSqlQueryRunner, countOf, resultItself } from './AbstractReservingSqlQueryRunner.js'
 import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
-import type { BunSql, BunSqlReserved, BunSqlTransaction } from './bunSqlDriver.js'
+import type { SQL, TransactionSQL, ReservedSQL } from 'bun'
 import { isObjectLike } from '../objects/plainObjects.js'
 
 /**
@@ -12,11 +12,11 @@ import { isObjectLike } from '../objects/plainObjects.js'
  * runs the transaction there; a transaction begun with connection.beginTransaction() runs on a connection reserved
  * from the pool.
  */
-export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQueryRunner<BunSql, BunSqlTransaction, BunSqlReserved> {
+export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQueryRunner<SQL, TransactionSQL, ReservedSQL> {
     /** The database the SQL is written for */
     protected currentDatabase: DatabaseType
 
-    constructor(connection: BunSql, database: DatabaseType) {
+    constructor(connection: SQL, database: DatabaseType) {
         super(connection)
         // The library reads each column of a row by its name: a transform that renames the columns of the results
         // (`transform: SQL.camel`, `SQL.toCamel`, a function, or `column.from`) can't be undone per query. The names it
@@ -41,7 +41,7 @@ export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQuer
     useDatabase(database: DatabaseType): void {
         assertDatabase(database, this.database, this.constructor.name)
     }
-    getCurrentNativeConnection(): BunSql | BunSqlTransaction | BunSqlReserved | undefined {
+    getCurrentNativeConnection(): SQL | TransactionSQL | ReservedSQL | undefined {
         return this.transaction || this.lowLevelTransaction
     }
     /** The params as the driver receives them; the params of the query keep the value the connection handed */
@@ -65,18 +65,25 @@ export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQuer
     protected driverName(): string {
         return 'Bun SQL'
     }
-    protected releaseReservedConnection(reserved: BunSqlReserved): void {
+    protected releaseReservedConnection(reserved: ReservedSQL): void {
         reserved.release().catch(ignoreReleaseFailure)
     }
     protected beginNativeTransaction<T>(
         _opts: BeginTransactionOpts,
         options: string | undefined,
-        callback: (transaction: BunSqlTransaction) => Promise<T>,
+        callback: (transaction: TransactionSQL) => Promise<T>,
     ): Promise<T> {
+        const connection: BunSqlBegin<TransactionSQL> = this.connection
         if (options) {
-            return this.connection.begin(options, callback)
+            return connection.begin(options, callback)
         } else {
-            return this.connection.begin(callback)
+            return connection.begin(callback)
         }
     }
+}
+
+/** The begin of a `SQL` of Bun, whose types give the result of the callback through a conditional type */
+interface BunSqlBegin<TRANSACTION> {
+    begin<T>(callback: (transaction: TRANSACTION) => Promise<T>): Promise<T>
+    begin<T>(options: string, callback: (transaction: TRANSACTION) => Promise<T>): Promise<T>
 }

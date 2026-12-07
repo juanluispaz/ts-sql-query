@@ -59,7 +59,7 @@ config or to a member offered for override is a change of the public surface.
 | [`AbstractPoolQueryRunner.ts`](./AbstractPoolQueryRunner.ts) | The base of a runner over a pool: a child runner per query or per transaction; `ignoreReleaseFailure`; `keepQueryRunnerOn` / `queryRunnerKeptOn`, the child kept on a connection of the pool |
 | [`AbstractReservingSqlQueryRunner.ts`](./AbstractReservingSqlQueryRunner.ts) | The base of the runners over a `Sql` that reserves its connections and begins a transaction in a function it receives (postgres.js, Bun SQL); `resultItself`, `countOf` |
 | [`AbstractBunSqlQueryRunner.ts`](./AbstractBunSqlQueryRunner.ts) | The base of the three runners of Bun SQL |
-| [`bunSqlDriver.ts`](./bunSqlDriver.ts) | What the runners and the error mappers use of Bun SQL, declared in the library (see [The types of Bun](#the-types-of-bun)); `isBunSqlErrorOf`, an error of a class of Bun SQL read from the global `Bun` |
+| [`bunSqlDriver.ts`](./bunSqlDriver.ts) | `isBunSqlErrorOf`, an error of a class of Bun SQL read from the global `Bun` when it is mapped (see [The types of Bun](#the-types-of-bun)) |
 | [`ChainedQueryRunner.ts`](./ChainedQueryRunner.ts) | A runner that passes every call to the runner it wraps |
 | [`InterceptorQueryRunner.ts`](./InterceptorQueryRunner.ts) | A chained runner that calls `onQuery` / `onQueryResult` / `onQueryError` around each query and each statement of a transaction |
 | [`LoggingQueryRunner.ts`](./LoggingQueryRunner.ts) | An interceptor whose payload is the instant the query began, calling the functions of a `QueryLogger` |
@@ -645,11 +645,16 @@ The casts left in this folder are where the types and the run time differ on pur
 
 ## The types of Bun
 
-No module of `src/` imports from `bun` or `bun:sqlite`, nor references the types of Bun (`bun-types`): those declare the
-globals of Bun (`Bun` and others) for the whole program that loads them, so a module of
-the library could use a global that Node doesn't have and still compile. What the runners of Bun SQL and bun:sqlite use
-of their driver is declared in the library, as the interface of what they call ([`bunSqlDriver.ts`](./bunSqlDriver.ts),
-and the `Database` of bun:sqlite in [`sqlite/BunSqliteQueryRunner.ts`](./sqlite/BunSqliteQueryRunner.ts)); a `SQL` or a
-`Database` of Bun is one of them, which the cells of the tests compile. The error mappers recognise an error by the class
-of Bun read when the error is mapped (`Bun.SQL.PostgresError`, the `SQLiteError` of
-`process.getBuiltinModule('bun:sqlite')`), the same classes `bun` and `bun:sqlite` export.
+The query runners of Bun take and give the types of their driver, as every runner does: the `SQL` of `bun`
+(`AbstractBunSqlQueryRunner.ts` and the three runners of Bun SQL) and the `Database` of `bun:sqlite`
+(`sqlite/BunSqliteQueryRunner.ts`, also in `registerSqliteFunctions`), so who keeps the runner keeps the template call,
+`close()` or `serialize()` of what `getNativeRunner()` gives. They are the only modules of `src/` that import from `bun`
+or `bun:sqlite` (`no-restricted-imports`, with an exception for them in `.oxlintrc.json`). Those types declare the
+globals of Bun (`Bun` and others) for the whole program that loads them, so a module of the library could use a global
+that Node doesn't have and still compile: `bun run validate` compiles also the program of `src/` without them and their
+public paths (`tsconfig.withoutBun.json`), which loads no type of Bun. Inside a runner, what the types of Bun give
+through a conditional type (the result of `begin`, the functions `registerSqliteFunctions` registers) is read through a
+local interface of what it calls, which a `SQL` or a `Database` of Bun is, instead of a cast. The error mappers recognise
+an error by the class of Bun read when the error is mapped (`Bun.SQL.PostgresError`, the `SQLiteError` of
+`process.getBuiltinModule('bun:sqlite')`), the same classes `bun` and `bun:sqlite` export, so a mapper imports nothing of
+Bun and loads on Node.

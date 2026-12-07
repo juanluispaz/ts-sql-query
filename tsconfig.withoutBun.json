@@ -1,0 +1,18 @@
+{
+  // src/ without the query runners of Bun and their public paths, the only modules that import the types of Bun: those
+  // declare the globals of Bun for the whole program, so here a module of the library that used one (Bun, or another
+  // global Node 22 doesn't have) doesn't compile (bun run validate checks both programs)
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "src/queryRunners/AbstractBunSqlQueryRunner.ts",
+    "src/queryRunners/mySqlMariaDB/BunSqlMySqlQueryRunner.ts",
+    "src/queryRunners/postgreSql/BunSqlPostgresQueryRunner.ts",
+    "src/queryRunners/sqlite/BunSqlSqliteQueryRunner.ts",
+    "src/queryRunners/sqlite/BunSqliteQueryRunner.ts",
+    "src/exports/v2/mariadb/bun-sql.ts",
+    "src/exports/v2/mysql/bun-sql.ts",
+    "src/exports/v2/postgresql/bun-sql.ts",
+    "src/exports/v2/sqlite/bun-sql.ts",
+    "src/exports/v2/sqlite/bun-sqlite.ts"
+  ]
+}

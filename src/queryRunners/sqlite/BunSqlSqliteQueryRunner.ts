@@ -2,7 +2,7 @@ import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { AbstractBunSqlQueryRunner } from '../AbstractBunSqlQueryRunner.js'
 import { countOf } from '../AbstractReservingSqlQueryRunner.js'
-import type { BunSql, BunSqlTransaction } from '../bunSqlDriver.js'
+import type { SQL, TransactionSQL } from 'bun'
 import { getBunSqlSqliteErrorReason, isBunSqlSqliteError } from './errorMappers/BunSqlSqliteErrorMapper.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
@@ -12,7 +12,7 @@ import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
  * The query runner of SQLite through Bun SQL, over a `SQL` created with the `sqlite` adapter.
  */
 export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
-    constructor(connection: BunSql) {
+    constructor(connection: SQL) {
         super(connection, 'sqlite')
         const adapter = connection.options.adapter
         if (adapter !== 'sqlite') {
@@ -24,7 +24,7 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
     }
     // SQLite has a single connection, which Bun SQL doesn't reserve: the transaction begun with beginTransaction runs
     // on it
-    override getCurrentNativeConnection(): BunSql | BunSqlTransaction | undefined {
+    override getCurrentNativeConnection(): SQL | TransactionSQL | undefined {
         return this.transaction || (this.isTransactionActive() ? this.connection : undefined)
     }
     override execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {

@@ -313,7 +313,7 @@
     "scripts": {
         "codegen": "bash scripts/codegen.sh",
         "codegen:doc-code": "bash scripts/codegen-doc-code.sh",
-        "validate": "tsrs --noEmit",
+        "validate": "tsrs --noEmit && tsrs --noEmit -p tsconfig.withoutBun.json",
         "fmt": "bash scripts/fmt.sh",
         "fmt:check": "bash scripts/fmt.sh --check",
         "lint": "oxlint",

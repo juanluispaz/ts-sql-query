@@ -8,15 +8,6 @@ import { TransactionOutcome } from '../transactionOutcome.js'
  * rollback that follows sends nothing (there is no transaction left, PostgreSQL would only warn about it).
  */
 export class PostgresTransactionOutcome extends TransactionOutcome {
-    /** Checks the answer to the commit: it throws when the database rolled the transaction back instead */
-    checkCommit(command: unknown): void {
-        if (command === 'ROLLBACK') {
-            this.rolledBackByTheDatabase()
-            throw this.rolledBackError()
-        }
-        this.transactionEnded()
-    }
-
     /**
      * The commit of a transaction one of whose statements failed is answered ROLLBACK: a driver that commits by itself
      * and takes that answer as a success is made to roll it back instead
@@ -24,4 +15,13 @@ export class PostgresTransactionOutcome extends TransactionOutcome {
     override failureOfTheTransaction(): TsSqlError | undefined {
         return this.firstFailedStatement === undefined ? super.failureOfTheTransaction() : this.rolledBackError()
     }
+}
+
+/** Checks the answer to the commit: it throws when the database rolled the transaction back instead */
+export function checkPostgresCommit(outcome: TransactionOutcome, command: unknown): void {
+    if (command === 'ROLLBACK') {
+        outcome.rolledBackByTheDatabase()
+        throw outcome.rolledBackError()
+    }
+    outcome.transactionEnded()
 }

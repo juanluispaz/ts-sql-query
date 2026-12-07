@@ -1,7 +1,7 @@
 import type { DatabaseType } from '../QueryRunner.js'
 import type { ClientBase, CustomTypesConfig, QueryResult } from 'pg'
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
-import { PostgresTransactionOutcome } from './postgresTransactionOutcome.js'
+import { PostgresTransactionOutcome, checkPostgresCommit } from './postgresTransactionOutcome.js'
 import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
@@ -28,7 +28,6 @@ export interface PgQueryRunnerConfig {
  */
 export class PgQueryRunner extends SqlTransactionQueryRunner {
     readonly database: DatabaseType
-    declare protected readonly transactionOutcome: PostgresTransactionOutcome
     /** The client of pg the query runner was created with */
     readonly connection: ClientBase
     private readonly config?: PgQueryRunnerConfig | undefined
@@ -93,7 +92,7 @@ export class PgQueryRunner extends SqlTransactionQueryRunner {
     }
     protected override executeCommitQuery(query: string, params: any[]): Promise<number> {
         return this.connection.query(query, params).then((result) => {
-            this.transactionOutcome.checkCommit(result.command)
+            checkPostgresCommit(this.transactionOutcome, result.command)
             return 0
         })
     }

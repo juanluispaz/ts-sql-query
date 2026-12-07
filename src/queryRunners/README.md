@@ -372,7 +372,7 @@ How each database answers the question:
 |---|---|
 | better-sqlite3, bun:sqlite, node:sqlite | the flag of the connection (`inTransaction`, `isTransaction`) |
 | mysql2, mariadb, Bun SQL MySQL | the reason of the error: a deadlock (`isTransactionOpenAfterMySqlMariaDBError`) |
-| pg, PGlite, postgres.js, Bun SQL PostgreSQL | `PostgresTransactionOutcome`: the answer to the commit (`checkCommit`, `ROLLBACK` throws), and in a transaction the driver commits, `failureOfTheTransaction` after any failed statement |
+| pg, PGlite, postgres.js, Bun SQL PostgreSQL | `PostgresTransactionOutcome`: the answer to the commit (`checkPostgresCommit`, `ROLLBACK` throws), and in a transaction the driver commits, `failureOfTheTransaction` after any failed statement |
 | `MssqlPoolQueryRunner` | the `rollback` event of the `Transaction` of mssql with `aborted`, already received when the statement fails |
 | sqlite-wasm, Bun SQL SQLite, Oracle | not answered: `undefined` |
 

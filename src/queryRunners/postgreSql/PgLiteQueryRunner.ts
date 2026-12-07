@@ -2,7 +2,7 @@ import type { DatabaseType } from '../QueryRunner.js'
 import type { PGlite, QueryOptions, Results, Transaction } from '@electric-sql/pglite'
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
 import { nothing } from '../ManagedTransactionQueryRunner.js'
-import { PostgresTransactionOutcome } from './postgresTransactionOutcome.js'
+import { PostgresTransactionOutcome, checkPostgresCommit } from './postgresTransactionOutcome.js'
 import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
@@ -37,7 +37,6 @@ export interface PgLiteQueryRunnerConfig {
  */
 export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
     readonly database: DatabaseType
-    declare protected readonly transactionOutcome: PostgresTransactionOutcome
     /** The `PGlite` database, or the `Transaction` of PGlite, the query runner was created with */
     readonly connection: PGlite
     private readonly config?: PgLiteQueryRunnerConfig | undefined
@@ -121,7 +120,7 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
     }
     protected override executeCommitQuery(query: string, params: any[]): Promise<number> {
         return this.connection.query(query, params).then((result) => {
-            this.transactionOutcome.checkCommit(result.command)
+            checkPostgresCommit(this.transactionOutcome, result.command)
             return 0
         })
     }

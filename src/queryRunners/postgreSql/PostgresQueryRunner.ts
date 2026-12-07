@@ -2,7 +2,7 @@ import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { AbstractReservingSqlQueryRunner, countOf, resultItself } from '../AbstractReservingSqlQueryRunner.js'
-import { PostgresTransactionOutcome } from './postgresTransactionOutcome.js'
+import { PostgresTransactionOutcome, checkPostgresCommit } from './postgresTransactionOutcome.js'
 import type { BeginTransactionOpts, DatabaseType } from '../QueryRunner.js'
 import type { Sql, ReservedSql, TransactionSql, Parameter } from 'postgres'
 import { getPostgresJsErrorReason, isPostgresJsError } from './errorMappers/PostgresJsErrorMapper.js'
@@ -36,7 +36,6 @@ export interface PostgresQueryRunnerConfig {
  */
 export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, TransactionSql, ReservedSql> {
     database: DatabaseType
-    declare protected readonly transactionOutcome: PostgresTransactionOutcome
     private readonly config?: PostgresQueryRunnerConfig | undefined
     /** The zone the configuration of postgres.js gives the session, checked for each query */
     private readonly sessionTimeZone: SessionTimeZone | undefined
@@ -134,7 +133,7 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, Tr
         return rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) || this.executeUnsafe(query, params, countOf)
     }
     protected override checkCommit(command: unknown): void {
-        this.transactionOutcome.checkCommit(command)
+        checkPostgresCommit(this.transactionOutcome, command)
     }
     /**
      * Only a connection already reserved for a transaction begun with executeBeginTransaction is looked at, not a

@@ -31,7 +31,9 @@ async function messageOf(run: () => Promise<unknown>): Promise<string | undefine
 
 // A value of the request that isn't what its type says, as JSON.parse or a framework hands it
 function valueFromTheRequest(value: unknown): number {
-    return Reflect.get({ value }, 'value')
+    const request = { id: 0 }
+    Reflect.set(request, 'id', value)
+    return request.id
 }
 
 function messageOfAnIntValue(value: unknown): Promise<string | undefined> {

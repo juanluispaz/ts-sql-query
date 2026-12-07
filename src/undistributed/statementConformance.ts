@@ -3,18 +3,19 @@
 // `implements` them (a state turns the members it doesn't allow into compile errors, and with `any` arguments the class
 // would have to return `any`); this module is what checks it, when the compiler checks src/ (`bun run validate`), never
 // run: in two levels, every interface in its instantiation with `any`, where every gate gives its member, and the
-// concrete states a query goes through, taken from the API a user calls. A member is served when the class has it,
-// of a type the state accepts when it isn't a method, and, for a method, when each overload of the state (up to 8; a
-// member with more fails, but when the first two overloads it reads are the same signature) is served by an overload of the class that takes its arguments, the parameters compared one
-// way (a method compared with a method is bivariant, which would let a narrower parameter pass), and whose return
-// serves the return of the state (ReturnServes). A member that is `any` in a state (a gate with `any` arguments gives
-// `any`) must be in the class, and is checked by the concrete states. What it doesn't see: a parameter the class makes
-// required where the state has it optional (TypeScript doesn't compare the optionality of parameters), a generic
-// signature, whose parameters and return are compared with its type parameters at their constraints (`unknown` when
-// it has none), and the returns of a member with a generic signature whose return holds a conditional type of its type
-// parameters (`ValueSourceValueTypeForResult<COLUMN>` of `selectOneColumn`): the pattern that reads the returns can't
-// read that signature, and then no return of the member is compared, not only its own.
-// `measure:compiler conformance` measures what this module costs the compiler.
+// concrete states a query goes through, taken from the API a user calls. A member is served when the class has it, of a
+// type the state accepts when it isn't a method, and, for a method, when each overload of the state (up to 8; a member
+// with more fails, except when the first two overloads it reads are the same signature) is served by an overload of the
+// class that takes its arguments, the parameters compared one way (a method compared with a method is bivariant, which
+// would let a narrower parameter pass), and whose return serves the return of the state (ReturnServes). A member that
+// is `any` in a state (a gate with `any` arguments gives `any`) must be in the class, and is checked by the concrete
+// states. What it doesn't see: a parameter the class makes required where the state has it optional (TypeScript doesn't
+// compare the optionality of parameters), a generic signature, whose parameters and return are compared with its type
+// parameters at their constraints (`unknown` when it has none), and the returns of a member with a generic signature
+// whose return holds a conditional type of its type parameters (`ValueSourceValueTypeForResult<COLUMN>` of
+// `selectOneColumn`): the pattern that reads the returns can't read that signature, and then no return of the member is
+// compared, not only its own. `measure:compiler conformance` measures what this module costs the compiler.
+
 
 import { PostgreSqlConnection } from '../connections/postgreSql/PostgreSqlConnection.js'
 import type {

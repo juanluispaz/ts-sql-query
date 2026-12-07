@@ -1,7 +1,8 @@
 {
   // src/ without the query runners of Bun and their public paths, the only modules that import the types of Bun: those
-  // declare the globals of Bun for the whole program, so here a module of the library that used one (Bun, or another
-  // global Node 22 doesn't have) doesn't compile (bun run validate checks both programs)
+  // declare the globals of Bun for the whole program, so here a module of the library that used one doesn't compile
+  // (bun run validate checks both programs). A global of a Node later than 22 isn't checked: @types/node comes in with
+  // the types of the drivers
   "extends": "./tsconfig.json",
   "exclude": [
     "src/queryRunners/AbstractBunSqlQueryRunner.ts",

@@ -6,14 +6,13 @@
 // its dialect, so the same contract fits every runner.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../lib/testRunner.js'
-import { type QueryRunner, QueryExecutionSource, TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from '#ts-sql-query'
-import { queryContextOf } from '#testing/infra'
+import { type QueryRunner, QueryExecutionSource, TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError, createQueryContext } from '#ts-sql-query'
 import { PassThroughQueryRunner } from '../../lib/PassThroughQueryRunner.js'
 import type { RunnerDialect } from './dialects.js'
 import { CONNECTION_FAILURES, ERROR_SCENARIOS } from './errorScenarios.js'
 import { DRIVER_NAMED_ERROR_NUMBERS, raisedErrors } from './raisedErrors.js'
 import type { RunnerConnectionFailure } from '../../lib/containerLifecycle.js'
-import { addOutParam, addParam } from './params.js'
+import { addOutParam, addParam, contextOf } from './params.js'
 
 type RunnerClass = { getErrorReason(error: unknown, database?: any): { reason: string }; isSqlError(error: unknown): boolean }
 
@@ -130,26 +129,26 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
     async function reseed(): Promise<void> {
         const runner = r()
         while (runner.isTransactionActive()) {
-            await runner.executeRollback()
+            await runner.executeRollback([], createQueryContext())
         }
-        await runner.executeQuery('delete', 'delete from rt_probe', [])
-        await runner.executeQuery('delete', 'delete from rt_auto', [])
+        await runner.executeQuery('delete', 'delete from rt_probe', [], createQueryContext())
+        await runner.executeQuery('delete', 'delete from rt_auto', [], createQueryContext())
         for (const row of SEED) {
             const params: any[] = []
             const sql = `insert into rt_probe (id, name, amount) values (${addTypedParam(runner, params, row.id, 'int')}, ${addTypedParam(runner, params, row.name, 'string')}, ${addTypedParam(runner, params, row.amount, 'int')})`
-            await runner.executeQuery('insert', sql, params)
+            await runner.executeQuery('insert', sql, params, contextOf(params))
         }
     }
 
     async function count(): Promise<number> {
-        return Number(await r().executeQuery('selectOneColumnOneRow', 'select count(*) from rt_probe', []))
+        return Number(await r().executeQuery('selectOneColumnOneRow', 'select count(*) from rt_probe', [], createQueryContext()))
     }
 
     describe.skipIf(!opts.realEnabled)(opts.label, () => {
         beforeAll(async () => {
             under = await opts.create()
             for (const ddl of dialect.setup) {
-                await under.runner.executeQuery('executeDatabaseSchemaModification', ddl, [])
+                await under.runner.executeQuery('executeDatabaseSchemaModification', ddl, [], createQueryContext())
             }
         }, timeout)
         afterAll(async () => {
@@ -164,23 +163,33 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
 
         test('select-one-row', async () => {
             const p: any[] = []
-            const row = await r().executeQuery('selectOneRow', `select ${probeColumns} from rt_probe where id = ${addParam(r(), p, 1, 'int', false)}`, p)
+            const row = await r().executeQuery(
+                'selectOneRow',
+                `select ${probeColumns} from rt_probe where id = ${addParam(r(), p, 1, 'int', false)}`,
+                p,
+                contextOf(p),
+            )
             expect(row).toEqual({ id: 1, name: 'one' })
         })
 
         test('select-one-row-without-rows-is-undefined', async () => {
             const p: any[] = []
-            const row = await r().executeQuery('selectOneRow', `select ${probeColumns} from rt_probe where id = ${addParam(r(), p, 99, 'int', false)}`, p)
+            const row = await r().executeQuery(
+                'selectOneRow',
+                `select ${probeColumns} from rt_probe where id = ${addParam(r(), p, 99, 'int', false)}`,
+                p,
+                contextOf(p),
+            )
             expect(row).toBeUndefined()
         })
 
         test('select-one-row-with-two-rows-fails', async () => {
-            const error = await rejectionOf(r().executeQuery('selectOneRow', `select ${probeColumns} from rt_probe`, []))
+            const error = await rejectionOf(r().executeQuery('selectOneRow', `select ${probeColumns} from rt_probe`, [], createQueryContext()))
             expect(reasonOf(error)).toBe('MORE_THAN_ONE_ROW')
         })
 
         test('select-many-rows', async () => {
-            const rows = await r().executeQuery('selectManyRows', `select ${probeColumns} from rt_probe order by id`, [])
+            const rows = await r().executeQuery('selectManyRows', `select ${probeColumns} from rt_probe order by id`, [], createQueryContext())
             // Spread: Bun SQL's row arrays carry extra properties (count, command)
             expect([...rows]).toEqual([
                 { id: 1, name: 'one' },
@@ -195,6 +204,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                 'selectOneColumnOneRow',
                 `select ${col('name')} from rt_probe where id = ${addParam(r(), p, 2, 'int', false)}`,
                 p,
+                contextOf(p),
             )
             expect(value).toBe('two')
         })
@@ -205,6 +215,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                 'selectOneColumnOneRow',
                 `select ${col('name')} from rt_probe where id = ${addParam(r(), p, 99, 'int', false)}`,
                 p,
+                contextOf(p),
             )
             expect(value).toBeUndefined()
         })
@@ -212,23 +223,28 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
         test('select-one-column-one-row-with-two-columns-fails', async () => {
             const p: any[] = []
             const error = await rejectionOf(
-                r().executeQuery('selectOneColumnOneRow', `select ${probeColumns} from rt_probe where id = ${addParam(r(), p, 1, 'int', false)}`, p),
+                r().executeQuery(
+                    'selectOneColumnOneRow',
+                    `select ${probeColumns} from rt_probe where id = ${addParam(r(), p, 1, 'int', false)}`,
+                    p,
+                    contextOf(p),
+                ),
             )
             expect(reasonOf(error)).toBe('ONLY_ONE_COLUMN_EXPECTED')
         })
 
         test('select-one-column-one-row-with-two-rows-fails', async () => {
-            const error = await rejectionOf(r().executeQuery('selectOneColumnOneRow', `select ${col('name')} from rt_probe`, []))
+            const error = await rejectionOf(r().executeQuery('selectOneColumnOneRow', `select ${col('name')} from rt_probe`, [], createQueryContext()))
             expect(reasonOf(error)).toBe('MORE_THAN_ONE_ROW')
         })
 
         test('select-one-column-many-rows', async () => {
-            const values = await r().executeQuery('selectOneColumnManyRows', `select ${col('name')} from rt_probe order by id`, [])
+            const values = await r().executeQuery('selectOneColumnManyRows', `select ${col('name')} from rt_probe order by id`, [], createQueryContext())
             expect(values).toEqual(['one', 'two', 'three'])
         })
 
         test('select-one-column-many-rows-with-two-columns-fails', async () => {
-            const error = await rejectionOf(r().executeQuery('selectOneColumnManyRows', `select ${probeColumns} from rt_probe`, []))
+            const error = await rejectionOf(r().executeQuery('selectOneColumnManyRows', `select ${probeColumns} from rt_probe`, [], createQueryContext()))
             expect(reasonOf(error)).toBe('ONLY_ONE_COLUMN_EXPECTED')
         })
 
@@ -238,6 +254,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                 'selectOneColumnOneRow',
                 `select ${col('amount')} from rt_probe where id = ${addParam(r(), p, 3, 'int', false)}`,
                 p,
+                contextOf(p),
             )
             expect(value).toBeNull()
         })
@@ -250,6 +267,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                 'insert',
                 `insert into rt_probe (id, name) values (${addParam(r(), p, 10, 'int', false)}, ${addParam(r(), p, 'ten', 'string', false)})`,
                 p,
+                contextOf(p),
             )
             expect(inserted).toBe(1)
             expect(await count()).toBe(4)
@@ -257,31 +275,31 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
 
         test('insert-returning-last-inserted-id', async () => {
             const p1: any[] = []
-            const first = Number(await r().executeQuery('insertReturningLastInsertedId', dialect.insertReturningId(r(), p1, 'auto one'), p1))
+            const first = Number(await r().executeQuery('insertReturningLastInsertedId', dialect.insertReturningId(r(), p1, 'auto one'), p1, contextOf(p1)))
             const p2: any[] = []
-            const second = Number(await r().executeQuery('insertReturningLastInsertedId', dialect.insertReturningId(r(), p2, 'auto two'), p2))
+            const second = Number(await r().executeQuery('insertReturningLastInsertedId', dialect.insertReturningId(r(), p2, 'auto two'), p2, contextOf(p2)))
             expect(first).toBeGreaterThan(0)
             expect(second).toBeGreaterThan(first)
         })
 
         test.skipIf(!dialect.insertReturningIds)('insert-returning-multiple-last-inserted-ids', async () => {
             const p: any[] = []
-            const ids = (await r().executeQuery('insertReturningMultipleLastInsertedId', dialect.insertReturningIds!(r(), p, ['many one', 'many two']), p)).map(
-                Number,
-            )
+            const ids = (
+                await r().executeQuery('insertReturningMultipleLastInsertedId', dialect.insertReturningIds!(r(), p, ['many one', 'many two']), p, contextOf(p))
+            ).map(Number)
             expect(ids).toHaveLength(2)
             expect(ids[1]!).toBeGreaterThan(ids[0]!)
         })
 
         test.skipIf(!dialect.insertReturningRow)('insert-returning-one-row', async () => {
             const p: any[] = []
-            const row = await r().executeQuery('insertReturningOneRow', dialect.insertReturningRow!(r(), p, 20, 'twenty'), p)
+            const row = await r().executeQuery('insertReturningOneRow', dialect.insertReturningRow!(r(), p, 20, 'twenty'), p, contextOf(p))
             expect(withNumericIds([row])).toEqual([{ id: 20, name: 'twenty' }])
         })
 
         test.skipIf(!dialect.insertReturningRow)('insert-returning-many-rows', async () => {
             const p: any[] = []
-            const rows = await r().executeQuery('insertReturningManyRows', dialect.insertReturningRow!(r(), p, 21, 'twenty-one'), p)
+            const rows = await r().executeQuery('insertReturningManyRows', dialect.insertReturningRow!(r(), p, 21, 'twenty-one'), p, contextOf(p))
             expect(withNumericIds(rows)).toEqual([{ id: 21, name: 'twenty-one' }])
         })
 
@@ -293,25 +311,26 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                 'update',
                 `update rt_probe set amount = ${addParam(r(), p, 5, 'int', false)} where id >= ${addParam(r(), p, 2, 'int', false)}`,
                 p,
+                contextOf(p),
             )
             expect(updated).toBe(2)
         })
 
         test.skipIf(!dialect.updateReturningRow)('update-returning-one-row', async () => {
             const p: any[] = []
-            const row = await r().executeQuery('updateReturningOneRow', dialect.updateReturningRow!(r(), p, 'THREE', 3), p)
+            const row = await r().executeQuery('updateReturningOneRow', dialect.updateReturningRow!(r(), p, 'THREE', 3), p, contextOf(p))
             expect(withNumericIds([row])).toEqual([{ id: 3, name: 'THREE' }])
         })
 
         test.skipIf(!dialect.updateReturningRow)('update-returning-one-row-with-two-rows-fails', async () => {
             const p: any[] = []
-            const error = await rejectionOf(r().executeQuery('updateReturningOneRow', dialect.updateReturningRow!(r(), p, 'X', 2), p))
+            const error = await rejectionOf(r().executeQuery('updateReturningOneRow', dialect.updateReturningRow!(r(), p, 'X', 2), p, contextOf(p)))
             expect(reasonOf(error)).toBe('MORE_THAN_ONE_ROW')
         })
 
         test.skipIf(!dialect.updateReturningRow)('update-returning-many-rows', async () => {
             const p: any[] = []
-            const rows = await r().executeQuery('updateReturningManyRows', dialect.updateReturningRow!(r(), p, 'X', 2), p)
+            const rows = await r().executeQuery('updateReturningManyRows', dialect.updateReturningRow!(r(), p, 'X', 2), p, contextOf(p))
             expect(withNumericIds(rows)).toEqual([
                 { id: 2, name: 'X' },
                 { id: 3, name: 'X' },
@@ -320,19 +339,19 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
 
         test.skipIf(!dialect.updateReturningId)('update-returning-one-column-one-row', async () => {
             const p: any[] = []
-            const id = await r().executeQuery('updateReturningOneColumnOneRow', dialect.updateReturningId!(r(), p, 'X', 3), p)
+            const id = await r().executeQuery('updateReturningOneColumnOneRow', dialect.updateReturningId!(r(), p, 'X', 3), p, contextOf(p))
             expect(Number(id)).toBe(3)
         })
 
         test.skipIf(!dialect.updateReturningId)('update-returning-one-column-many-rows', async () => {
             const p: any[] = []
-            const ids = await r().executeQuery('updateReturningOneColumnManyRows', dialect.updateReturningId!(r(), p, 'X', 2), p)
+            const ids = await r().executeQuery('updateReturningOneColumnManyRows', dialect.updateReturningId!(r(), p, 'X', 2), p, contextOf(p))
             expect(ids.map(Number).sort((a, b) => a - b)).toEqual([2, 3])
         })
 
         test.skipIf(!dialect.updateReturningRow)('update-returning-one-column-one-row-with-two-columns-fails', async () => {
             const p: any[] = []
-            const error = await rejectionOf(r().executeQuery('updateReturningOneColumnOneRow', dialect.updateReturningRow!(r(), p, 'X', 3), p))
+            const error = await rejectionOf(r().executeQuery('updateReturningOneColumnOneRow', dialect.updateReturningRow!(r(), p, 'X', 3), p, contextOf(p)))
             expect(reasonOf(error)).toBe('ONLY_ONE_COLUMN_EXPECTED')
         })
 
@@ -342,12 +361,17 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             // reports no returned rows.
             const p: any[] = []
             const sql = `update rt_probe set name = ${addParam(r(), p, 'plain', 'string', false)} where id = ${addParam(r(), p, 1, 'int', false)}`
-            queryContextOf(p).containsMutationReturningClause = false
-            const rows = await r().executeQuery('updateReturningManyRows', sql, p)
+            contextOf(p).containsMutationReturningClause = false
+            const rows = await r().executeQuery('updateReturningManyRows', sql, p, contextOf(p))
             expect(rows).toEqual([])
             const p2: any[] = []
             expect(
-                await r().executeQuery('selectOneColumnOneRow', `select ${col('name')} from rt_probe where id = ${addParam(r(), p2, 1, 'int', false)}`, p2),
+                await r().executeQuery(
+                    'selectOneColumnOneRow',
+                    `select ${col('name')} from rt_probe where id = ${addParam(r(), p2, 1, 'int', false)}`,
+                    p2,
+                    contextOf(p2),
+                ),
             ).toBe('plain')
         })
 
@@ -355,20 +379,20 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
 
         test('delete-reports-deleted-rows', async () => {
             const p: any[] = []
-            const deleted = await r().executeQuery('delete', `delete from rt_probe where id >= ${addParam(r(), p, 2, 'int', false)}`, p)
+            const deleted = await r().executeQuery('delete', `delete from rt_probe where id >= ${addParam(r(), p, 2, 'int', false)}`, p, contextOf(p))
             expect(deleted).toBe(2)
             expect(await count()).toBe(1)
         })
 
         test.skipIf(!dialect.deleteReturningRow)('delete-returning-one-row', async () => {
             const p: any[] = []
-            const row = await r().executeQuery('deleteReturningOneRow', dialect.deleteReturningRow!(r(), p, 3), p)
+            const row = await r().executeQuery('deleteReturningOneRow', dialect.deleteReturningRow!(r(), p, 3), p, contextOf(p))
             expect(withNumericIds([row])).toEqual([{ id: 3, name: 'three' }])
         })
 
         test.skipIf(!dialect.deleteReturningRow)('delete-returning-many-rows', async () => {
             const p: any[] = []
-            const rows = await r().executeQuery('deleteReturningManyRows', dialect.deleteReturningRow!(r(), p, 2), p)
+            const rows = await r().executeQuery('deleteReturningManyRows', dialect.deleteReturningRow!(r(), p, 2), p, contextOf(p))
             expect(withNumericIds(rows)).toEqual([
                 { id: 2, name: 'two' },
                 { id: 3, name: 'three' },
@@ -380,26 +404,30 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
         test.skipIf(!dialect.insertReturningRow)('insert-returning-one-column-one-row', async () => {
             const p: any[] = []
             const sql = (dialect.insertReturningIdWithClause ?? dialect.insertReturningId)(r(), p, 'auto')
-            expect(Number(await r().executeQuery('insertReturningOneColumnOneRow', sql, p))).toBeGreaterThan(0)
+            expect(Number(await r().executeQuery('insertReturningOneColumnOneRow', sql, p, contextOf(p)))).toBeGreaterThan(0)
         })
 
         test.skipIf(!dialect.insertReturningIds)('insert-returning-one-column-many-rows', async () => {
             const p: any[] = []
-            expect(await r().executeQuery('insertReturningOneColumnManyRows', dialect.insertReturningIds!(r(), p, ['a', 'b']), p)).toHaveLength(2)
+            expect(await r().executeQuery('insertReturningOneColumnManyRows', dialect.insertReturningIds!(r(), p, ['a', 'b']), p, contextOf(p))).toHaveLength(2)
         })
 
         test.skipIf(!dialect.insertReturningIds)('insert-returning-last-inserted-id-with-two-rows-fails', async () => {
             const p: any[] = []
-            expect(reasonOf(await rejectionOf(r().executeQuery('insertReturningLastInsertedId', dialect.insertReturningIds!(r(), p, ['a', 'b']), p)))).toBe(
-                'MORE_THAN_ONE_ROW',
-            )
+            expect(
+                reasonOf(
+                    await rejectionOf(r().executeQuery('insertReturningLastInsertedId', dialect.insertReturningIds!(r(), p, ['a', 'b']), p, contextOf(p))),
+                ),
+            ).toBe('MORE_THAN_ONE_ROW')
         })
 
         test.skipIf(!dialect.insertReturningRow)('insert-returning-last-inserted-id-with-two-columns-fails', async () => {
             const p: any[] = []
-            expect(reasonOf(await rejectionOf(r().executeQuery('insertReturningLastInsertedId', dialect.insertReturningRow!(r(), p, 30, 'thirty'), p)))).toBe(
-                'ONLY_ONE_COLUMN_EXPECTED',
-            )
+            expect(
+                reasonOf(
+                    await rejectionOf(r().executeQuery('insertReturningLastInsertedId', dialect.insertReturningRow!(r(), p, 30, 'thirty'), p, contextOf(p))),
+                ),
+            ).toBe('ONLY_ONE_COLUMN_EXPECTED')
         })
 
         test.skipIf(!dialect.insertReturningRows)('insert-returning-multiple-last-inserted-ids-with-two-columns-fails', async () => {
@@ -408,7 +436,9 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                 { id: 31, name: 'a' },
                 { id: 32, name: 'b' },
             ])
-            expect(reasonOf(await rejectionOf(r().executeQuery('insertReturningMultipleLastInsertedId', sql, p)))).toBe('ONLY_ONE_COLUMN_EXPECTED')
+            expect(reasonOf(await rejectionOf(r().executeQuery('insertReturningMultipleLastInsertedId', sql, p, contextOf(p))))).toBe(
+                'ONLY_ONE_COLUMN_EXPECTED',
+            )
         })
 
         test.skipIf(!dialect.insertReturningRows)('insert-returning-one-row-with-two-rows-fails', async () => {
@@ -417,7 +447,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                 { id: 33, name: 'a' },
                 { id: 34, name: 'b' },
             ])
-            expect(reasonOf(await rejectionOf(r().executeQuery('insertReturningOneRow', sql, p)))).toBe('MORE_THAN_ONE_ROW')
+            expect(reasonOf(await rejectionOf(r().executeQuery('insertReturningOneRow', sql, p, contextOf(p))))).toBe('MORE_THAN_ONE_ROW')
         })
 
         test.skipIf(!dialect.insertReturningRows)('insert-returning-one-column-one-row-with-two-rows-fails', async () => {
@@ -426,77 +456,83 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                 { id: 35, name: 'a' },
                 { id: 36, name: 'b' },
             ])
-            expect(reasonOf(await rejectionOf(r().executeQuery('insertReturningOneColumnOneRow', sql, p)))).toBe('MORE_THAN_ONE_ROW')
+            expect(reasonOf(await rejectionOf(r().executeQuery('insertReturningOneColumnOneRow', sql, p, contextOf(p))))).toBe('MORE_THAN_ONE_ROW')
         })
 
         test.skipIf(!dialect.insertReturningRow)('insert-returning-one-column-with-two-columns-fails', async () => {
             const p1: any[] = []
-            expect(reasonOf(await rejectionOf(r().executeQuery('insertReturningOneColumnOneRow', dialect.insertReturningRow!(r(), p1, 37, 'a'), p1)))).toBe(
-                'ONLY_ONE_COLUMN_EXPECTED',
-            )
+            expect(
+                reasonOf(
+                    await rejectionOf(r().executeQuery('insertReturningOneColumnOneRow', dialect.insertReturningRow!(r(), p1, 37, 'a'), p1, contextOf(p1))),
+                ),
+            ).toBe('ONLY_ONE_COLUMN_EXPECTED')
             const p2: any[] = []
-            expect(reasonOf(await rejectionOf(r().executeQuery('insertReturningOneColumnManyRows', dialect.insertReturningRow!(r(), p2, 38, 'b'), p2)))).toBe(
-                'ONLY_ONE_COLUMN_EXPECTED',
-            )
+            expect(
+                reasonOf(
+                    await rejectionOf(r().executeQuery('insertReturningOneColumnManyRows', dialect.insertReturningRow!(r(), p2, 38, 'b'), p2, contextOf(p2))),
+                ),
+            ).toBe('ONLY_ONE_COLUMN_EXPECTED')
         })
 
         test.skipIf(!dialect.insertReturningIdWithClause)('insert-returning-last-inserted-id-through-a-returning-clause', async () => {
             const p: any[] = []
-            expect(Number(await r().executeQuery('insertReturningLastInsertedId', dialect.insertReturningIdWithClause!(r(), p, 'clause'), p))).toBeGreaterThan(
-                0,
-            )
+            expect(
+                Number(await r().executeQuery('insertReturningLastInsertedId', dialect.insertReturningIdWithClause!(r(), p, 'clause'), p, contextOf(p))),
+            ).toBeGreaterThan(0)
         })
 
         test.skipIf(!dialect.insertNothing)('insert-of-no-row-returns-no-id', async () => {
             const p1: any[] = []
-            const id = await r().executeQuery('insertReturningLastInsertedId', dialect.insertReturningId(r(), p1, 'first'), p1)
+            const id = await r().executeQuery('insertReturningLastInsertedId', dialect.insertReturningId(r(), p1, 'first'), p1, contextOf(p1))
             const p2: any[] = []
-            expect(await r().executeQuery('insertReturningLastInsertedId', dialect.insertNothing!(r(), p2, Number(id)), p2)).toBeNull()
+            expect(await r().executeQuery('insertReturningLastInsertedId', dialect.insertNothing!(r(), p2, Number(id)), p2, contextOf(p2))).toBeNull()
         })
 
         test.skipIf(!dialect.updateReturningRow)('update-returning-one-column-many-rows-with-two-columns-fails', async () => {
             const p: any[] = []
-            expect(reasonOf(await rejectionOf(r().executeQuery('updateReturningOneColumnManyRows', dialect.updateReturningRow!(r(), p, 'X', 2), p)))).toBe(
-                'ONLY_ONE_COLUMN_EXPECTED',
-            )
+            expect(
+                reasonOf(await rejectionOf(r().executeQuery('updateReturningOneColumnManyRows', dialect.updateReturningRow!(r(), p, 'X', 2), p, contextOf(p)))),
+            ).toBe('ONLY_ONE_COLUMN_EXPECTED')
         })
 
         test.skipIf(!dialect.updateReturningId)('update-returning-one-column-one-row-with-two-rows-fails', async () => {
             const p: any[] = []
-            expect(reasonOf(await rejectionOf(r().executeQuery('updateReturningOneColumnOneRow', dialect.updateReturningId!(r(), p, 'X', 2), p)))).toBe(
-                'MORE_THAN_ONE_ROW',
-            )
+            expect(
+                reasonOf(await rejectionOf(r().executeQuery('updateReturningOneColumnOneRow', dialect.updateReturningId!(r(), p, 'X', 2), p, contextOf(p)))),
+            ).toBe('MORE_THAN_ONE_ROW')
         })
 
         test.skipIf(!dialect.deleteReturningId)('delete-returning-one-column', async () => {
             const p1: any[] = []
-            expect(Number(await r().executeQuery('deleteReturningOneColumnOneRow', dialect.deleteReturningId!(r(), p1, 3), p1))).toBe(3)
+            expect(Number(await r().executeQuery('deleteReturningOneColumnOneRow', dialect.deleteReturningId!(r(), p1, 3), p1, contextOf(p1)))).toBe(3)
             const p2: any[] = []
             expect(
-                (await r().executeQuery('deleteReturningOneColumnManyRows', dialect.deleteReturningId!(r(), p2, 1), p2)).map(Number).sort((a, b) => a - b),
+                (await r().executeQuery('deleteReturningOneColumnManyRows', dialect.deleteReturningId!(r(), p2, 1), p2, contextOf(p2)))
+                    .map(Number)
+                    .sort((a, b) => a - b),
             ).toEqual([1, 2])
         })
 
         test.skipIf(!dialect.deleteReturningRow)('delete-returning-shape-errors', async () => {
             const p1: any[] = []
-            expect(reasonOf(await rejectionOf(r().executeQuery('deleteReturningOneRow', dialect.deleteReturningRow!(r(), p1, 2), p1)))).toBe(
+            expect(reasonOf(await rejectionOf(r().executeQuery('deleteReturningOneRow', dialect.deleteReturningRow!(r(), p1, 2), p1, contextOf(p1))))).toBe(
                 'MORE_THAN_ONE_ROW',
             )
             await reseed()
             const p2: any[] = []
-            expect(reasonOf(await rejectionOf(r().executeQuery('deleteReturningOneColumnOneRow', dialect.deleteReturningRow!(r(), p2, 3), p2)))).toBe(
-                'ONLY_ONE_COLUMN_EXPECTED',
-            )
+            expect(
+                reasonOf(await rejectionOf(r().executeQuery('deleteReturningOneColumnOneRow', dialect.deleteReturningRow!(r(), p2, 3), p2, contextOf(p2)))),
+            ).toBe('ONLY_ONE_COLUMN_EXPECTED')
             await reseed()
             const p3: any[] = []
-            expect(reasonOf(await rejectionOf(r().executeQuery('deleteReturningOneColumnOneRow', dialect.deleteReturningId!(r(), p3, 2), p3)))).toBe(
-                'MORE_THAN_ONE_ROW',
-            )
+            expect(
+                reasonOf(await rejectionOf(r().executeQuery('deleteReturningOneColumnOneRow', dialect.deleteReturningId!(r(), p3, 2), p3, contextOf(p3)))),
+            ).toBe('MORE_THAN_ONE_ROW')
             await reseed()
             const p4: any[] = []
-            expect(reasonOf(await rejectionOf(r().executeQuery('deleteReturningOneColumnManyRows', dialect.deleteReturningRow!(r(), p4, 2), p4)))).toBe(
-                'ONLY_ONE_COLUMN_EXPECTED',
-            )
+            expect(
+                reasonOf(await rejectionOf(r().executeQuery('deleteReturningOneColumnManyRows', dialect.deleteReturningRow!(r(), p4, 2), p4, contextOf(p4)))),
+            ).toBe('ONLY_ONE_COLUMN_EXPECTED')
         })
 
         test('insert-of-a-duplicate-key-fails', async () => {
@@ -507,6 +543,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                     'insert',
                     `insert into rt_probe (id, name) values (${addParam(runner, p, 1, 'int', false)}, ${addParam(runner, p, 'dup', 'string', false)})`,
                     p,
+                    contextOf(p),
                 ),
             )
             expect(runner.isSqlError(error)).toBe(true)
@@ -516,58 +553,69 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
         test.skipIf(dialect.database !== 'sqlite')('boolean-params-are-sent-as-numbers', async () => {
             const p: any[] = []
             expect(
-                await r().executeQuery('selectOneColumnOneRow', `select ${addParam(r(), p, true, '', false)} + ${addParam(r(), p, false, '', false)}`, p),
+                await r().executeQuery(
+                    'selectOneColumnOneRow',
+                    `select ${addParam(r(), p, true, '', false)} + ${addParam(r(), p, false, '', false)}`,
+                    p,
+                    contextOf(p),
+                ),
             ).toBe(1)
         })
 
         // ---- procedures and functions ------------------------------------
 
         test.skipIf(!dialect.procedureCall)('execute-procedure', async () => {
-            expect(await r().executeQuery('executeProcedure', dialect.procedureCall!, [])).toBeUndefined()
+            expect(await r().executeQuery('executeProcedure', dialect.procedureCall!, [], createQueryContext())).toBeUndefined()
         })
 
         test.skipIf(!dialect.functionCall)('execute-function', async () => {
-            expect(Number(await r().executeQuery('executeFunction', dialect.functionCall!, []))).toBe(42)
+            expect(Number(await r().executeQuery('executeFunction', dialect.functionCall!, [], createQueryContext()))).toBe(42)
         })
 
         test('execute-function-shape-errors', async () => {
             const alias = (name: string) => (dialect.database === 'oracle' ? `"${name}"` : name)
             expect(
-                reasonOf(await rejectionOf(r().executeQuery('executeFunction', `select 1 as ${alias('a')}, 2 as ${alias('b')}` + dialect.fromNoTable, []))),
+                reasonOf(
+                    await rejectionOf(
+                        r().executeQuery('executeFunction', `select 1 as ${alias('a')}, 2 as ${alias('b')}` + dialect.fromNoTable, [], createQueryContext()),
+                    ),
+                ),
             ).toBe('ONLY_ONE_COLUMN_EXPECTED')
-            expect(reasonOf(await rejectionOf(r().executeQuery('executeFunction', `select ${col('id')} from rt_probe`, [])))).toBe('MORE_THAN_ONE_ROW')
-            expect(await r().executeQuery('executeFunction', `select ${col('id')} from rt_probe where id < 0`, [])).toBeUndefined()
+            expect(reasonOf(await rejectionOf(r().executeQuery('executeFunction', `select ${col('id')} from rt_probe`, [], createQueryContext())))).toBe(
+                'MORE_THAN_ONE_ROW',
+            )
+            expect(await r().executeQuery('executeFunction', `select ${col('id')} from rt_probe where id < 0`, [], createQueryContext())).toBeUndefined()
         })
 
         // ---- transactions ------------------------------------------------
 
         test('begin-and-commit-keeps-the-change', async () => {
             const runner = r()
-            await runner.executeBeginTransaction()
+            await runner.executeBeginTransaction([], createQueryContext())
             expect(runner.isTransactionActive()).toBe(true)
-            await runner.executeQuery('delete', 'delete from rt_probe', [])
-            await runner.executeCommit()
+            await runner.executeQuery('delete', 'delete from rt_probe', [], createQueryContext())
+            await runner.executeCommit([], createQueryContext())
             expect(runner.isTransactionActive()).toBe(false)
             expect(await count()).toBe(0)
         })
 
         test('begin-and-rollback-discards-the-change', async () => {
             const runner = r()
-            await runner.executeBeginTransaction()
-            await runner.executeQuery('delete', 'delete from rt_probe', [])
-            await runner.executeRollback()
+            await runner.executeBeginTransaction([], createQueryContext())
+            await runner.executeQuery('delete', 'delete from rt_probe', [], createQueryContext())
+            await runner.executeRollback([], createQueryContext())
             expect(runner.isTransactionActive()).toBe(false)
             expect(await count()).toBe(3)
         })
 
         test('commit-without-transaction', async () => {
             if (opts.endWithoutTransaction) {
-                expect(await r().executeCommit()).toBeUndefined()
+                expect(await r().executeCommit([], createQueryContext())).toBeUndefined()
             } else {
                 // With the promise of the runner: a synchronous runner only works with its own
                 const rejected = r().createRejectedPromise(new Error('expected'))
                 await rejectionOf(rejected)
-                const promise = r().executeCommit()
+                const promise = r().executeCommit([], createQueryContext())
                 expect(promise.constructor).toBe(rejected.constructor)
                 expect(reasonOf(await rejectionOf(promise))).toBe('NOT_IN_TRANSACTION')
             }
@@ -575,12 +623,12 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
 
         test('rollback-without-transaction', async () => {
             if (opts.endWithoutTransaction) {
-                expect(await r().executeRollback()).toBeUndefined()
+                expect(await r().executeRollback([], createQueryContext())).toBeUndefined()
             } else {
                 // With the promise of the runner: a synchronous runner only works with its own
                 const rejected = r().createRejectedPromise(new Error('expected'))
                 await rejectionOf(rejected)
-                const promise = r().executeRollback()
+                const promise = r().executeRollback([], createQueryContext())
                 expect(promise.constructor).toBe(rejected.constructor)
                 expect(reasonOf(await rejectionOf(promise))).toBe('NOT_IN_TRANSACTION')
             }
@@ -588,25 +636,30 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
 
         test('nested-begin', async () => {
             const runner = r()
-            await runner.executeBeginTransaction()
+            await runner.executeBeginTransaction([], createQueryContext())
             if (opts.nestedTransactions) {
-                await runner.executeBeginTransaction()
-                await runner.executeCommit()
+                await runner.executeBeginTransaction([], createQueryContext())
+                await runner.executeCommit([], createQueryContext())
                 expect(runner.isTransactionActive()).toBe(true)
             } else {
-                expect(reasonOf(await rejectionOf(runner.executeBeginTransaction()))).toBe('NESTED_TRANSACTION_NOT_SUPPORTED')
+                expect(reasonOf(await rejectionOf(runner.executeBeginTransaction([], createQueryContext())))).toBe('NESTED_TRANSACTION_NOT_SUPPORTED')
             }
-            await runner.executeRollback()
+            await runner.executeRollback([], createQueryContext())
             expect(runner.isTransactionActive()).toBe(false)
         })
 
         test('execute-in-transaction-commits', async () => {
             const runner = r()
-            const result = await runner.executeInTransaction(async () => {
-                expect(runner.isTransactionActive()).toBe(true)
-                await runner.executeQuery('delete', 'delete from rt_probe', [])
-                return 'done'
-            }, runner)
+            const result = await runner.executeInTransaction(
+                async () => {
+                    expect(runner.isTransactionActive()).toBe(true)
+                    await runner.executeQuery('delete', 'delete from rt_probe', [], createQueryContext())
+                    return 'done'
+                },
+                runner,
+                [],
+                createQueryContext(),
+            )
             expect(result).toBe('done')
             expect(await count()).toBe(0)
         })
@@ -615,10 +668,15 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             const runner = r()
             const failure = new Error('application failure')
             const error = await rejectionOf(
-                runner.executeInTransaction(async () => {
-                    await runner.executeQuery('delete', 'delete from rt_probe', [])
-                    throw failure
-                }, runner),
+                runner.executeInTransaction(
+                    async () => {
+                        await runner.executeQuery('delete', 'delete from rt_probe', [], createQueryContext())
+                        throw failure
+                    },
+                    runner,
+                    [],
+                    createQueryContext(),
+                ),
             )
             expect(error).toBe(failure)
             expect(runner.isTransactionActive()).toBe(false)
@@ -633,7 +691,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             const rollbackFailure = new Error('rollback failure')
             class FailingRollback extends PassThroughQueryRunner<QueryRunner> {
                 override executeRollback(): Promise<void> {
-                    return this.queryRunner.executeRollback().then(() => {
+                    return this.queryRunner.executeRollback([], createQueryContext()).then(() => {
                         throw rollbackFailure
                     })
                 }
@@ -641,9 +699,14 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             const outermost = new FailingRollback(runner)
             const executionFailure = new TsSqlQueryExecutionError(new QueryExecutionSource('source'), { reason: 'UNKNOWN' }, 'body failure')
             const error = await rejectionOf(
-                runner.executeInTransaction(async () => {
-                    throw executionFailure
-                }, outermost),
+                runner.executeInTransaction(
+                    async () => {
+                        throw executionFailure
+                    },
+                    outermost,
+                    [],
+                    createQueryContext(),
+                ),
             )
             expect(error).toBe(executionFailure)
             const rollbackError = (error as TsSqlQueryExecutionError).rollbackError
@@ -653,9 +716,14 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             const plainFailure = new Error('plain body failure')
             expect(
                 await rejectionOf(
-                    runner.executeInTransaction(async () => {
-                        throw plainFailure
-                    }, outermost),
+                    runner.executeInTransaction(
+                        async () => {
+                            throw plainFailure
+                        },
+                        outermost,
+                        [],
+                        createQueryContext(),
+                    ),
                 ),
             ).toBe(plainFailure)
             expect(runner.isTransactionActive()).toBe(false)
@@ -668,19 +736,19 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             test(`begin-with-isolation-level-${level.replace(/ /g, '-')}`, async () => {
                 const runner = r()
                 if (offered && !enabled) {
-                    await runner.executeBeginTransaction([level])
+                    await runner.executeBeginTransaction([level], createQueryContext())
                     expect(runner.isSqlError(await rejectionOf(count()))).toBe(true)
                     // The server may have aborted the transaction already, refusing the rollback
-                    await runner.executeRollback().catch(() => undefined)
+                    await runner.executeRollback([], createQueryContext()).catch(() => undefined)
                     expect(runner.isTransactionActive()).toBe(false)
                     // The connection doesn't keep the level the transaction couldn't use
                     expect(await count()).toBe(3)
                 } else if (offered) {
-                    await runner.executeBeginTransaction([level])
+                    await runner.executeBeginTransaction([level], createQueryContext())
                     expect(await count()).toBe(3)
-                    await runner.executeCommit()
+                    await runner.executeCommit([], createQueryContext())
                 } else {
-                    const error = await rejectionOf(runner.executeBeginTransaction([level]))
+                    const error = await rejectionOf(runner.executeBeginTransaction([level], createQueryContext()))
                     expect(reasonOf(error)).toBe('TRANSACTION_LEVEL_NOT_SUPPORTED')
                     expect(runner.isTransactionActive()).toBe(false)
                 }
@@ -691,27 +759,27 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             const runner = r()
             const level = dialect.isolationLevels[0]
             if (level) {
-                expect(await runner.executeInTransaction(() => count(), runner, [level])).toBe(3)
+                expect(await runner.executeInTransaction(() => count(), runner, [level], createQueryContext())).toBe(3)
             } else {
-                const error = await rejectionOf(runner.executeInTransaction(() => count(), runner, ['serializable']))
+                const error = await rejectionOf(runner.executeInTransaction(() => count(), runner, ['serializable'], createQueryContext()))
                 expect(reasonOf(error)).toBe('TRANSACTION_LEVEL_NOT_SUPPORTED')
             }
         })
 
         test('begin-with-unknown-isolation-level-fails', async () => {
-            const error = await rejectionOf(r().executeBeginTransaction(['dirty' as any]))
+            const error = await rejectionOf(r().executeBeginTransaction(['dirty' as any], createQueryContext()))
             expect(reasonOf(error)).toBe('TRANSACTION_LEVEL_NOT_SUPPORTED')
         })
 
         test('begin-with-access-mode', async () => {
             const runner = r()
             if (dialect.accessModeAlone) {
-                await runner.executeBeginTransaction([undefined, 'read only'])
+                await runner.executeBeginTransaction([undefined, 'read only'], createQueryContext())
                 // Without a table: Oracle refuses a read-only transaction reading a table created moments before (ORA-01466)
-                expect(Number(await runner.executeQuery('selectOneColumnOneRow', 'select 1' + dialect.fromNoTable, []))).toBe(1)
-                await runner.executeCommit()
+                expect(Number(await runner.executeQuery('selectOneColumnOneRow', 'select 1' + dialect.fromNoTable, [], createQueryContext()))).toBe(1)
+                await runner.executeCommit([], createQueryContext())
             } else {
-                const error = await rejectionOf(runner.executeBeginTransaction([undefined, 'read only']))
+                const error = await rejectionOf(runner.executeBeginTransaction([undefined, 'read only'], createQueryContext()))
                 expect(reasonOf(error)).toBe('TRANSACTION_ACCESS_MODE_NOT_SUPPORTED')
             }
             expect(runner.isTransactionActive()).toBe(false)
@@ -719,13 +787,13 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
 
         test.skipIf(!dialect.levelWithAccessMode)('begin-with-isolation-level-and-access-mode', async () => {
             const runner = r()
-            await runner.executeBeginTransaction([dialect.isolationLevels[0], 'read only'])
+            await runner.executeBeginTransaction([dialect.isolationLevels[0], 'read only'], createQueryContext())
             expect(await count()).toBe(3)
-            await runner.executeCommit()
+            await runner.executeCommit([], createQueryContext())
         })
 
         test('begin-with-unknown-access-mode-fails', async () => {
-            const error = await rejectionOf(r().executeBeginTransaction([undefined, 'write only' as any]))
+            const error = await rejectionOf(r().executeBeginTransaction([undefined, 'write only' as any], createQueryContext()))
             expect(reasonOf(error)).toBe('TRANSACTION_ACCESS_MODE_NOT_SUPPORTED')
             expect(r().isTransactionActive()).toBe(false)
         })
@@ -750,9 +818,14 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             const runner = r()
             expect(runner.getNativeRunner()).toBeDefined()
             runner.getCurrentNativeConnection()
-            await runner.executeInTransaction(async () => {
-                runner.getCurrentNativeConnection()
-            }, runner)
+            await runner.executeInTransaction(
+                async () => {
+                    runner.getCurrentNativeConnection()
+                },
+                runner,
+                [],
+                createQueryContext(),
+            )
         })
 
         test('execute-hands-over-the-native-connection', async () => {
@@ -766,12 +839,12 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
         test('execute-hands-over-the-connection-of-the-transaction', async () => {
             const runner = r()
             const insert = `insert into rt_probe (id, name) values (50, 'native')`
-            await runner.executeBeginTransaction()
+            await runner.executeBeginTransaction([], createQueryContext())
             try {
                 await runner.execute((connection) => opts.nativeExecute(connection, insert))
                 expect(await count()).toBe(4)
             } finally {
-                await runner.executeRollback()
+                await runner.executeRollback([], createQueryContext())
             }
             expect(await count()).toBe(3)
         })
@@ -781,11 +854,16 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             const insert = `insert into rt_probe (id, name) values (50, 'native')`
             const undo = new Error('undo')
             const error = await rejectionOf(
-                runner.executeInTransaction(async () => {
-                    await runner.execute((connection) => opts.nativeExecute(connection, insert))
-                    expect(await count()).toBe(4)
-                    throw undo
-                }, runner),
+                runner.executeInTransaction(
+                    async () => {
+                        await runner.execute((connection) => opts.nativeExecute(connection, insert))
+                        expect(await count()).toBe(4)
+                        throw undo
+                    },
+                    runner,
+                    [],
+                    createQueryContext(),
+                ),
             )
             expect(error).toBe(undo)
             expect(await count()).toBe(3)
@@ -805,7 +883,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
         test('current-native-connection-is-the-one-of-the-transaction', async () => {
             const runner = r()
             const insert = `insert into rt_probe (id, name) values (50, 'native')`
-            await runner.executeBeginTransaction()
+            await runner.executeBeginTransaction([], createQueryContext())
             try {
                 let given: unknown
                 await runner.execute(async (connection) => {
@@ -817,7 +895,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                 await opts.nativeExecute(current, insert)
                 expect(await count()).toBe(4)
             } finally {
-                await runner.executeRollback()
+                await runner.executeRollback([], createQueryContext())
             }
             expect(await count()).toBe(3)
             expect(runner.getCurrentNativeConnection()).toBeUndefined()
@@ -828,13 +906,18 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             const insert = `insert into rt_probe (id, name) values (50, 'native')`
             const undo = new Error('undo')
             const error = await rejectionOf(
-                runner.executeInTransaction(async () => {
-                    // A pool query runner takes the connection with the first statement of the transaction
-                    expect(await count()).toBe(3)
-                    await opts.nativeExecute(runner.getCurrentNativeConnection(), insert)
-                    expect(await count()).toBe(4)
-                    throw undo
-                }, runner),
+                runner.executeInTransaction(
+                    async () => {
+                        // A pool query runner takes the connection with the first statement of the transaction
+                        expect(await count()).toBe(3)
+                        await opts.nativeExecute(runner.getCurrentNativeConnection(), insert)
+                        expect(await count()).toBe(4)
+                        throw undo
+                    },
+                    runner,
+                    [],
+                    createQueryContext(),
+                ),
             )
             expect(error).toBe(undo)
             expect(await count()).toBe(3)
@@ -842,26 +925,27 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
 
         test.skipIf(dialect.database !== 'postgreSql')('commit-rolled-back-carries-the-failed-statement', async () => {
             const runner = r()
-            await runner.executeBeginTransaction()
-            const failure = await rejectionOf(runner.executeQuery('insert', `insert into rt_probe (id, name) values (1, 'dup')`, []))
-            const error = await rejectionOf(runner.executeCommit())
-            await runner.executeRollback()
+            await runner.executeBeginTransaction([], createQueryContext())
+            const failure = await rejectionOf(runner.executeQuery('insert', `insert into rt_probe (id, name) values (1, 'dup')`, [], createQueryContext()))
+            const error = await rejectionOf(runner.executeCommit([], createQueryContext()))
+            await runner.executeRollback([], createQueryContext())
             expect(reasonOf(error)).toBe('TRANSACTION_ERROR')
             expect((error as { cause?: unknown }).cause).toBe(failure)
         })
 
         const rollsBack = opts.rolledBackTransactionUndetected ? undefined : dialect.statementThatRollsBackTheTransaction
-        const rolledBackRows = async () => Number(await r().executeQuery('selectOneColumnOneRow', 'select count(*) from rt_probe where id >= 60', []))
+        const rolledBackRows = async () =>
+            Number(await r().executeQuery('selectOneColumnOneRow', 'select count(*) from rt_probe where id >= 60', [], createQueryContext()))
 
         test.skipIf(!rollsBack)('transaction-rolled-back-by-the-database', async () => {
             const runner = r()
-            await runner.executeBeginTransaction()
-            await runner.executeQuery('insert', `insert into rt_probe (id, name) values (60, 'before')`, [])
-            const failure = await rejectionOf(runner.executeQuery('insert', rollsBack!, []))
-            const next = await rejectionOf(runner.executeQuery('insert', `insert into rt_probe (id, name) values (61, 'after')`, []))
-            const commit = await rejectionOf(runner.executeCommit())
+            await runner.executeBeginTransaction([], createQueryContext())
+            await runner.executeQuery('insert', `insert into rt_probe (id, name) values (60, 'before')`, [], createQueryContext())
+            const failure = await rejectionOf(runner.executeQuery('insert', rollsBack!, [], createQueryContext()))
+            const next = await rejectionOf(runner.executeQuery('insert', `insert into rt_probe (id, name) values (61, 'after')`, [], createQueryContext()))
+            const commit = await rejectionOf(runner.executeCommit([], createQueryContext()))
             expect(runner.isTransactionActive()).toBe(true)
-            await runner.executeRollback()
+            await runner.executeRollback([], createQueryContext())
             expect(runner.isTransactionActive()).toBe(false)
             expect([reasonOf(next), (next as { cause?: unknown }).cause === failure]).toEqual(['TRANSACTION_ERROR', true])
             expect([reasonOf(commit), (commit as { cause?: unknown }).cause === failure]).toEqual(['TRANSACTION_ERROR', true])
@@ -870,13 +954,13 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
 
         test.skipIf(!rollsBack)('transaction-rolled-back-by-the-database-after-a-caught-failure', async () => {
             const runner = r()
-            await runner.executeBeginTransaction()
-            await runner.executeQuery('insert', `insert into rt_probe (id, name) values (60, 'before')`, [])
+            await runner.executeBeginTransaction([], createQueryContext())
+            await runner.executeQuery('insert', `insert into rt_probe (id, name) values (60, 'before')`, [], createQueryContext())
             // A duplicate key only fails its own statement
-            await rejectionOf(runner.executeQuery('insert', `insert into rt_probe (id, name) values (1, 'dup')`, []))
-            const failure = await rejectionOf(runner.executeQuery('insert', rollsBack!, []))
-            const commit = await rejectionOf(runner.executeCommit())
-            await runner.executeRollback()
+            await rejectionOf(runner.executeQuery('insert', `insert into rt_probe (id, name) values (1, 'dup')`, [], createQueryContext()))
+            const failure = await rejectionOf(runner.executeQuery('insert', rollsBack!, [], createQueryContext()))
+            const commit = await rejectionOf(runner.executeCommit([], createQueryContext()))
+            await runner.executeRollback([], createQueryContext())
             expect([reasonOf(commit), (commit as { cause?: unknown }).cause === failure]).toEqual(['TRANSACTION_ERROR', true])
             expect(await rolledBackRows()).toBe(0)
         })
@@ -884,11 +968,16 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
         test.skipIf(!rollsBack)('transaction-function-rolled-back-by-the-database', async () => {
             const runner = r()
             const error = await rejectionOf(
-                runner.executeInTransaction(async () => {
-                    await runner.executeQuery('insert', `insert into rt_probe (id, name) values (60, 'before')`, [])
-                    await rejectionOf(runner.executeQuery('insert', rollsBack!, []))
-                    await rejectionOf(runner.executeQuery('insert', `insert into rt_probe (id, name) values (61, 'after')`, []))
-                }, runner),
+                runner.executeInTransaction(
+                    async () => {
+                        await runner.executeQuery('insert', `insert into rt_probe (id, name) values (60, 'before')`, [], createQueryContext())
+                        await rejectionOf(runner.executeQuery('insert', rollsBack!, [], createQueryContext()))
+                        await rejectionOf(runner.executeQuery('insert', `insert into rt_probe (id, name) values (61, 'after')`, [], createQueryContext()))
+                    },
+                    runner,
+                    [],
+                    createQueryContext(),
+                ),
             )
             expect(reasonOf(error)).toBe('TRANSACTION_ERROR')
             expect(runner.isTransactionActive()).toBe(false)
@@ -899,7 +988,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             const runner = r()
             const result = await runner.executeCombined(
                 () => count(),
-                () => runner.executeQuery('selectOneColumnManyRows', `select ${col('id')} from rt_probe order by id`, []),
+                () => runner.executeQuery('selectOneColumnManyRows', `select ${col('id')} from rt_probe order by id`, [], createQueryContext()),
             )
             expect([result[0], result[1].map(Number)]).toEqual([3, [1, 2, 3]])
         })
@@ -908,14 +997,16 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             const runner = r()
             if (opts.pool) {
                 // Outside a transaction a pool runner has no dedicated connection to configure
-                expect(reasonOf(await rejectionOf(runner.executeQuery('executeConnectionConfiguration', dialect.connectionConfiguration, [])))).toBe(
-                    'NOT_IN_TRANSACTION',
-                )
-                await runner.executeBeginTransaction()
-                expect(await runner.executeQuery('executeConnectionConfiguration', dialect.connectionConfiguration, [])).toBeUndefined()
-                await runner.executeCommit()
+                expect(
+                    reasonOf(
+                        await rejectionOf(runner.executeQuery('executeConnectionConfiguration', dialect.connectionConfiguration, [], createQueryContext())),
+                    ),
+                ).toBe('NOT_IN_TRANSACTION')
+                await runner.executeBeginTransaction([], createQueryContext())
+                expect(await runner.executeQuery('executeConnectionConfiguration', dialect.connectionConfiguration, [], createQueryContext())).toBeUndefined()
+                await runner.executeCommit([], createQueryContext())
             } else {
-                expect(await runner.executeQuery('executeConnectionConfiguration', dialect.connectionConfiguration, [])).toBeUndefined()
+                expect(await runner.executeQuery('executeConnectionConfiguration', dialect.connectionConfiguration, [], createQueryContext())).toBeUndefined()
             }
         })
 
@@ -925,16 +1016,16 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             const { script, cleanup } = dialect.schemaScript
             const removeIt = async () => {
                 for (const sql of cleanup) {
-                    await runner.executeQuery('executeDatabaseSchemaModification', sql, []).catch(() => undefined)
+                    await runner.executeQuery('executeDatabaseSchemaModification', sql, [], createQueryContext()).catch(() => undefined)
                 }
             }
             await removeIt()
             try {
-                const failure = await runner.executeQuery('executeDatabaseSchemaModification', script, []).then(
+                const failure = await runner.executeQuery('executeDatabaseSchemaModification', script, [], createQueryContext()).then(
                     () => undefined,
                     (e: unknown) => e,
                 )
-                const lastTableExists = await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_script_b', []).then(
+                const lastTableExists = await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_script_b', [], createQueryContext()).then(
                     () => true,
                     () => false,
                 )
@@ -985,14 +1076,17 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             // the first is being begun is refused — by the runner, or by the
             // database when the first BEGIN already reached it.
             const runner = r()
-            const results = await Promise.allSettled([runner.executeBeginTransaction(), runner.executeBeginTransaction()])
+            const results = await Promise.allSettled([
+                runner.executeBeginTransaction([], createQueryContext()),
+                runner.executeBeginTransaction([], createQueryContext()),
+            ])
             const errors = results.filter((result) => result.status === 'rejected').map((result) => result.reason)
             expect(errors.length).toBeGreaterThan(0)
             for (const error of errors) {
                 expect(['NESTED_TRANSACTION_NOT_SUPPORTED', 'FORBIDDEN_CONCURRENT_USAGE'].includes(reasonOf(error)!) || runner.isSqlError(error)).toBe(true)
             }
             while (runner.isTransactionActive()) {
-                await runner.executeRollback().catch(() => undefined)
+                await runner.executeRollback([], createQueryContext()).catch(() => undefined)
             }
             expect(await count()).toBe(3)
         })
@@ -1019,7 +1113,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
 
         test('sql-error-is-recognised', async () => {
             const runner = r()
-            const error = await rejectionOf(runner.executeQuery('selectManyRows', `select missing_column from rt_probe`, []))
+            const error = await rejectionOf(runner.executeQuery('selectManyRows', `select missing_column from rt_probe`, [], createQueryContext()))
             expect(runner.isSqlError(error)).toBe(true)
             expect(typeof runner.getErrorReason(error).reason).toBe('string')
         })
@@ -1027,7 +1121,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
         test('static-error-classification', async () => {
             const runnerClass = under?.runnerClass ?? opts.runnerClass
             if (!runnerClass) throw new Error(opts.label + ': no runnerClass')
-            const sqlError = await rejectionOf(r().executeQuery('selectManyRows', `select missing_column from rt_probe`, []))
+            const sqlError = await rejectionOf(r().executeQuery('selectManyRows', `select missing_column from rt_probe`, [], createQueryContext()))
             expect(runnerClass.isSqlError(sqlError)).toBe(true)
             expect(runnerClass.getErrorReason(sqlError, dialect.database)).toEqual(r().getErrorReason(sqlError))
             const library = new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'probe')
@@ -1055,7 +1149,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                     const runner = r()
                     const others: RunnerUnderTest[] = []
                     for (const sql of scenario.setup ?? []) {
-                        await runner.executeQuery('executeDatabaseSchemaModification', sql, [])
+                        await runner.executeQuery('executeDatabaseSchemaModification', sql, [], createQueryContext())
                     }
                     try {
                         const error = await rejectionOf(
@@ -1075,10 +1169,10 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                             await other.close().catch(() => undefined)
                         }
                         while (runner.isTransactionActive()) {
-                            await runner.executeRollback().catch(() => undefined)
+                            await runner.executeRollback([], createQueryContext()).catch(() => undefined)
                         }
                         for (const sql of scenario.cleanup ?? []) {
-                            await runner.executeQuery('executeDatabaseSchemaModification', sql, []).catch(() => undefined)
+                            await runner.executeQuery('executeDatabaseSchemaModification', sql, [], createQueryContext()).catch(() => undefined)
                         }
                     }
                 },
@@ -1100,9 +1194,9 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                 async () => {
                     raiseSession ??= await opts.create()
                     const session = raiseSession
-                    const error = await rejectionOf(session.runner.executeQuery('update', entry.sql, []))
+                    const error = await rejectionOf(session.runner.executeQuery('update', entry.sql, [], createQueryContext()))
                     try {
-                        await session.runner.executeQuery('selectManyRows', 'select 1' + dialect.fromNoTable, [])
+                        await session.runner.executeQuery('selectManyRows', 'select 1' + dialect.fromNoTable, [], createQueryContext())
                     } catch {
                         raiseSession = undefined
                         await Promise.race([session.close().catch(() => undefined), new Promise((resolve) => setTimeout(resolve, 2000))])
@@ -1118,7 +1212,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
         test.skipIf(opts.errorScenarios === false || !opts.errorFields)(
             'error.driver-error-shape',
             async () => {
-                const error = await rejectionOf(r().executeQuery('selectManyRows', 'select rt_err_missing from rt_probe', []))
+                const error = await rejectionOf(r().executeQuery('selectManyRows', 'select rt_err_missing from rt_probe', [], createQueryContext()))
                 for (const field of opts.errorFields!) {
                     expect({ field, present: !!error && typeof error === 'object' && field in error }).toEqual({ field, present: true })
                 }
@@ -1135,7 +1229,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             async () => {
                 const slow = await opts.create('client timeout')
                 try {
-                    const error = await rejectionOf(slow.runner.executeQuery('update', dialect.sleep!, []))
+                    const error = await rejectionOf(slow.runner.executeQuery('update', dialect.sleep!, [], createQueryContext()))
                     expect(slow.runner.isSqlError(error)).toBe(true)
                     expect(slow.runner.getErrorReason(error)).toMatchObject({ reason: 'SQL_TIMEOUT', timeoutType: 'statement' })
                 } finally {
@@ -1155,7 +1249,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                     let error: unknown
                     try {
                         failing = await opts.create(failure as RunnerConnectionFailure)
-                        await failing.runner.executeQuery('selectManyRows', 'select 1' + dialect.fromNoTable, [])
+                        await failing.runner.executeQuery('selectManyRows', 'select 1' + dialect.fromNoTable, [], createQueryContext())
                     } catch (e) {
                         error = e
                     } finally {
@@ -1177,7 +1271,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             async () => {
                 const closed = await opts.create()
                 await closed.close()
-                const error = await rejectionOf(closed.runner.executeQuery('selectManyRows', 'select 1' + dialect.fromNoTable, []))
+                const error = await rejectionOf(closed.runner.executeQuery('selectManyRows', 'select 1' + dialect.fromNoTable, [], createQueryContext()))
                 expect(closed.runner.isSqlError(error)).toBe(true)
                 expect(closed.runner.getErrorReason(error)).toMatchObject({ reason: 'SQL_CONNECTION_ERROR' })
             },

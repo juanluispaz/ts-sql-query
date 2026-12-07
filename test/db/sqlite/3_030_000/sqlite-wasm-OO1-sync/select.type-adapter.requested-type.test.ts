@@ -8,7 +8,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { getQueryContext, StringType, type TypeAdapter, Table, sync } from '#ts-sql-query'
+import { StringType, type TypeAdapter, Table, sync } from '#ts-sql-query'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 import { LocalDatesType } from '#ts-sql-query'
@@ -136,7 +136,7 @@ describe(ctx.label, () => {
         expect(rows).toEqual([{ id: 1 }])
         // The placeholder and the query runner see both types of the parameter
         expect(seenByThePlaceholder).toEqual([['ReleaseDay', 'string']])
-        const param = getQueryContext(ctx.lastSql, ctx.lastParams).getParam(0)
+        const param = ctx.lastContext.getParam(0)
         expect([param?.originalType?.type, param?.requestedType?.type]).toEqual(['ReleaseDay', 'string'])
     })
 
@@ -163,7 +163,7 @@ describe(ctx.label, () => {
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
         expect(rows).toEqual([{ id: 1 }])
         expect(seenByThePlaceholder).toEqual([['ReleaseDay', 'string']])
-        const param = getQueryContext(ctx.lastSql, ctx.lastParams).getParam(0)
+        const param = ctx.lastContext.getParam(0)
         expect([param?.originalType?.type, param?.requestedType?.type]).toEqual(['ReleaseDay', 'string'])
     })
 

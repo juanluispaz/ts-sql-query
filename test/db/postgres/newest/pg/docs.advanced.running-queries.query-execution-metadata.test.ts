@@ -1,24 +1,13 @@
-// Documentation snippets for the Query execution metadata page
-// (docs/advanced/query-execution-metadata.md). Exercises the helpers
-// exposed under 'ts-sql-query/queryRunners/QueryRunner' that a custom
-// InterceptorQueryRunner subclass uses to read per-query metadata.
+// Documentation snippets for the page of the context of a query
+// (docs/advanced/running-queries/query-execution-metadata.md): what a custom
+// InterceptorQueryRunner subclass reads in the context it receives.
 //
-// The doc page demonstrates each helper inside a custom runner
-// (`DurationLogginQueryRunner extends InterceptorQueryRunner<void>`);
-// here we exercise the helpers directly against `ctx.lastParams` after
-// the captureInterceptor has recorded the actual params object
-// ts-sql-query passed to the runner (the same object the docs runner
-// receives in `onQuery(...)`).
+// The page demonstrates each field inside a custom runner; here they are read
+// in `ctx.lastContext`, the context the captureInterceptor received with the
+// query (the same object the runner of the page receives in `onQuery(...)`).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import {
-    type FunctionExecutingQueryInformation,
-    getQueryContext,
-    type QueryContext,
-    InterceptorQueryRunner,
-    type QueryRunner,
-    type QueryType,
-} from '#ts-sql-query'
+import { type FunctionExecutingQueryInformation, type QueryContext, InterceptorQueryRunner, type QueryRunner, type QueryType } from '#ts-sql-query'
 import { DBConnection, tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
@@ -35,14 +24,14 @@ interface ObservedMetadata {
 const observed: ObservedMetadata[] = []
 
 class MetadataReadingQueryRunner extends InterceptorQueryRunner<boolean> {
-    onQuery(queryType: QueryType, query: string, params: Parameters<typeof getQueryContext>[1]): boolean {
+    onQuery(queryType: QueryType, _query: string, _params: readonly unknown[], context: QueryContext): boolean {
         observed.push({
             queryType,
-            stack: getQueryContext(query, params).executionStack,
-            info: getQueryContext(query, params).functionExecutingQuery,
-            isCount: getQueryContext(query, params).isSelectPageCount,
-            name: getQueryContext(query, params).executionName,
-            metadata: getQueryContext(query, params).executionMetadata,
+            stack: context.executionStack,
+            info: context.functionExecutingQuery,
+            isCount: context.isSelectPageCount,
+            name: context.executionName,
+            metadata: context.executionMetadata,
         })
         return true
     }
@@ -80,10 +69,10 @@ describe(ctx.label, () => {
         await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, name: tProject.name }).executeSelectOne()
 
         // doc-start
-        const stack: string | undefined = getQueryContext(ctx.lastSql, ctx.lastParams).executionStack
+        const stack: string | undefined = ctx.lastContext.executionStack
         // doc-end
         expect(typeof stack).toBe('string')
-        // The leading line is hard-coded by executionParamsOf.
+        // The leading line is the message of the source of the execution.
         expect(stack).toMatch(/Query executed at/)
     })
 
@@ -92,10 +81,10 @@ describe(ctx.label, () => {
         await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, name: tProject.name }).executeSelectOne()
 
         // doc-start
-        const source: Error | undefined = getQueryContext(ctx.lastSql, ctx.lastParams).executionSource
+        const source: Error | undefined = ctx.lastContext.executionSource
         // doc-end
         expect(source).toBeInstanceOf(Error)
-        expect(source?.stack).toBe(getQueryContext(ctx.lastSql, ctx.lastParams).executionStack)
+        expect(source?.stack).toBe(ctx.lastContext.executionStack)
     })
 
     test('docs:query-execution-metadata/get-function-executing-query', async () => {
@@ -103,7 +92,7 @@ describe(ctx.label, () => {
         await functionRequestingTheQuery(ctx.conn)
 
         // doc-start
-        const info: FunctionExecutingQueryInformation | undefined = getQueryContext(ctx.lastSql, ctx.lastParams).functionExecutingQuery
+        const info: FunctionExecutingQueryInformation | undefined = ctx.lastContext.functionExecutingQuery
         // doc-end
         expect(info?.functionName).toBe('functionRequestingTheQuery')
         expect(info?.fileName?.split('/').at(-1)).toBe('docs.advanced.running-queries.query-execution-metadata.test.ts')
@@ -116,7 +105,7 @@ describe(ctx.label, () => {
         await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, name: tProject.name }).executeSelectOne()
 
         // doc-start
-        const isCount: boolean = getQueryContext(ctx.lastSql, ctx.lastParams).isSelectPageCount
+        const isCount: boolean = ctx.lastContext.isSelectPageCount
         // doc-end
         expect(isCount).toBe(false)
     })
@@ -138,7 +127,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
         // doc-end
 
-        const name: string | undefined = getQueryContext(ctx.lastSql, ctx.lastParams).executionName
+        const name: string | undefined = ctx.lastContext.executionName
         expect(name).toBe('My query name')
     })
 
@@ -159,7 +148,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
         // doc-end
 
-        const metadata: unknown = getQueryContext(ctx.lastSql, ctx.lastParams).executionMetadata
+        const metadata: unknown = ctx.lastContext.executionMetadata
         expect(metadata).toEqual({ myMetadataProp: 'my metadata value' })
     })
 
@@ -171,7 +160,7 @@ describe(ctx.label, () => {
         ctx.mockNext(1) // count: single int value
         await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, name: tProject.name }).executeSelectPage()
         // After executeSelectPage the LAST query is the count query.
-        const isCount = getQueryContext(ctx.lastSql, ctx.lastParams).isSelectPageCount
+        const isCount = ctx.lastContext.isSelectPageCount
         expect(isCount).toBe(true)
     })
 
@@ -181,8 +170,8 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 1, name: 'Marketing site' })
         await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, name: tProject.name }).executeSelectOne()
 
-        expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionName).toBeUndefined()
-        expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionMetadata).toBeUndefined()
+        expect(ctx.lastContext.executionName).toBeUndefined()
+        expect(ctx.lastContext.executionMetadata).toBeUndefined()
     })
 
     test('docs-extra:query-execution-metadata/name-and-metadata-coexist', async () => {
@@ -199,15 +188,15 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
 
-        expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionName).toBe('find-project')
-        expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionMetadata).toEqual({ tag: 'hot-path' })
+        expect(ctx.lastContext.executionName).toBe('find-project')
+        expect(ctx.lastContext.executionMetadata).toEqual({ tag: 'hot-path' })
     })
 
     test('docs-extra:query-execution-metadata/insert-carries-name-and-metadata', async () => {
         // queryExecutionName / queryExecutionMetadata set via customizeQuery on an
-        // INSERT ride through to the runner and are read back through the public
-        // context of the query (getQueryContext). Read inside the rollback
-        // (before it reverts) so ctx.lastSql/lastParams still reflect the insert.
+        // INSERT ride through to the runner and are read back in the context of the
+        // query it receives. Read inside the rollback (before it reverts) so
+        // ctx.lastContext still reflects the insert.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
             await ctx.conn
@@ -219,8 +208,8 @@ describe(ctx.label, () => {
                 })
                 .executeInsert()
 
-            expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionName).toBe('insert-project')
-            expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionMetadata).toEqual({ tag: 'insert-path' })
+            expect(ctx.lastContext.executionName).toBe('insert-project')
+            expect(ctx.lastContext.executionMetadata).toEqual({ tag: 'insert-path' })
         })
     })
 
@@ -240,8 +229,8 @@ describe(ctx.label, () => {
                 })
                 .executeUpdate()
 
-            expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionName).toBe('update-project')
-            expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionMetadata).toEqual({ tag: 'update-path' })
+            expect(ctx.lastContext.executionName).toBe('update-project')
+            expect(ctx.lastContext.executionMetadata).toEqual({ tag: 'update-path' })
         })
     })
 
@@ -261,8 +250,8 @@ describe(ctx.label, () => {
                 })
                 .executeDelete()
 
-            expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionName).toBe('delete-project')
-            expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionMetadata).toEqual({ tag: 'delete-path' })
+            expect(ctx.lastContext.executionName).toBe('delete-project')
+            expect(ctx.lastContext.executionMetadata).toEqual({ tag: 'delete-path' })
         })
     })
 
@@ -292,13 +281,13 @@ describe(ctx.label, () => {
         const data = ctx.history[0]!
         const count = ctx.history[1]!
         // data query: not the count, carries the name + metadata
-        expect(getQueryContext(data.sql, data.params).isSelectPageCount).toBe(false)
-        expect(getQueryContext(data.sql, data.params).executionName).toBe('projects-page')
-        expect(getQueryContext(data.sql, data.params).executionMetadata).toEqual({ tag: 'page-path' })
+        expect(data.context.isSelectPageCount).toBe(false)
+        expect(data.context.executionName).toBe('projects-page')
+        expect(data.context.executionMetadata).toEqual({ tag: 'page-path' })
         // count query: flagged as the page count AND carries the same name + metadata
-        expect(getQueryContext(count.sql, count.params).isSelectPageCount).toBe(true)
-        expect(getQueryContext(count.sql, count.params).executionName).toBe('projects-page')
-        expect(getQueryContext(count.sql, count.params).executionMetadata).toEqual({ tag: 'page-path' })
+        expect(count.context.isSelectPageCount).toBe(true)
+        expect(count.context.executionName).toBe('projects-page')
+        expect(count.context.executionMetadata).toEqual({ tag: 'page-path' })
     })
 
     test('docs-extra:query-execution-metadata/compound-select-carries-name-and-metadata', async () => {
@@ -319,8 +308,8 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
 
-        expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionName).toBe('compound-select')
-        expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionMetadata).toEqual({ tag: 'compound-path' })
+        expect(ctx.lastContext.executionName).toBe('compound-select')
+        expect(ctx.lastContext.executionMetadata).toEqual({ tag: 'compound-path' })
     })
 
     test('docs-extra:query-execution-metadata/interceptor-subclass-reads-metadata-in-on-query', async () => {
@@ -370,7 +359,7 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 1, name: 'Marketing site' })
         await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, name: tProject.name }).executeSelectOne()
 
-        const info = getQueryContext(ctx.lastSql, ctx.lastParams).functionExecutingQuery
+        const info = ctx.lastContext.functionExecutingQuery
         expect(info?.fileName?.split('/').at(-1)).toBe('docs.advanced.running-queries.query-execution-metadata.test.ts')
         expect(Number(info?.lineNumber)).toBeGreaterThan(0)
     })

@@ -4,7 +4,7 @@
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { MySqlConnection } from '#ts-sql-query/mysql'
-import { MockQueryRunner, Table, getQueryContext } from '#ts-sql-query'
+import { MockQueryRunner, Table, type QueryContext } from '#ts-sql-query'
 
 class PgConnection extends PostgreSqlConnection<'PgConnection'> {}
 class MyConnection extends MySqlConnection<'MyConnection'> {}
@@ -30,18 +30,18 @@ const tMyCustomer = new (class TMyCustomer extends Table<MyConnection, 'TMyCusto
 let values: Record<string, unknown> = {}
 let lastQuery = ''
 
-function rowOf(query: string, params: unknown[]): Record<string, unknown> {
+function rowOf(query: string, context: QueryContext): Record<string, unknown> {
     lastQuery = query
     const row: Record<string, unknown> = {}
-    const columns = getQueryContext(query, params).resultColumns ?? []
+    const columns = context.resultColumns ?? []
     for (const column of columns) {
         row[column.name] = values[column.path]
     }
     return row
 }
 
-const pg = new PgConnection(new MockQueryRunner((_type, query, params) => [rowOf(query, params)]))
-const my = new MyConnection(new MockQueryRunner((_type, query, params) => [rowOf(query, params)]))
+const pg = new PgConnection(new MockQueryRunner((_type, query, _params, _index, context) => [rowOf(query, context)]))
+const my = new MyConnection(new MockQueryRunner((_type, query, _params, _index, context) => [rowOf(query, context)]))
 
 describe('ProjectionReadAnalysis', () => {
     test('a-property-added-to-a-nested-object-is-read-in-the-next-execution', async () => {

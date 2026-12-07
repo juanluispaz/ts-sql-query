@@ -7,6 +7,7 @@ import type { QueryRunner } from '#ts-sql-query'
 import { MariaDBQueryRunner } from '#ts-sql-query/mariadb/mariadb'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mariadb/runners.js'
+import { createQueryContext } from '#ts-sql-query'
 
 const isBun = typeof globalThis.Bun !== 'undefined'
 type Db = Awaited<ReturnType<typeof acquireRunnerTestDatabase>>
@@ -32,16 +33,18 @@ function describeBoolean(
 
         test('sent-as-1-and-0-and-read-as-numbers', async () => {
             const runner = created!.runner
-            await runner.executeQuery('executeDatabaseSchemaModification', `create table ${table} (id int primary key, b tinyint(1))`, [])
+            await runner.executeQuery('executeDatabaseSchemaModification', `create table ${table} (id int primary key, b tinyint(1))`, [], createQueryContext())
             try {
-                await runner.executeQuery('insert', `insert into ${table} values (1, ?), (2, ?)`, [true, false])
-                expect(await runner.executeQuery('selectManyRows', `select id, b, cast(b as char) as txt from ${table} order by id`, [])).toEqual([
+                await runner.executeQuery('insert', `insert into ${table} values (1, ?), (2, ?)`, [true, false], createQueryContext())
+                expect(
+                    await runner.executeQuery('selectManyRows', `select id, b, cast(b as char) as txt from ${table} order by id`, [], createQueryContext()),
+                ).toEqual([
                     { id: 1, b: 1, txt: '1' },
                     { id: 2, b: 0, txt: '0' },
                 ])
-                expect(await runner.executeQuery('selectOneRow', 'select true as t, false as f, ? as p', [true])).toEqual(expression)
+                expect(await runner.executeQuery('selectOneRow', 'select true as t, false as f, ? as p', [true], createQueryContext())).toEqual(expression)
             } finally {
-                await runner.executeQuery('executeDatabaseSchemaModification', `drop table ${table}`, [])
+                await runner.executeQuery('executeDatabaseSchemaModification', `drop table ${table}`, [], createQueryContext())
             }
         })
     })

@@ -6,7 +6,7 @@
 import Database from 'better-sqlite3'
 import { SynchronousPromise } from 'synchronous-promise'
 import { BetterSqlite3QueryRunner } from '#ts-sql-query/sqlite/better-sqlite3'
-import { ConsoleLogQueryRunner } from '#ts-sql-query'
+import { ConsoleLogQueryRunner, createQueryContext } from '#ts-sql-query'
 import { printResult } from '../../../lib/ownProcess.js'
 
 type Settled = { done: false } | { done: true; value?: unknown; error?: string }
@@ -43,21 +43,26 @@ function withRunner<T>(fn: (runner: ConsoleLogQueryRunner<BetterSqlite3QueryRunn
 
 const result: Record<string, unknown> = {}
 result['select'] = withRunner((runner) => ({
-    settled: settledNow(runner.executeQuery('selectOneColumnOneRow', 'select 41 + 1', [])),
+    settled: settledNow(runner.executeQuery('selectOneColumnOneRow', 'select 41 + 1', [], createQueryContext())),
     logged: loggedQueries,
 }))
 result['insert'] = withRunner((runner, db) => ({
-    settled: settledNow(runner.executeQuery('insert', "insert into rt_log (id, name) values (1, 'one')", [])),
+    settled: settledNow(runner.executeQuery('insert', "insert into rt_log (id, name) values (1, 'one')", [], createQueryContext())),
     stored: db.prepare('select name from rt_log where id = 1').pluck().get(),
     logged: loggedQueries,
 }))
 result['error'] = withRunner((runner) => ({
-    settled: settledNow(runner.executeQuery('selectOneColumnOneRow', 'select * from rt_missing', [])),
+    settled: settledNow(runner.executeQuery('selectOneColumnOneRow', 'select * from rt_missing', [], createQueryContext())),
     logged: loggedQueries,
 }))
 result['transaction'] = withRunner((runner, db) => ({
     settled: settledNow(
-        runner.executeInTransaction(() => runner.executeQuery('insert', "insert into rt_log (id, name) values (2, 'two')", []), runner, undefined),
+        runner.executeInTransaction(
+            () => runner.executeQuery('insert', "insert into rt_log (id, name) values (2, 'two')", [], createQueryContext()),
+            runner,
+            undefined,
+            createQueryContext(),
+        ),
     ),
     active: runner.isTransactionActive(),
     stored: db.prepare('select name from rt_log where id = 2').pluck().get(),

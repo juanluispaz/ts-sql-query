@@ -9,6 +9,7 @@ import { NodeSqliteQueryRunner } from '#ts-sql-query/sqlite/node-sqlite'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { sqliteDialect } from '../lib/dialects.js'
 import { describeRunnerContract } from '../lib/runnerContract.js'
+import { createQueryContext } from '#ts-sql-query'
 
 // node:sqlite is built into Node 22.5+ (and Bun 1.4+); without it the tests are skipped
 function nodeSqliteAvailable(): boolean {
@@ -63,8 +64,11 @@ describe.skipIf(!(await returnArraysAvailable()))('NodeSqliteQueryRunner: the co
         const db = new DatabaseSync(':memory:', { returnArrays: true })
         try {
             const runner = new NodeSqliteQueryRunner(db)
-            expect(await runner.executeQuery('selectOneRow', "select 1 as one, 'text' as some_name", [])).toEqual({ one: 1, some_name: 'text' })
-            expect(await runner.executeQuery('selectOneColumnOneRow', 'select 2 as two', [])).toBe(2)
+            expect(await runner.executeQuery('selectOneRow', "select 1 as one, 'text' as some_name", [], createQueryContext())).toEqual({
+                one: 1,
+                some_name: 'text',
+            })
+            expect(await runner.executeQuery('selectOneColumnOneRow', 'select 2 as two', [], createQueryContext())).toBe(2)
             // The database keeps it for its own statements
             expect(db.prepare('select 1 as one').all()).toEqual([[1]])
         } finally {

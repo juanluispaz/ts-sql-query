@@ -5,7 +5,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { getQueryContext, type TypeAdapter, type TypeAdapterValueToDBContext } from '#ts-sql-query'
+import { type TypeAdapter, type TypeAdapterValueToDBContext } from '#ts-sql-query'
 import { tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
@@ -98,7 +98,7 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
         expect(rows).toEqual([{ id: 1 }])
-        const param = getQueryContext(ctx.lastSql, ctx.lastParams).getParam(0)
+        const param = ctx.lastContext.getParam(0)
         expect([param?.getMetadata(sentAt), param?.originalType?.type, param?.requestedType?.type]).toEqual(['value 1', 'int', 'int'])
     })
 
@@ -117,7 +117,7 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
         expect(rows).toEqual([{ id: 1 }])
-        expect(getQueryContext(ctx.lastSql, ctx.lastParams).getParam(0)?.forceTypeCast).toBe(true)
+        expect(ctx.lastContext.getParam(0)?.forceTypeCast).toBe(true)
     })
 
     test('the-placeholder-context-has-the-parameter-and-what-was-kept-of-it', async () => {
@@ -165,8 +165,6 @@ describe(ctx.label, () => {
         assertType<Exact<typeof rows, Array<{ id: number; two: number }>>>()
         expect(rows).toEqual([{ id: 1, two: 2 }])
         // What the transforms only looked at isn't kept
-        expect(getQueryContext(ctx.lastSql, ctx.lastParams).getMetadata(seenInTheQuery)).toMatchInlineSnapshot(
-            `"sent 2 | placeholder 0 | projection resultColumn | sent 1 | placeholder 1"`,
-        )
+        expect(ctx.lastContext.getMetadata(seenInTheQuery)).toMatchInlineSnapshot(`"sent 2 | placeholder 0 | projection resultColumn | sent 1 | placeholder 1"`)
     })
 })

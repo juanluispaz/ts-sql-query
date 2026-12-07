@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunne
 import { MariaDBQueryRunner, MariaDBPoolQueryRunner } from '#ts-sql-query/mariadb/mariadb'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mariadb/runners.js'
+import { createQueryContext } from '#ts-sql-query'
 
 const SQL =
     "select cast(1.50 as decimal(10, 2)) as amount, cast(12345678901234567 as signed) as big, cast('2024-01-14' as date) as d, cast('2024-01-14 09:15:30.123' as datetime(3)) as dt, 'text' as s"
@@ -39,14 +40,17 @@ describe.skipIf(!isRealDbEnabled('mariadb', 'docker', 'newest', 'mariadb'))('mar
         const connection = await mariadb.createConnection({ ...connectionOptions(), ...USER_OPTIONS } as ConnectionConfig)
         try {
             const runner = new MariaDBQueryRunner(connection)
-            expect(await runner.executeQuery('selectOneRow', SQL, [])).toEqual(EXPECTED)
+            expect(await runner.executeQuery('selectOneRow', SQL, [], createQueryContext())).toEqual(EXPECTED)
             // The id of an inserted row is a bigint, exact, not a rounded number
             await runner.executeQuery(
                 'executeDatabaseSchemaModification',
                 'create temporary table rt_conf_ids (id bigint auto_increment primary key, v int) auto_increment = 9007199254740993',
                 [],
+                createQueryContext(),
             )
-            expect(await runner.executeQuery('insertReturningLastInsertedId', 'insert into rt_conf_ids (v) values (1)', [])).toBe(9007199254740993n)
+            expect(await runner.executeQuery('insertReturningLastInsertedId', 'insert into rt_conf_ids (v) values (1)', [], createQueryContext())).toBe(
+                9007199254740993n,
+            )
             // The connection keeps its options for its own queries
             const own = await connection.query(SQL)
             expect(Array.isArray(own[0])).toBe(true)
@@ -58,7 +62,7 @@ describe.skipIf(!isRealDbEnabled('mariadb', 'docker', 'newest', 'mariadb'))('mar
     test('the-options-of-the-pool-dont-apply-to-the-queries-of-the-runner', async () => {
         const pool = mariadb.createPool({ ...connectionOptions(), connectionLimit: 1, ...USER_OPTIONS } as PoolConfig)
         try {
-            expect(await new MariaDBPoolQueryRunner(pool).executeQuery('selectOneRow', SQL, [])).toEqual(EXPECTED)
+            expect(await new MariaDBPoolQueryRunner(pool).executeQuery('selectOneRow', SQL, [], createQueryContext())).toEqual(EXPECTED)
         } finally {
             await pool.end()
         }

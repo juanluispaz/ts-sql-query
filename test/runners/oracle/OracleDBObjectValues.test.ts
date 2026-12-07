@@ -11,7 +11,7 @@ import oracledb, { type Connection, type DbType } from 'oracledb'
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { OracleConnection } from '#ts-sql-query/oracle'
 import { OracleDBQueryRunner, type OracleDBQueryRunnerConfig } from '#ts-sql-query/oracle/oracledb'
-import { EqualableType, InterceptorQueryRunner, Table, type QueryType } from '#ts-sql-query'
+import { EqualableType, InterceptorQueryRunner, Table, type QueryType, createQueryContext } from '#ts-sql-query'
 
 const Token = EqualableType.of<unknown, 'Token'>('Token')
 
@@ -193,10 +193,12 @@ describe('OracleDBQueryRunner: a parameter without the context of the library go
     test('an-out-bind-written-by-hand-is-an-out-bind', async () => {
         const received: Received[] = []
         const runner = new OracleDBQueryRunner(oracleConnection(received, { 1: [7] }))
-        const id = await runner.executeQuery('insertReturningLastInsertedId', 'insert into users (token) values (:0) returning id into :1', [
-            'x',
-            { dir: oracledb.BIND_OUT, type: 2010, as: 'id' },
-        ])
+        const id = await runner.executeQuery(
+            'insertReturningLastInsertedId',
+            'insert into users (token) values (:0) returning id into :1',
+            ['x', { dir: oracledb.BIND_OUT, type: 2010, as: 'id' }],
+            createQueryContext(),
+        )
         expect(id).toBe(7)
         expect(received).toEqual([
             {
@@ -210,7 +212,7 @@ describe('OracleDBQueryRunner: a parameter without the context of the library go
         /** A wrapper that gives the query runner a copy of the params, without the context the library keeps in them */
         class CopyingParams extends InterceptorQueryRunner<undefined> {
             override executeQuery(queryType: Parameters<OracleDBQueryRunner['executeQuery']>[0], query: string, params: any[]): Promise<any> {
-                return super.executeQuery(queryType, query, [...params])
+                return super.executeQuery(queryType, query, [...params], createQueryContext())
             }
             onQuery(): undefined {
                 return undefined

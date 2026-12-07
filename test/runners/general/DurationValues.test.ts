@@ -7,7 +7,7 @@ import { describe, expect, test } from '../../lib/testRunner.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { OracleConnection } from '#ts-sql-query/oracle'
 import { MySqlConnection } from '#ts-sql-query/mysql'
-import { DurationsType, Table, TsSqlError, withSqlDataType, MockQueryRunner } from '#ts-sql-query'
+import { DurationsType, Table, TsSqlError, withSqlDataType, MockQueryRunner, createQueryContext, type QueryContext } from '#ts-sql-query'
 import {
     postgreSqlDriverParams,
     durationIsoText,
@@ -59,10 +59,12 @@ abstract class CalendarDuration extends DurationsType<Temporal.Duration, 'Calend
 
 let rowsToReturn: any[] = []
 let lastSql = ''
-let lastParams: any[] = []
-function executor(type: string, query: string, params: any[]): any {
+let lastParams: readonly unknown[] = []
+let lastContext: QueryContext = createQueryContext()
+function executor(type: string, query: string, params: readonly unknown[], _index: number, context: QueryContext): unknown {
     lastSql = query
     lastParams = params
+    lastContext = context
     return type === 'selectOneRow' ? rowsToReturn[0] : type === 'update' || type === 'insert' ? 1 : rowsToReturn
 }
 const pg = new PgConnection(new MockQueryRunner(executor, { queryRunner: 'PgPoolQueryRunner' }))
@@ -206,7 +208,7 @@ describe('DurationValues', () => {
             .select({ id: tPgSpan.id })
             .executeSelectMany()
         expect(lastSql).toBe('select id as id from span where span = $1 or span = $2 or span = $3')
-        expect(postgreSqlDriverParams(lastParams)).toEqual(['P-1DT-2H', 'P9DT0.000001S', 'PT0S'])
+        expect(postgreSqlDriverParams(lastParams, lastContext)).toEqual(['P-1DT-2H', 'P9DT0.000001S', 'PT0S'])
     })
 
     test('oracle-receives-the-iso-text-with-weeks-as-days', () => {
@@ -256,7 +258,7 @@ describe('DurationValues', () => {
             .select({ days: pg.const(Temporal.Duration.from('-P1DT2H'), TextDuration).days() })
             .executeSelectOne()
         expect(lastSql).toBe("select tsq_duration_part($1::varchar, 'days') as days")
-        expect(postgreSqlDriverParams(lastParams)).toEqual(['-P1DT2H'])
+        expect(postgreSqlDriverParams(lastParams, lastContext)).toEqual(['-P1DT2H'])
         // An interval of years to months on Oracle
         rowsToReturn = [{ months: 2 }]
         await oracle

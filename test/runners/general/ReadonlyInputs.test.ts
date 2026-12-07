@@ -20,7 +20,7 @@ import {
 import type { DynamicCondition } from '#ts-sql-query'
 
 let lastQuery = ''
-let lastParams: any[] = []
+let lastParams: readonly unknown[] = []
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {
     countOfItems(ids: readonly number[]) {

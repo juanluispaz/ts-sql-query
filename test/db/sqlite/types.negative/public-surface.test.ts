@@ -10,7 +10,7 @@ import type * as BetterSqlite3QueryRunnerModule from '#ts-sql-query/sqlite/bette
 import type * as Sqlite3WasmOO1QueryRunnerModule from '#ts-sql-query/sqlite/sqlite-wasm'
 import type { Database as Sqlite3WasmDatabase } from '@sqlite.org/sqlite-wasm'
 import { tCountry } from '../domain/connection.js'
-import { LocalDatesType, deepOmit, deepPick, type DeepPick, type DeepOmit, sync, extractColumnNamesFrom, extractColumnsFrom, CustomBooleanTypeAdapter, type DefaultTypeAdapter, type TypeAdapter, type ConnectionConfiguration, type QueryResultColumn, getQueryContext, MockQueryRunner } from '#ts-sql-query'
+import { LocalDatesType, deepOmit, deepPick, type DeepPick, type DeepOmit, sync, extractColumnNamesFrom, extractColumnsFrom, CustomBooleanTypeAdapter, type DefaultTypeAdapter, type TypeAdapter, type ConnectionConfiguration, type QueryResultColumn, createQueryContext, MockQueryRunner } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class ReleaseDayType extends LocalDatesType<Date, 'ReleaseDay'> { static override readonly type = 'ReleaseDay' }
@@ -18,7 +18,7 @@ abstract class ReleaseDayType extends LocalDatesType<Date, 'ReleaseDay'> { stati
 // Never called: it only has to compile, so the modules of the query runners come as parameters and nothing is loaded
 function _typeNegatives(betterSqlite3: typeof BetterSqlite3QueryRunnerModule, sqlite3WasmOO1: typeof Sqlite3WasmOO1QueryRunnerModule, wasmDb: Sqlite3WasmDatabase) {
     // Rule: the configuration of the connection a query runner reads has the settings of the connection, and only them.
-    const configuration: ConnectionConfiguration | undefined = getQueryContext('', []).connectionConfiguration
+    const configuration: ConnectionConfiguration | undefined = createQueryContext().connectionConfiguration
     void configuration?.compatibilityVersion
     void configuration?.getDateTimeFormat?.('dateTime')
     // @ts-expect-error not a setting of the connection
@@ -27,12 +27,15 @@ function _typeNegatives(betterSqlite3: typeof BetterSqlite3QueryRunnerModule, sq
         // @ts-expect-error the configuration of the connection is read-only
         configuration.compatibilityVersion = 1
     }
-    // The context of a query is read with a function of the root entry; what is specific to a database is not
+    // The empty context of SQL written by hand is created with a function of the root entry; what is specific to a
+    // database is not
+    void root.createQueryContext
+    // @ts-expect-error the context isn't read from the params: it is the last argument of each method of a query runner
     void root.getQueryContext
     // @ts-expect-error the readers of version 1 are not exported by the paths of version 2
     void root.getQueryExecutionName
     // Rule: the context of a query and of its parameters is read-only.
-    const queryContext = getQueryContext('', [])
+    const queryContext = createQueryContext()
     // @ts-expect-error the context of a query is read-only
     queryContext.executionName = 'name'
     const paramContext = queryContext.getParam(0)

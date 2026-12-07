@@ -27,6 +27,7 @@ import type {
     CommitOpts,
     DatabaseType,
     ExecutableQueryType,
+    QueryContext,
     QueryRunner,
     RollbackOpts,
     DataTypeClass,
@@ -81,29 +82,29 @@ export class SwitchableQueryRunner implements QueryRunner {
     execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {
         return this.target.execute(fn)
     }
-    executeQuery(queryType: ExecutableQueryType, query: string, params: any[]): Promise<any> {
-        return this.target.executeQuery(queryType, query, params)
+    executeQuery(queryType: ExecutableQueryType, query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+        return this.target.executeQuery(queryType, query, params, context)
     }
-    executeBeginTransaction(opts: BeginTransactionOpts = []): Promise<void> {
-        return this.target.executeBeginTransaction(opts)
+    executeBeginTransaction(opts: BeginTransactionOpts = [], context: QueryContext): Promise<void> {
+        return this.target.executeBeginTransaction(opts, context)
     }
-    executeCommit(opts: CommitOpts = []): Promise<void> {
-        return this.target.executeCommit(opts)
+    executeCommit(opts: CommitOpts = [], context: QueryContext): Promise<void> {
+        return this.target.executeCommit(opts, context)
     }
-    executeRollback(opts: RollbackOpts = []): Promise<void> {
-        return this.target.executeRollback(opts)
+    executeRollback(opts: RollbackOpts = [], context: QueryContext): Promise<void> {
+        return this.target.executeRollback(opts, context)
     }
     isTransactionActive(): boolean {
         return this.target.isTransactionActive()
     }
-    executeInTransaction<T>(fn: () => Promise<T>, outermostQueryRunner: QueryRunner, opts: BeginTransactionOpts = []): Promise<T> {
-        return this.target.executeInTransaction(fn, outermostQueryRunner, opts)
+    executeInTransaction<T>(fn: () => Promise<T>, outermostQueryRunner: QueryRunner, opts: BeginTransactionOpts = [], context: QueryContext): Promise<T> {
+        return this.target.executeInTransaction(fn, outermostQueryRunner, opts, context)
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return this.target.addParam(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return this.target.addParam(params, value, type, context)
     }
-    addOutParam(params: any[], name: string, type: DataTypeName | DataTypeClass | undefined): string {
-        return this.target.addOutParam(params, name, type)
+    addOutParam(params: unknown[], name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return this.target.addOutParam(params, name, type, context)
     }
     createResolvedPromise<RESULT>(result: RESULT | PromiseLike<RESULT>): Promise<RESULT> {
         return this.target.createResolvedPromise(result)

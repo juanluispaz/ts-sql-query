@@ -8,7 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { IntegersType, getQueryContext, Table } from '#ts-sql-query'
+import { IntegersType, Table } from '#ts-sql-query'
 import type { SqlDataType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
@@ -85,7 +85,7 @@ describe(ctx.label, () => {
           ]
         `)
         const params = ctx.lastParams
-        expect(params.map((_value, index) => getQueryContext(ctx.lastSql, params).getParam(index)?.originalType?.type)).toEqual(['Downloads', 'Downloads'])
+        expect(params.map((_value, index) => ctx.lastContext.getParam(index)?.originalType?.type)).toEqual(['Downloads', 'Downloads'])
         assertType<Exact<typeof rows, { id: number; downloads?: Downloads; next?: Downloads }[]>>()
         expect(rows).toEqual([{ id: 1, downloads: 4200000042n, next: 4200000043n }])
     })

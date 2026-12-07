@@ -22,7 +22,19 @@
 //                              skipping the test on a real cell, so the body
 //                              still runs — and still asserts — in every mode.
 
-import { type BeginTransactionOpts, type DatabaseType, type PromiseProvider, type QueryRunner, MockQueryRunner, type QueryRunnerName } from '#ts-sql-query'
+import {
+    type BeginTransactionOpts,
+    createQueryContext,
+    type DatabaseType,
+    type PromiseProvider,
+    type QueryContext,
+    type QueryRunner,
+    MockQueryRunner,
+    type QueryRunnerName,
+} from '#ts-sql-query'
+
+/** The context the accessors of a test context give before its first query */
+const emptyContext: QueryContext = createQueryContext()
 import { CaptureInterceptor } from './captureInterceptor.js'
 import { closestVersionEnabled } from './dockerImages.js'
 import { FaultInjectingQueryRunner, type FaultInjectingQueryRunnerOptions } from './FaultInjectingQueryRunner.js'
@@ -44,7 +56,9 @@ export interface TestContext<CONN> {
     readonly conn: CONN
 
     readonly lastSql: string
-    readonly lastParams: unknown[]
+    readonly lastParams: readonly unknown[]
+    /** The context of the query of lastSql, as the query runner receives it */
+    readonly lastContext: QueryContext
     readonly lastType: string
     /**
      * Last SQL ignoring transaction-control ops (begin / commit /
@@ -54,9 +68,10 @@ export interface TestContext<CONN> {
      * to assert the real query that ran inside.
      */
     readonly lastNoTransactionSql: string
-    readonly lastNoTransactionParams: unknown[]
+    readonly lastNoTransactionParams: readonly unknown[]
+    readonly lastNoTransactionContext: QueryContext
     readonly lastNoTransactionType: string
-    readonly history: ReadonlyArray<{ type: string; sql: string; params: unknown[] }>
+    readonly history: ReadonlyArray<{ type: string; sql: string; params: readonly unknown[]; context: QueryContext }>
     /**
      * Most recent `BeginTransactionOpts` array passed through
      * `connection.transaction(fn, opts)` or `connection.beginTransaction(opts)`.
@@ -69,6 +84,8 @@ export interface TestContext<CONN> {
      * flip). `undefined` when no transaction has been started yet.
      */
     readonly lastTransactionOpts: BeginTransactionOpts | undefined
+    /** The context of the begin of the last transaction, captured with lastTransactionOpts */
+    readonly lastTransactionContext: QueryContext | undefined
 
     /** Queue a value the mock will return for the NEXT data query. */
     mockNext(value: unknown): void
@@ -426,8 +443,11 @@ export function createTestContext<CONN extends TestConnection>(opts: TestContext
         get lastSql(): string {
             return capture?.lastSql ?? ''
         },
-        get lastParams(): unknown[] {
+        get lastParams(): readonly unknown[] {
             return capture?.lastParams ?? []
+        },
+        get lastContext(): QueryContext {
+            return capture?.lastContext ?? emptyContext
         },
         get lastType(): string {
             return capture?.lastType ?? ''
@@ -435,8 +455,11 @@ export function createTestContext<CONN extends TestConnection>(opts: TestContext
         get lastNoTransactionSql(): string {
             return capture?.lastNoTransactionSql ?? ''
         },
-        get lastNoTransactionParams(): unknown[] {
+        get lastNoTransactionParams(): readonly unknown[] {
             return capture?.lastNoTransactionParams ?? []
+        },
+        get lastNoTransactionContext(): QueryContext {
+            return capture?.lastNoTransactionContext ?? emptyContext
         },
         get lastNoTransactionType(): string {
             return capture?.lastNoTransactionType ?? ''
@@ -446,6 +469,9 @@ export function createTestContext<CONN extends TestConnection>(opts: TestContext
         },
         get lastTransactionOpts(): BeginTransactionOpts | undefined {
             return capture?.lastTransactionOpts
+        },
+        get lastTransactionContext(): QueryContext | undefined {
+            return capture?.lastTransactionContext
         },
 
         mockNext(value) {

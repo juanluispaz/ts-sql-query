@@ -9,6 +9,7 @@ import { MySql2QueryRunner } from '#ts-sql-query/mysql/mysql2'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mysql/runners.js'
 import { DecimalsType, TsSqlError } from '#ts-sql-query'
+import { contextOf } from '../lib/params.js'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class AmountType extends DecimalsType<string, 'Amount'> {
@@ -35,23 +36,23 @@ describe.skipIf(!isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'))('MySQL 
 
     test('computes-with-every-digit', async () => {
         const params: any[] = []
-        const placeholder = runner!.addParam(params, exact, AmountType)
+        const placeholder = runner!.addParam(params, exact, AmountType, contextOf(params))
         expect(placeholder).toBe('cast(? as decimal(30, 10))')
-        expect(await runner!.executeQuery('selectOneColumnOneRow', `select cast(${placeholder} + 0 as char)`, params)).toBe(exact)
+        expect(await runner!.executeQuery('selectOneColumnOneRow', `select cast(${placeholder} + 0 as char)`, params, contextOf(params))).toBe(exact)
     })
 
     test('without-a-type-the-text-is-computed-as-a-double', async () => {
         const params: any[] = []
-        const placeholder = runner!.addParam(params, exact, undefined)
+        const placeholder = runner!.addParam(params, exact, undefined, contextOf(params))
         expect(placeholder).toBe('?')
-        expect(await runner!.executeQuery('selectOneColumnOneRow', `select cast(${placeholder} + 0 as char)`, params)).not.toBe(exact)
+        expect(await runner!.executeQuery('selectOneColumnOneRow', `select cast(${placeholder} + 0 as char)`, params, contextOf(params))).not.toBe(exact)
     })
 
     test('a-value-beyond-the-widest-decimal-is-rejected', () => {
         const params: any[] = []
         let error: unknown
         try {
-            runner!.addParam(params, '1.' + '1'.repeat(31), AmountType)
+            runner!.addParam(params, '1.' + '1'.repeat(31), AmountType, contextOf(params))
         } catch (e) {
             error = e
         }

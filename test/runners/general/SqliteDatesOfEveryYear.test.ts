@@ -7,7 +7,7 @@ import { SqliteConnection, type SqliteDateTimeFormat, type SqliteDateTimeFormatT
 import { Table, MockQueryRunner } from '#ts-sql-query'
 
 let rowsToReturn: any[] = []
-let lastParams: any[] = []
+let lastParams: readonly unknown[] = []
 
 function sqliteConnection(format: SqliteDateTimeFormat) {
     class Connection extends SqliteConnection<'SqliteDBConnection'> {

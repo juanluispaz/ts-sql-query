@@ -7,7 +7,7 @@ import { assertType, type Exact } from '../../../../lib/assertType.js'
 import type { ComparableType, FilterOf } from '#ts-sql-query'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { DecimalsType, getQueryContext, Table, TsSqlError, type TsSqlErrorReason, type DynamicCondition } from '#ts-sql-query'
+import { DecimalsType, Table, TsSqlError, type TsSqlErrorReason, type DynamicCondition } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class AmountType extends DecimalsType<Amount, 'Amount'> {
@@ -24,6 +24,11 @@ const tExactAmount = new (class TExactAmount extends Table<DBConnection, 'TExact
         super('exact_amount')
     }
 })()
+
+/** The price and the extra_id of a row as the query runner gives it, which the runner level doesn't type */
+function priceAndExtraIdOf(row: unknown): unknown[] {
+    return typeof row === 'object' && row !== null && 'price' in row && 'extra_id' in row ? [row.price, row.extra_id] : [row]
+}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -81,7 +86,7 @@ describe(ctx.label, () => {
           ]
         `)
         const params = ctx.lastParams
-        expect(params.map((_value, index) => getQueryContext(ctx.lastSql, params).getParam(index)?.originalType?.type)).toEqual(['Amount', 'Amount', 'Amount'])
+        expect(params.map((_value, index) => ctx.lastContext.getParam(index)?.originalType?.type)).toEqual(['Amount', 'Amount', 'Amount'])
         assertType<Exact<typeof ids, number[]>>()
         expect(ids).toEqual([2, 1, 5])
     })
@@ -414,7 +419,7 @@ describe(ctx.label, () => {
             `"select distinct id as "extra_id",  price as "price" from exact_amount where id in (:0, :1, :2) order by "price""`,
         )
         assertType<Exact<typeof rows, { price?: Amount }[]>>()
-        const databaseRows = await ctx.conn.queryRunner.executeQuery('selectManyRows', ctx.lastSql, ctx.lastParams)
+        const databaseRows = await ctx.conn.queryRunner.executeQuery('selectManyRows', ctx.lastSql, ctx.lastParams, ctx.lastContext)
         const priceOf = (id: number) =>
             ctx.conn
                 .selectFrom(tExactAmount)
@@ -430,18 +435,18 @@ describe(ctx.label, () => {
         expect(ctx.lastSql).toMatchInlineSnapshot(
             `"select id as "extra_id",  price as "price" from exact_amount where id = :0 union select id as "extra_id",  price as "price" from exact_amount where id = :1 order by "price""`,
         )
-        const compoundDatabaseRows = await ctx.conn.queryRunner.executeQuery('selectManyRows', ctx.lastSql, ctx.lastParams)
+        const compoundDatabaseRows = await ctx.conn.queryRunner.executeQuery('selectManyRows', ctx.lastSql, ctx.lastParams, ctx.lastContext)
         // The price has the 2 decimals of its column, which Oracle doesn't write and the query runner adds
         expect(rows).toEqual([{ price: '-0.25' }, { price: '1.50' }, { price: '1234.56' }])
         // The rows of the database have the text Oracle writes, without the zero before the point
-        expect(databaseRows.map((row) => [row.price, row.extra_id])).toEqual([
+        expect(databaseRows.map(priceAndExtraIdOf)).toEqual([
             ['-.25', 2],
             ['1.50', 1],
             ['1234.56', 5],
         ])
         // The order by of the compound query names the column, which the columns the customization adds don't move
         expect(compound).toEqual([{ price: '-0.25' }, { price: '1.50' }])
-        expect(compoundDatabaseRows.map((row) => [row.price, row.extra_id])).toEqual([
+        expect(compoundDatabaseRows.map(priceAndExtraIdOf)).toEqual([
             ['-.25', 2],
             ['1.50', 1],
         ])

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { ComparableType, Table, getQueryContext } from '#ts-sql-query'
+import { ComparableType, Table } from '#ts-sql-query'
 import type {
     DefaultTypeAdapter,
     SqlDataType,
@@ -139,7 +139,7 @@ describe(ctx.label, () => {
           ]
         `)
         // The query runner sends the parameter as the type the class requested
-        expect(getQueryContext(ctx.lastSql, ctx.lastParams).getParam(0)?.requestedType?.type).toBe(MoneyDecimal)
+        expect(ctx.lastContext.getParam(0)?.requestedType?.type).toBe(MoneyDecimal)
     })
 
     test('docs:conversion-context/asking-the-database-for-the-type-of-a-parameter', async () => {

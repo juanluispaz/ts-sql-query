@@ -4,7 +4,7 @@
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
-import { MockQueryRunner, Table, getQueryContext } from '#ts-sql-query'
+import { MockQueryRunner, Table } from '#ts-sql-query'
 
 class PgConnection extends PostgreSqlConnection<'PgConnection'> {}
 
@@ -26,8 +26,8 @@ const tCompany = new (class TCompany extends Table<PgConnection, 'TCompany'> {
 let rows: Record<string, unknown>[] = []
 
 const conn = new PgConnection(
-    new MockQueryRunner((_type, query, params) => {
-        const columns = getQueryContext(query, params).resultColumns ?? []
+    new MockQueryRunner((_type, _query, _params, _index, context) => {
+        const columns = context.resultColumns ?? []
         return rows.map((values) => {
             const row: Record<string, unknown> = {}
             for (const column of columns) {

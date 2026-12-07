@@ -5,8 +5,18 @@ import { describe, expect, test } from '../../lib/testRunner.js'
 import { SqliteConnection } from '#ts-sql-query/sqlite'
 import { QUERY_CALLS } from '../lib/queryRunnerCalls.js'
 import { reasonOf, rejectionOf } from '../lib/runnerContract.js'
-import { addParam, typeNameOf } from '../lib/params.js'
-import { ComparableType, EnumType, EqualableType, type DataTypeClass, NoopQueryRunner, Table, type DatabaseType, TsSqlProcessingError } from '#ts-sql-query'
+import { addParam, typeNameOf, contextOf } from '../lib/params.js'
+import {
+    ComparableType,
+    EnumType,
+    EqualableType,
+    type DataTypeClass,
+    NoopQueryRunner,
+    Table,
+    type DatabaseType,
+    TsSqlProcessingError,
+    createQueryContext,
+} from '#ts-sql-query'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class BigType extends EqualableType<unknown, 'Big'> {
@@ -33,41 +43,51 @@ describe('NoopQueryRunner', () => {
         for (const { call } of QUERY_CALLS) {
             await call(runner, 'q', undefined as any)
         }
-        await runner.executeBeginTransaction(undefined)
-        await runner.executeCommit(undefined)
-        await runner.executeBeginTransaction()
-        await runner.executeRollback(undefined)
-        expect(await runner.executeInTransaction(async () => 'r', runner, undefined)).toBe('r')
+        await runner.executeBeginTransaction(undefined, createQueryContext())
+        await runner.executeCommit(undefined, createQueryContext())
+        await runner.executeBeginTransaction([], createQueryContext())
+        await runner.executeRollback(undefined, createQueryContext())
+        expect(await runner.executeInTransaction(async () => 'r', runner, undefined, createQueryContext())).toBe('r')
     })
 
     test('transactions-are-counted', async () => {
         const runner = new NoopQueryRunner()
-        await runner.executeCommit()
-        await runner.executeRollback()
+        await runner.executeCommit([], createQueryContext())
+        await runner.executeRollback([], createQueryContext())
         expect(runner.isTransactionActive()).toBe(false)
-        await runner.executeBeginTransaction()
+        await runner.executeBeginTransaction([], createQueryContext())
         expect(runner.isTransactionActive()).toBe(true)
-        await runner.executeBeginTransaction()
-        await runner.executeCommit()
+        await runner.executeBeginTransaction([], createQueryContext())
+        await runner.executeCommit([], createQueryContext())
         expect(runner.isTransactionActive()).toBe(true)
-        await runner.executeRollback()
+        await runner.executeRollback([], createQueryContext())
         expect(runner.isTransactionActive()).toBe(false)
     })
 
     test('execute-in-transaction', async () => {
         const runner = new NoopQueryRunner()
         expect(
-            await runner.executeInTransaction(async () => {
-                expect(runner.isTransactionActive()).toBe(true)
-                return 'r'
-            }, runner),
+            await runner.executeInTransaction(
+                async () => {
+                    expect(runner.isTransactionActive()).toBe(true)
+                    return 'r'
+                },
+                runner,
+                [],
+                createQueryContext(),
+            ),
         ).toBe('r')
         const failure = new Error('body')
         expect(
             await rejectionOf(
-                runner.executeInTransaction(async () => {
-                    throw failure
-                }, runner),
+                runner.executeInTransaction(
+                    async () => {
+                        throw failure
+                    },
+                    runner,
+                    [],
+                    createQueryContext(),
+                ),
             ),
         ).toBe(failure)
         expect(runner.isTransactionActive()).toBe(false)
@@ -79,9 +99,14 @@ describe('NoopQueryRunner', () => {
         runner.executeRollback = () => Promise.reject(new Error('rollback'))
         expect(
             await rejectionOf(
-                runner.executeInTransaction(async () => {
-                    throw failure
-                }, runner),
+                runner.executeInTransaction(
+                    async () => {
+                        throw failure
+                    },
+                    runner,
+                    [],
+                    createQueryContext(),
+                ),
             ),
         ).toBe(failure)
     })
@@ -153,11 +178,11 @@ describe('NoopQueryRunner', () => {
     test('out-params', () => {
         // Only Oracle has them, as oracledb receives them
         const params: any[] = []
-        expect(new NoopQueryRunner({ database: 'oracle' }).addOutParam(params, 'id', 'int')).toBe(':0')
+        expect(new NoopQueryRunner({ database: 'oracle' }).addOutParam(params, 'id', 'int', contextOf(params))).toBe(':0')
         expect(params).toEqual([{ dir: 3003, as: 'id' }])
         let error: unknown
         try {
-            new NoopQueryRunner().addOutParam([], 'id', 'int')
+            new NoopQueryRunner().addOutParam([], 'id', 'int', createQueryContext())
         } catch (e) {
             error = e
         }
@@ -167,7 +192,7 @@ describe('NoopQueryRunner', () => {
     test('the-rest-of-the-interface', async () => {
         const runner = new NoopQueryRunner({ database: 'postgreSql', promise: SynchronousPromise })
         expect(runner.database).toBe('postgreSql')
-        expect(runner.executeQuery('selectOneRow', 'q', [])).toBeInstanceOf(SynchronousPromise)
+        expect(runner.executeQuery('selectOneRow', 'q', [], createQueryContext())).toBeInstanceOf(SynchronousPromise)
         expect(runner.getNativeRunner()).toBeNull()
         expect(runner.getCurrentNativeConnection()).toBeUndefined()
         expect(await runner.execute(async (connection) => connection)).toBeNull()

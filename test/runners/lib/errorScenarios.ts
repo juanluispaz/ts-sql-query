@@ -14,7 +14,8 @@
 import { expect } from '../../lib/testRunner.js'
 import type { DatabaseType, QueryRunner, TsSqlErrorReason } from '#ts-sql-query'
 import type { RunnerConnectionFailure } from '../../lib/containerLifecycle.js'
-import { addParam } from './params.js'
+import { addParam, contextOf } from './params.js'
+import { createQueryContext } from '#ts-sql-query'
 
 type Expected = { reason: TsSqlErrorReason['reason']; [field: string]: unknown }
 
@@ -47,22 +48,23 @@ export interface ErrorScenario {
 }
 
 function ddl(sql: string) {
-    return ({ runner }: ErrorScenarioContext) => runner.executeQuery('executeDatabaseSchemaModification', sql, [])
+    return ({ runner }: ErrorScenarioContext) => runner.executeQuery('executeDatabaseSchemaModification', sql, [], createQueryContext())
 }
 
 function query(sql: string) {
-    return ({ runner }: ErrorScenarioContext) => runner.executeQuery('selectManyRows', sql, [])
+    return ({ runner }: ErrorScenarioContext) => runner.executeQuery('selectManyRows', sql, [], createQueryContext())
 }
 
 function mutation(sql: string) {
-    return ({ runner }: ErrorScenarioContext) => runner.executeQuery('update', sql, [])
+    return ({ runner }: ErrorScenarioContext) => runner.executeQuery('update', sql, [], createQueryContext())
 }
 
 /** A select with `count` parameters in an `in` list, written with `placeholder(index)` (index from 0) */
 function queryWithParameters(count: number, placeholder: (index: number) => string) {
     const placeholders = Array.from({ length: count }, (_, index) => placeholder(index)).join(', ')
     const params = Array.from({ length: count }, (_, index) => index)
-    return ({ runner }: ErrorScenarioContext) => runner.executeQuery('selectManyRows', `select 1 as one where 1 in (${placeholders})`, params)
+    return ({ runner }: ErrorScenarioContext) =>
+        runner.executeQuery('selectManyRows', `select 1 as one where 1 in (${placeholders})`, params, contextOf(params))
 }
 
 /**
@@ -96,12 +98,12 @@ export async function waitForTheEngine(what: string, isReady: () => Promise<bool
 
 /** Runs `fn` inside a transaction of `runner` and rolls it back whatever happens. */
 async function inTransaction(runner: QueryRunner, fn: () => Promise<unknown>): Promise<unknown> {
-    await runner.executeBeginTransaction()
+    await runner.executeBeginTransaction([], createQueryContext())
     try {
         return await fn()
     } finally {
         if (runner.isTransactionActive()) {
-            await runner.executeRollback().catch(() => undefined)
+            await runner.executeRollback([], createQueryContext()).catch(() => undefined)
         }
     }
 }
@@ -113,21 +115,21 @@ async function inTransaction(runner: QueryRunner, fn: () => Promise<unknown>): P
 async function deadlock(ctx: ErrorScenarioContext, lockRow: (id: number) => string): Promise<unknown> {
     const a = ctx.runner
     const b = await ctx.otherSession()
-    await a.executeBeginTransaction()
-    await b.executeBeginTransaction()
+    await a.executeBeginTransaction([], createQueryContext())
+    await b.executeBeginTransaction([], createQueryContext())
     // The failed session rolls back at once: Oracle only undoes the failed
     // statement, so the other session would wait for its lock otherwise.
     const failureOf = (runner: QueryRunner, sql: string) =>
-        runner.executeQuery('update', sql, []).then(
+        runner.executeQuery('update', sql, [], createQueryContext()).then(
             () => undefined,
             async (error: unknown) => {
-                await runner.executeRollback().catch(() => undefined)
+                await runner.executeRollback([], createQueryContext()).catch(() => undefined)
                 return { error }
             },
         )
     try {
-        await a.executeQuery('update', lockRow(1), [])
-        await b.executeQuery('update', lockRow(2), [])
+        await a.executeQuery('update', lockRow(1), [], createQueryContext())
+        await b.executeQuery('update', lockRow(2), [], createQueryContext())
         const failures = await Promise.all([failureOf(a, lockRow(2)), failureOf(b, lockRow(1))])
         const failure = failures.find((f) => f !== undefined)
         if (!failure) throw new Error('Expected a deadlock')
@@ -135,7 +137,7 @@ async function deadlock(ctx: ErrorScenarioContext, lockRow: (id: number) => stri
     } finally {
         for (const runner of [a, b]) {
             if (runner.isTransactionActive()) {
-                await runner.executeRollback().catch(() => undefined)
+                await runner.executeRollback([], createQueryContext()).catch(() => undefined)
             }
         }
     }
@@ -153,12 +155,12 @@ const postgresScenarios: readonly ErrorScenario[] = [
         // The failed insert aborts the transaction: PostgreSQL answers the commit with ROLLBACK, not an error
         name: 'commit-after-a-failed-statement',
         run: async ({ runner }) => {
-            await runner.executeBeginTransaction()
-            await runner.executeQuery('insert', `insert into rt_probe (id, name) values (1, 'dup')`, []).catch(() => undefined)
+            await runner.executeBeginTransaction([], createQueryContext())
+            await runner.executeQuery('insert', `insert into rt_probe (id, name) values (1, 'dup')`, [], createQueryContext()).catch(() => undefined)
             try {
-                await runner.executeCommit()
+                await runner.executeCommit([], createQueryContext())
             } catch (error) {
-                await runner.executeRollback()
+                await runner.executeRollback([], createQueryContext())
                 throw error
             }
         },
@@ -168,9 +170,14 @@ const postgresScenarios: readonly ErrorScenario[] = [
         name: 'transaction-whose-failed-statement-was-caught',
         onlyRunners: ['PgQueryRunner', 'PgPoolQueryRunner', 'PgLiteQueryRunner', 'BunSqlPostgresQueryRunner', 'PostgresQueryRunner'],
         run: ({ runner }) =>
-            runner.executeInTransaction(async () => {
-                await runner.executeQuery('insert', `insert into rt_probe (id, name) values (1, 'dup')`, []).catch(() => undefined)
-            }, runner),
+            runner.executeInTransaction(
+                async () => {
+                    await runner.executeQuery('insert', `insert into rt_probe (id, name) values (1, 'dup')`, [], createQueryContext()).catch(() => undefined)
+                },
+                runner,
+                [],
+                createQueryContext(),
+            ),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'transaction rolled back' },
     },
     {
@@ -179,10 +186,15 @@ const postgresScenarios: readonly ErrorScenario[] = [
         name: 'statement-after-the-driver-rolled-back-the-transaction',
         onlyRunners: ['PostgresQueryRunner'],
         run: ({ runner }) =>
-            runner.executeInTransaction(async () => {
-                await runner.execute((transaction) => (transaction as { rollback(): Promise<void> }).rollback())
-                await runner.executeQuery('selectManyRows', 'select 1', [])
-            }, runner),
+            runner.executeInTransaction(
+                async () => {
+                    await runner.execute((transaction) => (transaction as { rollback(): Promise<void> }).rollback())
+                    await runner.executeQuery('selectManyRows', 'select 1', [], createQueryContext())
+                },
+                runner,
+                [],
+                createQueryContext(),
+            ),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'transaction rolled back', databaseErrorCode: 'TRANSACTION_ROLLED_BACK' },
     },
     {
@@ -227,8 +239,8 @@ const postgresScenarios: readonly ErrorScenario[] = [
         setup: ['create table rt_err_booking (during int4range, constraint rt_err_no_overlap exclude using gist (during with &&))'],
         cleanup: ['drop table if exists rt_err_booking'],
         run: async ({ runner }) => {
-            await runner.executeQuery('insert', `insert into rt_err_booking (during) values ('[1,5)')`, [])
-            return runner.executeQuery('insert', `insert into rt_err_booking (during) values ('[3,8)')`, [])
+            await runner.executeQuery('insert', `insert into rt_err_booking (during) values ('[1,5)')`, [], createQueryContext())
+            return runner.executeQuery('insert', `insert into rt_err_booking (during) values ('[3,8)')`, [], createQueryContext())
         },
         expected: { reason: 'SQL_CONSTRAINT_VIOLATED', constraintType: 'exclusion', constraintName: 'rt_err_no_overlap', tableName: 'rt_err_booking' },
     },
@@ -286,7 +298,7 @@ const postgresScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'missing-cursor',
-        run: ({ runner }) => inTransaction(runner, () => runner.executeQuery('update', 'close rt_err_missing_cursor', [])),
+        run: ({ runner }) => inTransaction(runner, () => runner.executeQuery('update', 'close rt_err_missing_cursor', [], createQueryContext())),
         expected: { reason: 'SQL_OBJECT_NOT_FOUND', objectType: 'cursor' },
     },
     {
@@ -383,7 +395,7 @@ const postgresScenarios: readonly ErrorScenario[] = [
         name: 'sequence-past-its-maximum',
         setup: ['create sequence rt_err_seq minvalue 0 maxvalue 1 start 1'],
         cleanup: ['drop sequence if exists rt_err_seq'],
-        run: ({ runner }) => runner.executeQuery('selectManyRows', `select nextval('rt_err_seq'), nextval('rt_err_seq')`, []),
+        run: ({ runner }) => runner.executeQuery('selectManyRows', `select nextval('rt_err_seq'), nextval('rt_err_seq')`, [], createQueryContext()),
         expected: { reason: 'SQL_INVALID_VALUE', errorType: 'sequence limit' },
     },
     {
@@ -404,11 +416,11 @@ const postgresScenarios: readonly ErrorScenario[] = [
     {
         name: 'write-in-a-read-only-transaction',
         run: async ({ runner }) => {
-            await runner.executeBeginTransaction([undefined, 'read only'])
+            await runner.executeBeginTransaction([undefined, 'read only'], createQueryContext())
             try {
-                return await runner.executeQuery('update', `update rt_probe set name = 'x'`, [])
+                return await runner.executeQuery('update', `update rt_probe set name = 'x'`, [], createQueryContext())
             } finally {
-                await runner.executeRollback().catch(() => undefined)
+                await runner.executeRollback([], createQueryContext()).catch(() => undefined)
             }
         },
         expected: { reason: 'SQL_READ_ONLY_VIOLATION' },
@@ -417,8 +429,8 @@ const postgresScenarios: readonly ErrorScenario[] = [
         name: 'statement-in-an-aborted-transaction',
         run: ({ runner }) =>
             inTransaction(runner, async () => {
-                await runner.executeQuery('selectManyRows', 'select 1 / 0', []).catch(() => undefined)
-                return runner.executeQuery('selectManyRows', 'select 1', [])
+                await runner.executeQuery('selectManyRows', 'select 1 / 0', [], createQueryContext()).catch(() => undefined)
+                return runner.executeQuery('selectManyRows', 'select 1', [], createQueryContext())
             }),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'aborted' },
     },
@@ -426,8 +438,8 @@ const postgresScenarios: readonly ErrorScenario[] = [
         name: 'isolation-level-set-after-a-query',
         run: ({ runner }) =>
             inTransaction(runner, async () => {
-                await runner.executeQuery('selectManyRows', 'select 1', [])
-                return runner.executeQuery('update', 'set transaction isolation level serializable', [])
+                await runner.executeQuery('selectManyRows', 'select 1', [], createQueryContext())
+                return runner.executeQuery('update', 'set transaction isolation level serializable', [], createQueryContext())
             }),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'active transaction' },
     },
@@ -438,12 +450,12 @@ const postgresScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'rollback-to-a-missing-savepoint',
-        run: ({ runner }) => inTransaction(runner, () => runner.executeQuery('update', 'rollback to savepoint rt_err_missing', [])),
+        run: ({ runner }) => inTransaction(runner, () => runner.executeQuery('update', 'rollback to savepoint rt_err_missing', [], createQueryContext())),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'invalid savepoint' },
     },
     {
         name: 'commit-inside-a-function-call',
-        run: ({ runner }) => inTransaction(runner, () => runner.executeQuery('update', 'do $$ begin commit; end $$', [])),
+        run: ({ runner }) => inTransaction(runner, () => runner.executeQuery('update', 'do $$ begin commit; end $$', [], createQueryContext())),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'invalid state' },
     },
     {
@@ -462,14 +474,14 @@ const postgresScenarios: readonly ErrorScenario[] = [
     {
         name: 'parameter-the-statement-does-not-use',
         onlyRunners: ['PgQueryRunner', 'PgPoolQueryRunner'],
-        run: ({ runner }) => runner.executeQuery('selectManyRows', 'select 1', [1]),
+        run: ({ runner }) => runner.executeQuery('selectManyRows', 'select 1', [1], createQueryContext()),
         expected: { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'wrong count' },
     },
     {
         name: 'parameter-of-unknown-type',
         run: ({ runner }) => {
             const params: any[] = []
-            return runner.executeQuery('selectManyRows', `select ${addParam(runner, params, null, '', false)} is null`, params)
+            return runner.executeQuery('selectManyRows', `select ${addParam(runner, params, null, '', false)} is null`, params, contextOf(params))
         },
         expected: { reason: 'SQL_INVALID_SQL_STATEMENT', statementErrorType: 'type mismatch' },
     },
@@ -478,8 +490,8 @@ const postgresScenarios: readonly ErrorScenario[] = [
         serverOnly: true,
         run: ({ runner }) =>
             inTransaction(runner, async () => {
-                await runner.executeQuery('update', `set local statement_timeout = 100`, [])
-                return runner.executeQuery('selectManyRows', 'select pg_sleep(2)', [])
+                await runner.executeQuery('update', `set local statement_timeout = 100`, [], createQueryContext())
+                return runner.executeQuery('selectManyRows', 'select pg_sleep(2)', [], createQueryContext())
             }),
         expected: { reason: 'SQL_TIMEOUT', timeoutType: 'statement' },
     },
@@ -488,15 +500,15 @@ const postgresScenarios: readonly ErrorScenario[] = [
         serverOnly: true,
         run: async (ctx) => {
             const other = await ctx.otherSession()
-            await other.executeBeginTransaction()
+            await other.executeBeginTransaction([], createQueryContext())
             try {
-                await other.executeQuery('update', `update rt_probe set name = 'locked' where id = 1`, [])
+                await other.executeQuery('update', `update rt_probe set name = 'locked' where id = 1`, [], createQueryContext())
                 return await inTransaction(ctx.runner, async () => {
-                    await ctx.runner.executeQuery('update', `set local lock_timeout = 100`, [])
-                    return ctx.runner.executeQuery('update', `update rt_probe set name = 'waiting' where id = 1`, [])
+                    await ctx.runner.executeQuery('update', `set local lock_timeout = 100`, [], createQueryContext())
+                    return ctx.runner.executeQuery('update', `update rt_probe set name = 'waiting' where id = 1`, [], createQueryContext())
                 })
             } finally {
-                await other.executeRollback().catch(() => undefined)
+                await other.executeRollback([], createQueryContext()).catch(() => undefined)
             }
         },
         expected: { reason: 'SQL_TIMEOUT', timeoutType: 'lock' },
@@ -513,13 +525,13 @@ const postgresScenarios: readonly ErrorScenario[] = [
         run: async (ctx) => {
             const a = ctx.runner
             const b = await ctx.otherSession()
-            await a.executeBeginTransaction(['snapshot'])
+            await a.executeBeginTransaction(['snapshot'], createQueryContext())
             try {
-                await a.executeQuery('selectManyRows', 'select name from rt_probe where id = 1', [])
-                await b.executeQuery('update', `update rt_probe set name = 'changed' where id = 1`, [])
-                return await a.executeQuery('update', `update rt_probe set name = 'stale' where id = 1`, [])
+                await a.executeQuery('selectManyRows', 'select name from rt_probe where id = 1', [], createQueryContext())
+                await b.executeQuery('update', `update rt_probe set name = 'changed' where id = 1`, [], createQueryContext())
+                return await a.executeQuery('update', `update rt_probe set name = 'stale' where id = 1`, [], createQueryContext())
             } finally {
-                await a.executeRollback().catch(() => undefined)
+                await a.executeRollback([], createQueryContext()).catch(() => undefined)
             }
         },
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'serialization failure' },
@@ -530,8 +542,8 @@ const postgresScenarios: readonly ErrorScenario[] = [
         run: async (ctx) => {
             const other = await ctx.otherSession()
             return inTransaction(ctx.runner, async () => {
-                const pid = await ctx.runner.executeQuery('selectOneColumnOneRow', 'select pg_backend_pid()', [])
-                const sleeping = failureOf(ctx.runner.executeQuery('selectManyRows', 'select pg_sleep(5)', []))
+                const pid = await ctx.runner.executeQuery('selectOneColumnOneRow', 'select pg_backend_pid()', [], createQueryContext())
+                const sleeping = failureOf(ctx.runner.executeQuery('selectManyRows', 'select pg_sleep(5)', [], createQueryContext()))
                 await waitForTheEngine(
                     'pg_sleep running',
                     async () =>
@@ -540,10 +552,11 @@ const postgresScenarios: readonly ErrorScenario[] = [
                                 'selectOneColumnOneRow',
                                 `select count(*) from pg_stat_activity where pid = ${Number(pid)} and state = 'active' and query = 'select pg_sleep(5)'`,
                                 [],
+                                createQueryContext(),
                             ),
                         ) === 1,
                 )
-                await other.executeQuery('selectManyRows', `select pg_cancel_backend(${Number(pid)})`, [])
+                await other.executeQuery('selectManyRows', `select pg_cancel_backend(${Number(pid)})`, [], createQueryContext())
                 throw await sleeping
             })
         },
@@ -557,8 +570,8 @@ const postgresScenarios: readonly ErrorScenario[] = [
         ],
         run: ({ runner }) =>
             inTransaction(runner, async () => {
-                await runner.executeQuery('update', 'set local role rt_err_limited', [])
-                return runner.executeQuery('selectManyRows', 'select * from rt_probe', [])
+                await runner.executeQuery('update', 'set local role rt_err_limited', [], createQueryContext())
+                return runner.executeQuery('selectManyRows', 'select * from rt_probe', [], createQueryContext())
             }),
         expected: { reason: 'SQL_PERMISSION_DENIED' },
     },
@@ -581,11 +594,11 @@ const postgresScenarios: readonly ErrorScenario[] = [
         name: 'prepared-statement-already-exists',
         run: ({ runner }) =>
             inTransaction(runner, async () => {
-                await runner.executeQuery('update', 'prepare rt_err_statement as select 1', [])
+                await runner.executeQuery('update', 'prepare rt_err_statement as select 1', [], createQueryContext())
                 try {
-                    return await runner.executeQuery('update', 'prepare rt_err_statement as select 1', [])
+                    return await runner.executeQuery('update', 'prepare rt_err_statement as select 1', [], createQueryContext())
                 } finally {
-                    await runner.executeQuery('update', 'deallocate rt_err_statement', []).catch(() => undefined)
+                    await runner.executeQuery('update', 'deallocate rt_err_statement', [], createQueryContext()).catch(() => undefined)
                 }
             }),
         expected: { reason: 'SQL_OBJECT_ALREADY_EXISTS', objectType: 'prepared statement' },
@@ -594,8 +607,8 @@ const postgresScenarios: readonly ErrorScenario[] = [
         name: 'cursor-already-exists',
         run: ({ runner }) =>
             inTransaction(runner, async () => {
-                await runner.executeQuery('update', 'declare rt_err_cursor cursor for select 1', [])
-                return runner.executeQuery('update', 'declare rt_err_cursor cursor for select 1', [])
+                await runner.executeQuery('update', 'declare rt_err_cursor cursor for select 1', [], createQueryContext())
+                return runner.executeQuery('update', 'declare rt_err_cursor cursor for select 1', [], createQueryContext())
             }),
         expected: { reason: 'SQL_OBJECT_ALREADY_EXISTS', objectType: 'cursor' },
     },
@@ -811,18 +824,18 @@ const mysqlLikeScenarios: readonly ErrorScenario[] = [
     {
         name: 'write-in-a-read-only-transaction',
         run: async ({ runner }) => {
-            await runner.executeBeginTransaction([undefined, 'read only'])
+            await runner.executeBeginTransaction([undefined, 'read only'], createQueryContext())
             try {
-                return await runner.executeQuery('update', `update rt_probe set name = 'x'`, [])
+                return await runner.executeQuery('update', `update rt_probe set name = 'x'`, [], createQueryContext())
             } finally {
-                await runner.executeRollback().catch(() => undefined)
+                await runner.executeRollback([], createQueryContext()).catch(() => undefined)
             }
         },
         expected: { reason: 'SQL_READ_ONLY_VIOLATION' },
     },
     {
         name: 'rollback-to-a-missing-savepoint',
-        run: ({ runner }) => inTransaction(runner, () => runner.executeQuery('update', 'rollback to savepoint rt_err_missing', [])),
+        run: ({ runner }) => inTransaction(runner, () => runner.executeQuery('update', 'rollback to savepoint rt_err_missing', [], createQueryContext())),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'invalid savepoint' },
     },
     {
@@ -858,8 +871,8 @@ const mysqlLikeScenarios: readonly ErrorScenario[] = [
             // treats the interruption as fatal and closes that connection.
             const victim = await ctx.otherSession()
             return inTransaction(victim, async () => {
-                const id = await victim.executeQuery('selectOneColumnOneRow', 'select connection_id()', [])
-                const sleeping = failureOf(victim.executeQuery('selectManyRows', 'select count(*) from rt_probe where sleep(5) = 0', []))
+                const id = await victim.executeQuery('selectOneColumnOneRow', 'select connection_id()', [], createQueryContext())
+                const sleeping = failureOf(victim.executeQuery('selectManyRows', 'select count(*) from rt_probe where sleep(5) = 0', [], createQueryContext()))
                 await waitForTheEngine(
                     'the sleep running',
                     async () =>
@@ -868,10 +881,11 @@ const mysqlLikeScenarios: readonly ErrorScenario[] = [
                                 'selectOneColumnOneRow',
                                 `select count(*) from information_schema.processlist where id = ${Number(id)} and info like 'select count(*) from rt_probe where sleep(5) = 0%'`,
                                 [],
+                                createQueryContext(),
                             ),
                         ) === 1,
                 )
-                await ctx.runner.executeQuery('update', `kill query ${Number(id)}`, [])
+                await ctx.runner.executeQuery('update', `kill query ${Number(id)}`, [], createQueryContext())
                 throw await sleeping
             })
         },
@@ -882,15 +896,15 @@ const mysqlLikeScenarios: readonly ErrorScenario[] = [
         serverOnly: true,
         run: async (ctx) => {
             const other = await ctx.otherSession()
-            await other.executeBeginTransaction()
+            await other.executeBeginTransaction([], createQueryContext())
             try {
-                await other.executeQuery('update', `update rt_probe set name = 'locked' where id = 1`, [])
+                await other.executeQuery('update', `update rt_probe set name = 'locked' where id = 1`, [], createQueryContext())
                 return await inTransaction(ctx.runner, async () => {
-                    await ctx.runner.executeQuery('update', 'set innodb_lock_wait_timeout = 1', [])
-                    return ctx.runner.executeQuery('update', `update rt_probe set name = 'waiting' where id = 1`, [])
+                    await ctx.runner.executeQuery('update', 'set innodb_lock_wait_timeout = 1', [], createQueryContext())
+                    return ctx.runner.executeQuery('update', `update rt_probe set name = 'waiting' where id = 1`, [], createQueryContext())
                 })
             } finally {
-                await other.executeRollback().catch(() => undefined)
+                await other.executeRollback([], createQueryContext()).catch(() => undefined)
             }
         },
         expected: { reason: 'SQL_TIMEOUT', timeoutType: 'lock' },
@@ -921,8 +935,9 @@ const mysqlLikeScenarios: readonly ErrorScenario[] = [
         run: async ({ runner }) =>
             runner.executeQuery(
                 'executeDatabaseSchemaModification',
-                'create database ' + (await runner.executeQuery('selectOneColumnOneRow', 'select database()', [])),
+                'create database ' + (await runner.executeQuery('selectOneColumnOneRow', 'select database()', [], createQueryContext())),
                 [],
+                createQueryContext(),
             ),
         expected: { reason: 'SQL_OBJECT_ALREADY_EXISTS', objectType: 'database' },
     },
@@ -955,8 +970,8 @@ const mysqlLikeScenarios: readonly ErrorScenario[] = [
         name: 'isolation-level-changed-inside-a-transaction',
         run: ({ runner }) =>
             inTransaction(runner, async () => {
-                await runner.executeQuery('selectManyRows', 'select 1', [])
-                return runner.executeQuery('update', 'set transaction isolation level serializable', [])
+                await runner.executeQuery('selectManyRows', 'select 1', [], createQueryContext())
+                return runner.executeQuery('update', 'set transaction isolation level serializable', [], createQueryContext())
             }),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'active transaction' },
     },
@@ -1018,13 +1033,13 @@ const mariadbScenarios: readonly ErrorScenario[] = [
         run: async (ctx) => {
             const a = ctx.runner
             const b = await ctx.otherSession()
-            await a.executeBeginTransaction(['snapshot'])
+            await a.executeBeginTransaction(['snapshot'], createQueryContext())
             try {
-                await a.executeQuery('selectManyRows', 'select name from rt_probe where id = 1', [])
-                await b.executeQuery('update', `update rt_probe set name = 'changed' where id = 1`, [])
-                return await a.executeQuery('update', `update rt_probe set name = 'stale' where id = 1`, [])
+                await a.executeQuery('selectManyRows', 'select name from rt_probe where id = 1', [], createQueryContext())
+                await b.executeQuery('update', `update rt_probe set name = 'changed' where id = 1`, [], createQueryContext())
+                return await a.executeQuery('update', `update rt_probe set name = 'stale' where id = 1`, [], createQueryContext())
             } finally {
-                await a.executeRollback().catch(() => undefined)
+                await a.executeRollback([], createQueryContext()).catch(() => undefined)
             }
         },
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'serialization failure' },
@@ -1223,7 +1238,7 @@ const sqlServerScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'rollback-to-a-missing-savepoint',
-        run: ({ runner }) => inTransaction(runner, () => runner.executeQuery('update', 'rollback transaction rt_err_missing', [])),
+        run: ({ runner }) => inTransaction(runner, () => runner.executeQuery('update', 'rollback transaction rt_err_missing', [], createQueryContext())),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'invalid savepoint' },
     },
     {
@@ -1236,6 +1251,7 @@ const sqlServerScenarios: readonly ErrorScenario[] = [
                 'update',
                 `set xact_abort on; begin transaction; begin try insert into rt_probe (id, name) values (1, 'dup') end try begin catch insert into rt_probe (id, name) values (11, 'x') end catch`,
                 [],
+                createQueryContext(),
             )
         },
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'aborted' },
@@ -1257,7 +1273,7 @@ const sqlServerScenarios: readonly ErrorScenario[] = [
         run: async (ctx) => {
             // On its own session, in one batch: the impersonation never outlives it
             const other = await ctx.otherSession()
-            return other.executeQuery('selectManyRows', `execute as user = 'rt_err_limited'; select * from rt_probe`, [])
+            return other.executeQuery('selectManyRows', `execute as user = 'rt_err_limited'; select * from rt_probe`, [], createQueryContext())
         },
         expected: { reason: 'SQL_PERMISSION_DENIED' },
     },
@@ -1266,14 +1282,19 @@ const sqlServerScenarios: readonly ErrorScenario[] = [
         serverOnly: true,
         run: async (ctx) => {
             const other = await ctx.otherSession()
-            await other.executeBeginTransaction()
+            await other.executeBeginTransaction([], createQueryContext())
             try {
-                await other.executeQuery('update', `update rt_probe set name = 'locked' where id = 1`, [])
+                await other.executeQuery('update', `update rt_probe set name = 'locked' where id = 1`, [], createQueryContext())
                 // In the same batch: the runner runs each statement through
                 // sp_executesql, where a SET lasts only that call
-                return await ctx.runner.executeQuery('update', `set lock_timeout 100; update rt_probe set name = 'waiting' where id = 1`, [])
+                return await ctx.runner.executeQuery(
+                    'update',
+                    `set lock_timeout 100; update rt_probe set name = 'waiting' where id = 1`,
+                    [],
+                    createQueryContext(),
+                )
             } finally {
-                await other.executeRollback().catch(() => undefined)
+                await other.executeRollback([], createQueryContext()).catch(() => undefined)
             }
         },
         expected: { reason: 'SQL_TIMEOUT', timeoutType: 'lock' },
@@ -1546,8 +1567,8 @@ const oracleScenarios: readonly ErrorScenario[] = [
         setup: [oracleDrop('sequence', 'rt_err_seq'), 'create sequence rt_err_seq minvalue 0 maxvalue 1 start with 1 nocycle'],
         cleanup: [oracleDrop('sequence', 'rt_err_seq')],
         run: async ({ runner }) => {
-            await runner.executeQuery('selectManyRows', 'select rt_err_seq.nextval from dual', [])
-            return runner.executeQuery('selectManyRows', 'select rt_err_seq.nextval from dual', [])
+            await runner.executeQuery('selectManyRows', 'select rt_err_seq.nextval from dual', [], createQueryContext())
+            return runner.executeQuery('selectManyRows', 'select rt_err_seq.nextval from dual', [], createQueryContext())
         },
         expected: { reason: 'SQL_INVALID_VALUE', errorType: 'sequence limit' },
     },
@@ -1559,11 +1580,11 @@ const oracleScenarios: readonly ErrorScenario[] = [
     {
         name: 'write-in-a-read-only-transaction',
         run: async ({ runner }) => {
-            await runner.executeBeginTransaction([undefined, 'read only'])
+            await runner.executeBeginTransaction([undefined, 'read only'], createQueryContext())
             try {
-                return await runner.executeQuery('update', `update rt_probe set name = 'x'`, [])
+                return await runner.executeQuery('update', `update rt_probe set name = 'x'`, [], createQueryContext())
             } finally {
-                await runner.executeRollback().catch(() => undefined)
+                await runner.executeRollback([], createQueryContext()).catch(() => undefined)
             }
         },
         expected: { reason: 'SQL_READ_ONLY_VIOLATION' },
@@ -1572,8 +1593,8 @@ const oracleScenarios: readonly ErrorScenario[] = [
         name: 'rollback-to-a-missing-savepoint',
         run: ({ runner }) =>
             inTransaction(runner, async () => {
-                await runner.executeQuery('update', `update rt_probe set name = 'x' where id = 1`, [])
-                return runner.executeQuery('update', 'rollback to savepoint rt_err_missing', [])
+                await runner.executeQuery('update', `update rt_probe set name = 'x' where id = 1`, [], createQueryContext())
+                return runner.executeQuery('update', 'rollback to savepoint rt_err_missing', [], createQueryContext())
             }),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'invalid savepoint' },
     },
@@ -1582,14 +1603,14 @@ const oracleScenarios: readonly ErrorScenario[] = [
         serverOnly: true,
         run: async (ctx) => {
             const other = await ctx.otherSession()
-            await other.executeBeginTransaction()
+            await other.executeBeginTransaction([], createQueryContext())
             try {
-                await other.executeQuery('update', `update rt_probe set name = 'locked' where id = 1`, [])
+                await other.executeQuery('update', `update rt_probe set name = 'locked' where id = 1`, [], createQueryContext())
                 return await inTransaction(ctx.runner, () =>
-                    ctx.runner.executeQuery('selectManyRows', 'select id from rt_probe where id = 1 for update nowait', []),
+                    ctx.runner.executeQuery('selectManyRows', 'select id from rt_probe where id = 1 for update nowait', [], createQueryContext()),
                 )
             } finally {
-                await other.executeRollback().catch(() => undefined)
+                await other.executeRollback([], createQueryContext()).catch(() => undefined)
             }
         },
         expected: { reason: 'SQL_TIMEOUT', timeoutType: 'lock' },
@@ -1606,15 +1627,15 @@ const oracleScenarios: readonly ErrorScenario[] = [
         run: async (ctx) => {
             const a = ctx.runner
             const b = await ctx.otherSession()
-            await a.executeBeginTransaction(['snapshot'])
+            await a.executeBeginTransaction(['snapshot'], createQueryContext())
             try {
-                await a.executeQuery('selectManyRows', 'select name from rt_probe where id = 1', [])
-                await b.executeBeginTransaction()
-                await b.executeQuery('update', `update rt_probe set name = 'changed' where id = 1`, [])
-                await b.executeCommit()
-                return await a.executeQuery('update', `update rt_probe set name = 'stale' where id = 1`, [])
+                await a.executeQuery('selectManyRows', 'select name from rt_probe where id = 1', [], createQueryContext())
+                await b.executeBeginTransaction([], createQueryContext())
+                await b.executeQuery('update', `update rt_probe set name = 'changed' where id = 1`, [], createQueryContext())
+                await b.executeCommit([], createQueryContext())
+                return await a.executeQuery('update', `update rt_probe set name = 'stale' where id = 1`, [], createQueryContext())
             } finally {
-                await a.executeRollback().catch(() => undefined)
+                await a.executeRollback([], createQueryContext()).catch(() => undefined)
             }
         },
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'serialization failure' },
@@ -1689,8 +1710,8 @@ const oracleScenarios: readonly ErrorScenario[] = [
         name: 'set-transaction-after-a-statement',
         run: ({ runner }) =>
             inTransaction(runner, async () => {
-                await runner.executeQuery('update', `update rt_probe set name = 'x' where id = 1`, [])
-                return runner.executeQuery('update', 'set transaction read only', [])
+                await runner.executeQuery('update', `update rt_probe set name = 'x' where id = 1`, [], createQueryContext())
+                return runner.executeQuery('update', 'set transaction read only', [], createQueryContext())
             }),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'invalid state' },
     },
@@ -1729,8 +1750,8 @@ const oracleScenarios: readonly ErrorScenario[] = [
         run: async (ctx) => {
             const other = await ctx.otherSession()
             const connection = ctx.runner.getNativeRunner() as { break(): Promise<void> }
-            const sid = await ctx.runner.executeQuery('selectOneColumnOneRow', `select sys_context('USERENV', 'SID') from dual`, [])
-            const sleeping = failureOf(ctx.runner.executeQuery('update', 'begin dbms_session.sleep(5); end;', []))
+            const sid = await ctx.runner.executeQuery('selectOneColumnOneRow', `select sys_context('USERENV', 'SID') from dual`, [], createQueryContext())
+            const sleeping = failureOf(ctx.runner.executeQuery('update', 'begin dbms_session.sleep(5); end;', [], createQueryContext()))
             // The user of the tests reads v$session through SELECT_CATALOG_ROLE
             await waitForTheEngine(
                 'dbms_session.sleep running',
@@ -1740,6 +1761,7 @@ const oracleScenarios: readonly ErrorScenario[] = [
                             'selectOneColumnOneRow',
                             `select count(*) from v$session where sid = ${Number(sid)} and status = 'ACTIVE' and event = 'PL/SQL lock timer'`,
                             [],
+                            createQueryContext(),
                         ),
                     ) === 1,
             )
@@ -1757,7 +1779,7 @@ const sqliteScenarios: readonly ErrorScenario[] = [
         // A parameter numbered past the limit: the limit itself depends on how SQLite was built (32766 by default, more
         // in Bun), so its number is beyond any of them
         name: 'more-parameters-than-allowed',
-        run: ({ runner }) => runner.executeQuery('selectManyRows', 'select ?999999999 as one', [1]),
+        run: ({ runner }) => runner.executeQuery('selectManyRows', 'select ?999999999 as one', [1], createQueryContext()),
         expected: { reason: 'SQL_RESOURCE_LIMIT_REACHED', resourceType: 'parameters' },
     },
     {
@@ -1900,7 +1922,7 @@ const sqliteScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'begin-inside-a-transaction',
-        run: ({ runner }) => inTransaction(runner, () => runner.executeQuery('update', 'begin', [])),
+        run: ({ runner }) => inTransaction(runner, () => runner.executeQuery('update', 'begin', [], createQueryContext())),
         expected: { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' },
     },
     {
@@ -1970,7 +1992,7 @@ const sqliteScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'vacuum-inside-a-transaction',
-        run: ({ runner }) => inTransaction(runner, () => runner.executeQuery('update', 'vacuum', [])),
+        run: ({ runner }) => inTransaction(runner, () => runner.executeQuery('update', 'vacuum', [], createQueryContext())),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'active transaction' },
     },
     {
@@ -2010,14 +2032,14 @@ const sqliteScenarios: readonly ErrorScenario[] = [
         // bun:sqlite, Bun SQL and sqlite-wasm ignore the extra value, and so does better-sqlite3 binding the values
         // from an object (only the parameters the statement has are read from it)
         onlyRunners: ['NodeSqliteQueryRunner'],
-        run: ({ runner }) => runner.executeQuery('selectManyRows', 'select 1', [1]),
+        run: ({ runner }) => runner.executeQuery('selectManyRows', 'select 1', [1], createQueryContext()),
         expected: { reason: 'SQL_INVALID_PARAMETER' },
     },
     {
         name: 'parameter-the-statement-is-missing',
         // node:sqlite and sqlite-wasm bind NULL for it
         onlyRunners: ['BetterSqlite3QueryRunner', 'BunSqliteQueryRunner', 'BunSqlSqliteQueryRunner'],
-        run: ({ runner }) => runner.executeQuery('selectManyRows', 'select ?1, ?2', [1]),
+        run: ({ runner }) => runner.executeQuery('selectManyRows', 'select ?1, ?2', [1], createQueryContext()),
         // better-sqlite3 names the missing parameter (missing), Bun says how many it expected (wrong count)
         expected: { reason: 'SQL_INVALID_PARAMETER' },
     },

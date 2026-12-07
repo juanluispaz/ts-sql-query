@@ -13,6 +13,7 @@
 //     UTC parts of the Date the library must read, and its getTime(); of a const, the UTC parts of the Date sent.
 
 import type { QueryRunner } from '#ts-sql-query'
+import { createQueryContext } from '#ts-sql-query'
 
 export const TEMPORAL_TABLE = 'rt_tz_values'
 export const PROBE_ENV = 'RT_TZ_PROBE'
@@ -487,19 +488,29 @@ export async function runTemporalProbe(
     runner: QueryRunner,
     ops: Partial<Record<TemporalColumnName, TemporalColumnOps>>,
 ): Promise<TemporalCaseResult[]> {
-    await runner.executeQuery('executeDatabaseSchemaModification', dialect.dropTable, [])
-    await runner.executeQuery('executeDatabaseSchemaModification', dialect.createTable, [])
+    await runner.executeQuery('executeDatabaseSchemaModification', dialect.dropTable, [], createQueryContext())
+    await runner.executeQuery('executeDatabaseSchemaModification', dialect.createTable, [], createQueryContext())
 
     let nextId = 1
     const rawInsert = async (id: number, column: TemporalColumn, utc?: number) => {
         if (utc === undefined) {
-            await runner.executeQuery('insert', `insert into ${TEMPORAL_TABLE} (id) values (${id})`, [])
+            await runner.executeQuery('insert', `insert into ${TEMPORAL_TABLE} (id) values (${id})`, [], createQueryContext())
         } else {
-            await runner.executeQuery('insert', `insert into ${TEMPORAL_TABLE} (id, ${column.name}) values (${id}, ${literalOf(dialect, column, utc)})`, [])
+            await runner.executeQuery(
+                'insert',
+                `insert into ${TEMPORAL_TABLE} (id, ${column.name}) values (${id}, ${literalOf(dialect, column, utc)})`,
+                [],
+                createQueryContext(),
+            )
         }
     }
     const textOf = async (id: number, column: TemporalColumn): Promise<string> => {
-        const text: unknown = await runner.executeQuery('selectOneColumnOneRow', `select ${dialect.text(column)} from ${TEMPORAL_TABLE} where id = ${id}`, [])
+        const text: unknown = await runner.executeQuery(
+            'selectOneColumnOneRow',
+            `select ${dialect.text(column)} from ${TEMPORAL_TABLE} where id = ${id}`,
+            [],
+            createQueryContext(),
+        )
         return typeof text === 'string' ? text : 'not a text: ' + JSON.stringify(text)
     }
 
@@ -618,7 +629,7 @@ export async function creationOutcome(create: () => Promise<QueryRunner>, select
         return 'rejected when created: ' + describeRejection(error)
     }
     try {
-        await runner.executeQuery('selectOneColumnOneRow', selectOne, [])
+        await runner.executeQuery('selectOneColumnOneRow', selectOne, [], createQueryContext())
     } catch (error) {
         return 'rejected at its first query: ' + describeRejection(error)
     }

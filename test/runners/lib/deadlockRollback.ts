@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../l
 import type { QueryRunner } from '#ts-sql-query'
 import { reasonOf, rejectionOf } from './runnerContract.js'
 import { waitForTheEngine } from './errorScenarios.js'
+import { createQueryContext } from '#ts-sql-query'
 
 export interface DeadlockRunners {
     readonly runner: QueryRunner
@@ -30,7 +31,7 @@ export function describeDeadlockRollback(label: string, realEnabled: boolean, cr
         }, 180_000)
         beforeEach(async () => {
             while (u().runner.isTransactionActive()) {
-                await u().runner.executeRollback()
+                await u().runner.executeRollback([], createQueryContext())
             }
             await u().other('delete from rt_deadlock')
             await u().other('insert into rt_deadlock values (1, 0), (2, 0)')
@@ -39,12 +40,12 @@ export function describeDeadlockRollback(label: string, realEnabled: boolean, cr
         // The runner's transaction is the victim: the other one changed more rows
         async function deadlockTheRunner(): Promise<unknown> {
             const { runner, other } = u()
-            await runner.executeQuery('update', 'update rt_deadlock set v = 1 where id = 1', [])
-            const runnerConnection = Number(await runner.executeQuery('selectOneColumnOneRow', 'select connection_id()', []))
+            await runner.executeQuery('update', 'update rt_deadlock set v = 1 where id = 1', [], createQueryContext())
+            const runnerConnection = Number(await runner.executeQuery('selectOneColumnOneRow', 'select connection_id()', [], createQueryContext()))
             await other('start transaction')
             await other('insert into rt_deadlock values (100, 0), (101, 0), (102, 0), (103, 0), (104, 0)')
             await other('update rt_deadlock set v = 1 where id = 2')
-            const waiting = rejectionOf(runner.executeQuery('update', 'update rt_deadlock set v = 2 where id = 2', []))
+            const waiting = rejectionOf(runner.executeQuery('update', 'update rt_deadlock set v = 2 where id = 2', [], createQueryContext()))
             // The deadlock closes only once the runner's update waits for the lock of row 2. InnoDB refreshes what
             // innodb_trx shows only when nobody has read it for 100 ms, so it is asked every 150 ms
             await waitForTheEngine(
@@ -68,13 +69,13 @@ export function describeDeadlockRollback(label: string, realEnabled: boolean, cr
 
         test('statements-and-commit-after-the-deadlock-are-rejected', async () => {
             const runner = u().runner
-            await runner.executeBeginTransaction()
-            await runner.executeQuery('insert', 'insert into rt_deadlock values (60, 0)', [])
+            await runner.executeBeginTransaction([], createQueryContext())
+            await runner.executeQuery('insert', 'insert into rt_deadlock values (60, 0)', [], createQueryContext())
             const failure = await deadlockTheRunner()
             expect(u().runner.getErrorReason(failure)).toMatchObject({ reason: 'TRANSACTION_ERROR', transactionErrorType: 'deadlock' })
-            const next = await rejectionOf(runner.executeQuery('insert', 'insert into rt_deadlock values (61, 0)', []))
-            const commit = await rejectionOf(runner.executeCommit())
-            await runner.executeRollback()
+            const next = await rejectionOf(runner.executeQuery('insert', 'insert into rt_deadlock values (61, 0)', [], createQueryContext()))
+            const commit = await rejectionOf(runner.executeCommit([], createQueryContext()))
+            await runner.executeRollback([], createQueryContext())
             expect(runner.isTransactionActive()).toBe(false)
             expect([reasonOf(next), (next as { cause?: unknown }).cause === failure]).toEqual(['TRANSACTION_ERROR', true])
             expect([reasonOf(commit), (commit as { cause?: unknown }).cause === failure]).toEqual(['TRANSACTION_ERROR', true])
@@ -84,11 +85,16 @@ export function describeDeadlockRollback(label: string, realEnabled: boolean, cr
         test('transaction-function-whose-deadlock-was-caught-rejects', async () => {
             const runner = u().runner
             const error = await rejectionOf(
-                runner.executeInTransaction(async () => {
-                    await runner.executeQuery('insert', 'insert into rt_deadlock values (60, 0)', [])
-                    await deadlockTheRunner()
-                    await rejectionOf(runner.executeQuery('insert', 'insert into rt_deadlock values (61, 0)', []))
-                }, runner),
+                runner.executeInTransaction(
+                    async () => {
+                        await runner.executeQuery('insert', 'insert into rt_deadlock values (60, 0)', [], createQueryContext())
+                        await deadlockTheRunner()
+                        await rejectionOf(runner.executeQuery('insert', 'insert into rt_deadlock values (61, 0)', [], createQueryContext()))
+                    },
+                    runner,
+                    [],
+                    createQueryContext(),
+                ),
             )
             expect(reasonOf(error)).toBe('TRANSACTION_ERROR')
             expect(runner.isTransactionActive()).toBe(false)
@@ -97,16 +103,16 @@ export function describeDeadlockRollback(label: string, realEnabled: boolean, cr
 
         test('lock-wait-timeout-keeps-the-transaction', async () => {
             const { runner, other } = u()
-            await runner.executeQuery('executeConnectionConfiguration', 'set innodb_lock_wait_timeout = 1', []).catch(() => undefined)
+            await runner.executeQuery('executeConnectionConfiguration', 'set innodb_lock_wait_timeout = 1', [], createQueryContext()).catch(() => undefined)
             await other('start transaction')
             await other('update rt_deadlock set v = 5 where id = 1')
-            await runner.executeBeginTransaction()
-            await runner.executeQuery('executeConnectionConfiguration', 'set innodb_lock_wait_timeout = 1', [])
-            await runner.executeQuery('insert', 'insert into rt_deadlock values (60, 0)', [])
-            await rejectionOf(runner.executeQuery('update', 'update rt_deadlock set v = 6 where id = 1', []))
+            await runner.executeBeginTransaction([], createQueryContext())
+            await runner.executeQuery('executeConnectionConfiguration', 'set innodb_lock_wait_timeout = 1', [], createQueryContext())
+            await runner.executeQuery('insert', 'insert into rt_deadlock values (60, 0)', [], createQueryContext())
+            await rejectionOf(runner.executeQuery('update', 'update rt_deadlock set v = 6 where id = 1', [], createQueryContext()))
             await other('rollback')
-            await runner.executeQuery('insert', 'insert into rt_deadlock values (61, 0)', [])
-            await runner.executeCommit()
+            await runner.executeQuery('insert', 'insert into rt_deadlock values (61, 0)', [], createQueryContext())
+            await runner.executeCommit([], createQueryContext())
             expect(Number(await savedRows())).toBe(2)
         })
     })

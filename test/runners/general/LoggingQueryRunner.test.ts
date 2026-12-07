@@ -5,7 +5,7 @@
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { resultOfOwnProcess } from '../../lib/ownProcess.js'
-import { LoggingQueryRunner, type QueryLogger, MockQueryRunner, type QueryRunner, type QueryType } from '#ts-sql-query'
+import { LoggingQueryRunner, type QueryLogger, MockQueryRunner, type QueryRunner, type QueryType, createQueryContext } from '#ts-sql-query'
 import { QUERY_CALLS, sampleResult, type RunnerCall } from '../lib/queryRunnerCalls.js'
 import { rejectionOf } from '../lib/runnerContract.js'
 
@@ -33,9 +33,9 @@ class ManagedMock extends MockQueryRunner {
 }
 
 const TRANSACTION_CALLS: readonly RunnerCall[] = [
-    { type: 'beginTransaction', shape: 'none', call: (r) => r.executeBeginTransaction() },
-    { type: 'commit', shape: 'none', call: (r) => r.executeCommit() },
-    { type: 'rollback', shape: 'none', call: (r) => r.executeRollback() },
+    { type: 'beginTransaction', shape: 'none', call: (r) => r.executeBeginTransaction([], createQueryContext()) },
+    { type: 'commit', shape: 'none', call: (r) => r.executeCommit([], createQueryContext()) },
+    { type: 'rollback', shape: 'none', call: (r) => r.executeRollback([], createQueryContext()) },
 ]
 
 function recordingLogger(parts: readonly ('onQuery' | 'onQueryResult' | 'onQueryError')[]): { logger: QueryLogger; events: string[] } {
@@ -53,7 +53,7 @@ function recordingLogger(parts: readonly ('onQuery' | 'onQueryResult' | 'onQuery
     }
     if (parts.includes('onQueryError')) {
         logger.onQueryError = (type, _query, _params, error, { startedAt, endedAt }) => {
-            events.push(`error ${type} ${error.message} ${endedAt >= startedAt}`)
+            events.push(`error ${type} ${error instanceof Error ? error.message : String(error)} ${endedAt >= startedAt}`)
         }
     }
     return { logger, events }
@@ -95,20 +95,20 @@ describe('LoggingQueryRunner', () => {
         for (const { call } of QUERY_CALLS) {
             await call(runner, 'q', undefined as any)
         }
-        await runner.executeBeginTransaction(undefined)
-        await runner.executeCommit(undefined)
-        await runner.executeBeginTransaction()
-        await runner.executeRollback(undefined)
+        await runner.executeBeginTransaction(undefined, createQueryContext())
+        await runner.executeCommit(undefined, createQueryContext())
+        await runner.executeBeginTransaction([], createQueryContext())
+        await runner.executeRollback(undefined, createQueryContext())
         expect(events.filter((e) => e.startsWith('query'))).toHaveLength(QUERY_CALLS.length + 4)
-        expect(await runner.executeInTransaction(async () => 'r', runner, undefined)).toBe('r')
+        expect(await runner.executeInTransaction(async () => 'r', runner, undefined, createQueryContext())).toBe('r')
         const managed = new LoggingQueryRunner(logger, new ManagedMock(() => undefined, { database: 'postgreSql' }))
-        expect(await managed.executeInTransaction(async () => 'r', managed, undefined)).toBe('r')
+        expect(await managed.executeInTransaction(async () => 'r', managed, undefined, createQueryContext())).toBe('r')
     })
 
     test('execute-in-transaction-goes-through-the-logger', async () => {
         const { logger, events } = recordingLogger(['onQuery', 'onQueryResult'])
         const runner = new LoggingQueryRunner(logger, mock())
-        expect(await runner.executeInTransaction(async () => 'r', runner)).toBe('r')
+        expect(await runner.executeInTransaction(async () => 'r', runner, [], createQueryContext())).toBe('r')
         expect(events.map((e) => e.split(' ').slice(0, 2).join(' '))).toEqual([
             'query beginTransaction',
             'result beginTransaction',
@@ -120,13 +120,18 @@ describe('LoggingQueryRunner', () => {
     test('execute-in-transaction-without-low-level-transactions', async () => {
         const { logger, events } = recordingLogger(['onQuery', 'onQueryResult'])
         const runner = new LoggingQueryRunner(logger, new ManagedMock(() => undefined, { database: 'postgreSql' }))
-        expect(await runner.executeInTransaction(async () => 'r', runner, ['serializable'])).toBe('r')
+        expect(await runner.executeInTransaction(async () => 'r', runner, ['serializable'], createQueryContext())).toBe('r')
         const bodyFailure = new Error('body')
         expect(
             await rejectionOf(
-                runner.executeInTransaction(async () => {
-                    throw bodyFailure
-                }, runner),
+                runner.executeInTransaction(
+                    async () => {
+                        throw bodyFailure
+                    },
+                    runner,
+                    [],
+                    createQueryContext(),
+                ),
             ),
         ).toBe(bodyFailure)
         expect(events).toEqual([
@@ -153,20 +158,25 @@ describe('LoggingQueryRunner', () => {
         const { logger, events } = recordingLogger(['onQuery', 'onQueryResult'])
         const runner = new LoggingQueryRunner(logger, new RefusingMock(() => undefined, { database: 'postgreSql' }))
 
-        await rejectionOf(runner.executeInTransaction(async () => 'r', runner))
+        await rejectionOf(runner.executeInTransaction(async () => 'r', runner, [], createQueryContext()))
 
         expect(events).toEqual([])
     })
 
     test('execute-in-transaction-without-low-level-transactions-and-no-callbacks', async () => {
         const runner = new LoggingQueryRunner({}, new ManagedMock(() => undefined, { database: 'postgreSql' }))
-        expect(await runner.executeInTransaction(async () => 'r', runner)).toBe('r')
+        expect(await runner.executeInTransaction(async () => 'r', runner, [], createQueryContext())).toBe('r')
         const bodyFailure = new Error('body')
         expect(
             await rejectionOf(
-                runner.executeInTransaction(async () => {
-                    throw bodyFailure
-                }, runner),
+                runner.executeInTransaction(
+                    async () => {
+                        throw bodyFailure
+                    },
+                    runner,
+                    [],
+                    createQueryContext(),
+                ),
             ),
         ).toBe(bodyFailure)
     })
@@ -185,8 +195,8 @@ describe('LoggingQueryRunner', () => {
             }
         }
         const logger = new CollectingLogger()
-        await new LoggingQueryRunner(logger, mock()).executeQuery('selectManyRows', 'select 1', [])
-        await rejectionOf(new LoggingQueryRunner(logger, mock(true)).executeQuery('update', 'update t set a = 1', []))
+        await new LoggingQueryRunner(logger, mock()).executeQuery('selectManyRows', 'select 1', [], createQueryContext())
+        await rejectionOf(new LoggingQueryRunner(logger, mock(true)).executeQuery('update', 'update t set a = 1', [], createQueryContext()))
         expect(logger.entries).toEqual(['query selectManyRows', 'result selectManyRows', 'query update', 'error update'])
     })
 
@@ -208,8 +218,8 @@ describe('LoggingQueryRunner', () => {
         }
         const runner = new TracingQueryRunner(mock())
         expect(runner.logger).toEqual({})
-        await runner.executeQuery('selectManyRows', 'select 1', [])
-        await rejectionOf(new TracingQueryRunner(mock(true)).executeQuery('update', 'update t set a = 1', []))
+        await runner.executeQuery('selectManyRows', 'select 1', [], createQueryContext())
+        await rejectionOf(new TracingQueryRunner(mock(true)).executeQuery('update', 'update t set a = 1', [], createQueryContext()))
         expect(spans).toEqual(['selectManyRows select 1 true', 'update failed: database failure'])
     })
 
@@ -220,13 +230,18 @@ describe('LoggingQueryRunner', () => {
             },
         }
         const runner = new LoggingQueryRunner(throwing, new ManagedMock(() => undefined, { database: 'postgreSql' }))
-        expect(await runner.executeInTransaction(async () => 'r', runner)).toBe('r')
+        expect(await runner.executeInTransaction(async () => 'r', runner, [], createQueryContext())).toBe('r')
         const bodyFailure = new Error('body')
         expect(
             await rejectionOf(
-                runner.executeInTransaction(async () => {
-                    throw bodyFailure
-                }, runner),
+                runner.executeInTransaction(
+                    async () => {
+                        throw bodyFailure
+                    },
+                    runner,
+                    [],
+                    createQueryContext(),
+                ),
             ),
         ).toBe(bodyFailure)
     })

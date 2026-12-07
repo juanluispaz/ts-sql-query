@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { resultOfOwnProcess } from '../../lib/ownProcess.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
-import { Table, TsSqlError, MockQueryRunner } from '#ts-sql-query'
+import { Table, TsSqlError, MockQueryRunner, createQueryContext, type QueryContext } from '#ts-sql-query'
 import { postgreSqlDriverParams } from '#testing'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
@@ -38,11 +38,13 @@ const tEventInMadrid = new (class TEventInMadrid extends Table<DBConnectionInMad
 })()
 
 let rowsToReturn: any[] = []
-let lastParams: any[] = []
+let lastParams: readonly unknown[] = []
+let lastContext: QueryContext = createQueryContext()
 // One row for a query of one row, the rows for any other
 const conn = new DBConnection(
-    new MockQueryRunner((type, _query, params) => {
+    new MockQueryRunner((type, _query, params, _index, context) => {
         lastParams = params
+        lastContext = context
         return type === 'selectOneRow' ? rowsToReturn[0] : rowsToReturn
     }),
 )
@@ -190,7 +192,7 @@ describe('PlainTemporalValues', () => {
             .where(tEvent.moment.equals(Temporal.PlainDateTime.from('-000043-03-15T09:15:30.1')))
             .select({ id: tEvent.id })
             .executeSelectMany()
-        expect(postgreSqlDriverParams(lastParams)).toEqual(['0044-03-15 BC', '09:15:30.123456789', '0044-03-15 09:15:30.1 BC'])
+        expect(postgreSqlDriverParams(lastParams, lastContext)).toEqual(['0044-03-15 BC', '09:15:30.123456789', '0044-03-15 09:15:30.1 BC'])
     })
 
     test('a-runtime-without-temporal-fails-converting-a-value', () => {

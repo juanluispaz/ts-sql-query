@@ -6,9 +6,9 @@
 
 import oracledb from 'oracledb'
 import { OracleDBQueryRunner } from '#ts-sql-query/oracle/oracledb'
-import { queryContextOf } from '#testing'
-import { DecimalsType, DoubleType, type QueryResultColumn } from '#ts-sql-query'
+import { DecimalsType, DoubleType, type QueryResultColumn, createQueryContext } from '#ts-sql-query'
 import { printResult } from '../../../lib/ownProcess.js'
+import { contextOf } from '../../lib/params.js'
 
 abstract class AmountType extends DecimalsType<string, 'Amount'> {
     static override readonly type = 'Amount'
@@ -23,7 +23,7 @@ function dateOf(value: unknown): { isDate: boolean; iso: string } {
 
 function paramsExpecting(columns: QueryResultColumn[]): any[] {
     const params: any[] = []
-    queryContextOf(params).resultColumns = columns
+    contextOf(params).resultColumns = columns
     return params
 }
 
@@ -37,13 +37,14 @@ const connection = await oracledb.getConnection(JSON.parse(process.argv[2]!) as 
 try {
     const runner = new OracleDBQueryRunner(connection)
     const sql = 'select cast(12345678901234567890.1234567891 as number(38, 10)) as "amount", cast(-0.25 as number(10, 2)) as "price", 1.5 as "plain" from dual'
-    const row = await runner.executeQuery('selectOneRow', sql, paramsExpecting([decimal('amount'), double('price'), double('plain')]))
+    const row = await runner.executeQuery('selectOneRow', sql, paramsExpecting([decimal('amount'), double('price'), double('plain')]), createQueryContext())
     const dates = (await runner.executeQuery(
         'selectOneRow',
         `select date '2024-01-14' as "d", timestamp '2024-01-14 09:15:30.123' as "ts" from dual`,
         [],
+        createQueryContext(),
     )) as Record<string, unknown>
-    const rows = await runner.executeQuery('selectManyRows', 'select level as "n" from dual connect by level <= 3', [])
+    const rows = await runner.executeQuery('selectManyRows', 'select level as "n" from dual connect by level <= 3', [], createQueryContext())
     // Every column of the row, so that one more fails the comparison
     const datesRow: Record<string, { isDate: boolean; iso: string }> = {}
     for (const [name, value] of Object.entries(dates)) datesRow[name] = dateOf(value)

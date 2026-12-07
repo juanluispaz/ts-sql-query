@@ -8,12 +8,12 @@ import { fileURLToPath } from 'node:url'
 import oracledb from 'oracledb'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import { OracleDBQueryRunner } from '#ts-sql-query/oracle/oracledb'
-import { queryContextOf } from '#testing'
 import { isRealDbEnabled } from '../../lib/backends.js'
-import { BigintType, DoubleType, type QueryResultColumn, type QueryRunner } from '#ts-sql-query'
+import { BigintType, DoubleType, type QueryResultColumn, type QueryRunner, createQueryContext } from '#ts-sql-query'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 import { resultOfOwnProcess } from '../../lib/ownProcess.js'
 import { DecimalsType } from '#ts-sql-query'
+import { contextOf } from '../lib/params.js'
 
 abstract class AmountType extends DecimalsType<string, 'Amount'> {
     static override readonly type = 'Amount'
@@ -40,30 +40,45 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
 
     function paramsExpecting(columns: QueryResultColumn[]): any[] {
         const params: any[] = []
-        queryContextOf(params).resultColumns = columns
+        contextOf(params).resultColumns = columns
         return params
     }
 
     test('a-own-decimal-column-is-fetched-as-text', async () => {
-        const row = await runner!.executeQuery('selectOneRow', sql, paramsExpecting([decimal('amount'), decimal('price'), double('plain')]))
+        const row = await runner!.executeQuery(
+            'selectOneRow',
+            sql,
+            paramsExpecting([decimal('amount'), decimal('price'), double('plain')]),
+            createQueryContext(),
+        )
         expect(row).toEqual({ amount: '12345678901234567890.1234567891', price: '-.25', plain: 1.5 })
     })
 
     test('without-expectations-the-driver-gives-numbers', async () => {
-        const row = await runner!.executeQuery('selectOneRow', sql, [])
+        const row = await runner!.executeQuery('selectOneRow', sql, [], createQueryContext())
         expect(row).toEqual({ amount: 12345678901234567000, price: -0.25, plain: 1.5 })
     })
 
     test('the-only-column-without-a-name', async () => {
         const params = paramsExpecting([{ name: '', path: '', originalType: AmountType, requestedType: AmountType }])
-        expect(await runner!.executeQuery('selectOneColumnOneRow', 'select cast(12345678901234567890.1234567891 as number(38, 10)) from dual', params)).toBe(
-            '12345678901234567890.1234567891',
-        )
+        expect(
+            await runner!.executeQuery(
+                'selectOneColumnOneRow',
+                'select cast(12345678901234567890.1234567891 as number(38, 10)) from dual',
+                params,
+                contextOf(params),
+            ),
+        ).toBe('12345678901234567890.1234567891')
     })
 
     test('a-bigint-column-is-fetched-as-text', async () => {
         const params = paramsExpecting([{ name: 'big', path: 'big', originalType: BigintType, requestedType: BigintType }, double('plain')])
-        const row = await runner!.executeQuery('selectOneRow', 'select cast(123456789012345678901 as number(21)) as "big", 1.5 as "plain" from dual', params)
+        const row = await runner!.executeQuery(
+            'selectOneRow',
+            'select cast(123456789012345678901 as number(21)) as "big", 1.5 as "plain" from dual',
+            params,
+            contextOf(params),
+        )
         expect(row).toEqual({ big: '123456789012345678901', plain: 1.5 })
     })
 
@@ -78,7 +93,7 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
     }, 60_000)
 
     test('a-clob-is-fetched-as-text', async () => {
-        const row = await runner!.executeQuery('selectOneRow', `select to_clob('some text') as "c" from dual`, [])
+        const row = await runner!.executeQuery('selectOneRow', `select to_clob('some text') as "c" from dual`, [], createQueryContext())
         expect(row).toEqual({ c: 'some text' })
     })
 })

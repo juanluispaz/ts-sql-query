@@ -41,8 +41,8 @@ const tPgReferenceCalendar = new (class TPgReferenceCalendar extends Table<PgRef
 
 let rowsToReturn: any[] = []
 let lastSql = ''
-let lastParams: any[] = []
-function executor(type: string, query: string, params: any[]): any {
+let lastParams: readonly unknown[] = []
+function executor(type: string, query: string, params: readonly unknown[]): unknown {
     lastSql = query
     lastParams = params
     return type === 'selectOneRow' ? rowsToReturn[0] : type === 'insert' ? 1 : rowsToReturn

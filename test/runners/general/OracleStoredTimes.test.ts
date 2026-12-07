@@ -14,8 +14,8 @@ class OracleTimesToday extends OracleConnection<'OracleTimesToday'> {
     protected override dateOfStoredTimes = 'today'
 }
 
-let lastParams: any[] = []
-function executor(type: string, _query: string, params: any[]): any {
+let lastParams: readonly unknown[] = []
+function executor(type: string, _query: string, params: readonly unknown[]): unknown {
     lastParams = params
     return type === 'insert' ? 1 : type === 'selectOneRow' ? { v: null } : []
 }

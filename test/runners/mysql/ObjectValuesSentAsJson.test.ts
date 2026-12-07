@@ -10,7 +10,7 @@ import type { SQL } from 'bun'
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { MySqlConnection } from '#ts-sql-query/mysql'
 import { MySql2QueryRunner } from '#ts-sql-query/mysql/mysql2'
-import { EqualableType, InterceptorQueryRunner, Table, type QueryRunner, type QueryType } from '#ts-sql-query'
+import { EqualableType, InterceptorQueryRunner, Table, type QueryRunner, type QueryType, createQueryContext } from '#ts-sql-query'
 
 const isBun = typeof globalThis.Bun !== 'undefined'
 
@@ -105,7 +105,7 @@ describe('MySql2QueryRunner: an array or an object of a type of the user', () =>
     test('a-list-in-sql-written-by-hand-is-written-as-a-list', async () => {
         const received: Received[] = []
         const runner = new MySql2QueryRunner(mySql2Connection(received))
-        await runner.executeQuery('selectManyRows', 'select * from users where id in (?)', [[1, 2, 3]])
+        await runner.executeQuery('selectManyRows', 'select * from users where id in (?)', [[1, 2, 3]], createQueryContext())
         expect(received[0]!.values).toEqual([[1, 2, 3]])
         expect(mysql2.format(received[0]!.sql, received[0]!.values)).toBe('select * from users where id in (1, 2, 3)')
     })

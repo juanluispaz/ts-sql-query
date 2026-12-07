@@ -251,7 +251,7 @@ describe('ZonedDateTimeValues', () => {
         // whose zone the query doesn't know (valueWhenNull of two, which may have different zones) can't be read: nothing
         // is sent
         let sql = ''
-        let params: unknown[] = []
+        let params: readonly unknown[] = []
         const connection = new PostgreSqlDBConnection(
             new MockQueryRunner((_type, query, sent) => {
                 queries++

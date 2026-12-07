@@ -9,12 +9,13 @@ import {
     StringType,
     Table,
     MockQueryRunner,
-    getQueryContext,
     type DefaultTypeAdapter,
     type TypeAdapter,
     type TypeAdapterPlaceholderContext,
     type TypeAdapterValueFromDBContext,
     type TypeAdapterValueToDBContext,
+    createQueryContext,
+    type QueryContext,
 } from '#ts-sql-query'
 import { IntegersType } from '#ts-sql-query'
 
@@ -79,11 +80,13 @@ const tThing = new (class TThing extends Table<DBConnection, 'TThing'> {
 })()
 
 let lastQuery = ''
-let lastParams: any[] = []
+let lastParams: readonly unknown[] = []
+let lastContext: QueryContext = createQueryContext()
 const conn = new DBConnection(
-    new MockQueryRunner((_type, query, params) => {
+    new MockQueryRunner((_type, query, params, _index, context) => {
         lastQuery = query
         lastParams = params
+        lastContext = context
         return [{ id: 1, amount: '[7]' }]
     }),
 )
@@ -96,8 +99,8 @@ describe('RequestedTypeAdapter', () => {
         expect(lastParams).toEqual(['[5]'])
         expect(steps).toEqual(['viaText to 5', 'asText to 5', 'asText placeholder'])
         // The query runner receives the type requested
-        expect(getQueryContext(lastQuery, lastParams).getParam(0)?.requestedType).toBe(StringType)
-        expect(getQueryContext(lastQuery, lastParams).getParam(0)?.originalType).toBe(IntType)
+        expect(lastContext.getParam(0)?.requestedType).toBe(StringType)
+        expect(lastContext.getParam(0)?.originalType).toBe(IntType)
     })
 
     test('a-value-read-goes-through-the-adapter-of-the-requested-type', async () => {

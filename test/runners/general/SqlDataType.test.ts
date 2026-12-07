@@ -12,7 +12,6 @@ import {
     Table,
     MockQueryRunner,
     NoExecutionQueryRunner,
-    getQueryContext,
     CustomBooleanTypeAdapter,
     withSqlDataType,
     type DefaultTypeAdapter,
@@ -21,6 +20,8 @@ import {
     type TypeAdapterProjectionContext,
     type TypeAdapterValueFromDBContext,
     type TypeAdapterValueToDBContext,
+    createQueryContext,
+    type QueryContext,
 } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
@@ -134,8 +135,7 @@ describe('the SQL data type in the context of the query', () => {
     ): Promise<{ params: (SqlDataType | undefined)[]; columns: (SqlDataType | undefined)[] }> {
         let captured: { params: (SqlDataType | undefined)[]; columns: (SqlDataType | undefined)[] } | undefined
         const conn = new DBConnection(
-            new MockQueryRunner((type, query, params) => {
-                const context = getQueryContext(query, params)
+            new MockQueryRunner((type, _query, params, _index, context) => {
                 captured = {
                     params: params.map((_, index) => context.getParam(index)?.requestedSqlDataType),
                     columns: (context.resultColumns ?? []).map((column) => column.requestedSqlDataType),
@@ -211,8 +211,7 @@ describe('the SQL data type in the context of a type adapter', () => {
     test('it-is-read-and-set-in-each-transformation', async () => {
         let captured: { params: (SqlDataType | undefined)[][]; columns: (SqlDataType | undefined)[][] } | undefined
         const conn = new DBConnection(
-            new MockQueryRunner((_type, query, params) => {
-                const context = getQueryContext(query, params)
+            new MockQueryRunner((_type, _query, params, _index, context) => {
                 captured = {
                     params: params.map((_, index) => [context.getParam(index)?.originalSqlDataType, context.getParam(index)?.requestedSqlDataType]),
                     columns: (context.resultColumns ?? []).map((column) => [column.originalSqlDataType, column.requestedSqlDataType]),
@@ -274,8 +273,7 @@ describe('the conversion of the types in the configuration of the connection', (
     test('a-query-runner-reads-the-native-name-of-a-parameter', async () => {
         let natives: (string | undefined)[] = []
         const conn = new DBConnection(
-            new MockQueryRunner((_type, query, params) => {
-                const context = getQueryContext(query, params)
+            new MockQueryRunner((_type, _query, params, _index, context) => {
                 const configuration = context.connectionConfiguration!
                 natives = params.map((_, index) => {
                     const sqlDataType = context.getParam(index)?.requestedSqlDataType
@@ -308,11 +306,11 @@ describe('a custom boolean column projected by a with', () => {
         }
         const tFlag = new TFlag()
         let lastQuery = ''
-        let lastParams: any[] = []
+        let lastContext: QueryContext = createQueryContext()
         const conn = new DBConnection(
-            new MockQueryRunner((_type, query, params) => {
+            new MockQueryRunner((_type, query, _params, _index, context) => {
                 lastQuery = query
-                lastParams = params
+                lastContext = context
                 return [{ active: true }]
             }),
         )
@@ -321,6 +319,6 @@ describe('a custom boolean column projected by a with', () => {
         // The with already writes the boolean of the database: the column of the with is that boolean
         expect(lastQuery).toBe("with flags as (select id as id, (active = 'Y') as active from flag) select active as active from flags")
         expect(rows).toEqual([{ active: true }])
-        expect(getQueryContext(lastQuery, lastParams).resultColumns?.[0]?.originalSqlDataType).toBeUndefined()
+        expect(lastContext.resultColumns?.[0]?.originalSqlDataType).toBeUndefined()
     })
 })

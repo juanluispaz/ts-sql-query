@@ -1,9 +1,9 @@
 // Each query the library builds goes with the configuration of its connection, read from the
-// context of the query (getQueryContext): the connection itself, so its values are read when used, and a subclass that sets
+// context of the query the runner receives: the connection itself, so its values are read when used, and a subclass that sets
 // them in its field initialisers, which run after the constructor of the base connection, is seen with its values.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { type ConnectionConfiguration, getQueryContext } from '#ts-sql-query'
+import { type ConnectionConfiguration, createQueryContext, type QueryContext } from '#ts-sql-query'
 import { DBConnection, tOrganization } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
@@ -14,8 +14,8 @@ class ConnectionWithFieldSettings extends DBConnection {
     protected override compatibilityVersion = fieldVersion
 }
 
-function configurationOf(params: typeof ctx.lastParams): ConnectionConfiguration | undefined {
-    return getQueryContext('', params).connectionConfiguration
+function configurationOf(context: QueryContext | undefined): ConnectionConfiguration | undefined {
+    return context?.connectionConfiguration
 }
 
 function plain(configuration: ConnectionConfiguration | undefined) {
@@ -43,7 +43,7 @@ describe(ctx.label, () => {
     test('connection-configuration/of-the-connection', async () => {
         ctx.mockNext(['Acme Corp'])
         const names = await ctx.conn.selectFrom(tOrganization).where(tOrganization.id.equals(1)).selectOneColumn(tOrganization.name).executeSelectMany()
-        expect(plain(configurationOf(ctx.lastParams))).toMatchInlineSnapshot(`
+        expect(plain(configurationOf(ctx.lastContext))).toMatchInlineSnapshot(`
           {
             "compatibilityVersion": 3038000,
             "dateTimeFormat": "localdate milliseconds as text",
@@ -62,7 +62,7 @@ describe(ctx.label, () => {
 
         ctx.mockNext(['Acme Corp'])
         const names = await conn.selectFrom(tOrganization).where(tOrganization.id.equals(1)).selectOneColumn(tOrganization.name).executeSelectMany()
-        const configuration = configurationOf(ctx.lastParams)
+        const configuration = configurationOf(ctx.lastContext)
         expect(configuration?.compatibilityVersion).toBe(fieldVersion)
         // The connection itself
         expect(configuration).toBe(conn)
@@ -73,7 +73,7 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 1 }])
         ctx.mockNext(2)
         const page = await conn.selectFrom(tOrganization).select({ id: tOrganization.id }).orderBy('id').limit(1).executeSelectPage()
-        expect(ctx.history.map((entry) => configurationOf(entry.params)?.compatibilityVersion)).toEqual([fieldVersion, fieldVersion])
+        expect(ctx.history.map((entry) => configurationOf(entry.context)?.compatibilityVersion)).toEqual([fieldVersion, fieldVersion])
         expect(page).toEqual({ data: [{ id: 1 }], count: 2 })
 
         // A transaction, whose params are its options
@@ -81,13 +81,13 @@ describe(ctx.label, () => {
         await conn.transaction(async () => {
             await conn.selectFrom(tOrganization).where(tOrganization.id.equals(1)).selectOneColumn(tOrganization.name).executeSelectMany()
         })
-        expect(configurationOf(ctx.lastTransactionOpts ?? [])?.compatibilityVersion).toBe(fieldVersion)
+        expect(configurationOf(ctx.lastTransactionContext)?.compatibilityVersion).toBe(fieldVersion)
 
         // The same connection for every query, and another one for another connection
-        expect(configurationOf(ctx.lastTransactionOpts ?? [])).toBe(conn)
+        expect(configurationOf(ctx.lastTransactionContext)).toBe(conn)
         ctx.mockNext(['Acme Corp'])
         await ctx.conn.selectFrom(tOrganization).where(tOrganization.id.equals(1)).selectOneColumn(tOrganization.name).executeSelectMany()
-        expect(configurationOf(ctx.lastParams)).toBe(ctx.conn)
+        expect(configurationOf(ctx.lastContext)).toBe(ctx.conn)
     })
 
     // NOT-SUPPORTED: SQLite has no DDL for stored procedures or user-defined SQL functions; the seed schema cannot ship the bodies these tests would invoke against a real engine.
@@ -96,12 +96,12 @@ describe(ctx.label, () => {
         const conn = ctx.withConnection(ConnectionWithFieldSettings)
         ctx.mockNext(1)
         const open = await conn.callCountOpenIssues(1)
-        expect(configurationOf(ctx.lastParams)?.compatibilityVersion).toBe(fieldVersion)
+        expect(configurationOf(ctx.lastContext)?.compatibilityVersion).toBe(fieldVersion)
         expect(typeof open).toBe('number')
     })
     */
 
     test('connection-configuration/none-for-a-query-the-library-did-not-build', () => {
-        expect(configurationOf([1])).toBeUndefined()
+        expect(configurationOf(createQueryContext())).toBeUndefined()
     })
 })

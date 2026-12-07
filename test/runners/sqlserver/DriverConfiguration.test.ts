@@ -8,6 +8,7 @@ import { MssqlPoolQueryRunner, MssqlPoolPromiseQueryRunner } from '#ts-sql-query
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/sqlserver/runners.js'
 import { reasonOf, rejectionOf } from '../lib/runnerContract.js'
+import { createQueryContext } from '#ts-sql-query'
 
 function errorOf(fn: () => unknown): unknown {
     try {
@@ -31,12 +32,15 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('mss
         const pool = await new db!.mssql.ConnectionPool({ ...db!.config, arrayRowMode: true, pool: { max: 1, min: 0 } }).connect()
         try {
             const runner = new MssqlPoolQueryRunner(pool)
-            expect(await runner.executeQuery('selectOneRow', "select 1 as one, 'text' as some_name", [])).toEqual({ one: 1, some_name: 'text' })
-            await runner.executeBeginTransaction()
+            expect(await runner.executeQuery('selectOneRow', "select 1 as one, 'text' as some_name", [], createQueryContext())).toEqual({
+                one: 1,
+                some_name: 'text',
+            })
+            await runner.executeBeginTransaction([], createQueryContext())
             try {
-                expect(await runner.executeQuery('selectOneRow', 'select 2 as two', [])).toEqual({ two: 2 })
+                expect(await runner.executeQuery('selectOneRow', 'select 2 as two', [], createQueryContext())).toEqual({ two: 2 })
             } finally {
-                await runner.executeRollback()
+                await runner.executeRollback([], createQueryContext())
             }
             // The pool keeps its mode for its own requests
             const own = await pool.request().query('select 1 as one')
@@ -59,7 +63,9 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('mss
             expect(new MssqlPoolQueryRunner(plain).database).toBe('sqlServer')
             // A promise of the pool shows its configuration only when it resolves: the first query is rejected
             const promised = new MssqlPoolPromiseQueryRunner(camelCase.connect())
-            expect(reasonOf(await rejectionOf(promised.executeQuery('selectOneRow', 'select 1 as one', [])))).toBe('INVALID_CONFIGURATION')
+            expect(reasonOf(await rejectionOf(promised.executeQuery('selectOneRow', 'select 1 as one', [], createQueryContext())))).toBe(
+                'INVALID_CONFIGURATION',
+            )
         } finally {
             await Promise.all([camelCase.close(), replacer.close(), plain.close()])
         }

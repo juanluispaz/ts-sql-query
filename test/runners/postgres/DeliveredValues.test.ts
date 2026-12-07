@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunne
 import { PgQueryRunner } from '#ts-sql-query/postgresql/pg'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
+import { createQueryContext } from '#ts-sql-query'
 
 describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('PgQueryRunner: the values pg delivers', () => {
     let db: Awaited<ReturnType<typeof acquireRunnerTestDatabase>> | undefined
@@ -27,6 +28,7 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('PgQuery
             '19:30:15.123+09'::timetz as ttz, '2024-01-14 18:15:30.123+09'::timestamptz as tstz, 7::int4 as int4, 1.5::float8 as float8, true as b,
             (select count(*) from (values (1), (2)) as v (x)) as c`,
             [],
+            createQueryContext(),
         )
         // int8, numeric, time, timetz and a count as text; timestamptz as its instant; int4 and float8 as numbers
         expect(row).toEqual({

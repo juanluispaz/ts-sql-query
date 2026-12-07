@@ -9,7 +9,7 @@ import { resultOfOwnProcess } from '../../lib/ownProcess.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { MySqlConnection } from '#ts-sql-query/mysql'
 import { SqliteConnection, type SqliteDateTimeFormat, type SqliteDateTimeFormatType } from '#ts-sql-query/sqlite'
-import { Table, TsSqlError, MockQueryRunner } from '#ts-sql-query'
+import { Table, TsSqlError, MockQueryRunner, createQueryContext, type QueryContext } from '#ts-sql-query'
 import { postgreSqlDriverParams, mySqlMariaDBDriverParams, sqlServerTemporalDate, oraclePlainTemporalForm } from '#testing'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
@@ -41,10 +41,12 @@ const tMySqlEvent = new (class TMySqlEvent extends Table<MySqlDBConnection, 'TMy
 })()
 
 let rowsToReturn: any[] = []
-let lastParams: any[] = []
+let lastParams: readonly unknown[] = []
+let lastContext: QueryContext = createQueryContext()
 const mock = () =>
-    new MockQueryRunner((type, _query, params) => {
+    new MockQueryRunner((type, _query, params, _index, context) => {
         lastParams = params
+        lastContext = context
         return type === 'insert' ? 1 : type === 'selectOneRow' ? rowsToReturn[0] : rowsToReturn
     })
 const conn = new DBConnection(mock())
@@ -161,10 +163,10 @@ describe('InstantValues', () => {
             .select({ id: tEvent.id })
             .executeSelectMany()
         // PostgreSQL: with its offset, and the era of a year before 1
-        expect(postgreSqlDriverParams(lastParams)).toEqual(['2024-01-14 09:15:30.123456789+00', '0044-03-15 09:15:30.1+00 BC'])
+        expect(postgreSqlDriverParams(lastParams, lastContext)).toEqual(['2024-01-14 09:15:30.123456789+00', '0044-03-15 09:15:30.1+00 BC'])
         // MySQL and MariaDB: the text of the wall clock
         await mySqlConn.selectFrom(tMySqlEvent).where(tMySqlEvent.at.equals(instant)).select({ id: tMySqlEvent.id }).executeSelectMany()
-        expect(mySqlMariaDBDriverParams(lastParams)).toEqual(['2024-01-14 09:15:30.123456789'])
+        expect(mySqlMariaDBDriverParams(lastParams, lastContext)).toEqual(['2024-01-14 09:15:30.123456789'])
         // SQL Server: the Date tedious binds, with the digits below the millisecond apart
         const date = sqlServerTemporalDate(instant) as Date & { nanosecondDelta: number }
         expect([date.toISOString(), date.nanosecondDelta]).toEqual(['2024-01-14T09:15:30.123Z', 0.000456789])

@@ -8,7 +8,7 @@ import { SqliteConnection } from '#ts-sql-query/sqlite'
 import type { SqliteDateTimeFormat } from '#ts-sql-query/sqlite'
 
 let format: SqliteDateTimeFormat = 'localdate milliseconds as text'
-let lastParams: unknown[] = []
+let lastParams: readonly unknown[] = []
 
 class DBConnection extends SqliteConnection<'DBConnection'> {
     protected override getDateTimeFormat(): SqliteDateTimeFormat {

@@ -6,6 +6,7 @@ import type { SQL } from 'bun'
 import { BunSqlMySqlQueryRunner } from '#ts-sql-query/mysql/bun-sql'
 import { BunSqlPostgresQueryRunner } from '#ts-sql-query/postgresql/bun-sql'
 import { printResult } from '../../../lib/ownProcess.js'
+import { createQueryContext } from '#ts-sql-query'
 
 const releaseFailure = new Error('the connection could not be given back')
 
@@ -49,15 +50,15 @@ result['execute'] = { value: rows, unhandled }
 
 unhandled = []
 const committed = new BunSqlPostgresQueryRunner(pool())
-await committed.executeBeginTransaction()
-await committed.executeCommit()
+await committed.executeBeginTransaction([], createQueryContext())
+await committed.executeCommit([], createQueryContext())
 await settled()
 result['commit'] = { value: committed.isTransactionActive(), unhandled }
 
 // A transaction with an isolation level on MySQL sets the level and begins on a connection it reserves itself
 unhandled = []
 const isolated = new BunSqlMySqlQueryRunner(pool('mysql'))
-const inTransaction = await isolated.executeInTransaction(() => Promise.resolve('done'), isolated, ['serializable'])
+const inTransaction = await isolated.executeInTransaction(() => Promise.resolve('done'), isolated, ['serializable'], createQueryContext())
 await settled()
 result['isolation-level'] = { value: inTransaction, unhandled }
 

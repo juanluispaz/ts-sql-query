@@ -4,7 +4,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { getQueryContext, Table, type TypeAdapter } from '#ts-sql-query'
+import { Table, type TypeAdapter } from '#ts-sql-query'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
@@ -26,7 +26,7 @@ const personalDataAdapter: TypeAdapter = {
 // What the logger of the page writes of the last query: its params without the values marked as personal data, and a
 // note
 function logged() {
-    const context = getQueryContext(ctx.lastSql, ctx.lastParams)
+    const context = ctx.lastContext
     const shown = ctx.lastParams.map((value, index) => (context.getParam(index)?.getMetadata(personalData) ? '***' : value))
     const note = context.getMetadata(personalData) ? '(with personal data)' : ''
     return { shown, note }

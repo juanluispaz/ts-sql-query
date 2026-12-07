@@ -11,13 +11,14 @@ import {
     StringType,
     Table,
     MockQueryRunner,
-    getQueryContext,
     type DefaultTypeAdapter,
     type TypeAdapter,
     type TypeAdapterPlaceholderContext,
     type TypeAdapterProjectionContext,
     type TypeAdapterValueFromDBContext,
     type TypeAdapterValueToDBContext,
+    createQueryContext,
+    type QueryContext,
 } from '#ts-sql-query'
 
 // Writes what each step of the chain does, in the order it happens; a projection only when it receives SQL (the
@@ -126,12 +127,14 @@ const tThing = new (class TThing extends Table<DBConnection, 'TThing'> {
 })()
 
 let lastQuery = ''
-let lastParams: any[] = []
+let lastParams: readonly unknown[] = []
+let lastContext: QueryContext = createQueryContext()
 let rowsToReturn: any[] = []
 const conn = new DBConnection(
-    new MockQueryRunner((_type, query, params) => {
+    new MockQueryRunner((_type, query, params, _index, context) => {
         lastQuery = query
         lastParams = params
+        lastContext = context
         return rowsToReturn
     }),
 )
@@ -154,7 +157,7 @@ describe('DataTypeConversions', () => {
             'asText from 7',
             'type from 7',
         ])
-        expect(getQueryContext(lastQuery, lastParams).getParam(0)?.requestedType).toBe(StringType)
+        expect(lastContext.getParam(0)?.requestedType).toBe(StringType)
     })
 
     test('a-value-with-a-type-adapter-goes-through-the-adapter-first', async () => {

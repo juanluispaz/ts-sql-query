@@ -17,7 +17,7 @@ import { PostgresQueryRunner } from '#ts-sql-query/postgresql/postgres'
 import { PgLiteQueryRunner } from '#ts-sql-query/postgresql/pglite'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
-import { addParam, typeNameOf } from '../lib/params.js'
+import { addParam, typeNameOf, contextOf } from '../lib/params.js'
 import {
     ComparableType,
     EnumType,
@@ -25,10 +25,11 @@ import {
     IntegersType,
     LocalDateType,
     type QueryRunner,
-    getQueryContext,
     type SqlDataType,
     type DataTypeClass,
+    createQueryContext,
 } from '#ts-sql-query'
+import { textOf } from '../lib/results.js'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class BigType extends EqualableType<unknown, 'Big'> {
@@ -82,8 +83,11 @@ function describeParamTypes(label: string, enabled: boolean, typesTheParam: bool
         ): Promise<{ placeholder: string; type: string }> {
             const params: any[] = []
             const placeholder = addParam(r, params, value, type, forceTypeCast)
-            expect(getQueryContext('', params).getParam(0)?.forceTypeCast).toBe(forceTypeCast)
-            return { placeholder, type: await r.executeQuery('selectOneColumnOneRow', `select pg_typeof(${placeholder})::text`, params) }
+            expect(contextOf(params).getParam(0)?.forceTypeCast).toBe(forceTypeCast)
+            return {
+                placeholder,
+                type: textOf(await r.executeQuery('selectOneColumnOneRow', `select pg_typeof(${placeholder})::text`, params, contextOf(params))),
+            }
         }
 
         test('a-param-the-library-asks-the-type-of', async () => {
@@ -115,16 +119,21 @@ function describeParamTypes(label: string, enabled: boolean, typesTheParam: bool
         })
 
         test('hand-written-sql/the-type-given-to-addParam-sends-a-date-as-a-date', async () => {
-            // SQL written by hand: the parameter has no context until addParam gives it one with its type
+            // SQL written by hand: its context, made by createQueryContext, has nothing of the parameter until addParam
+            // gives it one with its type
             const day = new Date(Date.UTC(2024, 0, 15))
-            const typed: any[] = []
-            const placeholder = runners!.plain.addParam(typed, day, 'localDate')
-            expect(getQueryContext('', typed).getParam(0)?.requestedType).toBe(LocalDateType)
-            expect(await runners!.plain.executeQuery('selectOneColumnOneRow', `select ${placeholder}::text`, typed)).toBe('2024-01-15')
-            const untyped: any[] = []
-            const untypedPlaceholder = runners!.plain.addParam(untyped, day, undefined)
-            expect(getQueryContext('', untyped).getParam(0)).toBeUndefined()
-            expect(await runners!.plain.executeQuery('selectOneColumnOneRow', `select ${untypedPlaceholder}::text`, untyped)).not.toBe('2024-01-15')
+            const typed: unknown[] = []
+            const typedContext = createQueryContext()
+            const placeholder = runners!.plain.addParam(typed, day, 'localDate', typedContext)
+            expect(typedContext.getParam(0)?.requestedType).toBe(LocalDateType)
+            expect(await runners!.plain.executeQuery('selectOneColumnOneRow', `select ${placeholder}::text`, typed, typedContext)).toBe('2024-01-15')
+            const untyped: unknown[] = []
+            const untypedContext = createQueryContext()
+            const untypedPlaceholder = runners!.plain.addParam(untyped, day, undefined, untypedContext)
+            expect(untypedContext.getParam(0)).toBeUndefined()
+            expect(await runners!.plain.executeQuery('selectOneColumnOneRow', `select ${untypedPlaceholder}::text`, untyped, untypedContext)).not.toBe(
+                '2024-01-15',
+            )
         })
 
         test('a-forced-param-without-a-postgresql-type-goes-untyped', async () => {
@@ -132,7 +141,14 @@ function describeParamTypes(label: string, enabled: boolean, typesTheParam: bool
             const params: any[] = []
             const placeholder = addParam(runners!.plain, params, 'Acme Corp', StatusType, true)
             expect(placeholder).toBe('$1')
-            expect(await runners!.plain.executeQuery('selectOneColumnOneRow', `select id from organization where name = ${placeholder}`, params)).toBe(1)
+            expect(
+                await runners!.plain.executeQuery(
+                    'selectOneColumnOneRow',
+                    `select id from organization where name = ${placeholder}`,
+                    params,
+                    contextOf(params),
+                ),
+            ).toBe(1)
         })
 
         test('a-type-the-library-does-not-know-is-cast-with-the-native-name-of-its-sql-data-type', async () => {
@@ -140,8 +156,8 @@ function describeParamTypes(label: string, enabled: boolean, typesTheParam: bool
             // its class, here an enum of the database: a value the enum doesn't have is rejected. postgres.js and PGlite
             // send the oid of a type only when it is fixed, which the one of an enum isn't: it goes untyped, as a text
             const r = runners!.plain
-            await r.executeQuery('executeDatabaseSchemaModification', 'drop type if exists rt_feeling', [])
-            await r.executeQuery('executeDatabaseSchemaModification', "create type rt_feeling as enum ('happy', 'sad')", [])
+            await r.executeQuery('executeDatabaseSchemaModification', 'drop type if exists rt_feeling', [], createQueryContext())
+            await r.executeQuery('executeDatabaseSchemaModification', "create type rt_feeling as enum ('happy', 'sad')", [], createQueryContext())
             const conn = new FeelingConnection(r)
             const happy = conn.selectFromNoTable().selectOneColumn(conn.const('happy', FeelingType))
             expect(happy.query()).toBe(typesTheParam ? 'select $1 as result' : 'select $1::rt_feeling as result')
@@ -160,25 +176,35 @@ function describeParamTypes(label: string, enabled: boolean, typesTheParam: bool
             const params: any[] = []
             const placeholder = addParam(runners!.plain, params, 1, 'int', false)
             expect(placeholder).toBe('$1')
-            expect(await runners!.plain.executeQuery('selectOneColumnOneRow', `select name from organization where id = ${placeholder}`, params)).toBe(
-                'Acme Corp',
-            )
+            expect(
+                await runners!.plain.executeQuery(
+                    'selectOneColumnOneRow',
+                    `select name from organization where id = ${placeholder}`,
+                    params,
+                    contextOf(params),
+                ),
+            ).toBe('Acme Corp')
         })
 
         test('the-params-of-the-query-are-not-changed', async () => {
             const params: any[] = []
             const placeholder = addParam(runners!.plain, params, 7, 'int', true)
             const day = addParam(runners!.plain, params, new Date(Date.UTC(2024, 0, 15)), 'localDate', false)
-            await runners!.plain.executeQuery('selectOneRow', `select ${placeholder} as a, ${day}::text as b`, params)
+            await runners!.plain.executeQuery('selectOneRow', `select ${placeholder} as a, ${day}::text as b`, params, contextOf(params))
             expect(params).toEqual([7, new Date(Date.UTC(2024, 0, 15))])
         })
 
         test('a-typed-param-inside-a-transaction', async () => {
             const r = runners!.plain
-            const type = await r.executeInTransaction(() => {
-                const params: any[] = []
-                return r.executeQuery('selectOneColumnOneRow', `select pg_typeof(${addParam(r, params, 7, 'int', true)})::text`, params)
-            }, r)
+            const type = await r.executeInTransaction(
+                () => {
+                    const params: any[] = []
+                    return r.executeQuery('selectOneColumnOneRow', `select pg_typeof(${addParam(r, params, 7, 'int', true)})::text`, params, contextOf(params))
+                },
+                r,
+                [],
+                createQueryContext(),
+            )
             expect(type).toBe('integer')
         })
     })
@@ -273,8 +299,11 @@ function describeDriverTypeOf(label: string, enabled: boolean, create: () => Pro
 
         async function resolvedType(r: QueryRunner): Promise<{ placeholder: string; type: unknown }> {
             const params: any[] = []
-            const placeholder = r.addParam(params, 'happy', MoodType)
-            return { placeholder, type: await r.executeQuery('selectOneColumnOneRow', `select pg_typeof(${placeholder})::text`, params) }
+            const placeholder = r.addParam(params, 'happy', MoodType, contextOf(params))
+            return {
+                placeholder,
+                type: textOf(await r.executeQuery('selectOneColumnOneRow', `select pg_typeof(${placeholder})::text`, params, contextOf(params))),
+            }
         }
 
         test('driverTypeOf/an-enum-of-the-database-is-sent-with-its-oid', async () => {
@@ -298,15 +327,17 @@ function describeDriverTypeOf(label: string, enabled: boolean, create: () => Pro
         test('driverTypeOf/a-parameter-of-another-type-is-sent-as-the-library-does', async () => {
             const params: any[] = []
             const placeholder = addParam(runners!.byOid, params, 7, 'int', true)
-            expect(await runners!.byOid.executeQuery('selectOneColumnOneRow', `select pg_typeof(${placeholder})::text`, params)).toBe('integer')
+            expect(await runners!.byOid.executeQuery('selectOneColumnOneRow', `select pg_typeof(${placeholder})::text`, params, contextOf(params))).toBe(
+                'integer',
+            )
         })
     })
 }
 
 /** The oid of the enum rt_mood, created in the database */
 async function moodOid(r: QueryRunner): Promise<number> {
-    await r.executeQuery('executeDatabaseSchemaModification', createMoodType, [])
-    return Number(await r.executeQuery('selectOneColumnOneRow', "select oid from pg_type where typname = 'rt_mood'", []))
+    await r.executeQuery('executeDatabaseSchemaModification', createMoodType, [], createQueryContext())
+    return Number(await r.executeQuery('selectOneColumnOneRow', "select oid from pg_type where typname = 'rt_mood'", [], createQueryContext()))
 }
 
 describeDriverTypeOf('PostgresQueryRunner', isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'), async () => {

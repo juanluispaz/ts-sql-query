@@ -13,6 +13,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { createQueryContext } from '#ts-sql-query'
 
 class SimultaneousAssignmentConnection extends DBConnection {
     protected override useSimultaneousAssignment = true
@@ -20,7 +21,7 @@ class SimultaneousAssignmentConnection extends DBConnection {
 
 async function withSimultaneousAssignment(body: () => Promise<void>): Promise<void> {
     ctx.mockNext('STRICT_TRANS_TABLES')
-    const sqlMode = await ctx.conn.queryRunner.executeQuery('selectOneColumnOneRow', 'select @@session.sql_mode', [])
+    const sqlMode = await ctx.conn.queryRunner.executeQuery('selectOneColumnOneRow', 'select @@session.sql_mode', [], createQueryContext())
     // A sql_mode is a list of names: letters, digits, underscores and commas
     if (typeof sqlMode !== 'string' || !/^[A-Z0-9_,]*$/.test(sqlMode)) {
         throw new Error('Unexpected sql_mode: ' + String(sqlMode))
@@ -29,11 +30,12 @@ async function withSimultaneousAssignment(body: () => Promise<void>): Promise<vo
         'executeConnectionConfiguration',
         "set session sql_mode = concat(@@session.sql_mode, ',SIMULTANEOUS_ASSIGNMENT')",
         [],
+        createQueryContext(),
     )
     try {
         await body()
     } finally {
-        await ctx.conn.queryRunner.executeQuery('executeConnectionConfiguration', "set session sql_mode = '" + sqlMode + "'", [])
+        await ctx.conn.queryRunner.executeQuery('executeConnectionConfiguration', "set session sql_mode = '" + sqlMode + "'", [], createQueryContext())
     }
 }
 

@@ -8,7 +8,7 @@ import { OracleConnection } from '#ts-sql-query/oracle'
 import { OracleDBQueryRunner } from '#ts-sql-query/oracle/oracledb'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
-import { EqualableType, Table, withSqlDataType } from '#ts-sql-query'
+import { EqualableType, Table, withSqlDataType, type QueryContext } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class DocType extends EqualableType<{ a: number }, 'Doc'> {
@@ -42,8 +42,8 @@ const LONG_TEXT_TIMEOUT = 300_000
 // The binds the runner gives oracledb, kept to look at them
 class InspectedRunner extends OracleDBQueryRunner {
     lastBinds: Record<string, any> | undefined
-    protected override bindParams(params: any[], resolveOutBinds?: boolean, procedure?: boolean): Record<string, any> {
-        this.lastBinds = super.bindParams(params, resolveOutBinds, procedure)
+    protected override bindParams(params: readonly unknown[], context: QueryContext, resolveOutBinds?: boolean, procedure?: boolean): Record<string, any> {
+        this.lastBinds = super.bindParams(params, context, resolveOutBinds, procedure)
         return this.lastBinds
     }
 }

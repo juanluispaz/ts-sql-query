@@ -13,7 +13,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { getQueryContext, TsSqlError } from '#ts-sql-query'
+import { TsSqlError } from '#ts-sql-query'
 import { tIssue, tProject, tProjectReview } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
@@ -1823,8 +1823,8 @@ describe(ctx.label, () => {
     //
     //     expect(ctx.lastSql).toMatchInlineSnapshot()
     //     expect(ctx.lastParams).toMatchInlineSnapshot()
-    //     expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionName).toBe('issue-depth-tree')
-    //     expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionMetadata).toBeUndefined()
+    //     expect(ctx.lastContext.executionName).toBe('issue-depth-tree')
+    //     expect(ctx.lastContext.executionMetadata).toBeUndefined()
     //     assertType<Exact<typeof result, Array<{ id: number, title: string, depth: number }>>>()
     //     expect(result).toEqual(expected)
     // })
@@ -1863,8 +1863,8 @@ describe(ctx.label, () => {
     //
     //     expect(ctx.lastSql).toMatchInlineSnapshot()
     //     expect(ctx.lastParams).toMatchInlineSnapshot()
-    //     expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionMetadata).toEqual({ tag: 'recursion' })
-    //     expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionName).toBeUndefined()
+    //     expect(ctx.lastContext.executionMetadata).toEqual({ tag: 'recursion' })
+    //     expect(ctx.lastContext.executionName).toBeUndefined()
     //     assertType<Exact<typeof result, Array<{ id: number, title: string, depth: number }>>>()
     //     expect(result).toEqual(expected)
     // })
@@ -2009,6 +2009,5 @@ void tIssue
 void tProject
 void tProjectReview
 void test
-void getQueryContext
 void TsSqlError
 void function (_exact: Exact<unknown, unknown>) {}

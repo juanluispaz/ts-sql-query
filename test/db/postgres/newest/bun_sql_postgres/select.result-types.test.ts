@@ -1,4 +1,4 @@
-// Each query the library builds goes with the columns of its result, read from the context of the query (getQueryContext): the key of the
+// Each query the library builds goes with the columns of its result, read from the context of the query the runner receives: the key of the
 // column in a row returned by the database, its path in the result, and the type name and type category its value
 // is converted with, and of the value the database returns (the projected type, which a transformProjection can
 // change), in the order of the select list. A query that returns no columns has none. They travel hidden in
@@ -6,7 +6,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { type QueryResultColumn, getQueryContext } from '#ts-sql-query'
+import { type QueryContext, type QueryResultColumn } from '#ts-sql-query'
 import { tColMatrixOptional, tIssue, tOrganization, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
@@ -18,8 +18,8 @@ function typeLabel(type: QueryResultColumn['originalType']): string {
 // A result column with its types shown by typeLabel
 type ShownResultColumn = Omit<QueryResultColumn, 'originalType' | 'requestedType'> & { originalType: string; requestedType: string }
 
-function resultColumns(params = ctx.lastParams): ShownResultColumn[] | undefined {
-    return getQueryContext(ctx.lastSql, params).resultColumns?.map((column) => ({
+function resultColumns(context: QueryContext = ctx.lastContext): ShownResultColumn[] | undefined {
+    return context.resultColumns?.map((column) => ({
         ...column,
         originalType: typeLabel(column.originalType),
         requestedType: typeLabel(column.requestedType),
@@ -182,14 +182,14 @@ describe(ctx.label, () => {
             },
           ]
         `)
-        const money = getQueryContext(ctx.lastSql, ctx.lastParams).getResultColumn('money')
+        const money = ctx.lastContext.getResultColumn('money')
         expect(money && { ...money, originalType: typeLabel(money.originalType), requestedType: typeLabel(money.requestedType) }).toEqual({
             name: 'money',
             path: 'money',
             originalType: 'Money',
             requestedType: 'Money',
         })
-        expect(getQueryContext(ctx.lastSql, ctx.lastParams).getResultColumn('unknown')).toBeUndefined()
+        expect(ctx.lastContext.getResultColumn('unknown')).toBeUndefined()
         // Hidden: the params list only the values sent to the database
         expect(Object.keys(ctx.lastParams)).toEqual(['0'])
         expect(JSON.stringify(ctx.lastParams)).toBe('[1]')
@@ -320,7 +320,7 @@ describe(ctx.label, () => {
             "select count(*) from organization",
           ]
         `)
-        expect(ctx.history.map((entry) => resultColumns(entry.params))).toMatchInlineSnapshot(`
+        expect(ctx.history.map((entry) => resultColumns(entry.context))).toMatchInlineSnapshot(`
           [
             [
               {
@@ -610,8 +610,8 @@ describe(ctx.label, () => {
         const names = await ctx.conn.transaction(async () => {
             return await ctx.conn.selectFrom(tOrganization).where(tOrganization.id.equals(1)).selectOneColumn(tOrganization.name).executeSelectMany()
         })
-        // The params of the transaction are its options
-        expect(getQueryContext('', ctx.lastTransactionOpts ?? []).resultColumns).toEqual([])
+        // The context of the transaction
+        expect(ctx.lastTransactionContext?.resultColumns).toEqual([])
         expect(names).toEqual(['Acme Corp'])
     })
 })

@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunne
 import { MssqlPoolQueryRunner, MssqlPoolPromiseQueryRunner } from '#ts-sql-query/sqlserver/mssql'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/sqlserver/runners.js'
-import { addParam, typeNameOf } from '../lib/params.js'
+import { addParam, typeNameOf, contextOf } from '../lib/params.js'
 import {
     ComparableType,
     DecimalsType,
@@ -25,7 +25,9 @@ import {
     type DataTypeClass,
     TsSqlError,
     type SqlDataType,
+    createQueryContext,
 } from '#ts-sql-query'
+import { textOf } from '../lib/results.js'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class BareType extends RealsType<number, 'Bare'> {
@@ -95,7 +97,14 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
     async function boundAs(value: unknown, type: string | DataTypeClass = ''): Promise<string> {
         const params: any[] = []
         const placeholder = addParam(runner!, params, value, type, false)
-        return await runner!.executeQuery('selectOneColumnOneRow', `select cast(sql_variant_property(${placeholder}, 'BaseType') as nvarchar(30))`, params)
+        return textOf(
+            await runner!.executeQuery(
+                'selectOneColumnOneRow',
+                `select cast(sql_variant_property(${placeholder}, 'BaseType') as nvarchar(30))`,
+                params,
+                contextOf(params),
+            ),
+        )
     }
 
     test('inferred-from-the-value', async () => {
@@ -128,7 +137,9 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
         for (const value of [null, undefined]) {
             const params: any[] = []
             const placeholder = addParam(runner!, params, value, '', false)
-            expect(await runner!.executeQuery('selectOneColumnOneRow', `select case when ${placeholder} is null then 1 else 0 end`, params)).toBe(1)
+            expect(
+                await runner!.executeQuery('selectOneColumnOneRow', `select case when ${placeholder} is null then 1 else 0 end`, params, contextOf(params)),
+            ).toBe(1)
         }
     })
 
@@ -181,7 +192,14 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
     async function boundBy(r: QueryRunner, value: unknown, type: string | DataTypeClass): Promise<string> {
         const params: any[] = []
         const placeholder = addParam(r, params, value, type, false)
-        return await r.executeQuery('selectOneColumnOneRow', `select cast(sql_variant_property(${placeholder}, 'BaseType') as nvarchar(30))`, params)
+        return textOf(
+            await r.executeQuery(
+                'selectOneColumnOneRow',
+                `select cast(sql_variant_property(${placeholder}, 'BaseType') as nvarchar(30))`,
+                params,
+                contextOf(params),
+            ),
+        )
     }
 
     test('driverTypeOf/a-type-the-library-does-not-bind-as-you-need', async () => {
@@ -200,6 +218,7 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
             'selectOneRow',
             `select cast(${placeholder} as nvarchar(50)) as v, cast(sql_variant_property(${placeholder}, 'BaseType') as nvarchar(30)) as boundAs, cast(sql_variant_property(${placeholder}, 'Scale') as int) as scale`,
             params,
+            contextOf(params),
         )
         expect(row).toEqual({ v: '1.2346', boundAs: 'decimal', scale: 4 })
     })
@@ -217,7 +236,7 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
         const sent = async (value: unknown, type: DataTypeClass) => {
             const params: any[] = []
             const placeholder = addParam(declared, params, value, type, false)
-            return await declared.executeQuery('selectOneColumnOneRow', `select cast(${placeholder} as nvarchar(50))`, params)
+            return await declared.executeQuery('selectOneColumnOneRow', `select cast(${placeholder} as nvarchar(50))`, params, contextOf(params))
         }
         expect(await sent(exactDecimal, WideType)).not.toBe(exactDecimal)
         expect(await sent('12.56789', BareType)).toBe('13')
@@ -247,10 +266,10 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
     test('ownDecimal/hand-written-sql-adds-two-parameters-as-numbers', async () => {
         // Bound as nvarchar, two parameters would be concatenated as text: each is cast to a decimal with its digits
         const params: any[] = []
-        const first = runner!.addParam(params, exactDecimal, AmountType)
-        const second = runner!.addParam(params, '0.0000000001', AmountType)
+        const first = runner!.addParam(params, exactDecimal, AmountType, contextOf(params))
+        const second = runner!.addParam(params, '0.0000000001', AmountType, contextOf(params))
         expect([first, second]).toEqual(['cast(@0 as decimal(30, 10))', 'cast(@1 as decimal(11, 10))'])
-        expect(await runner!.executeQuery('selectOneColumnOneRow', `select cast(${first} + ${second} as nvarchar(50))`, params)).toBe(
+        expect(await runner!.executeQuery('selectOneColumnOneRow', `select cast(${first} + ${second} as nvarchar(50))`, params, contextOf(params))).toBe(
             '12345678901234567890.1234567892',
         )
     })
@@ -259,7 +278,7 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
         const params: any[] = []
         let error: unknown
         try {
-            runner!.addParam(params, '1'.repeat(39), AmountType)
+            runner!.addParam(params, '1'.repeat(39), AmountType, contextOf(params))
         } catch (e) {
             error = e
         }
@@ -272,6 +291,6 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
     })
 
     test('a-statement-without-a-result-set', async () => {
-        expect(await runner!.executeQuery('selectManyRows', 'declare @x int', [])).toEqual([])
+        expect(await runner!.executeQuery('selectManyRows', 'declare @x int', [], createQueryContext())).toEqual([])
     })
 })

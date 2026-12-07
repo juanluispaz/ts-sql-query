@@ -404,9 +404,9 @@ const TYPE_ADAPTER_METHODS = new Set([
 // Public-API functions whose result is typed `unknown` by the library, so a
 // `const x: unknown = api(...)` annotation is required, not meaningless. Minimal
 // allow-list — keep it tiny, like FILE_SCOPED_AS_ANY.
-const PUBLIC_API_UNKNOWN_RESULT = new Set(['getQueryExecutionMetadata'])
+const PUBLIC_API_UNKNOWN_RESULT = new Set<string>([])
 // Properties of a public-API result typed `unknown` by the library
-// (`getQueryContext(query, params).executionMetadata`), the same case.
+// (`context.executionMetadata`), the same case.
 const PUBLIC_API_UNKNOWN_PROPERTY = new Set(['executionMetadata'])
 // An error-ish parameter name: an `unknown`-typed param with one of these names
 // is a caught error the helper receives (`reasonOf(e: unknown)`), not a chosen

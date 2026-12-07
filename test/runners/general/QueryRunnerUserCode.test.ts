@@ -1,11 +1,22 @@
-// The code a user writes around a query runner, in the shapes that compile today and keep compiling: an interceptor
-// written for version 1 (its params annotated `any[]`, without the context of the query), a logger whose functions are
-// annotated with `any`, a mock whose function isn't annotated, and a subclass of LoggingQueryRunner that overrides its
-// log methods with `any`. Each one is also run over a select, so what it receives is pinned too.
+// The code a user writes around a query runner, in the shapes that keep compiling now that the context of the query is
+// an argument of its own: an interceptor written for version 1 (its params annotated `any[]`, without the context of the
+// query), a logger whose functions are annotated with `any`, a mock whose function isn't annotated, and a subclass of
+// LoggingQueryRunner that overrides its log methods with `any`. Each one is also run over a select, so what it receives
+// is pinned too. The last part lists what stops compiling on purpose.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
-import { InterceptorQueryRunner, LoggingQueryRunner, MockQueryRunner, type QueryLogger, type QueryRunner, type QueryType, Table } from '#ts-sql-query'
+import {
+    type ExecutableQueryType,
+    InterceptorQueryRunner,
+    LoggingQueryRunner,
+    MockQueryRunner,
+    type QueryContext,
+    type QueryLogger,
+    type QueryRunner,
+    type QueryType,
+    Table,
+} from '#ts-sql-query'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 
@@ -125,3 +136,40 @@ describe('QueryRunner user code', () => {
         expect(failing.events).toEqual(['query selectManyRows ' + sql + ' [1] bigint', 'error selectManyRows database failure'])
     })
 })
+
+/** What stops compiling on purpose: never run, checked by the compiler */
+export function _whatStopsCompiling(): unknown[] {
+    class ForgetfulWrapper extends InterceptorQueryRunner<undefined> {
+        onQuery(): undefined {
+            return undefined
+        }
+        onQueryResult(): void {}
+        onQueryError(): void {}
+        override executeQuery(queryType: ExecutableQueryType, query: string, params: readonly unknown[], _context: QueryContext): Promise<any> {
+            // @ts-expect-error a wrapper that calls the runner it wraps must pass the context of the query on
+            return this.queryRunner.executeQuery(queryType, query, params)
+        }
+    }
+
+    const logger: QueryLogger = {
+        // @ts-expect-error the error a logger receives is unknown: a function that isn't annotated narrows it first
+        onQueryError: (_queryType, _query, _params, error) => error.message,
+    }
+
+    const annotatedMock = new MockQueryRunner(
+        // @ts-expect-error the params a mock receives are shared by the executions of the query: readonly, not any[]
+        (_type: QueryType, _query: string, _params: any[]) => undefined,
+    )
+
+    class MutatingInterceptor extends InterceptorQueryRunner<undefined> {
+        onQuery(_queryType: QueryType, _query: string, params: readonly unknown[]): undefined {
+            // @ts-expect-error the params of the query are only read
+            params.push(1)
+            return undefined
+        }
+        onQueryResult(): void {}
+        onQueryError(): void {}
+    }
+
+    return [ForgetfulWrapper, logger, annotatedMock, MutatingInterceptor]
+}

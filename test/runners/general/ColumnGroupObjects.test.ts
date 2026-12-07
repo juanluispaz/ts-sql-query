@@ -6,7 +6,7 @@
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
-import { MockQueryRunner, Table, getQueryContext } from '#ts-sql-query'
+import { MockQueryRunner, Table } from '#ts-sql-query'
 
 class PgConnection extends PostgreSqlConnection<'PgConnection'> {}
 
@@ -74,7 +74,7 @@ let executed: { type: string; query: string; params: unknown[] }[] = []
 let rows: Record<string, unknown>[] = []
 
 const conn = new PgConnection(
-    new MockQueryRunner((type, query, params) => {
+    new MockQueryRunner((type, query, params, _index, context) => {
         executed.push({ type, query, params: params.slice() })
         if (type === 'insertReturningLastInsertedId') {
             return 10
@@ -82,7 +82,7 @@ const conn = new PgConnection(
         if (type !== 'selectManyRows') {
             return 1
         }
-        const columns = getQueryContext(query, params).resultColumns ?? []
+        const columns = context.resultColumns ?? []
         return rows.map((values) => {
             const row: Record<string, unknown> = {}
             for (const column of columns) {

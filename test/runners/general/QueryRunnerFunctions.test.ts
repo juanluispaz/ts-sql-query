@@ -1,17 +1,10 @@
-// The context of a query (getQueryContext of src/queryRunners/QueryContext.ts): what the query builders recorded of a query, hidden on
-// its params, and what a type adapter kept of the query and of a parameter under a symbol of its own. Also the readers of
-// version 1, kept on its paths, which read the same context.
+// The context of a query (QueryContext of src/queryRunners/QueryContext.ts): what the query builders record of a query,
+// which a query runner receives next to its params, and what a type adapter kept of the query and of a parameter under a
+// symbol of its own. The context of SQL written by hand is the empty one of createQueryContext.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { queryContextOf, queryParamContextOf } from '#testing'
-import { IntType, StringType, getQueryContext, type DataTypeClass } from '#ts-sql-query'
-import {
-    getFunctionExecutingQuery,
-    getQueryExecutionMetadata,
-    getQueryExecutionName,
-    getQueryExecutionStack,
-    isSelectPageCountQuery,
-} from '#ts-sql-query/v1/queryRunners/QueryRunner'
+import { QueryContextImpl } from '#testing'
+import { IntType, StringType, createQueryContext, type DataTypeClass } from '#ts-sql-query'
 import { RealsType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
@@ -19,18 +12,17 @@ abstract class MoneyType extends RealsType<number, 'Money'> {
     static override readonly type = 'Money'
 }
 
-function paramsBuiltAt(stack: string): any[] {
+function contextBuiltAt(stack: string): QueryContextImpl {
     const source = new Error('source')
     source.stack = stack
-    const params: any[] = [1]
-    queryContextOf(params).executionSource = source
-    return params
+    const context = new QueryContextImpl()
+    context.executionSource = source
+    return context
 }
 
 describe('QueryRunner functions', () => {
     test('nothing-recorded', () => {
-        const params: any[] = [1]
-        const context = getQueryContext('q', params)
+        const context = createQueryContext()
         expect(context.executionName).toBeUndefined()
         expect(context.executionMetadata).toBeUndefined()
         expect(context.executionSource).toBeUndefined()
@@ -42,31 +34,29 @@ describe('QueryRunner functions', () => {
         expect(context.connectionConfiguration).toBeUndefined()
         expect(context.getParam(0)).toBeUndefined()
         expect(context.getMetadata(Symbol('mark'))).toBeUndefined()
-        // Reading it doesn't hang a context on the params
-        expect(Object.getOwnPropertySymbols(params)).toEqual([])
+        // Each one is a context of its own
+        expect(createQueryContext()).not.toBe(context)
     })
 
     test('execution-name-and-metadata', () => {
-        const params: any[] = []
-        queryContextOf(params).executionName = 'load users'
-        queryContextOf(params).executionMetadata = { tag: 1 }
-        expect(getQueryContext('q', params).executionName).toBe('load users')
-        expect(getQueryContext('q', params).executionMetadata).toEqual({ tag: 1 })
-        expect(Object.keys(params)).toEqual([])
+        const context = new QueryContextImpl()
+        context.executionName = 'load users'
+        context.executionMetadata = { tag: 1 }
+        expect(context.executionName).toBe('load users')
+        expect(context.executionMetadata).toEqual({ tag: 1 })
     })
 
     test('param-types', () => {
-        const params: any[] = [1, 'a', null]
+        const context = new QueryContextImpl()
         const setType = (index: number, type: DataTypeClass, forceTypeCast: boolean) => {
-            const param = queryParamContextOf(params, index)
+            const param = context.paramAt(index)
             param.setOriginalType(type)
             param.forceTypeCast = forceTypeCast
         }
         setType(0, IntType, true)
         setType(2, MoneyType, false)
         // A type adapter requested to send the third one as a text
-        queryParamContextOf(params, 2).requestedType = StringType
-        const context = getQueryContext('q', params)
+        context.paramAt(2).requestedType = StringType
         expect(
             [0, 1, 2].map((index) => {
                 const param = context.getParam(index)
@@ -77,55 +67,50 @@ describe('QueryRunner functions', () => {
             [undefined, undefined, undefined, undefined],
             [MoneyType, StringType, false, false],
         ])
-        expect(Object.keys(params)).toEqual(['0', '1', '2'])
     })
 
     test('param-metadata-of-its-own-symbol', () => {
-        const params: any[] = [1, 2]
+        const context = new QueryContextImpl()
         const mark = Symbol('mark')
-        queryParamContextOf(params, 1).setMetadata(mark, 'kept')
-        const context = getQueryContext('q', params)
+        context.paramAt(1).setMetadata(mark, 'kept')
         expect([context.getParam(0)?.getMetadata(mark), context.getParam(1)?.getMetadata(mark)]).toEqual([undefined, 'kept'])
         expect(context.getParam(1)?.originalType?.type).toBeUndefined()
-        expect(Object.keys(params)).toEqual(['0', '1'])
-        expect(JSON.stringify(params)).toBe('[1,2]')
-        expect([...params]).toEqual([1, 2])
     })
 
     test('query-metadata-of-its-own-symbol', () => {
-        const params: any[] = [1]
+        const context = new QueryContextImpl()
         const mark = Symbol('mark')
-        queryContextOf(params).setMetadata(mark, 'kept')
-        expect(getQueryContext('q', params).getMetadata(mark)).toBe('kept')
-        expect(getQueryContext('q', params).getMetadata(Symbol('other'))).toBeUndefined()
-        expect(getQueryContext('q', []).getMetadata(mark)).toBeUndefined()
-        expect(Object.keys(params)).toEqual(['0'])
+        context.setMetadata(mark, 'kept')
+        expect(context.getMetadata(mark)).toBe('kept')
+        expect(context.getMetadata(Symbol('other'))).toBeUndefined()
+        expect(createQueryContext().getMetadata(mark)).toBeUndefined()
     })
 
     test('page-count-query', () => {
-        const params: any[] = []
-        queryContextOf(params).isSelectPageCount = true
-        expect(getQueryContext('q', params).isSelectPageCount).toBe(true)
+        const context = new QueryContextImpl()
+        context.isSelectPageCount = true
+        expect(context.isSelectPageCount).toBe(true)
     })
 
     test('result-columns', () => {
-        const params: any[] = []
-        queryContextOf(params).resultColumns = [{ name: 'id', path: 'id', originalType: IntType, requestedType: IntType }]
-        expect(getQueryContext('q', params).getResultColumn('id')).toEqual({ name: 'id', path: 'id', originalType: IntType, requestedType: IntType })
-        expect(getQueryContext('q', params).getResultColumn('name')).toBeUndefined()
+        const context = new QueryContextImpl()
+        context.resultColumns = [{ name: 'id', path: 'id', originalType: IntType, requestedType: IntType }]
+        expect(context.getResultColumn('id')).toEqual({ name: 'id', path: 'id', originalType: IntType, requestedType: IntType })
+        expect(context.getResultColumn('name')).toBeUndefined()
     })
 
     test('function-executing-the-query', () => {
-        const params = paramsBuiltAt('Error\n    at libraryInternals (/lib/x.js:1:1)\n    at loadUsers (/app/users.ts:10:5)\n    at main (/app/main.ts:3:1)\n')
-        const context = getQueryContext('q', params)
+        const context = contextBuiltAt(
+            'Error\n    at libraryInternals (/lib/x.js:1:1)\n    at loadUsers (/app/users.ts:10:5)\n    at main (/app/main.ts:3:1)\n',
+        )
         expect(context.executionSource).toBeInstanceOf(Error)
         expect(context.executionStack).toContain('loadUsers')
         expect(context.functionExecutingQuery).toEqual({ functionName: 'loadUsers', fileName: '/app/users.ts', lineNumber: '10', positionNumber: '5' })
     })
 
     test('async-function-executing-the-query', () => {
-        const params = paramsBuiltAt('Error\n    at libraryInternals (/lib/x.js:1:1)\n    at async loadUsers (/app/users.ts:10)\n')
-        expect(getQueryContext('q', params).functionExecutingQuery).toEqual({
+        const context = contextBuiltAt('Error\n    at libraryInternals (/lib/x.js:1:1)\n    at async loadUsers (/app/users.ts:10)\n')
+        expect(context.functionExecutingQuery).toEqual({
             functionName: 'loadUsers',
             fileName: '/app/users.ts',
             lineNumber: '10',
@@ -134,8 +119,8 @@ describe('QueryRunner functions', () => {
     })
 
     test('top-level-code-executing-the-query', () => {
-        const params = paramsBuiltAt('Error\n    at libraryInternals (/lib/x.js:1:1)\n    at /app/script.ts:7:2\n')
-        expect(getQueryContext('q', params).functionExecutingQuery).toEqual({
+        const context = contextBuiltAt('Error\n    at libraryInternals (/lib/x.js:1:1)\n    at /app/script.ts:7:2\n')
+        expect(context.functionExecutingQuery).toEqual({
             functionName: undefined,
             fileName: '/app/script.ts',
             lineNumber: '7',
@@ -144,8 +129,8 @@ describe('QueryRunner functions', () => {
     })
 
     test('anonymous-function-executing-the-query', () => {
-        const params = paramsBuiltAt('Error\n    at libraryInternals (/lib/x.js:1:1)\n    at <anonymous> (/app/script.ts:7:2)\n')
-        expect(getQueryContext('q', params).functionExecutingQuery).toEqual({
+        const context = contextBuiltAt('Error\n    at libraryInternals (/lib/x.js:1:1)\n    at <anonymous> (/app/script.ts:7:2)\n')
+        expect(context.functionExecutingQuery).toEqual({
             functionName: undefined,
             fileName: '/app/script.ts',
             lineNumber: '7',
@@ -154,23 +139,7 @@ describe('QueryRunner functions', () => {
     })
 
     test('no-file-to-report', () => {
-        expect(
-            getQueryContext('q', paramsBuiltAt('Error\n    at libraryInternals (/lib/x.js:1:1)\n    at eval (<anonymous>)\n')).functionExecutingQuery,
-        ).toBeUndefined()
-        expect(getQueryContext('q', paramsBuiltAt('Error without frames')).functionExecutingQuery).toBeUndefined()
-    })
-
-    test('the-readers-of-version-1-read-the-context', () => {
-        const params = paramsBuiltAt('Error\n    at libraryInternals (/lib/x.js:1:1)\n    at loadUsers (/app/users.ts:10:5)\n')
-        queryContextOf(params).executionName = 'load users'
-        queryContextOf(params).executionMetadata = { tag: 1 }
-        queryContextOf(params).isSelectPageCount = true
-        expect(getQueryExecutionName('q', params)).toBe('load users')
-        expect(getQueryExecutionMetadata('q', params)).toEqual({ tag: 1 })
-        expect(getQueryExecutionStack('q', params)).toContain('loadUsers')
-        expect(getFunctionExecutingQuery('q', params)).toEqual({ functionName: 'loadUsers', fileName: '/app/users.ts', lineNumber: '10', positionNumber: '5' })
-        expect(isSelectPageCountQuery('q', params)).toBe(true)
-        expect(getQueryExecutionName('q', [])).toBeUndefined()
-        expect(isSelectPageCountQuery('q', [])).toBe(false)
+        expect(contextBuiltAt('Error\n    at libraryInternals (/lib/x.js:1:1)\n    at eval (<anonymous>)\n').functionExecutingQuery).toBeUndefined()
+        expect(contextBuiltAt('Error without frames').functionExecutingQuery).toBeUndefined()
     })
 })

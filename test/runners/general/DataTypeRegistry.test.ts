@@ -7,7 +7,17 @@
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
-import { IntegersType, RealsType, registerDataType, ScaledBigIntType, MockQueryRunner, getQueryContext, TsSqlError, Table } from '#ts-sql-query'
+import {
+    IntegersType,
+    RealsType,
+    registerDataType,
+    ScaledBigIntType,
+    MockQueryRunner,
+    TsSqlError,
+    Table,
+    createQueryContext,
+    type QueryContext,
+} from '#ts-sql-query'
 import type { DynamicCondition, TypeAdapter } from '#ts-sql-query'
 
 type Points = number & { readonly __brand: 'Points' }
@@ -43,11 +53,13 @@ declare module '#ts-sql-query' {
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 
 let lastQuery = ''
-let lastParams: any[] = []
+let lastParams: readonly unknown[] = []
+let lastContext: QueryContext = createQueryContext()
 const conn = new DBConnection(
-    new MockQueryRunner((type, query, params) => {
+    new MockQueryRunner((type, query, params, _index, context) => {
         lastQuery = query
         lastParams = params
+        lastContext = context
         return type === 'selectOneColumnOneRow' ? 7 : []
     }),
 )
@@ -95,13 +107,13 @@ describe('DataTypeRegistry', () => {
             .where(tScore.pointsByName.greaterThan(5 as Points))
             .select({ points: tScore.pointsByName.add(1 as Points) })
             .executeSelectMany()
-        const byName = [lastQuery, lastParams, getQueryContext(lastQuery, lastParams).getParam(0)?.originalType]
+        const byName = [lastQuery, lastParams, lastContext.getParam(0)?.originalType]
         await conn
             .selectFrom(tScore)
             .where(tScore.pointsByClass.greaterThan(5 as Points))
             .select({ points: tScore.pointsByClass.add(1 as Points) })
             .executeSelectMany()
-        const byClass = [lastQuery, lastParams, getQueryContext(lastQuery, lastParams).getParam(0)?.originalType]
+        const byClass = [lastQuery, lastParams, lastContext.getParam(0)?.originalType]
         expect(byName).toEqual(byClass)
         expect(byName).toEqual(['select points + $1 as points from score where points > $2', [1, 5], PointsType])
     })
@@ -113,7 +125,7 @@ describe('DataTypeRegistry', () => {
             .executeSelectOne()
         assertType<Exact<typeof value, Points>>()
         expect(value).toBe(7)
-        expect(getQueryContext(lastQuery, lastParams).getParam(0)?.originalType).toBe(PointsType)
+        expect(lastContext.getParam(0)?.originalType).toBe(PointsType)
     })
 
     test('a-type-adapter-requests-a-registered-type-by-its-name', async () => {
@@ -130,7 +142,7 @@ describe('DataTypeRegistry', () => {
             .selectFromNoTable()
             .selectOneColumn(conn.const(7, 'int', asPoints))
             .executeSelectOne()
-        expect(getQueryContext(lastQuery, lastParams).getParam(0)?.requestedType).toBe(PointsType)
+        expect(lastContext.getParam(0)?.requestedType).toBe(PointsType)
     })
 
     test('a-dynamic-condition-declares-a-column-by-a-registered-type-name', async () => {

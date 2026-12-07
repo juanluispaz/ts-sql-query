@@ -4,7 +4,7 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { PassThroughQueryRunner } from '../../lib/PassThroughQueryRunner.js'
-import { InterceptorQueryRunner, MockQueryRunner, type QueryRunner, type QueryType } from '#ts-sql-query'
+import { InterceptorQueryRunner, MockQueryRunner, type QueryRunner, type QueryType, createQueryContext, type QueryContext } from '#ts-sql-query'
 import { QUERY_CALLS, sampleResult } from '../lib/queryRunnerCalls.js'
 import { rejectionOf } from '../lib/runnerContract.js'
 import { addOutParam, addParam } from '../lib/params.js'
@@ -60,13 +60,13 @@ describe('InterceptorQueryRunner without hooks', () => {
         expect(runner.getNativeRunner()).toBeNull()
         expect(runner.getCurrentNativeConnection()).toBeUndefined()
         expect(await runner.execute(async () => 'ran')).toBe('ran')
-        await runner.executeBeginTransaction()
+        await runner.executeBeginTransaction([], createQueryContext())
         expect(runner.isTransactionActive()).toBe(true)
-        await runner.executeCommit()
-        await runner.executeBeginTransaction()
-        await runner.executeRollback()
+        await runner.executeCommit([], createQueryContext())
+        await runner.executeBeginTransaction([], createQueryContext())
+        await runner.executeRollback([], createQueryContext())
         expect(runner.isTransactionActive()).toBe(false)
-        expect(await runner.executeInTransaction(async () => 'r', runner)).toBe('r')
+        expect(await runner.executeInTransaction(async () => 'r', runner, [], createQueryContext())).toBe('r')
         const params: any[] = []
         expect(addParam(runner, params, 1, 'int', false)).toBe('?1')
         let error: unknown
@@ -110,20 +110,20 @@ describe('InterceptorQueryRunner', () => {
         for (const { call } of QUERY_CALLS) {
             await call(runner, 'q', undefined as any)
         }
-        await runner.executeBeginTransaction(undefined)
-        await runner.executeCommit(undefined)
-        await runner.executeBeginTransaction()
-        await runner.executeRollback(undefined)
+        await runner.executeBeginTransaction(undefined, createQueryContext())
+        await runner.executeCommit(undefined, createQueryContext())
+        await runner.executeBeginTransaction([], createQueryContext())
+        await runner.executeRollback(undefined, createQueryContext())
         expect(runner.events.filter((e) => e.startsWith('query'))).toHaveLength(QUERY_CALLS.length + 4)
-        expect(await runner.executeInTransaction(async () => 'r', runner, undefined)).toBe('r')
+        expect(await runner.executeInTransaction(async () => 'r', runner, undefined, createQueryContext())).toBe('r')
     })
 
     test('transaction-control-is-reported', async () => {
         const runner = new Recorder(mock())
-        await runner.executeBeginTransaction(['serializable'])
-        await runner.executeCommit()
-        await runner.executeBeginTransaction()
-        await runner.executeRollback()
+        await runner.executeBeginTransaction(['serializable'], createQueryContext())
+        await runner.executeCommit([], createQueryContext())
+        await runner.executeBeginTransaction([], createQueryContext())
+        await runner.executeRollback([], createQueryContext())
         expect(runner.events).toEqual([
             'query beginTransaction  ["serializable"]',
             'result beginTransaction undefined payload-beginTransaction',
@@ -138,9 +138,9 @@ describe('InterceptorQueryRunner', () => {
 
     test('transaction-control-errors-are-reported', async () => {
         const runner = new Recorder(mock(true))
-        expect(await rejectionOf(runner.executeBeginTransaction())).toBe(failure)
-        expect(await rejectionOf(runner.executeCommit())).toBe(failure)
-        expect(await rejectionOf(runner.executeRollback())).toBe(failure)
+        expect(await rejectionOf(runner.executeBeginTransaction([], createQueryContext()))).toBe(failure)
+        expect(await rejectionOf(runner.executeCommit([], createQueryContext()))).toBe(failure)
+        expect(await rejectionOf(runner.executeRollback([], createQueryContext()))).toBe(failure)
         expect(runner.events.filter((e) => e.startsWith('error'))).toEqual([
             'error beginTransaction database failure payload-beginTransaction',
             'error commit database failure payload-commit',
@@ -150,7 +150,7 @@ describe('InterceptorQueryRunner', () => {
 
     test('execute-in-transaction-goes-through-the-interceptor', async () => {
         const runner = new Recorder(mock())
-        expect(await runner.executeInTransaction(async () => 'r', runner)).toBe('r')
+        expect(await runner.executeInTransaction(async () => 'r', runner, [], createQueryContext())).toBe('r')
         expect(runner.events.map((e) => e.split(' ').slice(0, 2).join(' '))).toEqual([
             'query beginTransaction',
             'result beginTransaction',
@@ -172,7 +172,7 @@ describe('InterceptorQueryRunner', () => {
         const bodyFailure = new Error('body')
         for (const inner of [mock(), new ManagedMock(() => undefined, { database: 'postgreSql' })]) {
             const runner = new Recorder(inner)
-            expect(await runner.executeInTransaction(async () => 'r', runner, ['serializable'])).toBe('r')
+            expect(await runner.executeInTransaction(async () => 'r', runner, ['serializable'], createQueryContext())).toBe('r')
             expect(
                 await rejectionOf(
                     runner.executeInTransaction(
@@ -181,6 +181,7 @@ describe('InterceptorQueryRunner', () => {
                         },
                         runner,
                         ['serializable'],
+                        createQueryContext(),
                     ),
                 ),
             ).toBe(bodyFailure)
@@ -193,42 +194,51 @@ describe('InterceptorQueryRunner', () => {
         }
     })
 
-    test('execute-in-transaction-keeps-what-is-hidden-on-the-options-of-the-begin', async () => {
-        // What rides hidden on the params of the begin (the context of the query, what a wrapper put there) reaches
-        // the commit and the rollback
-        const hidden = Symbol('hidden')
-        const seen: string[] = []
-        const inner = new MockQueryRunner(
-            (type, _query, params) => {
-                seen.push(`${type} ${JSON.stringify(params)} ${(params as any)[hidden]}`)
-                return undefined
-            },
-            { database: 'postgreSql' },
-        )
-        const optsWithHidden = () => {
-            const opts: ['serializable'] = ['serializable']
-            Object.defineProperty(opts, hidden, { value: 'metadata', enumerable: false })
-            return opts
+    test('execute-in-transaction-gives-the-commit-and-the-rollback-the-context-of-the-begin', async () => {
+        // The commit and the rollback of executeInTransaction receive the context of its begin, also when the
+        // interceptor shows the statements of a driver that begins and ends the transaction by itself
+        class ManagedMock extends MockQueryRunner {
+            override get executeInTransactionCallsBeginAndCommit(): boolean {
+                return false
+            }
+            override executeInTransaction<T>(fn: () => Promise<T>): Promise<T> {
+                return fn()
+            }
         }
-        expect(await inner.executeInTransaction(async () => 'r', inner, optsWithHidden())).toBe('r')
+        class ContextRecorder extends InterceptorQueryRunner<undefined> {
+            readonly contexts: QueryContext[] = []
+            onQuery(_queryType: QueryType, _query: string, _params: readonly unknown[], context: QueryContext): undefined {
+                this.contexts.push(context)
+                return undefined
+            }
+            onQueryResult(): void {}
+            onQueryError(): void {}
+        }
         const bodyFailure = new Error('body')
-        expect(
-            await rejectionOf(
-                inner.executeInTransaction(
-                    async () => {
-                        throw bodyFailure
-                    },
-                    inner,
-                    optsWithHidden(),
+        for (const inner of [mock(), new ManagedMock(() => undefined, { database: 'postgreSql' })]) {
+            const runner = new ContextRecorder(inner)
+            const committed = createQueryContext()
+            expect(await runner.executeInTransaction(async () => 'r', runner, ['serializable'], committed)).toBe('r')
+            const rolledBack = createQueryContext()
+            expect(
+                await rejectionOf(
+                    runner.executeInTransaction(
+                        async () => {
+                            throw bodyFailure
+                        },
+                        runner,
+                        ['serializable'],
+                        rolledBack,
+                    ),
                 ),
-            ),
-        ).toBe(bodyFailure)
-        expect(seen).toEqual([
-            'beginTransaction ["serializable"] metadata',
-            'commit [] metadata',
-            'beginTransaction ["serializable"] metadata',
-            'rollback [] metadata',
-        ])
+            ).toBe(bodyFailure)
+            expect(runner.contexts.map((context) => (context === committed ? 'committed' : context === rolledBack ? 'rolled back' : 'other'))).toEqual([
+                'committed',
+                'committed',
+                'rolled back',
+                'rolled back',
+            ])
+        }
     })
 
     test('execute-in-transaction-without-low-level-transactions', async () => {
@@ -244,13 +254,18 @@ describe('InterceptorQueryRunner', () => {
         }
         const inner = new ManagedMock(() => undefined, { database: 'postgreSql' })
         const runner = new Recorder(inner)
-        expect(await runner.executeInTransaction(async () => 'r', runner)).toBe('r')
+        expect(await runner.executeInTransaction(async () => 'r', runner, [], createQueryContext())).toBe('r')
         const bodyFailure = new Error('body')
         expect(
             await rejectionOf(
-                runner.executeInTransaction(async () => {
-                    throw bodyFailure
-                }, runner),
+                runner.executeInTransaction(
+                    async () => {
+                        throw bodyFailure
+                    },
+                    runner,
+                    [],
+                    createQueryContext(),
+                ),
             ),
         ).toBe(bodyFailure)
         expect(runner.events).toEqual([

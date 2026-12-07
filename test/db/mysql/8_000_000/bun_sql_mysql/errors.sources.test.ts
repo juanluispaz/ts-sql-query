@@ -2,7 +2,7 @@
 // and the source of the execution in what a query runner receives.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { QueryExecutionSource, TsSqlQueryExecutionError, getQueryContext, MockQueryRunner } from '#ts-sql-query'
+import { QueryExecutionSource, TsSqlQueryExecutionError, MockQueryRunner } from '#ts-sql-query'
 import { DBConnection, tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
@@ -68,8 +68,8 @@ describe(ctx.label, () => {
 
     test('a-procedure-gives-its-source-to-the-query-runner', async () => {
         let stack: string | undefined
-        const runner = new MockQueryRunner((_type, query, params) => {
-            stack = getQueryContext(query, params).executionStack
+        const runner = new MockQueryRunner((_type, _query, _params, _index, context) => {
+            stack = context.executionStack
             return undefined
         })
         const connection = new DBConnection(runner, Number.POSITIVE_INFINITY)
@@ -79,8 +79,8 @@ describe(ctx.label, () => {
 
     test('a-function-gives-its-source-to-the-query-runner', async () => {
         let stack: string | undefined
-        const runner = new MockQueryRunner((_type, query, params) => {
-            stack = getQueryContext(query, params).executionStack
+        const runner = new MockQueryRunner((_type, _query, _params, _index, context) => {
+            stack = context.executionStack
             return 1
         })
         const connection = new DBConnection(runner, Number.POSITIVE_INFINITY)

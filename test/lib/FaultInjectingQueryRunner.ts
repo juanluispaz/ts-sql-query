@@ -63,7 +63,7 @@
  */
 
 import { PassThroughQueryRunner } from './PassThroughQueryRunner.js'
-import type { BeginTransactionOpts, CommitOpts, QueryRunner, RollbackOpts } from '#ts-sql-query'
+import type { BeginTransactionOpts, CommitOpts, QueryContext, QueryRunner, RollbackOpts } from '#ts-sql-query'
 
 /** The transaction-lifecycle runner calls this wrapper can fault. */
 export type TransactionPhase = 'beginTransaction' | 'commit' | 'rollback'
@@ -150,14 +150,14 @@ export class FaultInjectingQueryRunner<T extends QueryRunner = QueryRunner> exte
         return delegate()
     }
 
-    override executeBeginTransaction(opts: BeginTransactionOpts = []): Promise<void> {
-        return this.maybeFail('beginTransaction', () => this.queryRunner.executeBeginTransaction(opts))
+    override executeBeginTransaction(opts: BeginTransactionOpts = [], context: QueryContext): Promise<void> {
+        return this.maybeFail('beginTransaction', () => this.queryRunner.executeBeginTransaction(opts, context))
     }
-    override executeCommit(opts: CommitOpts = []): Promise<void> {
-        return this.maybeFail('commit', () => this.queryRunner.executeCommit(opts))
+    override executeCommit(opts: CommitOpts = [], context: QueryContext): Promise<void> {
+        return this.maybeFail('commit', () => this.queryRunner.executeCommit(opts, context))
     }
-    override executeRollback(opts: RollbackOpts = []): Promise<void> {
-        return this.maybeFail('rollback', () => this.queryRunner.executeRollback(opts))
+    override executeRollback(opts: RollbackOpts = [], context: QueryContext): Promise<void> {
+        return this.maybeFail('rollback', () => this.queryRunner.executeRollback(opts, context))
     }
     override get nestedTransactionsSupported(): boolean {
         if (this.nestedSupportedOverride !== undefined) {

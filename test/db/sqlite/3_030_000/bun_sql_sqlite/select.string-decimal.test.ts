@@ -6,7 +6,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { type FilterOf, type StringDecimalType, getQueryContext, Table, TsSqlError, type TsSqlErrorReason, type DynamicCondition } from '#ts-sql-query'
+import { type FilterOf, type StringDecimalType, Table, TsSqlError, type TsSqlErrorReason, type DynamicCondition } from '#ts-sql-query'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
@@ -18,6 +18,11 @@ const tExactAmount = new (class TExactAmount extends Table<DBConnection, 'TExact
         super('exact_amount')
     }
 })()
+
+/** The price and the extra_id of a row as the query runner gives it, which the runner level doesn't type */
+function priceAndExtraIdOf(row: unknown): unknown[] {
+    return typeof row === 'object' && row !== null && 'price' in row && 'extra_id' in row ? [row.price, row.extra_id] : [row]
+}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -78,11 +83,7 @@ describe(ctx.label, () => {
           ]
         `)
         const params = ctx.lastParams
-        expect(params.map((_value, index) => getQueryContext(ctx.lastSql, params).getParam(index)?.originalType?.type)).toEqual([
-            'stringDecimal',
-            'stringDecimal',
-            'stringDecimal',
-        ])
+        expect(params.map((_value, index) => ctx.lastContext.getParam(index)?.originalType?.type)).toEqual(['stringDecimal', 'stringDecimal', 'stringDecimal'])
         assertType<Exact<typeof ids, number[]>>()
         expect(ids).toEqual([2, 1, 5])
     })
@@ -443,7 +444,7 @@ describe(ctx.label, () => {
             `"select distinct id as extra_id,  price as price from exact_amount where id in (?1, ?2, ?3) order by (case when price is null then null when price = '0' then 0 when substr(price, 1, 1) = '-' then -1 else 1 end) asc, (case when (case when price is null then null when price = '0' then 0 when substr(price, 1, 1) = '-' then -1 else 1 end) = 1 then (case when substr(ltrim(price, '-'), 1, 2) = '0.' then length(ltrim(substr(ltrim(price, '-'), 3), '0')) - length(substr(ltrim(price, '-'), 3)) else instr(ltrim(price, '-') || '.', '.') - 1 end) end) asc, (case when (case when price is null then null when price = '0' then 0 when substr(price, 1, 1) = '-' then -1 else 1 end) = -1 then (case when substr(ltrim(price, '-'), 1, 2) = '0.' then length(ltrim(substr(ltrim(price, '-'), 3), '0')) - length(substr(ltrim(price, '-'), 3)) else instr(ltrim(price, '-') || '.', '.') - 1 end) end) desc, (case when (case when price is null then null when price = '0' then 0 when substr(price, 1, 1) = '-' then -1 else 1 end) = 1 then ltrim(replace(ltrim(price, '-'), '.', ''), '0') end) asc, (case when (case when price is null then null when price = '0' then 0 when substr(price, 1, 1) = '-' then -1 else 1 end) = -1 then ltrim(replace(ltrim(price, '-'), '.', ''), '0') end) desc"`,
         )
         assertType<Exact<typeof rows, { price?: string }[]>>()
-        const databaseRows = await ctx.conn.queryRunner.executeQuery('selectManyRows', ctx.lastSql, ctx.lastParams)
+        const databaseRows = await ctx.conn.queryRunner.executeQuery('selectManyRows', ctx.lastSql, ctx.lastParams, ctx.lastContext)
         const priceOf = (id: number) =>
             ctx.conn
                 .selectFrom(tExactAmount)
@@ -459,15 +460,15 @@ describe(ctx.label, () => {
         expect(ctx.lastSql).toMatchInlineSnapshot(
             `"select * from (select id as extra_id,  price as price from exact_amount where id = ?1 union select id as extra_id,  price as price from exact_amount where id = ?2) as o_1_ order by (case when price is null then null when price = '0' then 0 when substr(price, 1, 1) = '-' then -1 else 1 end) asc, (case when (case when price is null then null when price = '0' then 0 when substr(price, 1, 1) = '-' then -1 else 1 end) = 1 then (case when substr(ltrim(price, '-'), 1, 2) = '0.' then length(ltrim(substr(ltrim(price, '-'), 3), '0')) - length(substr(ltrim(price, '-'), 3)) else instr(ltrim(price, '-') || '.', '.') - 1 end) end) asc, (case when (case when price is null then null when price = '0' then 0 when substr(price, 1, 1) = '-' then -1 else 1 end) = -1 then (case when substr(ltrim(price, '-'), 1, 2) = '0.' then length(ltrim(substr(ltrim(price, '-'), 3), '0')) - length(substr(ltrim(price, '-'), 3)) else instr(ltrim(price, '-') || '.', '.') - 1 end) end) desc, (case when (case when price is null then null when price = '0' then 0 when substr(price, 1, 1) = '-' then -1 else 1 end) = 1 then ltrim(replace(ltrim(price, '-'), '.', ''), '0') end) asc, (case when (case when price is null then null when price = '0' then 0 when substr(price, 1, 1) = '-' then -1 else 1 end) = -1 then ltrim(replace(ltrim(price, '-'), '.', ''), '0') end) desc"`,
         )
-        const compoundDatabaseRows = await ctx.conn.queryRunner.executeQuery('selectManyRows', ctx.lastSql, ctx.lastParams)
+        const compoundDatabaseRows = await ctx.conn.queryRunner.executeQuery('selectManyRows', ctx.lastSql, ctx.lastParams, ctx.lastContext)
         expect(rows).toEqual([{ price: '-0.25' }, { price: '1.5' }, { price: '1234.56' }])
-        expect(databaseRows.map((row) => [row.price, row.extra_id])).toEqual([
+        expect(databaseRows.map(priceAndExtraIdOf)).toEqual([
             ['-0.25', 2],
             ['1.5', 1],
             ['1234.56', 5],
         ])
         expect(compound).toEqual([{ price: '-0.25' }, { price: '1.5' }])
-        expect(compoundDatabaseRows.map((row) => [row.price, row.extra_id])).toEqual([
+        expect(compoundDatabaseRows.map(priceAndExtraIdOf)).toEqual([
             ['-0.25', 2],
             ['1.5', 1],
         ])

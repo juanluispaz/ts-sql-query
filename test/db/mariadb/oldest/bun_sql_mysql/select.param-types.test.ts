@@ -1,16 +1,16 @@
 // Each parameter of a query goes with its original type, the name of its type and which type of the user it is, read from the context of the query
-// (getQueryContext) at its index: the type of the column it's compared with, or the type of the argument when
+// (getParam of the context the runner receives) at its index: the type of the column it's compared with, or the type of the argument when
 // a function takes another one, like the positions of a substring.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { getQueryContext } from '#ts-sql-query'
+
 import { tProjectRelease, vReleaseOverview } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 function paramTypes(): Array<string | undefined> {
     const params = ctx.lastParams
-    return params.map((_value, index) => getQueryContext(ctx.lastSql, params).getParam(index)?.originalType?.type)
+    return params.map((_value, index) => ctx.lastContext.getParam(index)?.originalType?.type)
 }
 
 describe(ctx.label, () => {

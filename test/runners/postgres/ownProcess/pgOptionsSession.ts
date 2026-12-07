@@ -4,12 +4,17 @@
 
 import pg from 'pg'
 import { PgQueryRunner } from '#ts-sql-query/postgresql/pg'
-import { TsSqlError } from '#ts-sql-query'
+import { TsSqlError, createQueryContext } from '#ts-sql-query'
 import { printResult } from '../../../lib/ownProcess.js'
 
 let reason = 'no error'
 try {
-    await new PgQueryRunner(new pg.Client({ connectionString: 'postgres://user:pwd@127.0.0.1:1/db' })).executeQuery('selectManyRows', 'select 1', [])
+    await new PgQueryRunner(new pg.Client({ connectionString: 'postgres://user:pwd@127.0.0.1:1/db' })).executeQuery(
+        'selectManyRows',
+        'select 1',
+        [],
+        createQueryContext(),
+    )
 } catch (error) {
     reason = error instanceof TsSqlError ? error.errorReason.reason : String(error)
 }

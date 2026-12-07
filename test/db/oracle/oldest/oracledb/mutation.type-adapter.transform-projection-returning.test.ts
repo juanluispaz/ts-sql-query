@@ -19,7 +19,6 @@ import {
     type TypeAdapterValueToDBContext,
     type TypeAdapterProjectionContext,
     Table,
-    getQueryContext,
 } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
@@ -217,7 +216,7 @@ describe(ctx.label, () => {
             assertType<Exact<typeof row, { version: string; day: ReleaseDay }>>()
             expect(row).toEqual({ version: '2.0.0', day: dayOf(2024, 6, 1) })
             // The query runner receives the type of the value the conversion gives: a text
-            const day = getQueryContext(ctx.lastSql, ctx.lastParams).getResultColumn('day')
+            const day = ctx.lastContext.getResultColumn('day')
             expect([day?.originalType?.type, day?.requestedType?.type]).toEqual(['ReleaseDay', 'string'])
         })
     })

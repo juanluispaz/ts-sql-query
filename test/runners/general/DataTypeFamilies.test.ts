@@ -12,7 +12,6 @@ import {
     StringDecimalType,
     UuidType,
     MockQueryRunner,
-    getQueryContext,
     TsSqlError,
     type DataTypeClass,
     AdditiveType,
@@ -23,6 +22,8 @@ import {
     LocalDatesType,
     EqualableType,
     ComparableType,
+    createQueryContext,
+    type QueryContext,
 } from '#ts-sql-query'
 
 abstract class QuantityType extends IntegersType<number, 'Quantity'> {
@@ -54,12 +55,14 @@ abstract class UnnamedQuantityType extends IntegersType<number, 'UnnamedQuantity
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 
 let lastQuery = ''
-let lastParams: any[] = []
+let lastParams: readonly unknown[] = []
+let lastContext: QueryContext = createQueryContext()
 let rowsToReturn: any[] = []
 const conn = new DBConnection(
-    new MockQueryRunner((type, query, params) => {
+    new MockQueryRunner((type, query, params, _index, context) => {
         lastQuery = query
         lastParams = params
+        lastContext = context
         return type === 'selectOneRow' ? rowsToReturn[0] : rowsToReturn
     }),
 )
@@ -122,7 +125,7 @@ describe('DataTypeFamilies', () => {
             .selectFromNoTable()
             .select({ value: conn.const(7, QuantityType) })
             .executeSelectMany()
-        const queryContext = getQueryContext(lastQuery, lastParams)
+        const queryContext = lastContext
         expect(queryContext.getParam(0)?.requestedType).toBe(QuantityType)
         expect(queryContext.getResultColumn('value')?.requestedType).toBe(QuantityType)
     })

@@ -5,7 +5,7 @@
 
 import pg from 'pg'
 import { PgPoolQueryRunner } from '#ts-sql-query/postgresql/pg'
-import { TsSqlError } from '#ts-sql-query'
+import { TsSqlError, createQueryContext } from '#ts-sql-query'
 import { printResult } from '../../../lib/ownProcess.js'
 
 const pool = new pg.Pool({ connectionString: process.argv[2], max: 1 })
@@ -15,7 +15,7 @@ try {
     defaults.binary = true
     let reason = 'no error'
     try {
-        await runner.executeQuery('selectOneRow', 'select 1 as one', [])
+        await runner.executeQuery('selectOneRow', 'select 1 as one', [], createQueryContext())
     } catch (error) {
         reason = error instanceof TsSqlError ? error.errorReason.reason : String(error)
     }

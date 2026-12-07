@@ -6,6 +6,7 @@
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import type { QueryRunner } from '#ts-sql-query'
 import { rejectionOf } from './runnerContract.js'
+import { createQueryContext } from '#ts-sql-query'
 
 export interface ReservedConnectionBackRunner {
     /** A query runner over a pool of one connection */
@@ -46,7 +47,7 @@ export function describeReservedConnectionBack(config: ReservedConnectionBackCon
             if (under) {
                 // A test that failed inside a transaction leaves it holding the only connection
                 while (under.runner.isTransactionActive()) {
-                    await under.runner.executeRollback().catch(() => undefined)
+                    await under.runner.executeRollback([], createQueryContext()).catch(() => undefined)
                 }
                 await under.close()
             }
@@ -60,7 +61,7 @@ export function describeReservedConnectionBack(config: ReservedConnectionBackCon
                 timer = setTimeout(() => reject(new Error('The connection did not go back to the pool within ' + WAIT_MS + ' ms')), WAIT_MS)
             })
             try {
-                const value = await Promise.race([u().runner.executeQuery('selectOneColumnOneRow', 'select 7', []), waited])
+                const value = await Promise.race([u().runner.executeQuery('selectOneColumnOneRow', 'select 7', [], createQueryContext()), waited])
                 expect(Number(value)).toBe(7)
             } finally {
                 clearTimeout(timer)
@@ -80,28 +81,28 @@ export function describeReservedConnectionBack(config: ReservedConnectionBackCon
         })
 
         test('after-a-commit', async () => {
-            await u().runner.executeBeginTransaction()
-            await u().runner.executeQuery('selectOneColumnOneRow', 'select 1', [])
+            await u().runner.executeBeginTransaction([], createQueryContext())
+            await u().runner.executeQuery('selectOneColumnOneRow', 'select 1', [], createQueryContext())
             const held = u().runner.getCurrentNativeConnection()
-            await u().runner.executeCommit()
+            await u().runner.executeCommit([], createQueryContext())
             expect(u().runner.isTransactionActive()).toBe(false)
             await nextQueryRuns(held)
         })
 
         test('after-a-rollback', async () => {
-            await u().runner.executeBeginTransaction()
-            await u().runner.executeQuery('selectOneColumnOneRow', 'select 1', [])
+            await u().runner.executeBeginTransaction([], createQueryContext())
+            await u().runner.executeQuery('selectOneColumnOneRow', 'select 1', [], createQueryContext())
             const held = u().runner.getCurrentNativeConnection()
-            await u().runner.executeRollback()
+            await u().runner.executeRollback([], createQueryContext())
             expect(u().runner.isTransactionActive()).toBe(false)
             await nextQueryRuns(held)
         })
 
         test('after-the-rollback-the-database-already-did', async () => {
-            await u().runner.executeBeginTransaction()
+            await u().runner.executeBeginTransaction([], createQueryContext())
             const held = u().runner.getCurrentNativeConnection()
             await u().rollBackInTheDatabase()
-            await u().runner.executeRollback()
+            await u().runner.executeRollback([], createQueryContext())
             expect(u().runner.isTransactionActive()).toBe(false)
             await nextQueryRuns(held)
         })
@@ -111,10 +112,11 @@ export function describeReservedConnectionBack(config: ReservedConnectionBackCon
             const value = await u().runner.executeInTransaction(
                 () => {
                     held = u().runner.getCurrentNativeConnection()
-                    return u().runner.executeQuery('selectOneColumnOneRow', 'select 1', [])
+                    return u().runner.executeQuery('selectOneColumnOneRow', 'select 1', [], createQueryContext())
                 },
                 u().runner,
                 ['serializable'],
+                createQueryContext(),
             )
             expect(Number(value)).toBe(1)
             await nextQueryRuns(held)
@@ -131,6 +133,7 @@ export function describeReservedConnectionBack(config: ReservedConnectionBackCon
                     },
                     u().runner,
                     ['serializable'],
+                    createQueryContext(),
                 ),
             )
             expect(error).toBe(failure)

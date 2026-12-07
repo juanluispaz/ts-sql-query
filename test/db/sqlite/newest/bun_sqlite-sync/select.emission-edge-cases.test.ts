@@ -22,7 +22,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('emission-edge-cases/after-order-by-items-without-order-by', async () => {
         // No `orderBy(...)` on the query: `afterOrderByItems` is the ONLY ordering
@@ -30,12 +32,15 @@ describe(ctx.label, () => {
         // fragment. The fragment sorts by id descending → issues 4,3,2,1.
         const expected = [{ id: 4 }, { id: 3 }, { id: 2 }, { id: 1 }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .customizeQuery({
-                afterOrderByItems: ctx.conn.rawFragment`${tIssue.id} desc`,
-            })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({ id: tIssue.id })
+                .customizeQuery({
+                    afterOrderByItems: ctx.conn.rawFragment`${tIssue.id} desc`,
+                })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by issue.id desc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
@@ -49,19 +54,22 @@ describe(ctx.label, () => {
         // second entry — the primary-key column `id` — emitting `order by 2`.
         // limit(10) returns every seeded issue, so the assertion is order-independent.
         const expected = [
-            { up: 'UPDATE HERO COPY',   id: 1 },
-            { up: 'REDESIGN NAVBAR',    id: 2 },
-            { up: 'MIGRATE TO ESM',     id: 3 },
+            { up: 'UPDATE HERO COPY', id: 1 },
+            { up: 'REDESIGN NAVBAR', id: 2 },
+            { up: 'MIGRATE TO ESM', id: 3 },
             { up: 'DOCUMENT /V2/USERS', id: 4 },
         ]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .select({
-                up: tIssue.title.toUpperCase(),
-                id: tIssue.id,
-            })
-            .limit(10)
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({
+                    up: tIssue.title.toUpperCase(),
+                    id: tIssue.id,
+                })
+                .limit(10)
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select upper(title) as up, id as id from issue limit ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -79,10 +87,7 @@ describe(ctx.label, () => {
         // (both mock and real). Wrapped in a rollback so issue 1 is restored.
         await ctx.withRollback(async () => {
             ctx.mockNext([])
-            const rows = sync(ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.id.equals(1))
-                .returning({})
-                .executeDeleteMany())
+            const rows = sync(ctx.conn.deleteFrom(tIssue).where(tIssue.id.equals(1)).returning({}).executeDeleteMany())
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where id = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -100,11 +105,7 @@ describe(ctx.label, () => {
         // on issues 2 and 4, so `upper(body) is not null` matches exactly those.
         const expected = [{ id: 2 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.body.toUpperCase().isNotNull())
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(ctx.conn.selectFrom(tIssue).where(tIssue.body.toUpperCase().isNotNull()).select({ id: tIssue.id }).orderBy('id').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where upper(body) is not null order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()

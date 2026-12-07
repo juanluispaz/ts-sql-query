@@ -11,30 +11,40 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('order-by-nulls-last', async () => {
         const expected = [
             { id: 1 },
             { id: 2 },
             { id: 3 },
-            { id: 4, archivedAt: new Date(0) },  // present, ordered last
+            { id: 4, archivedAt: new Date(0) }, // present, ordered last
         ]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tProject)
-            .select({
-                id:         tProject.id,
-                archivedAt: tProject.archivedAt,
-            })
-            .orderBy('archivedAt', 'asc nulls first')
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tProject)
+                .select({
+                    id: tProject.id,
+                    archivedAt: tProject.archivedAt,
+                })
+                .orderBy('archivedAt', 'asc nulls first')
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, archived_at as archivedAt from project order by archivedAt asc nulls first, id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof result, Array<{
-            id:          number
-            archivedAt?: Date
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    archivedAt?: Date
+                }>
+            >
+        >()
         // Don't pin the real archived_at value (CURRENT_TIMESTAMP at
         // seed time): only assert the shape.
         expect(result).toHaveLength(4)
@@ -48,13 +58,16 @@ describe(ctx.label, () => {
             { id: 4, body: 'See ADR-014' },
         ]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({
-                id:   tIssue.id,
-                body: tIssue.body.valueWhenNull('(empty)'),
-            })
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({
+                    id: tIssue.id,
+                    body: tIssue.body.valueWhenNull('(empty)'),
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ifnull(body, ?1) as body from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -67,17 +80,13 @@ describe(ctx.label, () => {
     })
 
     test('equals-if-value-null-drops-predicate', async () => {
-        const expected = [
-            { id: 1 }, { id: 2 }, { id: 3 }, { id: 4 },
-        ]
+        const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
 
         const filterStatus: string | null = null
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.equalsIfValue(filterStatus))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn.selectFrom(tIssue).where(tIssue.status.equalsIfValue(filterStatus)).select({ id: tIssue.id }).orderBy('id').executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number }>>>()
@@ -85,17 +94,13 @@ describe(ctx.label, () => {
     })
 
     test('contains-if-value-empty-drops-predicate', async () => {
-        const expected = [
-            { id: 1 }, { id: 2 }, { id: 3 }, { id: 4 },
-        ]
+        const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
 
-        const titleSearch = ''  // empty string is treated like null by *IfValue
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.title.containsIfValue(titleSearch))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const titleSearch = '' // empty string is treated like null by *IfValue
+        const result = sync(
+            ctx.conn.selectFrom(tIssue).where(tIssue.title.containsIfValue(titleSearch)).select({ id: tIssue.id }).orderBy('id').executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number }>>>()

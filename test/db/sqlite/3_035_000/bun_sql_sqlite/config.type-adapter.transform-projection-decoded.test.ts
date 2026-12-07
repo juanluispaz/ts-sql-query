@@ -20,11 +20,24 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection, tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { DecimalsType, UuidsType, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext, type TypeAdapterProjectionContext, Table } from '#ts-sql-query'
+import {
+    DecimalsType,
+    UuidsType,
+    type DefaultTypeAdapter,
+    type TypeAdapter,
+    type TypeAdapterValueFromDBContext,
+    type TypeAdapterValueToDBContext,
+    type TypeAdapterProjectionContext,
+    Table,
+} from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class AmountType extends DecimalsType<Amount, 'Amount'> { static override readonly type = 'Amount' }
-abstract class IssueRefType extends UuidsType<IssueRef, 'IssueRef'> { static override readonly type = 'IssueRef' }
+abstract class AmountType extends DecimalsType<Amount, 'Amount'> {
+    static override readonly type = 'Amount'
+}
+abstract class IssueRefType extends UuidsType<IssueRef, 'IssueRef'> {
+    static override readonly type = 'IssueRef'
+}
 
 type IssueRef = string & { readonly __brand: 'IssueRef' }
 type Amount = string & { readonly __brand: 'Amount' }
@@ -65,16 +78,20 @@ const markedAmount: TypeAdapter = {
     },
 }
 
-const tMarkedAmount = new class TMarkedAmount extends Table<DBConnection, 'TMarkedAmount'> {
-    id    = this.primaryKey('id', 'int')
+const tMarkedAmount = new (class TMarkedAmount extends Table<DBConnection, 'TMarkedAmount'> {
+    id = this.primaryKey('id', 'int')
     price = this.optionalColumn('price', AmountType, markedAmount)
-    constructor() { super('exact_amount') }
-}()
+    constructor() {
+        super('exact_amount')
+    }
+})()
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     function issueRefOf(conn: DBConnection) {
         return conn.fragmentWithType(IssueRefType, 'required', upperUuid).sql`uuid_blob(${tIssue.externalRef})`
@@ -88,12 +105,15 @@ describe(ctx.label, () => {
             { id: 1, ref: '0A8F9C1E-1111-4222-8333-444455556666' },
             { id: 2, ref: '7B3E9D20-2222-4C55-9B66-DDDD00009999' },
         ])
-        const rows = await conn.selectFrom(tIssue)
+        const rows = await conn
+            .selectFrom(tIssue)
             .where(tIssue.externalRef.isNotNull())
             .select({ id: tIssue.id, ref: issueRefOf(conn) })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, upper(uuid_str(uuid_blob(external_ref))) as ref from issue where external_ref is not null order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, upper(uuid_str(uuid_blob(external_ref))) as ref from issue where external_ref is not null order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, { id: number; ref: IssueRef }[]>>()
         expect(rows).toEqual([
@@ -107,28 +127,35 @@ describe(ctx.label, () => {
         ctx.mockOnlyConnection()
         const conn = ctx.withUuidStrategy('uuid-extension')
         ctx.mockNext({
-            id:     1,
-            refs:   ['0A8F9C1E-1111-4222-8333-444455556666', '7B3E9D20-2222-4C55-9B66-DDDD00009999'],
+            id: 1,
+            refs: ['0A8F9C1E-1111-4222-8333-444455556666', '7B3E9D20-2222-4C55-9B66-DDDD00009999'],
             issues: [
                 { ref: '0A8F9C1E-1111-4222-8333-444455556666', title: 'Update hero copy' },
                 { ref: '7B3E9D20-2222-4C55-9B66-DDDD00009999', title: 'Redesign navbar' },
             ],
         })
-        const row = await conn.selectFrom(tProject)
+        const row = await conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
-                id:     tProject.id,
-                refs:   conn.subSelectUsing(tProject).from(tIssue)
+                id: tProject.id,
+                refs: conn
+                    .subSelectUsing(tProject)
+                    .from(tIssue)
                     .where(tIssue.projectId.equals(tProject.id))
                     .selectOneColumn(issueRefOf(conn))
                     .forUseAsInlineAggregatedArrayValue(),
-                issues: conn.subSelectUsing(tProject).from(tIssue)
+                issues: conn
+                    .subSelectUsing(tProject)
+                    .from(tIssue)
                     .where(tIssue.projectId.equals(tProject.id))
                     .select({ ref: issueRefOf(conn), title: tIssue.title })
                     .forUseAsInlineAggregatedArrayValue(),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(upper(uuid_str(uuid_blob(external_ref)))) from issue where project_id = project.id) as refs, (select json_group_array(json_object('ref', upper(uuid_str(uuid_blob(external_ref))), 'title', title)) from issue where project_id = project.id) as issues from project where id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (select json_group_array(upper(uuid_str(uuid_blob(external_ref)))) from issue where project_id = project.id) as refs, (select json_group_array(json_object('ref', upper(uuid_str(uuid_blob(external_ref))), 'title', title)) from issue where project_id = project.id) as issues from project where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -137,12 +164,12 @@ describe(ctx.label, () => {
         assertType<Exact<typeof row, { id: number; refs: IssueRef[]; issues: { ref: IssueRef; title: string }[] }>>()
         // The aggregates carry no order by: compare them sorted by uuid
         expect({
-            id:     row.id,
-            refs:   [...row.refs].sort(),
+            id: row.id,
+            refs: [...row.refs].sort(),
             issues: [...row.issues].sort((a, b) => a.ref.localeCompare(b.ref)),
         }).toEqual({
-            id:     1,
-            refs:   ['0a8f9c1e-1111-4222-8333-444455556666', '7b3e9d20-2222-4c55-9b66-dddd00009999'],
+            id: 1,
+            refs: ['0a8f9c1e-1111-4222-8333-444455556666', '7b3e9d20-2222-4c55-9b66-dddd00009999'],
             issues: [
                 { ref: '0a8f9c1e-1111-4222-8333-444455556666', title: 'Update hero copy' },
                 { ref: '7b3e9d20-2222-4c55-9b66-dddd00009999', title: 'Redesign navbar' },
@@ -156,30 +183,37 @@ describe(ctx.label, () => {
         ctx.mockOnlyConnection()
         const conn = ctx.withUuidStrategy('uuid-extension')
         ctx.mockNext({
-            id:     1,
-            refs:   ['7B3E9D20-2222-4C55-9B66-DDDD00009999', '0A8F9C1E-1111-4222-8333-444455556666'],
+            id: 1,
+            refs: ['7B3E9D20-2222-4C55-9B66-DDDD00009999', '0A8F9C1E-1111-4222-8333-444455556666'],
             issues: [
                 { ref: '7B3E9D20-2222-4C55-9B66-DDDD00009999', title: 'Redesign navbar' },
                 { ref: '0A8F9C1E-1111-4222-8333-444455556666', title: 'Update hero copy' },
             ],
         })
-        const row = await conn.selectFrom(tProject)
+        const row = await conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
-                id:     tProject.id,
-                refs:   conn.subSelectUsing(tProject).from(tIssue)
+                id: tProject.id,
+                refs: conn
+                    .subSelectUsing(tProject)
+                    .from(tIssue)
                     .where(tIssue.projectId.equals(tProject.id))
                     .selectOneColumn(issueRefOf(conn))
                     .orderBy(tIssue.title)
                     .forUseAsInlineAggregatedArrayValue(),
-                issues: conn.subSelectUsing(tProject).from(tIssue)
+                issues: conn
+                    .subSelectUsing(tProject)
+                    .from(tIssue)
                     .where(tIssue.projectId.equals(tProject.id))
                     .select({ ref: issueRefOf(conn), title: tIssue.title })
                     .orderBy('title')
                     .forUseAsInlineAggregatedArrayValue(),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(upper(uuid_str(a_1_.result))) from (select uuid_blob(external_ref) as result from issue where project_id = project.id order by issue.title) as a_1_) as refs, (select json_group_array(json_object('ref', upper(uuid_str(a_2_.ref)), 'title', a_2_.title)) from (select uuid_blob(external_ref) as ref, title as title from issue where project_id = project.id order by title) as a_2_) as issues from project where id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (select json_group_array(upper(uuid_str(a_1_.result))) from (select uuid_blob(external_ref) as result from issue where project_id = project.id order by issue.title) as a_1_) as refs, (select json_group_array(json_object('ref', upper(uuid_str(a_2_.ref)), 'title', a_2_.title)) from (select uuid_blob(external_ref) as ref, title as title from issue where project_id = project.id order by title) as a_2_) as issues from project where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -187,8 +221,8 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof row, { id: number; refs: IssueRef[]; issues: { ref: IssueRef; title: string }[] }>>()
         expect(row).toEqual({
-            id:     1,
-            refs:   ['7b3e9d20-2222-4c55-9b66-dddd00009999', '0a8f9c1e-1111-4222-8333-444455556666'],
+            id: 1,
+            refs: ['7b3e9d20-2222-4c55-9b66-dddd00009999', '0a8f9c1e-1111-4222-8333-444455556666'],
             issues: [
                 { ref: '7b3e9d20-2222-4c55-9b66-dddd00009999', title: 'Redesign navbar' },
                 { ref: '0a8f9c1e-1111-4222-8333-444455556666', title: 'Update hero copy' },
@@ -204,16 +238,19 @@ describe(ctx.label, () => {
             { id: 3, price: '#0', padded: '#0' },
             { id: 4, price: '#0', padded: null },
         ])
-        const rows = await ctx.conn.selectFrom(tMarkedAmount)
+        const rows = await ctx.conn
+            .selectFrom(tMarkedAmount)
             .where(tMarkedAmount.id.in([1, 3, 4]))
             .select({
-                id:     tMarkedAmount.id,
-                price:  tMarkedAmount.price.valueWhenNull('0' as Amount),
+                id: tMarkedAmount.id,
+                price: tMarkedAmount.price.valueWhenNull('0' as Amount),
                 padded: padded,
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, '#' || (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select ifnull(price, ?1) as tsq_v)) as price, '#' || (select case when typeof(tsq_v) = 'text' and tsq_v not glob '*[^0-9.-]*' then (case when tsq_v is null then null when rtrim(ltrim(ltrim(substr(ltrim(tsq_v, '-'), 1, instr(ltrim(tsq_v, '-') || '.', '.') - 1), '0') || rtrim(substr(ltrim(tsq_v, '-'), instr(ltrim(tsq_v, '-') || '.', '.') + 1), '0'), '0'), '0') = '' then '0' else (case when substr(tsq_v, 1, 1) = '-' then '-' else '' end) || (case when ltrim(substr(ltrim(tsq_v, '-'), 1, instr(ltrim(tsq_v, '-') || '.', '.') - 1), '0') = '' then '0' else ltrim(substr(ltrim(tsq_v, '-'), 1, instr(ltrim(tsq_v, '-') || '.', '.') - 1), '0') end) || (case when rtrim(substr(ltrim(tsq_v, '-'), instr(ltrim(tsq_v, '-') || '.', '.') + 1), '0') <> '' then '.' || rtrim(substr(ltrim(tsq_v, '-'), instr(ltrim(tsq_v, '-') || '.', '.') + 1), '0') else '' end) end) else tsq_v end from (select price || '0' as tsq_v)) as padded from exact_amount where id in (?2, ?3, ?4) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, '#' || (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select ifnull(price, ?1) as tsq_v)) as price, '#' || (select case when typeof(tsq_v) = 'text' and tsq_v not glob '*[^0-9.-]*' then (case when tsq_v is null then null when rtrim(ltrim(ltrim(substr(ltrim(tsq_v, '-'), 1, instr(ltrim(tsq_v, '-') || '.', '.') - 1), '0') || rtrim(substr(ltrim(tsq_v, '-'), instr(ltrim(tsq_v, '-') || '.', '.') + 1), '0'), '0'), '0') = '' then '0' else (case when substr(tsq_v, 1, 1) = '-' then '-' else '' end) || (case when ltrim(substr(ltrim(tsq_v, '-'), 1, instr(ltrim(tsq_v, '-') || '.', '.') - 1), '0') = '' then '0' else ltrim(substr(ltrim(tsq_v, '-'), 1, instr(ltrim(tsq_v, '-') || '.', '.') - 1), '0') end) || (case when rtrim(substr(ltrim(tsq_v, '-'), instr(ltrim(tsq_v, '-') || '.', '.') + 1), '0') <> '' then '.' || rtrim(substr(ltrim(tsq_v, '-'), instr(ltrim(tsq_v, '-') || '.', '.') + 1), '0') else '' end) end) else tsq_v end from (select price || '0' as tsq_v)) as padded from exact_amount where id in (?2, ?3, ?4) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "0",
@@ -233,25 +270,28 @@ describe(ctx.label, () => {
     test('transform-projection-decoded/decimal: the adapter wraps the canonical text of a computed ownDecimal inside an aggregated array', async () => {
         const padded = ctx.conn.fragmentWithType(AmountType, 'optional', markedAmount).sql`${tMarkedAmount.price} || '0'`
         ctx.mockNext({
-            prices:  ['#1.5', '#0', '#0'],
+            prices: ['#1.5', '#0', '#0'],
             amounts: [
                 { id: 1, price: '#1.5', padded: '#1.5' },
                 { id: 3, price: '#0', padded: '#0' },
                 { id: 4, price: '#0', padded: null },
             ],
         })
-        const row = await ctx.conn.selectFrom(tMarkedAmount)
+        const row = await ctx.conn
+            .selectFrom(tMarkedAmount)
             .where(tMarkedAmount.id.in([1, 3, 4]))
             .select({
-                prices:  ctx.conn.aggregateAsArrayOfOneColumn(tMarkedAmount.price.valueWhenNull('0' as Amount)),
+                prices: ctx.conn.aggregateAsArrayOfOneColumn(tMarkedAmount.price.valueWhenNull('0' as Amount)),
                 amounts: ctx.conn.aggregateAsArray({
-                    id:     tMarkedAmount.id,
-                    price:  tMarkedAmount.price.valueWhenNull('0' as Amount),
+                    id: tMarkedAmount.id,
+                    price: tMarkedAmount.price.valueWhenNull('0' as Amount),
                     padded: padded,
                 }),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select json_group_array('#' || (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select ifnull(price, ?1) as tsq_v))) as prices, json_group_array(json_object('id', id, 'price', '#' || (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select ifnull(price, ?2) as tsq_v)), 'padded', '#' || (select case when typeof(tsq_v) = 'text' and tsq_v not glob '*[^0-9.-]*' then (case when tsq_v is null then null when rtrim(ltrim(ltrim(substr(ltrim(tsq_v, '-'), 1, instr(ltrim(tsq_v, '-') || '.', '.') - 1), '0') || rtrim(substr(ltrim(tsq_v, '-'), instr(ltrim(tsq_v, '-') || '.', '.') + 1), '0'), '0'), '0') = '' then '0' else (case when substr(tsq_v, 1, 1) = '-' then '-' else '' end) || (case when ltrim(substr(ltrim(tsq_v, '-'), 1, instr(ltrim(tsq_v, '-') || '.', '.') - 1), '0') = '' then '0' else ltrim(substr(ltrim(tsq_v, '-'), 1, instr(ltrim(tsq_v, '-') || '.', '.') - 1), '0') end) || (case when rtrim(substr(ltrim(tsq_v, '-'), instr(ltrim(tsq_v, '-') || '.', '.') + 1), '0') <> '' then '.' || rtrim(substr(ltrim(tsq_v, '-'), instr(ltrim(tsq_v, '-') || '.', '.') + 1), '0') else '' end) end) else tsq_v end from (select price || '0' as tsq_v)))) as amounts from exact_amount where id in (?3, ?4, ?5)"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select json_group_array('#' || (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select ifnull(price, ?1) as tsq_v))) as prices, json_group_array(json_object('id', id, 'price', '#' || (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select ifnull(price, ?2) as tsq_v)), 'padded', '#' || (select case when typeof(tsq_v) = 'text' and tsq_v not glob '*[^0-9.-]*' then (case when tsq_v is null then null when rtrim(ltrim(ltrim(substr(ltrim(tsq_v, '-'), 1, instr(ltrim(tsq_v, '-') || '.', '.') - 1), '0') || rtrim(substr(ltrim(tsq_v, '-'), instr(ltrim(tsq_v, '-') || '.', '.') + 1), '0'), '0'), '0') = '' then '0' else (case when substr(tsq_v, 1, 1) = '-' then '-' else '' end) || (case when ltrim(substr(ltrim(tsq_v, '-'), 1, instr(ltrim(tsq_v, '-') || '.', '.') - 1), '0') = '' then '0' else ltrim(substr(ltrim(tsq_v, '-'), 1, instr(ltrim(tsq_v, '-') || '.', '.') - 1), '0') end) || (case when rtrim(substr(ltrim(tsq_v, '-'), instr(ltrim(tsq_v, '-') || '.', '.') + 1), '0') <> '' then '.' || rtrim(substr(ltrim(tsq_v, '-'), instr(ltrim(tsq_v, '-') || '.', '.') + 1), '0') else '' end) end) else tsq_v end from (select price || '0' as tsq_v)))) as amounts from exact_amount where id in (?3, ?4, ?5)"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "0",
@@ -264,10 +304,10 @@ describe(ctx.label, () => {
         assertType<Exact<typeof row, { prices: Amount[]; amounts: { id: number; price: Amount; padded?: Amount }[] }>>()
         // The aggregates carry no order by: compare them sorted
         expect({
-            prices:  [...row.prices].sort(),
+            prices: [...row.prices].sort(),
             amounts: [...row.amounts].sort((a, b) => a.id - b.id),
         }).toEqual({
-            prices:  ['0', '0', '1.5'],
+            prices: ['0', '0', '1.5'],
             amounts: [
                 { id: 1, price: '1.5', padded: '1.5' },
                 { id: 3, price: '0', padded: '0' },

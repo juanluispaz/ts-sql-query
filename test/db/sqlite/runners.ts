@@ -83,11 +83,14 @@ export interface SqliteTestContext extends TestContext<DBConnection> {
      * format). A real engine in `format` never returns the mismatched
      * type, so these branches are only reachable through the mock.
      */
-    withDateTimeFlags(format: SqliteDateTimeFormat, flags: {
-        treatUnexpectedIntegerDateTimeAsJulian?: boolean
-        treatUnexpectedStringDateTimeAsUTC?: boolean
-        unexpectedUnixDateTimeAreMilliseconds?: boolean
-    }): DBConnection
+    withDateTimeFlags(
+        format: SqliteDateTimeFormat,
+        flags: {
+            treatUnexpectedIntegerDateTimeAsJulian?: boolean
+            treatUnexpectedStringDateTimeAsUTC?: boolean
+            unexpectedUnixDateTimeAreMilliseconds?: boolean
+        },
+    ): DBConnection
     /**
      * A `DBConnection` backed by a SECOND runner over the SAME shared
      * in-memory db, but with the driver's reader put into exact-integer mode
@@ -112,10 +115,7 @@ export interface SqliteTestContext extends TestContext<DBConnection> {
  * `ctx.conn.queryRunner` (the shared interceptor) — `ctx.up()` must
  * have run before any helper is called.
  */
-function decorateSqliteContext(
-    base: TestContext<DBConnection>,
-    createExactIntegerConnection?: () => Promise<DBConnection>,
-): SqliteTestContext {
+function decorateSqliteContext(base: TestContext<DBConnection>, createExactIntegerConnection?: () => Promise<DBConnection>): SqliteTestContext {
     return Object.assign(base, {
         exampleInsensitiveCollation: 'NOCASE',
         exampleCollationForInsensitiveEquality: 'NOCASE',
@@ -152,24 +152,33 @@ function decorateSqliteContext(
         },
         withDateTimeFormat(format: SqliteDateTimeFormat): DBConnection {
             class C extends DBConnection {
-                protected override getDateTimeFormat(): SqliteDateTimeFormat { return format }
+                protected override getDateTimeFormat(): SqliteDateTimeFormat {
+                    return format
+                }
             }
             return base.withConnection(C)
         },
         withApplicationTimeZone(format: SqliteDateTimeFormat): DBConnection {
             class C extends DBConnection {
-                protected override getDateTimeFormat(): SqliteDateTimeFormat { return format }
+                protected override getDateTimeFormat(): SqliteDateTimeFormat {
+                    return format
+                }
                 protected override sqliteRunsInApplicationTimeZone = true
             }
             return base.withConnection(C)
         },
-        withDateTimeFlags(format: SqliteDateTimeFormat, flags: {
-            treatUnexpectedIntegerDateTimeAsJulian?: boolean
-            treatUnexpectedStringDateTimeAsUTC?: boolean
-            unexpectedUnixDateTimeAreMilliseconds?: boolean
-        }): DBConnection {
+        withDateTimeFlags(
+            format: SqliteDateTimeFormat,
+            flags: {
+                treatUnexpectedIntegerDateTimeAsJulian?: boolean
+                treatUnexpectedStringDateTimeAsUTC?: boolean
+                unexpectedUnixDateTimeAreMilliseconds?: boolean
+            },
+        ): DBConnection {
             class C extends DBConnection {
-                protected override getDateTimeFormat(): SqliteDateTimeFormat { return format }
+                protected override getDateTimeFormat(): SqliteDateTimeFormat {
+                    return format
+                }
                 protected override treatUnexpectedIntegerDateTimeAsJulian = flags.treatUnexpectedIntegerDateTimeAsJulian ?? false
                 protected override treatUnexpectedStringDateTimeAsUTC = flags.treatUnexpectedStringDateTimeAsUTC ?? false
                 protected override unexpectedUnixDateTimeAreMilliseconds = flags.unexpectedUnixDateTimeAreMilliseconds ?? false
@@ -192,10 +201,7 @@ declare global {
 const isBun = typeof globalThis.Bun !== 'undefined'
 
 async function readSchemaAndSeed(): Promise<{ schema: string; seed: string }> {
-    const [schema, seed] = await Promise.all([
-        readFile(SCHEMA_PATH, 'utf8'),
-        readFile(SEED_PATH, 'utf8'),
-    ])
+    const [schema, seed] = await Promise.all([readFile(SCHEMA_PATH, 'utf8'), readFile(SEED_PATH, 'utf8')])
     return { schema, seed }
 }
 
@@ -211,8 +217,8 @@ async function readSchemaAndSeed(): Promise<{ schema: string; seed: string }> {
 function splitStatements(sql: string): string[] {
     return sql
         .split(/;\s*(?:\n|$)/)
-        .map(s => s.trim())
-        .filter(s => s.replace(/--[^\n]*/g, '').trim().length > 0)
+        .map((s) => s.trim())
+        .filter((s) => s.replace(/--[^\n]*/g, '').trim().length > 0)
 }
 
 // ---- bun:sqlite (in-process, Bun-only) ----------------------------------
@@ -263,9 +269,7 @@ async function getOrCreateBunSqliteExactDb(): Promise<import('bun:sqlite').Datab
 async function createBunSqliteExactIntegerConnection(sync = false): Promise<DBConnection> {
     const { BunSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sqlite')
     const db = await getOrCreateBunSqliteExactDb()
-    return new DBConnection(sync
-        ? new BunSqliteQueryRunner(db, { promise: SynchronousPromise })
-        : new BunSqliteQueryRunner(db))
+    return new DBConnection(sync ? new BunSqliteQueryRunner(db, { promise: SynchronousPromise }) : new BunSqliteQueryRunner(db))
 }
 
 // `sync` builds the `-sync` cell variant: runner + mock resolve through
@@ -278,42 +282,43 @@ export function createBunSqliteTestContext(spec: BunSqliteTestSpec, sync = false
     const connector = spec.label.split(' / ')[1] ?? ''
     const realDbEnabled = isBun && isRealDbEnabled(DATABASE, /* needsDocker */ false, version, connector)
 
-    return decorateSqliteContext(createTestContext<DBConnection>({
-        label: spec.label,
-        canonicalForDocs: spec.canonicalForDocs,
-        compatibilityVersion: spec.compatibilityVersion,
-        database: 'sqlite',
-        realDbEnabled,
-        mockQueryRunner: 'BunSqliteQueryRunner',
-        ...(sync ? { promiseProvider: SynchronousPromise } : {}),
-        async createRealRunner() {
-            const { BunSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sqlite')
-            const conn = await getOrCreateBunSqliteDb()
-            const { schema, seed } = await readSchemaAndSeed()
-            for (const stmt of splitStatements(schema)) conn.exec(stmt)
-            for (const stmt of splitStatements(seed)) conn.exec(stmt)
-            return {
-                runner: sync
-                    ? new BunSqliteQueryRunner(conn, { promise: SynchronousPromise })
-                    : new BunSqliteQueryRunner(conn),
-                shutdown: async () => { /* shared instance, intentional no-op */ },
-            }
-        },
-        async onReseed(runner) {
-            // bun:sqlite is in-process; the runner already holds the
-            // shared db. Reuse it via the public runner API instead of
-            // reaching for the module-private `sharedBunSqliteDb`.
-            const db = runner.getNativeRunner() as import('bun:sqlite').Database
-            const { schema, seed } = await readSchemaAndSeed()
-            for (const stmt of splitStatements(schema)) db.exec(stmt)
-            for (const stmt of splitStatements(seed)) db.exec(stmt)
-        },
-        buildConnection(interceptor, compatibilityVersion) {
-            return new DBConnection(interceptor, compatibilityVersion)
-        },
-    }), sync
-        ? () => createBunSqliteExactIntegerConnection(true)
-        : createBunSqliteExactIntegerConnection)
+    return decorateSqliteContext(
+        createTestContext<DBConnection>({
+            label: spec.label,
+            canonicalForDocs: spec.canonicalForDocs,
+            compatibilityVersion: spec.compatibilityVersion,
+            database: 'sqlite',
+            realDbEnabled,
+            mockQueryRunner: 'BunSqliteQueryRunner',
+            ...(sync ? { promiseProvider: SynchronousPromise } : {}),
+            async createRealRunner() {
+                const { BunSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sqlite')
+                const conn = await getOrCreateBunSqliteDb()
+                const { schema, seed } = await readSchemaAndSeed()
+                for (const stmt of splitStatements(schema)) conn.exec(stmt)
+                for (const stmt of splitStatements(seed)) conn.exec(stmt)
+                return {
+                    runner: sync ? new BunSqliteQueryRunner(conn, { promise: SynchronousPromise }) : new BunSqliteQueryRunner(conn),
+                    shutdown: async () => {
+                        /* shared instance, intentional no-op */
+                    },
+                }
+            },
+            async onReseed(runner) {
+                // bun:sqlite is in-process; the runner already holds the
+                // shared db. Reuse it via the public runner API instead of
+                // reaching for the module-private `sharedBunSqliteDb`.
+                const db = runner.getNativeRunner() as import('bun:sqlite').Database
+                const { schema, seed } = await readSchemaAndSeed()
+                for (const stmt of splitStatements(schema)) db.exec(stmt)
+                for (const stmt of splitStatements(seed)) db.exec(stmt)
+            },
+            buildConnection(interceptor, compatibilityVersion) {
+                return new DBConnection(interceptor, compatibilityVersion)
+            },
+        }),
+        sync ? () => createBunSqliteExactIntegerConnection(true) : createBunSqliteExactIntegerConnection,
+    )
 }
 
 /** The `bun_sqlite-sync` cell: {@link createBunSqliteTestContext} in synchronous mode. */
@@ -363,29 +368,34 @@ export function createBunSqlSqliteTestContext(spec: BunSqliteTestSpec): SqliteTe
     const connector = spec.label.split(' / ')[1] ?? ''
     const realDbEnabled = isBun && isRealDbEnabled(DATABASE, /* needsDocker */ false, version, connector)
 
-    return decorateSqliteContext(createTestContext<DBConnection>({
-        label: spec.label,
-        canonicalForDocs: spec.canonicalForDocs,
-        compatibilityVersion: spec.compatibilityVersion,
-        database: 'sqlite',
-        realDbEnabled,
-        mockQueryRunner: 'BunSqlSqliteQueryRunner',
-        async createRealRunner() {
-            const { BunSqlSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sql')
-            const sql = await getOrCreateBunSqlSqliteDb()
-            await applySchemaAndSeedOnBunSql(sql)
-            return {
-                runner: new BunSqlSqliteQueryRunner(sql),
-                shutdown: async () => { /* shared instance, intentional no-op */ },
-            }
-        },
-        async onReseed(runner) {
-            await applySchemaAndSeedOnBunSql(runner.getNativeRunner() as import('bun').SQL)
-        },
-        buildConnection(interceptor, compatibilityVersion) {
-            return new DBConnection(interceptor, compatibilityVersion)
-        },
-    }), createBunSqlSqliteExactIntegerConnection)
+    return decorateSqliteContext(
+        createTestContext<DBConnection>({
+            label: spec.label,
+            canonicalForDocs: spec.canonicalForDocs,
+            compatibilityVersion: spec.compatibilityVersion,
+            database: 'sqlite',
+            realDbEnabled,
+            mockQueryRunner: 'BunSqlSqliteQueryRunner',
+            async createRealRunner() {
+                const { BunSqlSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sql')
+                const sql = await getOrCreateBunSqlSqliteDb()
+                await applySchemaAndSeedOnBunSql(sql)
+                return {
+                    runner: new BunSqlSqliteQueryRunner(sql),
+                    shutdown: async () => {
+                        /* shared instance, intentional no-op */
+                    },
+                }
+            },
+            async onReseed(runner) {
+                await applySchemaAndSeedOnBunSql(runner.getNativeRunner() as import('bun').SQL)
+            },
+            buildConnection(interceptor, compatibilityVersion) {
+                return new DBConnection(interceptor, compatibilityVersion)
+            },
+        }),
+        createBunSqlSqliteExactIntegerConnection,
+    )
 }
 
 // ---- better-sqlite3 (in-process, Node + Bun) ----------------------------
@@ -434,9 +444,7 @@ async function createBetterSqlite3ExactIntegerConnection(sync = false): Promise<
     // exactly like the base runner. In a `-sync` cell that provider must be
     // `SynchronousPromise` so `sync()` can unwrap the exact-integer read — the
     // same `{ promise }` config the library takes on any runner, nothing bespoke.
-    return new DBConnection(sync
-        ? new ExactIntegerRunner(db, { promise: SynchronousPromise })
-        : new ExactIntegerRunner(db))
+    return new DBConnection(sync ? new ExactIntegerRunner(db, { promise: SynchronousPromise }) : new ExactIntegerRunner(db))
 }
 
 // `sync` builds the `-sync` cell variant: the real runner and the mock both
@@ -449,47 +457,46 @@ export function createBetterSqlite3TestContext(spec: SqliteTestSpec, sync = fals
     const connector = spec.label.split(' / ')[1] ?? ''
     const realDbEnabled = isRealDbEnabled(DATABASE, /* needsDocker */ false, version, connector)
 
-    return decorateSqliteContext(createTestContext<DBConnection>({
-        label: spec.label,
-        canonicalForDocs: spec.canonicalForDocs,
-        compatibilityVersion: spec.compatibilityVersion,
-        database: 'sqlite',
-        realDbEnabled,
-        mockQueryRunner: 'BetterSqlite3QueryRunner',
-        ...(sync ? { promiseProvider: SynchronousPromise } : {}),
-        async createRealRunner() {
-            const { BetterSqlite3QueryRunner } = await import('#ts-sql-query/sqlite/better-sqlite3')
-            const conn = await getOrCreateBetterSqlite3Db()
-            const { schema, seed } = await readSchemaAndSeed()
-            conn.exec(schema)
-            conn.exec(seed)
-            return {
-                runner: sync
-                    ? new BetterSqlite3QueryRunner(conn, { promise: SynchronousPromise })
-                    : new BetterSqlite3QueryRunner(conn),
-                // Close the shared db per file so no native sqlite handle is
-                // left open on an idle worker: Node 26 stalls vitest's graceful
-                // worker-stop teardown otherwise. `up()` reopens it.
-                shutdown: async () => {
-                    if (sharedBetterSqlite3Db) {
-                        sharedBetterSqlite3Db.close()
-                        sharedBetterSqlite3Db = null
-                    }
-                },
-            }
-        },
-        async onReseed(runner) {
-            const db = runner.getNativeRunner() as import('better-sqlite3').Database
-            const { schema, seed } = await readSchemaAndSeed()
-            db.exec(schema)
-            db.exec(seed)
-        },
-        buildConnection(interceptor, compatibilityVersion) {
-            return new DBConnection(interceptor, compatibilityVersion)
-        },
-    }), sync
-        ? () => createBetterSqlite3ExactIntegerConnection(true)
-        : createBetterSqlite3ExactIntegerConnection)
+    return decorateSqliteContext(
+        createTestContext<DBConnection>({
+            label: spec.label,
+            canonicalForDocs: spec.canonicalForDocs,
+            compatibilityVersion: spec.compatibilityVersion,
+            database: 'sqlite',
+            realDbEnabled,
+            mockQueryRunner: 'BetterSqlite3QueryRunner',
+            ...(sync ? { promiseProvider: SynchronousPromise } : {}),
+            async createRealRunner() {
+                const { BetterSqlite3QueryRunner } = await import('#ts-sql-query/sqlite/better-sqlite3')
+                const conn = await getOrCreateBetterSqlite3Db()
+                const { schema, seed } = await readSchemaAndSeed()
+                conn.exec(schema)
+                conn.exec(seed)
+                return {
+                    runner: sync ? new BetterSqlite3QueryRunner(conn, { promise: SynchronousPromise }) : new BetterSqlite3QueryRunner(conn),
+                    // Close the shared db per file so no native sqlite handle is
+                    // left open on an idle worker: Node 26 stalls vitest's graceful
+                    // worker-stop teardown otherwise. `up()` reopens it.
+                    shutdown: async () => {
+                        if (sharedBetterSqlite3Db) {
+                            sharedBetterSqlite3Db.close()
+                            sharedBetterSqlite3Db = null
+                        }
+                    },
+                }
+            },
+            async onReseed(runner) {
+                const db = runner.getNativeRunner() as import('better-sqlite3').Database
+                const { schema, seed } = await readSchemaAndSeed()
+                db.exec(schema)
+                db.exec(seed)
+            },
+            buildConnection(interceptor, compatibilityVersion) {
+                return new DBConnection(interceptor, compatibilityVersion)
+            },
+        }),
+        sync ? () => createBetterSqlite3ExactIntegerConnection(true) : createBetterSqlite3ExactIntegerConnection,
+    )
 }
 
 /** The `better-sqlite3-sync` cell: same as {@link createBetterSqlite3TestContext} but the
@@ -521,53 +528,52 @@ export function createNodeSqliteTestContext(spec: SqliteTestSpec, sync = false):
     const connector = spec.label.split(' / ')[1] ?? ''
     const realDbEnabled = isNodeSqliteAvailable() && isRealDbEnabled(DATABASE, /* needsDocker */ false, version, connector)
 
-    return decorateSqliteContext(createTestContext<DBConnection>({
-        label: spec.label,
-        canonicalForDocs: spec.canonicalForDocs,
-        compatibilityVersion: spec.compatibilityVersion,
-        database: 'sqlite',
-        realDbEnabled,
-        mockQueryRunner: 'NodeSqliteQueryRunner',
-        ...(sync ? { promiseProvider: SynchronousPromise } : {}),
-        async createRealRunner() {
-            const { NodeSqliteQueryRunner } = await import('#ts-sql-query/sqlite/node-sqlite')
-            const conn = await getOrCreateNodeSqliteDb()
-            const { schema, seed } = await readSchemaAndSeed()
-            conn.exec(schema)
-            conn.exec(seed)
-            return {
-                runner: sync
-                    ? new NodeSqliteQueryRunner(conn, { promise: SynchronousPromise })
-                    : new NodeSqliteQueryRunner(conn),
-                // Close the shared in-memory db at the end of each file rather
-                // than leaving it for the kernel to reclaim at process exit.
-                // Under vitest's forks pool + `isolate: false`, a native sqlite
-                // handle left open on an idle worker makes Node 26 stall
-                // vitest's graceful worker-stop for the full 60s STOP_TIMEOUT,
-                // printing "Failed to terminate worker" teardown errors on CI.
-                // The next file's `up()` reopens it via `getOrCreateNodeSqliteDb`;
-                // the reopen is cheap next to the schema + seed re-exec `up()`
-                // already does.
-                shutdown: async () => {
-                    if (sharedNodeSqliteDb) {
-                        sharedNodeSqliteDb.close()
-                        sharedNodeSqliteDb = null
-                    }
-                },
-            }
-        },
-        async onReseed(runner) {
-            const db = runner.getNativeRunner() as import('node:sqlite').DatabaseSync
-            const { schema, seed } = await readSchemaAndSeed()
-            db.exec(schema)
-            db.exec(seed)
-        },
-        buildConnection(interceptor, compatibilityVersion) {
-            return new DBConnection(interceptor, compatibilityVersion)
-        },
-    }), sync
-        ? () => createNodeSqliteExactIntegerConnection(true)
-        : createNodeSqliteExactIntegerConnection)
+    return decorateSqliteContext(
+        createTestContext<DBConnection>({
+            label: spec.label,
+            canonicalForDocs: spec.canonicalForDocs,
+            compatibilityVersion: spec.compatibilityVersion,
+            database: 'sqlite',
+            realDbEnabled,
+            mockQueryRunner: 'NodeSqliteQueryRunner',
+            ...(sync ? { promiseProvider: SynchronousPromise } : {}),
+            async createRealRunner() {
+                const { NodeSqliteQueryRunner } = await import('#ts-sql-query/sqlite/node-sqlite')
+                const conn = await getOrCreateNodeSqliteDb()
+                const { schema, seed } = await readSchemaAndSeed()
+                conn.exec(schema)
+                conn.exec(seed)
+                return {
+                    runner: sync ? new NodeSqliteQueryRunner(conn, { promise: SynchronousPromise }) : new NodeSqliteQueryRunner(conn),
+                    // Close the shared in-memory db at the end of each file rather
+                    // than leaving it for the kernel to reclaim at process exit.
+                    // Under vitest's forks pool + `isolate: false`, a native sqlite
+                    // handle left open on an idle worker makes Node 26 stall
+                    // vitest's graceful worker-stop for the full 60s STOP_TIMEOUT,
+                    // printing "Failed to terminate worker" teardown errors on CI.
+                    // The next file's `up()` reopens it via `getOrCreateNodeSqliteDb`;
+                    // the reopen is cheap next to the schema + seed re-exec `up()`
+                    // already does.
+                    shutdown: async () => {
+                        if (sharedNodeSqliteDb) {
+                            sharedNodeSqliteDb.close()
+                            sharedNodeSqliteDb = null
+                        }
+                    },
+                }
+            },
+            async onReseed(runner) {
+                const db = runner.getNativeRunner() as import('node:sqlite').DatabaseSync
+                const { schema, seed } = await readSchemaAndSeed()
+                db.exec(schema)
+                db.exec(seed)
+            },
+            buildConnection(interceptor, compatibilityVersion) {
+                return new DBConnection(interceptor, compatibilityVersion)
+            },
+        }),
+        sync ? () => createNodeSqliteExactIntegerConnection(true) : createNodeSqliteExactIntegerConnection,
+    )
 }
 
 /** The `node_sqlite-sync` cell: {@link createNodeSqliteTestContext} in synchronous mode. */
@@ -610,9 +616,7 @@ async function createNodeSqliteExactIntegerConnection(sync = false): Promise<DBC
     // In a `-sync` cell the inherited `this.promise` must be SynchronousPromise
     // so `sync()` can unwrap the exact-integer read — same `{ promise }` config
     // the library takes on any runner.
-    return new DBConnection(sync
-        ? new ExactIntegerRunner(db, { promise: SynchronousPromise })
-        : new ExactIntegerRunner(db))
+    return new DBConnection(sync ? new ExactIntegerRunner(db, { promise: SynchronousPromise }) : new ExactIntegerRunner(db))
 }
 
 // ---- @sqlite.org/sqlite-wasm OO1 API (in-process, universal) ------------
@@ -644,40 +648,42 @@ export function createSqliteWasmOO1TestContext(spec: SqliteTestSpec, sync = fals
     const connector = spec.label.split(' / ')[1] ?? ''
     const realDbEnabled = isRealDbEnabled(DATABASE, 'wasm', version, connector)
 
-    return decorateSqliteContext(createTestContext<DBConnection>({
-        label: spec.label,
-        canonicalForDocs: spec.canonicalForDocs,
-        compatibilityVersion: spec.compatibilityVersion,
-        database: 'sqlite',
-        realDbEnabled,
-        mockQueryRunner: 'Sqlite3WasmOO1QueryRunner',
-        timeoutMs: 30_000,
-        ...(sync ? { promiseProvider: SynchronousPromise } : {}),
-        async createRealRunner() {
-            const { Sqlite3WasmOO1QueryRunner } = await import('#ts-sql-query/sqlite/sqlite-wasm')
-            const conn = await getOrCreateSqliteWasm()
-            const { schema, seed } = await readSchemaAndSeed()
-            conn.exec({ sql: schema })
-            conn.exec({ sql: seed })
-            return {
-                runner: sync
-                    ? new Sqlite3WasmOO1QueryRunner(conn, { promise: SynchronousPromise })
-                    : new Sqlite3WasmOO1QueryRunner(conn),
-                // Don't close — the shared instance survives until
-                // the worker process exits.
-                shutdown: async () => { /* shared instance, intentional no-op */ },
-            }
-        },
-        async onReseed(runner) {
-            const db = runner.getNativeRunner() as import('@sqlite.org/sqlite-wasm').Database
-            const { schema, seed } = await readSchemaAndSeed()
-            db.exec({ sql: schema })
-            db.exec({ sql: seed })
-        },
-        buildConnection(interceptor, compatibilityVersion) {
-            return new DBConnection(interceptor, compatibilityVersion)
-        },
-    }))
+    return decorateSqliteContext(
+        createTestContext<DBConnection>({
+            label: spec.label,
+            canonicalForDocs: spec.canonicalForDocs,
+            compatibilityVersion: spec.compatibilityVersion,
+            database: 'sqlite',
+            realDbEnabled,
+            mockQueryRunner: 'Sqlite3WasmOO1QueryRunner',
+            timeoutMs: 30_000,
+            ...(sync ? { promiseProvider: SynchronousPromise } : {}),
+            async createRealRunner() {
+                const { Sqlite3WasmOO1QueryRunner } = await import('#ts-sql-query/sqlite/sqlite-wasm')
+                const conn = await getOrCreateSqliteWasm()
+                const { schema, seed } = await readSchemaAndSeed()
+                conn.exec({ sql: schema })
+                conn.exec({ sql: seed })
+                return {
+                    runner: sync ? new Sqlite3WasmOO1QueryRunner(conn, { promise: SynchronousPromise }) : new Sqlite3WasmOO1QueryRunner(conn),
+                    // Don't close — the shared instance survives until
+                    // the worker process exits.
+                    shutdown: async () => {
+                        /* shared instance, intentional no-op */
+                    },
+                }
+            },
+            async onReseed(runner) {
+                const db = runner.getNativeRunner() as import('@sqlite.org/sqlite-wasm').Database
+                const { schema, seed } = await readSchemaAndSeed()
+                db.exec({ sql: schema })
+                db.exec({ sql: seed })
+            },
+            buildConnection(interceptor, compatibilityVersion) {
+                return new DBConnection(interceptor, compatibilityVersion)
+            },
+        }),
+    )
 }
 
 /** The `sqlite-wasm-OO1-sync` cell: {@link createSqliteWasmOO1TestContext} in synchronous mode. */

@@ -26,20 +26,26 @@ import { BigintType, BooleanType, IntType, sync, Table } from '#ts-sql-query'
 import { ComparableType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class SemverType extends ComparableType<string, 'Semver'> { static override readonly type = 'Semver' }
+abstract class SemverType extends ComparableType<string, 'Semver'> {
+    static override readonly type = 'Semver'
+}
 
 // issue_worklog with its built-in data types given by their classes instead of their names
-const tWorklogByClass = new class TWorklogByClass extends Table<DBConnection, 'TWorklogByClass'> {
-    id         = this.primaryKey('id', IntType)
-    billable   = this.optionalColumn('billable', BooleanType)
+const tWorklogByClass = new (class TWorklogByClass extends Table<DBConnection, 'TWorklogByClass'> {
+    id = this.primaryKey('id', IntType)
+    billable = this.optionalColumn('billable', BooleanType)
     durationMs = this.optionalColumn('duration_ms', BigintType)
-    constructor() { super('issue_worklog') }
-}()
+    constructor() {
+        super('issue_worklog')
+    }
+})()
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('local-date-and-local-time-columns-project-as-date', async () => {
         // `column(name, 'localDate')` and `column(name, 'localTime')`
@@ -54,14 +60,17 @@ describe(ctx.label, () => {
         // `Date | undefined`. Worklog 1 has both set.
         const expected = [{ id: 1, workDate: new Date(Date.UTC(2024, 2, 4, 10, 0, 0)), startedAt: new Date(Date.UTC(1970, 0, 1, 9, 15, 0)) }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id:        tIssueWorklog.id,
-                workDate:  tIssueWorklog.workDate,
-                startedAt: tIssueWorklog.startedAt,
-            })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    workDate: tIssueWorklog.workDate,
+                    startedAt: tIssueWorklog.startedAt,
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, work_date as workDate, started_at as startedAt from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -83,19 +92,14 @@ describe(ctx.label, () => {
             { id: 2, billable: false },
             { id: 3, billable: undefined },
         ])
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .select({ id: tIssueWorklog.id, billable: tIssueWorklog.billable })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn.selectFrom(tIssueWorklog).select({ id: tIssueWorklog.id, billable: tIssueWorklog.billable }).orderBy('id').executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, billable as billable from issue_worklog order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; billable?: boolean }>>>()
-        expect(rows).toEqual([
-            { id: 1, billable: true },
-            { id: 2, billable: false },
-            { id: 3 },
-        ])
+        expect(rows).toEqual([{ id: 1, billable: true }, { id: 2, billable: false }, { id: 3 }])
     })
 
     test('optional-bigint-column-projects-as-optional-bigint', async () => {
@@ -105,11 +109,14 @@ describe(ctx.label, () => {
             { id: 1, durationMs: 5400000n },
             { id: 2, durationMs: undefined },
         ])
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.in([1, 2]))
-            .select({ id: tIssueWorklog.id, durationMs: tIssueWorklog.durationMs })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.in([1, 2]))
+                .select({ id: tIssueWorklog.id, durationMs: tIssueWorklog.durationMs })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, duration_ms as durationMs from issue_worklog where id in (?1, ?2) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -119,10 +126,7 @@ describe(ctx.label, () => {
           ]
         `)
         assertType<Exact<typeof rows, Array<{ id: number; durationMs?: bigint }>>>()
-        expect(rows).toEqual([
-            { id: 1, durationMs: 5400000n },
-            { id: 2 },
-        ])
+        expect(rows).toEqual([{ id: 1, durationMs: 5400000n }, { id: 2 }])
     })
 
     test('built-in-data-types-given-by-their-classes', async () => {
@@ -133,13 +137,18 @@ describe(ctx.label, () => {
             { id: 1, billable: true, durationMs: 5400000n },
             { id: 2, billable: false, durationMs: undefined },
         ])
-        const rows = sync(ctx.conn.selectFrom(tWorklogByClass)
-            .where(tWorklogByClass.id.in([1, 2]))
-            .select({ id: tWorklogByClass.id, billable: tWorklogByClass.billable, durationMs: tWorklogByClass.durationMs })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tWorklogByClass)
+                .where(tWorklogByClass.id.in([1, 2]))
+                .select({ id: tWorklogByClass.id, billable: tWorklogByClass.billable, durationMs: tWorklogByClass.durationMs })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, billable as billable, duration_ms as durationMs from issue_worklog where id in (?1, ?2) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, billable as billable, duration_ms as durationMs from issue_worklog where id in (?1, ?2) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -161,10 +170,9 @@ describe(ctx.label, () => {
             { id: 2, activity: 'review' },
             { id: 3, activity: 'meeting' },
         ])
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .select({ id: tIssueWorklog.id, activity: tIssueWorklog.activity })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn.selectFrom(tIssueWorklog).select({ id: tIssueWorklog.id, activity: tIssueWorklog.activity }).orderBy('id').executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, activity as activity from issue_worklog order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -185,11 +193,14 @@ describe(ctx.label, () => {
             { id: 1, minutes: 90 },
             { id: 2, minutes: undefined },
         ])
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.in([1, 2]))
-            .select({ id: tIssueWorklog.id, minutes: tIssueWorklog.minutes })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.in([1, 2]))
+                .select({ id: tIssueWorklog.id, minutes: tIssueWorklog.minutes })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, minutes as minutes from issue_worklog where id in (?1, ?2) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -199,28 +210,26 @@ describe(ctx.label, () => {
           ]
         `)
         assertType<Exact<typeof rows, Array<{ id: number; minutes?: number }>>>()
-        expect(rows).toEqual([
-            { id: 1, minutes: 90 },
-            { id: 2 },
-        ])
+        expect(rows).toEqual([{ id: 1, minutes: 90 }, { id: 2 }])
 
         // Omittable on insert: a values object without `minutes` typechecks
         // (the column has a DB default). `startedAt` is also omitted — it is an
         // optional column, so leaving it out of the insert is valid.
         await ctx.withRollback(async () => {
             ctx.mockNext(99)
-            const inserted = sync(ctx.conn.insertInto(tIssueWorklog)
-                .values({ issueId: 1, workDate: new Date(Date.UTC(2024, 2, 7, 10, 0, 0)), activity: 'coding' })
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tIssueWorklog)
+                    .values({ issueId: 1, workDate: new Date(Date.UTC(2024, 2, 7, 10, 0, 0)), activity: 'coding' })
+                    .executeInsert(),
+            )
             assertType<Exact<typeof inserted, number>>()
             expect(typeof inserted).toBe('number')
             // On a real engine the row was genuinely added (3 seeded + 1) —
             // the proof the column is omittable, not that the call just
             // type-checks.
             if (ctx.realDbEnabled) {
-                const ids = sync(ctx.conn.selectFrom(tIssueWorklog)
-                    .selectOneColumn(tIssueWorklog.id)
-                    .executeSelectMany())
+                const ids = sync(ctx.conn.selectFrom(tIssueWorklog).selectOneColumn(tIssueWorklog.id).executeSelectMany())
                 expect(ids).toHaveLength(4)
             }
         })
@@ -235,24 +244,31 @@ describe(ctx.label, () => {
         // (the branded LocalDates/Times/DateTimesType types marshal through their native base
         // localDate / localTime / localDateTime); one deep-equality assertion
         // holds in both modes.
-        const expected = [{
-            id: 1,
-            releasedOn:  new Date(Date.UTC(2024, 0, 15, 10, 0, 0)),
-            cutoffTime:  new Date(Date.UTC(1970, 0, 1, 17, 0, 0)),
-            signedOffAt: new Date(Date.UTC(2024, 0, 14, 12, 30, 0)),
-        }]
+        const expected = [
+            {
+                id: 1,
+                releasedOn: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)),
+                cutoffTime: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)),
+                signedOffAt: new Date(Date.UTC(2024, 0, 14, 12, 30, 0)),
+            },
+        ]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({
-                id:          tProjectRelease.id,
-                releasedOn:  tProjectRelease.releasedOn,
-                cutoffTime:  tProjectRelease.cutoffTime,
-                signedOffAt: tProjectRelease.signedOffAt,
-            })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({
+                    id: tProjectRelease.id,
+                    releasedOn: tProjectRelease.releasedOn,
+                    cutoffTime: tProjectRelease.cutoffTime,
+                    signedOffAt: tProjectRelease.signedOffAt,
+                })
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, released_on as releasedOn, cutoff_time as cutoffTime, signed_off_at as signedOffAt from project_release where id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, released_on as releasedOn, cutoff_time as cutoffTime, signed_off_at as signedOffAt from project_release where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -268,10 +284,13 @@ describe(ctx.label, () => {
         // type; equality is the available operator. Release 1 channel
         // 'stable'.
         ctx.mockNext([{ id: 1, channel: 'stable' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.channel.equals('stable'))
-            .select({ id: tProjectRelease.id, channel: tProjectRelease.channel })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.channel.equals('stable'))
+                .select({ id: tProjectRelease.id, channel: tProjectRelease.channel })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, channel as channel from project_release where channel = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -293,11 +312,14 @@ describe(ctx.label, () => {
             { id: 1, version: '1.2.0' },
             { id: 3, version: '0.9.0' },
         ])
-        const rows = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.version.lessThan('1.3.0'))
-            .select({ id: tProjectRelease.id, version: tProjectRelease.version })
-            .orderBy('version', 'desc')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.version.lessThan('1.3.0'))
+                .select({ id: tProjectRelease.id, version: tProjectRelease.version })
+                .orderBy('version', 'desc')
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, version as version from project_release where version < ?1 order by version desc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -317,18 +339,23 @@ describe(ctx.label, () => {
         // projected as boolean columns. Release 1 version '1.2.0' satisfies all
         // four.
         ctx.mockNext([{ id: 1, le: true, bt: true, isin: true, ne: true }])
-        const rows = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({
-                id:   tProjectRelease.id,
-                le:   tProjectRelease.version.lessOrEqual('1.3.0'),
-                bt:   tProjectRelease.version.between('0.9.0', '1.3.0'),
-                isin: tProjectRelease.version.in(['1.2.0', '0.9.0']),
-                ne:   tProjectRelease.version.notEquals('0.9.0'),
-            })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({
+                    id: tProjectRelease.id,
+                    le: tProjectRelease.version.lessOrEqual('1.3.0'),
+                    bt: tProjectRelease.version.between('0.9.0', '1.3.0'),
+                    isin: tProjectRelease.version.in(['1.2.0', '0.9.0']),
+                    ne: tProjectRelease.version.notEquals('0.9.0'),
+                })
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, version <= ?1 as le, version between ?2 and ?3 as bt, version in (?4, ?5) as isin, version <> ?6 as ne from project_release where id = ?7"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, version <= ?1 as le, version between ?2 and ?3 as bt, version in (?4, ?5) as isin, version <> ?6 as ne from project_release where id = ?7"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "1.3.0",
@@ -349,17 +376,22 @@ describe(ctx.label, () => {
         // a plain boolean. Release 1 channel 'stable' is in {stable,beta}, not
         // in {canary}, and != 'canary'.
         ctx.mockNext([{ id: 1, isin: true, notin: true, ne: true }])
-        const rows = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({
-                id:    tProjectRelease.id,
-                isin:  tProjectRelease.channel.in(['stable', 'beta']),
-                notin: tProjectRelease.channel.notIn(['canary']),
-                ne:    tProjectRelease.channel.notEquals('canary'),
-            })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({
+                    id: tProjectRelease.id,
+                    isin: tProjectRelease.channel.in(['stable', 'beta']),
+                    notin: tProjectRelease.channel.notIn(['canary']),
+                    ne: tProjectRelease.channel.notEquals('canary'),
+                })
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, channel in (?1, ?2) as isin, channel not in (?3) as notin, channel <> ?4 as ne from project_release where id = ?5"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, channel in (?1, ?2) as isin, channel not in (?3) as notin, channel <> ?4 as ne from project_release where id = ?5"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "stable",
@@ -383,14 +415,17 @@ describe(ctx.label, () => {
         const NIL_UUID = '00000000-0000-0000-0000-000000000000'
         const ro = new Date(Date.UTC(2024, 1, 20, 10, 0, 0))
         ctx.mockNext([{ id: 2, key: NIL_UUID, ro }])
-        const rows = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(2))
-            .select({
-                id:  tProjectRelease.id,
-                key: tProjectRelease.signingKey.valueWhenNull(NIL_UUID),
-                ro:  tProjectRelease.releasedOn.asOptional(),
-            })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(2))
+                .select({
+                    id: tProjectRelease.id,
+                    key: tProjectRelease.signingKey.valueWhenNull(NIL_UUID),
+                    ro: tProjectRelease.releasedOn.asOptional(),
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ifnull(signing_key, ?1) as key, released_on as ro from project_release where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -408,14 +443,16 @@ describe(ctx.label, () => {
         // the SQL resolvable on every engine ('0.5.0' < version). Release 1
         // version 1.2.0 -> true.
         ctx.mockNext([{ id: 1, lt: true }])
-        const rows = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({
-                id: tProjectRelease.id,
-                lt: ctx.conn.const('0.5.0', SemverType)
-                    .lessThan(tProjectRelease.version),
-            })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({
+                    id: tProjectRelease.id,
+                    lt: ctx.conn.const('0.5.0', SemverType).lessThan(tProjectRelease.version),
+                })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ?1 < version as lt from project_release where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

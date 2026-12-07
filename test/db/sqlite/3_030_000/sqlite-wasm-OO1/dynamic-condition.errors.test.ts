@@ -112,35 +112,32 @@ const nestedFields = {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('errors/unknown-column-reason', () => {
-        const reason = reasonOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues({ nope: { equals: 1 } } as any))
+        const reason = reasonOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues({ nope: { equals: 1 } } as any))
         expect(reason).toBe('DYNAMIC_CONDITION_UNKNOWN_COLUMN')
     })
 
     test('errors/unknown-operation-reason', () => {
-        const reason = reasonOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues({ id: { bogusOp: 1 } } as any))
+        const reason = reasonOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues({ id: { bogusOp: 1 } } as any))
         expect(reason).toBe('DYNAMIC_CONDITION_UNKNOWN_OPERATION')
     })
 
     test('errors/non-object-filter-reason', () => {
-        const reason = reasonOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues('not-an-object' as any))
+        const reason = reasonOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues('not-an-object' as any))
         expect(reason).toBe('DYNAMIC_CONDITION_INVALID_FILTER')
     })
 
     test('errors/date-as-filter-reason', () => {
-        const reason = reasonOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues(new Date('2020-01-01T00:00:00.000Z') as any))
+        const reason = reasonOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues(new Date('2020-01-01T00:00:00.000Z') as any))
         expect(reason).toBe('DYNAMIC_CONDITION_INVALID_FILTER')
     })
 
     test('errors/column-value-not-object-reason', () => {
-        const reason = reasonOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues({ id: 5 } as any))
+        const reason = reasonOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues({ id: 5 } as any))
         expect(reason).toBe('DYNAMIC_CONDITION_INVALID_FILTER')
     })
 
@@ -148,16 +145,14 @@ describe(ctx.label, () => {
         // The offending column's own path is reported (the bare column key at
         // the top level), matching the column named in the thrown message — not
         // the empty enclosing scope.
-        const path = pathOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues({ id: 5 } as any))
+        const path = pathOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues({ id: 5 } as any))
         expect(path).toBe('id')
     })
 
     test('errors/nested-column-value-not-object-path-depth-2', () => {
         // One level down, the dotted path runs to the offending column
         // (`project.id`), not the enclosing `project` scope.
-        const path = pathOf(() =>
-            ctx.conn.dynamicConditionFor(nestedFields).withValues({ project: { id: 5 } } as any))
+        const path = pathOf(() => ctx.conn.dynamicConditionFor(nestedFields).withValues({ project: { id: 5 } } as any))
         expect(path).toBe('project.id')
     })
 
@@ -165,20 +160,17 @@ describe(ctx.label, () => {
         // The structured `value` is the specific non-object value received for
         // the column (matching the message's "Received value"), not the
         // enclosing filter object.
-        const value = valueOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues({ id: 5 } as any))
+        const value = valueOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues({ id: 5 } as any))
         expect(value).toBe(5)
     })
 
     test('errors/and-not-array-reason', () => {
-        const reason = reasonOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues({ and: 'x' } as any))
+        const reason = reasonOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues({ and: 'x' } as any))
         expect(reason).toBe('DYNAMIC_CONDITION_INVALID_FILTER')
     })
 
     test('errors/or-not-array-reason', () => {
-        const reason = reasonOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues({ or: 'x' } as any))
+        const reason = reasonOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues({ or: 'x' } as any))
         expect(reason).toBe('DYNAMIC_CONDITION_INVALID_FILTER')
     })
 
@@ -187,35 +179,31 @@ describe(ctx.label, () => {
         // builder funnels it through the same UNKNOWN_OPERATION guard as an
         // unknown operator.
         const aggFields = {
-            id:     tIssue.id,
+            id: tIssue.id,
             titles: ctx.conn.aggregateAsArrayOfOneColumn(tIssue.title),
         }
-        const reason = reasonOf(() =>
-            ctx.conn.dynamicConditionFor(aggFields).withValues({ titles: { equals: 'x' } } as any))
+        const reason = reasonOf(() => ctx.conn.dynamicConditionFor(aggFields).withValues({ titles: { equals: 'x' } } as any))
         expect(reason).toBe('DYNAMIC_CONDITION_UNKNOWN_OPERATION')
     })
 
     test('errors/nested-unknown-column-path-depth-2', () => {
         // An unknown column one level down reports its full dotted path — the
         // parent key joined to the column key with a dot, not run together.
-        const path = pathOf(() =>
-            ctx.conn.dynamicConditionFor(nestedFields).withValues({ project: { nope: { equals: 1 } } } as any))
+        const path = pathOf(() => ctx.conn.dynamicConditionFor(nestedFields).withValues({ project: { nope: { equals: 1 } } } as any))
         expect(path).toBe('project.nope')
     })
 
     test('errors/nested-unknown-column-path-depth-3', () => {
         // Two levels down every hop is joined by a single dot, with no stray
         // separator between the nested keys and the column.
-        const path = pathOf(() =>
-            ctx.conn.dynamicConditionFor(nestedFields).withValues({ project: { assignee: { nope: { equals: 1 } } } } as any))
+        const path = pathOf(() => ctx.conn.dynamicConditionFor(nestedFields).withValues({ project: { assignee: { nope: { equals: 1 } } } } as any))
         expect(path).toBe('project.assignee.nope')
     })
 
     test('errors/nested-unknown-operation-path-depth-3', () => {
         // An unknown operation on a value-source column deep in the projection
         // carries the same dotted path down to that column.
-        const path = pathOf(() =>
-            ctx.conn.dynamicConditionFor(nestedFields).withValues({ project: { assignee: { id: { bogusOp: 1 } } } } as any))
+        const path = pathOf(() => ctx.conn.dynamicConditionFor(nestedFields).withValues({ project: { assignee: { id: { bogusOp: 1 } } } } as any))
         expect(path).toBe('project.assignee.id')
     })
 
@@ -225,76 +213,63 @@ describe(ctx.label, () => {
         // structured `value` is the SAME Date received for the column, and the
         // `path` is the bare column key.
         const d = new Date('2020-01-01T00:00:00.000Z')
-        expect(valueOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues({ id: d } as any))).toBe(d)
-        expect(pathOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues({ id: d } as any))).toBe('id')
+        expect(valueOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues({ id: d } as any))).toBe(d)
+        expect(pathOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues({ id: d } as any))).toBe('id')
     })
 
     test('errors/nested-column-date-value-and-path-depth-2', () => {
         // The same Date one level down: the column guard fires on `project.id`,
         // carrying the Date as `value` and the dotted trail as `path`.
         const d = new Date('2020-01-01T00:00:00.000Z')
-        expect(valueOf(() =>
-            ctx.conn.dynamicConditionFor(nestedFields).withValues({ project: { id: d } } as any))).toBe(d)
-        expect(pathOf(() =>
-            ctx.conn.dynamicConditionFor(nestedFields).withValues({ project: { id: d } } as any))).toBe('project.id')
+        expect(valueOf(() => ctx.conn.dynamicConditionFor(nestedFields).withValues({ project: { id: d } } as any))).toBe(d)
+        expect(pathOf(() => ctx.conn.dynamicConditionFor(nestedFields).withValues({ project: { id: d } } as any))).toBe('project.id')
     })
 
     test('errors/and-not-array-value', () => {
         // `and` given a non-array carries the WHOLE enclosing filter object as
         // the structured `value`, not the bare `'x'`.
-        const value = valueOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues({ and: 'x' } as any))
+        const value = valueOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues({ and: 'x' } as any))
         expect(value).toEqual({ and: 'x' })
     })
 
     test('errors/and-not-array-path', () => {
         // At the top level the enclosing scope is empty, so the path is ``.
-        const path = pathOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues({ and: 'x' } as any))
+        const path = pathOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues({ and: 'x' } as any))
         expect(path).toBe('')
     })
 
     test('errors/or-not-array-value', () => {
         // `or` given a non-array carries the WHOLE enclosing filter object as
         // the structured `value`, mirroring the `and` branch.
-        const value = valueOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues({ or: 'x' } as any))
+        const value = valueOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues({ or: 'x' } as any))
         expect(value).toEqual({ or: 'x' })
     })
 
     test('errors/or-not-array-path', () => {
         // Same as `and`: the top-level enclosing scope is empty.
-        const path = pathOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues({ or: 'x' } as any))
+        const path = pathOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues({ or: 'x' } as any))
         expect(path).toBe('')
     })
 
     test('errors/non-object-filter-value-and-path', () => {
         // A top-level non-object filter carries that value verbatim as `value`,
         // with an empty `path`.
-        expect(valueOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues('not-an-object' as any))).toBe('not-an-object')
-        expect(pathOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues('not-an-object' as any))).toBe('')
+        expect(valueOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues('not-an-object' as any))).toBe('not-an-object')
+        expect(pathOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues('not-an-object' as any))).toBe('')
     })
 
     test('errors/date-as-filter-value-and-path', () => {
         // A top-level Date is caught by the same guard: `value` is the Date
         // itself and `path` is empty.
         const d = new Date('2020-01-01T00:00:00.000Z')
-        expect(valueOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues(d as any))).toBe(d)
-        expect(pathOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues(d as any))).toBe('')
+        expect(valueOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues(d as any))).toBe(d)
+        expect(pathOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues(d as any))).toBe('')
     })
 
     test('errors/unknown-operation-name', () => {
         // The UNKNOWN_OPERATION reason carries the offending operation key as
         // the structured `name`.
-        const name = nameOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues({ id: { bogusOp: 1 } } as any))
+        const name = nameOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues({ id: { bogusOp: 1 } } as any))
         expect(name).toBe('bogusOp')
     })
 
@@ -302,11 +277,10 @@ describe(ctx.label, () => {
         // An aggregated-array value source rejects any operator through the
         // same guard; the rejected operator key surfaces as `name`.
         const aggFields = {
-            id:     tIssue.id,
+            id: tIssue.id,
             titles: ctx.conn.aggregateAsArrayOfOneColumn(tIssue.title),
         }
-        const name = nameOf(() =>
-            ctx.conn.dynamicConditionFor(aggFields).withValues({ titles: { equals: 'x' } } as any))
+        const name = nameOf(() => ctx.conn.dynamicConditionFor(aggFields).withValues({ titles: { equals: 'x' } } as any))
         expect(name).toBe('equals')
     })
 
@@ -316,12 +290,10 @@ describe(ctx.label, () => {
         // ANY operator on an aggregated-array value source. In both, the `name`
         // field carries the offending operator key.
         const aggFields = {
-            id:     tIssue.id,
+            id: tIssue.id,
             titles: ctx.conn.aggregateAsArrayOfOneColumn(tIssue.title),
         }
-        expect(nameOf(() =>
-            ctx.conn.dynamicConditionFor(selectFields).withValues({ id: { bogusOp: 1 } } as any))).toBe('bogusOp')
-        expect(nameOf(() =>
-            ctx.conn.dynamicConditionFor(aggFields).withValues({ titles: { bogusOp: 1 } } as any))).toBe('bogusOp')
+        expect(nameOf(() => ctx.conn.dynamicConditionFor(selectFields).withValues({ id: { bogusOp: 1 } } as any))).toBe('bogusOp')
+        expect(nameOf(() => ctx.conn.dynamicConditionFor(aggFields).withValues({ titles: { bogusOp: 1 } } as any))).toBe('bogusOp')
     })
 })

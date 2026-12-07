@@ -66,7 +66,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('has-aggregation/compound-with-no-aggregate-in-either-arm-reports-false', async () => {
         // The control for the whole file: every project that either belongs to
@@ -75,28 +77,24 @@ describe(ctx.label, () => {
         // which carries no expression for the walker to inspect. Organization 1
         // owns projects 1 and 2; the four issues point at projects 1, 1, 2 and
         // 3, so the union collapses to projects 1, 2 and 3.
-        const expected = [
-            { projectId: 1 },
-            { projectId: 2 },
-            { projectId: 3 },
-        ]
+        const expected = [{ projectId: 1 }, { projectId: 2 }, { projectId: 3 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .where(tProject.organizationId.equals(1))
             .select({ projectId: tProject.id })
-            .union(
-                connection.selectFrom(tIssue)
-                    .select({ projectId: tIssue.projectId }),
-            )
+            .union(connection.selectFrom(tIssue).select({ projectId: tIssue.projectId }))
             .orderBy('projectId')
 
         expect(queryHasAggregation(query)).toBe(false)
 
         const rows = await query.executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as projectId from project where organization_id = ?1 union select project_id as projectId from issue order by projectId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as projectId from project where organization_id = ?1 union select project_id as projectId from issue order by projectId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -127,17 +125,19 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .select({
-                projectId:  tIssue.projectId,
+                projectId: tIssue.projectId,
                 issueCount: connection.count(tIssue.id),
             })
             .groupBy('projectId')
             .union(
-                connection.selectFrom(tProject)
+                connection
+                    .selectFrom(tProject)
                     .where(tProject.archivedAt.isNotNull())
                     .select({
-                        projectId:  tProject.id,
+                        projectId: tProject.id,
                         issueCount: connection.const(0, 'int'),
                     }),
             )
@@ -147,7 +147,9 @@ describe(ctx.label, () => {
 
         const rows = await query.executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, count(id) as issueCount from issue group by project_id union select id as projectId, ?1 as issueCount from project where archived_at is not null order by projectId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, count(id) as issueCount from issue group by project_id union select id as projectId, ?1 as issueCount from project where archived_at is not null order by projectId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             0,
@@ -177,16 +179,18 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .where(tProject.archivedAt.isNotNull())
             .select({
-                projectId:  tProject.id,
+                projectId: tProject.id,
                 issueCount: connection.const(0, 'int'),
             })
             .union(
-                connection.selectFrom(tIssue)
+                connection
+                    .selectFrom(tIssue)
                     .select({
-                        projectId:  tIssue.projectId,
+                        projectId: tIssue.projectId,
                         issueCount: connection.count(tIssue.id),
                     })
                     .groupBy('projectId'),
@@ -197,7 +201,9 @@ describe(ctx.label, () => {
 
         const rows = await query.executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as projectId, ?1 as issueCount from project where archived_at is not null union select project_id as projectId, count(id) as issueCount from issue group by project_id order by projectId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as projectId, ?1 as issueCount from project where archived_at is not null union select project_id as projectId, count(id) as issueCount from issue group by project_id order by projectId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             0,
@@ -219,34 +225,30 @@ describe(ctx.label, () => {
         // nothing, so only `beforeQuery` and `afterQuery` appear in the emitted
         // SQL; the annotation rides inside a comment, which every engine
         // ignores. The rows are the control's: projects 1, 2 and 3.
-        const expected = [
-            { projectId: 1 },
-            { projectId: 2 },
-            { projectId: 3 },
-        ]
+        const expected = [{ projectId: 1 }, { projectId: 2 }, { projectId: 3 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .where(tProject.organizationId.equals(1))
             .select({ projectId: tProject.id })
-            .union(
-                connection.selectFrom(tIssue)
-                    .select({ projectId: tIssue.projectId }),
-            )
+            .union(connection.selectFrom(tIssue).select({ projectId: tIssue.projectId }))
             .orderBy('projectId')
             .customizeQuery({
                 beforeWithQuery: connection.rawFragment`/* with-head */ `,
-                beforeQuery:     connection.rawFragment`/* head */ `,
-                afterQuery:      connection.rawFragment` /* tail keyed-by=${connection.true()} */`,
-                afterWithQuery:  connection.rawFragment` /* with-tail */`,
+                beforeQuery: connection.rawFragment`/* head */ `,
+                afterQuery: connection.rawFragment` /* tail keyed-by=${connection.true()} */`,
+                afterWithQuery: connection.rawFragment` /* with-tail */`,
             })
 
         expect(queryHasAggregation(query)).toBe(false)
 
         const rows = await query.executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select id as projectId from project where organization_id = ?1 union select project_id as projectId from issue order by projectId  /* tail keyed-by=1 */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* head */  select id as projectId from project where organization_id = ?1 union select project_id as projectId from issue order by projectId  /* tail keyed-by=1 */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -268,38 +270,32 @@ describe(ctx.label, () => {
         // The annotation is a SQL comment, so the subquery is syntactically
         // inert on every engine and contributes no parameter — the compound
         // still returns projects 1, 2 and 3.
-        const expected = [
-            { projectId: 1 },
-            { projectId: 2 },
-            { projectId: 3 },
-        ]
+        const expected = [{ projectId: 1 }, { projectId: 2 }, { projectId: 3 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const issueCount = connection.selectFrom(tIssue)
-            .selectOneColumn(connection.count(tIssue.id))
-            .forUseAsInlineQueryValue()
+        const issueCount = connection.selectFrom(tIssue).selectOneColumn(connection.count(tIssue.id)).forUseAsInlineQueryValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .where(tProject.organizationId.equals(1))
             .select({ projectId: tProject.id })
-            .union(
-                connection.selectFrom(tIssue)
-                    .select({ projectId: tIssue.projectId }),
-            )
+            .union(connection.selectFrom(tIssue).select({ projectId: tIssue.projectId }))
             .orderBy('projectId')
             .customizeQuery({
                 beforeWithQuery: connection.rawFragment`/* with-head */ `,
-                beforeQuery:     connection.rawFragment`/* head */ `,
-                afterQuery:      connection.rawFragment` /* tail issues=${issueCount} */`,
-                afterWithQuery:  connection.rawFragment` /* with-tail */`,
+                beforeQuery: connection.rawFragment`/* head */ `,
+                afterQuery: connection.rawFragment` /* tail issues=${issueCount} */`,
+                afterWithQuery: connection.rawFragment` /* with-tail */`,
             })
 
         expect(queryHasAggregation(query)).toBe(true)
 
         const rows = await query.executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select id as projectId from project where organization_id = ?1 union select project_id as projectId from issue order by projectId  /* tail issues=(select count(id) as result from issue) */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* head */  select id as projectId from project where organization_id = ?1 union select project_id as projectId from issue order by projectId  /* tail issues=(select count(id) as result from issue) */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -316,38 +312,32 @@ describe(ctx.label, () => {
         // `beforeQuery` from the walker flips this test and leaves the
         // `afterQuery` twin green. Like its twin, the annotation rides inside a
         // comment, so the compound still returns projects 1, 2 and 3.
-        const expected = [
-            { projectId: 1 },
-            { projectId: 2 },
-            { projectId: 3 },
-        ]
+        const expected = [{ projectId: 1 }, { projectId: 2 }, { projectId: 3 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const issueCount = connection.selectFrom(tIssue)
-            .selectOneColumn(connection.count(tIssue.id))
-            .forUseAsInlineQueryValue()
+        const issueCount = connection.selectFrom(tIssue).selectOneColumn(connection.count(tIssue.id)).forUseAsInlineQueryValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .where(tProject.organizationId.equals(1))
             .select({ projectId: tProject.id })
-            .union(
-                connection.selectFrom(tIssue)
-                    .select({ projectId: tIssue.projectId }),
-            )
+            .union(connection.selectFrom(tIssue).select({ projectId: tIssue.projectId }))
             .orderBy('projectId')
             .customizeQuery({
                 beforeWithQuery: connection.rawFragment`/* with-head */ `,
-                beforeQuery:     connection.rawFragment`/* head issues=${issueCount} */ `,
-                afterQuery:      connection.rawFragment` /* tail */`,
-                afterWithQuery:  connection.rawFragment` /* with-tail */`,
+                beforeQuery: connection.rawFragment`/* head issues=${issueCount} */ `,
+                afterQuery: connection.rawFragment` /* tail */`,
+                afterWithQuery: connection.rawFragment` /* with-tail */`,
             })
 
         expect(queryHasAggregation(query)).toBe(true)
 
         const rows = await query.executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head issues=(select count(id) as result from issue) */  select id as projectId from project where organization_id = ?1 union select project_id as projectId from issue order by projectId  /* tail */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* head issues=(select count(id) as result from issue) */  select id as projectId from project where organization_id = ?1 union select project_id as projectId from issue order by projectId  /* tail */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -365,38 +355,32 @@ describe(ctx.label, () => {
         // control's, and the introspection verdict is the ONLY observable that
         // distinguishes them: the walker is deliberately stricter than the
         // renderer. The compound still returns projects 1, 2 and 3.
-        const expected = [
-            { projectId: 1 },
-            { projectId: 2 },
-            { projectId: 3 },
-        ]
+        const expected = [{ projectId: 1 }, { projectId: 2 }, { projectId: 3 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const issueCount = connection.selectFrom(tIssue)
-            .selectOneColumn(connection.count(tIssue.id))
-            .forUseAsInlineQueryValue()
+        const issueCount = connection.selectFrom(tIssue).selectOneColumn(connection.count(tIssue.id)).forUseAsInlineQueryValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .where(tProject.organizationId.equals(1))
             .select({ projectId: tProject.id })
-            .union(
-                connection.selectFrom(tIssue)
-                    .select({ projectId: tIssue.projectId }),
-            )
+            .union(connection.selectFrom(tIssue).select({ projectId: tIssue.projectId }))
             .orderBy('projectId')
             .customizeQuery({
                 beforeWithQuery: connection.rawFragment`/* with-head issues=${issueCount} */ `,
-                beforeQuery:     connection.rawFragment`/* head */ `,
-                afterQuery:      connection.rawFragment` /* tail */`,
-                afterWithQuery:  connection.rawFragment` /* with-tail */`,
+                beforeQuery: connection.rawFragment`/* head */ `,
+                afterQuery: connection.rawFragment` /* tail */`,
+                afterWithQuery: connection.rawFragment` /* with-tail */`,
             })
 
         expect(queryHasAggregation(query)).toBe(true)
 
         const rows = await query.executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select id as projectId from project where organization_id = ?1 union select project_id as projectId from issue order by projectId  /* tail */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* head */  select id as projectId from project where organization_id = ?1 union select project_id as projectId from issue order by projectId  /* tail */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -412,38 +396,32 @@ describe(ctx.label, () => {
         // three preceding checks do not abandon the traversal. Like
         // `beforeWithQuery`, it renders nothing at a compound root, leaving the
         // verdict as the sole observable. Projects 1, 2 and 3 again.
-        const expected = [
-            { projectId: 1 },
-            { projectId: 2 },
-            { projectId: 3 },
-        ]
+        const expected = [{ projectId: 1 }, { projectId: 2 }, { projectId: 3 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const issueCount = connection.selectFrom(tIssue)
-            .selectOneColumn(connection.count(tIssue.id))
-            .forUseAsInlineQueryValue()
+        const issueCount = connection.selectFrom(tIssue).selectOneColumn(connection.count(tIssue.id)).forUseAsInlineQueryValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .where(tProject.organizationId.equals(1))
             .select({ projectId: tProject.id })
-            .union(
-                connection.selectFrom(tIssue)
-                    .select({ projectId: tIssue.projectId }),
-            )
+            .union(connection.selectFrom(tIssue).select({ projectId: tIssue.projectId }))
             .orderBy('projectId')
             .customizeQuery({
                 beforeWithQuery: connection.rawFragment`/* with-head */ `,
-                beforeQuery:     connection.rawFragment`/* head */ `,
-                afterQuery:      connection.rawFragment` /* tail */`,
-                afterWithQuery:  connection.rawFragment` /* with-tail issues=${issueCount} */`,
+                beforeQuery: connection.rawFragment`/* head */ `,
+                afterQuery: connection.rawFragment` /* tail */`,
+                afterWithQuery: connection.rawFragment` /* with-tail issues=${issueCount} */`,
             })
 
         expect(queryHasAggregation(query)).toBe(true)
 
         const rows = await query.executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select id as projectId from project where organization_id = ?1 union select project_id as projectId from issue order by projectId  /* tail */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* head */  select id as projectId from project where organization_id = ?1 union select project_id as projectId from issue order by projectId  /* tail */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -458,27 +436,23 @@ describe(ctx.label, () => {
         // `order by`, so the walk goes from the second arm straight to the
         // compound's remaining clauses. Without an `order by` the row order is
         // the engine's, so the rows are sorted before comparing.
-        const expected = [
-            { projectId: 1 },
-            { projectId: 2 },
-            { projectId: 3 },
-        ]
+        const expected = [{ projectId: 1 }, { projectId: 2 }, { projectId: 3 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .where(tProject.organizationId.equals(1))
             .select({ projectId: tProject.id })
-            .union(
-                connection.selectFrom(tIssue)
-                    .select({ projectId: tIssue.projectId }),
-            )
+            .union(connection.selectFrom(tIssue).select({ projectId: tIssue.projectId }))
 
         expect(queryHasAggregation(query)).toBe(false)
 
         const rows = await query.executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as projectId from project where organization_id = ?1 union select project_id as projectId from issue"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as projectId from project where organization_id = ?1 union select project_id as projectId from issue"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

@@ -10,7 +10,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('transaction/failed-statement-caught-inside-a-transaction', async () => {
         const connection = ctx.conn
@@ -23,8 +25,12 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             try {
                 await connection.transaction(async () => {
-                    connection.executeAfterNextCommit(() => { events.push('after commit') })
-                    connection.executeAfterNextRollback(() => { events.push('after rollback') })
+                    connection.executeAfterNextCommit(() => {
+                        events.push('after commit')
+                    })
+                    connection.executeAfterNextRollback(() => {
+                        events.push('after rollback')
+                    })
                     sync(connection.insertInto(tProject).set({ name: 'Rolled back', slug: 'rolled-back', organizationId: 1 }).executeInsert())
                     try {
                         // The country US already exists
@@ -37,10 +43,7 @@ describe(ctx.label, () => {
                 caught = e
             }
 
-            const saved = sync(connection.selectFrom(tProject)
-                .where(tProject.slug.equals('rolled-back'))
-                .selectCountAll()
-                .executeSelectOne())
+            const saved = sync(connection.selectFrom(tProject).where(tProject.slug.equals('rolled-back')).selectCountAll().executeSelectOne())
 
             if (ctx.realDbEnabled) {
                 // Only the failed statement is undone: the project is saved, and the transaction commits

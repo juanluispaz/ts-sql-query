@@ -11,14 +11,13 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('is-with-null', async () => {
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.assigneeId.is(null))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        await ctx.conn.selectFrom(tIssue).where(tIssue.assigneeId.is(null)).select({ id: tIssue.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where assignee_id is ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -29,10 +28,7 @@ describe(ctx.label, () => {
 
     test('is-with-value', async () => {
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.assigneeId.is(2))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        await ctx.conn.selectFrom(tIssue).where(tIssue.assigneeId.is(2)).select({ id: tIssue.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where assignee_id is ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -43,10 +39,7 @@ describe(ctx.label, () => {
 
     test('is-not-with-null', async () => {
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.assigneeId.isNot(null))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        await ctx.conn.selectFrom(tIssue).where(tIssue.assigneeId.isNot(null)).select({ id: tIssue.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where assignee_id is not ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -57,10 +50,7 @@ describe(ctx.label, () => {
 
     test('is-not-with-value', async () => {
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.assigneeId.isNot(2))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        await ctx.conn.selectFrom(tIssue).where(tIssue.assigneeId.isNot(2)).select({ id: tIssue.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where assignee_id is not ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -73,10 +63,7 @@ describe(ctx.label, () => {
         // Comparing two columns of the same table; expresses NULL-safe
         // equality between parent_id and assignee_id.
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.assigneeId.is(tIssue.parentId))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        await ctx.conn.selectFrom(tIssue).where(tIssue.assigneeId.is(tIssue.parentId)).select({ id: tIssue.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where assignee_id is parent_id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
@@ -90,7 +77,8 @@ describe(ctx.label, () => {
     test('is-with-null-const-receiver-and-column-operand', async () => {
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(ctx.conn.optionalConst(null, 'string').is(tIssue.body))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -108,7 +96,8 @@ describe(ctx.label, () => {
     test('is-not-with-null-const-receiver-and-column-operand', async () => {
         const expected = [{ id: 2 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(ctx.conn.optionalConst(null, 'string').isNot(tIssue.body))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -128,7 +117,8 @@ describe(ctx.label, () => {
         // distinct from any non-null literal.
         const expected: Array<{ id: number }> = []
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(ctx.conn.optionalConst(null, 'string').is('See ADR-014'))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -149,7 +139,8 @@ describe(ctx.label, () => {
         // non-null literal, so the predicate holds for every row.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(ctx.conn.optionalConst(null, 'string').isNot('See ADR-014'))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -178,15 +169,19 @@ describe(ctx.label, () => {
             { organizationId: 2, userId: 3 },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
-            .innerJoin(tAppUser).on(tAppUser.verified.is(tOrganization.verified))
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
+            .innerJoin(tAppUser)
+            .on(tAppUser.verified.is(tOrganization.verified))
             .select({ organizationId: tOrganization.id, userId: tAppUser.id })
             .orderBy('organizationId')
             .orderBy('userId')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select organization.id as organizationId, app_user.id as userId from organization inner join app_user on app_user.verified is organization.verified order by organizationId, userId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select organization.id as organizationId, app_user.id as userId from organization inner join app_user on app_user.verified is organization.verified order by organizationId, userId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof rows, Array<{ organizationId: number, userId: number }>>>()
+        assertType<Exact<typeof rows, Array<{ organizationId: number; userId: number }>>>()
         expect(rows).toEqual(expected)
     })
 
@@ -197,15 +192,19 @@ describe(ctx.label, () => {
             { organizationId: 2, userId: 2 },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
-            .innerJoin(tAppUser).on(tAppUser.verified.isNot(tOrganization.verified))
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
+            .innerJoin(tAppUser)
+            .on(tAppUser.verified.isNot(tOrganization.verified))
             .select({ organizationId: tOrganization.id, userId: tAppUser.id })
             .orderBy('organizationId')
             .orderBy('userId')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select organization.id as organizationId, app_user.id as userId from organization inner join app_user on app_user.verified is not organization.verified order by organizationId, userId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select organization.id as organizationId, app_user.id as userId from organization inner join app_user on app_user.verified is not organization.verified order by organizationId, userId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof rows, Array<{ organizationId: number, userId: number }>>>()
+        assertType<Exact<typeof rows, Array<{ organizationId: number; userId: number }>>>()
         expect(rows).toEqual(expected)
     })
 })

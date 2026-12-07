@@ -21,7 +21,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('equals-and-not-equals-insensitive-if-value-fire', async () => {
         // Default collation → both sides wrapped in `lower(...)`.
@@ -34,9 +36,9 @@ describe(ctx.label, () => {
 
         const wanted: string | undefined = 'ADA@ACME.TEST'
         const exclude: string | undefined = 'GRACE@ACME.TEST'
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.equalsInsensitiveIfValue(wanted)
-                .and(tAppUser.email.notEqualsInsensitiveIfValue(exclude)))
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
+            .where(tAppUser.email.equalsInsensitiveIfValue(wanted).and(tAppUser.email.notEqualsInsensitiveIfValue(exclude)))
             .select({ id: tAppUser.id })
             .orderBy('id')
             .executeSelectMany()
@@ -56,18 +58,14 @@ describe(ctx.label, () => {
     test('equals-insensitive-if-value-skips-on-undefined', async () => {
         // Both IfValue predicates elide on undefined; no `lower(...)`
         // wrappers in the emitted WHERE.
-        const expected = [
-            { id: 1 },
-            { id: 2 },
-            { id: 3 },
-        ]
+        const expected = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
 
         const wanted: string | undefined = undefined
         const exclude: string | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.equalsInsensitiveIfValue(wanted)
-                .and(tAppUser.email.notEqualsInsensitiveIfValue(exclude)))
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
+            .where(tAppUser.email.equalsInsensitiveIfValue(wanted).and(tAppUser.email.notEqualsInsensitiveIfValue(exclude)))
             .select({ id: tAppUser.id })
             .orderBy('id')
             .executeSelectMany()
@@ -89,14 +87,16 @@ describe(ctx.label, () => {
 
         const include: string | undefined = '%ACME%'
         const exclude: string | undefined = '%GRACE%'
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.likeInsensitiveIfValue(include)
-                .and(tAppUser.email.notLikeInsensitiveIfValue(exclude)))
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
+            .where(tAppUser.email.likeInsensitiveIfValue(include).and(tAppUser.email.notLikeInsensitiveIfValue(exclude)))
             .select({ id: tAppUser.id })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where lower(email) like lower(?1) escape '\\' and lower(email) not like lower(?2) escape '\\' order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from app_user where lower(email) like lower(?1) escape '\\' and lower(email) not like lower(?2) escape '\\' order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "%ACME%",
@@ -117,14 +117,16 @@ describe(ctx.label, () => {
 
         const prefix: string | undefined = 'ADA'
         const suffix: string | undefined = 'TEST'
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.startsWithInsensitiveIfValue(prefix)
-                .and(tAppUser.email.endsWithInsensitiveIfValue(suffix)))
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
+            .where(tAppUser.email.startsWithInsensitiveIfValue(prefix).and(tAppUser.email.endsWithInsensitiveIfValue(suffix)))
             .select({ id: tAppUser.id })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where lower(email) like lower(?1 || '%') escape '\\' and lower(email) like lower('%' || ?2) escape '\\' order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from app_user where lower(email) like lower(?1 || '%') escape '\\' and lower(email) like lower('%' || ?2) escape '\\' order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "ADA",
@@ -145,14 +147,16 @@ describe(ctx.label, () => {
 
         const noPrefix: string | undefined = 'ADA'
         const noSuffix: string | undefined = 'GLOBEX.TEST'
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.notStartsWithInsensitiveIfValue(noPrefix)
-                .and(tAppUser.email.notEndsWithInsensitiveIfValue(noSuffix)))
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
+            .where(tAppUser.email.notStartsWithInsensitiveIfValue(noPrefix).and(tAppUser.email.notEndsWithInsensitiveIfValue(noSuffix)))
             .select({ id: tAppUser.id })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where lower(email) not like lower(?1 || '%') escape '\\' and lower(email) not like lower('%' || ?2) escape '\\' order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from app_user where lower(email) not like lower(?1 || '%') escape '\\' and lower(email) not like lower('%' || ?2) escape '\\' order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "ADA",
@@ -173,14 +177,16 @@ describe(ctx.label, () => {
 
         const include: string | undefined = 'ACME'
         const exclude: string | undefined = 'GRACE'
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.containsInsensitiveIfValue(include)
-                .and(tAppUser.email.notContainsInsensitiveIfValue(exclude)))
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
+            .where(tAppUser.email.containsInsensitiveIfValue(include).and(tAppUser.email.notContainsInsensitiveIfValue(exclude)))
             .select({ id: tAppUser.id })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where lower(email) like lower('%' || ?1 || '%') escape '\\' and lower(email) not like lower('%' || ?2 || '%') escape '\\' order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from app_user where lower(email) like lower('%' || ?1 || '%') escape '\\' and lower(email) not like lower('%' || ?2 || '%') escape '\\' order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "ACME",
@@ -201,9 +207,9 @@ describe(ctx.label, () => {
 
         const include: string | undefined = 'ACME'
         const exclude: string | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.containsInsensitiveIfValue(include)
-                .and(tAppUser.email.notContainsInsensitiveIfValue(exclude)))
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
+            .where(tAppUser.email.containsInsensitiveIfValue(include).and(tAppUser.email.notContainsInsensitiveIfValue(exclude)))
             .select({ id: tAppUser.id })
             .orderBy('id')
             .executeSelectMany()

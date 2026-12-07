@@ -23,14 +23,31 @@ import { ComparableType, EqualableType, IntegersType, LocalDateTimesType, LocalT
 import type { SqlDataType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class WorklogActivityType extends EnumType<WorklogActivity, 'WorklogActivity'> { static override readonly type = 'WorklogActivity'; static override readonly values = ['coding', 'review', 'meeting'] as const }
-abstract class ReleaseChannelType extends EqualableType<ReleaseChannel, 'ReleaseChannel'> { static override readonly type = 'ReleaseChannel' }
-abstract class SemverType extends ComparableType<string, 'Semver'> { static override readonly type = 'Semver' }
-abstract class ReleaseTagType extends IntegersType<number, 'ReleaseTag'> { static override readonly type = 'ReleaseTag' }
-abstract class MoneyType extends RealsType<number, 'Money'> { static override readonly type = 'Money' }
-abstract class SigningKeyType extends UuidsType<string, 'SigningKey'> { static override readonly type = 'SigningKey' }
-abstract class CutoffClockType extends LocalTimesType<Date, 'CutoffClock'> { static override readonly type = 'CutoffClock' }
-abstract class SignOffStampType extends LocalDateTimesType<Date, 'SignOffStamp'> { static override readonly type = 'SignOffStamp' }
+abstract class WorklogActivityType extends EnumType<WorklogActivity, 'WorklogActivity'> {
+    static override readonly type = 'WorklogActivity'
+    static override readonly values = ['coding', 'review', 'meeting'] as const
+}
+abstract class ReleaseChannelType extends EqualableType<ReleaseChannel, 'ReleaseChannel'> {
+    static override readonly type = 'ReleaseChannel'
+}
+abstract class SemverType extends ComparableType<string, 'Semver'> {
+    static override readonly type = 'Semver'
+}
+abstract class ReleaseTagType extends IntegersType<number, 'ReleaseTag'> {
+    static override readonly type = 'ReleaseTag'
+}
+abstract class MoneyType extends RealsType<number, 'Money'> {
+    static override readonly type = 'Money'
+}
+abstract class SigningKeyType extends UuidsType<string, 'SigningKey'> {
+    static override readonly type = 'SigningKey'
+}
+abstract class CutoffClockType extends LocalTimesType<Date, 'CutoffClock'> {
+    static override readonly type = 'CutoffClock'
+}
+abstract class SignOffStampType extends LocalDateTimesType<Date, 'SignOffStamp'> {
+    static override readonly type = 'SignOffStamp'
+}
 
 const UUID_V = '0a8f9c1e-1111-4222-8333-444455556666'
 
@@ -50,21 +67,26 @@ const bracketAdapter: TypeAdapter = {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('required-const/int-double-bigint-boolean', async () => {
         // The int/double/bigint/boolean arms of const — the emitted SQL/cast
         // and the REQUIRED leaf type (no `?`).
         const expected = { i: 7, d: 1.5, bi: 9n, b: true }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFromNoTable()
-            .select({
-                i:  ctx.conn.const(7, 'int'),
-                d:  ctx.conn.const(1.5, 'double'),
-                bi: ctx.conn.const(9n, 'bigint'),
-                b:  ctx.conn.const(true, 'boolean'),
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFromNoTable()
+                .select({
+                    i: ctx.conn.const(7, 'int'),
+                    d: ctx.conn.const(1.5, 'double'),
+                    bi: ctx.conn.const(9n, 'bigint'),
+                    b: ctx.conn.const(true, 'boolean'),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 as i, ?2 as d, ?3 as bi, ?4 as b"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -84,14 +106,17 @@ describe(ctx.label, () => {
         // resolve to their underlying TS type, all REQUIRED.
         const expected = { u: UUID_V, e: 'coding' as WorklogActivity, c: 'stable' as ReleaseChannel, cc: '1.2.0' }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFromNoTable()
-            .select({
-                u:  ctx.conn.const(UUID_V, 'uuid'),
-                e:  ctx.conn.const('coding', WorklogActivityType),
-                c:  ctx.conn.const('stable', ReleaseChannelType),
-                cc: ctx.conn.const('1.2.0', SemverType),
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFromNoTable()
+                .select({
+                    u: ctx.conn.const(UUID_V, 'uuid'),
+                    e: ctx.conn.const('coding', WorklogActivityType),
+                    c: ctx.conn.const('stable', ReleaseChannelType),
+                    cc: ctx.conn.const('1.2.0', SemverType),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 as u, ?2 as e, ?3 as c, ?4 as cc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -111,13 +136,16 @@ describe(ctx.label, () => {
         // all REQUIRED.
         const expected = { ci: 7, cd: 1.5, cu: UUID_V }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFromNoTable()
-            .select({
-                ci: ctx.conn.const(7, ReleaseTagType),
-                cd: ctx.conn.const(1.5, MoneyType),
-                cu: ctx.conn.const(UUID_V, SigningKeyType),
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFromNoTable()
+                .select({
+                    ci: ctx.conn.const(7, ReleaseTagType),
+                    cd: ctx.conn.const(1.5, MoneyType),
+                    cu: ctx.conn.const(UUID_V, SigningKeyType),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 as ci, ?2 as cd, ?3 as cu"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -135,18 +163,21 @@ describe(ctx.label, () => {
         // LocalDateTimesType (-> Date), all REQUIRED. These four round-trip a
         // const value cleanly on every engine. A time-only value sits on
         // 1970-01-01.
-        const lt  = new Date(Date.UTC(1970, 0, 1, 17, 0, 0))
+        const lt = new Date(Date.UTC(1970, 0, 1, 17, 0, 0))
         const ldt = new Date(Date.UTC(2024, 0, 14, 12, 30, 0))
         const expected = { lt, ldt, clt: lt, cldt: ldt }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFromNoTable()
-            .select({
-                lt:   ctx.conn.const(lt, 'localTime'),
-                ldt:  ctx.conn.const(ldt, 'localDateTime'),
-                clt:  ctx.conn.const(lt, CutoffClockType),
-                cldt: ctx.conn.const(ldt, SignOffStampType),
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFromNoTable()
+                .select({
+                    lt: ctx.conn.const(lt, 'localTime'),
+                    ldt: ctx.conn.const(ldt, 'localDateTime'),
+                    clt: ctx.conn.const(lt, CutoffClockType),
+                    cldt: ctx.conn.const(ldt, SignOffStampType),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 as lt, ?2 as ldt, ?3 as clt, ?4 as cldt"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -156,9 +187,17 @@ describe(ctx.label, () => {
             "2024-01-14 12:30:00.000",
           ]
         `)
-        assertType<Exact<typeof row, {
-            lt: Date; ldt: Date; clt: Date; cldt: Date
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    lt: Date
+                    ldt: Date
+                    clt: Date
+                    cldt: Date
+                }
+            >
+        >()
         expect(row).toEqual(expected)
     })
 
@@ -169,9 +208,12 @@ describe(ctx.label, () => {
         // the RAW value 'hello', so the bracket is the observable proof the adapter
         // ran.
         ctx.mockNext('hello')
-        const v = sync(ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const('hello', 'string', bracketAdapter))
-            .executeSelectOne())
+        const v = sync(
+            ctx.conn
+                .selectFromNoTable()
+                .selectOneColumn(ctx.conn.const('hello', 'string', bracketAdapter))
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -189,11 +231,14 @@ describe(ctx.label, () => {
         const currentUserId = 2
         const expected = [{ id: 1, name: 'Marketing site' }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tProject)
-            .where(ctx.conn.const(currentUserId, 'int').isNull().or(tProject.id.equals(1)).and(ctx.conn.const(currentUserId, 'int').isNotNull()))
-            .select({ id: tProject.id, name: tProject.name })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProject)
+                .where(ctx.conn.const(currentUserId, 'int').isNull().or(tProject.id.equals(1)).and(ctx.conn.const(currentUserId, 'int').isNotNull()))
+                .select({ id: tProject.id, name: tProject.name })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from project where id = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -214,9 +259,7 @@ describe(ctx.label, () => {
         }
         const pos = 9_999_999_999n as AuditPosition
         ctx.mockNext('9999999999')
-        const result = sync(ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const(pos, AuditPositionType))
-            .executeSelectOne())
+        const result = sync(ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const(pos, AuditPositionType)).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

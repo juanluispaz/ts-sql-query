@@ -25,7 +25,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('insert-value-allow-when-true-passes', async () => {
         // INSERT … VALUES (…) — the gated value source rides through
@@ -33,12 +35,11 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            const query = connection.insertInto(tProject)
-                .values({
-                    organizationId: 1,
-                    name:           connection.const('Insert Gated v1', 'string').allowWhen(true, 'insert-value gate'),
-                    slug:           'insert-gated-v1',
-                })
+            const query = connection.insertInto(tProject).values({
+                organizationId: 1,
+                name: connection.const('Insert Gated v1', 'string').allowWhen(true, 'insert-value gate'),
+                slug: 'insert-gated-v1',
+            })
 
             expect(isQueryAllowed(query)).toBe(true)
 
@@ -64,12 +65,11 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const query = connection.insertInto(tProject)
-                .values({
-                    organizationId: 1,
-                    name:           connection.const('blocked', 'string').allowWhen(false, 'insert-value gate blocks'),
-                    slug:           'blocked',
-                })
+            const query = connection.insertInto(tProject).values({
+                organizationId: 1,
+                name: connection.const('blocked', 'string').allowWhen(false, 'insert-value gate blocks'),
+                slug: 'blocked',
+            })
 
             expect(isQueryAllowed(query)).toBe(false)
 
@@ -89,7 +89,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            const query = connection.update(tProject)
+            const query = connection
+                .update(tProject)
                 .set({
                     name: tProject.name.concat(' / updated').allowWhen(true, 'update-set gate'),
                 })
@@ -117,7 +118,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const query = connection.update(tProject)
+            const query = connection
+                .update(tProject)
                 .set({
                     name: tProject.name.concat(' / nope').allowWhen(false, 'update-set gate blocks'),
                 })
@@ -141,9 +143,7 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const query = connection.update(tProject)
-                .set({ name: 'unused' })
-                .where(tProject.id.equals(1).allowWhen(false, 'update-where gate blocks'))
+            const query = connection.update(tProject).set({ name: 'unused' }).where(tProject.id.equals(1).allowWhen(false, 'update-where gate blocks'))
 
             expect(isQueryAllowed(query)).toBe(false)
 
@@ -162,9 +162,7 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            const query = connection.update(tProject)
-                .set({ name: 'updated-name' })
-                .where(tProject.id.equals(1).allowWhen(true, 'update-where gate'))
+            const query = connection.update(tProject).set({ name: 'updated-name' }).where(tProject.id.equals(1).allowWhen(true, 'update-where gate'))
 
             expect(isQueryAllowed(query)).toBe(true)
 
@@ -188,8 +186,7 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const query = connection.deleteFrom(tIssue)
-                .where(tIssue.id.equals(99999).allowWhen(false, 'delete-where gate blocks'))
+            const query = connection.deleteFrom(tIssue).where(tIssue.id.equals(99999).allowWhen(false, 'delete-where gate blocks'))
 
             expect(isQueryAllowed(query)).toBe(false)
 
@@ -209,8 +206,7 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            const query = connection.deleteFrom(tIssue)
-                .where(tIssue.id.equals(99999).allowWhen(true, 'delete-where gate'))
+            const query = connection.deleteFrom(tIssue).where(tIssue.id.equals(99999).allowWhen(true, 'delete-where gate'))
 
             expect(isQueryAllowed(query)).toBe(true)
 
@@ -236,11 +232,9 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const query = connection.deleteFrom(tIssue)
-                .where(tIssue.projectId.in(
-                    connection.selectFrom(tProject)
-                        .selectOneColumn(tProject.id.allowWhen(false, 'delete-subquery gate blocks')),
-                ))
+            const query = connection
+                .deleteFrom(tIssue)
+                .where(tIssue.projectId.in(connection.selectFrom(tProject).selectOneColumn(tProject.id.allowWhen(false, 'delete-subquery gate blocks'))))
 
             expect(isQueryAllowed(query)).toBe(false)
 
@@ -261,14 +255,18 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const query = connection.update(tIssue)
+            const query = connection
+                .update(tIssue)
                 .set({ status: 'archived' })
-                .where(connection.exists(
-                    connection.subSelectUsing(tIssue)
-                        .from(tProject)
-                        .where(tProject.id.equals(tIssue.projectId))
-                        .selectOneColumn(tProject.id.allowWhen(false, 'update-subquery gate blocks')),
-                ))
+                .where(
+                    connection.exists(
+                        connection
+                            .subSelectUsing(tIssue)
+                            .from(tProject)
+                            .where(tProject.id.equals(tIssue.projectId))
+                            .selectOneColumn(tProject.id.allowWhen(false, 'update-subquery gate blocks')),
+                    ),
+                )
 
             expect(isQueryAllowed(query)).toBe(false)
 
@@ -290,8 +288,9 @@ describe(ctx.label, () => {
         // UPDATE (MySQL): the introspection walker traverses the
         // configured columns regardless of dialect typing.
         const connection = ctx.conn
-        const query = (connection.update(tIssue).set({ status: 'archived' }).where(tIssue.id.equals(1)) as any)
-            .returning({ id: tIssue.id.allowWhen(false, 'update-returning gate blocks') })
+        const query = (connection.update(tIssue).set({ status: 'archived' }).where(tIssue.id.equals(1)) as any).returning({
+            id: tIssue.id.allowWhen(false, 'update-returning gate blocks'),
+        })
         expect(isQueryAllowed(query)).toBe(false)
     })
 
@@ -301,8 +300,9 @@ describe(ctx.label, () => {
         // `as any` covers cells where DELETE RETURNING is narrowed to
         // `never` (MySQL today).
         const connection = ctx.conn
-        const query = (connection.deleteFrom(tIssue).where(tIssue.id.equals(1)) as any)
-            .returning({ id: tIssue.id.allowWhen(false, 'delete-returning gate blocks') })
+        const query = (connection.deleteFrom(tIssue).where(tIssue.id.equals(1)) as any).returning({
+            id: tIssue.id.allowWhen(false, 'delete-returning gate blocks'),
+        })
         expect(isQueryAllowed(query)).toBe(false)
     })
 
@@ -315,7 +315,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const query = connection.update(tIssue)
+            const query = connection
+                .update(tIssue)
                 .set({ status: 'archived' })
                 .where(tIssue.id.equals(1))
                 .customizeQuery({
@@ -341,7 +342,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const query = connection.deleteFrom(tIssue)
+            const query = connection
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .customizeQuery({
                     afterQuery: connection.rawFragment` /* gated ${tIssue.id.allowWhen(false, 'delete-customize gate blocks')} */`,
@@ -365,7 +367,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const query = connection.insertInto(tProject)
+            const query = connection
+                .insertInto(tProject)
                 .values({ organizationId: 1, name: 'x', slug: 'insert-customize-gate' })
                 .customizeQuery({
                     afterQuery: connection.rawFragment` /* gated ${tProject.id.allowWhen(false, 'insert-customize gate blocks')} */`,
@@ -389,8 +392,9 @@ describe(ctx.label, () => {
         // `.returning(...)` is typed `never` on INSERT (MySQL); the introspection
         // walker traverses the configured columns regardless of dialect typing.
         const connection = ctx.conn
-        const query = (connection.insertInto(tProject).values({ organizationId: 1, name: 'x', slug: 'insert-returning-gate' }) as any)
-            .returning({ id: tProject.id.allowWhen(false, 'insert-returning gate blocks') })
+        const query = (connection.insertInto(tProject).values({ organizationId: 1, name: 'x', slug: 'insert-returning-gate' }) as any).returning({
+            id: tProject.id.allowWhen(false, 'insert-returning gate blocks'),
+        })
         expect(isQueryAllowed(query)).toBe(false)
     })
 
@@ -398,11 +402,10 @@ describe(ctx.label, () => {
         // A gated value source in ONE of the rows of a multi-row `.values([...])`
         // insert must report the query disallowed.
         const connection = ctx.conn
-        const query = connection.insertInto(tProject)
-            .values([
-                { organizationId: 1, name: 'row1', slug: 'insert-multi-gate-1' },
-                { organizationId: 1, name: connection.const('row2', 'string').allowWhen(false, 'insert-multi-row gate blocks'), slug: 'insert-multi-gate-2' },
-            ])
+        const query = connection.insertInto(tProject).values([
+            { organizationId: 1, name: 'row1', slug: 'insert-multi-gate-1' },
+            { organizationId: 1, name: connection.const('row2', 'string').allowWhen(false, 'insert-multi-row gate blocks'), slug: 'insert-multi-gate-2' },
+        ])
         expect(isQueryAllowed(query)).toBe(false)
     })
 
@@ -415,7 +418,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const source = connection.selectFrom(tProject)
+            const source = connection
+                .selectFrom(tProject)
                 .where(tProject.id.equals(1))
                 .select({
                     organizationId: tProject.organizationId,
@@ -446,7 +450,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const query = connection.insertInto(tProject)
+            const query = connection
+                .insertInto(tProject)
                 .values({ organizationId: 1, name: 'x', slug: 'insert-before-query-gate' })
                 .customizeQuery({
                     beforeQuery: connection.rawFragment`/* gated ${tProject.id.allowWhen(false, 'insert-before-query gate blocks')} */ `,
@@ -471,7 +476,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const query = connection.insertInto(tProject)
+            const query = connection
+                .insertInto(tProject)
                 .values({ organizationId: 1, name: 'x', slug: 'insert-after-insert-keyword-gate' })
                 .customizeQuery({
                     afterInsertKeyword: connection.rawFragment` /* gated ${tProject.id.allowWhen(false, 'insert-after-insert-keyword gate blocks')} */`,

@@ -23,7 +23,9 @@ async function rejectionOf(query: Promise<unknown>): Promise<boolean> {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('the-total-in-days-or-a-unit-of-time', async () => {
         ctx.mockNext([
@@ -31,7 +33,8 @@ describe(ctx.label, () => {
             { id: 2, days: -1.0833333333333333, hours: -26 },
             { id: 3, days: 0.0625, hours: 1.5 },
         ])
-        const rows = await ctx.conn.selectFrom(tDurationValue)
+        const rows = await ctx.conn
+            .selectFrom(tDurationValue)
             .select({
                 id: tDurationValue.id,
                 days: tDurationValue.span.total('day'),
@@ -39,10 +42,12 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, tsq_duration_total(tsq_duration_part(span, 'M'), tsq_duration_part(span, 'weeks'), tsq_duration_part(span, 'days'), tsq_duration_part(span, 'S'), tsq_duration_part(span, 'N'), 0, 0, 0, 'day') as days, tsq_duration_total(tsq_duration_part(span, 'M'), tsq_duration_part(span, 'weeks'), tsq_duration_part(span, 'days'), tsq_duration_part(span, 'S'), tsq_duration_part(span, 'N'), 0, 0, 0, 'hour') as hours from duration_value order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, tsq_duration_total(tsq_duration_part(span, 'M'), tsq_duration_part(span, 'weeks'), tsq_duration_part(span, 'days'), tsq_duration_part(span, 'S'), tsq_duration_part(span, 'N'), 0, 0, 0, 'day') as days, tsq_duration_total(tsq_duration_part(span, 'M'), tsq_duration_part(span, 'weeks'), tsq_duration_part(span, 'days'), tsq_duration_part(span, 'S'), tsq_duration_part(span, 'N'), 0, 0, 0, 'hour') as hours from duration_value order by id"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; days: number; hours: number }>>>()
-        expect(rows.map(row => [row.id, row.days, row.hours])).toEqual([
+        expect(rows.map((row) => [row.id, row.days, row.hours])).toEqual([
             [1, 3.1702174652777777, 76.08521916666666],
             [2, -1.0833333333333333, -26],
             [3, 0.0625, 1.5],
@@ -54,7 +59,8 @@ describe(ctx.label, () => {
             { id: 2, minutes: -1560, milliseconds: -93600000 },
             { id: 3, minutes: 90, milliseconds: 5400000 },
         ])
-        const rows = await ctx.conn.selectFrom(tDurationValue)
+        const rows = await ctx.conn
+            .selectFrom(tDurationValue)
             .where(tDurationValue.id.greaterThan(1))
             .select({
                 id: tDurationValue.id,
@@ -63,14 +69,16 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, tsq_duration_total(tsq_duration_part(span_text, 'M'), tsq_duration_part(span_text, 'weeks'), tsq_duration_part(span_text, 'days'), tsq_duration_part(span_text, 'S'), tsq_duration_part(span_text, 'N'), 0, 0, 0, 'minute') as minutes, tsq_duration_total(tsq_duration_part(span_text, 'M'), tsq_duration_part(span_text, 'weeks'), tsq_duration_part(span_text, 'days'), tsq_duration_part(span_text, 'S'), tsq_duration_part(span_text, 'N'), 0, 0, 0, 'millisecond') as milliseconds from duration_value where id > ?1 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, tsq_duration_total(tsq_duration_part(span_text, 'M'), tsq_duration_part(span_text, 'weeks'), tsq_duration_part(span_text, 'days'), tsq_duration_part(span_text, 'S'), tsq_duration_part(span_text, 'N'), 0, 0, 0, 'minute') as minutes, tsq_duration_total(tsq_duration_part(span_text, 'M'), tsq_duration_part(span_text, 'weeks'), tsq_duration_part(span_text, 'days'), tsq_duration_part(span_text, 'S'), tsq_duration_part(span_text, 'N'), 0, 0, 0, 'millisecond') as milliseconds from duration_value where id > ?1 order by id"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "1",
           ]
         `)
         assertType<Exact<(typeof rows)[number]['minutes'], number | undefined>>()
-        expect(rows.map(row => [row.id, row.minutes, row.milliseconds])).toEqual([
+        expect(rows.map((row) => [row.id, row.minutes, row.milliseconds])).toEqual([
             [2, -1560, -93600000],
             [3, 90, 5400000],
         ])
@@ -79,11 +87,16 @@ describe(ctx.label, () => {
     test('a-duration-with-months-without-a-date-of-reference-fails-the-query', async () => {
         // P1Y2M3DT4H5M6.789S has years and months: Temporal can't total it without a date of reference
         ctx.mockNext([{ id: 1, days: 428 }])
-        const rejected = await rejectionOf(ctx.conn.selectFrom(tDurationValue)
-            .where(tDurationValue.id.equals(1))
-            .select({ id: tDurationValue.id, days: tDurationValue.spanText.total('days') })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, tsq_duration_total(tsq_duration_part(span_text, 'M'), tsq_duration_part(span_text, 'weeks'), tsq_duration_part(span_text, 'days'), tsq_duration_part(span_text, 'S'), tsq_duration_part(span_text, 'N'), 0, 0, 0, 'day') as days from duration_value where id = ?1"`)
+        const rejected = await rejectionOf(
+            ctx.conn
+                .selectFrom(tDurationValue)
+                .where(tDurationValue.id.equals(1))
+                .select({ id: tDurationValue.id, days: tDurationValue.spanText.total('days') })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, tsq_duration_total(tsq_duration_part(span_text, 'M'), tsq_duration_part(span_text, 'weeks'), tsq_duration_part(span_text, 'days'), tsq_duration_part(span_text, 'S'), tsq_duration_part(span_text, 'N'), 0, 0, 0, 'day') as days from duration_value where id = ?1"`,
+        )
         expect(rejected).toBe(ctx.realDbEnabled)
     })
 
@@ -93,7 +106,8 @@ describe(ctx.label, () => {
             { id: 2, months: 0.0010775862068965517, weeks: 0.004464285714285714, years: 0.00008538251366120219, hours: 0.75 },
             { id: 3, months: 0.06451612903225806, weeks: 0.2857142857142857, years: 0.005479452054794521, hours: 48 },
         ])
-        const rows = await ctx.conn.selectFrom(tRelease)
+        const rows = await ctx.conn
+            .selectFrom(tRelease)
             .select({
                 id: tRelease.id,
                 months: tRelease.rolloutTime.total({ unit: 'month', relativeTo: tRelease.releasedOn }),
@@ -104,10 +118,12 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, tsq_duration_total(tsq_duration_part(rollout_time, 'M'), tsq_duration_part(rollout_time, 'weeks'), tsq_duration_part(rollout_time, 'days'), tsq_duration_part(rollout_time, 'S'), tsq_duration_part(rollout_time, 'N'), cast(strftime('%Y', released_on) as integer), cast(strftime('%m', released_on) as integer), cast(strftime('%d', released_on) as integer), 'month') as months, tsq_duration_total(tsq_duration_part(rollout_time, 'M'), tsq_duration_part(rollout_time, 'weeks'), tsq_duration_part(rollout_time, 'days'), tsq_duration_part(rollout_time, 'S'), tsq_duration_part(rollout_time, 'N'), cast(strftime('%Y', published_at) as integer), cast(strftime('%m', published_at) as integer), cast(strftime('%d', published_at) as integer), 'week') as weeks, tsq_duration_total(tsq_duration_part(rollout_time, 'M'), tsq_duration_part(rollout_time, 'weeks'), tsq_duration_part(rollout_time, 'days'), tsq_duration_part(rollout_time, 'S'), tsq_duration_part(rollout_time, 'N'), cast(strftime('%Y', released_on) as integer), cast(strftime('%m', released_on) as integer), cast(strftime('%d', released_on) as integer), 'year') as years, tsq_duration_total(tsq_duration_part(rollout_time, 'M'), tsq_duration_part(rollout_time, 'weeks'), tsq_duration_part(rollout_time, 'days'), tsq_duration_part(rollout_time, 'S'), tsq_duration_part(rollout_time, 'N'), cast(strftime('%Y', released_on) as integer), cast(strftime('%m', released_on) as integer), cast(strftime('%d', released_on) as integer), 'hour') as hours from project_release order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, tsq_duration_total(tsq_duration_part(rollout_time, 'M'), tsq_duration_part(rollout_time, 'weeks'), tsq_duration_part(rollout_time, 'days'), tsq_duration_part(rollout_time, 'S'), tsq_duration_part(rollout_time, 'N'), cast(strftime('%Y', released_on) as integer), cast(strftime('%m', released_on) as integer), cast(strftime('%d', released_on) as integer), 'month') as months, tsq_duration_total(tsq_duration_part(rollout_time, 'M'), tsq_duration_part(rollout_time, 'weeks'), tsq_duration_part(rollout_time, 'days'), tsq_duration_part(rollout_time, 'S'), tsq_duration_part(rollout_time, 'N'), cast(strftime('%Y', published_at) as integer), cast(strftime('%m', published_at) as integer), cast(strftime('%d', published_at) as integer), 'week') as weeks, tsq_duration_total(tsq_duration_part(rollout_time, 'M'), tsq_duration_part(rollout_time, 'weeks'), tsq_duration_part(rollout_time, 'days'), tsq_duration_part(rollout_time, 'S'), tsq_duration_part(rollout_time, 'N'), cast(strftime('%Y', released_on) as integer), cast(strftime('%m', released_on) as integer), cast(strftime('%d', released_on) as integer), 'year') as years, tsq_duration_total(tsq_duration_part(rollout_time, 'M'), tsq_duration_part(rollout_time, 'weeks'), tsq_duration_part(rollout_time, 'days'), tsq_duration_part(rollout_time, 'S'), tsq_duration_part(rollout_time, 'N'), cast(strftime('%Y', released_on) as integer), cast(strftime('%m', released_on) as integer), cast(strftime('%d', released_on) as integer), 'hour') as hours from project_release order by id"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`[]`)
         assertType<Exact<(typeof rows)[number]['months'], number | undefined>>()
-        expect(rows.map(row => [row.id, row.months, row.weeks, row.years, row.hours])).toEqual([
+        expect(rows.map((row) => [row.id, row.months, row.weeks, row.years, row.hours])).toEqual([
             [1, 0.04838709677419355, 0.21428571428571427, 0.004098360655737705, 36],
             [2, 0.0010775862068965517, 0.004464285714285714, 0.00008538251366120219, 0.75],
             [3, 0.06451612903225806, 0.2857142857142857, 0.005479452054794521, 48],
@@ -116,8 +132,13 @@ describe(ctx.label, () => {
 
     test('the-total-of-a-duration-of-years-and-months', async () => {
         // P1Y2M from January 31, 2024 lands on March 31, 2025: 425 days
-        ctx.mockNext([{ id: 1, days: 425, months: 14 }, { id: 2, days: null, months: null }, { id: 3, days: null, months: null }])
-        const rows = await ctx.conn.selectFrom(tDurationValue)
+        ctx.mockNext([
+            { id: 1, days: 425, months: 14 },
+            { id: 2, days: null, months: null },
+            { id: 3, days: null, months: null },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tDurationValue)
             .select({
                 id: tDurationValue.id,
                 days: tDurationValue.spanCalendar.total({ unit: 'days', relativeTo: Temporal.PlainDate.from('2024-01-31') }),
@@ -125,10 +146,16 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, tsq_duration_total(tsq_duration_part(span_calendar, 'M'), tsq_duration_part(span_calendar, 'weeks'), tsq_duration_part(span_calendar, 'days'), tsq_duration_part(span_calendar, 'S'), tsq_duration_part(span_calendar, 'N'), 2024, 1, 31, 'day') as days, tsq_duration_total(tsq_duration_part(span_calendar, 'M'), tsq_duration_part(span_calendar, 'weeks'), tsq_duration_part(span_calendar, 'days'), tsq_duration_part(span_calendar, 'S'), tsq_duration_part(span_calendar, 'N'), 2024, 1, 31, 'month') as months from duration_value order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, tsq_duration_total(tsq_duration_part(span_calendar, 'M'), tsq_duration_part(span_calendar, 'weeks'), tsq_duration_part(span_calendar, 'days'), tsq_duration_part(span_calendar, 'S'), tsq_duration_part(span_calendar, 'N'), 2024, 1, 31, 'day') as days, tsq_duration_total(tsq_duration_part(span_calendar, 'M'), tsq_duration_part(span_calendar, 'weeks'), tsq_duration_part(span_calendar, 'days'), tsq_duration_part(span_calendar, 'S'), tsq_duration_part(span_calendar, 'N'), 2024, 1, 31, 'month') as months from duration_value order by id"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`[]`)
         assertType<Exact<(typeof rows)[number]['days'], number | undefined>>()
-        expect(rows.map(row => [row.id, row.days, row.months])).toEqual([[1, 425, 14], [2, undefined, undefined], [3, undefined, undefined]])
+        expect(rows.map((row) => [row.id, row.days, row.months])).toEqual([
+            [1, 425, 14],
+            [2, undefined, undefined],
+            [3, undefined, undefined],
+        ])
     })
 
     test('the-total-from-a-date-given', async () => {
@@ -138,7 +165,8 @@ describe(ctx.label, () => {
             { id: 2, months: -0.03494623655913978, days: -1.0833333333333333, years: -0.0029680365296803654 },
             { id: 3, months: 0.0021551724137931034, days: 0.0625, years: 0.00017076502732240437 },
         ])
-        const rows = await ctx.conn.selectFrom(tDurationValue)
+        const rows = await ctx.conn
+            .selectFrom(tDurationValue)
             .select({
                 id: tDurationValue.id,
                 months: tDurationValue.spanText.total({ unit: 'month', relativeTo: Temporal.PlainDate.from('2024-01-31') }),
@@ -148,10 +176,12 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, tsq_duration_total(tsq_duration_part(span_text, 'M'), tsq_duration_part(span_text, 'weeks'), tsq_duration_part(span_text, 'days'), tsq_duration_part(span_text, 'S'), tsq_duration_part(span_text, 'N'), 2024, 1, 31, 'month') as months, tsq_duration_total(tsq_duration_part(span_text, 'M'), tsq_duration_part(span_text, 'weeks'), tsq_duration_part(span_text, 'days'), tsq_duration_part(span_text, 'S'), tsq_duration_part(span_text, 'N'), 2024, 1, 31, 'day') as days, tsq_duration_total(tsq_duration_part(span_text, 'M'), tsq_duration_part(span_text, 'weeks'), tsq_duration_part(span_text, 'days'), tsq_duration_part(span_text, 'S'), tsq_duration_part(span_text, 'N'), 2024, 1, 31, 'year') as years from duration_value order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, tsq_duration_total(tsq_duration_part(span_text, 'M'), tsq_duration_part(span_text, 'weeks'), tsq_duration_part(span_text, 'days'), tsq_duration_part(span_text, 'S'), tsq_duration_part(span_text, 'N'), 2024, 1, 31, 'month') as months, tsq_duration_total(tsq_duration_part(span_text, 'M'), tsq_duration_part(span_text, 'weeks'), tsq_duration_part(span_text, 'days'), tsq_duration_part(span_text, 'S'), tsq_duration_part(span_text, 'N'), 2024, 1, 31, 'day') as days, tsq_duration_total(tsq_duration_part(span_text, 'M'), tsq_duration_part(span_text, 'weeks'), tsq_duration_part(span_text, 'days'), tsq_duration_part(span_text, 'S'), tsq_duration_part(span_text, 'N'), 2024, 1, 31, 'year') as years from duration_value order by id"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`[]`)
         assertType<Exact<(typeof rows)[number]['months'], number | undefined>>()
-        expect(rows.map(row => [row.id, row.months, row.days, row.years])).toEqual([
+        expect(rows.map((row) => [row.id, row.months, row.days, row.years])).toEqual([
             [1, 14.105673915509259, 428.1702174652778, 1.1703293629185691],
             [2, -0.03494623655913978, -1.0833333333333333, -0.0029680365296803654],
             [3, 0.0021551724137931034, 0.0625, 0.00017076502732240437],
@@ -162,13 +192,16 @@ describe(ctx.label, () => {
         // 2024-01-31 until 2024-03-30 is P1M30D in months: 1 month and 30 of the 31 days to April 30
         ctx.mockNext({ months: 1.967741935483871, days: 59 })
         const january31 = ctx.conn.const(Temporal.PlainDate.from('2024-01-31'), 'plainDate')
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
                 months: january31.until(Temporal.PlainDate.from('2024-03-30'), { largestUnit: 'month' }).total({ unit: 'month', relativeTo: january31 }),
                 days: january31.until(Temporal.PlainDate.from('2024-03-30')).total('days'),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select tsq_duration_total(tsq_duration_part(tsq_duration_round(?1, ?2, ?3, 0, ?4, ?5, ?6, 0, 'month', 'day', 1, 'trunc', 1), 'M'), tsq_duration_part(tsq_duration_round(?7, ?8, ?9, 0, ?10, ?11, ?12, 0, 'month', 'day', 1, 'trunc', 1), 'weeks'), tsq_duration_part(tsq_duration_round(?13, ?14, ?15, 0, ?16, ?17, ?18, 0, 'month', 'day', 1, 'trunc', 1), 'days'), tsq_duration_part(tsq_duration_round(?19, ?20, ?21, 0, ?22, ?23, ?24, 0, 'month', 'day', 1, 'trunc', 1), 'S'), tsq_duration_part(tsq_duration_round(?25, ?26, ?27, 0, ?28, ?29, ?30, 0, 'month', 'day', 1, 'trunc', 1), 'N'), cast(strftime('%Y', ?31) as integer), cast(strftime('%m', ?31) as integer), cast(strftime('%d', ?31) as integer), 'month') as months, tsq_duration_total(0, 0, cast(julianday(date(?32)) - julianday(date(?33)) as integer), 0, 0, 0, 0, 0, 'day') as days"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select tsq_duration_total(tsq_duration_part(tsq_duration_round(?1, ?2, ?3, 0, ?4, ?5, ?6, 0, 'month', 'day', 1, 'trunc', 1), 'M'), tsq_duration_part(tsq_duration_round(?7, ?8, ?9, 0, ?10, ?11, ?12, 0, 'month', 'day', 1, 'trunc', 1), 'weeks'), tsq_duration_part(tsq_duration_round(?13, ?14, ?15, 0, ?16, ?17, ?18, 0, 'month', 'day', 1, 'trunc', 1), 'days'), tsq_duration_part(tsq_duration_round(?19, ?20, ?21, 0, ?22, ?23, ?24, 0, 'month', 'day', 1, 'trunc', 1), 'S'), tsq_duration_part(tsq_duration_round(?25, ?26, ?27, 0, ?28, ?29, ?30, 0, 'month', 'day', 1, 'trunc', 1), 'N'), cast(strftime('%Y', ?31) as integer), cast(strftime('%m', ?31) as integer), cast(strftime('%d', ?31) as integer), 'month') as months, tsq_duration_total(0, 0, cast(julianday(date(?32)) - julianday(date(?33)) as integer), 0, 0, 0, 0, 0, 'day') as days"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "2024",

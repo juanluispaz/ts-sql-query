@@ -42,16 +42,16 @@ function reasonOf(e: unknown): string | undefined {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('execute-insert-with-min-max-passes-for-single-row', async () => {
         // Single-row plain insert: count = engine's reported rowCount
         // (1 here), in range for `executeInsert(1, 5)`.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
-                .values({ name: 'Hooli', plan: 'free' })
-                .executeInsert(1, 5)
+            const inserted = await ctx.conn.insertInto(tOrganization).values({ name: 'Hooli', plan: 'free' }).executeInsert(1, 5)
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -73,9 +73,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tOrganization)
-                    .values({ name: 'Pied Piper', plan: 'pro' })
-                    .executeInsert(2)
+                await ctx.conn.insertInto(tOrganization).values({ name: 'Pied Piper', plan: 'pro' }).executeInsert(2)
             } catch (e) {
                 caught = e
             }
@@ -92,7 +90,8 @@ describe(ctx.label, () => {
         // length-based to avoid pinning specific id values.
         ctx.mockNext([101, 102])
         await ctx.withRollback(async () => {
-            const ids = await ctx.conn.insertInto(tOrganization)
+            const ids = await ctx.conn
+                .insertInto(tOrganization)
                 .values([
                     { name: 'Stark Industries', plan: 'pro' },
                     { name: 'Wayne Enterprises', plan: 'pro' },
@@ -123,7 +122,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tOrganization)
+                await ctx.conn
+                    .insertInto(tOrganization)
                     .values([
                         { name: 'Wonka Industries', plan: 'free' },
                         { name: 'Cyberdyne Systems', plan: 'pro' },
@@ -145,7 +145,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tOrganization)
+                await ctx.conn
+                    .insertInto(tOrganization)
                     .values([
                         { name: 'Vandelay Industries', plan: 'free' },
                         { name: 'Massive Dynamic', plan: 'pro' },
@@ -167,7 +168,8 @@ describe(ctx.label, () => {
         // engine-assigned id (never null on the real DB).
         ctx.mockNext(500)
         await ctx.withRollback(async () => {
-            const result = await ctx.conn.insertInto(tOrganization)
+            const result = await ctx.conn
+                .insertInto(tOrganization)
                 .values({ name: 'Umbrella Corp', plan: 'pro' })
                 .returningOneColumn(tOrganization.id)
                 .executeInsertNoneOrOne()
@@ -194,7 +196,8 @@ describe(ctx.label, () => {
         // engine, not only the mock.
         await ctx.withRollback(async () => {
             ctx.mockNext(undefined)
-            const result = await ctx.conn.insertInto(tOrganization)
+            const result = await ctx.conn
+                .insertInto(tOrganization)
                 .values({ name: 'Oscorp', plan: 'free' })
                 .returningOneColumn(tOrganization.id)
                 .executeInsertNoneOrOne()
@@ -219,15 +222,12 @@ describe(ctx.label, () => {
         // on the REAL engine, not only the mock.
         await ctx.withRollback(async () => {
             ctx.mockNext(undefined)
-            const source = ctx.conn.selectFrom(tOrganization)
-                .where(tOrganization.id.equals(-1))
-                .select({ name: tOrganization.name, plan: tOrganization.plan })
-            const result = await ctx.conn.insertInto(tOrganization)
-                .from(source)
-                .returning({ id: tOrganization.id })
-                .executeInsertNoneOrOne()
+            const source = ctx.conn.selectFrom(tOrganization).where(tOrganization.id.equals(-1)).select({ name: tOrganization.name, plan: tOrganization.plan })
+            const result = await ctx.conn.insertInto(tOrganization).from(source).returning({ id: tOrganization.id }).executeInsertNoneOrOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) select name as name, plan as plan from organization where id = ?1 returning id as id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into organization (name, plan) select name as name, plan as plan from organization where id = ?1 returning id as id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 -1,
@@ -247,19 +247,16 @@ describe(ctx.label, () => {
         // fires in the `.then`.
         await ctx.withRollback(async () => {
             ctx.mockNext(undefined)
-            const source = ctx.conn.selectFrom(tOrganization)
-                .where(tOrganization.id.equals(-1))
-                .select({ name: tOrganization.name, plan: tOrganization.plan })
+            const source = ctx.conn.selectFrom(tOrganization).where(tOrganization.id.equals(-1)).select({ name: tOrganization.name, plan: tOrganization.plan })
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tOrganization)
-                    .from(source)
-                    .returningOneColumn(tOrganization.id)
-                    .executeInsertOne()
+                await ctx.conn.insertInto(tOrganization).from(source).returningOneColumn(tOrganization.id).executeInsertOne()
             } catch (e) {
                 caught = e
             }
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) select name as name, plan as plan from organization where id = ?1 returning id as result"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into organization (name, plan) select name as name, plan as plan from organization where id = ?1 returning id as result"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 -1,
@@ -275,7 +272,8 @@ describe(ctx.label, () => {
         // always exists, so the result is the engine-assigned id.
         ctx.mockNext(777)
         await ctx.withRollback(async () => {
-            const result = await ctx.conn.insertInto(tOrganization)
+            const result = await ctx.conn
+                .insertInto(tOrganization)
                 .values({ name: 'LexCorp', plan: 'pro' })
                 .returningOneColumn(tOrganization.id)
                 .executeInsertOne()
@@ -303,7 +301,8 @@ describe(ctx.label, () => {
         ctx.mockNext(undefined)
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, name: 'Customer portal', slug: 'customer-portal' })
                 .returning({ id: tProject.id })
                 .executeInsertOne()
@@ -321,7 +320,8 @@ describe(ctx.label, () => {
         // length-based to avoid pinning specific id values.
         ctx.mockNext([201, 202])
         await ctx.withRollback(async () => {
-            const ids = await ctx.conn.insertInto(tOrganization)
+            const ids = await ctx.conn
+                .insertInto(tOrganization)
                 .values([
                     { name: 'Initrode', plan: 'free' },
                     { name: 'Gringotts', plan: 'pro' },
@@ -353,7 +353,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tOrganization)
+                await ctx.conn
+                    .insertInto(tOrganization)
                     .values([
                         { name: 'Aperture Science', plan: 'free' },
                         { name: 'Black Mesa', plan: 'pro' },
@@ -371,15 +372,12 @@ describe(ctx.label, () => {
         // Same guard but on the max side: insert 3 rows with
         // max = 1, so real DB returns 3 rows, 3 > 1 throws
         // `MAXIMUM_ROWS_EXCEEDED`.
-        ctx.mockNext([
-            { id: 1 },
-            { id: 2 },
-            { id: 3 },
-        ])
+        ctx.mockNext([{ id: 1 }, { id: 2 }, { id: 3 }])
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tOrganization)
+                await ctx.conn
+                    .insertInto(tOrganization)
                     .values([
                         { name: 'Weyland-Yutani', plan: 'free' },
                         { name: 'Bluth Company', plan: 'pro' },
@@ -401,13 +399,14 @@ describe(ctx.label, () => {
         // rollback.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const count = await ctx.conn.insertInto(tIssue)
+            const count = await ctx.conn
+                .insertInto(tIssue)
                 .values({
                     projectId: 1,
-                    number:    999,
-                    title:     ctx.conn.fragmentWithType('string', 'required').sql`upper(${ctx.conn.const('hello', 'string')})`,
-                    status:    'open',
-                    priority:  ctx.conn.const(3, 'int'),
+                    number: 999,
+                    title: ctx.conn.fragmentWithType('string', 'required').sql`upper(${ctx.conn.const('hello', 'string')})`,
+                    status: 'open',
+                    priority: ctx.conn.const(3, 'int'),
                 })
                 .executeInsert()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, upper(?3), ?4, ?5)"`)
@@ -431,9 +430,7 @@ describe(ctx.label, () => {
         // its value. Inserting a fresh code inside a rollback.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const count = await ctx.conn.insertInto(tCountry)
-                .values({ code: 'DE', name: 'Germany', region: 'Europe' })
-                .executeInsert()
+            const count = await ctx.conn.insertInto(tCountry).values({ code: 'DE', name: 'Germany', region: 'Europe' }).executeInsert()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into country (code, name, region) values (?1, ?2, ?3)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -453,10 +450,7 @@ describe(ctx.label, () => {
         // `executeInsert(1, 1)` and the id resolves.
         ctx.mockNext(88)
         await ctx.withRollback(async () => {
-            const id = await ctx.conn.insertInto(tOrganization)
-                .values({ name: 'Cyberdyne', plan: 'pro' })
-                .returningLastInsertedId()
-                .executeInsert(1, 1)
+            const id = await ctx.conn.insertInto(tOrganization).values({ name: 'Cyberdyne', plan: 'pro' }).returningLastInsertedId().executeInsert(1, 1)
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2) returning id"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -478,10 +472,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tOrganization)
-                    .values({ name: 'Tyrell', plan: 'pro' })
-                    .returningLastInsertedId()
-                    .executeInsert(2)
+                await ctx.conn.insertInto(tOrganization).values({ name: 'Tyrell', plan: 'pro' }).returningLastInsertedId().executeInsert(2)
             } catch (e) {
                 caught = e
             }
@@ -496,10 +487,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tOrganization)
-                    .values({ name: 'Soylent', plan: 'free' })
-                    .returningLastInsertedId()
-                    .executeInsert(0, 0)
+                await ctx.conn.insertInto(tOrganization).values({ name: 'Soylent', plan: 'free' }).returningLastInsertedId().executeInsert(0, 0)
             } catch (e) {
                 caught = e
             }
@@ -517,7 +505,8 @@ describe(ctx.label, () => {
             { id: 302, name: 'Hooli', plan: 'pro' },
         ])
         await ctx.withRollback(async () => {
-            const rows = await ctx.conn.insertInto(tOrganization)
+            const rows = await ctx.conn
+                .insertInto(tOrganization)
                 .values([
                     { name: 'Initech', plan: 'free' },
                     { name: 'Hooli', plan: 'pro' },
@@ -525,7 +514,9 @@ describe(ctx.label, () => {
                 .returning({ id: tOrganization.id, name: tOrganization.name, plan: tOrganization.plan })
                 .executeInsertMany(1, 5)
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2), (?3, ?4) returning id as id, name as name, plan as plan"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into organization (name, plan) values (?1, ?2), (?3, ?4) returning id as id, name as name, plan as plan"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Initech",
@@ -534,11 +525,18 @@ describe(ctx.label, () => {
                 "pro",
               ]
             `)
-            assertType<Exact<typeof rows, Array<{ id: number, name: string, plan: string }>>>()
+            assertType<Exact<typeof rows, Array<{ id: number; name: string; plan: string }>>>()
             expect(rows.length).toBe(2)
-            const byName = rows.map(r => ({ name: r.name, plan: r.plan })).sort((a, b) => a.name.localeCompare(b.name))
-            expect(byName).toEqual([{ name: 'Hooli', plan: 'pro' }, { name: 'Initech', plan: 'free' }])
-            if (!ctx.realDbEnabled) expect(rows).toEqual([{ id: 301, name: 'Initech', plan: 'free' }, { id: 302, name: 'Hooli', plan: 'pro' }])
+            const byName = rows.map((r) => ({ name: r.name, plan: r.plan })).sort((a, b) => a.name.localeCompare(b.name))
+            expect(byName).toEqual([
+                { name: 'Hooli', plan: 'pro' },
+                { name: 'Initech', plan: 'free' },
+            ])
+            if (!ctx.realDbEnabled)
+                expect(rows).toEqual([
+                    { id: 301, name: 'Initech', plan: 'free' },
+                    { id: 302, name: 'Hooli', plan: 'pro' },
+                ])
         })
     })
 
@@ -549,7 +547,8 @@ describe(ctx.label, () => {
         // pinned mock-only; the length is asserted unconditionally.
         ctx.mockNext([211, 212])
         await ctx.withRollback(async () => {
-            const ids = await ctx.conn.insertInto(tOrganization)
+            const ids = await ctx.conn
+                .insertInto(tOrganization)
                 .values([
                     { name: 'Umbrella', plan: 'free' },
                     { name: 'Tyrell', plan: 'pro' },
@@ -579,7 +578,8 @@ describe(ctx.label, () => {
         // `name`/`plan` are asserted unconditionally.
         ctx.mockNext({ id: 900, name: 'Wonka', plan: 'pro' })
         await ctx.withRollback(async () => {
-            const result = await ctx.conn.insertInto(tOrganization)
+            const result = await ctx.conn
+                .insertInto(tOrganization)
                 .values({ name: 'Wonka', plan: 'pro' })
                 .returning({ id: tOrganization.id, name: tOrganization.name, plan: tOrganization.plan })
                 .executeInsertNoneOrOne()
@@ -591,7 +591,7 @@ describe(ctx.label, () => {
                 "pro",
               ]
             `)
-            assertType<Exact<typeof result, { id: number, name: string, plan: string } | null>>()
+            assertType<Exact<typeof result, { id: number; name: string; plan: string } | null>>()
             expect(result).not.toBeNull()
             expect(result?.name).toBe('Wonka')
             expect(result?.plan).toBe('pro')
@@ -608,7 +608,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tOrganization)
+                await ctx.conn
+                    .insertInto(tOrganization)
                     .values([
                         { name: 'Aperture Science', plan: 'free' },
                         { name: 'Black Mesa', plan: 'pro' },
@@ -632,20 +633,20 @@ describe(ctx.label, () => {
         // in both modes.
         ctx.mockNext({ id: 900 })
         await ctx.withRollback(async () => {
-            const source = ctx.conn.selectFrom(tOrganization)
+            const source = ctx.conn
+                .selectFrom(tOrganization)
                 .where(tOrganization.id.greaterOrEqual(1))
                 .select({ name: tOrganization.name, plan: tOrganization.plan })
             let caught: unknown
             let result: { id: number } | undefined
             try {
-                result = await ctx.conn.insertInto(tOrganization)
-                    .from(source)
-                    .returning({ id: tOrganization.id })
-                    .executeInsertOne()
+                result = await ctx.conn.insertInto(tOrganization).from(source).returning({ id: tOrganization.id }).executeInsertOne()
             } catch (e) {
                 caught = e
             }
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) select name as name, plan as plan from organization where id >= ?1 returning id as id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into organization (name, plan) select name as name, plan as plan from organization where id >= ?1 returning id as id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -669,20 +670,20 @@ describe(ctx.label, () => {
         // object, so on mock it returns without a throw.
         ctx.mockNext({ id: 900 })
         await ctx.withRollback(async () => {
-            const source = ctx.conn.selectFrom(tOrganization)
+            const source = ctx.conn
+                .selectFrom(tOrganization)
                 .where(tOrganization.id.greaterOrEqual(1))
                 .select({ name: tOrganization.name, plan: tOrganization.plan })
             let caught: unknown
             let result: { id: number } | null | undefined
             try {
-                result = await ctx.conn.insertInto(tOrganization)
-                    .from(source)
-                    .returning({ id: tOrganization.id })
-                    .executeInsertNoneOrOne()
+                result = await ctx.conn.insertInto(tOrganization).from(source).returning({ id: tOrganization.id }).executeInsertNoneOrOne()
             } catch (e) {
                 caught = e
             }
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) select name as name, plan as plan from organization where id >= ?1 returning id as id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into organization (name, plan) select name as name, plan as plan from organization where id >= ?1 returning id as id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -705,20 +706,20 @@ describe(ctx.label, () => {
         // returns a single queued value, so on mock it returns without a throw.
         ctx.mockNext(900)
         await ctx.withRollback(async () => {
-            const source = ctx.conn.selectFrom(tOrganization)
+            const source = ctx.conn
+                .selectFrom(tOrganization)
                 .where(tOrganization.id.greaterOrEqual(1))
                 .select({ name: tOrganization.name, plan: tOrganization.plan })
             let caught: unknown
             let result: number | undefined
             try {
-                result = await ctx.conn.insertInto(tOrganization)
-                    .from(source)
-                    .returningOneColumn(tOrganization.id)
-                    .executeInsertOne()
+                result = await ctx.conn.insertInto(tOrganization).from(source).returningOneColumn(tOrganization.id).executeInsertOne()
             } catch (e) {
                 caught = e
             }
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) select name as name, plan as plan from organization where id >= ?1 returning id as result"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into organization (name, plan) select name as name, plan as plan from organization where id >= ?1 returning id as result"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -741,20 +742,20 @@ describe(ctx.label, () => {
         // value, so on mock it returns without a throw.
         ctx.mockNext(900)
         await ctx.withRollback(async () => {
-            const source = ctx.conn.selectFrom(tOrganization)
+            const source = ctx.conn
+                .selectFrom(tOrganization)
                 .where(tOrganization.id.greaterOrEqual(1))
                 .select({ name: tOrganization.name, plan: tOrganization.plan })
             let caught: unknown
             let result: number | null | undefined
             try {
-                result = await ctx.conn.insertInto(tOrganization)
-                    .from(source)
-                    .returningOneColumn(tOrganization.id)
-                    .executeInsertNoneOrOne()
+                result = await ctx.conn.insertInto(tOrganization).from(source).returningOneColumn(tOrganization.id).executeInsertNoneOrOne()
             } catch (e) {
                 caught = e
             }
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) select name as name, plan as plan from organization where id >= ?1 returning id as result"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into organization (name, plan) select name as name, plan as plan from organization where id >= ?1 returning id as result"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -769,7 +770,6 @@ describe(ctx.label, () => {
             }
         })
     })
-
 
     // The two result-value guards on the one-column (`returningOneColumn`) branch
     // of `executeInsertOne()` — the INSERT twins of the UPDATE/DELETE gates in
@@ -789,7 +789,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1.5)
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .values({ projectId: 1, number: 1, title: 'Gate probe', status: 'open', priority: 5 })
                 .returningOneColumn(tIssue.priority)
                 .executeInsertOne()
@@ -812,7 +813,8 @@ describe(ctx.label, () => {
         ctx.mockNext(null)
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tIssue)
+            await ctx.conn
+                .insertInto(tIssue)
                 .values({ projectId: 1, number: 1, title: 'Gate probe', status: 'open', priority: 5 })
                 .returningOneColumn(tIssue.status)
                 .executeInsertOne()

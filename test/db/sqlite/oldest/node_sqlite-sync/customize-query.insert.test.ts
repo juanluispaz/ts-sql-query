@@ -14,7 +14,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('customize-insert-before-query-emits-leading-comment', async () => {
         // `beforeQuery` lands a fragment ahead of the INSERT keyword.
@@ -23,12 +25,15 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const inserted = sync(connection.insertInto(tProject)
-                .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
-                .customizeQuery({
-                    beforeQuery: connection.rawFragment`/* route=primary */ `,
-                })
-                .executeInsert())
+            const inserted = sync(
+                connection
+                    .insertInto(tProject)
+                    .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
+                    .customizeQuery({
+                        beforeQuery: connection.rawFragment`/* route=primary */ `,
+                    })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"/* route=primary */  insert into project (name, slug, organization_id) values (?1, ?2, ?3)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -48,14 +53,19 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const inserted = sync(connection.insertInto(tIssue)
-                .values({ projectId: 1, number: 401, title: 'Wire SAML SSO', status: 'open', priority: 2 })
-                .customizeQuery({
-                    afterQuery: connection.rawFragment` /* keyed-by ${tIssue.projectId} */`,
-                })
-                .executeInsert())
+            const inserted = sync(
+                connection
+                    .insertInto(tIssue)
+                    .values({ projectId: 1, number: 401, title: 'Wire SAML SSO', status: 'open', priority: 2 })
+                    .customizeQuery({
+                        afterQuery: connection.rawFragment` /* keyed-by ${tIssue.projectId} */`,
+                    })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5)  /* keyed-by project_id */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5)  /* keyed-by project_id */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -76,19 +86,24 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const inserted = sync(connection.insertInto(tProject)
-                .values([
-                    { name: 'Status page', slug: 'status-page', organizationId: 1 },
-                    { name: 'Changelog',   slug: 'changelog',   organizationId: 1 },
-                ])
-                .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
-                    afterInsertKeyword: connection.rawFragment`/*+ hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
-                })
-                .executeInsert())
+            const inserted = sync(
+                connection
+                    .insertInto(tProject)
+                    .values([
+                        { name: 'Status page', slug: 'status-page', organizationId: 1 },
+                        { name: 'Changelog', slug: 'changelog', organizationId: 1 },
+                    ])
+                    .customizeQuery({
+                        beforeQuery: connection.rawFragment`/* head */ `,
+                        afterInsertKeyword: connection.rawFragment`/*+ hint */`,
+                        afterQuery: connection.rawFragment` /* tail */`,
+                    })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  insert /*+ hint */ into project (name, slug, organization_id) values (?1, ?2, ?3), (?4, ?5, ?6)  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  insert /*+ hint */ into project (name, slug, organization_id) values (?1, ?2, ?3), (?4, ?5, ?6)  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Status page",
@@ -110,23 +125,29 @@ describe(ctx.label, () => {
         ctx.mockNext(3)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const sourceProjects = connection.selectFrom(tProject)
+            const sourceProjects = connection
+                .selectFrom(tProject)
                 .where(tProject.name.startsWith('Marketing'))
                 .select({
                     organizationId: tProject.organizationId,
-                    name:           tProject.name.concat(' (clone)'),
-                    slug:           tProject.slug.concat('-clone'),
+                    name: tProject.name.concat(' (clone)'),
+                    slug: tProject.slug.concat('-clone'),
                 })
 
-            const inserted = sync(connection.insertInto(tProject)
-                .from(sourceProjects)
-                .customizeQuery({
-                    afterInsertKeyword: connection.rawFragment`/*+ NO_LOG */`,
-                    afterQuery:         connection.rawFragment` /* batch-clone */`,
-                })
-                .executeInsert())
+            const inserted = sync(
+                connection
+                    .insertInto(tProject)
+                    .from(sourceProjects)
+                    .customizeQuery({
+                        afterInsertKeyword: connection.rawFragment`/*+ NO_LOG */`,
+                        afterQuery: connection.rawFragment` /* batch-clone */`,
+                    })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ NO_LOG */ into project (organization_id, name, slug) select organization_id as organizationId, name || ?1 as name, slug || ?2 as slug from project where name like (?3 || '%') escape '\\'  /* batch-clone */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert /*+ NO_LOG */ into project (organization_id, name, slug) select organization_id as organizationId, name || ?1 as name, slug || ?2 as slug from project where name like (?3 || '%') escape '\\'  /* batch-clone */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 " (clone)",
@@ -147,17 +168,22 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const row = sync(connection.insertInto(tProject)
-                .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
-                .returning({
-                    organizationId: tProject.organizationId,
-                    name:           tProject.name,
-                    slug:           tProject.slug,
-                })
-                .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
-                .executeInsertOne())
+            const row = sync(
+                connection
+                    .insertInto(tProject)
+                    .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
+                    .returning({
+                        organizationId: tProject.organizationId,
+                        name: tProject.name,
+                        slug: tProject.slug,
+                    })
+                    .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
+                    .executeInsertOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (name, slug, organization_id) values (?1, ?2, ?3) returning organization_id as organizationId, name as name, slug as slug"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert /*+ hint */ into project (name, slug, organization_id) values (?1, ?2, ?3) returning organization_id as organizationId, name as name, slug as slug"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Mobile app",
@@ -182,18 +208,23 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const row = sync(connection.insertInto(tProject)
-                .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
-                .onConflictDoNothing()
-                .returning({
-                    organizationId: tProject.organizationId,
-                    name:           tProject.name,
-                    slug:           tProject.slug,
-                })
-                .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
-                .executeInsertNoneOrOne())
+            const row = sync(
+                connection
+                    .insertInto(tProject)
+                    .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
+                    .onConflictDoNothing()
+                    .returning({
+                        organizationId: tProject.organizationId,
+                        name: tProject.name,
+                        slug: tProject.slug,
+                    })
+                    .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
+                    .executeInsertNoneOrOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (name, slug, organization_id) values (?1, ?2, ?3) on conflict do nothing returning organization_id as organizationId, name as name, slug as slug"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert /*+ hint */ into project (name, slug, organization_id) values (?1, ?2, ?3) on conflict do nothing returning organization_id as organizationId, name as name, slug as slug"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Mobile app",
@@ -215,13 +246,18 @@ describe(ctx.label, () => {
         ctx.mockNext('mobile-app')
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const slug = sync(connection.insertInto(tProject)
-                .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
-                .returningOneColumn(tProject.slug)
-                .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
-                .executeInsertOne())
+            const slug = sync(
+                connection
+                    .insertInto(tProject)
+                    .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
+                    .returningOneColumn(tProject.slug)
+                    .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
+                    .executeInsertOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (name, slug, organization_id) values (?1, ?2, ?3) returning slug as result"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert /*+ hint */ into project (name, slug, organization_id) values (?1, ?2, ?3) returning slug as result"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Mobile app",
@@ -242,11 +278,14 @@ describe(ctx.label, () => {
         ctx.mockNext(501)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const id = sync(connection.insertInto(tProject)
-                .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
-                .returningLastInsertedId()
-                .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
-                .executeInsert())
+            const id = sync(
+                connection
+                    .insertInto(tProject)
+                    .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
+                    .returningLastInsertedId()
+                    .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (name, slug, organization_id) values (?1, ?2, ?3)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -272,15 +311,20 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const row = sync(connection.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateSet({ name: 'Reactivated' })
-                .returning({ id: tProject.id, name: tProject.name, slug: tProject.slug })
-                .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
-                .executeInsertOne())
+            const row = sync(
+                connection
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateSet({ name: 'Reactivated' })
+                    .returning({ id: tProject.id, name: tProject.name, slug: tProject.slug })
+                    .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
+                    .executeInsertOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4 returning id as id, name as name, slug as slug"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert /*+ hint */ into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4 returning id as id, name as name, slug as slug"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -302,15 +346,20 @@ describe(ctx.label, () => {
         ctx.mockNext('mktg-site')
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const slug = sync(connection.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateSet({ name: 'Reactivated' })
-                .returningOneColumn(tProject.slug)
-                .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
-                .executeInsertNoneOrOne())
+            const slug = sync(
+                connection
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateSet({ name: 'Reactivated' })
+                    .returningOneColumn(tProject.slug)
+                    .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
+                    .executeInsertNoneOrOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4 returning slug as result"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert /*+ hint */ into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4 returning slug as result"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -333,22 +382,25 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const source = connection.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({
-                    organizationId: tProject.organizationId,
-                    slug:           tProject.slug,
-                    name:           tProject.name,
-                })
-            const rows = sync(connection.insertInto(tProject)
-                .from(source)
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateSet({ name: 'Reactivated' })
-                .returning({ id: tProject.id, name: tProject.name })
-                .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
-                .executeInsertMany())
+            const source = connection.selectFrom(tProject).where(tProject.id.equals(1)).select({
+                organizationId: tProject.organizationId,
+                slug: tProject.slug,
+                name: tProject.name,
+            })
+            const rows = sync(
+                connection
+                    .insertInto(tProject)
+                    .from(source)
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateSet({ name: 'Reactivated' })
+                    .returning({ id: tProject.id, name: tProject.name })
+                    .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
+                    .executeInsertMany(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where id = ?1 on conflict (organization_id, slug) do update set name = ?2 returning id as id, name as name"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert /*+ hint */ into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where id = ?1 on conflict (organization_id, slug) do update set name = ?2 returning id as id, name as name"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -368,14 +420,17 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = sync(connection.insertInto(tLedgerEntry)
-                .defaultValues()
-                .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
-                    afterInsertKeyword: connection.rawFragment`/*+ hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
-                })
-                .executeInsert())
+            const affected = sync(
+                connection
+                    .insertInto(tLedgerEntry)
+                    .defaultValues()
+                    .customizeQuery({
+                        beforeQuery: connection.rawFragment`/* head */ `,
+                        afterInsertKeyword: connection.rawFragment`/*+ hint */`,
+                        afterQuery: connection.rawFragment` /* tail */`,
+                    })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  insert /*+ hint */ into ledger_entry default values  /* tail */"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)

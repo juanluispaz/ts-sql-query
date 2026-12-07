@@ -22,7 +22,9 @@ void rejectionOf
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: Bun SQL's sqlite adapter exposes neither a user-defined-function API nor its bun:sqlite `Database`, so the tsq_duration_add UDF can't be registered
     /*
@@ -294,11 +296,16 @@ describe(ctx.label, () => {
     test('a-duration-of-fields-of-the-query-with-different-signs-makes-the-query-fail', async () => {
         // As Temporal throws: the int 42 of the row as days with -1 hour
         ctx.mockNext([{ value: '42 days' }])
-        const failed = await rejectionOf(ctx.conn.selectFrom(tColMatrixPlain)
-            .where(tColMatrixPlain.id.equals(1))
-            .select({ value: ctx.conn.duration({ days: tColMatrixPlain.mInt, hours: -1 }) })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select case when m_int > 0 then abs(-9223372036854775807 - 1) else tsq_duration_text(0, 0, 0, m_int, -1, 0, cast(0 as text), 'second') end as value from col_matrix where id = ?1"`)
+        const failed = await rejectionOf(
+            ctx.conn
+                .selectFrom(tColMatrixPlain)
+                .where(tColMatrixPlain.id.equals(1))
+                .select({ value: ctx.conn.duration({ days: tColMatrixPlain.mInt, hours: -1 }) })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select case when m_int > 0 then abs(-9223372036854775807 - 1) else tsq_duration_text(0, 0, 0, m_int, -1, 0, cast(0 as text), 'second') end as value from col_matrix where id = ?1"`,
+        )
         expect(failed).toBe(ctx.realDbEnabled)
     })
 

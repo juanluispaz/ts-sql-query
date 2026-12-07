@@ -18,7 +18,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('rawfragment-with-cte-bubbles-with-clause-to-outer-select', async () => {
         // The embedded sub-query selects from a `.forUseInQueryAs`
@@ -31,22 +33,30 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 3 }, { id: 4 }, { id: 1 }, { id: 2 }])
         const connection = ctx.conn
 
-        const openIssues = connection.selectFrom(tIssue)
+        const openIssues = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('open'))
             .select({ projectId: tIssue.projectId })
             .forUseInQueryAs('open_issues')
 
-        const openCount = connection.subSelectUsing(tProject).from(openIssues)
+        const openCount = connection
+            .subSelectUsing(tProject)
+            .from(openIssues)
             .where(openIssues.projectId.equals(tProject.id))
             .selectOneColumn(connection.count(openIssues.projectId))
 
-        const result = sync(connection.selectFrom(tProject)
-            .select({ id: tProject.id })
-            .orderBy(connection.rawFragment`(${openCount})`)
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tProject)
+                .select({ id: tProject.id })
+                .orderBy(connection.rawFragment`(${openCount})`)
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with open_issues as (select project_id as projectId from issue where status = ?1) select id as id from project order by (select count(projectId) as result from open_issues where projectId = project.id), id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with open_issues as (select project_id as projectId from issue where status = ?1) select id as id from project order by (select count(projectId) as result from open_issues where projectId = project.id), id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -65,32 +75,43 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 3 }, { id: 1 }, { id: 2 }])
         const connection = ctx.conn
 
-        const openIssues = connection.selectFrom(tIssue)
+        const openIssues = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('open'))
             .select({ projectId: tIssue.projectId })
             .forUseInQueryAs('open_issues')
 
-        const closedIssues = connection.selectFrom(tIssue)
+        const closedIssues = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('closed'))
             .select({ projectId: tIssue.projectId })
             .forUseInQueryAs('closed_issues')
 
-        const openCount = connection.subSelectUsing(tProject).from(openIssues)
+        const openCount = connection
+            .subSelectUsing(tProject)
+            .from(openIssues)
             .where(openIssues.projectId.equals(tProject.id))
             .selectOneColumn(connection.count(openIssues.projectId))
 
-        const closedCount = connection.subSelectUsing(tProject).from(closedIssues)
+        const closedCount = connection
+            .subSelectUsing(tProject)
+            .from(closedIssues)
             .where(closedIssues.projectId.equals(tProject.id))
             .selectOneColumn(connection.count(closedIssues.projectId))
 
-        const result = sync(connection.selectFrom(tProject)
-            .where(tProject.id.in([1, 2, 3]))
-            .select({ id: tProject.id })
-            .orderBy(connection.rawFragment`(${closedCount}) - (${openCount})`, 'desc')
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tProject)
+                .where(tProject.id.in([1, 2, 3]))
+                .select({ id: tProject.id })
+                .orderBy(connection.rawFragment`(${closedCount}) - (${openCount})`, 'desc')
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with closed_issues as (select project_id as projectId from issue where status = ?1), open_issues as (select project_id as projectId from issue where status = ?2) select id as id from project where id in (?3, ?4, ?5) order by (select count(projectId) as result from closed_issues where projectId = project.id) - (select count(projectId) as result from open_issues where projectId = project.id) desc, id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with closed_issues as (select project_id as projectId from issue where status = ?1), open_issues as (select project_id as projectId from issue where status = ?2) select id as id from project where id in (?3, ?4, ?5) order by (select count(projectId) as result from closed_issues where projectId = project.id) - (select count(projectId) as result from open_issues where projectId = project.id) desc, id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "closed",
@@ -110,42 +131,58 @@ describe(ctx.label, () => {
         // CTE through the walk of the `with`s. The combined `WITH` should list
         // both, comma-separated, ahead of the outer SELECT.
         // Project 1 has one issue in progress, project 2 none.
-        ctx.mockNext([{ id: 2, openCount: 1 }, { id: 1, openCount: 1 }])
+        ctx.mockNext([
+            { id: 2, openCount: 1 },
+            { id: 1, openCount: 1 },
+        ])
         const connection = ctx.conn
 
-        const openIssues = connection.selectFrom(tIssue)
+        const openIssues = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('open'))
             .select({ projectId: tIssue.projectId })
             .forUseInQueryAs('open_issues')
 
-        const inProgressIssues = connection.selectFrom(tIssue)
+        const inProgressIssues = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('in_progress'))
             .select({ projectId: tIssue.projectId })
             .forUseInQueryAs('in_progress_issues')
 
-        const inProgressCount = connection.subSelectUsing(tProject).from(inProgressIssues)
+        const inProgressCount = connection
+            .subSelectUsing(tProject)
+            .from(inProgressIssues)
             .where(inProgressIssues.projectId.equals(tProject.id))
             .selectOneColumn(connection.count(inProgressIssues.projectId))
 
-        const result = sync(connection.selectFrom(tProject)
-            .innerJoin(openIssues).on(openIssues.projectId.equals(tProject.id))
-            .select({
-                id:        tProject.id,
-                openCount: connection.count(openIssues.projectId),
-            })
-            .groupBy(tProject.id)
-            .orderBy(connection.rawFragment`(${inProgressCount})`)
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tProject)
+                .innerJoin(openIssues)
+                .on(openIssues.projectId.equals(tProject.id))
+                .select({
+                    id: tProject.id,
+                    openCount: connection.count(openIssues.projectId),
+                })
+                .groupBy(tProject.id)
+                .orderBy(connection.rawFragment`(${inProgressCount})`)
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with open_issues as (select project_id as projectId from issue where status = ?1), in_progress_issues as (select project_id as projectId from issue where status = ?2) select project.id as id, count(open_issues.projectId) as openCount from project inner join open_issues on open_issues.projectId = project.id group by project.id order by (select count(projectId) as result from in_progress_issues where projectId = project.id), id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with open_issues as (select project_id as projectId from issue where status = ?1), in_progress_issues as (select project_id as projectId from issue where status = ?2) select project.id as id, count(open_issues.projectId) as openCount from project inner join open_issues on open_issues.projectId = project.id group by project.id order by (select count(projectId) as result from in_progress_issues where projectId = project.id), id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
             "in_progress",
           ]
         `)
-        expect(result).toEqual([{ id: 2, openCount: 1 }, { id: 1, openCount: 1 }])
+        expect(result).toEqual([
+            { id: 2, openCount: 1 },
+            { id: 1, openCount: 1 },
+        ])
         assertType<Exact<typeof result, Array<{ id: number; openCount: number }>>>()
     })
 })

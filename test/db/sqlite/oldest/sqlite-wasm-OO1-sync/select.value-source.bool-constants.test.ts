@@ -11,15 +11,15 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('connection.true-in-projection', async () => {
         // The boolean constant projected as a column value.
         ctx.mockNext(true)
         const conn = ctx.conn
-        const row = sync(conn.selectFromNoTable()
-            .selectOneColumn(conn.true())
-            .executeSelectOne())
+        const row = sync(conn.selectFromNoTable().selectOneColumn(conn.true()).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select 1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(row).toBe(true)
@@ -28,9 +28,7 @@ describe(ctx.label, () => {
     test('connection.false-in-projection', async () => {
         ctx.mockNext(false)
         const conn = ctx.conn
-        const row = sync(conn.selectFromNoTable()
-            .selectOneColumn(conn.false())
-            .executeSelectOne())
+        const row = sync(conn.selectFromNoTable().selectOneColumn(conn.false()).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select 0 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(row).toBe(false)
@@ -40,11 +38,7 @@ describe(ctx.label, () => {
         // The constant used in WHERE (predicate context).
         ctx.mockNext([{ id: 1 }, { id: 2 }])
         const conn = ctx.conn
-        const rows = sync(conn.selectFrom(tOrganization)
-            .where(conn.true())
-            .select({ id: tOrganization.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(conn.selectFrom(tOrganization).where(conn.true()).select({ id: tOrganization.id }).orderBy('id').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from organization where 1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(rows).toEqual([{ id: 1 }, { id: 2 }])
@@ -54,10 +48,7 @@ describe(ctx.label, () => {
         // `where false` returns an empty set.
         ctx.mockNext([])
         const conn = ctx.conn
-        const rows = sync(conn.selectFrom(tOrganization)
-            .where(conn.false())
-            .select({ id: tOrganization.id })
-            .executeSelectMany())
+        const rows = sync(conn.selectFrom(tOrganization).where(conn.false()).select({ id: tOrganization.id }).executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from organization where 0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(rows).toEqual([])
@@ -70,12 +61,15 @@ describe(ctx.label, () => {
         // spelling is pinned by the snapshot).
         ctx.mockNext({ notTrue: false, notFalse: true })
         const conn = ctx.conn
-        const row = sync(conn.selectFromNoTable()
-            .select({
-                notTrue:  conn.true().negate(),
-                notFalse: conn.false().negate(),
-            })
-            .executeSelectOne())
+        const row = sync(
+            conn
+                .selectFromNoTable()
+                .select({
+                    notTrue: conn.true().negate(),
+                    notFalse: conn.false().negate(),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select 0 as notTrue, 1 as notFalse"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(row).toEqual({ notTrue: false, notFalse: true })
@@ -87,25 +81,17 @@ describe(ctx.label, () => {
         // `where false().negate()` -> `where true` -> every row.
         const conn = ctx.conn
         ctx.mockNext([])
-        const none = sync(conn.selectFrom(tOrganization)
-            .where(conn.true().negate())
-            .select({ id: tOrganization.id })
-            .executeSelectMany())
+        const none = sync(conn.selectFrom(tOrganization).where(conn.true().negate()).select({ id: tOrganization.id }).executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from organization where 0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(none).toEqual([])
 
         ctx.mockNext([{ id: 1 }, { id: 2 }])
-        const all = sync(conn.selectFrom(tOrganization)
-            .where(conn.false().negate())
-            .select({ id: tOrganization.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const all = sync(conn.selectFrom(tOrganization).where(conn.false().negate()).select({ id: tOrganization.id }).orderBy('id').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from organization where 1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(all).toEqual([{ id: 1 }, { id: 2 }])
     })
-
 
     test('and-with-true-constant-reduces-away-the-neutral-operand', async () => {
         // `conn.true()` is the neutral element of AND, so it is dropped from the
@@ -117,10 +103,9 @@ describe(ctx.label, () => {
         const conn = ctx.conn
         // Right operand: `id = 1` AND true → `id = 1`.
         ctx.mockNext([{ id: 1 }])
-        const right = sync(conn.selectFrom(tOrganization)
-            .where(tOrganization.id.equals(1).and(conn.true()))
-            .select({ id: tOrganization.id })
-            .executeSelectMany())
+        const right = sync(
+            conn.selectFrom(tOrganization).where(tOrganization.id.equals(1).and(conn.true())).select({ id: tOrganization.id }).executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from organization where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -131,10 +116,13 @@ describe(ctx.label, () => {
 
         // Left operand: true AND `id = 1` → `id = 1`.
         ctx.mockNext([{ id: 1 }])
-        const left = sync(conn.selectFrom(tOrganization)
-            .where(conn.true().and(tOrganization.id.equals(1)))
-            .select({ id: tOrganization.id })
-            .executeSelectMany())
+        const left = sync(
+            conn
+                .selectFrom(tOrganization)
+                .where(conn.true().and(tOrganization.id.equals(1)))
+                .select({ id: tOrganization.id })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from organization where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -154,10 +142,9 @@ describe(ctx.label, () => {
         const conn = ctx.conn
         // Right operand: `id = 1` OR false → `id = 1`.
         ctx.mockNext([{ id: 1 }])
-        const right = sync(conn.selectFrom(tOrganization)
-            .where(tOrganization.id.equals(1).or(conn.false()))
-            .select({ id: tOrganization.id })
-            .executeSelectMany())
+        const right = sync(
+            conn.selectFrom(tOrganization).where(tOrganization.id.equals(1).or(conn.false())).select({ id: tOrganization.id }).executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from organization where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -168,10 +155,13 @@ describe(ctx.label, () => {
 
         // Left operand: false OR `id = 1` → `id = 1`.
         ctx.mockNext([{ id: 1 }])
-        const left = sync(conn.selectFrom(tOrganization)
-            .where(conn.false().or(tOrganization.id.equals(1)))
-            .select({ id: tOrganization.id })
-            .executeSelectMany())
+        const left = sync(
+            conn
+                .selectFrom(tOrganization)
+                .where(conn.false().or(tOrganization.id.equals(1)))
+                .select({ id: tOrganization.id })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from organization where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

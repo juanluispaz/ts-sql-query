@@ -14,7 +14,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('customize-update-before-query-emits-leading-comment', async () => {
         // `beforeQuery` lands ahead of the UPDATE keyword - a marker
@@ -22,13 +24,16 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = sync(connection.update(tProject)
-                .set({ name: 'Marketing site (renamed)' })
-                .where(tProject.id.equals(1))
-                .customizeQuery({
-                    beforeQuery: connection.rawFragment`/* op=rename */ `,
-                })
-                .executeUpdate())
+            const affected = sync(
+                connection
+                    .update(tProject)
+                    .set({ name: 'Marketing site (renamed)' })
+                    .where(tProject.id.equals(1))
+                    .customizeQuery({
+                        beforeQuery: connection.rawFragment`/* op=rename */ `,
+                    })
+                    .executeUpdate(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"/* op=rename */  update project set name = ?1 where id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -47,13 +52,16 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = sync(connection.update(tIssue)
-                .set({ status: 'closed' })
-                .where(tIssue.id.equals(1))
-                .customizeQuery({
-                    afterQuery: connection.rawFragment` /* keyed-by ${tIssue.projectId} */`,
-                })
-                .executeUpdate())
+            const affected = sync(
+                connection
+                    .update(tIssue)
+                    .set({ status: 'closed' })
+                    .where(tIssue.id.equals(1))
+                    .customizeQuery({
+                        afterQuery: connection.rawFragment` /* keyed-by ${tIssue.projectId} */`,
+                    })
+                    .executeUpdate(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = ?1 where id = ?2  /* keyed-by project_id */"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -72,15 +80,18 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = sync(connection.update(tProject)
-                .set({ name: 'Mobile app (v2)' })
-                .where(tProject.id.equals(1))
-                .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
-                    afterUpdateKeyword: connection.rawFragment`/*+ hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
-                })
-                .executeUpdate())
+            const affected = sync(
+                connection
+                    .update(tProject)
+                    .set({ name: 'Mobile app (v2)' })
+                    .where(tProject.id.equals(1))
+                    .customizeQuery({
+                        beforeQuery: connection.rawFragment`/* head */ `,
+                        afterUpdateKeyword: connection.rawFragment`/*+ hint */`,
+                        afterQuery: connection.rawFragment` /* tail */`,
+                    })
+                    .executeUpdate(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  update /*+ hint */ project set name = ?1 where id = ?2  /* tail */"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -103,12 +114,15 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const row = sync(connection.update(tIssue)
-                .set({ title: 'Patched hero copy' })
-                .where(tIssue.id.equals(1))
-                .returning({ id: tIssue.id, title: tIssue.title })
-                .customizeQuery({ afterUpdateKeyword: connection.rawFragment`/*+ hint */` })
-                .executeUpdateOne())
+            const row = sync(
+                connection
+                    .update(tIssue)
+                    .set({ title: 'Patched hero copy' })
+                    .where(tIssue.id.equals(1))
+                    .returning({ id: tIssue.id, title: tIssue.title })
+                    .customizeQuery({ afterUpdateKeyword: connection.rawFragment`/*+ hint */` })
+                    .executeUpdateOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update /*+ hint */ issue set title = ?1 where id = ?2 returning id as id, title as title"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -131,12 +145,15 @@ describe(ctx.label, () => {
         ctx.mockNext('reviewed')
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const status = sync(connection.update(tIssue)
-                .set({ status: 'reviewed' })
-                .where(tIssue.id.equals(1))
-                .returningOneColumn(tIssue.status)
-                .customizeQuery({ afterUpdateKeyword: connection.rawFragment`/*+ hint */` })
-                .executeUpdateOne())
+            const status = sync(
+                connection
+                    .update(tIssue)
+                    .set({ status: 'reviewed' })
+                    .where(tIssue.id.equals(1))
+                    .returningOneColumn(tIssue.status)
+                    .customizeQuery({ afterUpdateKeyword: connection.rawFragment`/*+ hint */` })
+                    .executeUpdateOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update /*+ hint */ issue set status = ?1 where id = ?2 returning status as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -158,19 +175,24 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = sync(connection.update(tProject)
-                .from(tOrganization)
-                .set({ name: tOrganization.name })
-                .where(tProject.organizationId.equals(tOrganization.id))
-                .where(tOrganization.id.equals(99999))
-                .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
-                    afterUpdateKeyword: connection.rawFragment`/*+ hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
-                })
-                .executeUpdate())
+            const affected = sync(
+                connection
+                    .update(tProject)
+                    .from(tOrganization)
+                    .set({ name: tOrganization.name })
+                    .where(tProject.organizationId.equals(tOrganization.id))
+                    .where(tOrganization.id.equals(99999))
+                    .customizeQuery({
+                        beforeQuery: connection.rawFragment`/* head */ `,
+                        afterUpdateKeyword: connection.rawFragment`/*+ hint */`,
+                        afterQuery: connection.rawFragment` /* tail */`,
+                    })
+                    .executeUpdate(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  update /*+ hint */ project set name = organization.name from organization where project.organization_id = organization.id and organization.id = ?1  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  update /*+ hint */ project set name = organization.name from organization where project.organization_id = organization.id and organization.id = ?1  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 99999,

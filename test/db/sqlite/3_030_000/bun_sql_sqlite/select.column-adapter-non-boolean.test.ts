@@ -12,7 +12,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('non-boolean-column-adapters-transform-read-values', async () => {
         // `reviewerCode` (string + bracketAdapter) reads bracketed; `score` (int
@@ -21,11 +23,12 @@ describe(ctx.label, () => {
         // with the RAW DB values, so the assertion proves the adapter ran.
         const expected = [{ id: 1, code: '[R-7A2]', score: 85 }]
         ctx.mockNext([{ id: 1, code: 'R-7A2', score: 850 }])
-        const rows = await ctx.conn.selectFrom(tProjectReview)
+        const rows = await ctx.conn
+            .selectFrom(tProjectReview)
             .where(tProjectReview.id.equals(1))
             .select({
-                id:    tProjectReview.id,
-                code:  tProjectReview.reviewerCode,
+                id: tProjectReview.id,
+                code: tProjectReview.reviewerCode,
                 score: tProjectReview.score,
             })
             .executeSelectMany()
@@ -45,10 +48,7 @@ describe(ctx.label, () => {
         // value 850 as the bound param. Review 1 (score 850) matches.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.score.equals(85))
-            .select({ id: tProjectReview.id })
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tProjectReview).where(tProjectReview.score.equals(85)).select({ id: tProjectReview.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project_review where score = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

@@ -40,18 +40,23 @@ void failureOf
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('an-instant-plus-and-minus-a-duration-of-the-time', async () => {
         ctx.mockNext([{ plus: '2024-01-15 10:45:30.623', minus: '2024-01-14 08:15:30.122' }])
-        const rows = await ctx.conn.selectFrom(tInstantValue)
+        const rows = await ctx.conn
+            .selectFrom(tInstantValue)
             .where(tInstantValue.id.equals(1))
             .select({
                 plus: tInstantValue.instantAt.add({ hours: 25, minutes: 30, milliseconds: 500 }),
                 minus: tInstantValue.instantAt.subtract(Temporal.Duration.from('PT1H0.001S')),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select strftime('%Y-%m-%d %H:%M:%f', instant_at, ?1) as plus, strftime('%Y-%m-%d %H:%M:%f', instant_at, ?2) as minus from instant_value where id = ?3"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select strftime('%Y-%m-%d %H:%M:%f', instant_at, ?1) as plus, strftime('%Y-%m-%d %H:%M:%f', instant_at, ?2) as minus from instant_value where id = ?3"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "91800.5 seconds",
@@ -60,10 +65,9 @@ describe(ctx.label, () => {
           ]
         `)
         assertType<Exact<typeof rows, Array<{ plus: Temporal.Instant; minus: Temporal.Instant }>>>()
-        expect(rows.map(row => [row.plus.toString(), row.minus.toString()])).toEqual([[
-            deployed.add({ hours: 25, minutes: 30, milliseconds: 500 }).toString(),
-            deployed.subtract(Temporal.Duration.from('PT1H0.001S')).toString(),
-        ]])
+        expect(rows.map((row) => [row.plus.toString(), row.minus.toString()])).toEqual([
+            [deployed.add({ hours: 25, minutes: 30, milliseconds: 500 }).toString(), deployed.subtract(Temporal.Duration.from('PT1H0.001S')).toString()],
+        ])
     })
 
     test('a-duration-with-days-isnt-added-to-an-instant', () => {
@@ -102,10 +106,16 @@ describe(ctx.label, () => {
 
     test('an-instant-plus-and-minus-a-duration-of-fields-of-the-query', async () => {
         // The int 42 of col_matrix row 1 as hours and as milliseconds: an instant adds the fields of the time alone
-        const rowsOfTemporal = [deployed, landed].map((instant, i) => ({ id: i + 1, plus: instant.add({ hours: 42, minutes: 30 }), minus: instant.subtract({ milliseconds: 42 }) }))
-        ctx.mockNext(rowsOfTemporal.map(row => ({ id: row.id, plus: row.plus.toString(), minus: row.minus.toString() })))
-        const rows = await ctx.conn.selectFrom(tInstantValue)
-            .join(tColMatrixPlain).on(tColMatrixPlain.id.equals(1))
+        const rowsOfTemporal = [deployed, landed].map((instant, i) => ({
+            id: i + 1,
+            plus: instant.add({ hours: 42, minutes: 30 }),
+            minus: instant.subtract({ milliseconds: 42 }),
+        }))
+        ctx.mockNext(rowsOfTemporal.map((row) => ({ id: row.id, plus: row.plus.toString(), minus: row.minus.toString() })))
+        const rows = await ctx.conn
+            .selectFrom(tInstantValue)
+            .join(tColMatrixPlain)
+            .on(tColMatrixPlain.id.equals(1))
             .select({
                 id: tInstantValue.id,
                 plus: tInstantValue.instantAt.add({ hours: tColMatrixPlain.mInt, minutes: 30 }),
@@ -113,14 +123,18 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select instant_value.id as id, case when col_matrix.m_int < 0 then abs(-9223372036854775807 - 1) else strftime('%Y-%m-%d %H:%M:%f', instant_value.instant_at, ((col_matrix.m_int * 3600 + 1800)) || ' seconds') end as plus, strftime('%Y-%m-%d %H:%M:%f', instant_value.instant_at, (-cast(col_matrix.m_int / 1000 as integer) + -(col_matrix.m_int % 1000) * 1000000 / 1000000000.0) || ' seconds') as minus from instant_value join col_matrix on col_matrix.id = ?1 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select instant_value.id as id, case when col_matrix.m_int < 0 then abs(-9223372036854775807 - 1) else strftime('%Y-%m-%d %H:%M:%f', instant_value.instant_at, ((col_matrix.m_int * 3600 + 1800)) || ' seconds') end as plus, strftime('%Y-%m-%d %H:%M:%f', instant_value.instant_at, (-cast(col_matrix.m_int / 1000 as integer) + -(col_matrix.m_int % 1000) * 1000000 / 1000000000.0) || ' seconds') as minus from instant_value join col_matrix on col_matrix.id = ?1 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
         assertType<Exact<typeof rows, Array<{ id: number; plus: Temporal.Instant; minus: Temporal.Instant }>>>()
-        expect(rows.map(row => [row.id, row.plus.toString(), row.minus.toString()])).toEqual(rowsOfTemporal.map(row => [row.id, row.plus.toString(), row.minus.toString()]))
+        expect(rows.map((row) => [row.id, row.plus.toString(), row.minus.toString()])).toEqual(
+            rowsOfTemporal.map((row) => [row.id, row.plus.toString(), row.minus.toString()]),
+        )
     })
 
     // NOT-SUPPORTED: Bun SQL's sqlite adapter exposes neither a user-defined-function API nor its bun:sqlite `Database`, so the tsq_duration_part UDF can't be registered
@@ -210,8 +224,12 @@ describe(ctx.label, () => {
     */
 
     test('an-instant-rounded', async () => {
-        ctx.mockNext([{ id: 1, hour: '2024-01-14 09:00:00.000', ninety: '2024-01-14 09:00:00.000', floor: '2024-01-14 09:15:30.000' }, { id: 2, hour: '1969-07-20 20:00:00.000', ninety: '1969-07-20 21:00:00.000', floor: '1969-07-20 20:17:40.000' }])
-        const rows = await ctx.conn.selectFrom(tInstantValue)
+        ctx.mockNext([
+            { id: 1, hour: '2024-01-14 09:00:00.000', ninety: '2024-01-14 09:00:00.000', floor: '2024-01-14 09:15:30.000' },
+            { id: 2, hour: '1969-07-20 20:00:00.000', ninety: '1969-07-20 21:00:00.000', floor: '1969-07-20 20:17:40.000' },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tInstantValue)
             .select({
                 id: tInstantValue.id,
                 hour: tInstantValue.instantAt.round('hour'),
@@ -220,18 +238,28 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, strftime('%Y-%m-%d %H:%M:%f', date(instant_at), ((cast((2 * cast(round((julianday(instant_at) - julianday(date(instant_at))) * 86400000) as integer) + 3600000) / 7200000 as integer) * 3600000) / 1000.0) || ' seconds') as hour, strftime('%Y-%m-%d %H:%M:%f', date(instant_at), ((cast((2 * cast(round((julianday(instant_at) - julianday(date(instant_at))) * 86400000) as integer) + 5400000) / 10800000 as integer) * 5400000) / 1000.0) || ' seconds') as ninety, strftime('%Y-%m-%d %H:%M:%f', date(instant_at), ((cast(cast(round((julianday(instant_at) - julianday(date(instant_at))) * 86400000) as integer) / 1000 as integer) * 1000) / 1000.0) || ' seconds') as floor from instant_value order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, strftime('%Y-%m-%d %H:%M:%f', date(instant_at), ((cast((2 * cast(round((julianday(instant_at) - julianday(date(instant_at))) * 86400000) as integer) + 3600000) / 7200000 as integer) * 3600000) / 1000.0) || ' seconds') as hour, strftime('%Y-%m-%d %H:%M:%f', date(instant_at), ((cast((2 * cast(round((julianday(instant_at) - julianday(date(instant_at))) * 86400000) as integer) + 5400000) / 10800000 as integer) * 5400000) / 1000.0) || ' seconds') as ninety, strftime('%Y-%m-%d %H:%M:%f', date(instant_at), ((cast(cast(round((julianday(instant_at) - julianday(date(instant_at))) * 86400000) as integer) / 1000 as integer) * 1000) / 1000.0) || ' seconds') as floor from instant_value order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; hour: Temporal.Instant; ninety: Temporal.Instant; floor: Temporal.Instant }>>>()
-        expect(rows.map(row => [row.id, row.hour.toString(), row.ninety.toString(), row.floor.toString()])).toEqual([deployed, landed].map((instant, i) => [
-            i + 1, instant.round('hour').toString(), instant.round({ smallestUnit: 'minute', roundingIncrement: 90 }).toString(), instant.round({ smallestUnit: 'second', roundingMode: 'floor' }).toString(),
-        ]))
+        expect(rows.map((row) => [row.id, row.hour.toString(), row.ninety.toString(), row.floor.toString()])).toEqual(
+            [deployed, landed].map((instant, i) => [
+                i + 1,
+                instant.round('hour').toString(),
+                instant.round({ smallestUnit: 'minute', roundingIncrement: 90 }).toString(),
+                instant.round({ smallestUnit: 'second', roundingMode: 'floor' }).toString(),
+            ]),
+        )
     })
 
     test('an-instant-computed-as-a-date-and-time-of-the-database', async () => {
         // An instant rounded, plus a duration, or of its epoch, taken to its date and time in the zone of the database (UTC)
-        ctx.mockNext([{ hour: '2024-01-14 09:00:00.000', later: '2024-01-14 10:15:30.123', earlier: '2024-01-14', day: '2024-01-14', dayOfNanoseconds: '2024-01-14' }])
-        const rows = await ctx.conn.selectFrom(tInstantValue)
+        ctx.mockNext([
+            { hour: '2024-01-14 09:00:00.000', later: '2024-01-14 10:15:30.123', earlier: '2024-01-14', day: '2024-01-14', dayOfNanoseconds: '2024-01-14' },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tInstantValue)
             .where(tInstantValue.id.equals(1))
             .select({
                 hour: tInstantValue.instantAt.round('hour').toPlainDateTime(),
@@ -241,7 +269,9 @@ describe(ctx.label, () => {
                 dayOfNanoseconds: ctx.conn.instantFromEpochNanoseconds(tInstantValue.instantAt.epochNanoseconds()).toPlainDate(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select strftime('%Y-%m-%d %H:%M:%f', date(instant_at), ((cast((2 * cast(round((julianday(instant_at) - julianday(date(instant_at))) * 86400000) as integer) + 3600000) / 7200000 as integer) * 3600000) / 1000.0) || ' seconds') as hour, strftime('%Y-%m-%d %H:%M:%f', instant_at, ?1) as later, date(strftime('%Y-%m-%d %H:%M:%f', instant_at, ?2)) as earlier, date(strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast((round(unixepoch(instant_at, 'subsec') * 1000) - ((round(unixepoch(instant_at, 'subsec') * 1000) % 86400000 + 86400000) % 86400000)) / 86400000 as integer)) || ' days'), ((((round(unixepoch(instant_at, 'subsec') * 1000) % 86400000 + 86400000) % 86400000) * 1000000) / 1000000000.0) || ' seconds')) as day, date(strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast(((cast(round(unixepoch(instant_at, 'subsec') * 1000) as integer) * 1000000) - (((cast(round(unixepoch(instant_at, 'subsec') * 1000) as integer) * 1000000) % 86400000000000 + 86400000000000) % 86400000000000)) / 86400000000000 as integer)) || ' days'), (((((cast(round(unixepoch(instant_at, 'subsec') * 1000) as integer) * 1000000) % 86400000000000 + 86400000000000) % 86400000000000)) / 1000000000.0) || ' seconds')) as dayOfNanoseconds from instant_value where id = ?3"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select strftime('%Y-%m-%d %H:%M:%f', date(instant_at), ((cast((2 * cast(round((julianday(instant_at) - julianday(date(instant_at))) * 86400000) as integer) + 3600000) / 7200000 as integer) * 3600000) / 1000.0) || ' seconds') as hour, strftime('%Y-%m-%d %H:%M:%f', instant_at, ?1) as later, date(strftime('%Y-%m-%d %H:%M:%f', instant_at, ?2)) as earlier, date(strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast((round(unixepoch(instant_at, 'subsec') * 1000) - ((round(unixepoch(instant_at, 'subsec') * 1000) % 86400000 + 86400000) % 86400000)) / 86400000 as integer)) || ' days'), ((((round(unixepoch(instant_at, 'subsec') * 1000) % 86400000 + 86400000) % 86400000) * 1000000) / 1000000000.0) || ' seconds')) as day, date(strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast(((cast(round(unixepoch(instant_at, 'subsec') * 1000) as integer) * 1000000) - (((cast(round(unixepoch(instant_at, 'subsec') * 1000) as integer) * 1000000) % 86400000000000 + 86400000000000) % 86400000000000)) / 86400000000000 as integer)) || ' days'), (((((cast(round(unixepoch(instant_at, 'subsec') * 1000) as integer) * 1000000) % 86400000000000 + 86400000000000) % 86400000000000)) / 1000000000.0) || ' seconds')) as dayOfNanoseconds from instant_value where id = ?3"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "3600 seconds",
@@ -249,28 +279,46 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{ hour: Temporal.PlainDateTime; later: Temporal.PlainDateTime; earlier: Temporal.PlainDate; day: Temporal.PlainDate; dayOfNanoseconds: Temporal.PlainDate }>>>()
-        expect(rows.map(row => [row.hour.toString(), row.later.toString(), row.earlier.toString(), row.day.toString(), row.dayOfNanoseconds.toString()])).toEqual([[
-            deployed.round('hour').toZonedDateTimeISO('UTC').toPlainDateTime().toString(),
-            deployed.add({ hours: 1 }).toZonedDateTimeISO('UTC').toPlainDateTime().toString(),
-            deployed.subtract({ minutes: 30 }).toZonedDateTimeISO('UTC').toPlainDate().toString(),
-            deployed.toZonedDateTimeISO('UTC').toPlainDate().toString(),
-            deployed.toZonedDateTimeISO('UTC').toPlainDate().toString(),
-        ]])
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    hour: Temporal.PlainDateTime
+                    later: Temporal.PlainDateTime
+                    earlier: Temporal.PlainDate
+                    day: Temporal.PlainDate
+                    dayOfNanoseconds: Temporal.PlainDate
+                }>
+            >
+        >()
+        expect(
+            rows.map((row) => [row.hour.toString(), row.later.toString(), row.earlier.toString(), row.day.toString(), row.dayOfNanoseconds.toString()]),
+        ).toEqual([
+            [
+                deployed.round('hour').toZonedDateTimeISO('UTC').toPlainDateTime().toString(),
+                deployed.add({ hours: 1 }).toZonedDateTimeISO('UTC').toPlainDateTime().toString(),
+                deployed.subtract({ minutes: 30 }).toZonedDateTimeISO('UTC').toPlainDate().toString(),
+                deployed.toZonedDateTimeISO('UTC').toPlainDate().toString(),
+                deployed.toZonedDateTimeISO('UTC').toPlainDate().toString(),
+            ],
+        ])
     })
 
     test('an-instant-before-1970-rounded-as-temporal', async () => {
         // Temporal rounds an instant as if it were positive: before 1970 trunc is floor too
         const instant = Temporal.Instant.from('1969-12-31T23:59:30.5Z')
         ctx.mockNext({ trunc: '1969-12-31 23:59:00.000', ceil: '1970-01-01 00:00:00.000', day: '1970-01-01 00:00:00.000' })
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
                 trunc: ctx.conn.const(instant, 'instant').round({ smallestUnit: 'minute', roundingMode: 'trunc' }),
                 ceil: ctx.conn.const(instant, 'instant').round({ smallestUnit: 'minute', roundingMode: 'ceil' }),
                 day: ctx.conn.const(instant, 'instant').round({ smallestUnit: 'hour', roundingIncrement: 24 }),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select strftime('%Y-%m-%d %H:%M:%f', date(?1), ((cast(cast(round((julianday(?2) - julianday(date(?2))) * 86400000) as integer) / 60000 as integer) * 60000) / 1000.0) || ' seconds') as trunc, strftime('%Y-%m-%d %H:%M:%f', date(?3), ((cast((cast(round((julianday(?4) - julianday(date(?4))) * 86400000) as integer) + 59999) / 60000 as integer) * 60000) / 1000.0) || ' seconds') as ceil, strftime('%Y-%m-%d %H:%M:%f', date(?5), ((cast((2 * cast(round((julianday(?6) - julianday(date(?6))) * 86400000) as integer) + 86400000) / 172800000 as integer) * 86400000) / 1000.0) || ' seconds') as day"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select strftime('%Y-%m-%d %H:%M:%f', date(?1), ((cast(cast(round((julianday(?2) - julianday(date(?2))) * 86400000) as integer) / 60000 as integer) * 60000) / 1000.0) || ' seconds') as trunc, strftime('%Y-%m-%d %H:%M:%f', date(?3), ((cast((cast(round((julianday(?4) - julianday(date(?4))) * 86400000) as integer) + 59999) / 60000 as integer) * 60000) / 1000.0) || ' seconds') as ceil, strftime('%Y-%m-%d %H:%M:%f', date(?5), ((cast((2 * cast(round((julianday(?6) - julianday(date(?6))) * 86400000) as integer) + 86400000) / 172800000 as integer) * 86400000) / 1000.0) || ' seconds') as day"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "1969-12-31 23:59:30.500",

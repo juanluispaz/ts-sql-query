@@ -15,7 +15,11 @@ const zoned = [
     Temporal.Instant.from('2024-01-14T09:15:30.123456789Z').toZonedDateTimeISO('Asia/Kolkata'),
     Temporal.ZonedDateTime.from('1969-07-20T15:17:40-05:00[-05:00]'),
 ]
-const walls = [Temporal.PlainDateTime.from('2024-10-27T02:30:00'), Temporal.PlainDateTime.from('2024-03-31T02:30:00'), Temporal.PlainDateTime.from('2024-01-14T10:00:00')]
+const walls = [
+    Temporal.PlainDateTime.from('2024-10-27T02:30:00'),
+    Temporal.PlainDateTime.from('2024-03-31T02:30:00'),
+    Temporal.PlainDateTime.from('2024-01-14T10:00:00'),
+]
 const zoneNames = ['Europe/Madrid', 'America/New_York', undefined]
 
 /** The reason of the error the construction of the query throws, or 'no error' */
@@ -54,7 +58,9 @@ void tInstantValue
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('a-zoned-date-and-time-kept-and-read', async () => {
         // A zoned date and time sent keeps its instant and its zone; one read is the one kept
@@ -70,23 +76,45 @@ describe(ctx.label, () => {
               ]
             `)
             ctx.mockNext([...zoned, summer].map((value, i) => ({ id: i < 3 ? i + 1 : 10, zonedAt: value.toString() })))
-            const rows = await ctx.conn.selectFrom(tZonedValue)
-                .select({ id: tZonedValue.id, zonedAt: tZonedValue.zonedAt })
-                .orderBy('id')
-                .executeSelectMany()
+            const rows = await ctx.conn.selectFrom(tZonedValue).select({ id: tZonedValue.id, zonedAt: tZonedValue.zonedAt }).orderBy('id').executeSelectMany()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, zoned_at as zonedAt from zoned_value order by id"`)
             assertType<Exact<typeof rows, Array<{ id: number; zonedAt: Temporal.ZonedDateTime }>>>()
-            expect(rows.map(row => [row.id, row.zonedAt.toString()])).toEqual([[1, zoned[0]!.toString()], [2, zoned[1]!.toString()], [3, zoned[2]!.toString()], [10, summer.toString()]])
+            expect(rows.map((row) => [row.id, row.zonedAt.toString()])).toEqual([
+                [1, zoned[0]!.toString()],
+                [2, zoned[1]!.toString()],
+                [3, zoned[2]!.toString()],
+                [10, summer.toString()],
+            ])
         })
     })
 
     test('the-parts-of-a-zoned-date-and-time', async () => {
-        ctx.mockNext(zoned.map(atDatabase).map((value, i) => ({
-            id: i + 1, instant: value.toInstant().toString(), wall: value.toPlainDateTime().toString(), day: value.toPlainDate().toString(), time: value.toPlainTime().toString(),
-            zone: value.timeZoneId, offset: value.offset, offsetNanoseconds: value.offsetNanoseconds, milliseconds: value.epochMilliseconds, nanoseconds: 1,
-            year: value.year, month: value.month, dayOfMonth: value.day, dayOfWeek: value.dayOfWeek, dayOfYear: value.dayOfYear, hour: value.hour, minute: value.minute, second: value.second, millisecond: value.millisecond, microsecond: value.microsecond,
-        })))
-        const rows = await ctx.conn.selectFrom(tZonedValue)
+        ctx.mockNext(
+            zoned.map(atDatabase).map((value, i) => ({
+                id: i + 1,
+                instant: value.toInstant().toString(),
+                wall: value.toPlainDateTime().toString(),
+                day: value.toPlainDate().toString(),
+                time: value.toPlainTime().toString(),
+                zone: value.timeZoneId,
+                offset: value.offset,
+                offsetNanoseconds: value.offsetNanoseconds,
+                milliseconds: value.epochMilliseconds,
+                nanoseconds: 1,
+                year: value.year,
+                month: value.month,
+                dayOfMonth: value.day,
+                dayOfWeek: value.dayOfWeek,
+                dayOfYear: value.dayOfYear,
+                hour: value.hour,
+                minute: value.minute,
+                second: value.second,
+                millisecond: value.millisecond,
+                microsecond: value.microsecond,
+            })),
+        )
+        const rows = await ctx.conn
+            .selectFrom(tZonedValue)
             .select({
                 id: tZonedValue.id,
                 instant: tZonedValue.zonedAt.toInstant(),
@@ -98,7 +126,7 @@ describe(ctx.label, () => {
                 offsetNanoseconds: tZonedValue.zonedAt.offsetNanoseconds(),
                 milliseconds: tZonedValue.zonedAt.epochMilliseconds(),
                 // An integer beyond 2^53 is read as a rounded number: its nanoseconds are compared in the query
-                nanoseconds: tZonedValue.zonedAt.epochNanoseconds().in(zoned.map(value => atDatabase(value).epochNanoseconds)),
+                nanoseconds: tZonedValue.zonedAt.epochNanoseconds().in(zoned.map((value) => atDatabase(value).epochNanoseconds)),
                 year: tZonedValue.zonedAt.year(),
                 month: tZonedValue.zonedAt.month(),
                 dayOfMonth: tZonedValue.zonedAt.day(),
@@ -112,7 +140,9 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1)) as instant, strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end)) as wall, date(strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as day, strftime('%H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as time, rtrim(substr(zoned_at, instr(zoned_at, '[') + 1), ']') as zone, case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then '+00:00' else substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), -6) end as offset, (case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 0 else (case when substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), -6, 1) = '-' then -1 else 1 end) * (cast(substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), -5, 2) as integer) * 3600 + cast(substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), -2, 2) as integer) * 60) end * 1000000000) as offsetNanoseconds, round(unixepoch(strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1)), 'subsec') * 1000) as milliseconds, (cast(round(unixepoch(strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1)), 'subsec') * 1000) as integer) * 1000000) in (?1, ?2, ?3) as nanoseconds, cast(strftime('%Y', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as integer) as year, cast(strftime('%m', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as integer) as month, cast(strftime('%d', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as integer) as dayOfMonth, (cast(strftime('%w', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as integer) + 6) % 7 + 1 as dayOfWeek, cast(strftime('%j', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as integer) as dayOfYear, cast(strftime('%H', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as integer) as hour, cast(strftime('%M', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as integer) as minute, cast(strftime('%S', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as integer) as second, cast(round(strftime('%f', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) * 1000) as integer) % 1000 as millisecond, case when instr(strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end)), '.') = 0 then 0 else cast(substr(strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end)) || '000000', instr(strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end)), '.') + 4, 3) as integer) end as microsecond from zoned_value order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1)) as instant, strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end)) as wall, date(strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as day, strftime('%H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as time, rtrim(substr(zoned_at, instr(zoned_at, '[') + 1), ']') as zone, case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then '+00:00' else substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), -6) end as offset, (case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 0 else (case when substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), -6, 1) = '-' then -1 else 1 end) * (cast(substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), -5, 2) as integer) * 3600 + cast(substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), -2, 2) as integer) * 60) end * 1000000000) as offsetNanoseconds, round(unixepoch(strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1)), 'subsec') * 1000) as milliseconds, (cast(round(unixepoch(strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1)), 'subsec') * 1000) as integer) * 1000000) in (?1, ?2, ?3) as nanoseconds, cast(strftime('%Y', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as integer) as year, cast(strftime('%m', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as integer) as month, cast(strftime('%d', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as integer) as dayOfMonth, (cast(strftime('%w', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as integer) + 6) % 7 + 1 as dayOfWeek, cast(strftime('%j', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as integer) as dayOfYear, cast(strftime('%H', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as integer) as hour, cast(strftime('%M', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as integer) as minute, cast(strftime('%S', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) as integer) as second, cast(round(strftime('%f', strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end))) * 1000) as integer) % 1000 as millisecond, case when instr(strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end)), '.') = 0 then 0 else cast(substr(strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end)) || '000000', instr(strftime('%Y-%m-%d %H:%M:%f', substr(substr(zoned_at, 1, instr(zoned_at, '[') - 1), 1, length(substr(zoned_at, 1, instr(zoned_at, '[') - 1)) - case when substr(zoned_at, 1, instr(zoned_at, '[') - 1) like '%Z' then 1 else 6 end)), '.') + 4, 3) as integer) end as microsecond from zoned_value order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1729989000123000000n,
@@ -120,11 +150,55 @@ describe(ctx.label, () => {
             -14182940000000000n,
           ]
         `)
-        expect(rows.map(row => [row.id, row.instant.toString(), row.wall.toString(), row.day.toString(), row.time.toString(), row.zone, row.offset, row.offsetNanoseconds, row.milliseconds, row.nanoseconds,
-            row.year, row.month, row.dayOfMonth, row.dayOfWeek, row.dayOfYear, row.hour, row.minute, row.second, row.millisecond, row.microsecond])).toEqual(zoned.map(atDatabase).map((value, i) => [
-            i + 1, value.toInstant().toString(), value.toPlainDateTime().toString(), value.toPlainDate().toString(), value.toPlainTime().toString(), value.timeZoneId, value.offset, value.offsetNanoseconds, value.epochMilliseconds, true,
-            value.year, value.month, value.day, value.dayOfWeek, value.dayOfYear, value.hour, value.minute, value.second, value.millisecond, value.microsecond,
-        ]))
+        expect(
+            rows.map((row) => [
+                row.id,
+                row.instant.toString(),
+                row.wall.toString(),
+                row.day.toString(),
+                row.time.toString(),
+                row.zone,
+                row.offset,
+                row.offsetNanoseconds,
+                row.milliseconds,
+                row.nanoseconds,
+                row.year,
+                row.month,
+                row.dayOfMonth,
+                row.dayOfWeek,
+                row.dayOfYear,
+                row.hour,
+                row.minute,
+                row.second,
+                row.millisecond,
+                row.microsecond,
+            ]),
+        ).toEqual(
+            zoned
+                .map(atDatabase)
+                .map((value, i) => [
+                    i + 1,
+                    value.toInstant().toString(),
+                    value.toPlainDateTime().toString(),
+                    value.toPlainDate().toString(),
+                    value.toPlainTime().toString(),
+                    value.timeZoneId,
+                    value.offset,
+                    value.offsetNanoseconds,
+                    value.epochMilliseconds,
+                    true,
+                    value.year,
+                    value.month,
+                    value.day,
+                    value.dayOfWeek,
+                    value.dayOfYear,
+                    value.hour,
+                    value.minute,
+                    value.second,
+                    value.millisecond,
+                    value.microsecond,
+                ]),
+        )
     })
 
     // NOT-APPLICABLE: this database keeps a zonedDateTime as its text and computes no time zone with the rules of IANA: what needs them is not offered here
@@ -211,31 +285,39 @@ describe(ctx.label, () => {
         // Compared and ordered by their instant, as Temporal's compare: row 2 in Tokyo is row 2 (Temporal's equals also
         // compares the zone)
         ctx.mockNext([1])
-        const later = await ctx.conn.selectFrom(tZonedValue)
+        const later = await ctx.conn
+            .selectFrom(tZonedValue)
             .where(tZonedValue.zonedAt.greaterThan(zoned[1]!.withTimeZone('UTC')))
             .selectOneColumn(tZonedValue.id)
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as result from zoned_value where strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1)) > ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as result from zoned_value where strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1)) > ?1"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "2024-01-14 09:15:30.123",
           ]
         `)
         ctx.mockNext([2])
-        const same = await ctx.conn.selectFrom(tZonedValue)
+        const same = await ctx.conn
+            .selectFrom(tZonedValue)
             .where(tZonedValue.zonedAt.equals(zoned[1]!.withTimeZone('Asia/Tokyo')))
             .selectOneColumn(tZonedValue.id)
             .executeSelectMany()
-        ctx.mockNext([3, 2, 1].map(id => ({ id, at: zoned[id - 1]!.toString() })))
-        const ordered = (await ctx.conn.selectFrom(tZonedValue)
-            .select({ id: tZonedValue.id, at: tZonedValue.zonedAt })
-            .orderBy('at')
-            .executeSelectMany()).map(row => row.id)
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, zoned_at as at from zoned_value order by strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1))"`)
+        ctx.mockNext([3, 2, 1].map((id) => ({ id, at: zoned[id - 1]!.toString() })))
+        const ordered = (await ctx.conn.selectFrom(tZonedValue).select({ id: tZonedValue.id, at: tZonedValue.zonedAt }).orderBy('at').executeSelectMany()).map(
+            (row) => row.id,
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, zoned_at as at from zoned_value order by strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1))"`,
+        )
         expect([later, same, ordered]).toEqual([
-            zoned.flatMap((value, i) => Temporal.ZonedDateTime.compare(value, zoned[1]!) > 0 ? [i + 1] : []),
+            zoned.flatMap((value, i) => (Temporal.ZonedDateTime.compare(value, zoned[1]!) > 0 ? [i + 1] : [])),
             [2],
-            zoned.map((value, i) => ({ value, id: i + 1 })).sort((a, b) => Temporal.ZonedDateTime.compare(a.value, b.value)).map(entry => entry.id),
+            zoned
+                .map((value, i) => ({ value, id: i + 1 }))
+                .sort((a, b) => Temporal.ZonedDateTime.compare(a.value, b.value))
+                .map((entry) => entry.id),
         ])
     })
 
@@ -549,15 +631,21 @@ describe(ctx.label, () => {
               ]
             `)
             const values = [zoned[0]!, zoned[1]!, summer]
-            const ordered = values.map((value, i) => ({ id: i + 1, value })).filter(entry => Temporal.ZonedDateTime.compare(entry.value, since) >= 0).sort((a, b) => Temporal.ZonedDateTime.compare(a.value, b.value))
+            const ordered = values
+                .map((value, i) => ({ id: i + 1, value }))
+                .filter((entry) => Temporal.ZonedDateTime.compare(entry.value, since) >= 0)
+                .sort((a, b) => Temporal.ZonedDateTime.compare(a.value, b.value))
             ctx.mockNext(ordered.map(({ id, value }) => ({ id, zonedText: value.toString() })))
-            const rows = await ctx.conn.selectFrom(tZonedValue)
+            const rows = await ctx.conn
+                .selectFrom(tZonedValue)
                 .where(tZonedValue.zonedText.greaterOrEqual(since))
                 .select({ id: tZonedValue.id, zonedText: tZonedValue.zonedText })
                 .orderBy('zonedText')
                 .executeSelectMany()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, zoned_at as zonedText from zoned_value where strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1)) >= ?1 order by strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1))"`)
-            expect(rows.map(row => [row.id, row.zonedText?.toString()])).toEqual(ordered.map(({ id, value }) => [id, value.toString()]))
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, zoned_at as zonedText from zoned_value where strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1)) >= ?1 order by strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1))"`,
+            )
+            expect(rows.map((row) => [row.id, row.zonedText?.toString()])).toEqual(ordered.map(({ id, value }) => [id, value.toString()]))
         })
     })
 
@@ -590,11 +678,14 @@ describe(ctx.label, () => {
     test('zoned-dates-and-times-in-an-aggregated-array', async () => {
         // Inside the JSON of an aggregated array a zoned date and time keeps its zone: a column kept as its text
         ctx.mockNext({ ats: zoned.map((value, i) => ({ id: i + 1, at: value.toString() })) })
-        const row = await ctx.conn.selectFrom(tZonedValue)
+        const row = await ctx.conn
+            .selectFrom(tZonedValue)
             .select({ ats: ctx.conn.aggregateAsArray({ id: tZonedValue.id, at: tZonedValue.zonedText }) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select json_group_array(json_object('id', id, 'at', zoned_at)) as ats from zoned_value"`)
-        expect(row.ats.map(entry => [entry.id, entry.at?.toString()]).sort((a, b) => Number(a[0]) - Number(b[0]))).toEqual(zoned.map((value, i) => [i + 1, value.toString()]))
+        expect(row.ats.map((entry) => [entry.id, entry.at?.toString()]).sort((a, b) => Number(a[0]) - Number(b[0]))).toEqual(
+            zoned.map((value, i) => [i + 1, value.toString()]),
+        )
     })
 
     // NOT-APPLICABLE: this database keeps a zonedDateTime as its text and computes no time zone with the rules of IANA: what needs them is not offered here

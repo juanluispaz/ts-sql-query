@@ -30,13 +30,16 @@ import { ctx } from './setup.js'
 // `string | null | undefined` and the callback returns `noValueBoolean()`
 // for an absent value — so the no-op is part of the extension's own
 // contract (the builder also skips the callback on null/undefined).
-type ExtendedFilter = DynamicCondition<{
-    id:       'int',
-    status:   'string',
-    priority: 'int',
-}, {
-    withProjectName: (rules: string | null | undefined) => ReturnType<ReturnType<typeof buildExtension>['withProjectName']>
-}>
+type ExtendedFilter = DynamicCondition<
+    {
+        id: 'int'
+        status: 'string'
+        priority: 'int'
+    },
+    {
+        withProjectName: (rules: string | null | undefined) => ReturnType<ReturnType<typeof buildExtension>['withProjectName']>
+    }
+>
 
 function buildExtension(connection: typeof ctx.conn) {
     return {
@@ -44,7 +47,8 @@ function buildExtension(connection: typeof ctx.conn) {
             if (!rules) {
                 return connection.noValueBoolean()
             }
-            const sub = connection.subSelectUsing(tIssue)
+            const sub = connection
+                .subSelectUsing(tIssue)
                 .from(tProject)
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tProject.name.containsInsensitive(rules))
@@ -55,15 +59,17 @@ function buildExtension(connection: typeof ctx.conn) {
 }
 
 const selectFields = {
-    id:       tIssue.id,
-    status:   tIssue.status,
+    id: tIssue.id,
+    status: tIssue.status,
     priority: tIssue.priority,
 }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('top-level-extension-rule-invokes-callback', async () => {
         // A top-level extension key in the filter triggers the rule
@@ -73,13 +79,18 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const extension = buildExtension(connection)
         const filter: ExtendedFilter = { withProjectName: 'mktg' }
-        const result = sync(connection.selectFrom(tIssue)
-            .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
+                .select({ id: tIssue.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where exists(select id as result from project where id = issue.project_id and lower(name) like lower('%' || ?1 || '%') escape '\\') order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where exists(select id as result from project where id = issue.project_id and lower(name) like lower('%' || ?1 || '%') escape '\\') order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "mktg",
@@ -100,11 +111,14 @@ describe(ctx.label, () => {
         const noopFilter: ExtendedFilter = {
             withProjectName: undefined,
         }
-        sync(connection.selectFrom(tIssue)
-            .where(connection.dynamicConditionFor(selectFields, extension).withValues(noopFilter))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        sync(
+            connection
+                .selectFrom(tIssue)
+                .where(connection.dynamicConditionFor(selectFields, extension).withValues(noopFilter))
+                .select({ id: tIssue.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -121,13 +135,18 @@ describe(ctx.label, () => {
             status: { equals: 'open' },
             withProjectName: 'mktg',
         }
-        sync(connection.selectFrom(tIssue)
-            .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        sync(
+            connection
+                .selectFrom(tIssue)
+                .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
+                .select({ id: tIssue.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where status = ?1 and exists(select id as result from project where id = issue.project_id and lower(name) like lower('%' || ?2 || '%') escape '\\') order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where status = ?1 and exists(select id as result from project where id = issue.project_id and lower(name) like lower('%' || ?2 || '%') escape '\\') order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -146,13 +165,18 @@ describe(ctx.label, () => {
         const filter: ExtendedFilter = {
             not: { withProjectName: 'legacy' },
         }
-        sync(connection.selectFrom(tIssue)
-            .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        sync(
+            connection
+                .selectFrom(tIssue)
+                .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
+                .select({ id: tIssue.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where not (exists(select id as result from project where id = issue.project_id and lower(name) like lower('%' || ?1 || '%') escape '\\')) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where not (exists(select id as result from project where id = issue.project_id and lower(name) like lower('%' || ?1 || '%') escape '\\')) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "legacy",

@@ -33,15 +33,20 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('collation-set: order-by-insensitive', async () => {
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
         ctx.mockNext([])
-        sync(collated.selectFrom(tAppUser)
-            .select({ id: tAppUser.id, fullName: tAppUser.fullName })
-            .orderBy(tAppUser.fullName, 'insensitive')
-            .executeSelectMany())
+        sync(
+            collated
+                .selectFrom(tAppUser)
+                .select({ id: tAppUser.id, fullName: tAppUser.fullName })
+                .orderBy(tAppUser.fullName, 'insensitive')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, full_name as fullName from app_user order by app_user.full_name collate NOCASE"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
@@ -52,10 +57,13 @@ describe(ctx.label, () => {
         // collation suffix together.
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
         ctx.mockNext([])
-        sync(collated.selectFrom(tAppUser)
-            .select({ id: tAppUser.id, fullName: tAppUser.fullName })
-            .orderBy(tAppUser.fullName, 'asc nulls first insensitive')
-            .executeSelectMany())
+        sync(
+            collated
+                .selectFrom(tAppUser)
+                .select({ id: tAppUser.id, fullName: tAppUser.fullName })
+                .orderBy(tAppUser.fullName, 'asc nulls first insensitive')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, full_name as fullName from app_user order by app_user.full_name collate NOCASE asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
@@ -63,10 +71,13 @@ describe(ctx.label, () => {
     test('collation-set: order-by-desc-insensitive', async () => {
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
         ctx.mockNext([])
-        sync(collated.selectFrom(tAppUser)
-            .select({ id: tAppUser.id, fullName: tAppUser.fullName })
-            .orderBy(tAppUser.fullName, 'desc insensitive')
-            .executeSelectMany())
+        sync(
+            collated
+                .selectFrom(tAppUser)
+                .select({ id: tAppUser.id, fullName: tAppUser.fullName })
+                .orderBy(tAppUser.fullName, 'desc insensitive')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, full_name as fullName from app_user order by app_user.full_name collate NOCASE desc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
@@ -80,10 +91,13 @@ describe(ctx.label, () => {
         // parser branch that accepts the `insensitive` token.
         const noWrapper = ctx.withInsensitiveCollation('')
         ctx.mockNext([])
-        sync(noWrapper.selectFrom(tAppUser)
-            .select({ id: tAppUser.id, fullName: tAppUser.fullName })
-            .orderByFromString('fullName insensitive')
-            .executeSelectMany())
+        sync(
+            noWrapper
+                .selectFrom(tAppUser)
+                .select({ id: tAppUser.id, fullName: tAppUser.fullName })
+                .orderByFromString('fullName insensitive')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, full_name as fullName from app_user order by fullName"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
@@ -95,10 +109,13 @@ describe(ctx.label, () => {
         // accepted but emits no `lower(...)` and no collate suffix.
         const noWrapper = ctx.withInsensitiveCollation('')
         ctx.mockNext([])
-        sync(noWrapper.selectFrom(tAppUser)
-            .select({ id: tAppUser.id, fullName: tAppUser.fullName })
-            .orderBy(tAppUser.fullName, 'insensitive')
-            .executeSelectMany())
+        sync(
+            noWrapper
+                .selectFrom(tAppUser)
+                .select({ id: tAppUser.id, fullName: tAppUser.fullName })
+                .orderBy(tAppUser.fullName, 'insensitive')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, full_name as fullName from app_user order by app_user.full_name"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
@@ -110,10 +127,7 @@ describe(ctx.label, () => {
         // is identical to a plain `.orderBy(tIssue.priority)`.
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
         ctx.mockNext([])
-        sync(collated.selectFrom(tIssue)
-            .select({ id: tIssue.id, priority: tIssue.priority })
-            .orderBy(tIssue.priority, 'insensitive')
-            .executeSelectMany())
+        sync(collated.selectFrom(tIssue).select({ id: tIssue.id, priority: tIssue.priority }).orderBy(tIssue.priority, 'insensitive').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority as priority from issue order by issue.priority"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
@@ -143,12 +157,17 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = sync(collated.selectFrom(tProject)
-            .select({ label: tProject.name })
-            .union(collated.selectFrom(tIssue).select({ label: tIssue.title }))
-            .orderBy('label', 'asc insensitive')
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as label from project union select title as label from issue order by label collate NOCASE asc"`)
+        const result = sync(
+            collated
+                .selectFrom(tProject)
+                .select({ label: tProject.name })
+                .union(collated.selectFrom(tIssue).select({ label: tIssue.title }))
+                .orderBy('label', 'asc insensitive')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select name as label from project union select title as label from issue order by label collate NOCASE asc"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
         expect(result).toEqual(expected)
@@ -170,11 +189,14 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = sync(collated.selectFrom(tProject)
-            .select({ label: tProject.name })
-            .union(collated.selectFrom(tIssue).select({ label: tIssue.title }))
-            .orderBy('label', 'insensitive')
-            .executeSelectMany())
+        const result = sync(
+            collated
+                .selectFrom(tProject)
+                .select({ label: tProject.name })
+                .union(collated.selectFrom(tIssue).select({ label: tIssue.title }))
+                .orderBy('label', 'insensitive')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as label from project union select title as label from issue order by label"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
@@ -189,17 +211,9 @@ describe(ctx.label, () => {
             ctx.mockNext(1)
             sync(ctx.conn.update(tIssue).set({ title: 'apply fixes' }).where(tIssue.id.equals(2)).executeUpdate())
 
-            const expected = [
-                { title: 'apply fixes' },
-                { title: 'Document /v2/users' },
-                { title: 'Migrate to ESM' },
-                { title: 'Update hero copy' },
-            ]
+            const expected = [{ title: 'apply fixes' }, { title: 'Document /v2/users' }, { title: 'Migrate to ESM' }, { title: 'Update hero copy' }]
             ctx.mockNext(expected)
-            const byName = sync(ctx.conn.selectDistinctFrom(tIssue)
-                .select({ title: tIssue.title })
-                .orderBy('title', 'insensitive')
-                .executeSelectMany())
+            const byName = sync(ctx.conn.selectDistinctFrom(tIssue).select({ title: tIssue.title }).orderBy('title', 'insensitive').executeSelectMany())
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct title as title from issue order by lower(title)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof byName, Array<{ title: string }>>>()
@@ -207,19 +221,17 @@ describe(ctx.label, () => {
 
             const expectedDesc = [...expected].reverse()
             ctx.mockNext(expectedDesc)
-            const byValueSource = sync(ctx.conn.selectDistinctFrom(tIssue)
-                .select({ title: tIssue.title })
-                .orderBy(tIssue.title, 'desc insensitive')
-                .executeSelectMany())
+            const byValueSource = sync(
+                ctx.conn.selectDistinctFrom(tIssue).select({ title: tIssue.title }).orderBy(tIssue.title, 'desc insensitive').executeSelectMany(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct title as title from issue order by lower(issue.title) desc"`)
             expect(byValueSource).toEqual(expectedDesc)
 
             const expectedBodies = [{}, { body: 'Use new tokens' }, { body: 'See ADR-014' }]
             ctx.mockNext(expectedBodies)
-            const nullsFirst = sync(ctx.conn.selectDistinctFrom(tIssue)
-                .select({ body: tIssue.body })
-                .orderBy('body', 'desc nulls first insensitive')
-                .executeSelectMany())
+            const nullsFirst = sync(
+                ctx.conn.selectDistinctFrom(tIssue).select({ body: tIssue.body }).orderBy('body', 'desc nulls first insensitive').executeSelectMany(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct body as body from issue order by body is not null, lower(body) desc"`)
             assertType<Exact<typeof nullsFirst, Array<{ body?: string }>>>()
             expect(nullsFirst).toEqual(expectedBodies)
@@ -233,17 +245,17 @@ describe(ctx.label, () => {
             ctx.mockNext(1)
             sync(ctx.conn.update(tIssue).set({ title: 'apply fixes' }).where(tIssue.id.equals(2)).executeUpdate())
 
-            const titles = ctx.conn.selectDistinctFrom(tIssue)
+            const titles = ctx.conn
+                .selectDistinctFrom(tIssue)
                 .where(tIssue.projectId.equals(1))
                 .selectOneColumn(tIssue.title)
                 .orderBy('result', 'insensitive')
                 .forUseAsInlineAggregatedArrayValue()
             ctx.mockNext({ id: 1, titles: '["apply fixes", "Update hero copy"]' })
-            const aggregated = sync(ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ id: tProject.id, titles })
-                .executeSelectOne())
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select distinct title as result from issue where project_id = ?1 order by lower(title)) as a_1_) as titles from project where id = ?2"`)
+            const aggregated = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, titles }).executeSelectOne())
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, (select json_group_array(a_1_.result) from (select distinct title as result from issue where project_id = ?1 order by lower(title)) as a_1_) as titles from project where id = ?2"`,
+            )
             assertType<Exact<typeof aggregated, { id: number; titles: string[] }>>()
             expect(aggregated).toEqual({ id: 1, titles: ['apply fixes', 'Update hero copy'] })
         })
@@ -258,20 +270,14 @@ describe(ctx.label, () => {
             { code: 'US', name: 'United States', region: 'Americas' },
         ]
         ctx.mockNext(expected)
-        const byColumn = sync(ctx.conn.selectDistinctFrom(tCountry)
-            .select(tCountry)
-            .orderBy(tCountry.name)
-            .executeSelectMany())
+        const byColumn = sync(ctx.conn.selectDistinctFrom(tCountry).select(tCountry).orderBy(tCountry.name).executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct code as code, name as name, region as region from country order by country.name"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof byColumn, Array<{ code: string; name: string; region: string }>>>()
         expect(byColumn).toEqual(expected)
 
         ctx.mockNext(expected)
-        const insensitive = sync(ctx.conn.selectDistinctFrom(tCountry)
-            .select(tCountry)
-            .orderBy(tCountry.name, 'insensitive')
-            .executeSelectMany())
+        const insensitive = sync(ctx.conn.selectDistinctFrom(tCountry).select(tCountry).orderBy(tCountry.name, 'insensitive').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct code as code, name as name, region as region from country order by lower(country.name)"`)
         expect(insensitive).toEqual(expected)
 
@@ -280,12 +286,15 @@ describe(ctx.label, () => {
             { country: { code: 'JP', name: 'Japan', region: 'Asia' } },
             { country: { code: 'US', name: 'United States', region: 'Americas' } },
         ]
-        ctx.mockNext(expectedByRegion.map(row => ({ 'country.code': row.country.code, 'country.name': row.country.name, 'country.region': row.country.region })))
-        const inObject = sync(ctx.conn.selectDistinctFrom(tCountry)
-            .select({ country: tCountry })
-            .orderBy(tCountry.region, 'desc insensitive')
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct code as "country.code", name as "country.name", region as "country.region" from country order by lower(country.region) desc"`)
+        ctx.mockNext(
+            expectedByRegion.map((row) => ({ 'country.code': row.country.code, 'country.name': row.country.name, 'country.region': row.country.region })),
+        )
+        const inObject = sync(
+            ctx.conn.selectDistinctFrom(tCountry).select({ country: tCountry }).orderBy(tCountry.region, 'desc insensitive').executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select distinct code as "country.code", name as "country.name", region as "country.region" from country order by lower(country.region) desc"`,
+        )
         assertType<Exact<typeof inObject, Array<{ country: { code: string; name: string; region: string } }>>>()
         expect(inObject).toEqual(expectedByRegion)
     })
@@ -298,17 +307,9 @@ describe(ctx.label, () => {
             ctx.mockNext(1)
             sync(ctx.conn.update(tIssue).set({ title: 'apply fixes' }).where(tIssue.id.equals(2)).executeUpdate())
 
-            const expected = [
-                { title: 'apply fixes' },
-                { title: 'Document /v2/users' },
-                { title: 'Migrate to ESM' },
-                { title: 'Update hero copy' },
-            ]
+            const expected = [{ title: 'apply fixes' }, { title: 'Document /v2/users' }, { title: 'Migrate to ESM' }, { title: 'Update hero copy' }]
             ctx.mockNext(expected)
-            const result = sync(collated.selectDistinctFrom(tIssue)
-                .select({ title: tIssue.title })
-                .orderBy('title', 'insensitive')
-                .executeSelectMany())
+            const result = sync(collated.selectDistinctFrom(tIssue).select({ title: tIssue.title }).orderBy('title', 'insensitive').executeSelectMany())
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct title as title from issue order by title collate NOCASE"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof result, Array<{ title: string }>>>()

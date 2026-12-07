@@ -13,14 +13,14 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('string-concat-no-separator', async () => {
         // Three seeded users; no explicit separator → the default ','.
         ctx.mockNext('Ada Lovelace,Grace Hopper,Alan Turing')
-        const row = sync(ctx.conn.selectFrom(tAppUser)
-            .selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName))
-            .executeSelectOne())
+        const row = sync(ctx.conn.selectFrom(tAppUser).selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName)).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(full_name) as result from app_user"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(row).not.toBeNull()
@@ -30,9 +30,7 @@ describe(ctx.label, () => {
 
     test('string-concat-empty-separator', async () => {
         ctx.mockNext('Ada LovelaceGrace HopperAlan Turing')
-        const row = sync(ctx.conn.selectFrom(tAppUser)
-            .selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName, ''))
-            .executeSelectOne())
+        const row = sync(ctx.conn.selectFrom(tAppUser).selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName, '')).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(full_name, '') as result from app_user"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         if (ctx.realDbEnabled) {
@@ -42,9 +40,7 @@ describe(ctx.label, () => {
 
     test('string-concat-string-separator', async () => {
         ctx.mockNext('Ada Lovelace | Grace Hopper | Alan Turing')
-        const row = sync(ctx.conn.selectFrom(tAppUser)
-            .selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName, ' | '))
-            .executeSelectOne())
+        const row = sync(ctx.conn.selectFrom(tAppUser).selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName, ' | ')).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(full_name, ?1) as result from app_user"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -60,9 +56,7 @@ describe(ctx.label, () => {
         // Issue statuses in the seed: open, in_progress, open, closed —
         // three distinct values.
         ctx.mockNext('open,in_progress,closed')
-        const row = sync(ctx.conn.selectFrom(tIssue)
-            .selectOneColumn(ctx.conn.stringConcatDistinct(tIssue.status))
-            .executeSelectOne())
+        const row = sync(ctx.conn.selectFrom(tIssue).selectOneColumn(ctx.conn.stringConcatDistinct(tIssue.status)).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(distinct status) as result from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(row).not.toBeNull()

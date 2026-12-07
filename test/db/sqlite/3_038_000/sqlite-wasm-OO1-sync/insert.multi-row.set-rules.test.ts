@@ -28,7 +28,9 @@ type DisallowError = Error & { disallowedProperty?: unknown; disallowedIndex?: u
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('ignore-if-set-drops-named-columns-from-every-row', async () => {
         // Multi-row branch of `ignoreIfSet`: drops the named column from
@@ -36,15 +38,20 @@ describe(ctx.label, () => {
         // everywhere, so the emitted column list omits `body` entirely.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 300, title: 'A', body: 'will-be-dropped', status: 'open', priority: 1 },
-                    { projectId: 1, number: 301, title: 'B', body: 'also-dropped',    status: 'open', priority: 1 },
-                ])
-                .ignoreIfSet('body')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 300, title: 'A', body: 'will-be-dropped', status: 'open', priority: 1 },
+                        { projectId: 1, number: 301, title: 'B', body: 'also-dropped', status: 'open', priority: 1 },
+                    ])
+                    .ignoreIfSet('body')
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5), (?6, ?7, ?8, ?9, ?10)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5), (?6, ?7, ?8, ?9, ?10)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -69,15 +76,20 @@ describe(ctx.label, () => {
         // (nullable) staged in both rows gets pruned away.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 302, title: 'A', body: 'extra', status: 'open', priority: 1 },
-                    { projectId: 1, number: 303, title: 'B', body: 'extra', status: 'open', priority: 1 },
-                ])
-                .keepOnly('projectId', 'number', 'title', 'status', 'priority')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 302, title: 'A', body: 'extra', status: 'open', priority: 1 },
+                        { projectId: 1, number: 303, title: 'B', body: 'extra', status: 'open', priority: 1 },
+                    ])
+                    .keepOnly('projectId', 'number', 'title', 'status', 'priority')
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5), (?6, ?7, ?8, ?9, ?10)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5), (?6, ?7, ?8, ?9, ?10)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -101,13 +113,16 @@ describe(ctx.label, () => {
         // `disallowedIndex: 1`.
         let thrown: unknown
         try {
-            ctx.conn.insertInto(tIssue)
+            ctx.conn
+                .insertInto(tIssue)
                 .values([
-                    { projectId: 1, number: 304, title: 'A',                  status: 'open', priority: 1 },
-                    { projectId: 1, number: 305, title: 'B', body: 'leaked',  status: 'open', priority: 1 },
+                    { projectId: 1, number: 304, title: 'A', status: 'open', priority: 1 },
+                    { projectId: 1, number: 305, title: 'B', body: 'leaked', status: 'open', priority: 1 },
                 ])
                 .disallowIfSet('body must never be staged from the API', 'body')
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
         expect(thrown).toBeInstanceOf(Error)
         const err = thrown as DisallowError
         expect(err.message).toContain('body must never be staged from the API')
@@ -122,13 +137,16 @@ describe(ctx.label, () => {
         // throw, carrying `disallowedIndex: 1`.
         let thrown: unknown
         try {
-            ctx.conn.insertInto(tIssue)
+            ctx.conn
+                .insertInto(tIssue)
                 .values([
                     { projectId: 1, number: 306, title: 'present', status: 'open', priority: 1 },
-                    { projectId: 1, number: 307,                   status: 'open', priority: 1 } as any,
+                    { projectId: 1, number: 307, status: 'open', priority: 1 } as any,
                 ])
                 .disallowIfNotSet('title is mandatory in bulk import', 'title')
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
         expect(thrown).toBeInstanceOf(Error)
         const err = thrown as DisallowError
         expect(err.message).toContain('title is mandatory in bulk import')
@@ -142,13 +160,16 @@ describe(ctx.label, () => {
         // throw fires on row 1.
         let thrown: unknown
         try {
-            ctx.conn.insertInto(tIssue)
+            ctx.conn
+                .insertInto(tIssue)
                 .values([
-                    { projectId: 1, number: 308, title: 'A', body: null,   status: 'open', priority: 1 },
+                    { projectId: 1, number: 308, title: 'A', body: null, status: 'open', priority: 1 },
                     { projectId: 1, number: 309, title: 'B', body: 'real', status: 'open', priority: 1 },
                 ])
                 .disallowIfValue('body must be staged by the workflow', 'body')
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
         expect(thrown).toBeInstanceOf(Error)
         const err = thrown as DisallowError
         expect(err.message).toContain('body must be staged by the workflow')
@@ -162,13 +183,16 @@ describe(ctx.label, () => {
         // throw fires on row 1.
         let thrown: unknown
         try {
-            ctx.conn.insertInto(tIssue)
+            ctx.conn
+                .insertInto(tIssue)
                 .values([
                     { projectId: 1, number: 310, title: 'A', body: 'present', status: 'open', priority: 1 },
-                    { projectId: 1, number: 311, title: 'B', body: null,      status: 'open', priority: 1 },
+                    { projectId: 1, number: 311, title: 'B', body: null, status: 'open', priority: 1 },
                 ])
                 .disallowIfNoValue('body is required for every row', 'body')
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
         expect(thrown).toBeInstanceOf(Error)
         const err = thrown as DisallowError
         expect(err.message).toContain('body is required for every row')
@@ -183,16 +207,16 @@ describe(ctx.label, () => {
         // `disallowedIndex: 1`.
         let thrown: unknown
         try {
-            ctx.conn.insertInto(tProject)
+            ctx.conn
+                .insertInto(tProject)
                 .values([
                     { organizationId: 1, name: 'A', slug: 'a' },
                     { organizationId: 1, name: 'B', slug: 'b', published: true },
                 ])
-                .disallowAnyOtherSet(
-                    'only org/name/slug may be bulk-imported',
-                    'organizationId', 'name', 'slug',
-                )
-        } catch (e) { thrown = e }
+                .disallowAnyOtherSet('only org/name/slug may be bulk-imported', 'organizationId', 'name', 'slug')
+        } catch (e) {
+            thrown = e
+        }
         expect(thrown).toBeInstanceOf(Error)
         const err = thrown as DisallowError
         expect(err.message).toContain('only org/name/slug may be bulk-imported')
@@ -206,16 +230,16 @@ describe(ctx.label, () => {
         // and the INSERT proceeds.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tProject)
-                .values([
-                    { organizationId: 1, name: 'A', slug: 'a' },
-                    { organizationId: 1, name: 'B', slug: 'b' },
-                ])
-                .disallowAnyOtherSet(
-                    'only org/name/slug may be bulk-imported',
-                    'organizationId', 'name', 'slug',
-                )
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values([
+                        { organizationId: 1, name: 'A', slug: 'a' },
+                        { organizationId: 1, name: 'B', slug: 'b' },
+                    ])
+                    .disallowAnyOtherSet('only org/name/slug may be bulk-imported', 'organizationId', 'name', 'slug')
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3), (?4, ?5, ?6)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -242,18 +266,23 @@ describe(ctx.label, () => {
         // rows are inserted, so the affected count comes back as 2.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 230, title: 'Bulk A', status: 'open', priority: 1 },
-                    { projectId: 1, number: 231, title: 'Bulk B', status: 'open', priority: 2 },
-                ])
-                .disallowIfValue('body must stay unset', 'body')
-                .disallowIfNoValue('title is required', 'title')
-                .disallowIfSet('assignee is set later', 'assigneeId')
-                .disallowIfNotSet('title is required', 'title')
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 230, title: 'Bulk A', status: 'open', priority: 1 },
+                        { projectId: 1, number: 231, title: 'Bulk B', status: 'open', priority: 2 },
+                    ])
+                    .disallowIfValue('body must stay unset', 'body')
+                    .disallowIfNoValue('title is required', 'title')
+                    .disallowIfSet('assignee is set later', 'assigneeId')
+                    .disallowIfNotSet('title is required', 'title')
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5), (?6, ?7, ?8, ?9, ?10)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5), (?6, ?7, ?8, ?9, ?10)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -272,7 +301,6 @@ describe(ctx.label, () => {
         })
     })
 
-
     test('disallow-if-value-error-instance-thrown-as-is', () => {
         // The Error-INSTANCE overload of `disallowIfValue` on the plain
         // multi-row chain. Passing an `Error` object instead of a message throws
@@ -283,13 +311,16 @@ describe(ctx.label, () => {
         const sentinel = new Error('body must be staged by the workflow')
         let caught: unknown
         try {
-            ctx.conn.insertInto(tIssue)
+            ctx.conn
+                .insertInto(tIssue)
                 .values([
-                    { projectId: 1, number: 320, title: 'A', body: null,   status: 'open', priority: 1 },
+                    { projectId: 1, number: 320, title: 'A', body: null, status: 'open', priority: 1 },
                     { projectId: 1, number: 321, title: 'B', body: 'real', status: 'open', priority: 1 },
                 ])
                 .disallowIfValue(sentinel, 'body')
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         expect(caught).toBe(sentinel)
         const err = caught as DisallowError
         expect(err.disallowedProperty).toBe('body')
@@ -306,13 +337,16 @@ describe(ctx.label, () => {
         const setSentinel = new Error('body must never be staged from the API')
         let caughtSet: unknown
         try {
-            ctx.conn.insertInto(tIssue)
+            ctx.conn
+                .insertInto(tIssue)
                 .values([
                     { projectId: 1, number: 9420, title: 'A', status: 'open', priority: 1 },
                     { projectId: 1, number: 9421, title: 'B', body: 'leaked', status: 'open', priority: 1 },
                 ])
                 .disallowIfSet(setSentinel, 'body')
-        } catch (e) { caughtSet = e }
+        } catch (e) {
+            caughtSet = e
+        }
         expect(caughtSet).toBe(setSentinel)
         const setErr = caughtSet as DisallowError
         expect(setErr.disallowedProperty).toBe('body')
@@ -321,13 +355,16 @@ describe(ctx.label, () => {
         const notSetSentinel = new Error('body is mandatory in bulk import')
         let caughtNotSet: unknown
         try {
-            ctx.conn.insertInto(tIssue)
+            ctx.conn
+                .insertInto(tIssue)
                 .values([
                     { projectId: 1, number: 9422, title: 'A', body: 'present', status: 'open', priority: 1 },
                     { projectId: 1, number: 9423, title: 'B', status: 'open', priority: 1 },
                 ])
                 .disallowIfNotSet(notSetSentinel, 'body')
-        } catch (e) { caughtNotSet = e }
+        } catch (e) {
+            caughtNotSet = e
+        }
         expect(caughtNotSet).toBe(notSetSentinel)
         const notSetErr = caughtNotSet as DisallowError
         expect(notSetErr.disallowedProperty).toBe('body')
@@ -336,13 +373,16 @@ describe(ctx.label, () => {
         const noValueSentinel = new Error('body is required for every row')
         let caughtNoValue: unknown
         try {
-            ctx.conn.insertInto(tIssue)
+            ctx.conn
+                .insertInto(tIssue)
                 .values([
                     { projectId: 1, number: 9424, title: 'A', body: 'present', status: 'open', priority: 1 },
                     { projectId: 1, number: 9425, title: 'B', body: null, status: 'open', priority: 1 },
                 ])
                 .disallowIfNoValue(noValueSentinel, 'body')
-        } catch (e) { caughtNoValue = e }
+        } catch (e) {
+            caughtNoValue = e
+        }
         expect(caughtNoValue).toBe(noValueSentinel)
         const noValueErr = caughtNoValue as DisallowError
         expect(noValueErr.disallowedProperty).toBe('body')
@@ -351,13 +391,16 @@ describe(ctx.label, () => {
         const anyOtherSentinel = new Error('only core fields may be bulk-imported')
         let caughtAnyOther: unknown
         try {
-            ctx.conn.insertInto(tIssue)
+            ctx.conn
+                .insertInto(tIssue)
                 .values([
                     { projectId: 1, number: 9426, title: 'A', status: 'open', priority: 1 },
                     { projectId: 1, number: 9427, title: 'B', body: 'extra', status: 'open', priority: 1 },
                 ])
                 .disallowAnyOtherSet(anyOtherSentinel, 'projectId', 'number', 'title', 'status', 'priority')
-        } catch (e) { caughtAnyOther = e }
+        } catch (e) {
+            caughtAnyOther = e
+        }
         expect(caughtAnyOther).toBe(anyOtherSentinel)
         const anyOtherErr = caughtAnyOther as DisallowError
         expect(anyOtherErr.disallowedProperty).toBe('body')
@@ -378,15 +421,17 @@ describe(ctx.label, () => {
 
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tIssue)
-                .values(rows)
-                .disallowAnyOtherSet(
-                    'only core fields may be bulk-imported',
-                    'projectId', 'number', 'title', 'status', 'priority',
-                )
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values(rows)
+                    .disallowAnyOtherSet('only core fields may be bulk-imported', 'projectId', 'number', 'title', 'status', 'priority')
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5), (?6, ?7, ?8, ?9, ?10)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5), (?6, ?7, ?8, ?9, ?10)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,

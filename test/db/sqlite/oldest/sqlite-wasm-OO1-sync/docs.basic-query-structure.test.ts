@@ -10,7 +10,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:basic-query-structure/how-a-query-reads', async () => {
         const expected = [
@@ -21,31 +23,42 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const projects = sync(connection.selectFrom(tProject)
-            .innerJoin(tOrganization).on(tProject.organizationId.equals(tOrganization.id))
-            .where(tOrganization.name.equals('Acme Corp'))
-            .select({
-                id:               tProject.id,
-                name:             tProject.name,
-                organizationName: tOrganization.name,
-            })
-            .orderBy('name')
-            .limit(10)
-            .executeSelectMany())
+        const projects = sync(
+            connection
+                .selectFrom(tProject)
+                .innerJoin(tOrganization)
+                .on(tProject.organizationId.equals(tOrganization.id))
+                .where(tOrganization.name.equals('Acme Corp'))
+                .select({
+                    id: tProject.id,
+                    name: tProject.name,
+                    organizationName: tOrganization.name,
+                })
+                .orderBy('name')
+                .limit(10)
+                .executeSelectMany(),
+        )
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as id, project.name as name, organization.name as organizationName from project inner join organization on project.organization_id = organization.id where organization.name = ?1 order by name limit ?2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as id, project.name as name, organization.name as organizationName from project inner join organization on project.organization_id = organization.id where organization.name = ?1 order by name limit ?2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "Acme Corp",
             10,
           ]
         `)
-        assertType<Exact<typeof projects, Array<{
-            id:               number
-            name:             string
-            organizationName: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof projects,
+                Array<{
+                    id: number
+                    name: string
+                    organizationName: string
+                }>
+            >
+        >()
         expect(projects).toEqual(expected)
     })
 
@@ -53,17 +66,19 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const whereFirst = connection.selectFrom(tProject)
+        const whereFirst = connection
+            .selectFrom(tProject)
             .where(tProject.organizationId.equals(1))
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
             })
             .orderBy('name')
 
-        const whereLast = connection.selectFrom(tProject)
+        const whereLast = connection
+            .selectFrom(tProject)
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
             })
             .orderBy('name')
@@ -82,19 +97,15 @@ describe(ctx.label, () => {
 
     test('docs:basic-query-structure/refining-a-query', async () => {
         // Seed: organization 1 has projects 1 (Marketing site) and 2 (Internal tools).
-        const expected = [
-            { id: 1, name: 'Marketing site' },
-        ]
+        const expected = [{ id: 1, name: 'Marketing site' }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
         // doc-start
-        const projectsOfOrganization = connection.selectFrom(tProject)
-            .where(tProject.organizationId.equals(1))
-            .select({
-                id:   tProject.id,
-                name: tProject.name,
-            })
+        const projectsOfOrganization = connection.selectFrom(tProject).where(tProject.organizationId.equals(1)).select({
+            id: tProject.id,
+            name: tProject.name,
+        })
 
         const firstTen = projectsOfOrganization.orderBy('name').limit(10)
         const startingWithM = projectsOfOrganization.where(tProject.name.startsWith('M'))
@@ -113,7 +124,9 @@ describe(ctx.label, () => {
             10,
           ]
         `)
-        expect(startingWithM.query()).toMatchInlineSnapshot(`"select id as id, name as name from project where organization_id = ?1 and name like (?2 || '%') escape '\\'"`)
+        expect(startingWithM.query()).toMatchInlineSnapshot(
+            `"select id as id, name as name from project where organization_id = ?1 and name like (?2 || '%') escape '\\'"`,
+        )
         expect(startingWithM.params()).toMatchInlineSnapshot(`
           [
             1,
@@ -122,10 +135,15 @@ describe(ctx.label, () => {
         `)
 
         const rows = sync(startingWithM.executeSelectMany())
-        assertType<Exact<typeof rows, Array<{
-            id:   number
-            name: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    name: string
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -139,23 +157,31 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const users = sync(connection.selectFrom(tAppUser)
-            .select({
-                id:       tAppUser.id,
-                email:    tAppUser.email,
-                fullName: tAppUser.fullName,
-            })
-            .orderBy('id')
-            .executeSelectMany())
+        const users = sync(
+            connection
+                .selectFrom(tAppUser)
+                .select({
+                    id: tAppUser.id,
+                    email: tAppUser.email,
+                    fullName: tAppUser.fullName,
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, email as email, full_name as fullName from app_user order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof users, Array<{
-            id:       number
-            email:    string
-            fullName: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof users,
+                Array<{
+                    id: number
+                    email: string
+                    fullName: string
+                }>
+            >
+        >()
         expect(users).toEqual(expected)
     })
 
@@ -168,15 +194,18 @@ describe(ctx.label, () => {
         // doc-start
         const projectId = 1
 
-        const projectWithId = sync(connection.selectFrom(tProject)
-            .where(tProject.id.equals(projectId))
-            .select({
-                id:         tProject.id,
-                name:       tProject.name,
-                slug:       tProject.slug,
-                archivedAt: tProject.archivedAt,
-            })
-            .executeSelectOne())
+        const projectWithId = sync(
+            connection
+                .selectFrom(tProject)
+                .where(tProject.id.equals(projectId))
+                .select({
+                    id: tProject.id,
+                    name: tProject.name,
+                    slug: tProject.slug,
+                    archivedAt: tProject.archivedAt,
+                })
+                .executeSelectOne(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, slug as slug, archived_at as archivedAt from project where id = ?1"`)
@@ -185,12 +214,17 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof projectWithId, {
-            id:          number
-            name:        string
-            slug:        string
-            archivedAt?: Date
-        }>>()
+        assertType<
+            Exact<
+                typeof projectWithId,
+                {
+                    id: number
+                    name: string
+                    slug: string
+                    archivedAt?: Date
+                }
+            >
+        >()
         expect(projectWithId).toEqual(expected)
         expect('archivedAt' in projectWithId).toBe(false)
     })
@@ -200,14 +234,17 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const maybe = sync(connection.selectFrom(tProject)
-            .where(tProject.id.equals(9999))
-            .select({
-                id:   tProject.id,
-                name: tProject.name,
-                slug: tProject.slug,
-            })
-            .executeSelectNoneOrOne())
+        const maybe = sync(
+            connection
+                .selectFrom(tProject)
+                .where(tProject.id.equals(9999))
+                .select({
+                    id: tProject.id,
+                    name: tProject.name,
+                    slug: tProject.slug,
+                })
+                .executeSelectNoneOrOne(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, slug as slug from project where id = ?1"`)
@@ -216,11 +253,16 @@ describe(ctx.label, () => {
             9999,
           ]
         `)
-        assertType<Exact<typeof maybe, {
-            id:   number
-            name: string
-            slug: string
-        } | null>>()
+        assertType<
+            Exact<
+                typeof maybe,
+                {
+                    id: number
+                    name: string
+                    slug: string
+                } | null
+            >
+        >()
         expect(maybe).toBeNull()
     })
 
@@ -234,15 +276,18 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const project = sync(connection.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({
-                id:         tProject.id,
-                name:       tProject.name,
-                archivedAt: tProject.archivedAt,
-            })
-            .projectingOptionalValuesAsNullable()
-            .executeSelectOne())
+        const project = sync(
+            connection
+                .selectFrom(tProject)
+                .where(tProject.id.equals(1))
+                .select({
+                    id: tProject.id,
+                    name: tProject.name,
+                    archivedAt: tProject.archivedAt,
+                })
+                .projectingOptionalValuesAsNullable()
+                .executeSelectOne(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, archived_at as archivedAt from project where id = ?1"`)
@@ -253,11 +298,16 @@ describe(ctx.label, () => {
         `)
         // archivedAt MUST appear in the type AND allow null (instead of
         // the default `archivedAt?: Date` shape without the helper).
-        assertType<Exact<typeof project, {
-            id:         number
-            name:       string
-            archivedAt: Date | null
-        }>>()
+        assertType<
+            Exact<
+                typeof project,
+                {
+                    id: number
+                    name: string
+                    archivedAt: Date | null
+                }
+            >
+        >()
         expect(project).toEqual(expected)
     })
 
@@ -269,14 +319,17 @@ describe(ctx.label, () => {
         // doc-start
         const noteForTheProject: string | null = null
 
-        const projectWithNote = sync(connection.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({
-                id:     tProject.id,
-                source: connection.const('import', 'string'),
-                note:   connection.optionalConst(noteForTheProject, 'string'),
-            })
-            .executeSelectOne())
+        const projectWithNote = sync(
+            connection
+                .selectFrom(tProject)
+                .where(tProject.id.equals(1))
+                .select({
+                    id: tProject.id,
+                    source: connection.const('import', 'string'),
+                    note: connection.optionalConst(noteForTheProject, 'string'),
+                })
+                .executeSelectOne(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ?1 as source, ?2 as note from project where id = ?3"`)
@@ -287,11 +340,16 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof projectWithNote, {
-            id:     number
-            source: string
-            note?:  string
-        }>>()
+        assertType<
+            Exact<
+                typeof projectWithNote,
+                {
+                    id: number
+                    source: string
+                    note?: string
+                }
+            >
+        >()
         expect(projectWithNote).toEqual(expected)
     })
 
@@ -303,10 +361,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const name = sync(connection.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .selectOneColumn(tProject.name)
-            .executeSelectOne())
+        const name = sync(connection.selectFrom(tProject).where(tProject.id.equals(1)).selectOneColumn(tProject.name).executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as result from project where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -324,9 +379,7 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         const connection = ctx.conn
 
-        const total = sync(connection.selectFrom(tProject)
-            .selectCountAll()
-            .executeSelectOne())
+        const total = sync(connection.selectFrom(tProject).selectCountAll().executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) as result from project"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -338,12 +391,10 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const projectQuery = connection.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({
-                id:   tProject.id,
-                name: tProject.name,
-            })
+        const projectQuery = connection.selectFrom(tProject).where(tProject.id.equals(1)).select({
+            id: tProject.id,
+            name: tProject.name,
+        })
 
         const sql = projectQuery.query()
         const params = projectQuery.params()

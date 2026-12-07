@@ -12,13 +12,15 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     interface CustomerWithCompany {
-        id:        number
+        id: number
         firstName: string
-        lastName:  string
-        company?:  { id: number; name: string }
+        lastName: string
+        company?: { id: number; name: string }
     }
 
     test('docs:deep-utilities/deep-pick-paths-type', () => {
@@ -42,19 +44,17 @@ describe(ctx.label, () => {
         // their members): Date, arrays, binary buffers, Map/Set, Promise. Only
         // plain nested objects are descended into.
         interface WithTerminals {
-            id:       number
+            id: number
             birthday: Date
-            tags:     string[]
-            blob:     Uint8Array
-            buffer:   ArrayBuffer
-            roles:    Set<string>
-            meta:     Map<string, number>
-            nested:   { a: number; b: string }
+            tags: string[]
+            blob: Uint8Array
+            buffer: ArrayBuffer
+            roles: Set<string>
+            meta: Map<string, number>
+            nested: { a: number; b: string }
         }
         type Paths = DeepPickPaths<WithTerminals>
-        assertType<Exact<Paths,
-            'id' | 'birthday' | 'tags' | 'blob' | 'buffer' | 'roles' | 'meta' | 'nested' | 'nested.a' | 'nested.b'
-        >>()
+        assertType<Exact<Paths, 'id' | 'birthday' | 'tags' | 'blob' | 'buffer' | 'roles' | 'meta' | 'nested' | 'nested.a' | 'nested.b'>>()
         // Picked as a whole, a terminal object keeps its full type.
         type Picked = DeepPick<WithTerminals, 'birthday' | 'blob'>
         assertType<Exact<Picked, { birthday: Date; blob: Uint8Array }>>()
@@ -80,7 +80,12 @@ describe(ctx.label, () => {
 
     test('docs-extra:deep-utilities/deep-pick-runtime-absent-inner', () => {
         // An intermediate value that is null is kept.
-        const customer: { id: number; firstName: string; lastName: string; company: null | { id: number; name: string } } = { id: 1, firstName: 'John', lastName: 'Doe', company: null }
+        const customer: { id: number; firstName: string; lastName: string; company: null | { id: number; name: string } } = {
+            id: 1,
+            firstName: 'John',
+            lastName: 'Doe',
+            company: null,
+        }
         const picked = deepPick(customer, ['id', 'company.name'])
         expect(picked).toEqual({ id: 1, company: null })
     })
@@ -88,14 +93,10 @@ describe(ctx.label, () => {
     test('docs:deep-utilities/deep-omit-type', () => {
         // DeepOmit<Model, Paths>: omit a top-level leaf, a nested leaf, or a
         // whole nested object; top-level optionality is preserved.
-        assertType<Exact<DeepOmit<CustomerWithCompany, 'lastName'>,
-            { id: number; firstName: string; company?: { id: number; name: string } }>>()
-        assertType<Exact<DeepOmit<CustomerWithCompany, 'company.id'>,
-            { id: number; firstName: string; lastName: string; company?: { name: string } }>>()
-        assertType<Exact<DeepOmit<CustomerWithCompany, 'company'>,
-            { id: number; firstName: string; lastName: string }>>()
-        assertType<Exact<DeepOmit<CustomerWithCompany, 'id' | 'company.name'>,
-            { firstName: string; lastName: string; company?: { id: number } }>>()
+        assertType<Exact<DeepOmit<CustomerWithCompany, 'lastName'>, { id: number; firstName: string; company?: { id: number; name: string } }>>()
+        assertType<Exact<DeepOmit<CustomerWithCompany, 'company.id'>, { id: number; firstName: string; lastName: string; company?: { name: string } }>>()
+        assertType<Exact<DeepOmit<CustomerWithCompany, 'company'>, { id: number; firstName: string; lastName: string }>>()
+        assertType<Exact<DeepOmit<CustomerWithCompany, 'id' | 'company.name'>, { firstName: string; lastName: string; company?: { id: number } }>>()
     })
 
     test('docs:deep-utilities/deep-omit-runtime', () => {
@@ -120,7 +121,12 @@ describe(ctx.label, () => {
 
     test('docs-extra:deep-utilities/deep-omit-runtime-absent-inner', () => {
         // A dotted omit whose intermediate value is null is a no-op for that path.
-        const customer: { id: number; firstName: string; lastName: string; company: null | { id: number; name: string } } = { id: 1, firstName: 'John', lastName: 'Doe', company: null }
+        const customer: { id: number; firstName: string; lastName: string; company: null | { id: number; name: string } } = {
+            id: 1,
+            firstName: 'John',
+            lastName: 'Doe',
+            company: null,
+        }
         const trimmed = deepOmit(customer, ['company.id'])
         expect(trimmed).toEqual({ id: 1, firstName: 'John', lastName: 'Doe', company: null })
     })
@@ -130,7 +136,7 @@ describe(ctx.label, () => {
         // required-intermediate case — a non-optional nested object stays
         // non-optional through a deep pick and a deep omit.
         interface Account {
-            id:  number
+            id: number
             org: { id: number; name: string }
         }
         assertType<Exact<DeepPick<Account, 'org.name'>, { org: { name: string } }>>()
@@ -151,8 +157,7 @@ describe(ctx.label, () => {
     test('docs-extra:deep-utilities/deep-pick-two-leaves-of-one-nested-object', () => {
         // Two leaves of the same nested object merge into a single nested
         // object carrying both; the optional `company?` is preserved.
-        assertType<Exact<DeepPick<CustomerWithCompany, 'company.id' | 'company.name'>,
-            { company?: { id: number; name: string } }>>()
+        assertType<Exact<DeepPick<CustomerWithCompany, 'company.id' | 'company.name'>, { company?: { id: number; name: string } }>>()
     })
 
     test('docs-extra:deep-utilities/deep-pick-runtime-whole-nested-object-by-bare-key', () => {
@@ -176,8 +181,7 @@ describe(ctx.label, () => {
         // `leaf in src` guard), while a present sibling leaf is still copied.
         // `plan` is declared optional on the type but omitted at runtime, so
         // `company.plan` resolves to a reachable intermediate with no leaf.
-        const customer: { id: number; company?: { id: number; name: string; plan?: string } } =
-            { id: 1, company: { id: 7, name: 'Acme' } }
+        const customer: { id: number; company?: { id: number; name: string; plan?: string } } = { id: 1, company: { id: 7, name: 'Acme' } }
         const picked = deepPick(customer, ['company.name', 'company.plan'])
         expect(picked).toEqual({ company: { name: 'Acme' } })
     })
@@ -203,11 +207,16 @@ describe(ctx.label, () => {
     })
 
     test('docs-extra:deep-utilities/deep-omit-the-pages-union-of-paths', () => {
-        assertType<Exact<DeepOmit<CustomerWithCompany, 'lastName' | 'company.id'>, {
-            id:        number
-            firstName: string
-            company?:  { name: string }
-        }>>()
+        assertType<
+            Exact<
+                DeepOmit<CustomerWithCompany, 'lastName' | 'company.id'>,
+                {
+                    id: number
+                    firstName: string
+                    company?: { name: string }
+                }
+            >
+        >()
     })
 
     test('docs-extra:deep-utilities/deep-omit-runtime-whole-nested-object-by-bare-key', () => {
@@ -232,24 +241,25 @@ describe(ctx.label, () => {
 
     test('docs-extra:deep-utilities/deep-pick-paths-regexp-and-function-are-terminal', () => {
         interface WithTerminals {
-            pattern:  RegExp
+            pattern: RegExp
             callback: () => void
-            pending:  Promise<number>
-            lookup:   WeakMap<object, string>
-            seen:     WeakSet<object>
+            pending: Promise<number>
+            lookup: WeakMap<object, string>
+            seen: WeakSet<object>
             optional?: RegExp | null
-            nested:   { pattern: RegExp; id: number }
+            nested: { pattern: RegExp; id: number }
         }
-        assertType<Exact<DeepPickPaths<WithTerminals>,
-            'pattern' | 'callback' | 'pending' | 'lookup' | 'seen' | 'optional' | 'nested' | 'nested.pattern' | 'nested.id'>>()
+        assertType<
+            Exact<DeepPickPaths<WithTerminals>, 'pattern' | 'callback' | 'pending' | 'lookup' | 'seen' | 'optional' | 'nested' | 'nested.pattern' | 'nested.id'>
+        >()
     })
 
     test('docs-extra:deep-utilities/deep-omit-terminal-values', () => {
         interface WithTerminals {
-            id:       number
-            bornOn:   Date
-            tags:     string[]
-            pattern:  RegExp
+            id: number
+            bornOn: Date
+            tags: string[]
+            pattern: RegExp
         }
         assertType<Exact<DeepOmit<WithTerminals, 'bornOn' | 'tags'>, { id: number; pattern: RegExp }>>()
 
@@ -321,7 +331,10 @@ describe(ctx.label, () => {
     })
 
     test('docs-extra:deep-utilities/optional-intermediates-at-depth-3', () => {
-        interface Model { id: number; a?: { b?: { c: number } } }
+        interface Model {
+            id: number
+            a?: { b?: { c: number } }
+        }
         assertType<Exact<DeepPick<Model, 'a.b.c'>, { a?: { b?: { c: number } } }>>()
         assertType<Exact<DeepOmit<Model, 'a.b.c'>, { id: number; a?: { b?: {} } }>>()
 

@@ -16,7 +16,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('depth-3-nested-object-default-as-undefined-exact', async () => {
         // Three object levels deep, all-required leaves at the bottom (`num`,
@@ -30,7 +32,8 @@ describe(ctx.label, () => {
             { iid: 1, 'a.b.c.num': 1, 'a.b.c.title': 'Update hero copy' },
             { iid: 2, 'a.b.c.num': 2, 'a.b.c.title': 'Redesign navbar' },
         ])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
             .select({
                 iid: tIssue.id,
@@ -39,16 +42,23 @@ describe(ctx.label, () => {
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, number as "a.b.c.num", title as "a.b.c.title" from issue where project_id = ?1 order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, number as "a.b.c.num", title as "a.b.c.title" from issue where project_id = ?1 order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            iid: number
-            a: { b: { c: { num: number; title: string } } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    iid: number
+                    a: { b: { c: { num: number; title: string } } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -67,7 +77,8 @@ describe(ctx.label, () => {
             { iid: 1, 'a.b.c.num': 1, 'a.b.c.body': null },
             { iid: 2, 'a.b.c.num': 2, 'a.b.c.body': 'Use new tokens' },
         ])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
             .select({
                 iid: tIssue.id,
@@ -77,16 +88,23 @@ describe(ctx.label, () => {
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, number as "a.b.c.num", body as "a.b.c.body" from issue where project_id = ?1 order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, number as "a.b.c.num", body as "a.b.c.body" from issue where project_id = ?1 order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            iid: number
-            a: { b: { c: { num: number; body: string | null } } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    iid: number
+                    a: { b: { c: { num: number; body: string | null } } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -103,7 +121,8 @@ describe(ctx.label, () => {
             { iid: 1, 'a.b.c.d.num': 1, 'a.b.c.d.title': 'Update hero copy' },
             { iid: 2, 'a.b.c.d.num': 2, 'a.b.c.d.title': 'Redesign navbar' },
         ])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
             .select({
                 iid: tIssue.id,
@@ -112,16 +131,23 @@ describe(ctx.label, () => {
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, number as "a.b.c.d.num", title as "a.b.c.d.title" from issue where project_id = ?1 order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, number as "a.b.c.d.num", title as "a.b.c.d.title" from issue where project_id = ?1 order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            iid: number
-            a: { b: { c: { d: { num: number; title: string } } } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    iid: number
+                    a: { b: { c: { d: { num: number; title: string } } } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -139,7 +165,8 @@ describe(ctx.label, () => {
             { iid: 1, 'a.b.c.d.num': 1, 'a.b.c.d.body': null },
             { iid: 2, 'a.b.c.d.num': 2, 'a.b.c.d.body': 'Use new tokens' },
         ])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
             .select({
                 iid: tIssue.id,
@@ -149,19 +176,25 @@ describe(ctx.label, () => {
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, number as "a.b.c.d.num", body as "a.b.c.d.body" from issue where project_id = ?1 order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, number as "a.b.c.d.num", body as "a.b.c.d.body" from issue where project_id = ?1 order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            iid: number
-            a: { b: { c: { d: { num: number; body: string | null } } } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    iid: number
+                    a: { b: { c: { d: { num: number; body: string | null } } } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
-
 
     test('level-4-optional-container-default-as-undefined', async () => {
         // A depth-3 nesting whose DEEPEST container is optional: `a` and `b` each keep
@@ -175,9 +208,10 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext([
             { iid: 1, 'a.keepA': 1, 'a.b.keepB': 'Update hero copy', 'a.b.c.body': null, 'a.b.c.assigneeId': 1 },
-            { iid: 3, 'a.keepA': 1, 'a.b.keepB': 'Migrate to ESM',   'a.b.c.body': null, 'a.b.c.assigneeId': null },
+            { iid: 3, 'a.keepA': 1, 'a.b.keepB': 'Migrate to ESM', 'a.b.c.body': null, 'a.b.c.assigneeId': null },
         ])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.in([1, 3]))
             .select({
                 iid: tIssue.id,
@@ -192,17 +226,24 @@ describe(ctx.label, () => {
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, number as "a.keepA", title as "a.b.keepB", body as "a.b.c.body", assignee_id as "a.b.c.assigneeId" from issue where id in (?1, ?2) order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, number as "a.keepA", title as "a.b.keepB", body as "a.b.c.body", assignee_id as "a.b.c.assigneeId" from issue where id in (?1, ?2) order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
             3,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            iid: number
-            a: { keepA: number; b: { keepB: string; c?: { body?: string; assigneeId?: number } } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    iid: number
+                    a: { keepA: number; b: { keepB: string; c?: { body?: string; assigneeId?: number } } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
         // Row 2 (issue 3): the level-4 `c` container is dropped entirely — assert
         // its key is ABSENT, not present-as-undefined.
@@ -221,9 +262,10 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext([
             { iid: 1, 'a.keepA': 1, 'a.b.keepB': 'Update hero copy', 'a.b.c.body': null, 'a.b.c.assigneeId': 1 },
-            { iid: 3, 'a.keepA': 1, 'a.b.keepB': 'Migrate to ESM',   'a.b.c.body': null, 'a.b.c.assigneeId': null },
+            { iid: 3, 'a.keepA': 1, 'a.b.keepB': 'Migrate to ESM', 'a.b.c.body': null, 'a.b.c.assigneeId': null },
         ])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.in([1, 3]))
             .select({
                 iid: tIssue.id,
@@ -239,17 +281,24 @@ describe(ctx.label, () => {
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, number as "a.keepA", title as "a.b.keepB", body as "a.b.c.body", assignee_id as "a.b.c.assigneeId" from issue where id in (?1, ?2) order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, number as "a.keepA", title as "a.b.keepB", body as "a.b.c.body", assignee_id as "a.b.c.assigneeId" from issue where id in (?1, ?2) order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
             3,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            iid: number
-            a: { keepA: number; b: { keepB: string; c: { body: string | null; assigneeId: number | null } | null } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    iid: number
+                    a: { keepA: number; b: { keepB: string; c: { body: string | null; assigneeId: number | null } | null } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -265,9 +314,10 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext([
             { iid: 1, 'a.keepA': 1, 'a.b.keepB': 'Update hero copy', 'a.b.c.keepC': 'open', 'a.b.c.d.body': null, 'a.b.c.d.assigneeId': 1 },
-            { iid: 3, 'a.keepA': 1, 'a.b.keepB': 'Migrate to ESM',   'a.b.c.keepC': 'open', 'a.b.c.d.body': null, 'a.b.c.d.assigneeId': null },
+            { iid: 3, 'a.keepA': 1, 'a.b.keepB': 'Migrate to ESM', 'a.b.c.keepC': 'open', 'a.b.c.d.body': null, 'a.b.c.d.assigneeId': null },
         ])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.in([1, 3]))
             .select({
                 iid: tIssue.id,
@@ -285,17 +335,24 @@ describe(ctx.label, () => {
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, number as "a.keepA", title as "a.b.keepB", status as "a.b.c.keepC", body as "a.b.c.d.body", assignee_id as "a.b.c.d.assigneeId" from issue where id in (?1, ?2) order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, number as "a.keepA", title as "a.b.keepB", status as "a.b.c.keepC", body as "a.b.c.d.body", assignee_id as "a.b.c.d.assigneeId" from issue where id in (?1, ?2) order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
             3,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            iid: number
-            a: { keepA: number; b: { keepB: string; c: { keepC: string; d?: { body?: string; assigneeId?: number } } } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    iid: number
+                    a: { keepA: number; b: { keepB: string; c: { keepC: string; d?: { body?: string; assigneeId?: number } } } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
         // Row 2 (issue 3): the level-5 `d` container is dropped entirely — assert
         // its key is ABSENT.
@@ -314,9 +371,10 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext([
             { iid: 1, 'a.keepA': 1, 'a.b.keepB': 'Update hero copy', 'a.b.c.keepC': 'open', 'a.b.c.d.body': null, 'a.b.c.d.assigneeId': 1 },
-            { iid: 3, 'a.keepA': 1, 'a.b.keepB': 'Migrate to ESM',   'a.b.c.keepC': 'open', 'a.b.c.d.body': null, 'a.b.c.d.assigneeId': null },
+            { iid: 3, 'a.keepA': 1, 'a.b.keepB': 'Migrate to ESM', 'a.b.c.keepC': 'open', 'a.b.c.d.body': null, 'a.b.c.d.assigneeId': null },
         ])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.in([1, 3]))
             .select({
                 iid: tIssue.id,
@@ -335,17 +393,24 @@ describe(ctx.label, () => {
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, number as "a.keepA", title as "a.b.keepB", status as "a.b.c.keepC", body as "a.b.c.d.body", assignee_id as "a.b.c.d.assigneeId" from issue where id in (?1, ?2) order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, number as "a.keepA", title as "a.b.keepB", status as "a.b.c.keepC", body as "a.b.c.d.body", assignee_id as "a.b.c.d.assigneeId" from issue where id in (?1, ?2) order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
             3,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            iid: number
-            a: { keepA: number; b: { keepB: string; c: { keepC: string; d: { body: string | null; assigneeId: number | null } | null } } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    iid: number
+                    a: { keepA: number; b: { keepB: string; c: { keepC: string; d: { body: string | null; assigneeId: number | null } | null } } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
     test('level-4-rule1-gate-container-default-as-undefined', async () => {
@@ -361,10 +426,11 @@ describe(ctx.label, () => {
             { iid: 2, a: { keepA: 2, b: { keepB: 'Redesign navbar', c: { sibling: 'in_progress', gate: 'Use new tokens' } } } },
         ]
         ctx.mockNext([
-            { iid: 1, 'a.keepA': 1, 'a.b.keepB': 'Update hero copy', 'a.b.c.sibling': 'open',        'a.b.c.gate': null },
-            { iid: 2, 'a.keepA': 2, 'a.b.keepB': 'Redesign navbar',  'a.b.c.sibling': 'in_progress', 'a.b.c.gate': 'Use new tokens' },
+            { iid: 1, 'a.keepA': 1, 'a.b.keepB': 'Update hero copy', 'a.b.c.sibling': 'open', 'a.b.c.gate': null },
+            { iid: 2, 'a.keepA': 2, 'a.b.keepB': 'Redesign navbar', 'a.b.c.sibling': 'in_progress', 'a.b.c.gate': 'Use new tokens' },
         ])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
             .select({
                 iid: tIssue.id,
@@ -379,16 +445,23 @@ describe(ctx.label, () => {
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, number as "a.keepA", title as "a.b.keepB", status as "a.b.c.sibling", body as "a.b.c.gate" from issue where project_id = ?1 order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, number as "a.keepA", title as "a.b.keepB", status as "a.b.c.sibling", body as "a.b.c.gate" from issue where project_id = ?1 order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            iid: number
-            a: { keepA: number; b: { keepB: string; c?: { sibling: string; gate: string } } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    iid: number
+                    a: { keepA: number; b: { keepB: string; c?: { sibling: string; gate: string } } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
         expect('c' in rows[0]!.a.b).toBe(false)
     })
@@ -401,10 +474,11 @@ describe(ctx.label, () => {
             { iid: 2, a: { keepA: 2, b: { keepB: 'Redesign navbar', c: { sibling: 'in_progress', gate: 'Use new tokens' } } } },
         ]
         ctx.mockNext([
-            { iid: 1, 'a.keepA': 1, 'a.b.keepB': 'Update hero copy', 'a.b.c.sibling': 'open',        'a.b.c.gate': null },
-            { iid: 2, 'a.keepA': 2, 'a.b.keepB': 'Redesign navbar',  'a.b.c.sibling': 'in_progress', 'a.b.c.gate': 'Use new tokens' },
+            { iid: 1, 'a.keepA': 1, 'a.b.keepB': 'Update hero copy', 'a.b.c.sibling': 'open', 'a.b.c.gate': null },
+            { iid: 2, 'a.keepA': 2, 'a.b.keepB': 'Redesign navbar', 'a.b.c.sibling': 'in_progress', 'a.b.c.gate': 'Use new tokens' },
         ])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
             .select({
                 iid: tIssue.id,
@@ -420,16 +494,23 @@ describe(ctx.label, () => {
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, number as "a.keepA", title as "a.b.keepB", status as "a.b.c.sibling", body as "a.b.c.gate" from issue where project_id = ?1 order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, number as "a.keepA", title as "a.b.keepB", status as "a.b.c.sibling", body as "a.b.c.gate" from issue where project_id = ?1 order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            iid: number
-            a: { keepA: number; b: { keepB: string; c: { sibling: string; gate: string } | null } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    iid: number
+                    a: { keepA: number; b: { keepB: string; c: { sibling: string; gate: string } | null } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
     test('level-5-rule1-gate-container-default-as-undefined', async () => {
@@ -441,10 +522,18 @@ describe(ctx.label, () => {
             { iid: 2, a: { keepA: 2, b: { keepB: 'Redesign navbar', c: { keepC: 'in_progress', d: { sibling: 'in_progress', gate: 'Use new tokens' } } } } },
         ]
         ctx.mockNext([
-            { iid: 1, 'a.keepA': 1, 'a.b.keepB': 'Update hero copy', 'a.b.c.keepC': 'open',        'a.b.c.d.sibling': 'open',        'a.b.c.d.gate': null },
-            { iid: 2, 'a.keepA': 2, 'a.b.keepB': 'Redesign navbar',  'a.b.c.keepC': 'in_progress', 'a.b.c.d.sibling': 'in_progress', 'a.b.c.d.gate': 'Use new tokens' },
+            { iid: 1, 'a.keepA': 1, 'a.b.keepB': 'Update hero copy', 'a.b.c.keepC': 'open', 'a.b.c.d.sibling': 'open', 'a.b.c.d.gate': null },
+            {
+                iid: 2,
+                'a.keepA': 2,
+                'a.b.keepB': 'Redesign navbar',
+                'a.b.c.keepC': 'in_progress',
+                'a.b.c.d.sibling': 'in_progress',
+                'a.b.c.d.gate': 'Use new tokens',
+            },
         ])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
             .select({
                 iid: tIssue.id,
@@ -462,16 +551,23 @@ describe(ctx.label, () => {
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, number as "a.keepA", title as "a.b.keepB", status as "a.b.c.keepC", status as "a.b.c.d.sibling", body as "a.b.c.d.gate" from issue where project_id = ?1 order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, number as "a.keepA", title as "a.b.keepB", status as "a.b.c.keepC", status as "a.b.c.d.sibling", body as "a.b.c.d.gate" from issue where project_id = ?1 order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            iid: number
-            a: { keepA: number; b: { keepB: string; c: { keepC: string; d?: { sibling: string; gate: string } } } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    iid: number
+                    a: { keepA: number; b: { keepB: string; c: { keepC: string; d?: { sibling: string; gate: string } } } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
         expect('d' in rows[0]!.a.b.c).toBe(false)
     })
@@ -483,10 +579,18 @@ describe(ctx.label, () => {
             { iid: 2, a: { keepA: 2, b: { keepB: 'Redesign navbar', c: { keepC: 'in_progress', d: { sibling: 'in_progress', gate: 'Use new tokens' } } } } },
         ]
         ctx.mockNext([
-            { iid: 1, 'a.keepA': 1, 'a.b.keepB': 'Update hero copy', 'a.b.c.keepC': 'open',        'a.b.c.d.sibling': 'open',        'a.b.c.d.gate': null },
-            { iid: 2, 'a.keepA': 2, 'a.b.keepB': 'Redesign navbar',  'a.b.c.keepC': 'in_progress', 'a.b.c.d.sibling': 'in_progress', 'a.b.c.d.gate': 'Use new tokens' },
+            { iid: 1, 'a.keepA': 1, 'a.b.keepB': 'Update hero copy', 'a.b.c.keepC': 'open', 'a.b.c.d.sibling': 'open', 'a.b.c.d.gate': null },
+            {
+                iid: 2,
+                'a.keepA': 2,
+                'a.b.keepB': 'Redesign navbar',
+                'a.b.c.keepC': 'in_progress',
+                'a.b.c.d.sibling': 'in_progress',
+                'a.b.c.d.gate': 'Use new tokens',
+            },
         ])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
             .select({
                 iid: tIssue.id,
@@ -505,16 +609,23 @@ describe(ctx.label, () => {
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, number as "a.keepA", title as "a.b.keepB", status as "a.b.c.keepC", status as "a.b.c.d.sibling", body as "a.b.c.d.gate" from issue where project_id = ?1 order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, number as "a.keepA", title as "a.b.keepB", status as "a.b.c.keepC", status as "a.b.c.d.sibling", body as "a.b.c.d.gate" from issue where project_id = ?1 order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            iid: number
-            a: { keepA: number; b: { keepB: string; c: { keepC: string; d: { sibling: string; gate: string } | null } } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    iid: number
+                    a: { keepA: number; b: { keepB: string; c: { keepC: string; d: { sibling: string; gate: string } | null } } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
     test('level-4-rule2-left-join-container-default-as-undefined', async () => {
@@ -525,19 +636,21 @@ describe(ctx.label, () => {
         // misses for 3,4. A left-join object is all-or-nothing, so the leaves stay REQUIRED inside the optional container → `c?: { orgId: number; orgName: string }`.
         const tOrgLeft = tOrganization.forUseInLeftJoin()
         const expected = [
-            { pid: 1, a: { keepA: 'Marketing site', b: { keepB: 'mktg-site',  c: { orgId: 1, orgName: 'Acme Corp' } } } },
-            { pid: 2, a: { keepA: 'Internal tools', b: { keepB: 'tools',      c: { orgId: 2, orgName: 'Globex Ltd' } } } },
-            { pid: 3, a: { keepA: 'Public API',     b: { keepB: 'public-api' } } },
-            { pid: 4, a: { keepA: 'Legacy app',     b: { keepB: 'legacy' } } },
+            { pid: 1, a: { keepA: 'Marketing site', b: { keepB: 'mktg-site', c: { orgId: 1, orgName: 'Acme Corp' } } } },
+            { pid: 2, a: { keepA: 'Internal tools', b: { keepB: 'tools', c: { orgId: 2, orgName: 'Globex Ltd' } } } },
+            { pid: 3, a: { keepA: 'Public API', b: { keepB: 'public-api' } } },
+            { pid: 4, a: { keepA: 'Legacy app', b: { keepB: 'legacy' } } },
         ]
         ctx.mockNext([
-            { pid: 1, 'a.keepA': 'Marketing site', 'a.b.keepB': 'mktg-site',  'a.b.c.orgId': 1,    'a.b.c.orgName': 'Acme Corp' },
-            { pid: 2, 'a.keepA': 'Internal tools', 'a.b.keepB': 'tools',      'a.b.c.orgId': 2,    'a.b.c.orgName': 'Globex Ltd' },
-            { pid: 3, 'a.keepA': 'Public API',     'a.b.keepB': 'public-api', 'a.b.c.orgId': null, 'a.b.c.orgName': null },
-            { pid: 4, 'a.keepA': 'Legacy app',     'a.b.keepB': 'legacy',     'a.b.c.orgId': null, 'a.b.c.orgName': null },
+            { pid: 1, 'a.keepA': 'Marketing site', 'a.b.keepB': 'mktg-site', 'a.b.c.orgId': 1, 'a.b.c.orgName': 'Acme Corp' },
+            { pid: 2, 'a.keepA': 'Internal tools', 'a.b.keepB': 'tools', 'a.b.c.orgId': 2, 'a.b.c.orgName': 'Globex Ltd' },
+            { pid: 3, 'a.keepA': 'Public API', 'a.b.keepB': 'public-api', 'a.b.c.orgId': null, 'a.b.c.orgName': null },
+            { pid: 4, 'a.keepA': 'Legacy app', 'a.b.keepB': 'legacy', 'a.b.c.orgId': null, 'a.b.c.orgName': null },
         ])
-        const rows = await ctx.conn.selectFrom(tProject)
-            .leftJoin(tOrgLeft).on(tOrgLeft.id.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .leftJoin(tOrgLeft)
+            .on(tOrgLeft.id.equals(tProject.id))
             .select({
                 pid: tProject.id,
                 a: {
@@ -551,12 +664,19 @@ describe(ctx.label, () => {
             .orderBy('pid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, project.name as "a.keepA", project.slug as "a.b.keepB", organization.id as "a.b.c.orgId", organization.name as "a.b.c.orgName" from project left join organization on organization.id = project.id order by pid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as pid, project.name as "a.keepA", project.slug as "a.b.keepB", organization.id as "a.b.c.orgId", organization.name as "a.b.c.orgName" from project left join organization on organization.id = project.id order by pid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof rows, Array<{
-            pid: number
-            a: { keepA: string; b: { keepB: string; c?: { orgId: number; orgName: string } } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    pid: number
+                    a: { keepA: string; b: { keepB: string; c?: { orgId: number; orgName: string } } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
         expect('c' in rows[2]!.a.b).toBe(false)
     })
@@ -567,19 +687,21 @@ describe(ctx.label, () => {
         // 3,4 null.
         const tOrgLeft = tOrganization.forUseInLeftJoin()
         const expected = [
-            { pid: 1, a: { keepA: 'Marketing site', b: { keepB: 'mktg-site',  c: { orgId: 1, orgName: 'Acme Corp' } } } },
-            { pid: 2, a: { keepA: 'Internal tools', b: { keepB: 'tools',      c: { orgId: 2, orgName: 'Globex Ltd' } } } },
-            { pid: 3, a: { keepA: 'Public API',     b: { keepB: 'public-api', c: null } } },
-            { pid: 4, a: { keepA: 'Legacy app',     b: { keepB: 'legacy',     c: null } } },
+            { pid: 1, a: { keepA: 'Marketing site', b: { keepB: 'mktg-site', c: { orgId: 1, orgName: 'Acme Corp' } } } },
+            { pid: 2, a: { keepA: 'Internal tools', b: { keepB: 'tools', c: { orgId: 2, orgName: 'Globex Ltd' } } } },
+            { pid: 3, a: { keepA: 'Public API', b: { keepB: 'public-api', c: null } } },
+            { pid: 4, a: { keepA: 'Legacy app', b: { keepB: 'legacy', c: null } } },
         ]
         ctx.mockNext([
-            { pid: 1, 'a.keepA': 'Marketing site', 'a.b.keepB': 'mktg-site',  'a.b.c.orgId': 1,    'a.b.c.orgName': 'Acme Corp' },
-            { pid: 2, 'a.keepA': 'Internal tools', 'a.b.keepB': 'tools',      'a.b.c.orgId': 2,    'a.b.c.orgName': 'Globex Ltd' },
-            { pid: 3, 'a.keepA': 'Public API',     'a.b.keepB': 'public-api', 'a.b.c.orgId': null, 'a.b.c.orgName': null },
-            { pid: 4, 'a.keepA': 'Legacy app',     'a.b.keepB': 'legacy',     'a.b.c.orgId': null, 'a.b.c.orgName': null },
+            { pid: 1, 'a.keepA': 'Marketing site', 'a.b.keepB': 'mktg-site', 'a.b.c.orgId': 1, 'a.b.c.orgName': 'Acme Corp' },
+            { pid: 2, 'a.keepA': 'Internal tools', 'a.b.keepB': 'tools', 'a.b.c.orgId': 2, 'a.b.c.orgName': 'Globex Ltd' },
+            { pid: 3, 'a.keepA': 'Public API', 'a.b.keepB': 'public-api', 'a.b.c.orgId': null, 'a.b.c.orgName': null },
+            { pid: 4, 'a.keepA': 'Legacy app', 'a.b.keepB': 'legacy', 'a.b.c.orgId': null, 'a.b.c.orgName': null },
         ])
-        const rows = await ctx.conn.selectFrom(tProject)
-            .leftJoin(tOrgLeft).on(tOrgLeft.id.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .leftJoin(tOrgLeft)
+            .on(tOrgLeft.id.equals(tProject.id))
             .select({
                 pid: tProject.id,
                 a: {
@@ -594,12 +716,19 @@ describe(ctx.label, () => {
             .orderBy('pid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, project.name as "a.keepA", project.slug as "a.b.keepB", organization.id as "a.b.c.orgId", organization.name as "a.b.c.orgName" from project left join organization on organization.id = project.id order by pid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as pid, project.name as "a.keepA", project.slug as "a.b.keepB", organization.id as "a.b.c.orgId", organization.name as "a.b.c.orgName" from project left join organization on organization.id = project.id order by pid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof rows, Array<{
-            pid: number
-            a: { keepA: string; b: { keepB: string; c: { orgId: number; orgName: string } | null } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    pid: number
+                    a: { keepA: string; b: { keepB: string; c: { orgId: number; orgName: string } | null } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
     test('level-5-rule2-left-join-container-default-as-undefined', async () => {
@@ -608,19 +737,21 @@ describe(ctx.label, () => {
         // projects 1,2 hit; 3,4 miss.
         const tOrgLeft = tOrganization.forUseInLeftJoin()
         const expected = [
-            { pid: 1, a: { keepA: 'Marketing site', b: { keepB: 'mktg-site',  c: { keepC: 1, d: { orgId: 1, orgName: 'Acme Corp' } } } } },
-            { pid: 2, a: { keepA: 'Internal tools', b: { keepB: 'tools',      c: { keepC: 1, d: { orgId: 2, orgName: 'Globex Ltd' } } } } },
-            { pid: 3, a: { keepA: 'Public API',     b: { keepB: 'public-api', c: { keepC: 2 } } } },
-            { pid: 4, a: { keepA: 'Legacy app',     b: { keepB: 'legacy',     c: { keepC: 2 } } } },
+            { pid: 1, a: { keepA: 'Marketing site', b: { keepB: 'mktg-site', c: { keepC: 1, d: { orgId: 1, orgName: 'Acme Corp' } } } } },
+            { pid: 2, a: { keepA: 'Internal tools', b: { keepB: 'tools', c: { keepC: 1, d: { orgId: 2, orgName: 'Globex Ltd' } } } } },
+            { pid: 3, a: { keepA: 'Public API', b: { keepB: 'public-api', c: { keepC: 2 } } } },
+            { pid: 4, a: { keepA: 'Legacy app', b: { keepB: 'legacy', c: { keepC: 2 } } } },
         ]
         ctx.mockNext([
-            { pid: 1, 'a.keepA': 'Marketing site', 'a.b.keepB': 'mktg-site',  'a.b.c.keepC': 1, 'a.b.c.d.orgId': 1,    'a.b.c.d.orgName': 'Acme Corp' },
-            { pid: 2, 'a.keepA': 'Internal tools', 'a.b.keepB': 'tools',      'a.b.c.keepC': 1, 'a.b.c.d.orgId': 2,    'a.b.c.d.orgName': 'Globex Ltd' },
-            { pid: 3, 'a.keepA': 'Public API',     'a.b.keepB': 'public-api', 'a.b.c.keepC': 2, 'a.b.c.d.orgId': null, 'a.b.c.d.orgName': null },
-            { pid: 4, 'a.keepA': 'Legacy app',     'a.b.keepB': 'legacy',     'a.b.c.keepC': 2, 'a.b.c.d.orgId': null, 'a.b.c.d.orgName': null },
+            { pid: 1, 'a.keepA': 'Marketing site', 'a.b.keepB': 'mktg-site', 'a.b.c.keepC': 1, 'a.b.c.d.orgId': 1, 'a.b.c.d.orgName': 'Acme Corp' },
+            { pid: 2, 'a.keepA': 'Internal tools', 'a.b.keepB': 'tools', 'a.b.c.keepC': 1, 'a.b.c.d.orgId': 2, 'a.b.c.d.orgName': 'Globex Ltd' },
+            { pid: 3, 'a.keepA': 'Public API', 'a.b.keepB': 'public-api', 'a.b.c.keepC': 2, 'a.b.c.d.orgId': null, 'a.b.c.d.orgName': null },
+            { pid: 4, 'a.keepA': 'Legacy app', 'a.b.keepB': 'legacy', 'a.b.c.keepC': 2, 'a.b.c.d.orgId': null, 'a.b.c.d.orgName': null },
         ])
-        const rows = await ctx.conn.selectFrom(tProject)
-            .leftJoin(tOrgLeft).on(tOrgLeft.id.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .leftJoin(tOrgLeft)
+            .on(tOrgLeft.id.equals(tProject.id))
             .select({
                 pid: tProject.id,
                 a: {
@@ -637,12 +768,19 @@ describe(ctx.label, () => {
             .orderBy('pid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, project.name as "a.keepA", project.slug as "a.b.keepB", project.organization_id as "a.b.c.keepC", organization.id as "a.b.c.d.orgId", organization.name as "a.b.c.d.orgName" from project left join organization on organization.id = project.id order by pid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as pid, project.name as "a.keepA", project.slug as "a.b.keepB", project.organization_id as "a.b.c.keepC", organization.id as "a.b.c.d.orgId", organization.name as "a.b.c.d.orgName" from project left join organization on organization.id = project.id order by pid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof rows, Array<{
-            pid: number
-            a: { keepA: string; b: { keepB: string; c: { keepC: number; d?: { orgId: number; orgName: string } } } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    pid: number
+                    a: { keepA: string; b: { keepB: string; c: { keepC: number; d?: { orgId: number; orgName: string } } } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
         expect('d' in rows[2]!.a.b.c).toBe(false)
     })
@@ -651,19 +789,21 @@ describe(ctx.label, () => {
         // `d: { orgId: number; orgName: string } | null`. projects 1,2 present; 3,4 null.
         const tOrgLeft = tOrganization.forUseInLeftJoin()
         const expected = [
-            { pid: 1, a: { keepA: 'Marketing site', b: { keepB: 'mktg-site',  c: { keepC: 1, d: { orgId: 1, orgName: 'Acme Corp' } } } } },
-            { pid: 2, a: { keepA: 'Internal tools', b: { keepB: 'tools',      c: { keepC: 1, d: { orgId: 2, orgName: 'Globex Ltd' } } } } },
-            { pid: 3, a: { keepA: 'Public API',     b: { keepB: 'public-api', c: { keepC: 2, d: null } } } },
-            { pid: 4, a: { keepA: 'Legacy app',     b: { keepB: 'legacy',     c: { keepC: 2, d: null } } } },
+            { pid: 1, a: { keepA: 'Marketing site', b: { keepB: 'mktg-site', c: { keepC: 1, d: { orgId: 1, orgName: 'Acme Corp' } } } } },
+            { pid: 2, a: { keepA: 'Internal tools', b: { keepB: 'tools', c: { keepC: 1, d: { orgId: 2, orgName: 'Globex Ltd' } } } } },
+            { pid: 3, a: { keepA: 'Public API', b: { keepB: 'public-api', c: { keepC: 2, d: null } } } },
+            { pid: 4, a: { keepA: 'Legacy app', b: { keepB: 'legacy', c: { keepC: 2, d: null } } } },
         ]
         ctx.mockNext([
-            { pid: 1, 'a.keepA': 'Marketing site', 'a.b.keepB': 'mktg-site',  'a.b.c.keepC': 1, 'a.b.c.d.orgId': 1,    'a.b.c.d.orgName': 'Acme Corp' },
-            { pid: 2, 'a.keepA': 'Internal tools', 'a.b.keepB': 'tools',      'a.b.c.keepC': 1, 'a.b.c.d.orgId': 2,    'a.b.c.d.orgName': 'Globex Ltd' },
-            { pid: 3, 'a.keepA': 'Public API',     'a.b.keepB': 'public-api', 'a.b.c.keepC': 2, 'a.b.c.d.orgId': null, 'a.b.c.d.orgName': null },
-            { pid: 4, 'a.keepA': 'Legacy app',     'a.b.keepB': 'legacy',     'a.b.c.keepC': 2, 'a.b.c.d.orgId': null, 'a.b.c.d.orgName': null },
+            { pid: 1, 'a.keepA': 'Marketing site', 'a.b.keepB': 'mktg-site', 'a.b.c.keepC': 1, 'a.b.c.d.orgId': 1, 'a.b.c.d.orgName': 'Acme Corp' },
+            { pid: 2, 'a.keepA': 'Internal tools', 'a.b.keepB': 'tools', 'a.b.c.keepC': 1, 'a.b.c.d.orgId': 2, 'a.b.c.d.orgName': 'Globex Ltd' },
+            { pid: 3, 'a.keepA': 'Public API', 'a.b.keepB': 'public-api', 'a.b.c.keepC': 2, 'a.b.c.d.orgId': null, 'a.b.c.d.orgName': null },
+            { pid: 4, 'a.keepA': 'Legacy app', 'a.b.keepB': 'legacy', 'a.b.c.keepC': 2, 'a.b.c.d.orgId': null, 'a.b.c.d.orgName': null },
         ])
-        const rows = await ctx.conn.selectFrom(tProject)
-            .leftJoin(tOrgLeft).on(tOrgLeft.id.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .leftJoin(tOrgLeft)
+            .on(tOrgLeft.id.equals(tProject.id))
             .select({
                 pid: tProject.id,
                 a: {
@@ -681,12 +821,19 @@ describe(ctx.label, () => {
             .orderBy('pid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, project.name as "a.keepA", project.slug as "a.b.keepB", project.organization_id as "a.b.c.keepC", organization.id as "a.b.c.d.orgId", organization.name as "a.b.c.d.orgName" from project left join organization on organization.id = project.id order by pid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as pid, project.name as "a.keepA", project.slug as "a.b.keepB", project.organization_id as "a.b.c.keepC", organization.id as "a.b.c.d.orgId", organization.name as "a.b.c.d.orgName" from project left join organization on organization.id = project.id order by pid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof rows, Array<{
-            pid: number
-            a: { keepA: string; b: { keepB: string; c: { keepC: number; d: { orgId: number; orgName: string } | null } } }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    pid: number
+                    a: { keepA: string; b: { keepB: string; c: { keepC: number; d: { orgId: number; orgName: string } | null } } }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 })

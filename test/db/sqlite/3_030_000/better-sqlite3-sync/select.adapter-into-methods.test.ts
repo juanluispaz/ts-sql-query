@@ -32,7 +32,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('adapter-int-column-into-numeric-add-scales-operand-and-result', async () => {
         // `score.add(5)` threads the scaledTenthAdapter to the bound operand,
@@ -40,10 +42,13 @@ describe(ctx.label, () => {
         // read adapter, so (raw 850 + 50 = 900) reads ÷10 → 90 (= 85 + 5).
         const expected = { id: 1, bumped: 90 }
         ctx.mockNext({ id: 1, bumped: 900 })
-        const row = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .select({ id: tProjectReview.id, bumped: tProjectReview.score.add(5) })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .select({ id: tProjectReview.id, bumped: tProjectReview.score.add(5) })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, score + ?1 as bumped from project_review where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -62,10 +67,13 @@ describe(ctx.label, () => {
         // 50; the result leaf reads ÷10 → 15 (raw 100 + 50 = 150 → 15 = 10 + 5).
         const expected = { invoiceNo: 10, next: 15 }
         ctx.mockNext({ invoiceNo: 100, next: 150 })
-        const row = sync(ctx.conn.selectFrom(tInvoice)
-            .where(tInvoice.invoiceNo.equals(10))
-            .select({ invoiceNo: tInvoice.invoiceNo, next: tInvoice.invoiceNo.add(5) })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tInvoice)
+                .where(tInvoice.invoiceNo.equals(10))
+                .select({ invoiceNo: tInvoice.invoiceNo, next: tInvoice.invoiceNo.add(5) })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select invoice_no as invoiceNo, invoice_no + ?1 as next from invoice where invoice_no = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -85,10 +93,13 @@ describe(ctx.label, () => {
         // the string op observable since the seed value is upper-case.)
         const expected = { id: 1, code: 'r-7a2' }
         ctx.mockNext({ id: 1, code: 'r-7a2' })
-        const row = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .select({ id: tProjectReview.id, code: tProjectReview.reviewerCode.toLowerCase() })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .select({ id: tProjectReview.id, code: tProjectReview.reviewerCode.toLowerCase() })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, lower(reviewer_code) as code from project_review where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -107,16 +118,19 @@ describe(ctx.label, () => {
         // project 1 joins; the projected reviewer_code still reads bracketed.
         const expected = [{ projectId: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ projectId: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProject)
-            .innerJoin(tProjectReview).on(
-                tProjectReview.projectId.equals(tProject.id)
-                    .and(tProjectReview.reviewerCode.startsWith('R-')),
-            )
-            .where(tProject.id.equals(1))
-            .select({ projectId: tProject.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProject)
+                .innerJoin(tProjectReview)
+                .on(tProjectReview.projectId.equals(tProject.id).and(tProjectReview.reviewerCode.startsWith('R-')))
+                .where(tProject.id.equals(1))
+                .select({ projectId: tProject.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as projectId, project_review.reviewer_code as reviewer from project inner join project_review on project_review.project_id = project.id and project_review.reviewer_code like (?1 || '%') escape '\\' where project.id = ?2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as projectId, project_review.reviewer_code as reviewer from project inner join project_review on project_review.project_id = project.id and project_review.reviewer_code like (?1 || '%') escape '\\' where project.id = ?2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "R-",
@@ -135,18 +149,23 @@ describe(ctx.label, () => {
         // the stored text, without the brackets the projected column would add.
         const expected = { id: 1, up: 'R-7A2', tm: 'R-7A2', tl: 'R-7A2', tr: 'R-7A2' }
         ctx.mockNext({ id: 1, up: 'R-7A2', tm: 'R-7A2', tl: 'R-7A2', tr: 'R-7A2' })
-        const row = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .select({
-                id: tProjectReview.id,
-                up: tProjectReview.reviewerCode.toUpperCase(),
-                tm: tProjectReview.reviewerCode.trim(),
-                tl: tProjectReview.reviewerCode.trimLeft(),
-                tr: tProjectReview.reviewerCode.trimRight(),
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .select({
+                    id: tProjectReview.id,
+                    up: tProjectReview.reviewerCode.toUpperCase(),
+                    tm: tProjectReview.reviewerCode.trim(),
+                    tl: tProjectReview.reviewerCode.trimLeft(),
+                    tr: tProjectReview.reviewerCode.trimRight(),
+                })
+                .executeSelectOne(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, upper(reviewer_code) as up, trim(reviewer_code) as tm, ltrim(reviewer_code) as tl, rtrim(reviewer_code) as tr from project_review where id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, upper(reviewer_code) as up, trim(reviewer_code) as tm, ltrim(reviewer_code) as tl, rtrim(reviewer_code) as tr from project_review where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -183,16 +202,21 @@ describe(ctx.label, () => {
         // is, so neither result leaf has bracketAdapter and each reads back 'R-7'.
         const expected = { id: 1, sg: 'R-7', sb: 'R-7' }
         ctx.mockNext({ id: 1, sg: 'R-7', sb: 'R-7' })
-        const row = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .select({
-                id: tProjectReview.id,
-                sg: tProjectReview.reviewerCode.substring(0, 3),
-                sb: tProjectReview.reviewerCode.substr(0, 3),
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .select({
+                    id: tProjectReview.id,
+                    sg: tProjectReview.reviewerCode.substring(0, 3),
+                    sb: tProjectReview.reviewerCode.substr(0, 3),
+                })
+                .executeSelectOne(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(reviewer_code, ?1, ?2) as sg, substr(reviewer_code, ?3, ?4) as sb from project_review where id = ?5"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, substr(reviewer_code, ?1, ?2) as sg, substr(reviewer_code, ?3, ?4) as sb from project_review where id = ?5"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -212,10 +236,13 @@ describe(ctx.label, () => {
         // as it is.
         const expected = { id: 1, cc: 'R-7A2!' }
         ctx.mockNext({ id: 1, cc: 'R-7A2!' })
-        const row = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .select({ id: tProjectReview.id, cc: tProjectReview.reviewerCode.concat('!') })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .select({ id: tProjectReview.id, cc: tProjectReview.reviewerCode.concat('!') })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code || ?1 as cc from project_review where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -234,10 +261,13 @@ describe(ctx.label, () => {
         // = 5 reads back as the raw number 5, NOT bracketed.
         const expected = { id: 1, len: 5 }
         ctx.mockNext({ id: 1, len: 5 })
-        const row = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .select({ id: tProjectReview.id, len: tProjectReview.reviewerCode.length() })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .select({ id: tProjectReview.id, len: tProjectReview.reviewerCode.length() })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, length(reviewer_code) as len from project_review where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -256,11 +286,14 @@ describe(ctx.label, () => {
         // representation. Project 1 (published 't') matches.
         const expected = [{ id: 1, name: 'Marketing site' }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .where(tProject.published.equalsIfValue(true))
-            .select({ id: tProject.id, name: tProject.name })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProject)
+                .where(tProject.id.equals(1))
+                .where(tProject.published.equalsIfValue(true))
+                .select({ id: tProject.id, name: tProject.name })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from project where id = ?1 and (published = 't') = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -280,11 +313,14 @@ describe(ctx.label, () => {
         // comparison to the stored int. Worklog 1 (invoiced 1) matches.
         const expected = [{ id: 1, issueId: 1 }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .where(tIssueWorklog.invoiced.isIfValue(true))
-            .select({ id: tIssueWorklog.id, issueId: tIssueWorklog.issueId })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .where(tIssueWorklog.invoiced.isIfValue(true))
+                .select({ id: tIssueWorklog.id, issueId: tIssueWorklog.issueId })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, issue_id as issueId from issue_worklog where id = ?1 and (invoiced = 1) is ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -302,19 +338,25 @@ describe(ctx.label, () => {
         // value operand, placed OUTSIDE the top-level WHERE (in the JOIN ON).
         // The adapter maps `true` to the stored 1. Worklogs 1 and 3 (both
         // invoiced 1, both on issue 1) match, so issue 1 joins.
-        const expected = [{ issueId: 1, worklogId: 1 }, { issueId: 1, worklogId: 3 }]
+        const expected = [
+            { issueId: 1, worklogId: 1 },
+            { issueId: 1, worklogId: 3 },
+        ]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .innerJoin(tIssueWorklog).on(
-                tIssueWorklog.issueId.equals(tIssue.id)
-                    .and(tIssueWorklog.invoiced.equals(true)),
-            )
-            .where(tIssue.id.equals(1))
-            .select({ issueId: tIssue.id, worklogId: tIssueWorklog.id })
-            .orderBy('worklogId')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .innerJoin(tIssueWorklog)
+                .on(tIssueWorklog.issueId.equals(tIssue.id).and(tIssueWorklog.invoiced.equals(true)))
+                .where(tIssue.id.equals(1))
+                .select({ issueId: tIssue.id, worklogId: tIssueWorklog.id })
+                .orderBy('worklogId')
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as issueId, issue_worklog.id as worklogId from issue inner join issue_worklog on issue_worklog.issue_id = issue.id and (issue_worklog.invoiced = 1) = ?1 where issue.id = ?2 order by worklogId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as issueId, issue_worklog.id as worklogId from issue inner join issue_worklog on issue_worklog.issue_id = issue.id and (issue_worklog.invoiced = 1) = ?1 where issue.id = ?2 order by worklogId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             true,
@@ -339,11 +381,14 @@ describe(ctx.label, () => {
         // `(published = 't') = $n` fragment is emitted.
         const expected = [{ id: 1, name: 'Marketing site' }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .where(tProject.published.equalsIfValue(undefined))
-            .select({ id: tProject.id, name: tProject.name })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProject)
+                .where(tProject.id.equals(1))
+                .where(tProject.published.equalsIfValue(undefined))
+                .select({ id: tProject.id, name: tProject.name })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from project where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -362,11 +407,14 @@ describe(ctx.label, () => {
         // `(invoiced = 1) is not distinct from $n` fragment is emitted.
         const expected = [{ id: 1, issueId: 1 }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .where(tIssueWorklog.invoiced.isIfValue(undefined))
-            .select({ id: tIssueWorklog.id, issueId: tIssueWorklog.issueId })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .where(tIssueWorklog.invoiced.isIfValue(undefined))
+                .select({ id: tIssueWorklog.id, issueId: tIssueWorklog.issueId })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, issue_id as issueId from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -388,11 +436,14 @@ describe(ctx.label, () => {
         // representation. Project 1 (published 't' → true) is `<>` false → matches.
         const expected = [{ id: 1, name: 'Marketing site' }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .where(tProject.published.notEqualsIfValue(false))
-            .select({ id: tProject.id, name: tProject.name })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProject)
+                .where(tProject.id.equals(1))
+                .where(tProject.published.notEqualsIfValue(false))
+                .select({ id: tProject.id, name: tProject.name })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from project where id = ?1 and (published = 't') <> ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -411,11 +462,14 @@ describe(ctx.label, () => {
         // only the `id` clause: NO `(published = 't') <> $n` fragment is emitted.
         const expected = [{ id: 1, name: 'Marketing site' }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .where(tProject.published.notEqualsIfValue(undefined))
-            .select({ id: tProject.id, name: tProject.name })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProject)
+                .where(tProject.id.equals(1))
+                .where(tProject.published.notEqualsIfValue(undefined))
+                .select({ id: tProject.id, name: tProject.name })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from project where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -433,10 +487,13 @@ describe(ctx.label, () => {
         // replace('R-7A2', '-', '_') = 'R_7A2' reads back as it is.
         const expected = { id: 1, rp: 'R_7A2' }
         ctx.mockNext({ id: 1, rp: 'R_7A2' })
-        const row = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .select({ id: tProjectReview.id, rp: tProjectReview.reviewerCode.replaceAll('-', '_') })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .select({ id: tProjectReview.id, rp: tProjectReview.reviewerCode.replaceAll('-', '_') })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, replace(reviewer_code, ?1, ?2) as rp from project_review where id = ?3"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -459,10 +516,13 @@ describe(ctx.label, () => {
         // '7A2'; a piece of the column has no bracketAdapter, so it reads back '7A2'.
         const expected = { id: 1, sub: '7A2' }
         ctx.mockNext({ id: 1, sub: '7A2' })
-        const row = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .select({ id: tProjectReview.id, sub: tProjectReview.reviewerCode.substringToEnd(2) })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .select({ id: tProjectReview.id, sub: tProjectReview.reviewerCode.substringToEnd(2) })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(reviewer_code, ?1) as sub from project_review where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -480,10 +540,13 @@ describe(ctx.label, () => {
         // 'R-7A2' || '!' = 'R-7A2!' reads back as it is.
         const expected = { id: 1, cc: 'R-7A2!' }
         ctx.mockNext({ id: 1, cc: 'R-7A2!' })
-        const row = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .select({ id: tProjectReview.id, cc: tProjectReview.reviewerCode.concatIfValue('!') })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .select({ id: tProjectReview.id, cc: tProjectReview.reviewerCode.concatIfValue('!') })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code || ?1 as cc from project_review where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -501,10 +564,13 @@ describe(ctx.label, () => {
         // bracketAdapter, so replace('R-7A2', '-', '_') = 'R_7A2' reads back as it is.
         const expected = { id: 1, rp: 'R_7A2' }
         ctx.mockNext({ id: 1, rp: 'R_7A2' })
-        const row = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .select({ id: tProjectReview.id, rp: tProjectReview.reviewerCode.replaceAllIfValue('-', '_') })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .select({ id: tProjectReview.id, rp: tProjectReview.reviewerCode.replaceAllIfValue('-', '_') })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, replace(reviewer_code, ?1, ?2) as rp from project_review where id = ?3"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -525,10 +591,13 @@ describe(ctx.label, () => {
         // column ref (an adapter transforms bound params, not column references).
         const expected = { id: 1, rp: 'R-7A2-7A2' }
         ctx.mockNext({ id: 1, rp: 'R-7A2-7A2' })
-        const row = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .select({ id: tProjectReview.id, rp: tProjectReview.reviewerCode.replaceAll('R', tProjectReview.reviewerCode) })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .select({ id: tProjectReview.id, rp: tProjectReview.reviewerCode.replaceAll('R', tProjectReview.reviewerCode) })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, replace(reviewer_code, ?1, reviewer_code) as rp from project_review where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -550,12 +619,17 @@ describe(ctx.label, () => {
         // `startsWith('R-')` as a top-level WHERE predicate on the adapter column. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.startsWith('R-'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like (?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.startsWith('R-'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like (?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -570,12 +644,17 @@ describe(ctx.label, () => {
         // `contains('7A')` — 'R-7A2' contains '7A' so review 1 is kept. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.contains('7A'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.contains('7A'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -590,12 +669,17 @@ describe(ctx.label, () => {
         // `endsWith('A2')` — 'R-7A2' ends with 'A2'. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.endsWith('A2'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2) escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.endsWith('A2'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -610,12 +694,17 @@ describe(ctx.label, () => {
         // `notContains('ZZ')` — 'R-7A2' has no 'ZZ' so review 1 is kept. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notContains('ZZ'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code not like ('%' || ?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notContains('ZZ'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code not like ('%' || ?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -630,12 +719,17 @@ describe(ctx.label, () => {
         // `notStartsWith('ZZ')` — 'R-7A2' does not start with 'ZZ'. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notStartsWith('ZZ'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code not like (?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notStartsWith('ZZ'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code not like (?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -650,12 +744,17 @@ describe(ctx.label, () => {
         // `notEndsWith('ZZ')` — 'R-7A2' does not end with 'ZZ'. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notEndsWith('ZZ'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code not like ('%' || ?2) escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notEndsWith('ZZ'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code not like ('%' || ?2) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -670,12 +769,17 @@ describe(ctx.label, () => {
         // `like('R%')` — 'R-7A2' matches the pattern. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.like('R%'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ?2 escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.like('R%'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ?2 escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -690,12 +794,17 @@ describe(ctx.label, () => {
         // `notLike('ZZ%')` — 'R-7A2' does not match so review 1 is kept. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notLike('ZZ%'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code not like ?2 escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notLike('ZZ%'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code not like ?2 escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -710,12 +819,17 @@ describe(ctx.label, () => {
         // `equalsInsensitive('r-7a2')` — case-folded equal to 'R-7A2'. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.equalsInsensitive('r-7a2'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) = lower(?2)"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.equalsInsensitive('r-7a2'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) = lower(?2)"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -730,12 +844,17 @@ describe(ctx.label, () => {
         // `notEqualsInsensitive('zzz')` — case-folded not-equal so review 1 is kept. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notEqualsInsensitive('zzz'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) <> lower(?2)"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notEqualsInsensitive('zzz'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) <> lower(?2)"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -750,12 +869,17 @@ describe(ctx.label, () => {
         // `likeInsensitive('r%')` — case-folded pattern matches. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.likeInsensitive('r%'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) like lower(?2) escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.likeInsensitive('r%'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) like lower(?2) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -770,12 +894,17 @@ describe(ctx.label, () => {
         // `notLikeInsensitive('zz%')` — case-folded pattern does not match so review 1 is kept. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notLikeInsensitive('zz%'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) not like lower(?2) escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notLikeInsensitive('zz%'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) not like lower(?2) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -790,12 +919,17 @@ describe(ctx.label, () => {
         // `containsInsensitive('r-7a')` — case-folded substring match. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.containsInsensitive('r-7a'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) like lower('%' || ?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.containsInsensitive('r-7a'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) like lower('%' || ?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -810,12 +944,17 @@ describe(ctx.label, () => {
         // `startsWithInsensitive('r-')` — case-folded prefix match. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.startsWithInsensitive('r-'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) like lower(?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.startsWithInsensitive('r-'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) like lower(?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -830,12 +969,17 @@ describe(ctx.label, () => {
         // `endsWithInsensitive('a2')` — case-folded suffix match. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.endsWithInsensitive('a2'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) like lower('%' || ?2) escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.endsWithInsensitive('a2'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) like lower('%' || ?2) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -850,12 +994,17 @@ describe(ctx.label, () => {
         // `notContainsInsensitive('zzz')` — case-folded substring absent so review 1 is kept. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notContainsInsensitive('zzz'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) not like lower('%' || ?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notContainsInsensitive('zzz'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) not like lower('%' || ?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -870,12 +1019,17 @@ describe(ctx.label, () => {
         // `notStartsWithInsensitive('zzz')` — case-folded prefix absent. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notStartsWithInsensitive('zzz'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) not like lower(?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notStartsWithInsensitive('zzz'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) not like lower(?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -890,12 +1044,17 @@ describe(ctx.label, () => {
         // `notEndsWithInsensitive('zzz')` — case-folded suffix absent. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notEndsWithInsensitive('zzz'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) not like lower('%' || ?2) escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notEndsWithInsensitive('zzz'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) not like lower('%' || ?2) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -910,12 +1069,17 @@ describe(ctx.label, () => {
         // `containsIfValue('7A')` — present value, substring match. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.containsIfValue('7A'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.containsIfValue('7A'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -930,12 +1094,17 @@ describe(ctx.label, () => {
         // `startsWithIfValue('R-')` — present value, prefix match. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.startsWithIfValue('R-'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like (?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.startsWithIfValue('R-'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like (?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -950,12 +1119,17 @@ describe(ctx.label, () => {
         // `endsWithIfValue('A2')` — present value, suffix match. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.endsWithIfValue('A2'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2) escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.endsWithIfValue('A2'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -970,12 +1144,17 @@ describe(ctx.label, () => {
         // `notContainsIfValue('ZZ')` — present value, substring absent so review 1 is kept. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notContainsIfValue('ZZ'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code not like ('%' || ?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notContainsIfValue('ZZ'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code not like ('%' || ?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -990,12 +1169,17 @@ describe(ctx.label, () => {
         // `notStartsWithIfValue('ZZ')` — present value, prefix absent. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notStartsWithIfValue('ZZ'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code not like (?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notStartsWithIfValue('ZZ'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code not like (?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1010,12 +1194,17 @@ describe(ctx.label, () => {
         // `notEndsWithIfValue('ZZ')` — present value, suffix absent. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notEndsWithIfValue('ZZ'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code not like ('%' || ?2) escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notEndsWithIfValue('ZZ'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code not like ('%' || ?2) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1030,12 +1219,17 @@ describe(ctx.label, () => {
         // `containsInsensitiveIfValue('r-7a')` — present value, case-folded substring match. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.containsInsensitiveIfValue('r-7a'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) like lower('%' || ?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.containsInsensitiveIfValue('r-7a'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) like lower('%' || ?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1050,12 +1244,17 @@ describe(ctx.label, () => {
         // `startsWithInsensitiveIfValue('r-')` — present value, case-folded prefix match. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.startsWithInsensitiveIfValue('r-'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) like lower(?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.startsWithInsensitiveIfValue('r-'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) like lower(?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1070,12 +1269,17 @@ describe(ctx.label, () => {
         // `endsWithInsensitiveIfValue('a2')` — present value, case-folded suffix match. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.endsWithInsensitiveIfValue('a2'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) like lower('%' || ?2) escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.endsWithInsensitiveIfValue('a2'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) like lower('%' || ?2) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1090,12 +1294,17 @@ describe(ctx.label, () => {
         // `notContainsInsensitiveIfValue('zzz')` — present value, case-folded substring absent so review 1 is kept. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notContainsInsensitiveIfValue('zzz'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) not like lower('%' || ?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notContainsInsensitiveIfValue('zzz'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) not like lower('%' || ?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1110,12 +1319,17 @@ describe(ctx.label, () => {
         // `notStartsWithInsensitiveIfValue('zzz')` — present value, case-folded prefix absent. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notStartsWithInsensitiveIfValue('zzz'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) not like lower(?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notStartsWithInsensitiveIfValue('zzz'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) not like lower(?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1130,12 +1344,17 @@ describe(ctx.label, () => {
         // `notEndsWithInsensitiveIfValue('zzz')` — present value, case-folded suffix absent. The projected reviewer_code reads bracketed.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notEndsWithInsensitiveIfValue('zzz'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) not like lower('%' || ?2) escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notEndsWithInsensitiveIfValue('zzz'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) not like lower('%' || ?2) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1165,12 +1384,17 @@ describe(ctx.label, () => {
         // matches. Byte-identical to `equals-insensitive-predicate` bar the elide arm.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.equalsInsensitiveIfValue('r-7a2'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) = lower(?2)"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.equalsInsensitiveIfValue('r-7a2'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) = lower(?2)"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1187,11 +1411,14 @@ describe(ctx.label, () => {
         // `lower(reviewer_code) = lower($n)` fragment. WHERE keeps only `id`.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.equalsInsensitiveIfValue(undefined))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.equalsInsensitiveIfValue(undefined))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1208,12 +1435,17 @@ describe(ctx.label, () => {
         // 'zzz' so review 1 is kept.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notEqualsInsensitiveIfValue('zzz'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) <> lower(?2)"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notEqualsInsensitiveIfValue('zzz'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) <> lower(?2)"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1229,11 +1461,14 @@ describe(ctx.label, () => {
         // remap: NO `lower(reviewer_code) <> lower($n)` fragment. WHERE keeps only `id`.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notEqualsInsensitiveIfValue(undefined))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notEqualsInsensitiveIfValue(undefined))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1249,12 +1484,17 @@ describe(ctx.label, () => {
         // 'R-7A2' matches the pattern so review 1 is kept.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.likeIfValue('R%'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ?2 escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.likeIfValue('R%'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ?2 escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1270,11 +1510,14 @@ describe(ctx.label, () => {
         // `reviewer_code like $n` fragment. WHERE keeps only `id`.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.likeIfValue(undefined))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.likeIfValue(undefined))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1290,12 +1533,17 @@ describe(ctx.label, () => {
         // 'R-7A2' does not match 'ZZ%' so review 1 is kept.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notLikeIfValue('ZZ%'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code not like ?2 escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notLikeIfValue('ZZ%'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code not like ?2 escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1311,11 +1559,14 @@ describe(ctx.label, () => {
         // `reviewer_code not like $n` fragment. WHERE keeps only `id`.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notLikeIfValue(undefined))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notLikeIfValue(undefined))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1331,12 +1582,17 @@ describe(ctx.label, () => {
         // the case-folded pattern matches 'R-7A2' so review 1 is kept.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.likeInsensitiveIfValue('r%'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) like lower(?2) escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.likeInsensitiveIfValue('r%'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) like lower(?2) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1352,11 +1608,14 @@ describe(ctx.label, () => {
         // `reviewer_code ilike $n` fragment. WHERE keeps only `id`.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.likeInsensitiveIfValue(undefined))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.likeInsensitiveIfValue(undefined))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1373,12 +1632,17 @@ describe(ctx.label, () => {
         // 'R-7A2' so review 1 is kept.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notLikeInsensitiveIfValue('zz%'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) not like lower(?2) escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notLikeInsensitiveIfValue('zz%'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and lower(reviewer_code) not like lower(?2) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1394,11 +1658,14 @@ describe(ctx.label, () => {
         // NO `reviewer_code not ilike $n` fragment. WHERE keeps only `id`.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ id: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.notLikeInsensitiveIfValue(undefined))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.notLikeInsensitiveIfValue(undefined))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1414,12 +1681,17 @@ describe(ctx.label, () => {
         // matches literally, not as a wildcard. 'R-7A2' does NOT literally start
         // with 'R%', so the empty set comes back; the escaped param is load-bearing.
         ctx.mockNext([])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.startsWith('R%'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like (?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.startsWith('R%'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like (?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1434,12 +1706,17 @@ describe(ctx.label, () => {
         // `startsWith('R_')` — the literal `_` is escaped so it matches a literal
         // underscore, not any-single-char. 'R-7A2' starts with 'R-', not 'R_'.
         ctx.mockNext([])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.startsWith('R_'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like (?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.startsWith('R_'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like (?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1454,12 +1731,17 @@ describe(ctx.label, () => {
         // `startsWith('R\\')` — the literal backslash is itself escaped in the bound
         // param. 'R-7A2' contains no backslash, so the empty set comes back.
         ctx.mockNext([])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.startsWith('R\\'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like (?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.startsWith('R\\'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like (?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1474,12 +1756,17 @@ describe(ctx.label, () => {
         // `endsWith('2%')` — the literal `%` is escaped so it matches literally.
         // 'R-7A2' does NOT literally end with '2%'.
         ctx.mockNext([])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.endsWith('2%'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2) escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.endsWith('2%'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1494,12 +1781,17 @@ describe(ctx.label, () => {
         // `endsWith('_2')` — the literal `_` is escaped so it matches a literal
         // underscore. 'R-7A2' ends with 'A2', not '_2'.
         ctx.mockNext([])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.endsWith('_2'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2) escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.endsWith('_2'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1514,12 +1806,17 @@ describe(ctx.label, () => {
         // `endsWith('x\\y')` — the literal backslash is escaped in the bound param.
         // 'R-7A2' contains no backslash, so the empty set comes back.
         ctx.mockNext([])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.endsWith('x\\y'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2) escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.endsWith('x\\y'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2) escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1534,12 +1831,17 @@ describe(ctx.label, () => {
         // `contains('7%A')` — the literal `%` is escaped so it matches literally.
         // 'R-7A2' has no literal '7%A' substring.
         ctx.mockNext([])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.contains('7%A'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.contains('7%A'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1554,12 +1856,17 @@ describe(ctx.label, () => {
         // `contains('a_b')` — the literal `_` is escaped so it matches a literal
         // underscore, not any-single-char. 'R-7A2' has no literal 'a_b' substring.
         ctx.mockNext([])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.contains('a_b'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.contains('a_b'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1574,12 +1881,17 @@ describe(ctx.label, () => {
         // `contains('a\\b')` — the literal backslash is escaped in the bound param.
         // 'R-7A2' contains no backslash, so the empty set comes back.
         ctx.mockNext([])
-        const rows = sync(ctx.conn.selectFrom(tProjectReview)
-            .where(tProjectReview.id.equals(1))
-            .where(tProjectReview.reviewerCode.contains('a\\b'))
-            .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2 || '%') escape '\\'"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectReview)
+                .where(tProjectReview.id.equals(1))
+                .where(tProjectReview.reviewerCode.contains('a\\b'))
+                .select({ id: tProjectReview.id, reviewer: tProjectReview.reviewerCode })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, reviewer_code as reviewer from project_review where id = ?1 and reviewer_code like ('%' || ?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1589,5 +1901,4 @@ describe(ctx.label, () => {
         assertType<Exact<typeof rows, Array<{ id: number; reviewer: string }>>>()
         expect(rows).toEqual([])
     })
-
 })

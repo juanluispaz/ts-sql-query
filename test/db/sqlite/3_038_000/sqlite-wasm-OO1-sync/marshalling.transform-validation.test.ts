@@ -42,16 +42,21 @@ function reasonOf(e: unknown): string | undefined {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // Project a const carrying a runtime-invalid value; emitting its
     // param invokes transformValueToDB and rejects before any DB is hit.
     async function toDbReason(makeConst: () => unknown): Promise<string | undefined> {
         ctx.mockNext([])
         try {
-            sync(ctx.conn.selectFrom(tIssue)
-                .select({ id: tIssue.id, x: makeConst() as any })
-                .executeSelectMany())
+            sync(
+                ctx.conn
+                    .selectFrom(tIssue)
+                    .select({ id: tIssue.id, x: makeConst() as any })
+                    .executeSelectMany(),
+            )
             return undefined
         } catch (e) {
             return reasonOf(e)
@@ -107,9 +112,12 @@ describe(ctx.label, () => {
         // `undefined` on the in-process real connectors instead of tripping
         // the required-column MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE check.
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, x: ctx.conn.optionalConst('', 'string') })
-            .executeSelectMany())
+        sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({ id: tIssue.id, x: ctx.conn.optionalConst('', 'string') })
+                .executeSelectMany(),
+        )
         expect(ctx.lastParams).toEqual([null])
     })
 
@@ -118,20 +126,26 @@ describe(ctx.label, () => {
     // the re-typed value or the rejection reason.
     async function fromDbValue(column: unknown, dbValue: unknown): Promise<unknown> {
         ctx.mockNext({ v: dbValue })
-        const row = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({ v: column as any })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({ v: column as any })
+                .executeSelectOne(),
+        )
         return (row as any).v
     }
 
     async function fromDbReason(column: unknown, dbValue: unknown): Promise<string | undefined> {
         ctx.mockNext({ v: dbValue })
         try {
-            sync(ctx.conn.selectFrom(tIssue)
-                .where(tIssue.id.equals(1))
-                .select({ v: column as any })
-                .executeSelectOne())
+            sync(
+                ctx.conn
+                    .selectFrom(tIssue)
+                    .where(tIssue.id.equals(1))
+                    .select({ v: column as any })
+                    .executeSelectOne(),
+            )
             return undefined
         } catch (e) {
             return reasonOf(e)
@@ -406,13 +420,16 @@ describe(ctx.label, () => {
     async function aggregatedArrayReason(badValue: unknown): Promise<string | undefined> {
         ctx.mockNext([{ pid: 1, items: badValue }])
         try {
-            sync(ctx.conn.selectFrom(tIssue)
-                .select({
-                    pid:   tIssue.projectId,
-                    items: ctx.conn.aggregateAsArray({ id: tIssue.id, title: tIssue.title }),
-                })
-                .groupBy('pid')
-                .executeSelectMany())
+            sync(
+                ctx.conn
+                    .selectFrom(tIssue)
+                    .select({
+                        pid: tIssue.projectId,
+                        items: ctx.conn.aggregateAsArray({ id: tIssue.id, title: tIssue.title }),
+                    })
+                    .groupBy('pid')
+                    .executeSelectMany(),
+            )
             return undefined
         } catch (e) {
             return reasonOf(e)
@@ -449,9 +466,7 @@ describe(ctx.label, () => {
         ctx.mockNext([{ title: 'ok' }, { title: null }])
         let caught: unknown
         try {
-            sync(ctx.conn.selectFrom(tIssue)
-                .select({ title: tIssue.title })
-                .executeSelectMany())
+            sync(ctx.conn.selectFrom(tIssue).select({ title: tIssue.title }).executeSelectMany())
         } catch (e) {
             caught = e
         }
@@ -618,10 +633,13 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 1, 'owner.contact.email': null }])
         let caught: unknown
         try {
-            sync(ctx.conn.selectFrom(tAppUser)
-                .where(tAppUser.id.equals(1))
-                .select({ id: tAppUser.id, owner: { contact: { email: tAppUser.email } } })
-                .executeSelectMany())
+            sync(
+                ctx.conn
+                    .selectFrom(tAppUser)
+                    .where(tAppUser.id.equals(1))
+                    .select({ id: tAppUser.id, owner: { contact: { email: tAppUser.email } } })
+                    .executeSelectMany(),
+            )
         } catch (e) {
             caught = e
         }

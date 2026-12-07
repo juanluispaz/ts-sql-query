@@ -12,16 +12,16 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('like', async () => {
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.like('%@acme.test'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn.selectFrom(tAppUser).where(tAppUser.email.like('%@acme.test')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like ?1 escape '\\' order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -35,11 +35,9 @@ describe(ctx.label, () => {
     test('not-like', async () => {
         const expected = [{ id: 3 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.notLike('%@acme.test'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn.selectFrom(tAppUser).where(tAppUser.email.notLike('%@acme.test')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like ?1 escape '\\' order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -53,11 +51,9 @@ describe(ctx.label, () => {
     test('not-starts-with', async () => {
         const expected = [{ id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.notStartsWith('ada'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn.selectFrom(tAppUser).where(tAppUser.email.notStartsWith('ada')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like (?1 || '%') escape '\\' order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -71,11 +67,9 @@ describe(ctx.label, () => {
     test('not-ends-with', async () => {
         const expected = [{ id: 3 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.notEndsWith('@acme.test'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn.selectFrom(tAppUser).where(tAppUser.email.notEndsWith('@acme.test')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like ('%' || ?1) escape '\\' order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -89,11 +83,9 @@ describe(ctx.label, () => {
     test('not-contains', async () => {
         const expected = [{ id: 3 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.notContains('acme'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn.selectFrom(tAppUser).where(tAppUser.email.notContains('acme')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like ('%' || ?1 || '%') escape '\\' order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -109,11 +101,7 @@ describe(ctx.label, () => {
         // (priority 3) is outside the inclusive range.
         const expected = [{ id: 3 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.priority.notBetween(1, 2))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(ctx.conn.selectFrom(tIssue).where(tIssue.priority.notBetween(1, 2)).select({ id: tIssue.id }).orderBy('id').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority not between ?1 and ?2 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

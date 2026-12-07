@@ -11,48 +11,60 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:complex-projections/nested-object', async () => {
         const expected = [
-            { id: 2, header: { title: 'Redesign navbar',  status: 'in_progress' }, body: 'Use new tokens' },
+            { id: 2, header: { title: 'Redesign navbar', status: 'in_progress' }, body: 'Use new tokens' },
             { id: 1, header: { title: 'Update hero copy', status: 'open' } },
         ]
         ctx.mockNext([
-            { id: 2, 'header.title': 'Redesign navbar',  'header.status': 'in_progress', body: 'Use new tokens' },
-            { id: 1, 'header.title': 'Update hero copy', 'header.status': 'open',        body: null },
+            { id: 2, 'header.title': 'Redesign navbar', 'header.status': 'in_progress', body: 'Use new tokens' },
+            { id: 1, 'header.title': 'Update hero copy', 'header.status': 'open', body: null },
         ])
         const connection = ctx.conn
 
         // doc-start
         const projectId = 1
 
-        const issuesOfProject = sync(connection.selectFrom(tIssue)
-            .where(tIssue.projectId.equals(projectId))
-            .select({
-                id: tIssue.id,
-                header: {
-                    title:  tIssue.title,
-                    status: tIssue.status,
-                },
-                body: tIssue.body,
-            })
-            .orderBy('header.title')
-            .orderBy('header.status')
-            .executeSelectMany())
+        const issuesOfProject = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.projectId.equals(projectId))
+                .select({
+                    id: tIssue.id,
+                    header: {
+                        title: tIssue.title,
+                        status: tIssue.status,
+                    },
+                    body: tIssue.body,
+                })
+                .orderBy('header.title')
+                .orderBy('header.status')
+                .executeSelectMany(),
+        )
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as "header.title", status as "header.status", body as body from issue where project_id = ?1 order by "header.title", "header.status""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, title as "header.title", status as "header.status", body as body from issue where project_id = ?1 order by "header.title", "header.status""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof issuesOfProject, Array<{
-            id: number
-            header: { title: string; status: string }
-            body?: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof issuesOfProject,
+                Array<{
+                    id: number
+                    header: { title: string; status: string }
+                    body?: string
+                }>
+            >
+        >()
         expect(issuesOfProject).toEqual(expected)
     })
 
@@ -66,15 +78,24 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 1, 'level2.level3.level4.level5.title': 'Update hero copy' })
         const connection = ctx.conn
 
-        const issue = sync(connection.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                level2: { level3: { level4: { level5: {
-                    title: tIssue.title,
-                } } } },
-            })
-            .executeSelectOne())
+        const issue = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    level2: {
+                        level3: {
+                            level4: {
+                                level5: {
+                                    title: tIssue.title,
+                                },
+                            },
+                        },
+                    },
+                })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as "level2.level3.level4.level5.title" from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -82,55 +103,77 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof issue, {
-            id: number
-            level2: { level3: { level4: { level5: { title: string } } } }
-        }>>()
+        assertType<
+            Exact<
+                typeof issue,
+                {
+                    id: number
+                    level2: { level3: { level4: { level5: { title: string } } } }
+                }
+            >
+        >()
         expect(issue).toEqual(expected)
     })
 
     test('docs:complex-projections/inner-join-required-object', async () => {
         // Project 1 has no archived_at: the optional property isn't set.
         const expected = {
-            id: 1, name: 'Marketing site', slug: 'mktg-site',
+            id: 1,
+            name: 'Marketing site',
+            slug: 'mktg-site',
             organization: { id: 1, name: 'Acme Corp' },
         }
         ctx.mockNext({
-            id: 1, name: 'Marketing site', slug: 'mktg-site', archivedAt: null,
-            'organization.id': 1, 'organization.name': 'Acme Corp',
+            id: 1,
+            name: 'Marketing site',
+            slug: 'mktg-site',
+            archivedAt: null,
+            'organization.id': 1,
+            'organization.name': 'Acme Corp',
         })
         const connection = ctx.conn
 
         // doc-start
-        const projectWithOrganizationInOneQuery = sync(connection.selectFrom(tProject)
-            .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
-            .select({
-                id:         tProject.id,
-                name:       tProject.name,
-                slug:       tProject.slug,
-                archivedAt: tProject.archivedAt,
-                organization: {
-                    id:   tOrganization.id,
-                    name: tOrganization.name,
-                },
-            }).where(
-                tProject.id.equals(1),
-            ).executeSelectOne())
+        const projectWithOrganizationInOneQuery = sync(
+            connection
+                .selectFrom(tProject)
+                .innerJoin(tOrganization)
+                .on(tOrganization.id.equals(tProject.organizationId))
+                .select({
+                    id: tProject.id,
+                    name: tProject.name,
+                    slug: tProject.slug,
+                    archivedAt: tProject.archivedAt,
+                    organization: {
+                        id: tOrganization.id,
+                        name: tOrganization.name,
+                    },
+                })
+                .where(tProject.id.equals(1))
+                .executeSelectOne(),
+        )
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as id, project.name as name, project.slug as slug, project.archived_at as archivedAt, organization.id as "organization.id", organization.name as "organization.name" from project inner join organization on organization.id = project.organization_id where project.id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as id, project.name as name, project.slug as slug, project.archived_at as archivedAt, organization.id as "organization.id", organization.name as "organization.name" from project inner join organization on organization.id = project.organization_id where project.id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof projectWithOrganizationInOneQuery, {
-            id:          number
-            name:        string
-            slug:        string
-            archivedAt?: Date
-            organization: { id: number; name: string }
-        }>>()
+        assertType<
+            Exact<
+                typeof projectWithOrganizationInOneQuery,
+                {
+                    id: number
+                    name: string
+                    slug: string
+                    archivedAt?: Date
+                    organization: { id: number; name: string }
+                }
+            >
+        >()
         expect(projectWithOrganizationInOneQuery).toEqual(expected)
     })
 
@@ -140,31 +183,50 @@ describe(ctx.label, () => {
         // without parentId, and grandparent with parentId.
         const expected = [
             { id: 1, title: 'Update hero copy' },
-            { id: 2, title: 'Redesign navbar',
-              parent: { id: 1, title: 'Update hero copy' } },
-            { id: 3, title: 'Migrate to ESM',
-              parent: { id: 2, title: 'Redesign navbar',
-                        parent: { id: 1, title: 'Update hero copy' } } },
-            { id: 4, title: 'Document /v2/users',
-              parent: { id: 3, title: 'Migrate to ESM',
-                        parent: { id: 2, title: 'Redesign navbar', parentId: 1 } } },
+            { id: 2, title: 'Redesign navbar', parent: { id: 1, title: 'Update hero copy' } },
+            { id: 3, title: 'Migrate to ESM', parent: { id: 2, title: 'Redesign navbar', parent: { id: 1, title: 'Update hero copy' } } },
+            { id: 4, title: 'Document /v2/users', parent: { id: 3, title: 'Migrate to ESM', parent: { id: 2, title: 'Redesign navbar', parentId: 1 } } },
         ]
         ctx.mockNext(1)
         ctx.mockNext(1)
         ctx.mockNext(1)
         ctx.mockNext([
-            { id: 1, title: 'Update hero copy',
-              'parent.id': null, 'parent.title': null,
-              'parent.parent.id': null, 'parent.parent.title': null, 'parent.parent.parentId': null },
-            { id: 2, title: 'Redesign navbar',
-              'parent.id': 1, 'parent.title': 'Update hero copy',
-              'parent.parent.id': null, 'parent.parent.title': null, 'parent.parent.parentId': null },
-            { id: 3, title: 'Migrate to ESM',
-              'parent.id': 2, 'parent.title': 'Redesign navbar',
-              'parent.parent.id': 1, 'parent.parent.title': 'Update hero copy', 'parent.parent.parentId': null },
-            { id: 4, title: 'Document /v2/users',
-              'parent.id': 3, 'parent.title': 'Migrate to ESM',
-              'parent.parent.id': 2, 'parent.parent.title': 'Redesign navbar', 'parent.parent.parentId': 1 },
+            {
+                id: 1,
+                title: 'Update hero copy',
+                'parent.id': null,
+                'parent.title': null,
+                'parent.parent.id': null,
+                'parent.parent.title': null,
+                'parent.parent.parentId': null,
+            },
+            {
+                id: 2,
+                title: 'Redesign navbar',
+                'parent.id': 1,
+                'parent.title': 'Update hero copy',
+                'parent.parent.id': null,
+                'parent.parent.title': null,
+                'parent.parent.parentId': null,
+            },
+            {
+                id: 3,
+                title: 'Migrate to ESM',
+                'parent.id': 2,
+                'parent.title': 'Redesign navbar',
+                'parent.parent.id': 1,
+                'parent.parent.title': 'Update hero copy',
+                'parent.parent.parentId': null,
+            },
+            {
+                id: 4,
+                title: 'Document /v2/users',
+                'parent.id': 3,
+                'parent.title': 'Migrate to ESM',
+                'parent.parent.id': 2,
+                'parent.parent.title': 'Redesign navbar',
+                'parent.parent.parentId': 1,
+            },
         ])
         const connection = ctx.conn
 
@@ -177,40 +239,52 @@ describe(ctx.label, () => {
             const parent = tIssue.forUseInLeftJoinAs('parent')
             const parentParent = tIssue.forUseInLeftJoinAs('parentParent')
 
-            const issueMultiParent = sync(connection.selectFrom(tIssue)
-                .leftJoin(parent).on(tIssue.parentId.equals(parent.id))
-                .leftJoin(parentParent).on(parent.parentId.equals(parentParent.id))
-                .select({
-                    id:    tIssue.id,
-                    title: tIssue.title,
-                    parent: {
-                        id:    parent.id,
-                        title: parent.title,
+            const issueMultiParent = sync(
+                connection
+                    .selectFrom(tIssue)
+                    .leftJoin(parent)
+                    .on(tIssue.parentId.equals(parent.id))
+                    .leftJoin(parentParent)
+                    .on(parent.parentId.equals(parentParent.id))
+                    .select({
+                        id: tIssue.id,
+                        title: tIssue.title,
                         parent: {
-                            id:       parentParent.id,
-                            title:    parentParent.title,
-                            parentId: parentParent.parentId,
+                            id: parent.id,
+                            title: parent.title,
+                            parent: {
+                                id: parentParent.id,
+                                title: parentParent.title,
+                                parentId: parentParent.parentId,
+                            },
                         },
-                    },
-                })
-                .executeSelectMany())
+                    })
+                    .executeSelectMany(),
+            )
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, issue.title as title, parent.id as "parent.id", parent.title as "parent.title", parentParent.id as "parent.parent.id", parentParent.title as "parent.parent.title", parentParent.parent_id as "parent.parent.parentId" from issue left join issue as parent on issue.parent_id = parent.id left join issue as parentParent on parent.parent_id = parentParent.id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select issue.id as id, issue.title as title, parent.id as "parent.id", parent.title as "parent.title", parentParent.id as "parent.parent.id", parentParent.title as "parent.parent.title", parentParent.parent_id as "parent.parent.parentId" from issue left join issue as parent on issue.parent_id = parent.id left join issue as parentParent on parent.parent_id = parentParent.id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-            assertType<Exact<typeof issueMultiParent, Array<{
-                id:    number
-                title: string
-                parent?: {
-                    id:    number
-                    title: string
-                    parent?: {
-                        id:        number
-                        title:     string
-                        parentId?: number
-                    }
-                }
-            }>>>()
+            assertType<
+                Exact<
+                    typeof issueMultiParent,
+                    Array<{
+                        id: number
+                        title: string
+                        parent?: {
+                            id: number
+                            title: string
+                            parent?: {
+                                id: number
+                                title: string
+                                parentId?: number
+                            }
+                        }
+                    }>
+                >
+            >()
             expect([...issueMultiParent].sort((a, b) => a.id - b.id)).toEqual(expected)
         })
     })
@@ -220,52 +294,70 @@ describe(ctx.label, () => {
         // Issue 3: nothing. Issue 4: no external_ref, so the whole object goes
         // even though it has assignee_id and body.
         const expected = [
-            { id: 1, title: 'Update hero copy',
-              meta: { externalRef: '0a8f9c1e-1111-4222-8333-444455556666', assigneeId: 1 } },
-            { id: 2, title: 'Redesign navbar',
-              meta: { externalRef: '7b3e9d20-2222-4c55-9b66-dddd00009999', assigneeId: 2, body: 'Use new tokens' } },
+            { id: 1, title: 'Update hero copy', meta: { externalRef: '0a8f9c1e-1111-4222-8333-444455556666', assigneeId: 1 } },
+            { id: 2, title: 'Redesign navbar', meta: { externalRef: '7b3e9d20-2222-4c55-9b66-dddd00009999', assigneeId: 2, body: 'Use new tokens' } },
             { id: 3, title: 'Migrate to ESM' },
             { id: 4, title: 'Document /v2/users' },
         ]
         ctx.mockNext([
-            { id: 1, title: 'Update hero copy', parentId: null,
-              'meta.externalRef': '0a8f9c1e-1111-4222-8333-444455556666', 'meta.assigneeId': 1, 'meta.body': null },
-            { id: 2, title: 'Redesign navbar', parentId: null,
-              'meta.externalRef': '7b3e9d20-2222-4c55-9b66-dddd00009999', 'meta.assigneeId': 2, 'meta.body': 'Use new tokens' },
-            { id: 3, title: 'Migrate to ESM', parentId: null,
-              'meta.externalRef': null, 'meta.assigneeId': null, 'meta.body': null },
-            { id: 4, title: 'Document /v2/users', parentId: null,
-              'meta.externalRef': null, 'meta.assigneeId': 3, 'meta.body': 'See ADR-014' },
+            {
+                id: 1,
+                title: 'Update hero copy',
+                parentId: null,
+                'meta.externalRef': '0a8f9c1e-1111-4222-8333-444455556666',
+                'meta.assigneeId': 1,
+                'meta.body': null,
+            },
+            {
+                id: 2,
+                title: 'Redesign navbar',
+                parentId: null,
+                'meta.externalRef': '7b3e9d20-2222-4c55-9b66-dddd00009999',
+                'meta.assigneeId': 2,
+                'meta.body': 'Use new tokens',
+            },
+            { id: 3, title: 'Migrate to ESM', parentId: null, 'meta.externalRef': null, 'meta.assigneeId': null, 'meta.body': null },
+            { id: 4, title: 'Document /v2/users', parentId: null, 'meta.externalRef': null, 'meta.assigneeId': 3, 'meta.body': 'See ADR-014' },
         ])
         const connection = ctx.conn
 
         // doc-start
-        const issues = sync(connection.selectFrom(tIssue)
-            .select({
-                id:       tIssue.id,
-                title:    tIssue.title,
-                parentId: tIssue.parentId,
-                meta: {
-                    externalRef: tIssue.externalRef.asRequiredInOptionalObject(),
-                    assigneeId:  tIssue.assigneeId.asRequiredInOptionalObject(),
-                    body:        tIssue.body,
-                },
-            })
-            .executeSelectMany())
+        const issues = sync(
+            connection
+                .selectFrom(tIssue)
+                .select({
+                    id: tIssue.id,
+                    title: tIssue.title,
+                    parentId: tIssue.parentId,
+                    meta: {
+                        externalRef: tIssue.externalRef.asRequiredInOptionalObject(),
+                        assigneeId: tIssue.assigneeId.asRequiredInOptionalObject(),
+                        body: tIssue.body,
+                    },
+                })
+                .executeSelectMany(),
+        )
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title, parent_id as parentId, external_ref as "meta.externalRef", assignee_id as "meta.assigneeId", body as "meta.body" from issue"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, title as title, parent_id as parentId, external_ref as "meta.externalRef", assignee_id as "meta.assigneeId", body as "meta.body" from issue"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof issues, Array<{
-            id:        number
-            title:     string
-            parentId?: number
-            meta?: {
-                externalRef: string
-                assigneeId:  number
-                body?:       string
-            }
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    title: string
+                    parentId?: number
+                    meta?: {
+                        externalRef: string
+                        assigneeId: number
+                        body?: string
+                    }
+                }>
+            >
+        >()
         expect([...issues].sort((a, b) => a.id - b.id)).toEqual(expected)
     })
 
@@ -273,46 +365,54 @@ describe(ctx.label, () => {
         // Issue 3 has assignee_id = NULL → assignee object absent.
         // Issue 1 has assignee_id = 1 (Ada) → assignee object present.
         const expected = [
-            { id: 1, title: 'Update hero copy',
-              assignee: { id: 1, fullName: 'Ada Lovelace' } },
+            { id: 1, title: 'Update hero copy', assignee: { id: 1, fullName: 'Ada Lovelace' } },
             { id: 3, title: 'Migrate to ESM' /* no assignee */ },
         ]
         ctx.mockNext([
-            { id: 1, title: 'Update hero copy',
-              'assignee.id': 1, 'assignee.fullName': 'Ada Lovelace' },
-            { id: 3, title: 'Migrate to ESM',
-              'assignee.id': null, 'assignee.fullName': null },
+            { id: 1, title: 'Update hero copy', 'assignee.id': 1, 'assignee.fullName': 'Ada Lovelace' },
+            { id: 3, title: 'Migrate to ESM', 'assignee.id': null, 'assignee.fullName': null },
         ])
         const connection = ctx.conn
 
         // doc-start
         const assignee = tAppUser.forUseInLeftJoin()
-        const rows = sync(connection.selectFrom(tIssue)
-            .leftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
-            .where(tIssue.status.equals('open'))
-            .select({
-                id:    tIssue.id,
-                title: tIssue.title,
-                assignee: {
-                    id:       assignee.id,
-                    fullName: assignee.fullName,
-                },
-            })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            connection
+                .selectFrom(tIssue)
+                .leftJoin(assignee)
+                .on(assignee.id.equals(tIssue.assigneeId))
+                .where(tIssue.status.equals('open'))
+                .select({
+                    id: tIssue.id,
+                    title: tIssue.title,
+                    assignee: {
+                        id: assignee.id,
+                        fullName: assignee.fullName,
+                    },
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, issue.title as title, app_user.id as "assignee.id", app_user.full_name as "assignee.fullName" from issue left join app_user on app_user.id = issue.assignee_id where issue.status = ?1 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id, issue.title as title, app_user.id as "assignee.id", app_user.full_name as "assignee.fullName" from issue left join app_user on app_user.id = issue.assignee_id where issue.status = ?1 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:    number
-            title: string
-            assignee?: { id: number; fullName: string }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    title: string
+                    assignee?: { id: number; fullName: string }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -334,29 +434,39 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const issues = sync(connection.selectFrom(tIssue)
-            .select({
-                id: tIssue.id,
-                meta: {
-                    externalRef: tIssue.externalRef.asRequiredInOptionalObject(),
-                    assigneeId:  tIssue.assigneeId.asRequiredInOptionalObject(),
-                    body:        tIssue.body,
-                },
-            })
-            .orderBy('id')
-            .executeSelectMany())
+        const issues = sync(
+            connection
+                .selectFrom(tIssue)
+                .select({
+                    id: tIssue.id,
+                    meta: {
+                        externalRef: tIssue.externalRef.asRequiredInOptionalObject(),
+                        assigneeId: tIssue.assigneeId.asRequiredInOptionalObject(),
+                        body: tIssue.body,
+                    },
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, external_ref as "meta.externalRef", assignee_id as "meta.assigneeId", body as "meta.body" from issue order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, external_ref as "meta.externalRef", assignee_id as "meta.assigneeId", body as "meta.body" from issue order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof issues, Array<{
-            id: number
-            meta?: {
-                externalRef: string
-                assigneeId:  number
-                body?:       string
-            }
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    meta?: {
+                        externalRef: string
+                        assigneeId: number
+                        body?: string
+                    }
+                }>
+            >
+        >()
         expect(issues).toEqual(expected)
     })
 
@@ -369,44 +479,55 @@ describe(ctx.label, () => {
             { id: 4 },
         ]
         ctx.mockNext([
-            { id: 1, 'firstIssue.id': 1,    'firstIssue.title': 'Update hero copy',   'firstIssue.body': null },
-            { id: 2, 'firstIssue.id': 3,    'firstIssue.title': 'Migrate to ESM',     'firstIssue.body': null },
-            { id: 3, 'firstIssue.id': 4,    'firstIssue.title': 'Document /v2/users', 'firstIssue.body': 'See ADR-014' },
-            { id: 4, 'firstIssue.id': null, 'firstIssue.title': null,                 'firstIssue.body': null },
+            { id: 1, 'firstIssue.id': 1, 'firstIssue.title': 'Update hero copy', 'firstIssue.body': null },
+            { id: 2, 'firstIssue.id': 3, 'firstIssue.title': 'Migrate to ESM', 'firstIssue.body': null },
+            { id: 3, 'firstIssue.id': 4, 'firstIssue.title': 'Document /v2/users', 'firstIssue.body': 'See ADR-014' },
+            { id: 4, 'firstIssue.id': null, 'firstIssue.title': null, 'firstIssue.body': null },
         ])
         const connection = ctx.conn
 
         // doc-start
         const firstIssue = tIssue.forUseInLeftJoinAs('firstIssue')
 
-        const projects = sync(connection.selectFrom(tProject)
-            .leftJoin(firstIssue).on(firstIssue.projectId.equals(tProject.id).and(firstIssue.number.equals(1)))
-            .select({
-                id: tProject.id,
-                firstIssue: {
-                    id:    firstIssue.id,
-                    title: firstIssue.title,
-                    body:  firstIssue.body,
-                },
-            })
-            .orderBy('id')
-            .executeSelectMany())
+        const projects = sync(
+            connection
+                .selectFrom(tProject)
+                .leftJoin(firstIssue)
+                .on(firstIssue.projectId.equals(tProject.id).and(firstIssue.number.equals(1)))
+                .select({
+                    id: tProject.id,
+                    firstIssue: {
+                        id: firstIssue.id,
+                        title: firstIssue.title,
+                        body: firstIssue.body,
+                    },
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as id, firstIssue.id as "firstIssue.id", firstIssue.title as "firstIssue.title", firstIssue.body as "firstIssue.body" from project left join issue as firstIssue on firstIssue.project_id = project.id and firstIssue.number = ?1 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as id, firstIssue.id as "firstIssue.id", firstIssue.title as "firstIssue.title", firstIssue.body as "firstIssue.body" from project left join issue as firstIssue on firstIssue.project_id = project.id and firstIssue.number = ?1 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof projects, Array<{
-            id: number
-            firstIssue?: {
-                id:    number
-                title: string
-                body?: string
-            }
-        }>>>()
+        assertType<
+            Exact<
+                typeof projects,
+                Array<{
+                    id: number
+                    firstIssue?: {
+                        id: number
+                        title: string
+                        body?: string
+                    }
+                }>
+            >
+        >()
         expect(projects).toEqual(expected)
     })
 
@@ -415,18 +536,13 @@ describe(ctx.label, () => {
         // organizations with the plan pro are joined: Globex Ltd's projects have no match.
         const acme = { id: 1, name: 'Acme Corp', plan: 'pro', verified: true, createdAt: new Date(Date.UTC(2023, 5, 15, 8, 0, 0)) }
         const noMatch = {
-            'proOrganization.id':        null,
-            'proOrganization.name':      null,
-            'proOrganization.plan':      null,
-            'proOrganization.verified':  null,
+            'proOrganization.id': null,
+            'proOrganization.name': null,
+            'proOrganization.plan': null,
+            'proOrganization.verified': null,
             'proOrganization.createdAt': null,
         }
-        const expected = [
-            { id: 1, proOrganization: acme },
-            { id: 2, proOrganization: acme },
-            { id: 3 },
-            { id: 4 },
-        ]
+        const expected = [{ id: 1, proOrganization: acme }, { id: 2, proOrganization: acme }, { id: 3 }, { id: 4 }]
         ctx.mockNext([
             { id: 1, proOrganization: acme },
             { id: 2, proOrganization: acme },
@@ -438,26 +554,37 @@ describe(ctx.label, () => {
         // doc-start
         const proOrganization = tOrganization.forUseInLeftJoinAs('proOrganization')
 
-        const projects = sync(connection.selectFrom(tProject)
-            .leftJoin(proOrganization).on(proOrganization.id.equals(tProject.organizationId).and(proOrganization.plan.equals('pro')))
-            .select({
-                id: tProject.id,
-                proOrganization: proOrganization,
-            })
-            .orderBy('id')
-            .executeSelectMany())
+        const projects = sync(
+            connection
+                .selectFrom(tProject)
+                .leftJoin(proOrganization)
+                .on(proOrganization.id.equals(tProject.organizationId).and(proOrganization.plan.equals('pro')))
+                .select({
+                    id: tProject.id,
+                    proOrganization: proOrganization,
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as id, proOrganization.id as "proOrganization.id", proOrganization.name as "proOrganization.name", proOrganization.plan as "proOrganization.plan", (proOrganization.verified = 'Y') as "proOrganization.verified", proOrganization.created_at as "proOrganization.createdAt" from project left join organization as proOrganization on proOrganization.id = project.organization_id and proOrganization.plan = ?1 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as id, proOrganization.id as "proOrganization.id", proOrganization.name as "proOrganization.name", proOrganization.plan as "proOrganization.plan", (proOrganization.verified = 'Y') as "proOrganization.verified", proOrganization.created_at as "proOrganization.createdAt" from project left join organization as proOrganization on proOrganization.id = project.organization_id and proOrganization.plan = ?1 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "pro",
           ]
         `)
-        assertType<Exact<typeof projects, Array<{
-            id: number
-            proOrganization?: { id: number; name: string; plan: string; verified: boolean; createdAt: Date }
-        }>>>()
+        assertType<
+            Exact<
+                typeof projects,
+                Array<{
+                    id: number
+                    proOrganization?: { id: number; name: string; plan: string; verified: boolean; createdAt: Date }
+                }>
+            >
+        >()
         expect(projects).toEqual(expected)
     })
 
@@ -471,40 +598,51 @@ describe(ctx.label, () => {
             { id: 4, info: { title: 'Document /v2/users', body: 'See ADR-014', assigneeName: 'Alan Turing' } },
         ]
         ctx.mockNext([
-            { id: 1, 'info.title': 'Update hero copy',   'info.body': null,             'info.assigneeName': 'Ada Lovelace' },
-            { id: 2, 'info.title': 'Redesign navbar',    'info.body': 'Use new tokens', 'info.assigneeName': 'Grace Hopper' },
-            { id: 3, 'info.title': 'Migrate to ESM',     'info.body': null,             'info.assigneeName': null },
-            { id: 4, 'info.title': 'Document /v2/users', 'info.body': 'See ADR-014',    'info.assigneeName': 'Alan Turing' },
+            { id: 1, 'info.title': 'Update hero copy', 'info.body': null, 'info.assigneeName': 'Ada Lovelace' },
+            { id: 2, 'info.title': 'Redesign navbar', 'info.body': 'Use new tokens', 'info.assigneeName': 'Grace Hopper' },
+            { id: 3, 'info.title': 'Migrate to ESM', 'info.body': null, 'info.assigneeName': null },
+            { id: 4, 'info.title': 'Document /v2/users', 'info.body': 'See ADR-014', 'info.assigneeName': 'Alan Turing' },
         ])
         const connection = ctx.conn
 
         // doc-start
         const assignee = tAppUser.forUseInLeftJoinAs('assignee')
 
-        const issues = sync(connection.selectFrom(tIssue)
-            .leftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
-            .select({
-                id: tIssue.id,
-                info: {
-                    title:        tIssue.title,
-                    body:         tIssue.body,
-                    assigneeName: assignee.fullName,
-                },
-            })
-            .orderBy('id')
-            .executeSelectMany())
+        const issues = sync(
+            connection
+                .selectFrom(tIssue)
+                .leftJoin(assignee)
+                .on(assignee.id.equals(tIssue.assigneeId))
+                .select({
+                    id: tIssue.id,
+                    info: {
+                        title: tIssue.title,
+                        body: tIssue.body,
+                        assigneeName: assignee.fullName,
+                    },
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, issue.title as "info.title", issue.body as "info.body", assignee.full_name as "info.assigneeName" from issue left join app_user as assignee on assignee.id = issue.assignee_id order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id, issue.title as "info.title", issue.body as "info.body", assignee.full_name as "info.assigneeName" from issue left join app_user as assignee on assignee.id = issue.assignee_id order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof issues, Array<{
-            id: number
-            info: {
-                title:         string
-                body?:         string
-                assigneeName?: string
-            }
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    info: {
+                        title: string
+                        body?: string
+                        assigneeName?: string
+                    }
+                }>
+            >
+        >()
         expect(issues).toEqual(expected)
     })
 
@@ -526,29 +664,39 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const issues = sync(connection.selectFrom(tIssue)
-            .select({
-                id: tIssue.id,
-                meta: {
-                    externalRef: tIssue.externalRef,
-                    assigneeId:  tIssue.assigneeId,
-                    body:        tIssue.body,
-                },
-            })
-            .orderBy('id')
-            .executeSelectMany())
+        const issues = sync(
+            connection
+                .selectFrom(tIssue)
+                .select({
+                    id: tIssue.id,
+                    meta: {
+                        externalRef: tIssue.externalRef,
+                        assigneeId: tIssue.assigneeId,
+                        body: tIssue.body,
+                    },
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, external_ref as "meta.externalRef", assignee_id as "meta.assigneeId", body as "meta.body" from issue order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, external_ref as "meta.externalRef", assignee_id as "meta.assigneeId", body as "meta.body" from issue order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof issues, Array<{
-            id: number
-            meta?: {
-                externalRef?: string
-                assigneeId?:  number
-                body?:        string
-            }
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    meta?: {
+                        externalRef?: string
+                        assigneeId?: number
+                        body?: string
+                    }
+                }>
+            >
+        >()
         expect(issues).toEqual(expected)
     })
 
@@ -570,32 +718,42 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const issues = sync(connection.selectFrom(tIssue)
-            .select({
-                id:       tIssue.id,
-                parentId: tIssue.parentId,
-                meta: {
-                    externalRef: tIssue.externalRef.asRequiredInOptionalObject(),
-                    assigneeId:  tIssue.assigneeId.asRequiredInOptionalObject(),
-                    body:        tIssue.body,
-                },
-            })
-            .projectingOptionalValuesAsNullable()
-            .orderBy('id')
-            .executeSelectMany())
+        const issues = sync(
+            connection
+                .selectFrom(tIssue)
+                .select({
+                    id: tIssue.id,
+                    parentId: tIssue.parentId,
+                    meta: {
+                        externalRef: tIssue.externalRef.asRequiredInOptionalObject(),
+                        assigneeId: tIssue.assigneeId.asRequiredInOptionalObject(),
+                        body: tIssue.body,
+                    },
+                })
+                .projectingOptionalValuesAsNullable()
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, parent_id as parentId, external_ref as "meta.externalRef", assignee_id as "meta.assigneeId", body as "meta.body" from issue order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, parent_id as parentId, external_ref as "meta.externalRef", assignee_id as "meta.assigneeId", body as "meta.body" from issue order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof issues, Array<{
-            id:       number
-            parentId: number | null
-            meta: {
-                externalRef: string
-                assigneeId:  number
-                body:        string | null
-            } | null
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    parentId: number | null
+                    meta: {
+                        externalRef: string
+                        assigneeId: number
+                        body: string | null
+                    } | null
+                }>
+            >
+        >()
         expect(issues).toEqual(expected)
     })
 })

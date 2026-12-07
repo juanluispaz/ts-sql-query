@@ -13,26 +13,32 @@ import { ctx } from './setup.js'
 type Units = number & { readonly __units: 'Units' }
 type Price = ScaledBigInt<2> & { readonly __price: 'Price' }
 
-const tWorklogOf = new class TWorklogOf extends Table<DBConnection, 'TWorklogOf'> {
-    id       = this.primaryKey('id', 'int')
+const tWorklogOf = new (class TWorklogOf extends Table<DBConnection, 'TWorklogOf'> {
+    id = this.primaryKey('id', 'int')
     activity = this.column('activity', EnumType.of('WorklogActivity', ['coding', 'review', 'meeting']))
-    minutes  = this.optionalColumn('minutes', IntegersType.of<Units, 'Units'>('Units'))
-    constructor() { super('issue_worklog') }
-}()
+    minutes = this.optionalColumn('minutes', IntegersType.of<Units, 'Units'>('Units'))
+    constructor() {
+        super('issue_worklog')
+    }
+})()
 
 // The title of an issue read as an enumeration whose values aren't titles, and as one that takes any value
-const tIssueTitleOf = new class TIssueTitleOf extends Table<DBConnection, 'TIssueTitleOf'> {
-    id         = this.primaryKey('id', 'int')
-    titleKind  = this.column('title', EnumType.of('TitleKind', ['short', 'long']))
-    anyTitle   = this.column('title', EnumType.of<string, 'AnyTitle'>('AnyTitle', null))
-    constructor() { super('issue') }
-}()
+const tIssueTitleOf = new (class TIssueTitleOf extends Table<DBConnection, 'TIssueTitleOf'> {
+    id = this.primaryKey('id', 'int')
+    titleKind = this.column('title', EnumType.of('TitleKind', ['short', 'long']))
+    anyTitle = this.column('title', EnumType.of<string, 'AnyTitle'>('AnyTitle', null))
+    constructor() {
+        super('issue')
+    }
+})()
 
-const tPriceOf = new class TPriceOf extends Table<DBConnection, 'TPriceOf'> {
-    id    = this.primaryKey('id', 'int')
+const tPriceOf = new (class TPriceOf extends Table<DBConnection, 'TPriceOf'> {
+    id = this.primaryKey('id', 'int')
     price = this.optionalColumn('price', ScaledBigIntsType.of<Price, 'Price'>('Price', 2))
-    constructor() { super('exact_amount') }
-}()
+    constructor() {
+        super('exact_amount')
+    }
+})()
 
 // An enumeration of yours as a class, which must say its values
 abstract class MoodWithoutValuesType extends EnumType<'happy' | 'sad', 'MoodWithoutValues'> {
@@ -42,7 +48,9 @@ abstract class MoodWithoutValuesType extends EnumType<'happy' | 'sad', 'MoodWith
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('data-types-of/an-enum-of-its-values', async () => {
         ctx.mockNext([
@@ -50,10 +58,7 @@ describe(ctx.label, () => {
             { id: 2, activity: 'review' },
             { id: 3, activity: 'meeting' },
         ])
-        const rows = await ctx.conn.selectFrom(tWorklogOf)
-            .select({ id: tWorklogOf.id, activity: tWorklogOf.activity })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tWorklogOf).select({ id: tWorklogOf.id, activity: tWorklogOf.activity }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, activity as activity from issue_worklog order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, { id: number; activity: 'coding' | 'review' | 'meeting' }[]>>()
@@ -66,10 +71,7 @@ describe(ctx.label, () => {
 
     test('data-types-of/an-enum-sends-one-of-its-values', async () => {
         ctx.mockNext([{ id: 2 }])
-        const rows = await ctx.conn.selectFrom(tWorklogOf)
-            .where(tWorklogOf.activity.equals('review'))
-            .select({ id: tWorklogOf.id })
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tWorklogOf).where(tWorklogOf.activity.equals('review')).select({ id: tWorklogOf.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where activity = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -82,36 +84,42 @@ describe(ctx.label, () => {
     test('data-types-of/an-enum-rejects-a-value-to-send', async () => {
         let error: unknown
         try {
-            await ctx.conn.selectFrom(tWorklogOf)
+            await ctx.conn
+                .selectFrom(tWorklogOf)
                 .where(tWorklogOf.activity.equals('sleeping' as any))
                 .select({ id: tWorklogOf.id })
                 .executeSelectMany()
         } catch (e) {
             error = e
         }
-        expect(error instanceof TsSqlError ? error.errorReason : undefined).toEqual({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: 'sleeping', typeName: 'WorklogActivity', paramIndex: 0 })
+        expect(error instanceof TsSqlError ? error.errorReason : undefined).toEqual({
+            reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE',
+            value: 'sleeping',
+            typeName: 'WorklogActivity',
+            paramIndex: 0,
+        })
     })
 
     test('data-types-of/an-enum-rejects-a-value-received', async () => {
         ctx.mockNext([{ titleKind: 'Update hero copy' }])
         let error: unknown
         try {
-            await ctx.conn.selectFrom(tIssueTitleOf)
-                .where(tIssueTitleOf.id.equals(1))
-                .select({ titleKind: tIssueTitleOf.titleKind })
-                .executeSelectMany()
+            await ctx.conn.selectFrom(tIssueTitleOf).where(tIssueTitleOf.id.equals(1)).select({ titleKind: tIssueTitleOf.titleKind }).executeSelectMany()
         } catch (e) {
             error = e
         }
-        expect(error instanceof TsSqlError ? error.errorReason : undefined).toEqual({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value: 'Update hero copy', typeName: 'TitleKind', rowIndex: 0, columnPath: 'titleKind' })
+        expect(error instanceof TsSqlError ? error.errorReason : undefined).toEqual({
+            reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE',
+            value: 'Update hero copy',
+            typeName: 'TitleKind',
+            rowIndex: 0,
+            columnPath: 'titleKind',
+        })
     })
 
     test('data-types-of/an-enum-of-null-takes-any-value', async () => {
         ctx.mockNext([{ anyTitle: 'Update hero copy' }])
-        const rows = await ctx.conn.selectFrom(tIssueTitleOf)
-            .where(tIssueTitleOf.id.equals(1))
-            .select({ anyTitle: tIssueTitleOf.anyTitle })
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssueTitleOf).where(tIssueTitleOf.id.equals(1)).select({ anyTitle: tIssueTitleOf.anyTitle }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select title as anyTitle from issue where id = ?1"`)
         assertType<Exact<typeof rows, { anyTitle: string }[]>>()
         expect(rows).toEqual([{ anyTitle: 'Update hero copy' }])
@@ -120,9 +128,7 @@ describe(ctx.label, () => {
     test('data-types-of/an-enum-of-numbers-reads-the-text-of-a-number-as-the-number', async () => {
         const LevelType = EnumType.of('Level', [1, 2, 3])
         ctx.mockNext('2')
-        const level = await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const(2, LevelType))
-            .executeSelectOne()
+        const level = await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const(2, LevelType)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -137,13 +143,15 @@ describe(ctx.label, () => {
         ctx.mockNext('happy')
         let error: unknown
         try {
-            await ctx.conn.selectFromNoTable()
-                .selectOneColumn(ctx.conn.const('happy', MoodWithoutValuesType))
-                .executeSelectOne()
+            await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const('happy', MoodWithoutValuesType)).executeSelectOne()
         } catch (e) {
             error = e
         }
-        expect(error instanceof TsSqlError ? error.errorReason : undefined).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'values', value: 'MoodWithoutValues' })
+        expect(error instanceof TsSqlError ? error.errorReason : undefined).toEqual({
+            reason: 'INVALID_CONFIGURATION',
+            name: 'values',
+            value: 'MoodWithoutValues',
+        })
     })
 
     test('data-types-of/the-same-class-for-the-same-type-name', () => {
@@ -159,13 +167,17 @@ describe(ctx.label, () => {
         } catch (e) {
             otherValues = e
         }
-        expect(otherValues instanceof TsSqlError ? otherValues.errorReason : undefined).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'typeName', value: 'WorklogActivity' })
+        expect(otherValues instanceof TsSqlError ? otherValues.errorReason : undefined).toEqual({
+            reason: 'INVALID_CONFIGURATION',
+            name: 'typeName',
+            value: 'WorklogActivity',
+        })
     })
 
     test('data-types-of/a-data-type-has-no-of', () => {
         let error: unknown
         try {
-            (IntType as any).of('Units')
+            ;(IntType as any).of('Units')
         } catch (e) {
             error = e
         }
@@ -175,7 +187,7 @@ describe(ctx.label, () => {
     test('data-types-of/undefined-values-of-an-enum-are-rejected', () => {
         let error: unknown
         try {
-            (EnumType.of as any)('Mood', undefined)
+            ;(EnumType.of as any)('Mood', undefined)
         } catch (e) {
             error = e
         }
@@ -189,14 +201,8 @@ describe(ctx.label, () => {
             { id: 3, minutes: 30 },
         ])
         ctx.mockNext({ price: '1.50' })
-        const minutes = await ctx.conn.selectFrom(tWorklogOf)
-            .select({ id: tWorklogOf.id, minutes: tWorklogOf.minutes })
-            .orderBy('id')
-            .executeSelectMany()
-        const price = await ctx.conn.selectFrom(tPriceOf)
-            .where(tPriceOf.id.equals(1))
-            .select({ price: tPriceOf.price })
-            .executeSelectOne()
+        const minutes = await ctx.conn.selectFrom(tWorklogOf).select({ id: tWorklogOf.id, minutes: tWorklogOf.minutes }).orderBy('id').executeSelectMany()
+        const price = await ctx.conn.selectFrom(tPriceOf).where(tPriceOf.id.equals(1)).select({ price: tPriceOf.price }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select price as price from exact_amount where id = ?1"`)
         assertType<Exact<typeof minutes, { id: number; minutes?: Units }[]>>()
         assertType<Exact<typeof price, { price?: Price }>>()

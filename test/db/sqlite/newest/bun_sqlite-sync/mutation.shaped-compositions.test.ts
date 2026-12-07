@@ -11,7 +11,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('shaped-insert-customize-query', async () => {
         // `insertInto(t).shapedAs({...}).set({...}).customizeQuery({...})` — the
@@ -20,11 +22,14 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const inserted = sync(connection.insertInto(tProject)
-                .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug' })
-                .set({ orgId: 1, projectName: 'Shaped + customize', projectSlug: 'shaped-customize' })
-                .customizeQuery({ beforeQuery: connection.rawFragment`/* shaped-insert */ ` })
-                .executeInsert())
+            const inserted = sync(
+                connection
+                    .insertInto(tProject)
+                    .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug' })
+                    .set({ orgId: 1, projectName: 'Shaped + customize', projectSlug: 'shaped-customize' })
+                    .customizeQuery({ beforeQuery: connection.rawFragment`/* shaped-insert */ ` })
+                    .executeInsert(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"/* shaped-insert */  insert into project (organization_id, name, slug) values (?1, ?2, ?3)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -44,11 +49,14 @@ describe(ctx.label, () => {
         const mockId = 100
         ctx.mockNext(mockId)
         await ctx.withRollback(async () => {
-            const id = sync(ctx.conn.insertInto(tProject)
-                .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug' })
-                .set({ orgId: 1, projectName: 'Shaped + returning id', projectSlug: 'shaped-ret-id' })
-                .returningLastInsertedId()
-                .executeInsert())
+            const id = sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug' })
+                    .set({ orgId: 1, projectName: 'Shaped + returning id', projectSlug: 'shaped-ret-id' })
+                    .returningLastInsertedId()
+                    .executeInsert(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3) returning id"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -71,12 +79,15 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = sync(connection.update(tProject)
-                .shapedAs({ projectName: 'name' })
-                .set({ projectName: 'Shaped update + customize' })
-                .where(tProject.id.equals(1))
-                .customizeQuery({ beforeQuery: connection.rawFragment`/* shaped-update */ ` })
-                .executeUpdate())
+            const affected = sync(
+                connection
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .set({ projectName: 'Shaped update + customize' })
+                    .where(tProject.id.equals(1))
+                    .customizeQuery({ beforeQuery: connection.rawFragment`/* shaped-update */ ` })
+                    .executeUpdate(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"/* shaped-update */  update project set name = ?1 where id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -97,12 +108,15 @@ describe(ctx.label, () => {
         const expected = { id: 1, name: 'Shaped update + returning' }
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const row = sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name' })
-                .set({ projectName: 'Shaped update + returning' })
-                .where(tProject.id.equals(1))
-                .returning({ id: tProject.id, name: tProject.name })
-                .executeUpdateOne())
+            const row = sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .set({ projectName: 'Shaped update + returning' })
+                    .where(tProject.id.equals(1))
+                    .returning({ id: tProject.id, name: tProject.name })
+                    .executeUpdateOne(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1 where id = ?2 returning id as id, name as name"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -124,13 +138,18 @@ describe(ctx.label, () => {
         const expected = { id: 1, audit: { name: 'Shaped nested returning', slug: 'mktg-site' } }
         ctx.mockNext({ id: 1, 'audit.name': 'Shaped nested returning', 'audit.slug': 'mktg-site' })
         await ctx.withRollback(async () => {
-            const row = sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name' })
-                .set({ projectName: 'Shaped nested returning' })
-                .where(tProject.id.equals(1))
-                .returning({ id: tProject.id, audit: { name: tProject.name, slug: tProject.slug } })
-                .executeUpdateOne())
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1 where id = ?2 returning id as id, name as "audit.name", slug as "audit.slug""`)
+            const row = sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .set({ projectName: 'Shaped nested returning' })
+                    .where(tProject.id.equals(1))
+                    .returning({ id: tProject.id, audit: { name: tProject.name, slug: tProject.slug } })
+                    .executeUpdateOne(),
+            )
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = ?1 where id = ?2 returning id as id, name as "audit.name", slug as "audit.slug""`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Shaped nested returning",
@@ -151,12 +170,15 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = sync(connection.update(tProject)
-                .shapedAs({ projectName: 'name' })
-                .extendShape({ projectSlug: 'slug' })
-                .dynamicSet({ projectName: 'Widened shape', projectSlug: 'widened-shape' })
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const affected = sync(
+                connection
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .extendShape({ projectSlug: 'slug' })
+                    .dynamicSet({ projectName: 'Widened shape', projectSlug: 'widened-shape' })
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1, slug = ?2 where id = ?3"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -178,12 +200,15 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = sync(connection.update(tProject)
-                .shapedAs({ projectName: 'name' })
-                .extendShape({ projectSlug: 'slug' })
-                .set({ projectName: 'Widened via set', projectSlug: 'widened-via-set' })
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const affected = sync(
+                connection
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .extendShape({ projectSlug: 'slug' })
+                    .set({ projectName: 'Widened via set', projectSlug: 'widened-via-set' })
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1, slug = ?2 where id = ?3"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -197,7 +222,6 @@ describe(ctx.label, () => {
         })
     })
 
-
     test('shaped-update-extend-shape-then-no-arg-dynamic-set-opener', async () => {
         // The NO-ARG `dynamicSet()` opener on the shaped+extended where-REQUIRED
         // update builder — the sibling of `shaped-update-extend-shape-then-dynamic-set`
@@ -206,13 +230,16 @@ describe(ctx.label, () => {
         // widened shape, driving the same two-column SET.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name' })
-                .extendShape({ projectSlug: 'slug' })
-                .dynamicSet()
-                .set({ projectName: 'No-arg opener', projectSlug: 'no-arg-opener' })
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .extendShape({ projectSlug: 'slug' })
+                    .dynamicSet()
+                    .set({ projectName: 'No-arg opener', projectSlug: 'no-arg-opener' })
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1, slug = ?2 where id = ?3"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -233,12 +260,15 @@ describe(ctx.label, () => {
         // so re-pointing every project to it keeps the FK valid for all rows.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name' })
-                .extendShape({ orgId: 'organizationId' })
-                .dynamicSet()
-                .set({ projectName: 'No-where widened', orgId: 1 })
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .extendShape({ orgId: 'organizationId' })
+                    .dynamicSet()
+                    .set({ projectName: 'No-where widened', orgId: 1 })
+                    .executeUpdate(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1, organization_id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

@@ -19,7 +19,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('delete-project-review-returning-bracket-adapter-column', async () => {
         // `returningOneColumn(reviewerCode)` on a DELETE reads back the string
@@ -28,10 +30,9 @@ describe(ctx.label, () => {
         // reviewer_code is 'R-7A2'.
         await ctx.withRollback(async () => {
             ctx.mockNext('R-7A2')
-            const code = sync(ctx.conn.deleteFrom(tProjectReview)
-                .where(tProjectReview.id.equals(1))
-                .returningOneColumn(tProjectReview.reviewerCode)
-                .executeDeleteOne())
+            const code = sync(
+                ctx.conn.deleteFrom(tProjectReview).where(tProjectReview.id.equals(1)).returningOneColumn(tProjectReview.reviewerCode).executeDeleteOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from project_review where id = ?1 returning reviewer_code as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -50,10 +51,9 @@ describe(ctx.label, () => {
         // adapter divides by 10 to 85 on read. Review 1's score is 850.
         await ctx.withRollback(async () => {
             ctx.mockNext(850)
-            const score = sync(ctx.conn.deleteFrom(tProjectReview)
-                .where(tProjectReview.id.equals(1))
-                .returningOneColumn(tProjectReview.score)
-                .executeDeleteOne())
+            const score = sync(
+                ctx.conn.deleteFrom(tProjectReview).where(tProjectReview.id.equals(1)).returningOneColumn(tProjectReview.score).executeDeleteOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from project_review where id = ?1 returning score as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -75,10 +75,9 @@ describe(ctx.label, () => {
         // referential-integrity-safe.
         await ctx.withRollback(async () => {
             ctx.mockNext('STABLE')
-            const tag = sync(ctx.conn.deleteFrom(tProjectRelease)
-                .where(tProjectRelease.id.equals(1))
-                .returningOneColumn(tProjectRelease.versionTag)
-                .executeDeleteOne())
+            const tag = sync(
+                ctx.conn.deleteFrom(tProjectRelease).where(tProjectRelease.id.equals(1)).returningOneColumn(tProjectRelease.versionTag).executeDeleteOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from project_release where id = ?1 returning upper(channel) as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -99,10 +98,13 @@ describe(ctx.label, () => {
         // into it, so the delete is referential-integrity-safe.
         await ctx.withRollback(async () => {
             ctx.mockNext(42)
-            const cents = sync(ctx.conn.deleteFrom(tColMatrixVirtualAdapter)
-                .where(tColMatrixVirtualAdapter.id.equals(1))
-                .returningOneColumn(tColMatrixVirtualAdapter.cents)
-                .executeDeleteOne())
+            const cents = sync(
+                ctx.conn
+                    .deleteFrom(tColMatrixVirtualAdapter)
+                    .where(tColMatrixVirtualAdapter.id.equals(1))
+                    .returningOneColumn(tColMatrixVirtualAdapter.cents)
+                    .executeDeleteOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from col_matrix where id = ?1 returning m_int as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -114,5 +116,4 @@ describe(ctx.label, () => {
             expect(cents).toBe(420)
         })
     })
-
 })

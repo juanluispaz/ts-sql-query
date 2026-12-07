@@ -33,7 +33,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('cte-aliased-via-as-keeps-original-with-name-in-with-clause', async () => {
         // `openIssues.as('oi')` creates a renamed reference whose
@@ -42,23 +44,27 @@ describe(ctx.label, () => {
         // the `WITH` declaration MUST keep the source name —
         // the walk of the `with`s follows it to the source and never registers the
         // alias itself.
-        ctx.mockNext([{ id: 1, projectId: 10 }, { id: 2, projectId: 10 }])
+        ctx.mockNext([
+            { id: 1, projectId: 10 },
+            { id: 2, projectId: 10 },
+        ])
         const connection = ctx.conn
 
-        const openIssues = connection.selectFrom(tIssue)
+        const openIssues = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('open'))
             .select({ id: tIssue.id, projectId: tIssue.projectId })
             .forUseInQueryAs('open_issues')
 
         const oi = openIssues.as('oi')
 
-        const result = sync(connection.selectFrom(oi)
-            .where(oi.projectId.equals(10))
-            .select({ id: oi.id, projectId: oi.projectId })
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            connection.selectFrom(oi).where(oi.projectId.equals(10)).select({ id: oi.id, projectId: oi.projectId }).orderBy('id').executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with open_issues as (select id as id, project_id as projectId from issue where status = ?1) select oi.id as id, oi.projectId as projectId from open_issues as oi where oi.projectId = ?2 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with open_issues as (select id as id, project_id as projectId from issue where status = ?1) select oi.id as id, oi.projectId as projectId from open_issues as oi where oi.projectId = ?2 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -80,22 +86,29 @@ describe(ctx.label, () => {
         ])
         const connection = ctx.conn
 
-        const openIssues = connection.selectFrom(tIssue)
+        const openIssues = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('open'))
             .select({ id: tIssue.id, projectId: tIssue.projectId })
             .forUseInQueryAs('open_issues')
             .forUseInLeftJoin()
 
-        const result = sync(connection.selectFrom(tProject)
-            .leftJoin(openIssues).on(openIssues.projectId.equals(tProject.id))
-            .select({
-                projectName: tProject.name,
-                openId:      openIssues.id,
-            })
-            .orderBy('projectName')
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tProject)
+                .leftJoin(openIssues)
+                .on(openIssues.projectId.equals(tProject.id))
+                .select({
+                    projectName: tProject.name,
+                    openId: openIssues.id,
+                })
+                .orderBy('projectName')
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with open_issues as (select id as id, project_id as projectId from issue where status = ?1) select project.name as projectName, open_issues.id as openId from project left join open_issues on open_issues.projectId = project.id order by projectName"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with open_issues as (select id as id, project_id as projectId from issue where status = ?1) select project.name as projectName, open_issues.id as openId from project left join open_issues on open_issues.projectId = project.id order by projectName"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -114,22 +127,29 @@ describe(ctx.label, () => {
         ])
         const connection = ctx.conn
 
-        const openIssues = connection.selectFrom(tIssue)
+        const openIssues = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('open'))
             .select({ id: tIssue.id, projectId: tIssue.projectId })
             .forUseInQueryAs('open_issues')
             .forUseInLeftJoinAs('oi')
 
-        const result = sync(connection.selectFrom(tProject)
-            .leftJoin(openIssues).on(openIssues.projectId.equals(tProject.id))
-            .select({
-                projectName: tProject.name,
-                openId:      openIssues.id,
-            })
-            .orderBy('projectName')
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tProject)
+                .leftJoin(openIssues)
+                .on(openIssues.projectId.equals(tProject.id))
+                .select({
+                    projectName: tProject.name,
+                    openId: openIssues.id,
+                })
+                .orderBy('projectName')
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with open_issues as (select id as id, project_id as projectId from issue where status = ?1) select project.name as projectName, oi.id as openId from project left join open_issues as oi on oi.projectId = project.id order by projectName"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with open_issues as (select id as id, project_id as projectId from issue where status = ?1) select project.name as projectName, oi.id as openId from project left join open_issues as oi on oi.projectId = project.id order by projectName"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -149,25 +169,32 @@ describe(ctx.label, () => {
         ctx.mockNext([{ projectId: 10, leftId: 1, rightId: 2 }])
         const connection = ctx.conn
 
-        const openIssues = connection.selectFrom(tIssue)
+        const openIssues = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('open'))
             .select({ id: tIssue.id, projectId: tIssue.projectId })
             .forUseInQueryAs('open_issues')
 
         const oi2 = openIssues.as('oi2')
 
-        const result = sync(connection.selectFrom(openIssues)
-            .innerJoin(oi2).on(oi2.projectId.equals(openIssues.projectId))
-            .on(oi2.id.greaterThan(openIssues.id))
-            .select({
-                projectId: openIssues.projectId,
-                leftId:    openIssues.id,
-                rightId:   oi2.id,
-            })
-            .orderBy('leftId')
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(openIssues)
+                .innerJoin(oi2)
+                .on(oi2.projectId.equals(openIssues.projectId))
+                .on(oi2.id.greaterThan(openIssues.id))
+                .select({
+                    projectId: openIssues.projectId,
+                    leftId: openIssues.id,
+                    rightId: oi2.id,
+                })
+                .orderBy('leftId')
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with open_issues as (select id as id, project_id as projectId from issue where status = ?1) select open_issues.projectId as projectId, open_issues.id as leftId, oi2.id as rightId from open_issues inner join open_issues as oi2 on oi2.projectId = open_issues.projectId and oi2.id > open_issues.id order by leftId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with open_issues as (select id as id, project_id as projectId from issue where status = ?1) select open_issues.projectId as projectId, open_issues.id as leftId, oi2.id as rightId from open_issues inner join open_issues as oi2 on oi2.projectId = open_issues.projectId and oi2.id > open_issues.id order by leftId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -191,24 +218,34 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const projectIssues = connection.subSelectUsing(tProject)
+        const projectIssues = connection
+            .subSelectUsing(tProject)
             .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .select({ id: tIssue.id, projectId: tIssue.projectId })
             .forUseInQueryAs('project_issues')
 
-        const result = sync(connection.selectFrom(tProject)
-            .where(tProject.id.in(
-                connection.selectFrom(tIssue)
-                    .innerJoin(projectIssues).on(projectIssues.id.equals(tIssue.id))
-                    .where(tIssue.status.equals('open'))
-                    .selectOneColumn(projectIssues.projectId)
-            ))
-            .select({ id: tProject.id, name: tProject.name })
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tProject)
+                .where(
+                    tProject.id.in(
+                        connection
+                            .selectFrom(tIssue)
+                            .innerJoin(projectIssues)
+                            .on(projectIssues.id.equals(tIssue.id))
+                            .where(tIssue.status.equals('open'))
+                            .selectOneColumn(projectIssues.projectId),
+                    ),
+                )
+                .select({ id: tProject.id, name: tProject.name })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from project where id in (with project_issues as (select id as id, project_id as projectId from issue where project_id = project.id) select project_issues.projectId as result from issue inner join project_issues on project_issues.id = issue.id where issue.status = ?1) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name from project where id in (with project_issues as (select id as id, project_id as projectId from issue where project_id = project.id) select project_issues.projectId as result from issue inner join project_issues on project_issues.id = issue.id where issue.status = ?1) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -227,17 +264,22 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 10 }])
         const connection = ctx.conn
 
-        const openIssues = connection.selectFrom(tIssue)
+        const openIssues = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('open'))
             .select({ id: tIssue.id, projectId: tIssue.projectId })
             .forUseInQueryAs('open_issues')
             .forUseInLeftJoin()
 
-        const result = sync(connection.selectFrom(tProject)
-            .optionalLeftJoin(openIssues).on(openIssues.projectId.equals(tProject.id))
-            .select({ id: tProject.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tProject)
+                .optionalLeftJoin(openIssues)
+                .on(openIssues.projectId.equals(tProject.id))
+                .select({ id: tProject.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -251,19 +293,26 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 10, openId: 1 }])
         const connection = ctx.conn
 
-        const openIssues = connection.selectFrom(tIssue)
+        const openIssues = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('open'))
             .select({ id: tIssue.id, projectId: tIssue.projectId })
             .forUseInQueryAs('open_issues')
             .forUseInLeftJoin()
 
-        const result = sync(connection.selectFrom(tProject)
-            .optionalLeftJoin(openIssues).on(openIssues.projectId.equals(tProject.id))
-            .select({ id: tProject.id, openId: openIssues.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tProject)
+                .optionalLeftJoin(openIssues)
+                .on(openIssues.projectId.equals(tProject.id))
+                .select({ id: tProject.id, openId: openIssues.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with open_issues as (select id as id, project_id as projectId from issue where status = ?1) select project.id as id, open_issues.id as openId from project left join open_issues on open_issues.projectId = project.id order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with open_issues as (select id as id, project_id as projectId from issue where status = ?1) select project.id as id, open_issues.id as openId from project left join open_issues on open_issues.projectId = project.id order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -271,5 +320,4 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof result, Array<{ id: number; openId?: number }>>>()
     })
-
 })

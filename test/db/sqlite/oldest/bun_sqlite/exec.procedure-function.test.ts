@@ -22,11 +22,12 @@ class FunctionCallConnection extends DBConnection {
     }
 }
 
-
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — SQLite has no DDL for stored procedures or user-defined SQL functions; the seed schema cannot ship the bodies these tests would invoke against a real engine.
     /*
@@ -77,7 +78,6 @@ describe(ctx.label, () => {
     /*
     test('execute-function-returning-own-double', async () => {})
     */
-
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — SQLite has no DDL for stored procedures or user-defined SQL functions; the seed schema cannot ship the bodies these tests would invoke against a real engine.
     /*

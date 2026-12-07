@@ -37,7 +37,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // bigint — tIssueWorklog.durationMs (optional bigint).
 
@@ -49,11 +51,14 @@ describe(ctx.label, () => {
         const expectedEq = [{ id: 1 }]
         ctx.mockNext(expectedEq)
         const durEq: bigint | undefined = 5400000n
-        const eqRows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.durationMs.equalsIfValue(durEq))
-            .select({ id: tIssueWorklog.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const eqRows = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.durationMs.equalsIfValue(durEq))
+                .select({ id: tIssueWorklog.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where duration_ms = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -66,11 +71,14 @@ describe(ctx.label, () => {
         const expectedIn = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expectedIn)
         const durIn: bigint[] | undefined = [5400000n, 1800000n]
-        const inRows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.durationMs.inIfValue(durIn))
-            .select({ id: tIssueWorklog.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const inRows = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.durationMs.inIfValue(durIn))
+                .select({ id: tIssueWorklog.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where duration_ms in (?1, ?2) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -88,12 +96,14 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
         const durEq: bigint | undefined = undefined
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.greaterThan(0)
-                .and(tIssueWorklog.durationMs.equalsIfValue(durEq)))
-            .select({ id: tIssueWorklog.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.greaterThan(0).and(tIssueWorklog.durationMs.equalsIfValue(durEq)))
+                .select({ id: tIssueWorklog.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where id > ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -112,11 +122,14 @@ describe(ctx.label, () => {
         const expected = [{ id: 3 }]
         ctx.mockNext(expected)
         const cost: number | undefined = 400
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.costCents.equalsIfValue(cost))
-            .select({ id: tIssueWorklog.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.costCents.equalsIfValue(cost))
+                .select({ id: tIssueWorklog.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where cost_cents = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -136,11 +149,14 @@ describe(ctx.label, () => {
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
         const amount: number | undefined = 50
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.billedAmount.equalsIfValue(amount))
-            .select({ id: tIssueWorklog.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.billedAmount.equalsIfValue(amount))
+                .select({ id: tIssueWorklog.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where billed_amount = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -159,11 +175,7 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
         const ref: string | undefined = '0a8f9c1e-1111-4222-8333-444455556666'
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.externalRef.equalsIfValue(ref))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(ctx.conn.selectFrom(tIssue).where(tIssue.externalRef.equalsIfValue(ref)).select({ id: tIssue.id }).orderBy('id').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -182,11 +194,14 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
         const key: string | undefined = '0a8f9c1e-1111-4222-8333-444455556666'
-        const rows = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.signingKey.equalsIfValue(key))
-            .select({ id: tProjectRelease.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.signingKey.equalsIfValue(key))
+                .select({ id: tProjectRelease.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project_release where signing_key = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -207,11 +222,14 @@ describe(ctx.label, () => {
         const expectedEq = [{ id: 1 }]
         ctx.mockNext(expectedEq)
         const act: WorklogActivity | undefined = 'coding'
-        const eqRows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.activity.equalsIfValue(act))
-            .select({ id: tIssueWorklog.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const eqRows = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.activity.equalsIfValue(act))
+                .select({ id: tIssueWorklog.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where activity = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -224,11 +242,9 @@ describe(ctx.label, () => {
         const expectedIn = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expectedIn)
         const acts: WorklogActivity[] | undefined = ['coding', 'meeting']
-        const inRows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.activity.inIfValue(acts))
-            .select({ id: tIssueWorklog.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const inRows = sync(
+            ctx.conn.selectFrom(tIssueWorklog).where(tIssueWorklog.activity.inIfValue(acts)).select({ id: tIssueWorklog.id }).orderBy('id').executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where activity in (?1, ?2) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -250,11 +266,14 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
         const flag: boolean | undefined = true
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.invoiced.equalsIfValue(flag))
-            .select({ id: tIssueWorklog.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.invoiced.equalsIfValue(flag))
+                .select({ id: tIssueWorklog.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where (invoiced = 1) = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -272,12 +291,14 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
         const flag: boolean | undefined = undefined
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.greaterThan(0)
-                .and(tIssueWorklog.invoiced.equalsIfValue(flag)))
-            .select({ id: tIssueWorklog.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.greaterThan(0).and(tIssueWorklog.invoiced.equalsIfValue(flag)))
+                .select({ id: tIssueWorklog.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where id > ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -303,12 +324,14 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const lo: string | undefined = '1.0.0'
         const hi: string | undefined = undefined
-        const rows = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.version.greaterOrEqualIfValue(lo)
-                .and(tProjectRelease.version.lessThanIfValue(hi)))
-            .select({ id: tProjectRelease.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.version.greaterOrEqualIfValue(lo).and(tProjectRelease.version.lessThanIfValue(hi)))
+                .select({ id: tProjectRelease.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project_release where version >= ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -329,11 +352,14 @@ describe(ctx.label, () => {
         // the array form, params carrying the marshalled semver strings.
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.version.notInN('1.2.0', '0.9.0'))
-            .select({ id: tProjectRelease.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.version.notInN('1.2.0', '0.9.0'))
+                .select({ id: tProjectRelease.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project_release where version not in (?1, ?2) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -354,12 +380,14 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const lo: string | undefined = '1.0.0'
         const other: string | undefined = undefined
-        const rows = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.version.greaterThanIfValue(lo)
-                .and(tProjectRelease.version.greaterOrEqualIfValue(other)))
-            .select({ id: tProjectRelease.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.version.greaterThanIfValue(lo).and(tProjectRelease.version.greaterOrEqualIfValue(other)))
+                .select({ id: tProjectRelease.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project_release where version > ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

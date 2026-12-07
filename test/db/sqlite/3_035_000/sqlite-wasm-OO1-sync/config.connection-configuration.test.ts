@@ -36,14 +36,13 @@ function plain(configuration: ConnectionConfiguration | undefined) {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('connection-configuration/of-the-connection', async () => {
         ctx.mockNext(['Acme Corp'])
-        const names = sync(ctx.conn.selectFrom(tOrganization)
-            .where(tOrganization.id.equals(1))
-            .selectOneColumn(tOrganization.name)
-            .executeSelectMany())
+        const names = sync(ctx.conn.selectFrom(tOrganization).where(tOrganization.id.equals(1)).selectOneColumn(tOrganization.name).executeSelectMany())
         expect(plain(configurationOf(ctx.lastParams))).toMatchInlineSnapshot(`
           {
             "compatibilityVersion": 3035000,
@@ -62,10 +61,7 @@ describe(ctx.label, () => {
         const conn = ctx.withConnection(ConnectionWithFieldSettings)
 
         ctx.mockNext(['Acme Corp'])
-        const names = sync(conn.selectFrom(tOrganization)
-            .where(tOrganization.id.equals(1))
-            .selectOneColumn(tOrganization.name)
-            .executeSelectMany())
+        const names = sync(conn.selectFrom(tOrganization).where(tOrganization.id.equals(1)).selectOneColumn(tOrganization.name).executeSelectMany())
         const configuration = configurationOf(ctx.lastParams)
         expect(configuration?.compatibilityVersion).toBe(fieldVersion)
         // The connection itself
@@ -76,12 +72,8 @@ describe(ctx.label, () => {
         ctx.reset()
         ctx.mockNext([{ id: 1 }])
         ctx.mockNext(2)
-        const page = sync(conn.selectFrom(tOrganization)
-            .select({ id: tOrganization.id })
-            .orderBy('id')
-            .limit(1)
-            .executeSelectPage())
-        expect(ctx.history.map(entry => configurationOf(entry.params)?.compatibilityVersion)).toEqual([fieldVersion, fieldVersion])
+        const page = sync(conn.selectFrom(tOrganization).select({ id: tOrganization.id }).orderBy('id').limit(1).executeSelectPage())
+        expect(ctx.history.map((entry) => configurationOf(entry.params)?.compatibilityVersion)).toEqual([fieldVersion, fieldVersion])
         expect(page).toEqual({ data: [{ id: 1 }], count: 2 })
 
         // A transaction, whose params are its options

@@ -18,7 +18,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('adapter-column-as-join-on-operand-scales-the-bound-param', async () => {
         // `score.equals(85)` in the JOIN ON condition runs the score write adapter,
@@ -26,19 +28,22 @@ describe(ctx.label, () => {
         // Review 1 (project 1, score 850 -> 85) matches, so project 1 joins.
         const expected = [{ projectId: 1, reviewer: '[R-7A2]' }]
         ctx.mockNext([{ projectId: 1, reviewer: 'R-7A2' }])
-        const rows = sync(ctx.conn.selectFrom(tProject)
-            .innerJoin(tProjectReview).on(
-                tProjectReview.projectId.equals(tProject.id)
-                    .and(tProjectReview.score.equals(85)),
-            )
-            .where(tProject.id.equals(1))
-            .select({
-                projectId: tProject.id,
-                reviewer:  tProjectReview.reviewerCode,
-            })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProject)
+                .innerJoin(tProjectReview)
+                .on(tProjectReview.projectId.equals(tProject.id).and(tProjectReview.score.equals(85)))
+                .where(tProject.id.equals(1))
+                .select({
+                    projectId: tProject.id,
+                    reviewer: tProjectReview.reviewerCode,
+                })
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as projectId, project_review.reviewer_code as reviewer from project inner join project_review on project_review.project_id = project.id and project_review.score = ?1 where project.id = ?2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as projectId, project_review.reviewer_code as reviewer from project inner join project_review on project_review.project_id = project.id and project_review.score = ?1 where project.id = ?2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             850,
@@ -56,17 +61,18 @@ describe(ctx.label, () => {
         // optional (could match no row).
         const expected = { id: 1, reviewer: '[R-7A2]' }
         ctx.mockNext({ id: 1, reviewer: 'R-7A2' })
-        const reviewerSub = ctx.conn.subSelectUsing(tProject).from(tProjectReview)
+        const reviewerSub = ctx.conn
+            .subSelectUsing(tProject)
+            .from(tProjectReview)
             .where(tProjectReview.projectId.equals(tProject.id))
             .where(tProjectReview.score.equals(85))
             .selectOneColumn(tProjectReview.reviewerCode)
             .forUseAsInlineQueryValue()
-        const row = sync(ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, reviewer: reviewerSub })
-            .executeSelectOne())
+        const row = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, reviewer: reviewerSub }).executeSelectOne())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select reviewer_code as result from project_review where project_id = project.id and score = ?1) as reviewer from project where id = ?2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (select reviewer_code as result from project_review where project_id = project.id and score = ?1) as reviewer from project where id = ?2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             850,
@@ -86,12 +92,15 @@ describe(ctx.label, () => {
         // the empty assertion is what catches that regression.
         const expected: Array<{ projectId: number }> = []
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .select({ projectId: tIssue.projectId })
-            .groupBy('projectId')
-            .having(ctx.conn.scaledThresholdFragment(ctx.conn.count(tIssue.id), 1))
-            .orderBy('projectId')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({ projectId: tIssue.projectId })
+                .groupBy('projectId')
+                .having(ctx.conn.scaledThresholdFragment(ctx.conn.count(tIssue.id), 1))
+                .orderBy('projectId')
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId from issue group by project_id having count(id) > ?1 order by projectId"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -110,15 +119,21 @@ describe(ctx.label, () => {
         // result is the slug unchanged.
         const expected = [{ projectId: 1, label: 'mktg-site' }]
         ctx.mockNext([{ projectId: 1, label: 'mktg-site' }])
-        const rows = sync(ctx.conn.selectFrom(tProject)
-            .innerJoin(tProjectReview).on(tProjectReview.projectId.equals(tProject.id))
-            .select({
-                projectId: tProject.id,
-                label:     tProject.slug.replaceAll(tProjectReview.reviewerCode, '-'),
-            })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProject)
+                .innerJoin(tProjectReview)
+                .on(tProjectReview.projectId.equals(tProject.id))
+                .select({
+                    projectId: tProject.id,
+                    label: tProject.slug.replaceAll(tProjectReview.reviewerCode, '-'),
+                })
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as projectId, replace(project.slug, project_review.reviewer_code, ?1) as label from project inner join project_review on project_review.project_id = project.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as projectId, replace(project.slug, project_review.reviewer_code, ?1) as label from project inner join project_review on project_review.project_id = project.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "-",

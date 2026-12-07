@@ -9,29 +9,39 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('page-of-an-aggregate-without-group-by-counts-its-one-row', async () => {
         const expected = { data: [{ total: 4 }], count: 1 }
         ctx.mockNext([{ total: 4 }])
         ctx.mockNext(1)
-        const page = sync(ctx.conn.selectFrom(tIssue)
-            .select({ total: ctx.conn.count(tIssue.id) })
-            .executeSelectPage())
+        const page = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({ total: ctx.conn.count(tIssue.id) })
+                .executeSelectPage(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with result_for_count as (select count(id) as total from issue) select count(*) from result_for_count"`)
         expect(page).toEqual(expected)
-        assertType<Exact<typeof page, { data: { total: number }[], count: number }>>()
+        assertType<Exact<typeof page, { data: { total: number }[]; count: number }>>()
     })
 
     test('page-of-an-aggregate-without-rows-still-counts-its-one-row', async () => {
         const expected = { data: [{ total: 0 }], count: 1 }
         ctx.mockNext([{ total: 0 }])
         ctx.mockNext(1)
-        const page = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(-1))
-            .select({ total: ctx.conn.count(tIssue.id) })
-            .executeSelectPage())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with result_for_count as (select count(id) as total from issue where id = ?1) select count(*) from result_for_count"`)
+        const page = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(-1))
+                .select({ total: ctx.conn.count(tIssue.id) })
+                .executeSelectPage(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with result_for_count as (select count(id) as total from issue where id = ?1) select count(*) from result_for_count"`,
+        )
         expect(page).toEqual(expected)
     })
 
@@ -39,9 +49,7 @@ describe(ctx.label, () => {
         const expected = { data: [4], count: 1 }
         ctx.mockNext([4])
         ctx.mockNext(1)
-        const page = sync(ctx.conn.selectFrom(tIssue)
-            .selectCountAll()
-            .executeSelectPage())
+        const page = sync(ctx.conn.selectFrom(tIssue).selectCountAll().executeSelectPage())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with result_for_count as (select count(*) as result from issue) select count(*) from result_for_count"`)
         expect(page).toEqual(expected)
     })

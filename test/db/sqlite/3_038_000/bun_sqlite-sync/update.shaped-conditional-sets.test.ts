@@ -16,7 +16,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('shaped-set-if-set-if-value-requires-both-gates', async () => {
         // `setIfSetIfValue({...})` writes a renamed key only when (a) it was
@@ -25,12 +27,15 @@ describe(ctx.label, () => {
         // the renamed `projectSlug` (→ slug) is not staged so it is skipped.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name', projectSlug: 'slug' })
-                .set({ projectName: 'First name' })
-                .setIfSetIfValue({ projectName: 'Overwritten name', projectSlug: 'never-staged-slug' })
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name', projectSlug: 'slug' })
+                    .set({ projectName: 'First name' })
+                    .setIfSetIfValue({ projectName: 'Overwritten name', projectSlug: 'never-staged-slug' })
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1 where id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -53,12 +58,15 @@ describe(ctx.label, () => {
         // so it sticks.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
-                .set({ projectName: 'Kept name' })
-                .setIfNotSetIfValue({ projectName: 'ignored', projectSlug: 'mktg-site-shaped', archived: undefined })
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
+                    .set({ projectName: 'Kept name' })
+                    .setIfNotSetIfValue({ projectName: 'ignored', projectSlug: 'mktg-site-shaped', archived: undefined })
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1, slug = ?2 where id = ?3"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -83,12 +91,15 @@ describe(ctx.label, () => {
         // params) but the original `archived_at = null` stays in the SET clause.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Initial name', archived: null })
-                .setIfHasValueIfValue({ projectName: 'Overwritten name', archived: new Date('2024-01-01T00:00:00Z') })
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Initial name', archived: null })
+                    .setIfHasValueIfValue({ projectName: 'Overwritten name', archived: new Date('2024-01-01T00:00:00Z') })
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1, archived_at = ?2 where id = ?3"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -112,12 +123,15 @@ describe(ctx.label, () => {
         // with a value, so the override is rejected.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Stays', archived: null })
-                .setIfHasNoValueIfValue({ projectName: 'override-ignored', archived: new Date('2024-02-02T00:00:00Z') })
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Stays', archived: null })
+                    .setIfHasNoValueIfValue({ projectName: 'override-ignored', archived: new Date('2024-02-02T00:00:00Z') })
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1, archived_at = ?2 where id = ?3"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -139,12 +153,15 @@ describe(ctx.label, () => {
         // (→ name) has a value, so it is dropped.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Dropped', archived: null })
-                .ignoreIfHasValue('projectName', 'archived')
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Dropped', archived: null })
+                    .ignoreIfHasValue('projectName', 'archived')
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set archived_at = ?1 where id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -165,12 +182,15 @@ describe(ctx.label, () => {
         // `projectName` (→ name) survives.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Survives', archived: null })
-                .ignoreIfHasNoValue('projectName', 'archived')
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Survives', archived: null })
+                    .ignoreIfHasNoValue('projectName', 'archived')
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1 where id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -192,20 +212,26 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name' })
-                .set({ projectName: 'Base name' })
-                .setIfSetWhen(false, { projectName: 'only-when-true' })
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .set({ projectName: 'Base name' })
+                    .setIfSetWhen(false, { projectName: 'only-when-true' })
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name' })
-                .set({ projectName: 'Base name' })
-                .setIfSetWhen(true, { projectName: 'only-when-true' })
-                .where(tProject.id.equals(2))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .set({ projectName: 'Base name' })
+                    .setIfSetWhen(true, { projectName: 'only-when-true' })
+                    .where(tProject.id.equals(2))
+                    .executeUpdate(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -230,20 +256,26 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name', projectSlug: 'slug' })
-                .set({ projectName: 'Kept', projectSlug: 'maybe-dropped' })
-                .ignoreIfHasValueWhen(false, 'projectSlug')
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name', projectSlug: 'slug' })
+                    .set({ projectName: 'Kept', projectSlug: 'maybe-dropped' })
+                    .ignoreIfHasValueWhen(false, 'projectSlug')
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name', projectSlug: 'slug' })
-                .set({ projectName: 'Kept', projectSlug: 'maybe-dropped' })
-                .ignoreIfHasValueWhen(true, 'projectSlug')
-                .where(tProject.id.equals(2))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name', projectSlug: 'slug' })
+                    .set({ projectName: 'Kept', projectSlug: 'maybe-dropped' })
+                    .ignoreIfHasValueWhen(true, 'projectSlug')
+                    .where(tProject.id.equals(2))
+                    .executeUpdate(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update project set name = ?1, slug = ?2 where id = ?3"`)
@@ -259,20 +291,26 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Kept', archived: null })
-                .ignoreIfHasNoValueWhen(false, 'archived')
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Kept', archived: null })
+                    .ignoreIfHasNoValueWhen(false, 'archived')
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Kept', archived: null })
-                .ignoreIfHasNoValueWhen(true, 'archived')
-                .where(tProject.id.equals(2))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Kept', archived: null })
+                    .ignoreIfHasNoValueWhen(true, 'archived')
+                    .where(tProject.id.equals(2))
+                    .executeUpdate(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update project set name = ?1, archived_at = ?2 where id = ?3"`)
@@ -293,18 +331,24 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', isPublished: 'published' })
-                .set({ projectName: 'Bulk renamed' })
-                .setWhen(false, { isPublished: true })
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', isPublished: 'published' })
+                    .set({ projectName: 'Bulk renamed' })
+                    .setWhen(false, { isPublished: true })
+                    .executeUpdate(),
+            )
             const falseSql = ctx.lastSql
 
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', isPublished: 'published' })
-                .set({ projectName: 'Bulk renamed' })
-                .setWhen(true, { isPublished: true })
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', isPublished: 'published' })
+                    .set({ projectName: 'Bulk renamed' })
+                    .setWhen(true, { isPublished: true })
+                    .executeUpdate(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update project set name = ?1"`)
@@ -326,11 +370,14 @@ describe(ctx.label, () => {
         // would violate on a real DB.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name' })
-                .extendShape({ isPublished: 'published' })
-                .set({ projectName: 'Extended rename', isPublished: false })
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .extendShape({ isPublished: 'published' })
+                    .set({ projectName: 'Extended rename', isPublished: false })
+                    .executeUpdate(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1, published = case when ?2 then 't' else 'f' end"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -351,12 +398,15 @@ describe(ctx.label, () => {
         // still required before execute.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name' })
-                .extendShape({ projectSlug: 'slug' })
-                .set({ projectName: 'Extended rename', projectSlug: 'extended-slug' })
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .extendShape({ projectSlug: 'slug' })
+                    .set({ projectName: 'Extended rename', projectSlug: 'extended-slug' })
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1, slug = ?2 where id = ?3"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -378,18 +428,24 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name' })
-                .set({ projectName: 'Base name' })
-                .setIfValueWhen(false, { projectName: 'Via when' })
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .set({ projectName: 'Base name' })
+                    .setIfValueWhen(false, { projectName: 'Via when' })
+                    .executeUpdate(),
+            )
             const falseParams = ctx.lastParams
 
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name' })
-                .set({ projectName: 'Base name' })
-                .setIfValueWhen(true, { projectName: 'Via when' })
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .set({ projectName: 'Base name' })
+                    .setIfValueWhen(true, { projectName: 'Via when' })
+                    .executeUpdate(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -413,18 +469,24 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name' })
-                .set({ projectName: 'Base name' })
-                .setIfSetWhen(false, { projectName: 'Via when' })
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .set({ projectName: 'Base name' })
+                    .setIfSetWhen(false, { projectName: 'Via when' })
+                    .executeUpdate(),
+            )
             const falseParams = ctx.lastParams
 
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name' })
-                .set({ projectName: 'Base name' })
-                .setIfSetWhen(true, { projectName: 'Via when' })
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .set({ projectName: 'Base name' })
+                    .setIfSetWhen(true, { projectName: 'Via when' })
+                    .executeUpdate(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -448,18 +510,24 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name' })
-                .set({ projectName: 'Base name' })
-                .setIfSetIfValueWhen(false, { projectName: 'Via when' })
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .set({ projectName: 'Base name' })
+                    .setIfSetIfValueWhen(false, { projectName: 'Via when' })
+                    .executeUpdate(),
+            )
             const falseParams = ctx.lastParams
 
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name' })
-                .set({ projectName: 'Base name' })
-                .setIfSetIfValueWhen(true, { projectName: 'Via when' })
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .set({ projectName: 'Base name' })
+                    .setIfSetIfValueWhen(true, { projectName: 'Via when' })
+                    .executeUpdate(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -484,18 +552,24 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', isPublished: 'published' })
-                .set({ projectName: 'Base name' })
-                .setIfNotSetWhen(false, { isPublished: true })
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', isPublished: 'published' })
+                    .set({ projectName: 'Base name' })
+                    .setIfNotSetWhen(false, { isPublished: true })
+                    .executeUpdate(),
+            )
             const falseSql = ctx.lastSql
 
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', isPublished: 'published' })
-                .set({ projectName: 'Base name' })
-                .setIfNotSetWhen(true, { isPublished: true })
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', isPublished: 'published' })
+                    .set({ projectName: 'Base name' })
+                    .setIfNotSetWhen(true, { isPublished: true })
+                    .executeUpdate(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update project set name = ?1"`)
@@ -512,18 +586,24 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', isPublished: 'published' })
-                .set({ projectName: 'Base name' })
-                .setIfNotSetIfValueWhen(false, { isPublished: true })
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', isPublished: 'published' })
+                    .set({ projectName: 'Base name' })
+                    .setIfNotSetIfValueWhen(false, { isPublished: true })
+                    .executeUpdate(),
+            )
             const falseSql = ctx.lastSql
 
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', isPublished: 'published' })
-                .set({ projectName: 'Base name' })
-                .setIfNotSetIfValueWhen(true, { isPublished: true })
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', isPublished: 'published' })
+                    .set({ projectName: 'Base name' })
+                    .setIfNotSetIfValueWhen(true, { isPublished: true })
+                    .executeUpdate(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update project set name = ?1"`)
@@ -539,18 +619,24 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', isPublished: 'published' })
-                .set({ projectName: 'Base name', isPublished: true })
-                .ignoreIfSetWhen(false, 'isPublished')
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', isPublished: 'published' })
+                    .set({ projectName: 'Base name', isPublished: true })
+                    .ignoreIfSetWhen(false, 'isPublished')
+                    .executeUpdate(),
+            )
             const falseSql = ctx.lastSql
 
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', isPublished: 'published' })
-                .set({ projectName: 'Base name', isPublished: true })
-                .ignoreIfSetWhen(true, 'isPublished')
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', isPublished: 'published' })
+                    .set({ projectName: 'Base name', isPublished: true })
+                    .ignoreIfSetWhen(true, 'isPublished')
+                    .executeUpdate(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update project set name = ?1, published = case when ?2 then 't' else 'f' end"`)
@@ -567,18 +653,24 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', isPublished: 'published' })
-                .set({ projectName: 'Base name', isPublished: true })
-                .keepOnlyWhen(false, 'projectName')
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', isPublished: 'published' })
+                    .set({ projectName: 'Base name', isPublished: true })
+                    .keepOnlyWhen(false, 'projectName')
+                    .executeUpdate(),
+            )
             const falseSql = ctx.lastSql
 
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', isPublished: 'published' })
-                .set({ projectName: 'Base name', isPublished: true })
-                .keepOnlyWhen(true, 'projectName')
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', isPublished: 'published' })
+                    .set({ projectName: 'Base name', isPublished: true })
+                    .keepOnlyWhen(true, 'projectName')
+                    .executeUpdate(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update project set name = ?1, published = case when ?2 then 't' else 'f' end"`)
@@ -596,18 +688,24 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Base name', archived: null })
-                .setIfHasValueWhen(false, { projectName: 'Overwritten name' })
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Base name', archived: null })
+                    .setIfHasValueWhen(false, { projectName: 'Overwritten name' })
+                    .executeUpdate(),
+            )
             const falseParams = ctx.lastParams
 
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Base name', archived: null })
-                .setIfHasValueWhen(true, { projectName: 'Overwritten name' })
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Base name', archived: null })
+                    .setIfHasValueWhen(true, { projectName: 'Overwritten name' })
+                    .executeUpdate(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -633,18 +731,24 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name' })
-                .set({ projectName: 'Base name' })
-                .setIfHasValueIfValueWhen(false, { projectName: 'Overwritten name' })
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .set({ projectName: 'Base name' })
+                    .setIfHasValueIfValueWhen(false, { projectName: 'Overwritten name' })
+                    .executeUpdate(),
+            )
             const falseParams = ctx.lastParams
 
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name' })
-                .set({ projectName: 'Base name' })
-                .setIfHasValueIfValueWhen(true, { projectName: 'Overwritten name' })
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .set({ projectName: 'Base name' })
+                    .setIfHasValueIfValueWhen(true, { projectName: 'Overwritten name' })
+                    .executeUpdate(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -669,18 +773,24 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Base name', archived: null })
-                .setIfHasNoValueWhen(false, { archived: new Date('2024-03-03T00:00:00Z') })
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Base name', archived: null })
+                    .setIfHasNoValueWhen(false, { archived: new Date('2024-03-03T00:00:00Z') })
+                    .executeUpdate(),
+            )
             const falseParams = ctx.lastParams
 
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Base name', archived: null })
-                .setIfHasNoValueWhen(true, { archived: new Date('2024-03-03T00:00:00Z') })
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Base name', archived: null })
+                    .setIfHasNoValueWhen(true, { archived: new Date('2024-03-03T00:00:00Z') })
+                    .executeUpdate(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -706,18 +816,24 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Base name', archived: null })
-                .setIfHasNoValueIfValueWhen(false, { archived: new Date('2024-04-04T00:00:00Z') })
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Base name', archived: null })
+                    .setIfHasNoValueIfValueWhen(false, { archived: new Date('2024-04-04T00:00:00Z') })
+                    .executeUpdate(),
+            )
             const falseParams = ctx.lastParams
 
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Base name', archived: null })
-                .setIfHasNoValueIfValueWhen(true, { archived: new Date('2024-04-04T00:00:00Z') })
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Base name', archived: null })
+                    .setIfHasNoValueIfValueWhen(true, { archived: new Date('2024-04-04T00:00:00Z') })
+                    .executeUpdate(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -744,18 +860,24 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Base name', archived: new Date('2024-05-05T00:00:00Z') })
-                .ignoreIfHasValueWhen(false, 'archived')
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Base name', archived: new Date('2024-05-05T00:00:00Z') })
+                    .ignoreIfHasValueWhen(false, 'archived')
+                    .executeUpdate(),
+            )
             const falseSql = ctx.lastSql
 
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Base name', archived: new Date('2024-05-05T00:00:00Z') })
-                .ignoreIfHasValueWhen(true, 'archived')
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Base name', archived: new Date('2024-05-05T00:00:00Z') })
+                    .ignoreIfHasValueWhen(true, 'archived')
+                    .executeUpdate(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update project set name = ?1, archived_at = ?2"`)
@@ -772,18 +894,24 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Base name', archived: null })
-                .ignoreIfHasNoValueWhen(false, 'archived')
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Base name', archived: null })
+                    .ignoreIfHasNoValueWhen(false, 'archived')
+                    .executeUpdate(),
+            )
             const falseSql = ctx.lastSql
 
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Base name', archived: null })
-                .ignoreIfHasNoValueWhen(true, 'archived')
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Base name', archived: null })
+                    .ignoreIfHasNoValueWhen(true, 'archived')
+                    .executeUpdate(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update project set name = ?1, archived_at = ?2"`)
@@ -800,18 +928,24 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Survives', archived: null })
-                .ignoreAnySetWithNoValueWhen(false)
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Survives', archived: null })
+                    .ignoreAnySetWithNoValueWhen(false)
+                    .executeUpdate(),
+            )
             const falseSql = ctx.lastSql
 
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Survives', archived: null })
-                .ignoreAnySetWithNoValueWhen(true)
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Survives', archived: null })
+                    .ignoreAnySetWithNoValueWhen(true)
+                    .executeUpdate(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update project set name = ?1, archived_at = ?2"`)
@@ -826,19 +960,25 @@ describe(ctx.label, () => {
         // (→ archivedAt) is staged. The false arm is silent and updates all rows.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Base name', archived: new Date('2024-06-06T00:00:00Z') })
-                .disallowIfSetWhen(false, 'archivedAt is managed by the archival job', 'archived')
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Base name', archived: new Date('2024-06-06T00:00:00Z') })
+                    .disallowIfSetWhen(false, 'archivedAt is managed by the archival job', 'archived')
+                    .executeUpdate(),
+            )
 
             let caught: unknown
             try {
-                sync(ctx.conn.updateAllowingNoWhere(tProject)
-                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                    .set({ projectName: 'Base name', archived: new Date('2024-06-06T00:00:00Z') })
-                    .disallowIfSetWhen(true, 'archivedAt is managed by the archival job', 'archived')
-                    .executeUpdate())
+                sync(
+                    ctx.conn
+                        .updateAllowingNoWhere(tProject)
+                        .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                        .set({ projectName: 'Base name', archived: new Date('2024-06-06T00:00:00Z') })
+                        .disallowIfSetWhen(true, 'archivedAt is managed by the archival job', 'archived')
+                        .executeUpdate(),
+                )
             } catch (e) {
                 caught = e
             }
@@ -851,19 +991,25 @@ describe(ctx.label, () => {
         // (→ archivedAt) is NOT staged. The false arm is silent.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Base name' })
-                .disallowIfNotSetWhen(false, 'archivedAt must be provided on this workflow', 'archived')
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Base name' })
+                    .disallowIfNotSetWhen(false, 'archivedAt must be provided on this workflow', 'archived')
+                    .executeUpdate(),
+            )
 
             let caught: unknown
             try {
-                sync(ctx.conn.updateAllowingNoWhere(tProject)
-                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                    .set({ projectName: 'Base name' })
-                    .disallowIfNotSetWhen(true, 'archivedAt must be provided on this workflow', 'archived')
-                    .executeUpdate())
+                sync(
+                    ctx.conn
+                        .updateAllowingNoWhere(tProject)
+                        .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                        .set({ projectName: 'Base name' })
+                        .disallowIfNotSetWhen(true, 'archivedAt must be provided on this workflow', 'archived')
+                        .executeUpdate(),
+                )
             } catch (e) {
                 caught = e
             }
@@ -876,19 +1022,25 @@ describe(ctx.label, () => {
         // (→ name) is staged with a value passing the gate. The false arm is silent.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name' })
-                .set({ projectName: 'Base name' })
-                .disallowIfValueWhen(false, 'name is reserved for the rename workflow', 'projectName')
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .set({ projectName: 'Base name' })
+                    .disallowIfValueWhen(false, 'name is reserved for the rename workflow', 'projectName')
+                    .executeUpdate(),
+            )
 
             let caught: unknown
             try {
-                sync(ctx.conn.updateAllowingNoWhere(tProject)
-                    .shapedAs({ projectName: 'name' })
-                    .set({ projectName: 'Base name' })
-                    .disallowIfValueWhen(true, 'name is reserved for the rename workflow', 'projectName')
-                    .executeUpdate())
+                sync(
+                    ctx.conn
+                        .updateAllowingNoWhere(tProject)
+                        .shapedAs({ projectName: 'name' })
+                        .set({ projectName: 'Base name' })
+                        .disallowIfValueWhen(true, 'name is reserved for the rename workflow', 'projectName')
+                        .executeUpdate(),
+                )
             } catch (e) {
                 caught = e
             }
@@ -902,19 +1054,25 @@ describe(ctx.label, () => {
         // silent.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Base name', archived: null })
-                .disallowIfNoValueWhen(false, 'archivedAt must carry a timestamp', 'archived')
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Base name', archived: null })
+                    .disallowIfNoValueWhen(false, 'archivedAt must carry a timestamp', 'archived')
+                    .executeUpdate(),
+            )
 
             let caught: unknown
             try {
-                sync(ctx.conn.updateAllowingNoWhere(tProject)
-                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                    .set({ projectName: 'Base name', archived: null })
-                    .disallowIfNoValueWhen(true, 'archivedAt must carry a timestamp', 'archived')
-                    .executeUpdate())
+                sync(
+                    ctx.conn
+                        .updateAllowingNoWhere(tProject)
+                        .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                        .set({ projectName: 'Base name', archived: null })
+                        .disallowIfNoValueWhen(true, 'archivedAt must carry a timestamp', 'archived')
+                        .executeUpdate(),
+                )
             } catch (e) {
                 caught = e
             }
@@ -928,19 +1086,25 @@ describe(ctx.label, () => {
         // allowed `projectName`, so the true arm throws. The false arm is silent.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.updateAllowingNoWhere(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Base name', archived: null })
-                .disallowAnyOtherSetWhen(false, 'this workflow only renames', 'projectName')
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Base name', archived: null })
+                    .disallowAnyOtherSetWhen(false, 'this workflow only renames', 'projectName')
+                    .executeUpdate(),
+            )
 
             let caught: unknown
             try {
-                sync(ctx.conn.updateAllowingNoWhere(tProject)
-                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                    .set({ projectName: 'Base name', archived: null })
-                    .disallowAnyOtherSetWhen(true, 'this workflow only renames', 'projectName')
-                    .executeUpdate())
+                sync(
+                    ctx.conn
+                        .updateAllowingNoWhere(tProject)
+                        .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                        .set({ projectName: 'Base name', archived: null })
+                        .disallowAnyOtherSetWhen(true, 'this workflow only renames', 'projectName')
+                        .executeUpdate(),
+                )
             } catch (e) {
                 caught = e
             }

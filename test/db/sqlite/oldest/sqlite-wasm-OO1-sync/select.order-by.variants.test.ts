@@ -15,8 +15,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
-
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('order-by-asc', async () => {
         // The `'asc'` mode — the 13th and last OrderByMode, reached elsewhere only
@@ -25,10 +26,7 @@ describe(ctx.label, () => {
         // by the non-null id so the result order is deterministic on every dialect.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy('id', 'asc')
-            .executeSelectMany())
+        const result = sync(ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id', 'asc').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number }>>>()
@@ -37,100 +35,70 @@ describe(ctx.label, () => {
 
     test('order-by-asc-nulls-first', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, assigneeId: tIssue.assigneeId })
-            .orderBy('assigneeId', 'asc nulls first')
-            .executeSelectMany())
+        sync(ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, assigneeId: tIssue.assigneeId }).orderBy('assigneeId', 'asc nulls first').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, assignee_id as assigneeId from issue order by assigneeId asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('order-by-desc-nulls-first', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, assigneeId: tIssue.assigneeId })
-            .orderBy('assigneeId', 'desc nulls first')
-            .executeSelectMany())
+        sync(ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, assigneeId: tIssue.assigneeId }).orderBy('assigneeId', 'desc nulls first').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, assignee_id as assigneeId from issue order by assignee_id is not null, assigneeId desc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('order-by-desc-nulls-last', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, assigneeId: tIssue.assigneeId })
-            .orderBy('assigneeId', 'desc nulls last')
-            .executeSelectMany())
+        sync(ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, assigneeId: tIssue.assigneeId }).orderBy('assigneeId', 'desc nulls last').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, assignee_id as assigneeId from issue order by assigneeId desc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('order-by-insensitive', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title })
-            .orderBy('title', 'insensitive')
-            .executeSelectMany())
+        sync(ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, title: tIssue.title }).orderBy('title', 'insensitive').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by lower(title)"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('order-by-asc-insensitive', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title })
-            .orderBy('title', 'asc insensitive')
-            .executeSelectMany())
+        sync(ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, title: tIssue.title }).orderBy('title', 'asc insensitive').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by lower(title) asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('order-by-desc-insensitive', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title })
-            .orderBy('title', 'desc insensitive')
-            .executeSelectMany())
+        sync(ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, title: tIssue.title }).orderBy('title', 'desc insensitive').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by lower(title) desc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('order-by-asc-nulls-first-insensitive', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title })
-            .orderBy('title', 'asc nulls first insensitive')
-            .executeSelectMany())
+        sync(ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, title: tIssue.title }).orderBy('title', 'asc nulls first insensitive').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by lower(title) asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('order-by-asc-nulls-last-insensitive', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title })
-            .orderBy('title', 'asc nulls last insensitive')
-            .executeSelectMany())
+        sync(ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, title: tIssue.title }).orderBy('title', 'asc nulls last insensitive').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by title is null, lower(title) asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('order-by-desc-nulls-first-insensitive', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title })
-            .orderBy('title', 'desc nulls first insensitive')
-            .executeSelectMany())
+        sync(ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, title: tIssue.title }).orderBy('title', 'desc nulls first insensitive').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by title is not null, lower(title) desc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('order-by-desc-nulls-last-insensitive', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title })
-            .orderBy('title', 'desc nulls last insensitive')
-            .executeSelectMany())
+        sync(ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, title: tIssue.title }).orderBy('title', 'desc nulls last insensitive').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by lower(title) desc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
@@ -144,10 +112,13 @@ describe(ctx.label, () => {
         // descending: 4, 3, 2, 1.
         const expected = [{ id: 4 }, { id: 3 }, { id: 2 }, { id: 1 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy(ctx.conn.rawFragment`${tIssue.id} desc`)
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({ id: tIssue.id })
+                .orderBy(ctx.conn.rawFragment`${tIssue.id} desc`)
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by issue.id desc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number }>>>()
@@ -164,13 +135,18 @@ describe(ctx.label, () => {
             { status: 'in_progress', cnt: 1 },
         ]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({ status: tIssue.status, cnt: ctx.conn.count(tIssue.id) })
-            .groupBy('status')
-            .orderBy(ctx.conn.count(tIssue.id), 'desc')
-            .orderBy('status')
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status, count(id) as cnt from issue group by status order by count(issue.id) desc, status"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({ status: tIssue.status, cnt: ctx.conn.count(tIssue.id) })
+                .groupBy('status')
+                .orderBy(ctx.conn.count(tIssue.id), 'desc')
+                .orderBy('status')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as status, count(id) as cnt from issue group by status order by count(issue.id) desc, status"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ status: string; cnt: number }>>>()
         expect(result).toEqual(expected)
@@ -189,14 +165,17 @@ describe(ctx.label, () => {
             { id: 2, priority: 1 },
         ]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({
-                id:       tIssue.id,
-                priority: tIssue.priority,
-            })
-            .orderBy(tIssue.priority, 'desc')
-            .orderBy(tIssue.id, 'asc')
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({
+                    id: tIssue.id,
+                    priority: tIssue.priority,
+                })
+                .orderBy(tIssue.priority, 'desc')
+                .orderBy(tIssue.id, 'asc')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority as priority from issue order by issue.priority desc, issue.id asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; priority: number }>>>()
@@ -215,15 +194,20 @@ describe(ctx.label, () => {
             { id: 3, assigneeId: undefined },
         ]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({
-                id:         tIssue.id,
-                assigneeId: tIssue.assigneeId,
-            })
-            .orderBy(tIssue.assigneeId, 'asc nulls last')
-            .orderBy(tIssue.id, 'asc')
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, assignee_id as assigneeId from issue order by issue.assignee_id is null, issue.assignee_id asc, issue.id asc"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({
+                    id: tIssue.id,
+                    assigneeId: tIssue.assigneeId,
+                })
+                .orderBy(tIssue.assigneeId, 'asc nulls last')
+                .orderBy(tIssue.id, 'asc')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, assignee_id as assigneeId from issue order by issue.assignee_id is null, issue.assignee_id asc, issue.id asc"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; assigneeId?: number }>>>()
         expect(result).toEqual(expected)
@@ -240,11 +224,14 @@ describe(ctx.label, () => {
             { id: 4, assigneeId: 3 },
         ]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, assigneeId: tIssue.assigneeId })
-            .orderBy(tIssue.assigneeId, 'asc nulls first')
-            .orderBy(tIssue.id, 'asc')
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({ id: tIssue.id, assigneeId: tIssue.assigneeId })
+                .orderBy(tIssue.assigneeId, 'asc nulls first')
+                .orderBy(tIssue.id, 'asc')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, assignee_id as assigneeId from issue order by issue.assignee_id asc, issue.id asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; assigneeId?: number }>>>()
@@ -261,12 +248,17 @@ describe(ctx.label, () => {
             { id: 1, assigneeId: 1 },
         ]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, assigneeId: tIssue.assigneeId })
-            .orderBy(tIssue.assigneeId, 'desc nulls first')
-            .orderBy(tIssue.id, 'asc')
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, assignee_id as assigneeId from issue order by issue.assignee_id is not null, issue.assignee_id desc, issue.id asc"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({ id: tIssue.id, assigneeId: tIssue.assigneeId })
+                .orderBy(tIssue.assigneeId, 'desc nulls first')
+                .orderBy(tIssue.id, 'asc')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, assignee_id as assigneeId from issue order by issue.assignee_id is not null, issue.assignee_id desc, issue.id asc"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; assigneeId?: number }>>>()
         expect(result).toEqual(expected)
@@ -282,11 +274,14 @@ describe(ctx.label, () => {
             { id: 3, assigneeId: undefined },
         ]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, assigneeId: tIssue.assigneeId })
-            .orderBy(tIssue.assigneeId, 'desc nulls last')
-            .orderBy(tIssue.id, 'asc')
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({ id: tIssue.id, assigneeId: tIssue.assigneeId })
+                .orderBy(tIssue.assigneeId, 'desc nulls last')
+                .orderBy(tIssue.id, 'asc')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, assignee_id as assigneeId from issue order by issue.assignee_id desc, issue.id asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; assigneeId?: number }>>>()
@@ -299,70 +294,59 @@ describe(ctx.label, () => {
         // case-insensitive ordering. Collation-dependent, so only the SQL is
         // asserted.
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title })
-            .orderBy(tIssue.title, 'insensitive')
-            .executeSelectMany())
+        sync(ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, title: tIssue.title }).orderBy(tIssue.title, 'insensitive').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by lower(issue.title)"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('order-by-value-source-column-asc-insensitive', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title })
-            .orderBy(tIssue.title, 'asc insensitive')
-            .executeSelectMany())
+        sync(ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, title: tIssue.title }).orderBy(tIssue.title, 'asc insensitive').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by lower(issue.title) asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('order-by-value-source-column-desc-insensitive', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title })
-            .orderBy(tIssue.title, 'desc insensitive')
-            .executeSelectMany())
+        sync(ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, title: tIssue.title }).orderBy(tIssue.title, 'desc insensitive').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by lower(issue.title) desc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('order-by-value-source-column-asc-nulls-first-insensitive', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title })
-            .orderBy(tIssue.title, 'asc nulls first insensitive')
-            .executeSelectMany())
+        sync(
+            ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, title: tIssue.title }).orderBy(tIssue.title, 'asc nulls first insensitive').executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by lower(issue.title) asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('order-by-value-source-column-asc-nulls-last-insensitive', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title })
-            .orderBy(tIssue.title, 'asc nulls last insensitive')
-            .executeSelectMany())
+        sync(ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, title: tIssue.title }).orderBy(tIssue.title, 'asc nulls last insensitive').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by issue.title is null, lower(issue.title) asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('order-by-value-source-column-desc-nulls-first-insensitive', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title })
-            .orderBy(tIssue.title, 'desc nulls first insensitive')
-            .executeSelectMany())
+        sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({ id: tIssue.id, title: tIssue.title })
+                .orderBy(tIssue.title, 'desc nulls first insensitive')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by issue.title is not null, lower(issue.title) desc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('order-by-value-source-column-desc-nulls-last-insensitive', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title })
-            .orderBy(tIssue.title, 'desc nulls last insensitive')
-            .executeSelectMany())
+        sync(
+            ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, title: tIssue.title }).orderBy(tIssue.title, 'desc nulls last insensitive').executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by lower(issue.title) desc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
@@ -374,11 +358,14 @@ describe(ctx.label, () => {
         // 2->1, 3->3, 4->2. Ordered by priority desc with id asc as the tiebreaker.
         const expected = [{ id: 3 }, { id: 1 }, { id: 4 }, { id: 2 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy(ctx.conn.rawFragment`${tIssue.priority}`, 'desc')
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({ id: tIssue.id })
+                .orderBy(ctx.conn.rawFragment`${tIssue.priority}`, 'desc')
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by issue.priority desc, id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number }>>>()
@@ -395,10 +382,13 @@ describe(ctx.label, () => {
         // Redesign (2), Update (1).
         const expected = [{ id: 4 }, { id: 3 }, { id: 2 }, { id: 1 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy(ctx.conn.rawFragment`${tIssue.title}`, 'asc insensitive')
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({ id: tIssue.id })
+                .orderBy(ctx.conn.rawFragment`${tIssue.title}`, 'asc insensitive')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by issue.title asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number }>>>()
@@ -412,11 +402,14 @@ describe(ctx.label, () => {
         // as the tiebreaker: issue 1, 2, 4, then issue 3 (null) last.
         const expected = [{ id: 1 }, { id: 2 }, { id: 4 }, { id: 3 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy(ctx.conn.rawFragment`${tIssue.assigneeId}`, 'asc nulls last')
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({ id: tIssue.id })
+                .orderBy(ctx.conn.rawFragment`${tIssue.assigneeId}`, 'asc nulls last')
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by issue.assignee_id is null, issue.assignee_id asc, id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number }>>>()

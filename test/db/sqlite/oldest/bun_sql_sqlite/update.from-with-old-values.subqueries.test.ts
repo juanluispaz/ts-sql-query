@@ -19,34 +19,35 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType } from '../../../../lib/assertType.js'
 import { Values } from '#ts-sql-query'
-import {
-    DBConnection,
-    tAppUser,
-    tIssue,
-    tIssueWorklog,
-    tOrganization,
-    tProject,
-    tWebhookEvent,
-    vProjectOverview,
-} from '../../domain/connection.js'
+import { DBConnection, tAppUser, tIssue, tIssueWorklog, tOrganization, tProject, tWebhookEvent, vProjectOverview } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 // Referenced by the commented-out tests below.
-void assertType; void expect; void test
+void assertType
+void expect
+void test
 
 // Display labels for the issue status codes, joined in through a VALUES source.
 class VStatusLabel extends Values<DBConnection, 'statusLabel'> {
     status = this.column('string')
-    label  = this.column('string')
+    label = this.column('string')
 }
 
 // Referenced by the commented-out tests below.
-void tAppUser; void tIssue; void tIssueWorklog; void tOrganization; void tProject; void tWebhookEvent; void vProjectOverview
+void tAppUser
+void tIssue
+void tIssueWorklog
+void tOrganization
+void tProject
+void tWebhookEvent
+void vProjectOverview
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection`; audit-style RETURNING with old/new must be emulated via a separate SELECT.
     /*

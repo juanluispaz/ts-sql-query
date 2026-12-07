@@ -13,12 +13,16 @@ import { ctx } from './setup.js'
 import { ComparableType, sync } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class SemverType extends ComparableType<string, 'Semver'> { static override readonly type = 'Semver' }
+abstract class SemverType extends ComparableType<string, 'Semver'> {
+    static override readonly type = 'Semver'
+}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('insert-into-project-release-marshals-own-type-columns', async () => {
         // A full insert over the branded release columns: the ComparableType
@@ -28,19 +32,24 @@ describe(ctx.label, () => {
         // the computed `notes` and virtual `versionTag` columns.
         await ctx.withRollback(async () => {
             ctx.mockNext(99)
-            const inserted = sync(ctx.conn.insertInto(tProjectRelease)
-                .values({
-                    projectId:   1,
-                    version:     '2.0.0',
-                    channel:     'stable',
-                    signingKey:  '11111111-2222-4333-8444-555566667777',
-                    releasedOn:  new Date(Date.UTC(2024, 5, 1, 10, 0, 0)),
-                    cutoffTime:  new Date(Date.UTC(1970, 0, 1, 18, 0, 0)),
-                    signedOffAt: new Date(Date.UTC(2024, 5, 1, 9, 0, 0)),
-                })
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tProjectRelease)
+                    .values({
+                        projectId: 1,
+                        version: '2.0.0',
+                        channel: 'stable',
+                        signingKey: '11111111-2222-4333-8444-555566667777',
+                        releasedOn: new Date(Date.UTC(2024, 5, 1, 10, 0, 0)),
+                        cutoffTime: new Date(Date.UTC(1970, 0, 1, 18, 0, 0)),
+                        signedOffAt: new Date(Date.UTC(2024, 5, 1, 9, 0, 0)),
+                    })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project_release (project_id, version, channel, signing_key, released_on, cutoff_time, signed_off_at) values (?1, ?2, ?3, ?4, ?5, ?6, ?7)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project_release (project_id, version, channel, signing_key, released_on, cutoff_time, signed_off_at) values (?1, ?2, ?3, ?4, ?5, ?6, ?7)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -56,9 +65,7 @@ describe(ctx.label, () => {
             expect(typeof inserted).toBe('number')
             // On a real engine the row was genuinely added (3 seeded + 1).
             if (ctx.realDbEnabled) {
-                const ids = sync(ctx.conn.selectFrom(tProjectRelease)
-                    .selectOneColumn(tProjectRelease.id)
-                    .executeSelectMany())
+                const ids = sync(ctx.conn.selectFrom(tProjectRelease).selectOneColumn(tProjectRelease.id).executeSelectMany())
                 expect(ids).toHaveLength(4)
             }
         })
@@ -69,19 +76,24 @@ describe(ctx.label, () => {
         // `billable`, `startedAt`, `durationMs`, plus the required `activity` enum.
         await ctx.withRollback(async () => {
             ctx.mockNext(99)
-            const inserted = sync(ctx.conn.insertInto(tIssueWorklog)
-                .values({
-                    issueId:    1,
-                    workDate:   new Date(Date.UTC(2024, 2, 10, 10, 0, 0)),
-                    startedAt:  new Date(Date.UTC(1970, 0, 1, 8, 30, 0)),
-                    minutes:    120,
-                    durationMs: 7200000n,
-                    billable:   true,
-                    activity:   'review',
-                })
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tIssueWorklog)
+                    .values({
+                        issueId: 1,
+                        workDate: new Date(Date.UTC(2024, 2, 10, 10, 0, 0)),
+                        startedAt: new Date(Date.UTC(1970, 0, 1, 8, 30, 0)),
+                        minutes: 120,
+                        durationMs: 7200000n,
+                        billable: true,
+                        activity: 'review',
+                    })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue_worklog (issue_id, work_date, started_at, minutes, duration_ms, billable, activity) values (?1, ?2, ?3, ?4, ?5, ?6, ?7)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue_worklog (issue_id, work_date, started_at, minutes, duration_ms, billable, activity) values (?1, ?2, ?3, ?4, ?5, ?6, ?7)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -96,9 +108,7 @@ describe(ctx.label, () => {
             assertType<Exact<typeof inserted, number>>()
             expect(typeof inserted).toBe('number')
             if (ctx.realDbEnabled) {
-                const ids = sync(ctx.conn.selectFrom(tIssueWorklog)
-                    .selectOneColumn(tIssueWorklog.id)
-                    .executeSelectMany())
+                const ids = sync(ctx.conn.selectFrom(tIssueWorklog).selectOneColumn(tIssueWorklog.id).executeSelectMany())
                 expect(ids).toHaveLength(4)
             }
         })
@@ -109,17 +119,22 @@ describe(ctx.label, () => {
         // them): `minutes` and `billable` emit NULL placeholders.
         await ctx.withRollback(async () => {
             ctx.mockNext(99)
-            const inserted = sync(ctx.conn.insertInto(tIssueWorklog)
-                .values({
-                    issueId:  2,
-                    workDate: new Date(Date.UTC(2024, 2, 11, 10, 0, 0)),
-                    minutes:  null,
-                    billable: null,
-                    activity: 'meeting',
-                })
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tIssueWorklog)
+                    .values({
+                        issueId: 2,
+                        workDate: new Date(Date.UTC(2024, 2, 11, 10, 0, 0)),
+                        minutes: null,
+                        billable: null,
+                        activity: 'meeting',
+                    })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue_worklog (issue_id, work_date, minutes, billable, activity) values (?1, ?2, ?3, ?4, ?5)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue_worklog (issue_id, work_date, minutes, billable, activity) values (?1, ?2, ?3, ?4, ?5)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
@@ -141,23 +156,29 @@ describe(ctx.label, () => {
         // EqualableType / LocalDates/Times/DateTimesType values straight into the INSERT.
         await ctx.withRollback(async () => {
             ctx.mockNext(99)
-            const inserted = sync(ctx.conn.insertInto(tProjectRelease)
-                .from(
-                    ctx.conn.selectFrom(tProjectRelease)
-                        .where(tProjectRelease.id.equals(1))
-                        .select({
-                            projectId:   tProjectRelease.projectId,
-                            version:     ctx.conn.const('9.9.9', SemverType),
-                            channel:     tProjectRelease.channel,
-                            signingKey:  tProjectRelease.signingKey,
-                            releasedOn:  tProjectRelease.releasedOn,
-                            cutoffTime:  tProjectRelease.cutoffTime,
-                            signedOffAt: tProjectRelease.signedOffAt,
-                        }),
-                )
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tProjectRelease)
+                    .from(
+                        ctx.conn
+                            .selectFrom(tProjectRelease)
+                            .where(tProjectRelease.id.equals(1))
+                            .select({
+                                projectId: tProjectRelease.projectId,
+                                version: ctx.conn.const('9.9.9', SemverType),
+                                channel: tProjectRelease.channel,
+                                signingKey: tProjectRelease.signingKey,
+                                releasedOn: tProjectRelease.releasedOn,
+                                cutoffTime: tProjectRelease.cutoffTime,
+                                signedOffAt: tProjectRelease.signedOffAt,
+                            }),
+                    )
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project_release (project_id, version, channel, signing_key, released_on, cutoff_time, signed_off_at) select project_id as projectId, ?1 as version, channel as channel, signing_key as signingKey, released_on as releasedOn, cutoff_time as cutoffTime, signed_off_at as signedOffAt from project_release where id = ?2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project_release (project_id, version, channel, signing_key, released_on, cutoff_time, signed_off_at) select project_id as projectId, ?1 as version, channel as channel, signing_key as signingKey, released_on as releasedOn, cutoff_time as cutoffTime, signed_off_at as signedOffAt from project_release where id = ?2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "9.9.9",
@@ -167,9 +188,7 @@ describe(ctx.label, () => {
             assertType<Exact<typeof inserted, number>>()
             expect(typeof inserted).toBe('number')
             if (ctx.realDbEnabled) {
-                const ids = sync(ctx.conn.selectFrom(tProjectRelease)
-                    .selectOneColumn(tProjectRelease.id)
-                    .executeSelectMany())
+                const ids = sync(ctx.conn.selectFrom(tProjectRelease).selectOneColumn(tProjectRelease.id).executeSelectMany())
                 expect(ids).toHaveLength(4)
             }
         })
@@ -182,18 +201,23 @@ describe(ctx.label, () => {
         // than `version` because `Semver` collapses to `string` structurally.
         await ctx.withRollback(async () => {
             ctx.mockNext('canary')
-            const channel = sync(ctx.conn.insertInto(tProjectRelease)
-                .values({
-                    projectId:  1,
-                    version:    '3.0.0',
-                    channel:    'canary',
-                    releasedOn: new Date(Date.UTC(2024, 6, 1, 10, 0, 0)),
-                    cutoffTime: new Date(Date.UTC(1970, 0, 1, 12, 0, 0)),
-                })
-                .returningOneColumn(tProjectRelease.channel)
-                .executeInsertOne())
+            const channel = sync(
+                ctx.conn
+                    .insertInto(tProjectRelease)
+                    .values({
+                        projectId: 1,
+                        version: '3.0.0',
+                        channel: 'canary',
+                        releasedOn: new Date(Date.UTC(2024, 6, 1, 10, 0, 0)),
+                        cutoffTime: new Date(Date.UTC(1970, 0, 1, 12, 0, 0)),
+                    })
+                    .returningOneColumn(tProjectRelease.channel)
+                    .executeInsertOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project_release (project_id, version, channel, released_on, cutoff_time) values (?1, ?2, ?3, ?4, ?5) returning channel as result"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project_release (project_id, version, channel, released_on, cutoff_time) values (?1, ?2, ?3, ?4, ?5) returning channel as result"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -213,17 +237,22 @@ describe(ctx.label, () => {
         // bracketAdapter passes `reviewerCode` through unchanged on write.
         await ctx.withRollback(async () => {
             ctx.mockNext(99)
-            const inserted = sync(ctx.conn.insertInto(tProjectReview)
-                .values({
-                    projectId:    1,
-                    reviewerCode: 'R-9',
-                    score:        8.5,
-                    reviewDate:   new Date(Date.UTC(2024, 6, 1, 0, 0, 0)),
-                    reviewTime:   new Date(Date.UTC(1970, 0, 1, 9, 30, 0)),
-                })
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tProjectReview)
+                    .values({
+                        projectId: 1,
+                        reviewerCode: 'R-9',
+                        score: 8.5,
+                        reviewDate: new Date(Date.UTC(2024, 6, 1, 0, 0, 0)),
+                        reviewTime: new Date(Date.UTC(1970, 0, 1, 9, 30, 0)),
+                    })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project_review (project_id, reviewer_code, score, review_date, review_time) values (?1, ?2, ?3, ?4, ?5)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project_review (project_id, reviewer_code, score, review_date, review_time) values (?1, ?2, ?3, ?4, ?5)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -236,9 +265,7 @@ describe(ctx.label, () => {
             assertType<Exact<typeof inserted, number>>()
             expect(typeof inserted).toBe('number')
             if (ctx.realDbEnabled) {
-                const ids = sync(ctx.conn.selectFrom(tProjectReview)
-                    .selectOneColumn(tProjectReview.id)
-                    .executeSelectMany())
+                const ids = sync(ctx.conn.selectFrom(tProjectReview).selectOneColumn(tProjectReview.id).executeSelectMany())
                 expect(ids).toHaveLength(2)
             }
         })
@@ -252,18 +279,23 @@ describe(ctx.label, () => {
         // (the numeric CustomBooleanTypeAdapter renders the value as a predicate).
         await ctx.withRollback(async () => {
             ctx.mockNext(99)
-            const inserted = sync(ctx.conn.insertInto(tIssueWorklog)
-                .values({
-                    issueId:      1,
-                    workDate:     new Date(Date.UTC(2024, 2, 12, 10, 0, 0)),
-                    activity:     'coding',
-                    billedAmount: 12.5,
-                    costCents:    250,
-                    invoiced:     true,
-                })
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tIssueWorklog)
+                    .values({
+                        issueId: 1,
+                        workDate: new Date(Date.UTC(2024, 2, 12, 10, 0, 0)),
+                        activity: 'coding',
+                        billedAmount: 12.5,
+                        costCents: 250,
+                        invoiced: true,
+                    })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue_worklog (issue_id, work_date, activity, billed_amount, cost_cents, invoiced) values (?1, ?2, ?3, ?4, ?5, case when ?6 then 1 else 0 end)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue_worklog (issue_id, work_date, activity, billed_amount, cost_cents, invoiced) values (?1, ?2, ?3, ?4, ?5, case when ?6 then 1 else 0 end)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -278,5 +310,4 @@ describe(ctx.label, () => {
             expect(typeof inserted).toBe('number')
         })
     })
-
 })

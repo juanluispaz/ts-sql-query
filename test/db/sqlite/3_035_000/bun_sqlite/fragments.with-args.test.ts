@@ -33,14 +33,17 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('build-fragment-with-args-coerces-int-literals', async () => {
         // Both args are literal numbers → both coerce to
         // SqlOperationConstValueSource. SQL must contain bound
         // placeholders for each.
         ctx.mockNext([{ r: 20 }])
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({ r: ctx.conn.intLeftShift(5, 2) })
             .executeSelectMany()
 
@@ -60,7 +63,8 @@ describe(ctx.label, () => {
         // ValueSource args bypass coercion. `ctx.conn.const(...)`
         // returns a ValueSource → it lands in `impl` unchanged.
         ctx.mockNext([{ r: 16 }])
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({ r: ctx.conn.intLeftShift(ctx.conn.const(4, 'int'), ctx.conn.const(2, 'int')) })
             .executeSelectMany()
 
@@ -81,7 +85,8 @@ describe(ctx.label, () => {
         // dispatch normally. The fragment is used in WHERE which is
         // the canonical surface for IfValue fragments.
         ctx.mockNext([{ x: 1 }])
-        await ctx.conn.selectFromNoTable()
+        await ctx.conn
+            .selectFromNoTable()
             .select({ x: ctx.conn.const(1, 'int') })
             .where(ctx.conn.intEqualsIfValue(1, 2))
             .executeSelectMany()
@@ -105,7 +110,8 @@ describe(ctx.label, () => {
         // remains is valid in every dialect, so this test runs in
         // both mock and real modes.
         ctx.mockNext([{ x: 1 }])
-        await ctx.conn.selectFromNoTable()
+        await ctx.conn
+            .selectFromNoTable()
             .select({ x: ctx.conn.const(1, 'int') })
             .where(ctx.conn.intEqualsIfValue(1, undefined))
             .executeSelectMany()
@@ -123,7 +129,8 @@ describe(ctx.label, () => {
         // The result inherits the merged `optionalType = required`.
         // The snapshot pins the emission.
         ctx.mockNext([{ r: 7 }])
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({ r: ctx.conn.intPlus(3, 4) })
             .executeSelectMany()
         // both args present → CombinedOptionalityOfUnion collapses to required.
@@ -146,7 +153,8 @@ describe(ctx.label, () => {
         // marked `optional`. The result inherits `mergeOptional`'s
         // computation over both args.
         ctx.mockNext([{ r: null }])
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({ r: ctx.conn.intPlus(undefined, 5) })
             .executeSelectMany()
         // one arg undefined → CombinedOptionalityOfUnion degrades to optional.
@@ -177,7 +185,8 @@ describe(ctx.label, () => {
         // assignee_id=1, so r = 3 + 1 = 4.
         const expected = [{ r: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ r: ctx.conn.intPlus(ctx.conn.const(3, 'int'), tIssue.assigneeId) })
             .executeSelectMany()
@@ -200,7 +209,8 @@ describe(ctx.label, () => {
         // result column is `r?: string`. `coalesce('x', ...)` = 'x'.
         const expected = [{ r: 'x' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ r: ctx.conn.coalesce3(ctx.conn.const('x', 'string'), 'b', tIssue.body) })
             .executeSelectMany()
@@ -223,7 +233,8 @@ describe(ctx.label, () => {
         // required (`r: string`). Proves the fix is not "always optional".
         const expected = [{ r: 'x' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ r: ctx.conn.coalesce3(ctx.conn.const('x', 'string'), 'b', tIssue.title) })
             .executeSelectMany()
@@ -244,7 +255,8 @@ describe(ctx.label, () => {
         // A 1-ary `buildFragmentWithArgs` whose single arg is a `bigint` —
         // exercises the bigint arg coercion. abs(-5) = 5n.
         ctx.mockNext([{ r: 5n }])
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({ r: ctx.conn.bigintAbs(-5n) })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select abs(?1) as r"`)
@@ -261,7 +273,8 @@ describe(ctx.label, () => {
         // A 1-ary `buildFragmentWithArgsIfValue` over a `valueArg`. Value 5 is
         // present -> a value -> the predicate is emitted.
         ctx.mockNext([{ x: 1 }])
-        await ctx.conn.selectFromNoTable()
+        await ctx.conn
+            .selectFromNoTable()
             .select({ x: ctx.conn.const(1, 'int') })
             .where(ctx.conn.intIsPositiveIfValue(5))
             .executeSelectMany()
@@ -278,7 +291,8 @@ describe(ctx.label, () => {
         // The same 1-ary IfValue with `undefined` -> no value -> the
         // whole predicate drops, leaving a bare valid SELECT.
         ctx.mockNext([{ x: 1 }])
-        await ctx.conn.selectFromNoTable()
+        await ctx.conn
+            .selectFromNoTable()
             .select({ x: ctx.conn.const(1, 'int') })
             .where(ctx.conn.intIsPositiveIfValue(undefined))
             .executeSelectMany()
@@ -295,7 +309,8 @@ describe(ctx.label, () => {
         // middle arg is `undefined` -> bound NULL and the merged optionalType
         // degrades to optional; coalesce('a', NULL, 'c') = 'a'.
         ctx.mockNext([{ r: 'a' }])
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({ r: ctx.conn.coalesce3('a', undefined, 'c') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select coalesce(?1, ?2, ?3) as r"`)
@@ -313,7 +328,8 @@ describe(ctx.label, () => {
     // ── buildFragmentWithArgs at arities 3 and 5 ──
     test('args-arity-3-coalesce', async () => {
         ctx.mockNext([{ r: 'a' }])
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({ r: ctx.conn.frag3Args('a', 'b', 'c') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select coalesce(?1, ?2, ?3) as r"`)
@@ -330,7 +346,8 @@ describe(ctx.label, () => {
 
     test('args-arity-5-coalesce', async () => {
         ctx.mockNext([{ r: 'a' }])
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({ r: ctx.conn.frag5Args('a', 'b', 'c', 'd', 'e') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select coalesce(?1, ?2, ?3, ?4, ?5) as r"`)
@@ -351,9 +368,7 @@ describe(ctx.label, () => {
     test('args-if-value-arity-0-constant-predicate', async () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(ctx.conn.frag0IfValue())
-            .select({ id: tIssue.id }).orderBy('id').executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(ctx.conn.frag0IfValue()).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where 1 = 1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(rows).toEqual(expected)
@@ -362,9 +377,12 @@ describe(ctx.label, () => {
     test('args-if-value-arity-3-emits-when-present', async () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(ctx.conn.frag3IfValue('z', 'y', 'z'))
-            .select({ id: tIssue.id }).orderBy('id').executeSelectMany()
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where coalesce(?1, ?2) = ?3 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -379,9 +397,12 @@ describe(ctx.label, () => {
     test('args-if-value-arity-3-skips-on-undefined', async () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(ctx.conn.frag3IfValue('z', 'y', undefined))
-            .select({ id: tIssue.id }).orderBy('id').executeSelectMany()
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(rows).toEqual(expected)
@@ -390,9 +411,12 @@ describe(ctx.label, () => {
     test('args-if-value-arity-4-emits-when-present', async () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(ctx.conn.frag4IfValue('z', 'y', 'x', 'z'))
-            .select({ id: tIssue.id }).orderBy('id').executeSelectMany()
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where coalesce(?1, ?2, ?3) = ?4 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -408,9 +432,12 @@ describe(ctx.label, () => {
     test('args-if-value-arity-5-emits-when-present', async () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(ctx.conn.frag5IfValue('z', 'y', 'x', 'w', 'z'))
-            .select({ id: tIssue.id }).orderBy('id').executeSelectMany()
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where coalesce(?1, ?2, ?3, ?4) = ?5 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -427,9 +454,7 @@ describe(ctx.label, () => {
     // ── buildFragmentWithMaybeOptionalArgs at arities 0, 4, 5 ──
     test('maybe-optional-args-arity-0-constant', async () => {
         ctx.mockNext([{ r: 42 }])
-        const rows = await ctx.conn.selectFromNoTable()
-            .select({ r: ctx.conn.frag0MaybeOptional() })
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFromNoTable().select({ r: ctx.conn.frag0MaybeOptional() }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select 42 as r"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ r: number }>>>()
@@ -438,7 +463,8 @@ describe(ctx.label, () => {
 
     test('maybe-optional-args-arity-4-coalesce', async () => {
         ctx.mockNext([{ r: 'a' }])
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({ r: ctx.conn.frag4MaybeOptional('a', undefined, 'c', 'd') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select coalesce(?1, ?2, ?3, ?4) as r"`)
@@ -456,7 +482,8 @@ describe(ctx.label, () => {
 
     test('maybe-optional-args-arity-5-coalesce', async () => {
         ctx.mockNext([{ r: 'a' }])
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({ r: ctx.conn.frag5MaybeOptional('a', undefined, 'c', 'd', 'e') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select coalesce(?1, ?2, ?3, ?4, ?5) as r"`)
@@ -476,8 +503,7 @@ describe(ctx.label, () => {
     // ── buildAggregateFragmentWithArgs at arities 0, 2-5 (over issue 1) ──
     test('aggregate-args-arity-0-count', async () => {
         ctx.mockNext(1)
-        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1))
-            .selectOneColumn(ctx.conn.agg0Count()).executeSelectOne()
+        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).selectOneColumn(ctx.conn.agg0Count()).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) as result from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -490,8 +516,7 @@ describe(ctx.label, () => {
 
     test('aggregate-args-arity-2-sum', async () => {
         ctx.mockNext(3)
-        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1))
-            .selectOneColumn(ctx.conn.agg2Sum(tIssue.priority, tIssue.id)).executeSelectOne()
+        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).selectOneColumn(ctx.conn.agg2Sum(tIssue.priority, tIssue.id)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(priority + id) as result from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -504,8 +529,11 @@ describe(ctx.label, () => {
 
     test('aggregate-args-arity-3-sum', async () => {
         ctx.mockNext(4)
-        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1))
-            .selectOneColumn(ctx.conn.agg3Sum(tIssue.priority, tIssue.id, tIssue.number)).executeSelectOne()
+        const r = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .selectOneColumn(ctx.conn.agg3Sum(tIssue.priority, tIssue.id, tIssue.number))
+            .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(priority + id + number) as result from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -518,8 +546,11 @@ describe(ctx.label, () => {
 
     test('aggregate-args-arity-4-sum', async () => {
         ctx.mockNext(5)
-        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1))
-            .selectOneColumn(ctx.conn.agg4Sum(tIssue.priority, tIssue.id, tIssue.number, tIssue.projectId)).executeSelectOne()
+        const r = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .selectOneColumn(ctx.conn.agg4Sum(tIssue.priority, tIssue.id, tIssue.number, tIssue.projectId))
+            .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(priority + id + number + project_id) as result from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -532,8 +563,11 @@ describe(ctx.label, () => {
 
     test('aggregate-args-arity-5-sum', async () => {
         ctx.mockNext(7)
-        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1))
-            .selectOneColumn(ctx.conn.agg5Sum(tIssue.priority, tIssue.id, tIssue.number, tIssue.projectId, tIssue.priority)).executeSelectOne()
+        const r = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .selectOneColumn(ctx.conn.agg5Sum(tIssue.priority, tIssue.id, tIssue.number, tIssue.projectId, tIssue.priority))
+            .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(priority + id + number + project_id + priority) as result from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -547,8 +581,7 @@ describe(ctx.label, () => {
     // ── buildAggregateFragmentWithMaybeOptionalArgs at arities 0, 2-5 ──
     test('aggregate-maybe-optional-arity-0-count', async () => {
         ctx.mockNext(1)
-        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1))
-            .selectOneColumn(ctx.conn.aggMO0Count()).executeSelectOne()
+        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).selectOneColumn(ctx.conn.aggMO0Count()).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) as result from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -561,8 +594,11 @@ describe(ctx.label, () => {
 
     test('aggregate-maybe-optional-arity-2-max', async () => {
         ctx.mockNext(3)
-        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1))
-            .selectOneColumn(ctx.conn.aggMO2Max(tIssue.priority, tIssue.id)).executeSelectOne()
+        const r = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .selectOneColumn(ctx.conn.aggMO2Max(tIssue.priority, tIssue.id))
+            .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(priority + id) as result from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -575,8 +611,11 @@ describe(ctx.label, () => {
 
     test('aggregate-maybe-optional-arity-3-max', async () => {
         ctx.mockNext(4)
-        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1))
-            .selectOneColumn(ctx.conn.aggMO3Max(tIssue.priority, tIssue.id, tIssue.number)).executeSelectOne()
+        const r = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .selectOneColumn(ctx.conn.aggMO3Max(tIssue.priority, tIssue.id, tIssue.number))
+            .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(priority + id + number) as result from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -589,8 +628,11 @@ describe(ctx.label, () => {
 
     test('aggregate-maybe-optional-arity-4-max', async () => {
         ctx.mockNext(5)
-        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1))
-            .selectOneColumn(ctx.conn.aggMO4Max(tIssue.priority, tIssue.id, tIssue.number, tIssue.projectId)).executeSelectOne()
+        const r = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .selectOneColumn(ctx.conn.aggMO4Max(tIssue.priority, tIssue.id, tIssue.number, tIssue.projectId))
+            .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(priority + id + number + project_id) as result from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -603,8 +645,11 @@ describe(ctx.label, () => {
 
     test('aggregate-maybe-optional-arity-5-max', async () => {
         ctx.mockNext(7)
-        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1))
-            .selectOneColumn(ctx.conn.aggMO5Max(tIssue.priority, tIssue.id, tIssue.number, tIssue.projectId, tIssue.priority)).executeSelectOne()
+        const r = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .selectOneColumn(ctx.conn.aggMO5Max(tIssue.priority, tIssue.id, tIssue.number, tIssue.projectId, tIssue.priority))
+            .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(priority + id + number + project_id + priority) as result from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -625,8 +670,11 @@ describe(ctx.label, () => {
     // NULL — the `| null` inhabitant realized in both modes. ──
     test('aggregate-maybe-optional-arity-1-optional-operand-nullable', async () => {
         ctx.mockNext(null)
-        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(3))
-            .selectOneColumn(ctx.conn.aggMaxColumnOptional(tIssue.assigneeId)).executeSelectOne()
+        const r = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(3))
+            .selectOneColumn(ctx.conn.aggMaxColumnOptional(tIssue.assigneeId))
+            .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(assignee_id) as result from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -639,8 +687,11 @@ describe(ctx.label, () => {
 
     test('aggregate-maybe-optional-arity-2-optional-operand-nullable', async () => {
         ctx.mockNext(null)
-        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(3))
-            .selectOneColumn(ctx.conn.aggMO2Max(tIssue.priority, tIssue.assigneeId)).executeSelectOne()
+        const r = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(3))
+            .selectOneColumn(ctx.conn.aggMO2Max(tIssue.priority, tIssue.assigneeId))
+            .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(priority + assignee_id) as result from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -653,8 +704,11 @@ describe(ctx.label, () => {
 
     test('aggregate-maybe-optional-arity-3-optional-operand-nullable', async () => {
         ctx.mockNext(null)
-        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(3))
-            .selectOneColumn(ctx.conn.aggMO3Max(tIssue.priority, tIssue.id, tIssue.assigneeId)).executeSelectOne()
+        const r = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(3))
+            .selectOneColumn(ctx.conn.aggMO3Max(tIssue.priority, tIssue.id, tIssue.assigneeId))
+            .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(priority + id + assignee_id) as result from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -667,8 +721,11 @@ describe(ctx.label, () => {
 
     test('aggregate-maybe-optional-arity-4-optional-operand-nullable', async () => {
         ctx.mockNext(null)
-        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(3))
-            .selectOneColumn(ctx.conn.aggMO4Max(tIssue.priority, tIssue.id, tIssue.number, tIssue.assigneeId)).executeSelectOne()
+        const r = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(3))
+            .selectOneColumn(ctx.conn.aggMO4Max(tIssue.priority, tIssue.id, tIssue.number, tIssue.assigneeId))
+            .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(priority + id + number + assignee_id) as result from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -681,8 +738,11 @@ describe(ctx.label, () => {
 
     test('aggregate-maybe-optional-arity-5-optional-operand-nullable', async () => {
         ctx.mockNext(null)
-        const r = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(3))
-            .selectOneColumn(ctx.conn.aggMO5Max(tIssue.priority, tIssue.id, tIssue.number, tIssue.projectId, tIssue.assigneeId)).executeSelectOne()
+        const r = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(3))
+            .selectOneColumn(ctx.conn.aggMO5Max(tIssue.priority, tIssue.id, tIssue.number, tIssue.projectId, tIssue.assigneeId))
+            .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(priority + id + number + project_id + assignee_id) as result from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -698,9 +758,13 @@ describe(ctx.label, () => {
     test('aggregate-if-value-arity-0-predicate', async () => {
         const expected = [{ pid: 1 }, { pid: 2 }, { pid: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .select({ pid: tIssue.projectId }).groupBy('pid')
-            .having(ctx.conn.aggIV0Predicate()).orderBy('pid').executeSelectMany()
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .select({ pid: tIssue.projectId })
+            .groupBy('pid')
+            .having(ctx.conn.aggIV0Predicate())
+            .orderBy('pid')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as pid from issue group by project_id having count(*) > 0 order by pid"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(rows).toEqual(expected)
@@ -709,9 +773,13 @@ describe(ctx.label, () => {
     test('aggregate-if-value-arity-1-count', async () => {
         const expected = [{ pid: 1 }, { pid: 2 }, { pid: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .select({ pid: tIssue.projectId }).groupBy('pid')
-            .having(ctx.conn.aggIV1Count(0)).orderBy('pid').executeSelectMany()
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .select({ pid: tIssue.projectId })
+            .groupBy('pid')
+            .having(ctx.conn.aggIV1Count(0))
+            .orderBy('pid')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as pid from issue group by project_id having count(*) > ?1 order by pid"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -724,9 +792,13 @@ describe(ctx.label, () => {
     test('aggregate-if-value-arity-3-sum', async () => {
         const expected = [{ pid: 1 }, { pid: 2 }, { pid: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .select({ pid: tIssue.projectId }).groupBy('pid')
-            .having(ctx.conn.aggIV3Sum(tIssue.priority, tIssue.id, 0)).orderBy('pid').executeSelectMany()
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .select({ pid: tIssue.projectId })
+            .groupBy('pid')
+            .having(ctx.conn.aggIV3Sum(tIssue.priority, tIssue.id, 0))
+            .orderBy('pid')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as pid from issue group by project_id having sum(priority + id) > ?1 order by pid"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -739,10 +811,16 @@ describe(ctx.label, () => {
     test('aggregate-if-value-arity-4-sum', async () => {
         const expected = [{ pid: 1 }, { pid: 2 }, { pid: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .select({ pid: tIssue.projectId }).groupBy('pid')
-            .having(ctx.conn.aggIV4Sum(tIssue.priority, tIssue.id, tIssue.number, 0)).orderBy('pid').executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as pid from issue group by project_id having sum(priority + id + number) > ?1 order by pid"`)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .select({ pid: tIssue.projectId })
+            .groupBy('pid')
+            .having(ctx.conn.aggIV4Sum(tIssue.priority, tIssue.id, tIssue.number, 0))
+            .orderBy('pid')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as pid from issue group by project_id having sum(priority + id + number) > ?1 order by pid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             0,
@@ -754,10 +832,16 @@ describe(ctx.label, () => {
     test('aggregate-if-value-arity-5-sum', async () => {
         const expected = [{ pid: 1 }, { pid: 2 }, { pid: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .select({ pid: tIssue.projectId }).groupBy('pid')
-            .having(ctx.conn.aggIV5Sum(tIssue.priority, tIssue.id, tIssue.number, tIssue.projectId, 0)).orderBy('pid').executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as pid from issue group by project_id having sum(priority + id + number + project_id) > ?1 order by pid"`)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .select({ pid: tIssue.projectId })
+            .groupBy('pid')
+            .having(ctx.conn.aggIV5Sum(tIssue.priority, tIssue.id, tIssue.number, tIssue.projectId, 0))
+            .orderBy('pid')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as pid from issue group by project_id having sum(priority + id + number + project_id) > ?1 order by pid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             0,
@@ -770,9 +854,12 @@ describe(ctx.label, () => {
     test('arg-keyword-double', async () => {
         const expected: Array<{ id: number }> = []
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(ctx.conn.doubleEq(tIssue.estimatedHours, 2.5))
-            .select({ id: tIssue.id }).orderBy('id').executeSelectMany()
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where estimated_hours = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -785,9 +872,12 @@ describe(ctx.label, () => {
     test('arg-keyword-own-comparable', async () => {
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProjectRelease)
+        const rows = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(ctx.conn.ownComparableEq(tProjectRelease.version, '1.2.0'))
-            .select({ id: tProjectRelease.id }).orderBy('id').executeSelectMany()
+            .select({ id: tProjectRelease.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project_release where version = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -800,9 +890,12 @@ describe(ctx.label, () => {
     test('arg-keyword-own-equalable', async () => {
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProjectRelease)
+        const rows = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(ctx.conn.ownEq(tProjectRelease.channel, 'stable'))
-            .select({ id: tProjectRelease.id }).orderBy('id').executeSelectMany()
+            .select({ id: tProjectRelease.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project_release where channel = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -815,9 +908,12 @@ describe(ctx.label, () => {
     test('arg-keyword-enum', async () => {
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(ctx.conn.enumEq(tIssueWorklog.activity, 'coding'))
-            .select({ id: tIssueWorklog.id }).orderBy('id').executeSelectMany()
+            .select({ id: tIssueWorklog.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where activity = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -830,9 +926,12 @@ describe(ctx.label, () => {
     test('arg-keyword-own-uuid', async () => {
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProjectRelease)
+        const rows = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(ctx.conn.ownUuidEq(tProjectRelease.signingKey, '0a8f9c1e-1111-4222-8333-444455556666'))
-            .select({ id: tProjectRelease.id }).orderBy('id').executeSelectMany()
+            .select({ id: tProjectRelease.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project_release where signing_key = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -850,9 +949,12 @@ describe(ctx.label, () => {
         // every worklog.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(ctx.conn.booleanOrFragment(tIssueWorklog.billable, true))
-            .select({ id: tIssueWorklog.id }).orderBy('id').executeSelectMany()
+            .select({ id: tIssueWorklog.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where billable or ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -869,9 +971,12 @@ describe(ctx.label, () => {
         // assertion that matters is the param.
         const expected: Array<{ id: number }> = []
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(ctx.conn.scaledThresholdFragment(tIssue.priority, 1))
-            .select({ id: tIssue.id }).orderBy('id').executeSelectMany()
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority > ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -882,7 +987,6 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
-
     test('arg-trailing-adapter-scales-the-bound-placeholder', async () => {
         // scaledArgThresholdFragment's `arg` carries a TRAILING TypeAdapter
         // (scaledTenthAdapter, x10 on the write path) — the combined-mode
@@ -891,7 +995,8 @@ describe(ctx.label, () => {
         // binds the SCALED placeholder 10. The fragment just selects that scaled
         // value back, so the projected column is 10.
         ctx.mockNext([{ r: 10 }])
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({ r: ctx.conn.scaledArgThresholdFragment(1) })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 as r"`)
@@ -911,7 +1016,8 @@ describe(ctx.label, () => {
         // `arg`. Calling it with the literal 1 binds the SCALED placeholder 10; the
         // fragment selects that scaled value back, so the projected column is 10.
         ctx.mockNext([{ r: 10 }])
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({ r: ctx.conn.scaledCustomArgFragment(1) })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 as r"`)
@@ -934,9 +1040,12 @@ describe(ctx.label, () => {
         // is the assertion that matters.
         const expected: Array<{ id: number }> = []
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(ctx.conn.scaledCustomThresholdFragment(tIssue.priority, 1))
-            .select({ id: tIssue.id }).orderBy('id').executeSelectMany()
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority > ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -952,7 +1061,8 @@ describe(ctx.label, () => {
         // (`r?: string`). coalesce('x', 'b', body, 'd') = 'x' (issue 1).
         const expected = [{ r: 'x' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ r: ctx.conn.frag4MaybeOptional(ctx.conn.const('x', 'string'), 'b', tIssue.body, 'd') })
             .executeSelectMany()
@@ -975,7 +1085,8 @@ describe(ctx.label, () => {
         // coalesce('x', 'b', title, 'd') = 'x' (issue 1).
         const expected = [{ r: 'x' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ r: ctx.conn.frag4MaybeOptional(ctx.conn.const('x', 'string'), 'b', tIssue.title, 'd') })
             .executeSelectMany()
@@ -998,7 +1109,8 @@ describe(ctx.label, () => {
         // (`r?: string`). coalesce('x', 'b', body, 'd', 'e') = 'x' (issue 1).
         const expected = [{ r: 'x' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ r: ctx.conn.frag5MaybeOptional(ctx.conn.const('x', 'string'), 'b', tIssue.body, 'd', 'e') })
             .executeSelectMany()
@@ -1022,7 +1134,8 @@ describe(ctx.label, () => {
         // coalesce('x', 'b', title, 'd', 'e') = 'x' (issue 1).
         const expected = [{ r: 'x' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ r: ctx.conn.frag5MaybeOptional(ctx.conn.const('x', 'string'), 'b', tIssue.title, 'd', 'e') })
             .executeSelectMany()
@@ -1046,7 +1159,8 @@ describe(ctx.label, () => {
         // assignee_id = NULL, so `3 + NULL = NULL` and the optional column comes back
         // ABSENT (not present-null, not a throw).
         ctx.mockNext([{ r: null }])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(3))
             .select({ r: ctx.conn.intPlus(ctx.conn.const(3, 'int'), tIssue.assigneeId) })
             .executeSelectMany()
@@ -1069,7 +1183,8 @@ describe(ctx.label, () => {
         // propagates NULL, so with issue 3's assignee_id = NULL, `3 + 4 + NULL = NULL` and
         // the optional result key is ABSENT.
         ctx.mockNext([{ r: null }])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(3))
             .select({ r: ctx.conn.sum3MaybeOptional(ctx.conn.const(3, 'int'), 4, tIssue.assigneeId) })
             .executeSelectMany()
@@ -1092,9 +1207,12 @@ describe(ctx.label, () => {
         // valueArg('bigint') binds the bigint value.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(ctx.conn.bigintValueEq(tIssueWorklog.durationMs, 5400000n))
-            .select({ id: tIssueWorklog.id }).orderBy('id').executeSelectMany()
+            .select({ id: tIssueWorklog.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where duration_ms = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1110,9 +1228,12 @@ describe(ctx.label, () => {
         // uuid. The valueArg('uuid') binds the uuid string.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(ctx.conn.uuidValueEq(tIssue.externalRef, '0a8f9c1e-1111-4222-8333-444455556666'))
-            .select({ id: tIssue.id }).orderBy('id').executeSelectMany()
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1128,19 +1249,16 @@ describe(ctx.label, () => {
         // result required-in-optional-object, so it gates `billing`: worklog 2
         // has no minutes and drops the object. Minutes plus a 15-minute setup:
         // worklog 1 90 → 105, worklog 3 30 → 45.
-        const expected = [
-            { id: 1, billing: { minutes: 105 } },
-            { id: 2 },
-            { id: 3, billing: { minutes: 45 } },
-        ]
+        const expected = [{ id: 1, billing: { minutes: 105 } }, { id: 2 }, { id: 3, billing: { minutes: 45 } }]
         ctx.mockNext([
             { id: 1, 'billing.minutes': 105 },
             { id: 2, 'billing.minutes': null },
             { id: 3, 'billing.minutes': 45 },
         ])
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .select({
-                id:      tIssueWorklog.id,
+                id: tIssueWorklog.id,
                 billing: { minutes: ctx.conn.intPlus(tIssueWorklog.minutes.asRequiredInOptionalObject(), 15) },
             })
             .orderBy('id')
@@ -1173,24 +1291,33 @@ describe(ctx.label, () => {
             { id: 4, withPriority: 5, withAssignee: 6, withParent: null },
         ])
         const assignee = tAppUser.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .leftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(assignee)
+            .on(assignee.id.equals(tIssue.assigneeId))
             .select({
-                id:           tIssue.id,
+                id: tIssue.id,
                 withPriority: ctx.conn.intPlus(assignee.id, tIssue.priority),
                 withAssignee: ctx.conn.intPlus(assignee.id, tIssue.assigneeId.asRequiredInOptionalObject()),
-                withParent:   ctx.conn.intPlus(assignee.id, tIssue.parentId),
+                withParent: ctx.conn.intPlus(assignee.id, tIssue.parentId),
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, app_user.id + issue.priority as withPriority, app_user.id + issue.assignee_id as withAssignee, app_user.id + issue.parent_id as withParent from issue left join app_user on app_user.id = issue.assignee_id order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id, app_user.id + issue.priority as withPriority, app_user.id + issue.assignee_id as withAssignee, app_user.id + issue.parent_id as withParent from issue left join app_user on app_user.id = issue.assignee_id order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof rows, Array<{
-            id:            number
-            withPriority?: number
-            withAssignee?: number
-            withParent?:   number
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    withPriority?: number
+                    withAssignee?: number
+                    withParent?: number
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 })

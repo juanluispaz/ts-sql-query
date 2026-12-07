@@ -22,20 +22,25 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('asDouble-on-int-emits-cast', async () => {
         // `.asDouble()` always emits an explicit cast to the dialect's
         // floating-point type (pinned by the snapshot below).
         const expected = [{ id: 1, d: 2.0 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                d:  tIssue.priority.asDouble(),
-            })
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    d: tIssue.priority.asDouble(),
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(priority as real) as d from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -53,13 +58,16 @@ describe(ctx.label, () => {
         // the SQL is identical to selecting the plain column.
         const expected = [{ id: 1, p: 2 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                p:  tIssue.priority.asInt(),
-            })
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    p: tIssue.priority.asInt(),
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority as p from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -76,13 +84,16 @@ describe(ctx.label, () => {
         // shifts the TS-level value type to `bigint`. The mock returns
         // a plain number; we only assert SQL shape and the TS surface.
         ctx.mockNext([{ id: 1, p: 2 }])
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                p:  tIssue.priority.asBigint(),
-            })
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    p: tIssue.priority.asBigint(),
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority as p from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -100,13 +111,16 @@ describe(ctx.label, () => {
         // then cast back: priority(id=1)=2 / 3 = 0.666... → round → 1.
         const expected = [{ id: 1, rounded: 1 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id:      tIssue.id,
-                rounded: tIssue.priority.divide(3).asInt(),
-            })
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    rounded: tIssue.priority.divide(3).asInt(),
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(round(cast(priority as real) / ?1) as integer) as rounded from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -123,13 +137,16 @@ describe(ctx.label, () => {
         // Mirror of the above — same `round` operator emitted when
         // the source is a double, just with a `bigint` TS-level type.
         ctx.mockNext([{ id: 1, rounded: 1 }])
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id:      tIssue.id,
-                rounded: tIssue.priority.divide(3).asBigint(),
-            })
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    rounded: tIssue.priority.divide(3).asBigint(),
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(round(cast(priority as real) / ?1) as integer) as rounded from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -148,13 +165,16 @@ describe(ctx.label, () => {
         // because the source is now typed `double`.
         const expected = [{ id: 1, p: 2 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                p:  tIssue.priority.asDouble().asInt(),
-            })
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    p: tIssue.priority.asDouble().asInt(),
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(round(cast(priority as real)) as integer) as p from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -171,14 +191,17 @@ describe(ctx.label, () => {
         // optional flag. The TS result type still allows the property
         // to be absent under optional-as-undefined projection.
         ctx.mockNext([{ id: 1, a: 7.0 }, { id: 3 }])
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.in([1, 3]))
-            .select({
-                id: tIssue.id,
-                a:  tIssue.assigneeId.asDouble(),
-            })
-            .orderBy('id')
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.in([1, 3]))
+                .select({
+                    id: tIssue.id,
+                    a: tIssue.assigneeId.asDouble(),
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(assignee_id as real) as a from issue where id in (?1, ?2) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -199,16 +222,21 @@ describe(ctx.label, () => {
         // leaves.
         const expected = [{ id: 1, a: 4n, m: 0n }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                a:  tIssue.priority.asDouble().asBigint().add(2n),
-                m:  tIssue.priority.asDouble().asBigint().modulo(2n),
-            })
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    a: tIssue.priority.asDouble().asBigint().add(2n),
+                    m: tIssue.priority.asDouble().asBigint().modulo(2n),
+                })
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(round(cast(priority as real)) as integer) + ?1 as a, cast(round(cast(priority as real)) as integer) % ?2 as m from issue where id = ?3"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(round(cast(priority as real)) as integer) + ?1 as a, cast(round(cast(priority as real)) as integer) % ?2 as m from issue where id = ?3"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2n,
@@ -225,7 +253,6 @@ describe(ctx.label, () => {
         }
     })
 
-
     test('asBigint-on-double-keeps-bigint-arithmetic-exact', async () => {
         // The emitted `cast(... as integer)` makes the engine compute
         // `2 + 9007199254740993` in 64-bit INTEGER space, not floating point, so
@@ -239,13 +266,17 @@ describe(ctx.label, () => {
         // column `id` narrows safely back to a plain `1`.
         const expected = [{ id: 1, big: 9007199254740995n }]
         ctx.mockNext(expected)
-        const run = (conn: typeof ctx.conn) => sync(conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id:  tIssue.id,
-                big: tIssue.priority.asDouble().asBigint().add(9007199254740993n),
-            })
-            .executeSelectMany())
+        const run = (conn: typeof ctx.conn) =>
+            sync(
+                conn
+                    .selectFrom(tIssue)
+                    .where(tIssue.id.equals(1))
+                    .select({
+                        id: tIssue.id,
+                        big: tIssue.priority.asDouble().asBigint().add(9007199254740993n),
+                    })
+                    .executeSelectMany(),
+            )
 
         if (ctx.realDbEnabled && ctx.withSafeIntegers) {
             // Real engine: the shared connection's default reader can't surface
@@ -269,5 +300,4 @@ describe(ctx.label, () => {
             `)
         }
     })
-
 })

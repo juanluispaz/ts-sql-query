@@ -15,7 +15,9 @@ import { type Exact, assertType } from '../../../../lib/assertType.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
     /*
@@ -392,23 +394,24 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            const organizationName = connection.subSelectUsing(tProject).from(tOrganization)
+            const organizationName = connection
+                .subSelectUsing(tProject)
+                .from(tOrganization)
                 .where(tOrganization.id.equals(tProject.organizationId))
                 .selectOneColumn(tOrganization.name)
                 .forUseAsInlineQueryValue()
-            const query = connection.update(tProject)
-                .set({ name: 'Marketing site v2' })
-                .where(tProject.id.equals(1))
-                .returning({
-                    id:           tProject.id,
-                    organization: organizationName,
-                })
+            const query = connection.update(tProject).set({ name: 'Marketing site v2' }).where(tProject.id.equals(1)).returning({
+                id: tProject.id,
+                organization: organizationName,
+            })
 
             expect(oldValuesTableDiscoveredBy(query)).toBeUndefined()
 
             const row = await query.executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1 where id = ?2 returning id as id, (select name as result from organization where id = project.organization_id) as organization"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = ?1 where id = ?2 returning id as id, (select name as result from organization where id = project.organization_id) as organization"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site v2",
@@ -427,22 +430,19 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            const userCount = connection.selectFrom(tAppUser)
-                .selectOneColumn(connection.count(tAppUser.id))
-                .forUseAsInlineQueryValue()
-            const query = connection.update(tProject)
-                .set({ name: 'Marketing site v2' })
-                .where(tProject.id.equals(1))
-                .returning({
-                    id:        tProject.id,
-                    userCount: userCount,
-                })
+            const userCount = connection.selectFrom(tAppUser).selectOneColumn(connection.count(tAppUser.id)).forUseAsInlineQueryValue()
+            const query = connection.update(tProject).set({ name: 'Marketing site v2' }).where(tProject.id.equals(1)).returning({
+                id: tProject.id,
+                userCount: userCount,
+            })
 
             expect(oldValuesTableDiscoveredBy(query)).toBeUndefined()
 
             const row = await query.executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1 where id = ?2 returning id as id, (select count(id) as result from app_user) as userCount"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = ?1 where id = ?2 returning id as id, (select count(id) as result from app_user) as userCount"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site v2",

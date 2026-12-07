@@ -14,14 +14,14 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('pi', async () => {
         const expected = [{ p: Math.PI }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFromNoTable()
-            .select({ p: ctx.conn.pi() })
-            .executeSelectMany())
+        const rows = sync(ctx.conn.selectFromNoTable().select({ p: ctx.conn.pi() }).executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select pi() as p"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ p: number }>>>()
@@ -36,9 +36,7 @@ describe(ctx.label, () => {
         // Non-deterministic; only the SQL/params are pinned and the
         // assertion just verifies the column comes back as a number.
         ctx.mockNext([{ r: 0.5 }])
-        const rows = sync(ctx.conn.selectFromNoTable()
-            .select({ r: ctx.conn.random() })
-            .executeSelectMany())
+        const rows = sync(ctx.conn.selectFromNoTable().select({ r: ctx.conn.random() }).executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select (random() / 18446744073709551616.0 + 0.5) as r"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ r: number }>>>()
@@ -52,9 +50,7 @@ describe(ctx.label, () => {
         // don't pin the runtime value — only the SQL/params/defined-ness
         // are asserted.
         ctx.mockNext([{ t: '12:00:00' }])
-        const rows = sync(ctx.conn.selectFromNoTable()
-            .select({ t: ctx.conn.currentTime() })
-            .executeSelectMany())
+        const rows = sync(ctx.conn.selectFromNoTable().select({ t: ctx.conn.currentTime() }).executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select strftime('%H:%M:%f', 'now', 'localtime') as t"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(rows[0]!.t).toBeDefined()
@@ -66,28 +62,31 @@ describe(ctx.label, () => {
         ctx.mockNext([{ afterStartOfDay: true, beforeEndOfDay: true }])
         const startOfDay = new Date(Date.UTC(1970, 0, 1, 0, 0, 0, 0))
         const endOfDay = new Date(Date.UTC(1970, 0, 1, 23, 59, 59, 999))
-        const rows = sync(ctx.conn.selectFromNoTable()
-            .select({
-                afterStartOfDay: ctx.conn.currentTime().greaterOrEqual(startOfDay),
-                beforeEndOfDay: ctx.conn.currentTime().lessOrEqual(endOfDay),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select strftime('%H:%M:%f', 'now', 'localtime') >= ?1 as afterStartOfDay, strftime('%H:%M:%f', 'now', 'localtime') <= ?2 as beforeEndOfDay"`)
+        const rows = sync(
+            ctx.conn
+                .selectFromNoTable()
+                .select({
+                    afterStartOfDay: ctx.conn.currentTime().greaterOrEqual(startOfDay),
+                    beforeEndOfDay: ctx.conn.currentTime().lessOrEqual(endOfDay),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select strftime('%H:%M:%f', 'now', 'localtime') >= ?1 as afterStartOfDay, strftime('%H:%M:%f', 'now', 'localtime') <= ?2 as beforeEndOfDay"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "00:00:00.000",
             "23:59:59.999",
           ]
         `)
-        assertType<Exact<typeof rows, Array<{ afterStartOfDay: boolean, beforeEndOfDay: boolean }>>>()
+        assertType<Exact<typeof rows, Array<{ afterStartOfDay: boolean; beforeEndOfDay: boolean }>>>()
         expect(rows).toEqual([{ afterStartOfDay: true, beforeEndOfDay: true }])
     })
 
     test('currentTimestamp', async () => {
         ctx.mockNext([{ ts: new Date() }])
-        const rows = sync(ctx.conn.selectFromNoTable()
-            .select({ ts: ctx.conn.currentTimestamp() })
-            .executeSelectMany())
+        const rows = sync(ctx.conn.selectFromNoTable().select({ ts: ctx.conn.currentTimestamp() }).executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select strftime('%Y-%m-%d %H:%M:%f', 'now', 'localtime') as ts"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(rows[0]!.ts).toBeDefined()

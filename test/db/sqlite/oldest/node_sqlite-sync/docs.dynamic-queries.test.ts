@@ -12,7 +12,9 @@ const byTitleDescending = (a: { title: string }, b: { title: string }) => b.titl
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:dynamic-queries/easy-dynamic-queries', async () => {
         const expected = [
@@ -28,38 +30,47 @@ describe(ctx.label, () => {
         const archivedAtIs = null
         const searchOrderBy = 'name insensitive, archivedAt asc nulls last'
 
-        const searchedProjects = sync(connection.selectFrom(tProject)
-            .where(tProject.name.containsIfValue(nameContains)
-                    .or(tProject.slug.containsIfValue(slugContains)))
-            .where(tProject.archivedAt.equalsIfValue(archivedAtIs))
-            .select({
-                id:         tProject.id,
-                name:       tProject.name.concat(' ').concat(tProject.slug),
-                archivedAt: tProject.archivedAt,
-            })
-            .orderByFromString(searchOrderBy)
-            .executeSelectMany())
+        const searchedProjects = sync(
+            connection
+                .selectFrom(tProject)
+                .where(tProject.name.containsIfValue(nameContains).or(tProject.slug.containsIfValue(slugContains)))
+                .where(tProject.archivedAt.equalsIfValue(archivedAtIs))
+                .select({
+                    id: tProject.id,
+                    name: tProject.name.concat(' ').concat(tProject.slug),
+                    archivedAt: tProject.archivedAt,
+                })
+                .orderByFromString(searchOrderBy)
+                .executeSelectMany(),
+        )
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name || ?1 || slug as name, archived_at as archivedAt from project where name like ('%' || ?2 || '%') escape '\\' order by lower(name || ?1 || slug), archived_at is null, archivedAt asc"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name || ?1 || slug as name, archived_at as archivedAt from project where name like ('%' || ?2 || '%') escape '\\' order by lower(name || ?1 || slug), archived_at is null, archivedAt asc"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             " ",
             "te",
           ]
         `)
-        assertType<Exact<typeof searchedProjects, Array<{
-            id:          number
-            name:        string
-            archivedAt?: Date
-        }>>>()
+        assertType<
+            Exact<
+                typeof searchedProjects,
+                Array<{
+                    id: number
+                    name: string
+                    archivedAt?: Date
+                }>
+            >
+        >()
         expect(searchedProjects).toEqual(expected)
     })
 
     test('docs:dynamic-queries/only-when', async () => {
         const expected = [
             { title: 'Update hero copy', status: 'open' },
-            { title: 'Redesign navbar',  status: 'in_progress', body: 'Use new tokens' },
+            { title: 'Redesign navbar', status: 'in_progress', body: 'Use new tokens' },
         ]
         ctx.mockNext(expected)
         const connection = ctx.conn
@@ -68,14 +79,17 @@ describe(ctx.label, () => {
         const userProjectId = 1
         const onlyIssuesOfUserProject = true
 
-        const issues = sync(connection.selectFrom(tIssue)
-            .where(tIssue.projectId.equals(userProjectId).onlyWhen(onlyIssuesOfUserProject))
-            .select({
-                title:  tIssue.title,
-                status: tIssue.status,
-                body:   tIssue.body,
-            })
-            .executeSelectMany())
+        const issues = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.projectId.equals(userProjectId).onlyWhen(onlyIssuesOfUserProject))
+                .select({
+                    title: tIssue.title,
+                    status: tIssue.status,
+                    body: tIssue.body,
+                })
+                .executeSelectMany(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select title as title, status as status, body as body from issue where project_id = ?1"`)
@@ -84,20 +98,25 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof issues, Array<{
-            title:  string
-            status: string
-            body?:  string
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    title: string
+                    status: string
+                    body?: string
+                }>
+            >
+        >()
         // The query has no order by.
         expect([...issues].sort(byTitleDescending)).toEqual(expected)
     })
 
     test('docs:dynamic-queries/only-when-false', async () => {
         const expected = [
-            { title: 'Update hero copy',   status: 'open' },
-            { title: 'Redesign navbar',    status: 'in_progress', body: 'Use new tokens' },
-            { title: 'Migrate to ESM',     status: 'open' },
+            { title: 'Update hero copy', status: 'open' },
+            { title: 'Redesign navbar', status: 'in_progress', body: 'Use new tokens' },
+            { title: 'Migrate to ESM', status: 'open' },
             { title: 'Document /v2/users', status: 'closed', body: 'See ADR-014' },
         ]
         ctx.mockNext(expected)
@@ -107,23 +126,31 @@ describe(ctx.label, () => {
         const userProjectId = 1
         const onlyIssuesOfUserProject = false // CHANGED
 
-        const issues = sync(connection.selectFrom(tIssue)
-            .where(tIssue.projectId.equals(userProjectId).onlyWhen(onlyIssuesOfUserProject))
-            .select({
-                title:  tIssue.title,
-                status: tIssue.status,
-                body:   tIssue.body,
-            })
-            .executeSelectMany())
+        const issues = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.projectId.equals(userProjectId).onlyWhen(onlyIssuesOfUserProject))
+                .select({
+                    title: tIssue.title,
+                    status: tIssue.status,
+                    body: tIssue.body,
+                })
+                .executeSelectMany(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select title as title, status as status, body as body from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof issues, Array<{
-            title:  string
-            status: string
-            body?:  string
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    title: string
+                    status: string
+                    body?: string
+                }>
+            >
+        >()
         // The query has no order by.
         expect([...issues].sort(byTitleDescending)).toEqual(expected)
     })
@@ -142,21 +169,29 @@ describe(ctx.label, () => {
         const canSeeEveryProject: boolean = true
         const userProjectId = 1
 
-        const issues = sync(connection.selectFrom(tIssue)
-            .where(canSeeEveryProject ? connection.noValueBoolean() : tIssue.projectId.equals(userProjectId))
-            .select({
-                id:    tIssue.id,
-                title: tIssue.title,
-            })
-            .executeSelectMany())
+        const issues = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(canSeeEveryProject ? connection.noValueBoolean() : tIssue.projectId.equals(userProjectId))
+                .select({
+                    id: tIssue.id,
+                    title: tIssue.title,
+                })
+                .executeSelectMany(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof issues, Array<{
-            id:    number
-            title: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    title: string
+                }>
+            >
+        >()
         // The query has no order by.
         expect([...issues].sort((a, b) => a.id - b.id)).toEqual(expected)
     })
@@ -170,15 +205,18 @@ describe(ctx.label, () => {
         const issueId = 2
         const displayNames = true
 
-        const issueWithRules = sync(connection.selectFrom(tIssue)
-            .where(tIssue.id.equals(issueId))
-            .select({
-                id:     tIssue.id,
-                title:  tIssue.title.onlyWhenOrNull(displayNames),
-                status: tIssue.status.onlyWhenOrNull(displayNames),
-                body:   tIssue.body,
-            })
-            .executeSelectOne())
+        const issueWithRules = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(issueId))
+                .select({
+                    id: tIssue.id,
+                    title: tIssue.title.onlyWhenOrNull(displayNames),
+                    status: tIssue.status.onlyWhenOrNull(displayNames),
+                    body: tIssue.body,
+                })
+                .executeSelectOne(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title, status as status, body as body from issue where id = ?1"`)
@@ -187,12 +225,17 @@ describe(ctx.label, () => {
             2,
           ]
         `)
-        assertType<Exact<typeof issueWithRules, {
-            id:      number
-            title?:  string
-            status?: string
-            body?:   string
-        }>>()
+        assertType<
+            Exact<
+                typeof issueWithRules,
+                {
+                    id: number
+                    title?: string
+                    status?: string
+                    body?: string
+                }
+            >
+        >()
         expect(issueWithRules).toEqual(expected)
     })
 
@@ -205,15 +248,18 @@ describe(ctx.label, () => {
         const issueId = 2
         const displayNames = false // CHANGED
 
-        const issueWithRules = sync(connection.selectFrom(tIssue)
-            .where(tIssue.id.equals(issueId))
-            .select({
-                id:     tIssue.id,
-                title:  tIssue.title.onlyWhenOrNull(displayNames),
-                status: tIssue.status.onlyWhenOrNull(displayNames),
-                body:   tIssue.body,
-            })
-            .executeSelectOne())
+        const issueWithRules = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(issueId))
+                .select({
+                    id: tIssue.id,
+                    title: tIssue.title.onlyWhenOrNull(displayNames),
+                    status: tIssue.status.onlyWhenOrNull(displayNames),
+                    body: tIssue.body,
+                })
+                .executeSelectOne(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, null as title, null as status, body as body from issue where id = ?1"`)
@@ -222,12 +268,17 @@ describe(ctx.label, () => {
             2,
           ]
         `)
-        assertType<Exact<typeof issueWithRules, {
-            id:      number
-            title?:  string
-            status?: string
-            body?:   string
-        }>>()
+        assertType<
+            Exact<
+                typeof issueWithRules,
+                {
+                    id: number
+                    title?: string
+                    status?: string
+                    body?: string
+                }
+            >
+        >()
         expect(issueWithRules).toEqual(expected)
     })
 
@@ -238,14 +289,17 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         const hide = true
-        const issue = sync(connection.selectFrom(tIssue)
-            .where(tIssue.id.equals(2))
-            .select({
-                id:    tIssue.id,
-                title: tIssue.title,
-                body:  tIssue.body.ignoreWhenAsNull(hide),
-            })
-            .executeSelectOne())
+        const issue = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(2))
+                .select({
+                    id: tIssue.id,
+                    title: tIssue.title,
+                    body: tIssue.body.ignoreWhenAsNull(hide),
+                })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title, null as body from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -253,11 +307,16 @@ describe(ctx.label, () => {
             2,
           ]
         `)
-        assertType<Exact<typeof issue, {
-            id:    number
-            title: string
-            body?: string
-        }>>()
+        assertType<
+            Exact<
+                typeof issue,
+                {
+                    id: number
+                    title: string
+                    body?: string
+                }
+            >
+        >()
         expect(issue).toEqual(expected)
     })
 
@@ -275,22 +334,30 @@ describe(ctx.label, () => {
         // doc-start
         const projectId: number | null = null
 
-        const issues = sync(connection.selectFrom(tIssue)
-            .where(tIssue.projectId.equalsIfValue(projectId))
-            .select({
-                id:    tIssue.id,
-                title: tIssue.title,
-            })
-            .orderBy('id')
-            .executeSelectMany())
+        const issues = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.projectId.equalsIfValue(projectId))
+                .select({
+                    id: tIssue.id,
+                    title: tIssue.title,
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof issues, Array<{
-            id:    number
-            title: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    title: string
+                }>
+            >
+        >()
         expect(issues).toEqual(expected)
     })
 
@@ -302,21 +369,29 @@ describe(ctx.label, () => {
         // doc-start
         const allowedProjectIds: number[] = []
 
-        const issues = sync(connection.selectFrom(tIssue)
-            .where(tIssue.projectId.inIfValue(allowedProjectIds).falseWhenNoValue())
-            .select({
-                id:    tIssue.id,
-                title: tIssue.title,
-            })
-            .executeSelectMany())
+        const issues = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.projectId.inIfValue(allowedProjectIds).falseWhenNoValue())
+                .select({
+                    id: tIssue.id,
+                    title: tIssue.title,
+                })
+                .executeSelectMany(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue where 0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof issues, Array<{
-            id:    number
-            title: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    title: string
+                }>
+            >
+        >()
         expect(issues).toEqual([])
     })
 
@@ -333,17 +408,17 @@ describe(ctx.label, () => {
         // doc-start
         const title: string | null = null
 
-        const issues = sync(connection.selectFrom(tIssue)
-            .where(
-                tIssue.title.equalsIfValue(title)
-                    .valueWhenNoValue(tIssue.status.equals('open'))
-            )
-            .select({
-                id:    tIssue.id,
-                title: tIssue.title,
-            })
-            .orderBy('id')
-            .executeSelectMany())
+        const issues = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.title.equalsIfValue(title).valueWhenNoValue(tIssue.status.equals('open')))
+                .select({
+                    id: tIssue.id,
+                    title: tIssue.title,
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue where status = ?1 order by id"`)
@@ -352,10 +427,15 @@ describe(ctx.label, () => {
             "open",
           ]
         `)
-        assertType<Exact<typeof issues, Array<{
-            id:    number
-            title: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    title: string
+                }>
+            >
+        >()
         expect(issues).toEqual(expected)
     })
 
@@ -374,13 +454,16 @@ describe(ctx.label, () => {
         // doc-start
         const searchedProjectId: number | null = 1
 
-        const issues = sync(connection.selectFrom(tIssue)
-            .select({
-                id:                  tIssue.id,
-                isInSearchedProject: tIssue.projectId.equalsIfValue(searchedProjectId).falseWhenNoValue(),
-            })
-            .orderBy('id')
-            .executeSelectMany())
+        const issues = sync(
+            connection
+                .selectFrom(tIssue)
+                .select({
+                    id: tIssue.id,
+                    isInSearchedProject: tIssue.projectId.equalsIfValue(searchedProjectId).falseWhenNoValue(),
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, project_id = ?1 as isInSearchedProject from issue order by id"`)
@@ -389,10 +472,15 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof issues, Array<{
-            id:                  number
-            isInSearchedProject: boolean
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    isInSearchedProject: boolean
+                }>
+            >
+        >()
         expect(issues).toEqual(expected)
     })
 
@@ -411,22 +499,30 @@ describe(ctx.label, () => {
         const userProjectId = 1
         const userIsAdmin = true
 
-        const issues = sync(connection.selectFrom(tIssue)
-            .where(tIssue.projectId.equals(userProjectId).ignoreWhen(userIsAdmin))
-            .select({
-                id:    tIssue.id,
-                title: tIssue.title,
-            })
-            .orderBy('id')
-            .executeSelectMany())
+        const issues = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.projectId.equals(userProjectId).ignoreWhen(userIsAdmin))
+                .select({
+                    id: tIssue.id,
+                    title: tIssue.title,
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof issues, Array<{
-            id:    number
-            title: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    title: string
+                }>
+            >
+        >()
         expect(issues).toEqual(expected)
     })
 
@@ -441,9 +537,7 @@ describe(ctx.label, () => {
             const issueId: number | null = null
 
             try {
-                sync(connection.deleteFrom(tIssue)
-                    .where(tIssue.id.equalsIfValue(issueId))
-                    .executeDelete())
+                sync(connection.deleteFrom(tIssue).where(tIssue.id.equalsIfValue(issueId)).executeDelete())
             } catch (e) {
                 if (e instanceof TsSqlError && e.errorReason.reason === 'MISSING_WHERE') {
                     // Nothing was deleted, and no query was sent

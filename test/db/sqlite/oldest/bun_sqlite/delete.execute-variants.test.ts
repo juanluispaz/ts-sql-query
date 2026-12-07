@@ -20,7 +20,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('execute-delete-with-min-max-passes-when-count-in-range', async () => {
         // `executeDelete(2, 5)` accepts any count in [2, 5]. The
@@ -29,9 +31,7 @@ describe(ctx.label, () => {
         // to leave the seed intact.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.priority.greaterOrEqual(1))
-                .executeDelete(2, 5)
+            const affected = await ctx.conn.deleteFrom(tIssue).where(tIssue.priority.greaterOrEqual(1)).executeDelete(2, 5)
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where priority >= ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -50,9 +50,7 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         let caught: unknown
         try {
-            await ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.priority.equals(99))
-                .executeDelete(1)
+            await ctx.conn.deleteFrom(tIssue).where(tIssue.priority.equals(99)).executeDelete(1)
         } catch (e) {
             caught = e
         }
@@ -68,9 +66,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.deleteFrom(tIssue)
-                    .where(tIssue.priority.greaterOrEqual(1))
-                    .executeDelete(0, 1)
+                await ctx.conn.deleteFrom(tIssue).where(tIssue.priority.greaterOrEqual(1)).executeDelete(0, 1)
             } catch (e) {
                 caught = e
             }
@@ -83,10 +79,7 @@ describe(ctx.label, () => {
         // the single value or null. Deletes issue 1 (status='open').
         ctx.mockNext('open')
         await ctx.withRollback(async () => {
-            const result = await ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.id.equals(1))
-                .returningOneColumn(tIssue.status)
-                .executeDeleteNoneOrOne()
+            const result = await ctx.conn.deleteFrom(tIssue).where(tIssue.id.equals(1)).returningOneColumn(tIssue.status).executeDeleteNoneOrOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where id = ?1 returning status as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -105,10 +98,7 @@ describe(ctx.label, () => {
         // from RETURNING.
         ctx.mockNext(undefined)
         await ctx.withRollback(async () => {
-            const result = await ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.id.equals(9999))
-                .returningOneColumn(tIssue.status)
-                .executeDeleteNoneOrOne()
+            const result = await ctx.conn.deleteFrom(tIssue).where(tIssue.id.equals(9999)).returningOneColumn(tIssue.status).executeDeleteNoneOrOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where id = ?1 returning status as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -129,10 +119,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.deleteFrom(tIssue)
-                    .where(tIssue.priority.equals(99))
-                    .returning({ id: tIssue.id, status: tIssue.status })
-                    .executeDeleteMany(2)
+                await ctx.conn.deleteFrom(tIssue).where(tIssue.priority.equals(99)).returning({ id: tIssue.id, status: tIssue.status }).executeDeleteMany(2)
             } catch (e) {
                 caught = e
             }
@@ -153,7 +140,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.deleteFrom(tIssue)
+                await ctx.conn
+                    .deleteFrom(tIssue)
                     .where(tIssue.priority.greaterOrEqual(1))
                     .returning({ id: tIssue.id, status: tIssue.status })
                     .executeDeleteMany(0, 1)
@@ -175,7 +163,8 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const rows = await ctx.conn.deleteFrom(tIssue)
+            const rows = await ctx.conn
+                .deleteFrom(tIssue)
                 .where(tIssue.projectId.equals(1))
                 .returning({ id: tIssue.id, status: tIssue.status })
                 .executeDeleteMany(1, 5)
@@ -186,7 +175,7 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof rows, Array<{ id: number, status: string }>>>()
+            assertType<Exact<typeof rows, Array<{ id: number; status: string }>>>()
             const sorted = rows.slice().sort((a, b) => a.id - b.id)
             expect(sorted).toEqual(expected)
         })
@@ -199,7 +188,8 @@ describe(ctx.label, () => {
         const expected = { id: 1, status: 'open' }
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const result = await ctx.conn.deleteFrom(tIssue)
+            const result = await ctx.conn
+                .deleteFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .returning({ id: tIssue.id, status: tIssue.status })
                 .executeDeleteNoneOrOne()
@@ -210,7 +200,7 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof result, { id: number, status: string } | null>>()
+            assertType<Exact<typeof result, { id: number; status: string } | null>>()
             expect(result).toEqual(expected)
         })
     })
@@ -222,10 +212,7 @@ describe(ctx.label, () => {
         const expected = ['in_progress', 'open']
         ctx.mockNext(['open', 'in_progress'])
         await ctx.withRollback(async () => {
-            const statuses = await ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.projectId.equals(1))
-                .returningOneColumn(tIssue.status)
-                .executeDeleteMany()
+            const statuses = await ctx.conn.deleteFrom(tIssue).where(tIssue.projectId.equals(1)).returningOneColumn(tIssue.status).executeDeleteMany()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where project_id = ?1 returning status as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -246,10 +233,7 @@ describe(ctx.label, () => {
         const expected = ['in_progress', 'open']
         ctx.mockNext(['open', 'in_progress'])
         await ctx.withRollback(async () => {
-            const statuses = await ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.projectId.equals(1))
-                .returningOneColumn(tIssue.status)
-                .executeDeleteMany(1, 5)
+            const statuses = await ctx.conn.deleteFrom(tIssue).where(tIssue.projectId.equals(1)).returningOneColumn(tIssue.status).executeDeleteMany(1, 5)
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where project_id = ?1 returning status as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -271,10 +255,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.deleteFrom(tIssue)
-                    .where(tIssue.priority.equals(99))
-                    .returningOneColumn(tIssue.status)
-                    .executeDeleteMany(2)
+                await ctx.conn.deleteFrom(tIssue).where(tIssue.priority.equals(99)).returningOneColumn(tIssue.status).executeDeleteMany(2)
             } catch (e) {
                 caught = e
             }
@@ -294,7 +275,8 @@ describe(ctx.label, () => {
             let caught: unknown
             let result: { id: number; status: string } | undefined
             try {
-                result = await ctx.conn.deleteFrom(tIssue)
+                result = await ctx.conn
+                    .deleteFrom(tIssue)
                     .where(tIssue.projectId.equals(1))
                     .returning({ id: tIssue.id, status: tIssue.status })
                     .executeDeleteOne()
@@ -328,7 +310,8 @@ describe(ctx.label, () => {
             let caught: unknown
             let result: { id: number; status: string } | null | undefined
             try {
-                result = await ctx.conn.deleteFrom(tIssue)
+                result = await ctx.conn
+                    .deleteFrom(tIssue)
                     .where(tIssue.projectId.equals(1))
                     .returning({ id: tIssue.id, status: tIssue.status })
                     .executeDeleteNoneOrOne()
@@ -361,10 +344,7 @@ describe(ctx.label, () => {
             let caught: unknown
             let result: string | undefined
             try {
-                result = await ctx.conn.deleteFrom(tIssue)
-                    .where(tIssue.projectId.equals(1))
-                    .returningOneColumn(tIssue.status)
-                    .executeDeleteOne()
+                result = await ctx.conn.deleteFrom(tIssue).where(tIssue.projectId.equals(1)).returningOneColumn(tIssue.status).executeDeleteOne()
             } catch (e) {
                 caught = e
             }
@@ -394,10 +374,7 @@ describe(ctx.label, () => {
             let caught: unknown
             let result: string | null | undefined
             try {
-                result = await ctx.conn.deleteFrom(tIssue)
-                    .where(tIssue.projectId.equals(1))
-                    .returningOneColumn(tIssue.status)
-                    .executeDeleteNoneOrOne()
+                result = await ctx.conn.deleteFrom(tIssue).where(tIssue.projectId.equals(1)).returningOneColumn(tIssue.status).executeDeleteNoneOrOne()
             } catch (e) {
                 caught = e
             }
@@ -417,7 +394,6 @@ describe(ctx.label, () => {
         })
     })
 
-
     test('execute-delete-one-column-many-with-max-throws-when-over-limit', async () => {
         // The one-column arity of the many max-throw arm: `executeDeleteMany(min,
         // max)` with `returningOneColumn(col)`. WHERE matches all 4 seeded issues
@@ -428,11 +404,10 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             let caught: unknown
             try {
-                await ctx.conn.deleteFrom(tIssue)
-                    .where(tIssue.priority.greaterOrEqual(1))
-                    .returningOneColumn(tIssue.status)
-                    .executeDeleteMany(0, 1)
-            } catch (e) { caught = e }
+                await ctx.conn.deleteFrom(tIssue).where(tIssue.priority.greaterOrEqual(1)).returningOneColumn(tIssue.status).executeDeleteMany(0, 1)
+            } catch (e) {
+                caught = e
+            }
             expect(String(caught)).toMatch(/MAXIMUM_ROWS_EXCEEDED|deleted more/)
         })
     })
@@ -446,8 +421,7 @@ describe(ctx.label, () => {
         //
         // Nothing is executed — no row is deleted and no rollback is needed, which
         // is why seeded ids are safe to name here.
-        const built = ctx.conn.deleteFrom(tIssue)
-            .where(tIssue.id.in([1, 2]))
+        const built = ctx.conn.deleteFrom(tIssue).where(tIssue.id.in([1, 2]))
 
         const first = built.query()
         const second = built.query()
@@ -468,8 +442,7 @@ describe(ctx.label, () => {
         // triggers the build rather than handing back the empty array the builder
         // starts life with. A later `query()` finds the cache warm and renders the
         // statement those params belong to. Build-only, so the seed is untouched.
-        const built = ctx.conn.deleteFrom(tIssue)
-            .where(tIssue.id.equals(2))
+        const built = ctx.conn.deleteFrom(tIssue).where(tIssue.id.equals(2))
 
         expect(built.params()).toMatchInlineSnapshot(`
           [

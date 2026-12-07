@@ -10,7 +10,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:three-valued-booleans/is-null-safe', async () => {
         const expected = [{ id: 3, title: 'Migrate to ESM' }]
@@ -20,11 +22,12 @@ describe(ctx.label, () => {
         // doc-start
         const assigneeId: number | null = null
 
-        const issues = await connection.selectFrom(tIssue)
+        const issues = await connection
+            .selectFrom(tIssue)
             .where(tIssue.assigneeId.is(assigneeId))
             .select({
                 id: tIssue.id,
-                title: tIssue.title
+                title: tIssue.title,
             })
             .executeSelectMany()
         // doc-end
@@ -50,18 +53,21 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const issues = await connection.selectFrom(tIssue)
+        const issues = await connection
+            .selectFrom(tIssue)
             .select({
                 id: tIssue.id,
                 isTheFirstIssue: tIssue.id.equals(1),
                 assignedToTheFirstWithEquals: tIssue.assigneeId.equals(1),
-                assignedToTheFirstWithIs: tIssue.assigneeId.is(1)
+                assignedToTheFirstWithIs: tIssue.assigneeId.is(1),
             })
             .orderBy('id')
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, id = ?1 as isTheFirstIssue, assignee_id = ?2 as assignedToTheFirstWithEquals, assignee_id is ?3 as assignedToTheFirstWithIs from issue order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, id = ?1 as isTheFirstIssue, assignee_id = ?2 as assignedToTheFirstWithEquals, assignee_id is ?3 as assignedToTheFirstWithIs from issue order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -69,41 +75,79 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof issues, Array<{
-            id: number
-            isTheFirstIssue: boolean
-            assignedToTheFirstWithEquals?: boolean
-            assignedToTheFirstWithIs: boolean
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    isTheFirstIssue: boolean
+                    assignedToTheFirstWithEquals?: boolean
+                    assignedToTheFirstWithIs: boolean
+                }>
+            >
+        >()
         expect(issues).toEqual(expected)
     })
 
     test('docs-extra:three-valued-booleans/condition-results', async () => {
         // The tables of results: what each condition answers on each row.
         const expected = [
-            { id: 1, equalsOne: true, notEqualsOne: false, negated: false, isOne: true, isNotOne: false, isNullValue: false, isNotNullValue: true, withDefault: true },
-            { id: 2, equalsOne: false, notEqualsOne: true, negated: true, isOne: false, isNotOne: true, isNullValue: false, isNotNullValue: true, withDefault: false },
+            {
+                id: 1,
+                equalsOne: true,
+                notEqualsOne: false,
+                negated: false,
+                isOne: true,
+                isNotOne: false,
+                isNullValue: false,
+                isNotNullValue: true,
+                withDefault: true,
+            },
+            {
+                id: 2,
+                equalsOne: false,
+                notEqualsOne: true,
+                negated: true,
+                isOne: false,
+                isNotOne: true,
+                isNullValue: false,
+                isNotNullValue: true,
+                withDefault: false,
+            },
             { id: 3, isOne: false, isNotOne: true, isNullValue: true, isNotNullValue: false, withDefault: false },
-            { id: 4, equalsOne: false, notEqualsOne: true, negated: true, isOne: false, isNotOne: true, isNullValue: false, isNotNullValue: true, withDefault: false },
+            {
+                id: 4,
+                equalsOne: false,
+                notEqualsOne: true,
+                negated: true,
+                isOne: false,
+                isNotOne: true,
+                isNullValue: false,
+                isNotNullValue: true,
+                withDefault: false,
+            },
         ]
         ctx.mockNext(expected)
 
-        const issues = await ctx.conn.selectFrom(tIssue)
+        const issues = await ctx.conn
+            .selectFrom(tIssue)
             .select({
-                id:             tIssue.id,
-                equalsOne:      tIssue.assigneeId.equals(1),
-                notEqualsOne:   tIssue.assigneeId.notEquals(1),
-                negated:        tIssue.assigneeId.equals(1).negate(),
-                isOne:          tIssue.assigneeId.is(1),
-                isNotOne:       tIssue.assigneeId.isNot(1),
-                isNullValue:    tIssue.assigneeId.is(null),
+                id: tIssue.id,
+                equalsOne: tIssue.assigneeId.equals(1),
+                notEqualsOne: tIssue.assigneeId.notEquals(1),
+                negated: tIssue.assigneeId.equals(1).negate(),
+                isOne: tIssue.assigneeId.is(1),
+                isNotOne: tIssue.assigneeId.isNot(1),
+                isNullValue: tIssue.assigneeId.is(null),
                 isNotNullValue: tIssue.assigneeId.isNot(null),
-                withDefault:    tIssue.assigneeId.equals(1).valueWhenNull(false),
+                withDefault: tIssue.assigneeId.equals(1).valueWhenNull(false),
             })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, assignee_id = ?1 as equalsOne, assignee_id <> ?2 as notEqualsOne, not (assignee_id = ?3) as negated, assignee_id is ?4 as isOne, assignee_id is not ?5 as isNotOne, assignee_id is ?6 as isNullValue, assignee_id is not ?7 as isNotNullValue, ifnull(assignee_id = ?8, ?9) as withDefault from issue order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, assignee_id = ?1 as equalsOne, assignee_id <> ?2 as notEqualsOne, not (assignee_id = ?3) as negated, assignee_id is ?4 as isOne, assignee_id is not ?5 as isNotOne, assignee_id is ?6 as isNullValue, assignee_id is not ?7 as isNotNullValue, ifnull(assignee_id = ?8, ?9) as withDefault from issue order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -117,17 +161,22 @@ describe(ctx.label, () => {
             false,
           ]
         `)
-        assertType<Exact<typeof issues, Array<{
-            id:             number
-            equalsOne?:     boolean
-            notEqualsOne?:  boolean
-            negated?:       boolean
-            isOne:          boolean
-            isNotOne:       boolean
-            isNullValue:    boolean
-            isNotNullValue: boolean
-            withDefault:    boolean
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    equalsOne?: boolean
+                    notEqualsOne?: boolean
+                    negated?: boolean
+                    isOne: boolean
+                    isNotOne: boolean
+                    isNullValue: boolean
+                    isNotNullValue: boolean
+                    withDefault: boolean
+                }>
+            >
+        >()
         expect(issues).toEqual(expected)
     })
 
@@ -135,7 +184,8 @@ describe(ctx.label, () => {
         // notEquals and negate discard the row whose assignee is null; an or of a condition and its opposite too.
         const expected = [{ id: 2 }, { id: 4 }]
         ctx.mockNext(expected)
-        const withNotEquals = await ctx.conn.selectFrom(tIssue)
+        const withNotEquals = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.assigneeId.notEquals(1))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -150,7 +200,8 @@ describe(ctx.label, () => {
         expect(withNotEquals).toEqual(expected)
 
         ctx.mockNext(expected)
-        const withNegate = await ctx.conn.selectFrom(tIssue)
+        const withNegate = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.assigneeId.equals(1).negate())
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -166,7 +217,8 @@ describe(ctx.label, () => {
 
         const expectedOr = [{ id: 1 }, { id: 2 }, { id: 4 }]
         ctx.mockNext(expectedOr)
-        const withOr = await ctx.conn.selectFrom(tIssue)
+        const withOr = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.assigneeId.equals(1).or(tIssue.assigneeId.notEquals(1)))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -198,32 +250,41 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const other = tIssueWorklog.as('other')
 
-        const combinations = await ctx.conn.selectFrom(tIssueWorklog)
-            .join(other).on(other.id.greaterThan(0))
+        const combinations = await ctx.conn
+            .selectFrom(tIssueWorklog)
+            .join(other)
+            .on(other.id.greaterThan(0))
             .select({
-                idA:       tIssueWorklog.id,
-                idB:       other.id,
+                idA: tIssueWorklog.id,
+                idB: other.id,
                 andResult: tIssueWorklog.billable.and(other.billable),
-                orResult:  tIssueWorklog.billable.or(other.billable),
+                orResult: tIssueWorklog.billable.or(other.billable),
                 notResult: tIssueWorklog.billable.negate(),
             })
             .orderBy('idA')
             .orderBy('idB')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue_worklog.id as idA, other.id as idB, issue_worklog.billable and other.billable as andResult, issue_worklog.billable or other.billable as orResult, not issue_worklog.billable as notResult from issue_worklog join issue_worklog as other on other.id > ?1 order by idA, idB"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue_worklog.id as idA, other.id as idB, issue_worklog.billable and other.billable as andResult, issue_worklog.billable or other.billable as orResult, not issue_worklog.billable as notResult from issue_worklog join issue_worklog as other on other.id > ?1 order by idA, idB"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             0,
           ]
         `)
-        assertType<Exact<typeof combinations, Array<{
-            idA:        number
-            idB:        number
-            andResult?: boolean
-            orResult?:  boolean
-            notResult?: boolean
-        }>>>()
+        assertType<
+            Exact<
+                typeof combinations,
+                Array<{
+                    idA: number
+                    idB: number
+                    andResult?: boolean
+                    orResult?: boolean
+                    notResult?: boolean
+                }>
+            >
+        >()
         expect(combinations).toEqual(expected)
     })
 
@@ -231,10 +292,7 @@ describe(ctx.label, () => {
         // An optional boolean column keeps true on its own and false when negated; null is in neither.
         const expectedTrue = [{ id: 1 }]
         ctx.mockNext(expectedTrue)
-        const whenTrue = await ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.billable)
-            .select({ id: tIssueWorklog.id })
-            .executeSelectMany()
+        const whenTrue = await ctx.conn.selectFrom(tIssueWorklog).where(tIssueWorklog.billable).select({ id: tIssueWorklog.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where billable"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof whenTrue, Array<{ id: number }>>>()
@@ -242,10 +300,7 @@ describe(ctx.label, () => {
 
         const expectedFalse = [{ id: 2 }]
         ctx.mockNext(expectedFalse)
-        const whenFalse = await ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.billable.negate())
-            .select({ id: tIssueWorklog.id })
-            .executeSelectMany()
+        const whenFalse = await ctx.conn.selectFrom(tIssueWorklog).where(tIssueWorklog.billable.negate()).select({ id: tIssueWorklog.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where not billable"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof whenFalse, Array<{ id: number }>>>()
@@ -253,20 +308,16 @@ describe(ctx.label, () => {
     })
 
     test('docs:three-valued-booleans/optional-columns-compared', async () => {
-        const expected = [
-            { id: 1, isItsOwnAssignee: true },
-            { id: 2, isItsOwnAssignee: true },
-            { id: 3 },
-            { id: 4, isItsOwnAssignee: false },
-        ]
+        const expected = [{ id: 1, isItsOwnAssignee: true }, { id: 2, isItsOwnAssignee: true }, { id: 3 }, { id: 4, isItsOwnAssignee: false }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
         // doc-start
-        const issues = await connection.selectFrom(tIssue)
+        const issues = await connection
+            .selectFrom(tIssue)
             .select({
                 id: tIssue.id,
-                isItsOwnAssignee: tIssue.id.equals(tIssue.assigneeId)
+                isItsOwnAssignee: tIssue.id.equals(tIssue.assigneeId),
             })
             .orderBy('id')
             .executeSelectMany()
@@ -286,11 +337,12 @@ describe(ctx.label, () => {
         // doc-start
         const assigneeId: number | null = null
 
-        const issues = await connection.selectFrom(tIssue)
+        const issues = await connection
+            .selectFrom(tIssue)
             .where(tIssue.assigneeId.equals(connection.optionalConst(assigneeId, 'int')))
             .select({
                 id: tIssue.id,
-                title: tIssue.title
+                title: tIssue.title,
             })
             .executeSelectMany()
         // doc-end
@@ -311,20 +363,21 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const assignees = connection.selectFrom(tIssue)
-            .where(tIssue.assigneeId.isNotNull())
-            .selectOneColumn(tIssue.assigneeId)
+        const assignees = connection.selectFrom(tIssue).where(tIssue.assigneeId.isNotNull()).selectOneColumn(tIssue.assigneeId)
 
-        const issues = await connection.selectFrom(tIssue)
+        const issues = await connection
+            .selectFrom(tIssue)
             .where(tIssue.id.notIn(assignees))
             .select({
                 id: tIssue.id,
-                title: tIssue.title
+                title: tIssue.title,
             })
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue where id not in (select assignee_id as result from issue where assignee_id is not null)"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, title as title from issue where id not in (select assignee_id as result from issue where assignee_id is not null)"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof issues, Array<{ id: number; title: string }>>>()
         expect(issues).toEqual(expected)
@@ -335,7 +388,8 @@ describe(ctx.label, () => {
         const expected: Array<{ id: number }> = []
         ctx.mockNext(expected)
 
-        const issues = await ctx.conn.selectFrom(tIssue)
+        const issues = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.notIn(ctx.conn.selectFrom(tIssue).selectOneColumn(tIssue.assigneeId)))
             .select({ id: tIssue.id })
             .executeSelectMany()
@@ -351,7 +405,8 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
 
-        const worklogs = await ctx.conn.selectFrom(tIssueWorklog)
+        const worklogs = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.billable.isNot(false))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -369,23 +424,22 @@ describe(ctx.label, () => {
 
     test('docs-extra:three-valued-booleans/equals-result-optional-type', async () => {
         // equals and notEquals are null on the null row.
-        const expected = [
-            { id: 1, isBillable: true, isNotBillable: false },
-            { id: 2, isBillable: false, isNotBillable: true },
-            { id: 3 },
-        ]
+        const expected = [{ id: 1, isBillable: true, isNotBillable: false }, { id: 2, isBillable: false, isNotBillable: true }, { id: 3 }]
         ctx.mockNext(expected)
 
-        const worklogs = await ctx.conn.selectFrom(tIssueWorklog)
+        const worklogs = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .select({
-                id:            tIssueWorklog.id,
-                isBillable:    tIssueWorklog.billable.equals(true),
+                id: tIssueWorklog.id,
+                isBillable: tIssueWorklog.billable.equals(true),
                 isNotBillable: tIssueWorklog.billable.notEquals(true),
             })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, billable = ?1 as isBillable, billable <> ?2 as isNotBillable from issue_worklog order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, billable = ?1 as isBillable, billable <> ?2 as isNotBillable from issue_worklog order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             true,
@@ -405,18 +459,21 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
 
-        const worklogs = await ctx.conn.selectFrom(tIssueWorklog)
+        const worklogs = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .select({
-                id:            tIssueWorklog.id,
-                isBillable:    tIssueWorklog.billable.is(true),
+                id: tIssueWorklog.id,
+                isBillable: tIssueWorklog.billable.is(true),
                 isNotBillable: tIssueWorklog.billable.isNot(true),
-                hasNoValue:    tIssueWorklog.billable.is(null),
-                hasValue:      tIssueWorklog.billable.isNot(undefined),
+                hasNoValue: tIssueWorklog.billable.is(null),
+                hasValue: tIssueWorklog.billable.isNot(undefined),
             })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, billable is ?1 as isBillable, billable is not ?2 as isNotBillable, billable is ?3 as hasNoValue, billable is not ?4 as hasValue from issue_worklog order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, billable is ?1 as isBillable, billable is not ?2 as isNotBillable, billable is ?3 as hasNoValue, billable is not ?4 as hasValue from issue_worklog order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             true,
@@ -425,13 +482,18 @@ describe(ctx.label, () => {
             null,
           ]
         `)
-        assertType<Exact<typeof worklogs, Array<{
-            id:            number
-            isBillable:    boolean
-            isNotBillable: boolean
-            hasNoValue:    boolean
-            hasValue:      boolean
-        }>>>()
+        assertType<
+            Exact<
+                typeof worklogs,
+                Array<{
+                    id: number
+                    isBillable: boolean
+                    isNotBillable: boolean
+                    hasNoValue: boolean
+                    hasValue: boolean
+                }>
+            >
+        >()
         expect(worklogs).toEqual(expected)
     })
 
@@ -443,11 +505,12 @@ describe(ctx.label, () => {
         // doc-start
         const assigneeId: number = 1
 
-        const issues = await connection.selectFrom(tIssue)
+        const issues = await connection
+            .selectFrom(tIssue)
             .where(tIssue.assigneeId.equals(assigneeId)) // assigneeId can't be null or undefined here
             .select({
                 id: tIssue.id,
-                title: tIssue.title
+                title: tIssue.title,
             })
             .executeSelectMany()
         // doc-end
@@ -476,11 +539,12 @@ describe(ctx.label, () => {
         // It comes from the request and may be absent: absent means "don't filter by it"
         const assigneeId: number | null | undefined = undefined
 
-        const issues = await connection.selectFrom(tIssue)
+        const issues = await connection
+            .selectFrom(tIssue)
             .where(tIssue.assigneeId.equalsIfValue(assigneeId))
             .select({
                 id: tIssue.id,
-                title: tIssue.title
+                title: tIssue.title,
             })
             .executeSelectMany()
         // doc-end
@@ -499,11 +563,12 @@ describe(ctx.label, () => {
         // doc-start
         const assigneeId: number | null | undefined = undefined
 
-        const issues = await connection.selectFrom(tIssue)
+        const issues = await connection
+            .selectFrom(tIssue)
             .where(tIssue.assigneeId.equalsIfValue(assigneeId).falseWhenNoValue())
             .select({
                 id: tIssue.id,
-                title: tIssue.title
+                title: tIssue.title,
             })
             .executeSelectMany()
         // doc-end
@@ -515,14 +580,11 @@ describe(ctx.label, () => {
     })
 
     test('docs-extra:three-valued-booleans/optional-column-type', async () => {
-        const expected = [
-            { id: 1, billable: true },
-            { id: 2, billable: false },
-            { id: 3 },
-        ]
+        const expected = [{ id: 1, billable: true }, { id: 2, billable: false }, { id: 3 }]
         ctx.mockNext(expected)
 
-        const worklogs = await ctx.conn.selectFrom(tIssueWorklog)
+        const worklogs = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .select({ id: tIssueWorklog.id, billable: tIssueWorklog.billable })
             .orderBy('id')
             .executeSelectMany()

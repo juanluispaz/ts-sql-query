@@ -8,19 +8,24 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('returning-last-inserted-id-is-null-when-the-where-of-the-update-is-not-met', async () => {
         ctx.mockNext(null)
         await ctx.withRollback(async () => {
-            const id = await ctx.conn.insertInto(tProject)
+            const id = await ctx.conn
+                .insertInto(tProject)
                 .set({ organizationId: 1, slug: 'mktg-site', name: 'x' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({ name: 'z' })
                 .where(tProject.id.equals(-1))
                 .returningLastInsertedId()
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4 where project.id = ?5 returning id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4 where project.id = ?5 returning id"`,
+            )
             expect(id).toBe(null)
             assertType<Exact<typeof id, number | null>>()
         })

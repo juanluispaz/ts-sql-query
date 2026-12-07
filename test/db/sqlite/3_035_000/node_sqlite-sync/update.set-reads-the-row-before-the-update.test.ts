@@ -13,27 +13,26 @@ import { DBConnection, tOrganization, tProject } from '../../domain/connection.j
 import { ctx } from './setup.js'
 
 // The project table declared without its primary key
-const tProjectWithoutKey = new class TProjectWithoutKey extends Table<DBConnection, 'TProjectWithoutKey'> {
-    id   = this.column('id', 'int')
+const tProjectWithoutKey = new (class TProjectWithoutKey extends Table<DBConnection, 'TProjectWithoutKey'> {
+    id = this.column('id', 'int')
     name = this.column('name', 'string')
     slug = this.column('slug', 'string')
     constructor() {
         super('project')
     }
-}()
+})()
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('a-set-that-swaps-two-columns-swaps-them', async () => {
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const count = sync(ctx.conn.update(tProject)
-                .set({ name: tProject.slug, slug: tProject.name })
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const count = sync(ctx.conn.update(tProject).set({ name: tProject.slug, slug: tProject.name }).where(tProject.id.equals(1)).executeUpdate())
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = slug, slug = name where id = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -45,10 +44,7 @@ describe(ctx.label, () => {
 
             const expected = { name: 'mktg-site', slug: 'Marketing site' }
             ctx.mockNext(expected)
-            const row = sync(ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ name: tProject.name, slug: tProject.slug })
-                .executeSelectOne())
+            const row = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ name: tProject.name, slug: tProject.slug }).executeSelectOne())
             expect(row).toEqual(expected)
         })
     })
@@ -56,10 +52,13 @@ describe(ctx.label, () => {
     test('a-set-that-swaps-two-columns-swaps-them-in-every-row', async () => {
         await ctx.withRollback(async () => {
             ctx.mockNext(2)
-            const count = sync(ctx.conn.update(tProject)
-                .set({ name: tProject.slug, slug: tProject.name })
-                .where(tProject.id.in([1, 2]))
-                .executeUpdate())
+            const count = sync(
+                ctx.conn
+                    .update(tProject)
+                    .set({ name: tProject.slug, slug: tProject.name })
+                    .where(tProject.id.in([1, 2]))
+                    .executeUpdate(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = slug, slug = name where id in (?1, ?2)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -74,11 +73,14 @@ describe(ctx.label, () => {
                 { id: 2, name: 'tools', slug: 'Internal tools' },
             ]
             ctx.mockNext(expected)
-            const rows = sync(ctx.conn.selectFrom(tProject)
-                .where(tProject.id.in([1, 2]))
-                .select({ id: tProject.id, name: tProject.name, slug: tProject.slug })
-                .orderBy('id')
-                .executeSelectMany())
+            const rows = sync(
+                ctx.conn
+                    .selectFrom(tProject)
+                    .where(tProject.id.in([1, 2]))
+                    .select({ id: tProject.id, name: tProject.name, slug: tProject.slug })
+                    .orderBy('id')
+                    .executeSelectMany(),
+            )
             expect(rows).toEqual(expected)
         })
     })
@@ -88,10 +90,13 @@ describe(ctx.label, () => {
         // the update, 'Marketing site', and name gets it with a '!'.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            sync(ctx.conn.update(tProject)
-                .set({ name: tProject.name.concat('!'), slug: tProject.name })
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tProject)
+                    .set({ name: tProject.name.concat('!'), slug: tProject.name })
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = name || ?1, slug = name where id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -102,10 +107,7 @@ describe(ctx.label, () => {
 
             const expected = { name: 'Marketing site!', slug: 'Marketing site' }
             ctx.mockNext(expected)
-            const row = sync(ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ name: tProject.name, slug: tProject.slug })
-                .executeSelectOne())
+            const row = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ name: tProject.name, slug: tProject.slug }).executeSelectOne())
             expect(row).toEqual(expected)
         })
     })
@@ -115,13 +117,18 @@ describe(ctx.label, () => {
         // `slug` the name of the project before the update.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            sync(ctx.conn.update(tProject)
-                .from(tOrganization)
-                .set({ name: tOrganization.name, slug: tProject.name })
-                .where(tProject.organizationId.equals(tOrganization.id))
-                .where(tProject.id.equals(1))
-                .executeUpdate())
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = organization.name, slug = project.name from organization where project.organization_id = organization.id and project.id = ?1"`)
+            sync(
+                ctx.conn
+                    .update(tProject)
+                    .from(tOrganization)
+                    .set({ name: tOrganization.name, slug: tProject.name })
+                    .where(tProject.organizationId.equals(tOrganization.id))
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = organization.name, slug = project.name from organization where project.organization_id = organization.id and project.id = ?1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -130,10 +137,7 @@ describe(ctx.label, () => {
 
             const expected = { name: 'Acme Corp', slug: 'Marketing site' }
             ctx.mockNext(expected)
-            const row = sync(ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ name: tProject.name, slug: tProject.slug })
-                .executeSelectOne())
+            const row = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ name: tProject.name, slug: tProject.slug }).executeSelectOne())
             expect(row).toEqual(expected)
         })
     })
@@ -142,11 +146,14 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const expected = { name: 'mktg-site', slug: 'Marketing site' }
             ctx.mockNext(expected)
-            const row = sync(ctx.conn.update(tProject)
-                .set({ name: tProject.slug, slug: tProject.name })
-                .where(tProject.id.equals(1))
-                .returning({ name: tProject.name, slug: tProject.slug })
-                .executeUpdateOne())
+            const row = sync(
+                ctx.conn
+                    .update(tProject)
+                    .set({ name: tProject.slug, slug: tProject.name })
+                    .where(tProject.id.equals(1))
+                    .returning({ name: tProject.name, slug: tProject.slug })
+                    .executeUpdateOne(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = slug, slug = name where id = ?1 returning name as name, slug as slug"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -161,18 +168,18 @@ describe(ctx.label, () => {
     test('a-set-that-swaps-two-columns-of-a-table-without-primary-key', async () => {
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            sync(ctx.conn.update(tProjectWithoutKey)
-                .set({ name: tProjectWithoutKey.slug, slug: tProjectWithoutKey.name })
-                .where(tProjectWithoutKey.id.equals(1))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tProjectWithoutKey)
+                    .set({ name: tProjectWithoutKey.slug, slug: tProjectWithoutKey.name })
+                    .where(tProjectWithoutKey.id.equals(1))
+                    .executeUpdate(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = slug, slug = name where id = ?1"`)
 
             const expected = { name: 'mktg-site', slug: 'Marketing site' }
             ctx.mockNext(expected)
-            const row = sync(ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ name: tProject.name, slug: tProject.slug })
-                .executeSelectOne())
+            const row = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ name: tProject.name, slug: tProject.slug }).executeSelectOne())
             expect(row).toEqual(expected)
         })
     })

@@ -42,11 +42,14 @@ const SELECT_METHODS = ['executeSelectNoneOrOne', 'executeSelectOne', 'executeSe
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     const disallowedSelect = (error: string | Error) => {
         const one = ctx.conn.const(1, 'int')
-        return ctx.conn.selectFrom(tProject)
+        return ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(typeof error === 'string' ? one.allowWhen(false, error) : one.allowWhen(false, error)))
             .select({ id: tProject.id })
     }
@@ -117,12 +120,17 @@ describe(ctx.label, () => {
         const applicationError = new ApplicationError('cannot encode')
         const adapter: TypeAdapter = {
             transformValueFromDB: (value, context, next) => next.transformValueFromDB(value, context),
-            transformValueToDB: () => { throw applicationError },
+            transformValueToDB: () => {
+                throw applicationError
+            },
         }
-        const caught = rejectionOf(() => ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(ctx.conn.const(1, 'int', adapter)))
-            .select({ id: tProject.id })
-            .executeSelectMany())
+        const caught = rejectionOf(() =>
+            ctx.conn
+                .selectFrom(tProject)
+                .where(tProject.id.equals(ctx.conn.const(1, 'int', adapter)))
+                .select({ id: tProject.id })
+                .executeSelectMany(),
+        )
         expect(caught).toBe(applicationError)
     })
 
@@ -131,20 +139,28 @@ describe(ctx.label, () => {
         const adapter: TypeAdapter = {
             transformValueFromDB: (value, context, next) => next.transformValueFromDB(value, context),
             transformValueToDB: (value, context, next) => next.transformValueToDB(value, context),
-            transformPlaceholder: () => { throw applicationError },
+            transformPlaceholder: () => {
+                throw applicationError
+            },
         }
-        const caught = rejectionOf(() => ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(ctx.conn.const(1, 'int', adapter)))
-            .select({ id: tProject.id })
-            .executeSelectMany())
+        const caught = rejectionOf(() =>
+            ctx.conn
+                .selectFrom(tProject)
+                .where(tProject.id.equals(ctx.conn.const(1, 'int', adapter)))
+                .select({ id: tProject.id })
+                .executeSelectMany(),
+        )
         expect(caught).toBe(applicationError)
     })
 
     test('a-value-the-default-conversion-refuses-is-wrapped', () => {
-        const caught = rejectionOf(() => ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(ctx.conn.const(1.5, 'int')))
-            .select({ id: tProject.id })
-            .executeSelectMany())
+        const caught = rejectionOf(() =>
+            ctx.conn
+                .selectFrom(tProject)
+                .where(tProject.id.equals(ctx.conn.const(1.5, 'int')))
+                .select({ id: tProject.id })
+                .executeSelectMany(),
+        )
         expect(caught).toBeInstanceOf(TsSqlQueryExecutionError)
         expect(reasonOf(caught)).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
         expect(causeOf(caught)).toBeInstanceOf(TsSqlProcessingError)
@@ -157,7 +173,12 @@ describe(ctx.label, () => {
     test('a-runner-throwing-when-it-executes-a-select-is-wrapped', () => {
         const runnerError = new ApplicationError('driver failure')
         class ThrowingRunner extends MockQueryRunner {
-            override executeQuery(...args: Parameters<MockQueryRunner['executeQuery']>): ReturnType<MockQueryRunner['executeQuery']> { if (args[0] === 'selectManyRows') { throw runnerError } return super.executeQuery(...args) }
+            override executeQuery(...args: Parameters<MockQueryRunner['executeQuery']>): ReturnType<MockQueryRunner['executeQuery']> {
+                if (args[0] === 'selectManyRows') {
+                    throw runnerError
+                }
+                return super.executeQuery(...args)
+            }
         }
         const connection = new DBConnection(new ThrowingRunner(() => [], { promise: SynchronousPromise }), Number.POSITIVE_INFINITY)
         const caught = rejectionOf(() => connection.selectFrom(tProject).select({ id: tProject.id }).executeSelectMany())
@@ -168,7 +189,12 @@ describe(ctx.label, () => {
     test('a-runner-throwing-when-it-executes-the-count-is-wrapped', () => {
         const runnerError = new ApplicationError('driver failure')
         class ThrowingRunner extends MockQueryRunner {
-            override executeQuery(...args: Parameters<MockQueryRunner['executeQuery']>): ReturnType<MockQueryRunner['executeQuery']> { if (args[0] === 'selectOneColumnOneRow') { throw runnerError } return super.executeQuery(...args) }
+            override executeQuery(...args: Parameters<MockQueryRunner['executeQuery']>): ReturnType<MockQueryRunner['executeQuery']> {
+                if (args[0] === 'selectOneColumnOneRow') {
+                    throw runnerError
+                }
+                return super.executeQuery(...args)
+            }
         }
         const connection = new DBConnection(new ThrowingRunner(() => [], { promise: SynchronousPromise }), Number.POSITIVE_INFINITY)
         const caught = rejectionOf(() => connection.selectFrom(tProject).select({ id: tProject.id }).executeSelectPage({ data: [] }))
@@ -214,7 +240,9 @@ describe(ctx.label, () => {
         const { conn } = ctx.withFaultInjection()
         sync(conn.beginTransaction())
         const applicationError = new ApplicationError('hook failure')
-        conn.executeBeforeNextCommit(() => { throw applicationError })
+        conn.executeBeforeNextCommit(() => {
+            throw applicationError
+        })
         const caught = rejectionOf(() => conn.commit())
         expect(caught).toBeInstanceOf(TsSqlQueryExecutionError)
         expect(reasonOf(caught)).toBe('ERROR_EXECUTING_DEFERRED_IN_TRANSACTION')
@@ -233,13 +261,17 @@ describe(ctx.label, () => {
     })
 
     test('execute-function-rejects-a-call-that-cannot-be-built', () => {
-        const caught = rejectionOf(() => (ctx.conn as any).executeFunction('some_function', [ctx.conn.const(1, 'int').allowWhen(false, 'not allowed')], 'int', 'required'))
+        const caught = rejectionOf(() =>
+            (ctx.conn as any).executeFunction('some_function', [ctx.conn.const(1, 'int').allowWhen(false, 'not allowed')], 'int', 'required'),
+        )
         expect(caught).toBeInstanceOf(TsSqlQueryExecutionError)
     })
 
     test('execute-function-rejects-with-the-error-given-to-allow-when', () => {
         const applicationError = new ApplicationError('not allowed')
-        const caught = rejectionOf(() => (ctx.conn as any).executeFunction('some_function', [ctx.conn.const(1, 'int').allowWhen(false, applicationError)], 'int', 'required'))
+        const caught = rejectionOf(() =>
+            (ctx.conn as any).executeFunction('some_function', [ctx.conn.const(1, 'int').allowWhen(false, applicationError)], 'int', 'required'),
+        )
         expect(caught).toBe(applicationError)
     })
 })

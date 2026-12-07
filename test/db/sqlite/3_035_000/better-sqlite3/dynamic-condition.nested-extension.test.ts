@@ -24,7 +24,9 @@ type BoolRule<V> = (rule: V) => ReturnType<typeof tIssue.id.equals>
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('depth-3-nested-projection-recurses-with-non-empty-prefix', async () => {
         // Depth-3 shape: `project.assignee.fullName`. The filter recurses
@@ -40,34 +42,39 @@ describe(ctx.label, () => {
             project: {
                 id: project.id,
                 assignee: {
-                    id:       assignee.id,
+                    id: assignee.id,
                     fullName: assignee.fullName,
                 },
             },
         }
         type Filter = DynamicCondition<{
-            id: 'int',
+            id: 'int'
             project: {
-                id: 'int',
+                id: 'int'
                 assignee: {
-                    id: 'int',
-                    fullName: 'string',
-                },
-            },
+                    id: 'int'
+                    fullName: 'string'
+                }
+            }
         }>
         const filter: Filter = {
             project: { assignee: { fullName: { containsInsensitive: 'Ada' } } },
         }
 
-        await ctx.conn.selectFrom(tIssue)
-            .leftJoin(project).on(project.id.equals(tIssue.projectId))
-            .leftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
+        await ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(project)
+            .on(project.id.equals(tIssue.projectId))
+            .leftJoin(assignee)
+            .on(assignee.id.equals(tIssue.assigneeId))
             .where(ctx.conn.dynamicConditionFor(selectFields).withValues(filter))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id from issue left join project on project.id = issue.project_id left join app_user on app_user.id = issue.assignee_id where lower(app_user.full_name) like lower('%' || ?1 || '%') escape '\\' order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id from issue left join project on project.id = issue.project_id left join app_user on app_user.id = issue.assignee_id where lower(app_user.full_name) like lower('%' || ?1 || '%') escape '\\' order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "Ada",
@@ -87,26 +94,30 @@ describe(ctx.label, () => {
         const selectFields = {
             id: tIssue.id,
             project: {
-                id:   project.id,
+                id: project.id,
                 name: project.name,
             },
         }
-        type Filter = DynamicCondition<{
-            id: 'int',
-            project: {
-                id: 'int',
-                name: 'string',
+        type Filter = DynamicCondition<
+            {
+                id: 'int'
+                project: {
+                    id: 'int'
+                    name: 'string'
+                }
             },
-        }, {
-            project: {
-                withName: (rules: string) => ReturnType<typeof connection.exists>
-            },
-        }>
+            {
+                project: {
+                    withName: (rules: string) => ReturnType<typeof connection.exists>
+                }
+            }
+        >
 
         const extension = {
             project: {
                 withName: (rules: string) => {
-                    const sub = connection.subSelectUsing(tIssue)
+                    const sub = connection
+                        .subSelectUsing(tIssue)
                         .from(tProject)
                         .where(tProject.id.equals(tIssue.projectId))
                         .where(tProject.name.containsInsensitive(rules))
@@ -117,14 +128,18 @@ describe(ctx.label, () => {
         }
         const filter: Filter = { project: { withName: 'mktg' } }
 
-        await connection.selectFrom(tIssue)
-            .leftJoin(project).on(project.id.equals(tIssue.projectId))
+        await connection
+            .selectFrom(tIssue)
+            .leftJoin(project)
+            .on(project.id.equals(tIssue.projectId))
             .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id from issue left join project on project.id = issue.project_id where exists(select id as result from project where id = issue.project_id and lower(name) like lower('%' || ?1 || '%') escape '\\') order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id from issue left join project on project.id = issue.project_id where exists(select id as result from project where id = issue.project_id and lower(name) like lower('%' || ?1 || '%') escape '\\') order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "mktg",
@@ -147,11 +162,14 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await connection.selectFrom(tIssue)
+            await connection
+                .selectFrom(tIssue)
                 .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
                 .select({ id: tIssue.id })
                 .executeSelectMany()
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
 
         expect(thrown).toBeInstanceOf(Error)
         const err = thrown as Error & { extensionResult?: unknown; processedValue?: unknown; key?: unknown }
@@ -178,11 +196,14 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await connection.selectFrom(tIssue)
+            await connection
+                .selectFrom(tIssue)
                 .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
                 .select({ id: tIssue.id })
                 .executeSelectMany()
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
 
         expect(thrown).toBeInstanceOf(Error)
         const err = thrown as Error & { processedValue?: unknown; key?: unknown }
@@ -207,7 +228,8 @@ describe(ctx.label, () => {
             },
         }
         const filter: DynamicCondition<{ id: 'int' }, { idRules: { above: BoolRule<number> } }> = { id: { idRules: { above: 10 } } }
-        await connection.selectFrom(tIssue)
+        await connection
+            .selectFrom(tIssue)
             .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -235,7 +257,8 @@ describe(ctx.label, () => {
             },
         }
         const filter: DynamicCondition<{ id: 'int' }, { idRules: { grp: { above: BoolRule<number> } } }> = { id: { idRules: { grp: { above: 10 } } } }
-        await connection.selectFrom(tIssue)
+        await connection
+            .selectFrom(tIssue)
             .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -264,11 +287,14 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await connection.selectFrom(tIssue)
+            await connection
+                .selectFrom(tIssue)
                 .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
                 .select({ id: tIssue.id })
                 .executeSelectMany()
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
 
         expect(thrown).toBeInstanceOf(Error)
         const err = thrown as Error
@@ -294,7 +320,7 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const project = tProject.forUseInLeftJoin()
         const selectFields = {
-            id:      tIssue.id,
+            id: tIssue.id,
             project: { id: project.id, name: project.name },
         }
         const extension = {
@@ -303,17 +329,22 @@ describe(ctx.label, () => {
             },
         }
         const filter = { project: { broken: 'whatever' } } as DynamicCondition<{
-            id: 'int', project: { id: 'int', name: 'string' },
+            id: 'int'
+            project: { id: 'int'; name: 'string' }
         }>
 
         let thrown: unknown
         try {
-            await connection.selectFrom(tIssue)
-                .leftJoin(project).on(project.id.equals(tIssue.projectId))
+            await connection
+                .selectFrom(tIssue)
+                .leftJoin(project)
+                .on(project.id.equals(tIssue.projectId))
                 .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
                 .select({ id: tIssue.id })
                 .executeSelectMany()
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
 
         expect(thrown).toBeInstanceOf(Error)
         const err = thrown as Error & { extensionResult?: unknown; processedValue?: unknown; key?: unknown }
@@ -346,11 +377,14 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await connection.selectFrom(tIssue)
+            await connection
+                .selectFrom(tIssue)
                 .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
                 .select({ id: tIssue.id })
                 .executeSelectMany()
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
 
         expect(thrown).toBeInstanceOf(TsSqlError)
         const err = thrown as Error & { rule?: unknown; extensionResult?: unknown; processedValue?: unknown }
@@ -382,7 +416,8 @@ describe(ctx.label, () => {
             },
         }
         const filter: DynamicCondition<{ id: 'int' }, { idRules: { above: BoolRule<number | null | undefined> } }> = { id: { idRules: { above: undefined } } }
-        await connection.selectFrom(tIssue)
+        await connection
+            .selectFrom(tIssue)
             .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -404,14 +439,16 @@ describe(ctx.label, () => {
                 prefix: (v: string) => tIssue.title.startsWith(v),
             },
         }
-        type Filter = DynamicCondition<{ id: 'int', title: 'string' }, { titleRules: { prefix: BoolRule<string> } }>
+        type Filter = DynamicCondition<{ id: 'int'; title: 'string' }, { titleRules: { prefix: BoolRule<string> } }>
         const requestedRules = { prefix: 'Migrate', suffix: 'ESM' }
         const filter: Filter = { title: { titleRules: requestedRules } }
 
         let thrown: unknown
         try {
             connection.dynamicConditionFor(selectFields, extension).withValues(filter)
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
 
         const errorReason = thrown instanceof TsSqlError ? thrown.errorReason : undefined
         expect(errorReason).toEqual({ reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path: 'title.titleRules', name: 'suffix' })

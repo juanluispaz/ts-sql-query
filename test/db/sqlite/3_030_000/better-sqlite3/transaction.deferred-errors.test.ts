@@ -26,15 +26,21 @@ function causeOf(e: unknown) {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('an-error-of-the-body-arrives-as-it-is-when-the-functions-work', async () => {
         const bodyError = new ApplicationError('body')
         const events: string[] = []
-        const caught = await rejectionOf(() => ctx.conn.transaction(() => {
-            ctx.conn.executeAfterNextRollback(() => { events.push('after rollback') })
-            throw bodyError
-        }))
+        const caught = await rejectionOf(() =>
+            ctx.conn.transaction(() => {
+                ctx.conn.executeAfterNextRollback(() => {
+                    events.push('after rollback')
+                })
+                throw bodyError
+            }),
+        )
         expect(caught).toBe(bodyError)
         expect(events).toEqual(['after rollback'])
     })
@@ -43,11 +49,17 @@ describe(ctx.label, () => {
         const bodyError = new ApplicationError('body')
         const first = new ApplicationError('first')
         const second = new ApplicationError('second')
-        const caught = await rejectionOf(() => ctx.conn.transaction(() => {
-            ctx.conn.executeAfterNextRollback(() => { throw first })
-            ctx.conn.executeAfterNextRollback(() => { throw second })
-            throw bodyError
-        }))
+        const caught = await rejectionOf(() =>
+            ctx.conn.transaction(() => {
+                ctx.conn.executeAfterNextRollback(() => {
+                    throw first
+                })
+                ctx.conn.executeAfterNextRollback(() => {
+                    throw second
+                })
+                throw bodyError
+            }),
+        )
         expect(reasonOf(caught)).toBe('ERROR_EXECUTING_DEFERRED_IN_TRANSACTION')
         expect(causeOf(caught)).toBe(first)
         expect(caught instanceof TsSqlQueryExecutionError ? caught.transactionError : undefined).toBe(bodyError)
@@ -61,9 +73,15 @@ describe(ctx.label, () => {
         const failure = new ApplicationError('check')
         const events: string[] = []
         await conn.beginTransaction()
-        conn.executeBeforeNextCommit(() => { throw failure })
-        conn.executeAfterNextCommit(() => { events.push('after commit') })
-        conn.executeAfterNextRollback(() => { events.push('after rollback') })
+        conn.executeBeforeNextCommit(() => {
+            throw failure
+        })
+        conn.executeAfterNextCommit(() => {
+            events.push('after commit')
+        })
+        conn.executeAfterNextRollback(() => {
+            events.push('after rollback')
+        })
         const caught = await rejectionOf(() => conn.commit())
         expect(reasonOf(caught)).toBe('ERROR_EXECUTING_DEFERRED_IN_TRANSACTION')
         expect(causeOf(caught)).toBe(failure)
@@ -78,8 +96,12 @@ describe(ctx.label, () => {
         const failure = new ApplicationError('check')
         const rollbackFailure = new ApplicationError('after rollback')
         await conn.beginTransaction()
-        conn.executeBeforeNextCommit(() => { throw failure })
-        conn.executeAfterNextRollback(() => { throw rollbackFailure })
+        conn.executeBeforeNextCommit(() => {
+            throw failure
+        })
+        conn.executeAfterNextRollback(() => {
+            throw rollbackFailure
+        })
         const caught = await rejectionOf(() => conn.commit())
         expect(causeOf(caught)).toBe(failure)
         expect(caught instanceof TsSqlQueryExecutionError ? caught.additionalErrors?.length : 0).toBe(1)
@@ -92,7 +114,9 @@ describe(ctx.label, () => {
         await ctx.conn.beginTransaction()
         ctx.mockNext(1)
         await ctx.conn.update(tOrganization).set({ name }).where(tOrganization.id.equals(1)).executeUpdate()
-        ctx.conn.executeBeforeNextCommit(() => { throw failure })
+        ctx.conn.executeBeforeNextCommit(() => {
+            throw failure
+        })
         const caught = await rejectionOf(() => ctx.conn.commit())
         expect(causeOf(caught)).toBe(failure)
         expect(ctx.conn.isTransactionActive()).toBe(false)

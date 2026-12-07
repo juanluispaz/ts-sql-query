@@ -21,13 +21,19 @@ import { ctx } from './setup.js'
 import { ComparableType, IntegersType, sync } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class SemverType extends ComparableType<string, 'Semver'> { static override readonly type = 'Semver' }
-abstract class IssueIdType extends IntegersType<number, 'IssueId'> { static override readonly type = 'IssueId' }
+abstract class SemverType extends ComparableType<string, 'Semver'> {
+    static override readonly type = 'Semver'
+}
+abstract class IssueIdType extends IntegersType<number, 'IssueId'> {
+    static override readonly type = 'IssueId'
+}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('fragment-as-where-with-bound-value', async () => {
         // A typed boolean fragment in WHERE — the interpolated value
@@ -35,11 +41,13 @@ describe(ctx.label, () => {
         // string-spliced. The snapshot proves the placeholder shape.
         ctx.mockNext([{ id: 1 }])
         const connection = ctx.conn
-        const result = sync(connection.selectFrom(tIssue)
-            .where(connection.fragmentWithType('boolean', 'required')
-                .sql`${tIssue.id} = ${connection.const(1, 'int')}`)
-            .select({ id: tIssue.id })
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(connection.fragmentWithType('boolean', 'required').sql`${tIssue.id} = ${connection.const(1, 'int')}`)
+                .select({ id: tIssue.id })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -57,14 +65,16 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, len: 16 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const result = sync(connection.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id:  tIssue.id,
-                len: connection.fragmentWithType('int', 'required')
-                    .sql`length(${tIssue.title})`,
-            })
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    len: connection.fragmentWithType('int', 'required').sql`length(${tIssue.title})`,
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, length(title) as len from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -82,14 +92,16 @@ describe(ctx.label, () => {
         // only the result type narrows differently.
         ctx.mockNext([{ id: 1, len: 16 }])
         const connection = ctx.conn
-        const result = sync(connection.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id:  tIssue.id,
-                len: connection.fragmentWithType('int', 'optional')
-                    .sql`length(${tIssue.title})`,
-            })
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    len: connection.fragmentWithType('int', 'optional').sql`length(${tIssue.title})`,
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, length(title) as len from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -107,14 +119,16 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, em: 'ada@acme.test' }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const result = sync(connection.selectFrom(tAppUser)
-            .where(tAppUser.id.equals(1))
-            .select({
-                id: tAppUser.id,
-                em: connection.fragmentWithType('string', 'required')
-                    .sql`lower(${tAppUser.email})`,
-            })
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tAppUser)
+                .where(tAppUser.id.equals(1))
+                .select({
+                    id: tAppUser.id,
+                    em: connection.fragmentWithType('string', 'required').sql`lower(${tAppUser.email})`,
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, lower(email) as em from app_user where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -133,16 +147,17 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, doubled: 32 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const inner = connection.fragmentWithType('int', 'required')
-            .sql`length(${tIssue.title})`
-        const result = sync(connection.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id:      tIssue.id,
-                doubled: connection.fragmentWithType('int', 'required')
-                    .sql`${inner} + ${inner}`,
-            })
-            .executeSelectMany())
+        const inner = connection.fragmentWithType('int', 'required').sql`length(${tIssue.title})`
+        const result = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    doubled: connection.fragmentWithType('int', 'required').sql`${inner} + ${inner}`,
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, length(title) + length(title) as doubled from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -164,13 +179,16 @@ describe(ctx.label, () => {
         // of the projection alias.
         ctx.mockNext([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }])
         const connection = ctx.conn
-        const result = sync(connection.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .customizeQuery({
-                beforeOrderByItems: connection.rawFragment`${tIssue.priority} desc`,
-            })
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tIssue)
+                .select({ id: tIssue.id })
+                .orderBy('id')
+                .customizeQuery({
+                    beforeOrderByItems: connection.rawFragment`${tIssue.priority} desc`,
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by issue.priority desc, id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -184,14 +202,16 @@ describe(ctx.label, () => {
         // sitting between the two column references.
         ctx.mockNext([{ id: 1, padded: 12 }])
         const connection = ctx.conn
-        const result = sync(connection.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id:     tIssue.id,
-                padded: connection.fragmentWithType('int', 'required')
-                    .sql`${tIssue.priority} + ${connection.const(10, 'int')}`,
-            })
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    padded: connection.fragmentWithType('int', 'required').sql`${tIssue.priority} + ${connection.const(10, 'int')}`,
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority + ?1 as padded from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -219,17 +239,21 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const result = sync(connection.selectFrom(tIssue)
-            .groupBy(tIssue.projectId)
-            .select({
-                projectId:   tIssue.projectId,
-                totalWeight: connection.aggregateFragmentWithType('int', 'required')
-                    .sql`sum(${tIssue.priority})`,
-            })
-            .orderBy('projectId')
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tIssue)
+                .groupBy(tIssue.projectId)
+                .select({
+                    projectId: tIssue.projectId,
+                    totalWeight: connection.aggregateFragmentWithType('int', 'required').sql`sum(${tIssue.priority})`,
+                })
+                .orderBy('projectId')
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, sum(priority) as totalWeight from issue group by project_id order by projectId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, sum(priority) as totalWeight from issue group by project_id order by projectId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ projectId: number; totalWeight: number }>>>()
         expect(result).toEqual(expected)
@@ -241,14 +265,17 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, b: 0n, ob: 0n }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const result = sync(connection.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                b:  connection.fragmentWithType('bigint', 'required').sql`abs(${tIssue.viewCount})`,
-                ob: connection.fragmentWithType('bigint', 'optional').sql`abs(${tIssue.viewCount})`,
-            })
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    b: connection.fragmentWithType('bigint', 'required').sql`abs(${tIssue.viewCount})`,
+                    ob: connection.fragmentWithType('bigint', 'optional').sql`abs(${tIssue.viewCount})`,
+                })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, abs(view_count) as b, abs(view_count) as ob from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -268,15 +295,16 @@ describe(ctx.label, () => {
         const expected = [{ u: REF1, v: '1.2.0' }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const result = sync(connection.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({
-                u: connection.fragmentWithType('uuid', 'required')
-                    .sql`coalesce(${tProjectRelease.signingKey}, ${tProjectRelease.signingKey})`,
-                v: connection.fragmentWithType(SemverType, 'required')
-                    .sql`${tProjectRelease.version}`,
-            })
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({
+                    u: connection.fragmentWithType('uuid', 'required').sql`coalesce(${tProjectRelease.signingKey}, ${tProjectRelease.signingKey})`,
+                    v: connection.fragmentWithType(SemverType, 'required').sql`${tProjectRelease.version}`,
+                })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select coalesce(signing_key, signing_key) as u, version as v from project_release where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -294,12 +322,15 @@ describe(ctx.label, () => {
         const expected = { mx: 0n, omx: 3 }
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const result = sync(connection.selectFrom(tIssue)
-            .select({
-                mx:  connection.aggregateFragmentWithType('bigint', 'required').sql`max(${tIssue.viewCount})`,
-                omx: connection.aggregateFragmentWithType('int', 'optional').sql`max(${tIssue.priority})`,
-            })
-            .executeSelectOne())
+        const result = sync(
+            connection
+                .selectFrom(tIssue)
+                .select({
+                    mx: connection.aggregateFragmentWithType('bigint', 'required').sql`max(${tIssue.viewCount})`,
+                    omx: connection.aggregateFragmentWithType('int', 'optional').sql`max(${tIssue.priority})`,
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(view_count) as mx, max(priority) as omx from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, { mx: bigint; omx?: number }>>()
@@ -312,14 +343,19 @@ describe(ctx.label, () => {
         // the emitted SQL pins the rendering.
         ctx.mockNext([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }])
         const connection = ctx.conn
-        const result = sync(connection.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .customizeQuery({
-                beforeOrderByItems: connection.rawFragment`${tIssue.priority} desc, ${tIssue.status} asc, ${tIssue.projectId} asc, ${tIssue.number} desc`,
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by issue.priority desc, issue.status asc, issue.project_id asc, issue.number desc, id"`)
+        const result = sync(
+            connection
+                .selectFrom(tIssue)
+                .select({ id: tIssue.id })
+                .orderBy('id')
+                .customizeQuery({
+                    beforeOrderByItems: connection.rawFragment`${tIssue.priority} desc, ${tIssue.status} asc, ${tIssue.projectId} asc, ${tIssue.number} desc`,
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue order by issue.priority desc, issue.status asc, issue.project_id asc, issue.number desc, id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number }>>>()
     })
@@ -331,14 +367,16 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, n: 3 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const result = sync(connection.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                n:  connection.fragmentWithType(IssueIdType, 'required')
-                        .sql`${tIssue.priority}`.add(1),
-            })
-            .executeSelectMany())
+        const result = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    n: connection.fragmentWithType(IssueIdType, 'required').sql`${tIssue.priority}`.add(1),
+                })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (priority) + ?1 as n from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

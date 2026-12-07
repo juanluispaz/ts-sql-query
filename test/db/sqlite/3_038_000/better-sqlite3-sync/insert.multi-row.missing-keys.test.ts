@@ -21,7 +21,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('dynamic-values-set-for-all-clears-missing-key-then-executes', async () => {
         // `setForAll({ plan })` supplies the missing `plan` for every row, clearing
@@ -29,13 +31,13 @@ describe(ctx.label, () => {
         // rows insert with the shared plan value.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tOrganization)
-                .dynamicValues([
-                    { name: 'Mk-A' },
-                    { name: 'Mk-B' },
-                ])
-                .setForAll({ plan: 'free' })
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tOrganization)
+                    .dynamicValues([{ name: 'Mk-A' }, { name: 'Mk-B' }])
+                    .setForAll({ plan: 'free' })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2), (?3, ?4)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -61,14 +63,14 @@ describe(ctx.label, () => {
         const plan: string | undefined = 'pro'
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tOrganization)
-                .dynamicValues([
-                    { name: 'Mk-C' },
-                    { name: 'Mk-D' },
-                ])
-                .setForAllIfValue({ plan })
-                .disallowIfNoValue('plan must have a value', 'plan')
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tOrganization)
+                    .dynamicValues([{ name: 'Mk-C' }, { name: 'Mk-D' }])
+                    .setForAllIfValue({ plan })
+                    .disallowIfNoValue('plan must have a value', 'plan')
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2), (?3, ?4)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -91,14 +93,17 @@ describe(ctx.label, () => {
         // was pruned away.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tOrganization)
-                .dynamicValues([
-                    { name: 'Mk-E', verified: true },
-                    { name: 'Mk-F', verified: false },
-                ])
-                .keepOnly('name', 'plan')
-                .setForAll({ plan: 'free' })
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tOrganization)
+                    .dynamicValues([
+                        { name: 'Mk-E', verified: true },
+                        { name: 'Mk-F', verified: false },
+                    ])
+                    .keepOnly('name', 'plan')
+                    .setForAll({ plan: 'free' })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2), (?3, ?4)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -121,14 +126,17 @@ describe(ctx.label, () => {
         // column list is (name, plan).
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tOrganization)
-                .dynamicValues([
-                    { name: 'Mk-G', verified: true },
-                    { name: 'Mk-H', verified: false },
-                ])
-                .ignoreIfSet('verified')
-                .setForAll({ plan: 'free' })
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tOrganization)
+                    .dynamicValues([
+                        { name: 'Mk-G', verified: true },
+                        { name: 'Mk-H', verified: false },
+                    ])
+                    .ignoreIfSet('verified')
+                    .setForAll({ plan: 'free' })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2), (?3, ?4)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -154,14 +162,17 @@ describe(ctx.label, () => {
         // shared 'enterprise' from setForAll lands in the (name, plan) column list.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tOrganization)
-                .dynamicValues([
-                    { name: 'Mk-RA', plan: 'free' },
-                    { name: 'Mk-RB', plan: 'pro' },
-                ])
-                .keepOnly('name')
-                .setForAll({ plan: 'enterprise' })
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tOrganization)
+                    .dynamicValues([
+                        { name: 'Mk-RA', plan: 'free' },
+                        { name: 'Mk-RB', plan: 'pro' },
+                    ])
+                    .keepOnly('name')
+                    .setForAll({ plan: 'enterprise' })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2), (?3, ?4)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -184,14 +195,17 @@ describe(ctx.label, () => {
         // it. The per-row values are dropped; the shared 'enterprise' is emitted.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tOrganization)
-                .dynamicValues([
-                    { name: 'Mk-RC', plan: 'free' },
-                    { name: 'Mk-RD', plan: 'pro' },
-                ])
-                .ignoreIfSet('plan')
-                .setForAll({ plan: 'enterprise' })
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tOrganization)
+                    .dynamicValues([
+                        { name: 'Mk-RC', plan: 'free' },
+                        { name: 'Mk-RD', plan: 'pro' },
+                    ])
+                    .ignoreIfSet('plan')
+                    .setForAll({ plan: 'enterprise' })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2), (?3, ?4)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -212,14 +226,14 @@ describe(ctx.label, () => {
         // row, clearing it so the shaped multi-row insert becomes executable.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tOrganization)
-                .shapedAs({ orgName: 'name', orgPlan: 'plan' })
-                .dynamicValues([
-                    { orgName: 'Mk-SA' },
-                    { orgName: 'Mk-SB' },
-                ])
-                .setForAll({ orgPlan: 'free' })
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tOrganization)
+                    .shapedAs({ orgName: 'name', orgPlan: 'plan' })
+                    .dynamicValues([{ orgName: 'Mk-SA' }, { orgName: 'Mk-SB' }])
+                    .setForAll({ orgPlan: 'free' })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2), (?3, ?4)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -243,15 +257,15 @@ describe(ctx.label, () => {
         const plan: string | undefined = 'pro'
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tOrganization)
-                .shapedAs({ orgName: 'name', orgPlan: 'plan' })
-                .dynamicValues([
-                    { orgName: 'Mk-SC' },
-                    { orgName: 'Mk-SD' },
-                ])
-                .setForAllIfValue({ orgPlan: plan })
-                .disallowIfNoValue('plan must have a value', 'orgPlan')
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tOrganization)
+                    .shapedAs({ orgName: 'name', orgPlan: 'plan' })
+                    .dynamicValues([{ orgName: 'Mk-SC' }, { orgName: 'Mk-SD' }])
+                    .setForAllIfValue({ orgPlan: plan })
+                    .disallowIfNoValue('plan must have a value', 'orgPlan')
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2), (?3, ?4)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -273,15 +287,18 @@ describe(ctx.label, () => {
         // `setForAll({ orgPlan })` then supplies it. Emitted column list is (name, plan).
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tOrganization)
-                .shapedAs({ orgName: 'name', orgPlan: 'plan', orgVerified: 'verified' })
-                .dynamicValues([
-                    { orgName: 'Mk-SE', orgVerified: true },
-                    { orgName: 'Mk-SF', orgVerified: false },
-                ])
-                .keepOnly('orgName', 'orgPlan')
-                .setForAll({ orgPlan: 'free' })
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tOrganization)
+                    .shapedAs({ orgName: 'name', orgPlan: 'plan', orgVerified: 'verified' })
+                    .dynamicValues([
+                        { orgName: 'Mk-SE', orgVerified: true },
+                        { orgName: 'Mk-SF', orgVerified: false },
+                    ])
+                    .keepOnly('orgName', 'orgPlan')
+                    .setForAll({ orgPlan: 'free' })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2), (?3, ?4)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -303,15 +320,18 @@ describe(ctx.label, () => {
         // `setForAll({ orgPlan })` supplies it. Emitted column list is (name, plan).
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tOrganization)
-                .shapedAs({ orgName: 'name', orgPlan: 'plan', orgVerified: 'verified' })
-                .dynamicValues([
-                    { orgName: 'Mk-SG', orgVerified: true },
-                    { orgName: 'Mk-SH', orgVerified: false },
-                ])
-                .ignoreIfSet('orgVerified')
-                .setForAll({ orgPlan: 'free' })
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tOrganization)
+                    .shapedAs({ orgName: 'name', orgPlan: 'plan', orgVerified: 'verified' })
+                    .dynamicValues([
+                        { orgName: 'Mk-SG', orgVerified: true },
+                        { orgName: 'Mk-SH', orgVerified: false },
+                    ])
+                    .ignoreIfSet('orgVerified')
+                    .setForAll({ orgPlan: 'free' })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2), (?3, ?4)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -326,5 +346,4 @@ describe(ctx.label, () => {
             expect(inserted).toBe(2)
         })
     })
-
 })

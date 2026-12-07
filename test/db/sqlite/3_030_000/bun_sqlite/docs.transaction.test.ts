@@ -15,16 +15,15 @@ function statementsSql() {
 }
 
 function registerUser(email: string, fullName: string) {
-    return ctx.conn.insertInto(tAppUser)
-        .set({ email, fullName })
-        .returningLastInsertedId()
-        .executeInsert()
+    return ctx.conn.insertInto(tAppUser).set({ email, fullName }).returningLastInsertedId().executeInsert()
 }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:transaction/commit-on-success', async () => {
         ctx.mockNext(99)
@@ -34,16 +33,20 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             // doc-start
             const transactionResult = await connection.transaction(async () => {
-                const organizationId = await connection.insertInto(tOrganization).set({
+                const organizationId = await connection
+                    .insertInto(tOrganization)
+                    .set({
                         name: 'Top Organization',
                         plan: 'free',
                     })
                     .returningLastInsertedId()
                     .executeInsert()
 
-                const projectId = await connection.insertInto(tProject).set({
-                        name:           'Top project',
-                        slug:           'top-project',
+                const projectId = await connection
+                    .insertInto(tProject)
+                    .set({
+                        name: 'Top project',
+                        slug: 'top-project',
                         organizationId: organizationId,
                     })
                     .returningLastInsertedId()
@@ -108,10 +111,7 @@ describe(ctx.label, () => {
             // doc-start
             await connection.beginTransaction()
             try {
-                await connection.insertInto(tOrganization)
-                    .values({ name: 'Initech', plan: 'free' })
-                    .returningLastInsertedId()
-                    .executeInsert()
+                await connection.insertInto(tOrganization).values({ name: 'Initech', plan: 'free' }).returningLastInsertedId().executeInsert()
                 await connection.commit()
             } catch (e) {
                 await connection.rollback()
@@ -141,12 +141,18 @@ describe(ctx.label, () => {
                 await connection.transaction(async () => {
                     await connection.insertInto(tOrganization).set({ name: 'Top Organization', plan: 'free' }).executeInsert()
                     try {
-                        await connection.update(tAppUser).set({ email: 'grace@acme.test' }).where(tAppUser.id.equals(1))
+                        await connection
+                            .update(tAppUser)
+                            .set({ email: 'grace@acme.test' })
+                            .where(tAppUser.id.equals(1))
                             .customizeQuery({ afterUpdateKeyword: connection.rawFragment`or rollback` })
                             .executeUpdate()
                     } catch {
                         // The database rolled back the whole transaction, the organization included
-                        await connection.update(tAppUser).set({ email: 'grace@acme.test' }).where(tAppUser.id.equals(1))
+                        await connection
+                            .update(tAppUser)
+                            .set({ email: 'grace@acme.test' })
+                            .where(tAppUser.id.equals(1))
                             .customizeQuery({ afterUpdateKeyword: connection.rawFragment`or rollback` })
                             .executeUpdate()
                     }
@@ -156,7 +162,8 @@ describe(ctx.label, () => {
                 raised = e
             }
 
-            const savedOrganizations = await connection.selectFrom(tOrganization)
+            const savedOrganizations = await connection
+                .selectFrom(tOrganization)
                 .where(tOrganization.name.equals('Top Organization'))
                 .selectCountAll()
                 .executeSelectOne()
@@ -193,9 +200,10 @@ describe(ctx.label, () => {
                     try {
                         return await connection.transaction(fn)
                     } catch (error) {
-                        const canRetry = error instanceof TsSqlQueryExecutionError
-                            && error.errorReason.reason === 'TRANSACTION_ERROR'
-                            && (error.errorReason.transactionErrorType === 'deadlock' || error.errorReason.transactionErrorType === 'serialization failure')
+                        const canRetry =
+                            error instanceof TsSqlQueryExecutionError &&
+                            error.errorReason.reason === 'TRANSACTION_ERROR' &&
+                            (error.errorReason.transactionErrorType === 'deadlock' || error.errorReason.transactionErrorType === 'serialization failure')
                         if (!canRetry || attempt >= attempts) {
                             throw error
                         }
@@ -207,7 +215,11 @@ describe(ctx.label, () => {
             result = await transactionWithRetry(async () => {
                 bodyRuns += 1
                 if (bodyRuns === 1) {
-                    throw new TsSqlQueryExecutionError(new QueryExecutionSource('Query executed at'), { reason: 'TRANSACTION_ERROR', transactionErrorType: 'deadlock' }, 'A deadlock')
+                    throw new TsSqlQueryExecutionError(
+                        new QueryExecutionSource('Query executed at'),
+                        { reason: 'TRANSACTION_ERROR', transactionErrorType: 'deadlock' },
+                        'A deadlock',
+                    )
                 }
                 return 7
             }, 3)
@@ -220,13 +232,17 @@ describe(ctx.label, () => {
 
     test('docs-extra:transaction/failures-arrive-through-the-promise', async () => {
         const connection = ctx.conn
-        const reasonOf = (e: unknown) => e instanceof TsSqlQueryExecutionError ? e.errorReason.reason : undefined
+        const reasonOf = (e: unknown) => (e instanceof TsSqlQueryExecutionError ? e.errorReason.reason : undefined)
 
         // The calls don't throw: without a transaction, each one returns a rejected promise.
         let commitError: unknown
         let rollbackError: unknown
-        await connection.commit().catch((e: unknown) => { commitError = e })
-        await connection.rollback().catch((e: unknown) => { rollbackError = e })
+        await connection.commit().catch((e: unknown) => {
+            commitError = e
+        })
+        await connection.rollback().catch((e: unknown) => {
+            rollbackError = e
+        })
 
         expect(reasonOf(commitError)).toBe('NOT_IN_TRANSACTION')
         expect(reasonOf(rollbackError)).toBe('NOT_IN_TRANSACTION')
@@ -256,10 +272,15 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             await connection.transaction(async () => {
                 await connection.insertInto(tOrganization).set({ name: 'Top Organization', plan: 'free' }).executeInsert()
-                await connection.transaction(async () => 1).catch((e: unknown) => { innerError = e })
+                await connection
+                    .transaction(async () => 1)
+                    .catch((e: unknown) => {
+                        innerError = e
+                    })
             })
 
-            const savedOrganizations = await connection.selectFrom(tOrganization)
+            const savedOrganizations = await connection
+                .selectFrom(tOrganization)
                 .where(tOrganization.name.equals('Top Organization'))
                 .selectCountAll()
                 .executeSelectOne()
@@ -431,13 +452,11 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             // doc-start
             async function moveProject(projectId: number, fromOrganizationId: number, toOrganizationId: number) {
-                await connection.update(tProject)
-                    .set({ organizationId: toOrganizationId })
-                    .where(tProject.id.equals(projectId))
-                    .executeUpdate()
+                await connection.update(tProject).set({ organizationId: toOrganizationId }).where(tProject.id.equals(projectId)).executeUpdate()
 
                 connection.executeBeforeNextCommit(async () => {
-                    const remaining = await connection.selectFrom(tProject)
+                    const remaining = await connection
+                        .selectFrom(tProject)
                         .where(tProject.organizationId.equals(fromOrganizationId))
                         .selectCountAll()
                         .executeSelectOne()
@@ -462,7 +481,8 @@ describe(ctx.label, () => {
               ]
             `)
 
-            const organizationOfProject1 = await connection.selectFrom(tProject)
+            const organizationOfProject1 = await connection
+                .selectFrom(tProject)
                 .where(tProject.id.equals(1))
                 .selectOneColumn(tProject.organizationId)
                 .executeSelectOne()
@@ -481,13 +501,11 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             async function moveProject(projectId: number, fromOrganizationId: number, toOrganizationId: number) {
-                await connection.update(tProject)
-                    .set({ organizationId: toOrganizationId })
-                    .where(tProject.id.equals(projectId))
-                    .executeUpdate()
+                await connection.update(tProject).set({ organizationId: toOrganizationId }).where(tProject.id.equals(projectId)).executeUpdate()
 
                 connection.executeBeforeNextCommit(async () => {
-                    const remaining = await connection.selectFrom(tProject)
+                    const remaining = await connection
+                        .selectFrom(tProject)
                         .where(tProject.organizationId.equals(fromOrganizationId))
                         .selectCountAll()
                         .executeSelectOne()
@@ -506,7 +524,8 @@ describe(ctx.label, () => {
                 caught = e
             }
 
-            const organizationOfProject1 = await connection.selectFrom(tProject)
+            const organizationOfProject1 = await connection
+                .selectFrom(tProject)
                 .where(tProject.id.equals(1))
                 .selectOneColumn(tProject.organizationId)
                 .executeSelectOne()
@@ -536,10 +555,7 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             // doc-start
             async function registerUserAndWelcome(email: string, fullName: string) {
-                const userId = await connection.insertInto(tAppUser)
-                    .set({ email, fullName })
-                    .returningLastInsertedId()
-                    .executeInsert()
+                const userId = await connection.insertInto(tAppUser).set({ email, fullName }).returningLastInsertedId().executeInsert()
 
                 connection.executeAfterNextCommit(async () => {
                     try {
@@ -588,10 +604,7 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             // doc-start
             async function registerUserWithPhoto(email: string, fullName: string, photo: Uint8Array) {
-                const userId = await connection.insertInto(tAppUser)
-                    .set({ email, fullName })
-                    .returningLastInsertedId()
-                    .executeInsert()
+                const userId = await connection.insertInto(tAppUser).set({ email, fullName }).returningLastInsertedId().executeInsert()
 
                 const photoPath = 'users/' + userId + '.jpg'
                 await fileStorage.upload(photoPath, photo)
@@ -743,9 +756,7 @@ describe(ctx.label, () => {
             const relayWakeUpRegistered = Symbol('relayWakeUpRegistered')
 
             async function addToOutbox(issueId: number, eventType: 'created' | 'updated') {
-                await connection.insertInto(tWebhookEvent)
-                    .set({ issueId, eventType })
-                    .executeInsert()
+                await connection.insertInto(tWebhookEvent).set({ issueId, eventType }).executeInsert()
 
                 const metadata = connection.getTransactionMetadata()
                 if (!metadata.get(relayWakeUpRegistered)) {
@@ -772,10 +783,7 @@ describe(ctx.label, () => {
               ]
             `)
 
-            const eventsOfIssue1 = await connection.selectFrom(tWebhookEvent)
-                .where(tWebhookEvent.issueId.equals(1))
-                .selectCountAll()
-                .executeSelectOne()
+            const eventsOfIssue1 = await connection.selectFrom(tWebhookEvent).where(tWebhookEvent.issueId.equals(1)).selectCountAll().executeSelectOne()
             expect(eventsOfIssue1).toBe(3)
         })
 
@@ -786,9 +794,21 @@ describe(ctx.label, () => {
         // Registering a function when there is no transaction throws `NOT_IN_TRANSACTION`.
         const connection = ctx.conn
 
-        expect(() => connection.executeBeforeNextCommit(() => { /* */ })).toThrow(/NOT_IN_TRANSACTION/)
-        expect(() => connection.executeAfterNextCommit(() => { /* */ })).toThrow(/NOT_IN_TRANSACTION/)
-        expect(() => connection.executeAfterNextRollback(() => { /* */ })).toThrow(/NOT_IN_TRANSACTION/)
+        expect(() =>
+            connection.executeBeforeNextCommit(() => {
+                /* */
+            }),
+        ).toThrow(/NOT_IN_TRANSACTION/)
+        expect(() =>
+            connection.executeAfterNextCommit(() => {
+                /* */
+            }),
+        ).toThrow(/NOT_IN_TRANSACTION/)
+        expect(() =>
+            connection.executeAfterNextRollback(() => {
+                /* */
+            }),
+        ).toThrow(/NOT_IN_TRANSACTION/)
     })
 
     test('docs-extra:transaction/hooks-cleared-after-use', async () => {
@@ -800,7 +820,9 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             await connection.transaction(async () => {
-                connection.executeAfterNextCommit(() => { count += 1 })
+                connection.executeAfterNextCommit(() => {
+                    count += 1
+                })
             })
             await connection.transaction(async () => {
                 // no hook registered here — count must stay at 1.
@@ -824,11 +846,17 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             try {
                 await connection.transaction(async () => {
-                    connection.executeBeforeNextCommit(() => { beforeCommitFired = true })
-                    connection.executeAfterNextRollback(() => { rollbackFired = true })
+                    connection.executeBeforeNextCommit(() => {
+                        beforeCommitFired = true
+                    })
+                    connection.executeAfterNextRollback(() => {
+                        rollbackFired = true
+                    })
                     throw new Error('roll me back')
                 })
-            } catch { /* swallow */ }
+            } catch {
+                /* swallow */
+            }
         })
 
         expect(rollbackFired).toBe(true)
@@ -846,11 +874,17 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             try {
                 await connection.transaction(async () => {
-                    connection.executeAfterNextCommit(() => { afterCommitFired = true })
-                    connection.executeAfterNextRollback(() => { rollbackFired = true })
+                    connection.executeAfterNextCommit(() => {
+                        afterCommitFired = true
+                    })
+                    connection.executeAfterNextRollback(() => {
+                        rollbackFired = true
+                    })
                     throw new Error('roll me back')
                 })
-            } catch { /* swallow */ }
+            } catch {
+                /* swallow */
+            }
         })
 
         expect(rollbackFired).toBe(true)
@@ -867,8 +901,12 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             await connection.transaction(async () => {
-                connection.executeAfterNextCommit(() => { commitFired = true })
-                connection.executeAfterNextRollback(() => { afterRollbackFired = true })
+                connection.executeAfterNextCommit(() => {
+                    commitFired = true
+                })
+                connection.executeAfterNextRollback(() => {
+                    afterRollbackFired = true
+                })
             })
         })
 
@@ -893,10 +931,16 @@ describe(ctx.label, () => {
                         events.push('before-commit')
                         throw new Error('veto the commit')
                     })
-                    connection.executeAfterNextCommit(() => { events.push('after-commit') })
-                    connection.executeAfterNextRollback(() => { events.push('after-rollback') })
+                    connection.executeAfterNextCommit(() => {
+                        events.push('after-commit')
+                    })
+                    connection.executeAfterNextRollback(() => {
+                        events.push('after-rollback')
+                    })
                 })
-            } catch (e) { caught = e }
+            } catch (e) {
+                caught = e
+            }
         })
 
         expect((caught as Error).message).toContain('veto the commit')
@@ -937,7 +981,9 @@ describe(ctx.label, () => {
                     })
                     throw new Error('roll me back')
                 })
-            } catch { /* swallow */ }
+            } catch {
+                /* swallow */
+            }
 
             expect(rolledBack).toBe(true)
         })
@@ -986,7 +1032,8 @@ describe(ctx.label, () => {
                 })
             })
 
-            const savedOrganizations = await connection.selectFrom(tOrganization)
+            const savedOrganizations = await connection
+                .selectFrom(tOrganization)
                 .where(tOrganization.name.equals('Top Organization'))
                 .selectCountAll()
                 .executeSelectOne()
@@ -1016,7 +1063,8 @@ describe(ctx.label, () => {
                 })
             })
 
-            const savedOrganizations = await connection.selectFrom(tOrganization)
+            const savedOrganizations = await connection
+                .selectFrom(tOrganization)
                 .where(tOrganization.name.equals('Top Organization'))
                 .selectCountAll()
                 .executeSelectOne()
@@ -1071,7 +1119,8 @@ describe(ctx.label, () => {
                 caught = e
             }
 
-            const savedOrganizations = await connection.selectFrom(tOrganization)
+            const savedOrganizations = await connection
+                .selectFrom(tOrganization)
                 .where(tOrganization.name.equals('Top Organization'))
                 .selectCountAll()
                 .executeSelectOne()

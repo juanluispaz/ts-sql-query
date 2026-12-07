@@ -17,14 +17,16 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { tIssueWorklog, tProjectRelease, vProjectOverview, vReleaseOverview, type ReleaseChannel, type WorklogActivity} from '../../domain/connection.js'
+import { tIssueWorklog, tProjectRelease, vProjectOverview, vReleaseOverview, type ReleaseChannel, type WorklogActivity } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 import { sync } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('table-optional-virtual-column-and-adapter', async () => {
         // Worklog 1 has activity 'coding'. `activityUpper` (optional virtual)
@@ -33,16 +35,21 @@ describe(ctx.label, () => {
         // applied on the way out, so only `activityTagged` gets the brackets.
         ctx.mockNext({ id: 1, activityUpper: 'CODING', activityTagged: 'CODING' })
         const expected = { id: 1, activityUpper: 'CODING', activityTagged: '[CODING]' }
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id:            tIssueWorklog.id,
-                activityUpper:  tIssueWorklog.activityUpper,
-                activityTagged: tIssueWorklog.activityTagged,
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    activityUpper: tIssueWorklog.activityUpper,
+                    activityTagged: tIssueWorklog.activityTagged,
+                })
+                .executeSelectOne(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, upper(activity) as activityUpper, upper(activity) as activityTagged from issue_worklog where id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, upper(activity) as activityUpper, upper(activity) as activityTagged from issue_worklog where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -57,13 +64,16 @@ describe(ctx.label, () => {
         // the View upper-cases it → '1.3.0-BETA.1'.
         const expected = { id: 2, versionUpperOptional: '1.3.0-BETA.1' }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(2))
-            .select({
-                id:                  vReleaseOverview.id,
-                versionUpperOptional: vReleaseOverview.versionUpperOptional,
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(2))
+                .select({
+                    id: vReleaseOverview.id,
+                    versionUpperOptional: vReleaseOverview.versionUpperOptional,
+                })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, upper(version) as versionUpperOptional from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -89,10 +99,7 @@ describe(ctx.label, () => {
         const expected = { nameUpper: 'MARKETING SITE' }
         ctx.mockNext(expected)
 
-        const row = sync(ctx.conn.selectFrom(vpo)
-            .where(vpo.id.equals(1))
-            .select({ nameUpper: vpo.nameUpper })
-            .executeSelectOne())
+        const row = sync(ctx.conn.selectFrom(vpo).where(vpo.id.equals(1)).select({ nameUpper: vpo.nameUpper }).executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select upper(po.name) as nameUpper from project_overview as po where po.id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -111,13 +118,16 @@ describe(ctx.label, () => {
         // branded IntegersType projects as a plain `number`.
         const expected = { id: 1, cents: 100 }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id:    tIssueWorklog.id,
-                cents: tIssueWorklog.centsFromId,
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    cents: tIssueWorklog.centsFromId,
+                })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, id * 100 as cents from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -136,13 +146,16 @@ describe(ctx.label, () => {
         // optional branded IntegersType projects as `cents?: number`.
         const expected = { id: 1, cents: 100 }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id:    tIssueWorklog.id,
-                cents: tIssueWorklog.centsFromIdOptional,
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    cents: tIssueWorklog.centsFromIdOptional,
+                })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, id * 100 as cents from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -162,13 +175,16 @@ describe(ctx.label, () => {
         // string-literal union `WorklogActivity`.
         const expected = { id: 1, act: 'coding' as WorklogActivity }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id:  tIssueWorklog.id,
-                act: tIssueWorklog.activityCustomKind,
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    act: tIssueWorklog.activityCustomKind,
+                })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, lower(activity) as act from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -188,13 +204,16 @@ describe(ctx.label, () => {
         // form — the adapter only transforms the value on read.
         ctx.mockNext({ id: 1, cents: 100 })
         const expected = { id: 1, cents: 1100 }
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id:    tIssueWorklog.id,
-                cents: tIssueWorklog.centsFromIdTagged,
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    cents: tIssueWorklog.centsFromIdTagged,
+                })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, id * 100 as cents from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -213,13 +232,16 @@ describe(ctx.label, () => {
         // as a plain `number`.
         const expected = { id: 2, cents: 20 }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(2))
-            .select({
-                id:    vReleaseOverview.id,
-                cents: vReleaseOverview.centsFromId,
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(2))
+                .select({
+                    id: vReleaseOverview.id,
+                    cents: vReleaseOverview.centsFromId,
+                })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, id * 10 as cents from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -238,13 +260,16 @@ describe(ctx.label, () => {
         // Projects as `cents?: number`.
         const expected = { id: 2, cents: 20 }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(2))
-            .select({
-                id:    vReleaseOverview.id,
-                cents: vReleaseOverview.centsFromIdOptional,
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(2))
+                .select({
+                    id: vReleaseOverview.id,
+                    cents: vReleaseOverview.centsFromIdOptional,
+                })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, id * 10 as cents from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -265,13 +290,16 @@ describe(ctx.label, () => {
         // as `cents?: number`.
         ctx.mockNext({ id: 1, cents: 100 })
         const expected = { id: 1, cents: 1100 }
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id:    tIssueWorklog.id,
-                cents: tIssueWorklog.centsFromIdOptionalTagged,
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    cents: tIssueWorklog.centsFromIdOptionalTagged,
+                })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, id * 100 as cents from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -295,10 +323,13 @@ describe(ctx.label, () => {
     test('worklog-boolean-virtual-required', async () => {
         const expected = { id: 1, v: true }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({ id: tIssueWorklog.id, v: tIssueWorklog.booleanVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({ id: tIssueWorklog.id, v: tIssueWorklog.booleanVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, billable as v from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -313,10 +344,13 @@ describe(ctx.label, () => {
     test('worklog-boolean-virtual-optional', async () => {
         const expected = { id: 1, v: true }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({ id: tIssueWorklog.id, v: tIssueWorklog.booleanVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({ id: tIssueWorklog.id, v: tIssueWorklog.booleanVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, billable as v from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -331,10 +365,13 @@ describe(ctx.label, () => {
     test('worklog-bigint-virtual-required', async () => {
         const expected = { id: 1, v: 1n }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({ id: tIssueWorklog.id, v: tIssueWorklog.bigintVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({ id: tIssueWorklog.id, v: tIssueWorklog.bigintVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, id as v from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -349,10 +386,13 @@ describe(ctx.label, () => {
     test('worklog-bigint-virtual-optional', async () => {
         const expected = { id: 1, v: 5400000n }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({ id: tIssueWorklog.id, v: tIssueWorklog.bigintVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({ id: tIssueWorklog.id, v: tIssueWorklog.bigintVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, duration_ms as v from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -367,10 +407,13 @@ describe(ctx.label, () => {
     test('worklog-double-virtual-required', async () => {
         const expected = { id: 1, v: 200 }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({ id: tIssueWorklog.id, v: tIssueWorklog.doubleVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({ id: tIssueWorklog.id, v: tIssueWorklog.doubleVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, billed_amount as v from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -385,10 +428,13 @@ describe(ctx.label, () => {
     test('worklog-double-virtual-optional', async () => {
         const expected = { id: 1, v: 5400000 }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({ id: tIssueWorklog.id, v: tIssueWorklog.doubleVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({ id: tIssueWorklog.id, v: tIssueWorklog.doubleVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, duration_ms as v from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -403,10 +449,13 @@ describe(ctx.label, () => {
     test('worklog-local-date-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 2, 4, 10, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({ id: tIssueWorklog.id, v: tIssueWorklog.localDateVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({ id: tIssueWorklog.id, v: tIssueWorklog.localDateVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, work_date as v from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -421,10 +470,13 @@ describe(ctx.label, () => {
     test('worklog-local-date-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 2, 4, 10, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({ id: tIssueWorklog.id, v: tIssueWorklog.localDateVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({ id: tIssueWorklog.id, v: tIssueWorklog.localDateVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, work_date as v from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -439,10 +491,13 @@ describe(ctx.label, () => {
     test('worklog-local-time-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(1970, 0, 1, 9, 15, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({ id: tIssueWorklog.id, v: tIssueWorklog.localTimeVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({ id: tIssueWorklog.id, v: tIssueWorklog.localTimeVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, started_at as v from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -457,10 +512,13 @@ describe(ctx.label, () => {
     test('worklog-local-time-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(1970, 0, 1, 9, 15, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({ id: tIssueWorklog.id, v: tIssueWorklog.localTimeVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({ id: tIssueWorklog.id, v: tIssueWorklog.localTimeVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, started_at as v from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -475,10 +533,13 @@ describe(ctx.label, () => {
     test('worklog-int-virtual-required', async () => {
         const expected = { id: 1, v: 2 }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({ id: tIssueWorklog.id, v: tIssueWorklog.intVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({ id: tIssueWorklog.id, v: tIssueWorklog.intVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, id + 1 as v from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -493,10 +554,13 @@ describe(ctx.label, () => {
     test('worklog-int-virtual-optional', async () => {
         const expected = { id: 1, v: 90 }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({ id: tIssueWorklog.id, v: tIssueWorklog.intVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({ id: tIssueWorklog.id, v: tIssueWorklog.intVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, minutes as v from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -511,10 +575,13 @@ describe(ctx.label, () => {
     test('worklog-own-double-virtual-required', async () => {
         const expected = { id: 1, v: 200 }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({ id: tIssueWorklog.id, v: tIssueWorklog.ownDoubleVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({ id: tIssueWorklog.id, v: tIssueWorklog.ownDoubleVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, billed_amount as v from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -529,10 +596,13 @@ describe(ctx.label, () => {
     test('worklog-own-double-virtual-optional', async () => {
         const expected = { id: 1, v: 200 }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({ id: tIssueWorklog.id, v: tIssueWorklog.ownDoubleVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({ id: tIssueWorklog.id, v: tIssueWorklog.ownDoubleVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, billed_amount as v from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -547,10 +617,13 @@ describe(ctx.label, () => {
     test('release-own-comparable-virtual-required', async () => {
         const expected = { id: 1, v: '1.2.0' }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({ id: tProjectRelease.id, v: tProjectRelease.ownComparableVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({ id: tProjectRelease.id, v: tProjectRelease.ownComparableVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, version as v from project_release where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -565,10 +638,13 @@ describe(ctx.label, () => {
     test('release-own-comparable-virtual-optional', async () => {
         const expected = { id: 1, v: '1.2.0' }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({ id: tProjectRelease.id, v: tProjectRelease.ownComparableVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({ id: tProjectRelease.id, v: tProjectRelease.ownComparableVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, version as v from project_release where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -583,10 +659,13 @@ describe(ctx.label, () => {
     test('release-own-virtual-required', async () => {
         const expected = { id: 1, v: 'stable' }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({ id: tProjectRelease.id, v: tProjectRelease.ownVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({ id: tProjectRelease.id, v: tProjectRelease.ownVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, channel as v from project_release where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -601,10 +680,13 @@ describe(ctx.label, () => {
     test('release-own-virtual-optional', async () => {
         const expected = { id: 1, v: 'stable' }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({ id: tProjectRelease.id, v: tProjectRelease.ownVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({ id: tProjectRelease.id, v: tProjectRelease.ownVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, channel as v from project_release where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -619,10 +701,13 @@ describe(ctx.label, () => {
     test('release-own-uuid-virtual-required', async () => {
         const expected = { id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({ id: tProjectRelease.id, v: tProjectRelease.ownUuidVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({ id: tProjectRelease.id, v: tProjectRelease.ownUuidVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, signing_key as v from project_release where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -637,10 +722,13 @@ describe(ctx.label, () => {
     test('release-own-uuid-virtual-optional', async () => {
         const expected = { id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({ id: tProjectRelease.id, v: tProjectRelease.ownUuidVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({ id: tProjectRelease.id, v: tProjectRelease.ownUuidVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, signing_key as v from project_release where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -655,10 +743,13 @@ describe(ctx.label, () => {
     test('release-own-local-date-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalDateVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalDateVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, released_on as v from project_release where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -673,10 +764,13 @@ describe(ctx.label, () => {
     test('release-own-local-date-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalDateVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalDateVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, released_on as v from project_release where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -691,10 +785,13 @@ describe(ctx.label, () => {
     test('release-own-local-time-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalTimeVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalTimeVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cutoff_time as v from project_release where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -709,10 +806,13 @@ describe(ctx.label, () => {
     test('release-own-local-time-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalTimeVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalTimeVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cutoff_time as v from project_release where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -727,10 +827,13 @@ describe(ctx.label, () => {
     test('release-own-local-date-time-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalDateTimeVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalDateTimeVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, published_at as v from project_release where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -745,10 +848,13 @@ describe(ctx.label, () => {
     test('release-own-local-date-time-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 14, 12, 30, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalDateTimeVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalDateTimeVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, signed_off_at as v from project_release where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -763,10 +869,13 @@ describe(ctx.label, () => {
     test('release-uuid-virtual-required', async () => {
         const expected = { id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({ id: tProjectRelease.id, v: tProjectRelease.uuidVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({ id: tProjectRelease.id, v: tProjectRelease.uuidVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, signing_key as v from project_release where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -781,10 +890,13 @@ describe(ctx.label, () => {
     test('release-uuid-virtual-optional', async () => {
         const expected = { id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({ id: tProjectRelease.id, v: tProjectRelease.uuidVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({ id: tProjectRelease.id, v: tProjectRelease.uuidVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, signing_key as v from project_release where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -799,10 +911,13 @@ describe(ctx.label, () => {
     test('release-local-date-time-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({ id: tProjectRelease.id, v: tProjectRelease.localDateTimeVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({ id: tProjectRelease.id, v: tProjectRelease.localDateTimeVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, published_at as v from project_release where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -817,10 +932,13 @@ describe(ctx.label, () => {
     test('release-local-date-time-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 14, 12, 30, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.id.equals(1))
-            .select({ id: tProjectRelease.id, v: tProjectRelease.localDateTimeVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .select({ id: tProjectRelease.id, v: tProjectRelease.localDateTimeVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, signed_off_at as v from project_release where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -835,10 +953,13 @@ describe(ctx.label, () => {
     test('view-boolean-virtual-required', async () => {
         const expected = { id: 1, v: true }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.booleanVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.booleanVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, is_signed as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -853,10 +974,13 @@ describe(ctx.label, () => {
     test('view-boolean-virtual-optional', async () => {
         const expected = { id: 1, v: true }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.booleanVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.booleanVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, is_signed as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -871,10 +995,13 @@ describe(ctx.label, () => {
     test('view-bigint-virtual-required', async () => {
         const expected = { id: 1, v: 1n }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.bigintVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.bigintVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, id as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -889,10 +1016,13 @@ describe(ctx.label, () => {
     test('view-bigint-virtual-optional', async () => {
         const expected = { id: 1, v: 4200000042n }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.bigintVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.bigintVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, download_count as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -907,10 +1037,13 @@ describe(ctx.label, () => {
     test('view-double-virtual-required', async () => {
         const expected = { id: 1, v: 4.5 }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.doubleVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.doubleVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, avg_rating as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -925,10 +1058,13 @@ describe(ctx.label, () => {
     test('view-double-virtual-optional', async () => {
         const expected = { id: 1, v: 4.5 }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.doubleVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.doubleVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, avg_rating as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -943,10 +1079,13 @@ describe(ctx.label, () => {
     test('view-uuid-virtual-required', async () => {
         const expected = { id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.uuidVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.uuidVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, signing_uuid as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -961,10 +1100,13 @@ describe(ctx.label, () => {
     test('view-uuid-virtual-optional', async () => {
         const expected = { id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.uuidVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.uuidVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, signing_uuid as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -979,10 +1121,13 @@ describe(ctx.label, () => {
     test('view-local-date-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.localDateVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.localDateVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, release_day_plain as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -997,10 +1142,13 @@ describe(ctx.label, () => {
     test('view-local-date-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.localDateVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.localDateVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, release_day_plain as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1015,10 +1163,13 @@ describe(ctx.label, () => {
     test('view-local-time-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.localTimeVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.localTimeVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cutoff_plain as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1033,10 +1184,13 @@ describe(ctx.label, () => {
     test('view-local-time-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.localTimeVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.localTimeVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cutoff_plain as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1051,10 +1205,13 @@ describe(ctx.label, () => {
     test('view-local-date-time-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.localDateTimeVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.localDateTimeVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, published_stamp_plain as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1069,10 +1226,13 @@ describe(ctx.label, () => {
     test('view-local-date-time-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 14, 12, 30, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.localDateTimeVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.localDateTimeVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, signed_off_at as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1087,10 +1247,13 @@ describe(ctx.label, () => {
     test('view-int-virtual-required', async () => {
         const expected = { id: 1, v: 2 }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.intVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.intVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, id + 1 as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1105,10 +1268,13 @@ describe(ctx.label, () => {
     test('view-int-virtual-optional', async () => {
         const expected = { id: 1, v: 1 }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.intVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.intVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, id as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1123,10 +1289,13 @@ describe(ctx.label, () => {
     test('view-own-comparable-virtual-required', async () => {
         const expected = { id: 1, v: '1.2.0' }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownComparableVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownComparableVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, version as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1141,10 +1310,13 @@ describe(ctx.label, () => {
     test('view-own-comparable-virtual-optional', async () => {
         const expected = { id: 1, v: '1.2.0' }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownComparableVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownComparableVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, version as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1159,10 +1331,13 @@ describe(ctx.label, () => {
     test('view-own-uuid-virtual-required', async () => {
         const expected = { id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownUuidVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownUuidVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, signing_uuid as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1177,10 +1352,13 @@ describe(ctx.label, () => {
     test('view-own-uuid-virtual-optional', async () => {
         const expected = { id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownUuidVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownUuidVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, signing_uuid as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1195,10 +1373,13 @@ describe(ctx.label, () => {
     test('view-own-local-date-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalDateVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalDateVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, release_day_plain as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1213,10 +1394,13 @@ describe(ctx.label, () => {
     test('view-own-local-date-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalDateVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalDateVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, release_day_plain as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1231,10 +1415,13 @@ describe(ctx.label, () => {
     test('view-own-local-time-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalTimeVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalTimeVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cutoff_plain as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1249,10 +1436,13 @@ describe(ctx.label, () => {
     test('view-own-local-time-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalTimeVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalTimeVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cutoff_plain as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1267,10 +1457,13 @@ describe(ctx.label, () => {
     test('view-own-local-date-time-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalDateTimeVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalDateTimeVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, published_stamp_plain as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1285,10 +1478,13 @@ describe(ctx.label, () => {
     test('view-own-local-date-time-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 14, 12, 30, 0)) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalDateTimeVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalDateTimeVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, signed_off_at as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1303,10 +1499,13 @@ describe(ctx.label, () => {
     test('view-own-double-virtual-required', async () => {
         const expected = { id: 1, v: 4.5 }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownDoubleVirtual })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownDoubleVirtual })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, avg_rating as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1321,10 +1520,13 @@ describe(ctx.label, () => {
     test('view-own-double-virtual-optional', async () => {
         const expected = { id: 1, v: 4.5 }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownDoubleVirtualOptional })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownDoubleVirtualOptional })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, avg_rating as v from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -1335,5 +1537,4 @@ describe(ctx.label, () => {
         assertType<Exact<typeof row, { id: number; v?: number }>>()
         expect(row).toEqual(expected)
     })
-
 })

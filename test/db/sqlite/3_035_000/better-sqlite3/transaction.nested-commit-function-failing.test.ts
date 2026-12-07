@@ -8,7 +8,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('the-outer-transaction-goes-on', async () => {
         // MOCK-ONLY: nested transactions depend on the query runner, and the mock offers them on every connector.
@@ -17,11 +19,15 @@ describe(ctx.label, () => {
         const events: string[] = []
 
         await conn.beginTransaction()
-        conn.executeAfterNextCommit(() => { events.push('outer') })
+        conn.executeAfterNextCommit(() => {
+            events.push('outer')
+        })
         conn.getTransactionMetadata().set('level', 'outer')
 
         await conn.beginTransaction()
-        conn.executeAfterNextCommit(() => { throw new Error('inner failure') })
+        conn.executeAfterNextCommit(() => {
+            throw new Error('inner failure')
+        })
         let caught: unknown
         try {
             await conn.commit()
@@ -31,7 +37,9 @@ describe(ctx.label, () => {
         expect(caught).toBeInstanceOf(TsSqlQueryExecutionError)
 
         expect(conn.getTransactionMetadata().get('level')).toBe('outer')
-        conn.executeAfterNextCommit(() => { events.push('outer 2') })
+        conn.executeAfterNextCommit(() => {
+            events.push('outer 2')
+        })
         await conn.commit()
         expect(events).toEqual(['outer', 'outer 2'])
         expect(conn.isTransactionActive()).toBe(false)

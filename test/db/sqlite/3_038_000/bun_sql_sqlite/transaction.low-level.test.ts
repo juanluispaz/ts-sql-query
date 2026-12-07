@@ -32,7 +32,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('low-level-rollback-undoes-insert', async () => {
         // Insert a sentinel inside a manually-managed transaction,
@@ -53,17 +55,12 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             await connection.beginTransaction()
             try {
-                await connection.insertInto(tOrganization)
-                    .values({ name: 'About to roll back', plan: 'free' })
-                    .returningLastInsertedId()
-                    .executeInsert()
+                await connection.insertInto(tOrganization).values({ name: 'About to roll back', plan: 'free' }).returningLastInsertedId().executeInsert()
             } finally {
                 await connection.rollback()
             }
 
-            const remaining = await connection.selectFrom(tOrganization)
-                .selectOneColumn(connection.count(tOrganization.id))
-                .executeSelectOne()
+            const remaining = await connection.selectFrom(tOrganization).selectOneColumn(connection.count(tOrganization.id)).executeSelectOne()
 
             // Seed has 2 organizations. The rolled-back insert must
             // not show up.
@@ -169,9 +166,15 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             await connection.beginTransaction()
             try {
-                connection.executeAfterNextCommit(() => { order.push('first') })
-                connection.executeAfterNextCommit(() => { order.push('second') })
-                connection.executeAfterNextCommit(() => { order.push('third') })
+                connection.executeAfterNextCommit(() => {
+                    order.push('first')
+                })
+                connection.executeAfterNextCommit(() => {
+                    order.push('second')
+                })
+                connection.executeAfterNextCommit(() => {
+                    order.push('third')
+                })
                 await connection.commit()
             } catch (e) {
                 await connection.rollback()

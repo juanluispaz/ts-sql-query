@@ -79,14 +79,19 @@ const keepingTheQuery: TypeAdapter = {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('the-metadata-a-type-adapter-keeps-goes-with-its-parameter', async () => {
         ctx.mockNext([{ id: 1 }])
-        const rows = sync(ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(ctx.conn.const(1, 'int', keepingTheValue)))
-            .select({ id: tProject.id })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProject)
+                .where(tProject.id.equals(ctx.conn.const(1, 'int', keepingTheValue)))
+                .select({ id: tProject.id })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -101,10 +106,13 @@ describe(ctx.label, () => {
 
     test('force-type-cast-of-a-type-adapter-goes-with-its-parameter', async () => {
         ctx.mockNext([{ id: 1 }])
-        const rows = sync(ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(ctx.conn.const(1, 'int', typingItsParameter)))
-            .select({ id: tProject.id })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProject)
+                .where(tProject.id.equals(ctx.conn.const(1, 'int', typingItsParameter)))
+                .select({ id: tProject.id })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -119,11 +127,18 @@ describe(ctx.label, () => {
     test('the-placeholder-context-has-the-parameter-and-what-was-kept-of-it', async () => {
         seenByThePlaceholder.length = 0
         ctx.mockNext([{ id: 1 }, { id: 2 }])
-        const rows = sync(ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(ctx.conn.const(1, 'int', readingThePlaceholderContext)).or(tProject.id.equals(ctx.conn.const(2, 'int', readingThePlaceholderContext))))
-            .select({ id: tProject.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProject)
+                .where(
+                    tProject.id
+                        .equals(ctx.conn.const(1, 'int', readingThePlaceholderContext))
+                        .or(tProject.id.equals(ctx.conn.const(2, 'int', readingThePlaceholderContext))),
+                )
+                .select({ id: tProject.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project where id = ?1 or id = ?2 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -132,16 +147,22 @@ describe(ctx.label, () => {
           ]
         `)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
-        expect(rows.map(row => row.id)).toEqual([1, 2])
-        expect(seenByThePlaceholder).toEqual([[0, false, 'value 1'], [1, false, 'value 2']])
+        expect(rows.map((row) => row.id)).toEqual([1, 2])
+        expect(seenByThePlaceholder).toEqual([
+            [0, false, 'value 1'],
+            [1, false, 'value 2'],
+        ])
     })
 
     test('the-metadata-a-type-adapter-keeps-of-the-query', async () => {
         ctx.mockNext([{ id: 1, two: 2 }])
-        const rows = sync(ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(ctx.conn.const(1, 'int', keepingTheQuery)))
-            .select({ id: tProject.id, two: ctx.conn.const(2, 'int', keepingTheQuery) })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProject)
+                .where(tProject.id.equals(ctx.conn.const(1, 'int', keepingTheQuery)))
+                .select({ id: tProject.id, two: ctx.conn.const(2, 'int', keepingTheQuery) })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ?1 as two from project where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -149,9 +170,11 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{ id: number, two: number }>>>()
+        assertType<Exact<typeof rows, Array<{ id: number; two: number }>>>()
         expect(rows).toEqual([{ id: 1, two: 2 }])
         // What the transforms only looked at isn't kept
-        expect(getQueryContext(ctx.lastSql, ctx.lastParams).getMetadata(seenInTheQuery)).toMatchInlineSnapshot(`"sent 2 | placeholder 0 | projection resultColumn | sent 1 | placeholder 1"`)
+        expect(getQueryContext(ctx.lastSql, ctx.lastParams).getMetadata(seenInTheQuery)).toMatchInlineSnapshot(
+            `"sent 2 | placeholder 0 | projection resultColumn | sent 1 | placeholder 1"`,
+        )
     })
 })

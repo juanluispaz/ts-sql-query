@@ -10,16 +10,14 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('not-equals', async () => {
         const expected = [{ id: 2 }, { id: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.notEquals('open'))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.status.notEquals('open')).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where status <> ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -33,11 +31,7 @@ describe(ctx.label, () => {
     test('greater-than', async () => {
         const expected = [{ id: 3 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.priority.greaterThan(2))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.priority.greaterThan(2)).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority > ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -51,11 +45,7 @@ describe(ctx.label, () => {
     test('less-than-or-equals', async () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.priority.lessOrEqual(2))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.priority.lessOrEqual(2)).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority <= ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -69,11 +59,7 @@ describe(ctx.label, () => {
     test('between-inclusive', async () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.priority.between(1, 2))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.priority.between(1, 2)).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority between ?1 and ?2 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -88,7 +74,8 @@ describe(ctx.label, () => {
     test('in-array', async () => {
         const expected = [{ id: 1 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.status.in(['open', 'closed']))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -107,7 +94,8 @@ describe(ctx.label, () => {
     test('not-in-array', async () => {
         const expected = [{ id: 2 }, { id: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.status.notIn(['open']))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -125,11 +113,7 @@ describe(ctx.label, () => {
     test('is-null', async () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
-            .where(tProject.archivedAt.isNull())
-            .select({ id: tProject.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tProject).where(tProject.archivedAt.isNull()).select({ id: tProject.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project where archived_at is null order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number }>>>()
@@ -139,11 +123,7 @@ describe(ctx.label, () => {
     test('is-not-null', async () => {
         const expected = [{ id: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
-            .where(tProject.archivedAt.isNotNull())
-            .select({ id: tProject.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tProject).where(tProject.archivedAt.isNotNull()).select({ id: tProject.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project where archived_at is not null order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number }>>>()
@@ -156,11 +136,7 @@ describe(ctx.label, () => {
         // boolean param. `priority = ? and true` keeps the priority=2 rows.
         const expected = [{ id: 1 }, { id: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.priority.equals(2).and(true))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.priority.equals(2).and(true)).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority = ?1 and ?2 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -177,11 +153,7 @@ describe(ctx.label, () => {
         // `priority = ? or false` keeps just the priority=2 rows.
         const expected = [{ id: 1 }, { id: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.priority.equals(2).or(false))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.priority.equals(2).or(false)).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority = ?1 or ?2 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -191,4 +163,5 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof result, Array<{ id: number }>>>()
         expect(result).toEqual(expected)
-    })})
+    })
+})

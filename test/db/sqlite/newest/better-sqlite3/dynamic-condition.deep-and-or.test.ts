@@ -17,21 +17,23 @@ import { tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 type IssueFilter = DynamicCondition<{
-    id:       'int',
-    status:   'string',
-    priority: 'int',
+    id: 'int'
+    status: 'string'
+    priority: 'int'
 }>
 
 const selectFields = {
-    id:       tIssue.id,
-    status:   tIssue.status,
+    id: tIssue.id,
+    status: tIssue.status,
     priority: tIssue.priority,
 }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('dynamic-condition-and-of-or-and-column-filter', async () => {
         // `and: [<column filter>, { or: [...] }]` - one outer AND
@@ -39,15 +41,10 @@ describe(ctx.label, () => {
         ctx.mockNext([])
         const connection = ctx.conn
         const filter: IssueFilter = {
-            and: [
-                { status: { equals: 'open' } },
-                { or: [
-                    { priority: { greaterOrEqual: 3 } },
-                    { id:       { in: [1, 2] } },
-                ] },
-            ],
+            and: [{ status: { equals: 'open' } }, { or: [{ priority: { greaterOrEqual: 3 } }, { id: { in: [1, 2] } }] }],
         }
-        await connection.selectFrom(tIssue)
+        await connection
+            .selectFrom(tIssue)
             .where(connection.dynamicConditionFor(selectFields).withValues(filter))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -69,15 +66,10 @@ describe(ctx.label, () => {
         ctx.mockNext([])
         const connection = ctx.conn
         const filter: IssueFilter = {
-            or: [
-                { and: [
-                    { status:   { equals: 'open' } },
-                    { priority: { equals: 3      } },
-                ] },
-                { not: { status: { equals: 'closed' } } },
-            ],
+            or: [{ and: [{ status: { equals: 'open' } }, { priority: { equals: 3 } }] }, { not: { status: { equals: 'closed' } } }],
         }
-        await connection.selectFrom(tIssue)
+        await connection
+            .selectFrom(tIssue)
             .where(connection.dynamicConditionFor(selectFields).withValues(filter))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -100,15 +92,10 @@ describe(ctx.label, () => {
         ctx.mockNext([])
         const connection = ctx.conn
         const filter: IssueFilter = {
-            and: [
-                { or: [
-                    { not: { status: { equals: 'closed' } } },
-                    { id:  { greaterThan: 100 } },
-                ] },
-                { priority: { lessOrEqual: 2 } },
-            ],
+            and: [{ or: [{ not: { status: { equals: 'closed' } } }, { id: { greaterThan: 100 } }] }, { priority: { lessOrEqual: 2 } }],
         }
-        await connection.selectFrom(tIssue)
+        await connection
+            .selectFrom(tIssue)
             .where(connection.dynamicConditionFor(selectFields).withValues(filter))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -130,7 +117,8 @@ describe(ctx.label, () => {
         ctx.mockNext([])
         const connection = ctx.conn
         const filter: IssueFilter = { and: [] }
-        await connection.selectFrom(tIssue)
+        await connection
+            .selectFrom(tIssue)
             .where(connection.dynamicConditionFor(selectFields).withValues(filter))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -147,12 +135,10 @@ describe(ctx.label, () => {
         ctx.mockNext([])
         const connection = ctx.conn
         const filter: IssueFilter = {
-            and: [
-                { status:   { equalsIfValue:      undefined } },
-                { priority: { greaterOrEqualIfValue: null  } },
-            ],
+            and: [{ status: { equalsIfValue: undefined } }, { priority: { greaterOrEqualIfValue: null } }],
         }
-        await connection.selectFrom(tIssue)
+        await connection
+            .selectFrom(tIssue)
             .where(connection.dynamicConditionFor(selectFields).withValues(filter))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -170,13 +156,10 @@ describe(ctx.label, () => {
         ctx.mockNext([])
         const connection = ctx.conn
         const filter: IssueFilter = {
-            or: [
-                { status:   { equals: 'open' } },
-                { priority: { equalsIfValue: undefined } },
-                { id:       { equals: 42     } },
-            ],
+            or: [{ status: { equals: 'open' } }, { priority: { equalsIfValue: undefined } }, { id: { equals: 42 } }],
         }
-        const rows = await connection.selectFrom(tIssue)
+        const rows = await connection
+            .selectFrom(tIssue)
             .where(connection.dynamicConditionFor(selectFields).withValues(filter))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -203,12 +186,10 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const includeStatus: boolean = false
         const filter: IssueFilter = {
-            and: [
-                { id: { equals: 1 } },
-                includeStatus ? { status: { equals: 'open' } } : undefined,
-            ],
+            and: [{ id: { equals: 1 } }, includeStatus ? { status: { equals: 'open' } } : undefined],
         }
-        const rows = await connection.selectFrom(tIssue)
+        const rows = await connection
+            .selectFrom(tIssue)
             .where(connection.dynamicConditionFor(selectFields).withValues(filter))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -223,5 +204,4 @@ describe(ctx.label, () => {
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
         expect(rows).toEqual([{ id: 1 }])
     })
-
 })

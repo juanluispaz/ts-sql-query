@@ -29,12 +29,15 @@ function asRow(values: Record<string, { toString(): string }>): Record<string, s
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('with-takes-the-day-to-the-last-of-the-month', async () => {
         ctx.mockNext({ february: '2024-02-29', notLeap: '2023-02-28', april: '2024-04-30', march: '2024-03-31', december: '2024-12-31', first: '2024-01-01' })
         const january31 = ctx.conn.const(Temporal.PlainDate.from('2024-01-31'), 'plainDate')
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
                 february: january31.with({ month: 2 }),
                 notLeap: january31.with({ year: 2023, month: 2 }),
@@ -44,7 +47,9 @@ describe(ctx.label, () => {
                 first: january31.with({ day: 1 }),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select date(printf('%04d-%02d-%02d', cast(strftime('%Y', ?1) as integer), 2, min(cast(strftime('%d', ?2) as integer), cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', ?1) as integer), 2), '+1 months', '-1 days') as integer)))) as february, date(printf('%04d-%02d-%02d', 2023, 2, min(cast(strftime('%d', ?3) as integer), cast(strftime('%d', printf('%04d-%02d-01', 2023, 2), '+1 months', '-1 days') as integer)))) as notLeap, date(printf('%04d-%02d-%02d', cast(strftime('%Y', ?4) as integer), cast(strftime('%m', ?5) as integer), min(31, cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', ?4) as integer), cast(strftime('%m', ?5) as integer)), '+1 months', '-1 days') as integer)))) as april, date(printf('%04d-%02d-%02d', cast(strftime('%Y', ?6) as integer), 3, min(cast(strftime('%d', ?7) as integer), cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', ?6) as integer), 3), '+1 months', '-1 days') as integer)))) as march, date(printf('%04d-%02d-%02d', cast(strftime('%Y', ?8) as integer), 12, min(cast(strftime('%d', ?9) as integer), cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', ?8) as integer), 12), '+1 months', '-1 days') as integer)))) as december, date(printf('%04d-%02d-%02d', cast(strftime('%Y', ?10) as integer), cast(strftime('%m', ?11) as integer), 1)) as first"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select date(printf('%04d-%02d-%02d', cast(strftime('%Y', ?1) as integer), 2, min(cast(strftime('%d', ?2) as integer), cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', ?1) as integer), 2), '+1 months', '-1 days') as integer)))) as february, date(printf('%04d-%02d-%02d', 2023, 2, min(cast(strftime('%d', ?3) as integer), cast(strftime('%d', printf('%04d-%02d-01', 2023, 2), '+1 months', '-1 days') as integer)))) as notLeap, date(printf('%04d-%02d-%02d', cast(strftime('%Y', ?4) as integer), cast(strftime('%m', ?5) as integer), min(31, cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', ?4) as integer), cast(strftime('%m', ?5) as integer)), '+1 months', '-1 days') as integer)))) as april, date(printf('%04d-%02d-%02d', cast(strftime('%Y', ?6) as integer), 3, min(cast(strftime('%d', ?7) as integer), cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', ?6) as integer), 3), '+1 months', '-1 days') as integer)))) as march, date(printf('%04d-%02d-%02d', cast(strftime('%Y', ?8) as integer), 12, min(cast(strftime('%d', ?9) as integer), cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', ?8) as integer), 12), '+1 months', '-1 days') as integer)))) as december, date(printf('%04d-%02d-%02d', cast(strftime('%Y', ?10) as integer), cast(strftime('%m', ?11) as integer), 1)) as first"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "2024-01-31",
@@ -60,14 +65,34 @@ describe(ctx.label, () => {
             "2024-01-31",
           ]
         `)
-        assertType<Exact<typeof row, { february: Temporal.PlainDate; notLeap: Temporal.PlainDate; april: Temporal.PlainDate; march: Temporal.PlainDate; december: Temporal.PlainDate; first: Temporal.PlainDate }>>()
-        expect([row.february, row.notLeap, row.april, row.march, row.december, row.first].map(String)).toEqual(['2024-02-29', '2023-02-28', '2024-04-30', '2024-03-31', '2024-12-31', '2024-01-01'])
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    february: Temporal.PlainDate
+                    notLeap: Temporal.PlainDate
+                    april: Temporal.PlainDate
+                    march: Temporal.PlainDate
+                    december: Temporal.PlainDate
+                    first: Temporal.PlainDate
+                }
+            >
+        >()
+        expect([row.february, row.notLeap, row.april, row.march, row.december, row.first].map(String)).toEqual([
+            '2024-02-29',
+            '2023-02-28',
+            '2024-04-30',
+            '2024-03-31',
+            '2024-12-31',
+            '2024-01-01',
+        ])
     })
 
     test('with-of-a-time-takes-each-field-to-its-range', async () => {
         ctx.mockNext({ lastHour: '23:20:30.123', minuteZero: '10:00:30.123', millisecond: '10:20:30.005', wholeMinute: '10:20:00' })
         const time = ctx.conn.const(Temporal.PlainTime.from('10:20:30.123'), 'plainTime')
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
                 lastHour: time.with({ hour: 25 }),
                 minuteZero: time.with({ minute: -1 }),
@@ -75,7 +100,9 @@ describe(ctx.label, () => {
                 wholeMinute: time.with({ second: 0, millisecond: 0, microsecond: 0, nanosecond: 0 }),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select strftime('%H:%M:%f', ?1, ((23 - cast(strftime('%H', ?2) as integer)) * 3600) || ' seconds') as lastHour, strftime('%H:%M:%f', ?3, ((0 - cast(strftime('%M', ?4) as integer)) * 60) || ' seconds') as minuteZero, strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', cast(strftime('%H', ?5) as integer), cast(strftime('%M', ?6) as integer), cast(strftime('%S', ?7) as integer), cast((5 * 1000000 + cast((cast(round(strftime('%f', ?8) * 1000) as integer) % 1000) * 1000000 / 1000 as integer) % 1000 * 1000 + (cast(round(strftime('%f', ?8) * 1000) as integer) % 1000) * 1000000 % 1000) / 1000000 as integer))) as millisecond, strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', cast(strftime('%H', ?9) as integer), cast(strftime('%M', ?10) as integer), 0, cast(0 / 1000000 as integer))) as wholeMinute"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select strftime('%H:%M:%f', ?1, ((23 - cast(strftime('%H', ?2) as integer)) * 3600) || ' seconds') as lastHour, strftime('%H:%M:%f', ?3, ((0 - cast(strftime('%M', ?4) as integer)) * 60) || ' seconds') as minuteZero, strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', cast(strftime('%H', ?5) as integer), cast(strftime('%M', ?6) as integer), cast(strftime('%S', ?7) as integer), cast((5 * 1000000 + cast((cast(round(strftime('%f', ?8) * 1000) as integer) % 1000) * 1000000 / 1000 as integer) % 1000 * 1000 + (cast(round(strftime('%f', ?8) * 1000) as integer) % 1000) * 1000000 % 1000) / 1000000 as integer))) as millisecond, strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', cast(strftime('%H', ?9) as integer), cast(strftime('%M', ?10) as integer), 0, cast(0 / 1000000 as integer))) as wholeMinute"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "10:20:30.123",
@@ -90,20 +117,33 @@ describe(ctx.label, () => {
             "10:20:30.123",
           ]
         `)
-        assertType<Exact<typeof row, { lastHour: Temporal.PlainTime; minuteZero: Temporal.PlainTime; millisecond: Temporal.PlainTime; wholeMinute: Temporal.PlainTime }>>()
-        expect([row.lastHour, row.minuteZero, row.millisecond, row.wholeMinute].map(String)).toEqual(['23:20:30.123', '10:00:30.123', '10:20:30.005', '10:20:00'])
+        assertType<
+            Exact<
+                typeof row,
+                { lastHour: Temporal.PlainTime; minuteZero: Temporal.PlainTime; millisecond: Temporal.PlainTime; wholeMinute: Temporal.PlainTime }
+            >
+        >()
+        expect([row.lastHour, row.minuteZero, row.millisecond, row.wholeMinute].map(String)).toEqual([
+            '23:20:30.123',
+            '10:00:30.123',
+            '10:20:30.005',
+            '10:20:00',
+        ])
     })
 
     test('with-of-a-date-and-time', async () => {
         ctx.mockNext({ february: '2024-02-29 00:20:30.5', startOfMonth: '2024-01-01 00:00:00' })
         const moment = ctx.conn.const(Temporal.PlainDateTime.from('2024-01-31T10:20:30.5'), 'plainDateTime')
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
                 february: moment.with({ month: 2, hour: 0 }),
                 startOfMonth: moment.with({ day: 1, hour: 0, minute: 0, second: 0, millisecond: 0 }),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select strftime('%Y-%m-%d %H:%M:%f', printf('%04d-%02d-%02d %02d:%02d:%02d.%03d', cast(strftime('%Y', ?1) as integer), 2, min(cast(strftime('%d', ?2) as integer), cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', ?1) as integer), 2), '+1 months', '-1 days') as integer)), 0, cast(strftime('%M', ?3) as integer), cast(strftime('%S', ?4) as integer), cast((cast(round(strftime('%f', ?5) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) as february, strftime('%Y-%m-%d %H:%M:%f', printf('%04d-%02d-%02d %02d:%02d:%02d.%03d', cast(strftime('%Y', ?6) as integer), cast(strftime('%m', ?7) as integer), 1, 0, 0, 0, cast((0 * 1000000 + cast((cast(round(strftime('%f', ?8) * 1000) as integer) % 1000) * 1000000 / 1000 as integer) % 1000 * 1000 + (cast(round(strftime('%f', ?8) * 1000) as integer) % 1000) * 1000000 % 1000) / 1000000 as integer))) as startOfMonth"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select strftime('%Y-%m-%d %H:%M:%f', printf('%04d-%02d-%02d %02d:%02d:%02d.%03d', cast(strftime('%Y', ?1) as integer), 2, min(cast(strftime('%d', ?2) as integer), cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', ?1) as integer), 2), '+1 months', '-1 days') as integer)), 0, cast(strftime('%M', ?3) as integer), cast(strftime('%S', ?4) as integer), cast((cast(round(strftime('%f', ?5) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) as february, strftime('%Y-%m-%d %H:%M:%f', printf('%04d-%02d-%02d %02d:%02d:%02d.%03d', cast(strftime('%Y', ?6) as integer), cast(strftime('%m', ?7) as integer), 1, 0, 0, 0, cast((0 * 1000000 + cast((cast(round(strftime('%f', ?8) * 1000) as integer) % 1000) * 1000000 / 1000 as integer) % 1000 * 1000 + (cast(round(strftime('%f', ?8) * 1000) as integer) % 1000) * 1000000 % 1000) / 1000000 as integer))) as startOfMonth"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "2024-01-31 10:20:30.500",
@@ -122,7 +162,8 @@ describe(ctx.label, () => {
 
     test('with-of-the-values-of-a-column', async () => {
         ctx.mockNext([{ firstDay: '2024-03-01', oClock: '09:00:00', endOfFebruary: '2024-02-29 12:30:00' }])
-        const rows = await ctx.conn.selectFrom(tColMatrixPlain)
+        const rows = await ctx.conn
+            .selectFrom(tColMatrixPlain)
             .where(tColMatrixPlain.id.equals(1))
             .select({
                 firstDay: tColMatrixPlain.mDate.with({ day: 1 }),
@@ -130,14 +171,16 @@ describe(ctx.label, () => {
                 endOfFebruary: tColMatrixPlain.mDatetime.with({ month: 2, day: 31 }),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer), 1)) as firstDay, strftime('%H:%M:%f', m_time, ((0 - cast(strftime('%M', m_time) as integer)) * 60) || ' seconds') as oClock, strftime('%Y-%m-%d %H:%M:%f', printf('%04d-%02d-%02d %02d:%02d:%02d.%03d', cast(strftime('%Y', m_datetime) as integer), 2, min(31, cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_datetime) as integer), 2), '+1 months', '-1 days') as integer)), cast(strftime('%H', m_datetime) as integer), cast(strftime('%M', m_datetime) as integer), cast(strftime('%S', m_datetime) as integer), cast((cast(round(strftime('%f', m_datetime) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) as endOfFebruary from col_matrix where id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer), 1)) as firstDay, strftime('%H:%M:%f', m_time, ((0 - cast(strftime('%M', m_time) as integer)) * 60) || ' seconds') as oClock, strftime('%Y-%m-%d %H:%M:%f', printf('%04d-%02d-%02d %02d:%02d:%02d.%03d', cast(strftime('%Y', m_datetime) as integer), 2, min(31, cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_datetime) as integer), 2), '+1 months', '-1 days') as integer)), cast(strftime('%H', m_datetime) as integer), cast(strftime('%M', m_datetime) as integer), cast(strftime('%S', m_datetime) as integer), cast((cast(round(strftime('%f', m_datetime) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) as endOfFebruary from col_matrix where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
         assertType<Exact<typeof rows, Array<{ firstDay: Temporal.PlainDate; oClock: Temporal.PlainTime; endOfFebruary: Temporal.PlainDateTime }>>>()
-        expect(rows.map(row => [row.firstDay, row.oClock, row.endOfFebruary].map(String))).toEqual([['2024-03-01', '09:00:00', '2024-02-29T12:30:00']])
+        expect(rows.map((row) => [row.firstDay, row.oClock, row.endOfFebruary].map(String))).toEqual([['2024-03-01', '09:00:00', '2024-02-29T12:30:00']])
     })
 
     // NOT-SUPPORTED: Bun SQL's sqlite adapter exposes neither a user-defined-function API nor its bun:sqlite `Database`, so the functions of the library can't be registered
@@ -223,7 +266,8 @@ describe(ctx.label, () => {
         }
         const query = (conn: typeof ctx.conn) => {
             const negated = conn.const(0, 'int').subtract(tColMatrixPlain.mInt)
-            return conn.selectFrom(tColMatrixPlain)
+            return conn
+                .selectFrom(tColMatrixPlain)
                 .where(tColMatrixPlain.id.equals(1))
                 .select({
                     lastDay: tColMatrixPlain.mDate.with({ day: tColMatrixPlain.mInt }),
@@ -239,7 +283,9 @@ describe(ctx.label, () => {
         }
         ctx.mockNext([asRow(expected)])
         const rows = await query(ctx.conn)
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select case when m_int < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer), min(m_int, cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer)), '+1 months', '-1 days') as integer)))) end as lastDay, case when m_int < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), min(m_int, 12), min(cast(strftime('%d', m_date) as integer), cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_date) as integer), min(m_int, 12)), '+1 months', '-1 days') as integer)))) end as december, date(printf('%04d-%02d-%02d', (m_int + ?1), cast(strftime('%m', m_date) as integer), min(cast(strftime('%d', m_date) as integer), cast(strftime('%d', printf('%04d-%02d-01', (m_int + ?1), cast(strftime('%m', m_date) as integer)), '+1 months', '-1 days') as integer)))) as inYear, strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', max(min(m_int, 23), 0), cast(strftime('%M', m_time) as integer), cast(strftime('%S', m_time) as integer), cast((cast(round(strftime('%f', m_time) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) as lastHour, strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', cast(strftime('%H', m_time) as integer), max(min(m_int, 59), 0), cast(strftime('%S', m_time) as integer), cast((cast(round(strftime('%f', m_time) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) as minute, strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', cast(strftime('%H', m_time) as integer), cast(strftime('%M', m_time) as integer), max(min((m_int * ?2), 59), 0), cast((cast(round(strftime('%f', m_time) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) as lastSecond, case when m_int < 1 then abs(-9223372036854775807 - 1) else strftime('%Y-%m-%d %H:%M:%f', printf('%04d-%02d-%02d %02d:%02d:%02d.%03d', cast(strftime('%Y', m_datetime) as integer), cast(strftime('%m', m_datetime) as integer), min(m_int, cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_datetime) as integer), cast(strftime('%m', m_datetime) as integer)), '+1 months', '-1 days') as integer)), max(min((?3 - m_int), 23), 0), cast(strftime('%M', m_datetime) as integer), cast(strftime('%S', m_datetime) as integer), cast((cast(round(strftime('%f', m_datetime) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) end as dayAndHour, strftime('%Y-%m-%d %H:%M:%f', printf('%04d-%02d-%02d %02d:%02d:%02d.%03d', cast(strftime('%Y', m_datetime) as integer), cast(strftime('%m', m_datetime) as integer), cast(strftime('%d', m_datetime) as integer), cast(strftime('%H', m_datetime) as integer), cast(strftime('%M', m_datetime) as integer), cast(strftime('%S', m_datetime) as integer), cast((max(min(m_int, 999), 0) * 1000000 + cast((cast(round(strftime('%f', m_datetime) * 1000) as integer) % 1000) * 1000000 / 1000 as integer) % 1000 * 1000 + (cast(round(strftime('%f', m_datetime) * 1000) as integer) % 1000) * 1000000 % 1000) / 1000000 as integer))) as millisecond from col_matrix where id = ?4"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select case when m_int < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer), min(m_int, cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer)), '+1 months', '-1 days') as integer)))) end as lastDay, case when m_int < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), min(m_int, 12), min(cast(strftime('%d', m_date) as integer), cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_date) as integer), min(m_int, 12)), '+1 months', '-1 days') as integer)))) end as december, date(printf('%04d-%02d-%02d', (m_int + ?1), cast(strftime('%m', m_date) as integer), min(cast(strftime('%d', m_date) as integer), cast(strftime('%d', printf('%04d-%02d-01', (m_int + ?1), cast(strftime('%m', m_date) as integer)), '+1 months', '-1 days') as integer)))) as inYear, strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', max(min(m_int, 23), 0), cast(strftime('%M', m_time) as integer), cast(strftime('%S', m_time) as integer), cast((cast(round(strftime('%f', m_time) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) as lastHour, strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', cast(strftime('%H', m_time) as integer), max(min(m_int, 59), 0), cast(strftime('%S', m_time) as integer), cast((cast(round(strftime('%f', m_time) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) as minute, strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', cast(strftime('%H', m_time) as integer), cast(strftime('%M', m_time) as integer), max(min((m_int * ?2), 59), 0), cast((cast(round(strftime('%f', m_time) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) as lastSecond, case when m_int < 1 then abs(-9223372036854775807 - 1) else strftime('%Y-%m-%d %H:%M:%f', printf('%04d-%02d-%02d %02d:%02d:%02d.%03d', cast(strftime('%Y', m_datetime) as integer), cast(strftime('%m', m_datetime) as integer), min(m_int, cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_datetime) as integer), cast(strftime('%m', m_datetime) as integer)), '+1 months', '-1 days') as integer)), max(min((?3 - m_int), 23), 0), cast(strftime('%M', m_datetime) as integer), cast(strftime('%S', m_datetime) as integer), cast((cast(round(strftime('%f', m_datetime) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) end as dayAndHour, strftime('%Y-%m-%d %H:%M:%f', printf('%04d-%02d-%02d %02d:%02d:%02d.%03d', cast(strftime('%Y', m_datetime) as integer), cast(strftime('%m', m_datetime) as integer), cast(strftime('%d', m_datetime) as integer), cast(strftime('%H', m_datetime) as integer), cast(strftime('%M', m_datetime) as integer), cast(strftime('%S', m_datetime) as integer), cast((max(min(m_int, 999), 0) * 1000000 + cast((cast(round(strftime('%f', m_datetime) * 1000) as integer) % 1000) * 1000000 / 1000 as integer) % 1000 * 1000 + (cast(round(strftime('%f', m_datetime) * 1000) as integer) % 1000) * 1000000 % 1000) / 1000000 as integer))) as millisecond from col_matrix where id = ?4"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "1980",
@@ -248,12 +294,28 @@ describe(ctx.label, () => {
             "1",
           ]
         `)
-        assertType<Exact<typeof rows, Array<{ lastDay: Temporal.PlainDate; december: Temporal.PlainDate; inYear: Temporal.PlainDate; lastHour: Temporal.PlainTime; minute: Temporal.PlainTime; lastSecond: Temporal.PlainTime; dayAndHour: Temporal.PlainDateTime; millisecond: Temporal.PlainDateTime }>>>()
-        expect(rows.map(row => asRow(row))).toEqual([asRow(expected)])
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    lastDay: Temporal.PlainDate
+                    december: Temporal.PlainDate
+                    inYear: Temporal.PlainDate
+                    lastHour: Temporal.PlainTime
+                    minute: Temporal.PlainTime
+                    lastSecond: Temporal.PlainTime
+                    dayAndHour: Temporal.PlainDateTime
+                    millisecond: Temporal.PlainDateTime
+                }>
+            >
+        >()
+        expect(rows.map((row) => asRow(row))).toEqual([asRow(expected)])
         ctx.mockNext([asRow(expected)])
         const withFunctions = await query(ctx.withLibraryFunctions())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select case when m_int < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer), min(m_int, cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer)), '+1 months', '-1 days') as integer)))) end as lastDay, case when m_int < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), min(m_int, 12), min(cast(strftime('%d', m_date) as integer), cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_date) as integer), min(m_int, 12)), '+1 months', '-1 days') as integer)))) end as december, date(printf('%04d-%02d-%02d', (m_int + ?1), cast(strftime('%m', m_date) as integer), min(cast(strftime('%d', m_date) as integer), cast(strftime('%d', printf('%04d-%02d-01', (m_int + ?1), cast(strftime('%m', m_date) as integer)), '+1 months', '-1 days') as integer)))) as inYear, strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', max(min(m_int, 23), 0), cast(strftime('%M', m_time) as integer), cast(strftime('%S', m_time) as integer), cast((cast(round(strftime('%f', m_time) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) as lastHour, strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', cast(strftime('%H', m_time) as integer), max(min(m_int, 59), 0), cast(strftime('%S', m_time) as integer), cast((cast(round(strftime('%f', m_time) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) as minute, strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', cast(strftime('%H', m_time) as integer), cast(strftime('%M', m_time) as integer), max(min((m_int * ?2), 59), 0), cast((cast(round(strftime('%f', m_time) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) as lastSecond, case when m_int < 1 then abs(-9223372036854775807 - 1) else strftime('%Y-%m-%d %H:%M:%f', printf('%04d-%02d-%02d %02d:%02d:%02d.%03d', cast(strftime('%Y', m_datetime) as integer), cast(strftime('%m', m_datetime) as integer), min(m_int, cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_datetime) as integer), cast(strftime('%m', m_datetime) as integer)), '+1 months', '-1 days') as integer)), max(min((?3 - m_int), 23), 0), cast(strftime('%M', m_datetime) as integer), cast(strftime('%S', m_datetime) as integer), cast((cast(round(strftime('%f', m_datetime) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) end as dayAndHour, strftime('%Y-%m-%d %H:%M:%f', printf('%04d-%02d-%02d %02d:%02d:%02d.%03d', cast(strftime('%Y', m_datetime) as integer), cast(strftime('%m', m_datetime) as integer), cast(strftime('%d', m_datetime) as integer), cast(strftime('%H', m_datetime) as integer), cast(strftime('%M', m_datetime) as integer), cast(strftime('%S', m_datetime) as integer), cast((max(min(m_int, 999), 0) * 1000000 + cast((cast(round(strftime('%f', m_datetime) * 1000) as integer) % 1000) * 1000000 / 1000 as integer) % 1000 * 1000 + (cast(round(strftime('%f', m_datetime) * 1000) as integer) % 1000) * 1000000 % 1000) / 1000000 as integer))) as millisecond from col_matrix where id = ?4"`)
-        expect(withFunctions.map(row => asRow(row))).toEqual([asRow(expected)])
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select case when m_int < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer), min(m_int, cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer)), '+1 months', '-1 days') as integer)))) end as lastDay, case when m_int < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), min(m_int, 12), min(cast(strftime('%d', m_date) as integer), cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_date) as integer), min(m_int, 12)), '+1 months', '-1 days') as integer)))) end as december, date(printf('%04d-%02d-%02d', (m_int + ?1), cast(strftime('%m', m_date) as integer), min(cast(strftime('%d', m_date) as integer), cast(strftime('%d', printf('%04d-%02d-01', (m_int + ?1), cast(strftime('%m', m_date) as integer)), '+1 months', '-1 days') as integer)))) as inYear, strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', max(min(m_int, 23), 0), cast(strftime('%M', m_time) as integer), cast(strftime('%S', m_time) as integer), cast((cast(round(strftime('%f', m_time) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) as lastHour, strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', cast(strftime('%H', m_time) as integer), max(min(m_int, 59), 0), cast(strftime('%S', m_time) as integer), cast((cast(round(strftime('%f', m_time) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) as minute, strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', cast(strftime('%H', m_time) as integer), cast(strftime('%M', m_time) as integer), max(min((m_int * ?2), 59), 0), cast((cast(round(strftime('%f', m_time) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) as lastSecond, case when m_int < 1 then abs(-9223372036854775807 - 1) else strftime('%Y-%m-%d %H:%M:%f', printf('%04d-%02d-%02d %02d:%02d:%02d.%03d', cast(strftime('%Y', m_datetime) as integer), cast(strftime('%m', m_datetime) as integer), min(m_int, cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_datetime) as integer), cast(strftime('%m', m_datetime) as integer)), '+1 months', '-1 days') as integer)), max(min((?3 - m_int), 23), 0), cast(strftime('%M', m_datetime) as integer), cast(strftime('%S', m_datetime) as integer), cast((cast(round(strftime('%f', m_datetime) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) end as dayAndHour, strftime('%Y-%m-%d %H:%M:%f', printf('%04d-%02d-%02d %02d:%02d:%02d.%03d', cast(strftime('%Y', m_datetime) as integer), cast(strftime('%m', m_datetime) as integer), cast(strftime('%d', m_datetime) as integer), cast(strftime('%H', m_datetime) as integer), cast(strftime('%M', m_datetime) as integer), cast(strftime('%S', m_datetime) as integer), cast((max(min(m_int, 999), 0) * 1000000 + cast((cast(round(strftime('%f', m_datetime) * 1000) as integer) % 1000) * 1000000 / 1000 as integer) % 1000 * 1000 + (cast(round(strftime('%f', m_datetime) * 1000) as integer) % 1000) * 1000000 % 1000) / 1000000 as integer))) as millisecond from col_matrix where id = ?4"`,
+        )
+        expect(withFunctions.map((row) => asRow(row))).toEqual([asRow(expected)])
     })
 
     test('fields-of-the-query-temporal-rejects-make-the-query-fail', async () => {
@@ -261,28 +323,66 @@ describe(ctx.label, () => {
         // its range; a day in the month passes with reject
         const negated = ctx.conn.const(0, 'int').subtract(tColMatrixPlain.mInt)
         ctx.mockNext([{ value: '2024-03-04' }])
-        const dayBelowOne = await failureOf(ctx.conn.selectFrom(tColMatrixPlain).where(tColMatrixPlain.id.equals(1))
-            .select({ value: tColMatrixPlain.mDate.with({ day: negated }) }).executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select case when (?2 - m_int) < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer), min((?1 - m_int), cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer)), '+1 months', '-1 days') as integer)))) end as value from col_matrix where id = ?3"`)
+        const dayBelowOne = await failureOf(
+            ctx.conn
+                .selectFrom(tColMatrixPlain)
+                .where(tColMatrixPlain.id.equals(1))
+                .select({ value: tColMatrixPlain.mDate.with({ day: negated }) })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select case when (?2 - m_int) < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer), min((?1 - m_int), cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer)), '+1 months', '-1 days') as integer)))) end as value from col_matrix where id = ?3"`,
+        )
         ctx.mockNext([{ value: '2024-03-04' }])
-        const monthOutOfRange = await failureOf(ctx.conn.selectFrom(tColMatrixPlain).where(tColMatrixPlain.id.equals(1))
-            .select({ value: tColMatrixPlain.mDate.with({ month: tColMatrixPlain.mInt }, { overflow: 'reject' }) }).executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select case when m_int < 1 or m_int > 12 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), m_int, case when cast(strftime('%d', m_date) as integer) > cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_date) as integer), m_int), '+1 months', '-1 days') as integer) then abs(-9223372036854775807 - 1) else cast(strftime('%d', m_date) as integer) end)) end as value from col_matrix where id = ?1"`)
+        const monthOutOfRange = await failureOf(
+            ctx.conn
+                .selectFrom(tColMatrixPlain)
+                .where(tColMatrixPlain.id.equals(1))
+                .select({ value: tColMatrixPlain.mDate.with({ month: tColMatrixPlain.mInt }, { overflow: 'reject' }) })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select case when m_int < 1 or m_int > 12 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), m_int, case when cast(strftime('%d', m_date) as integer) > cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_date) as integer), m_int), '+1 months', '-1 days') as integer) then abs(-9223372036854775807 - 1) else cast(strftime('%d', m_date) as integer) end)) end as value from col_matrix where id = ?1"`,
+        )
         ctx.mockNext([{ value: '09:15:00' }])
-        const hourOutOfRange = await failureOf(ctx.conn.selectFrom(tColMatrixPlain).where(tColMatrixPlain.id.equals(1))
-            .select({ value: tColMatrixPlain.mTime.with({ hour: tColMatrixPlain.mInt }, { overflow: 'reject' }) }).executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select case when m_int < 0 or m_int > 23 then abs(-9223372036854775807 - 1) else strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', m_int, cast(strftime('%M', m_time) as integer), cast(strftime('%S', m_time) as integer), cast((cast(round(strftime('%f', m_time) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) end as value from col_matrix where id = ?1"`)
+        const hourOutOfRange = await failureOf(
+            ctx.conn
+                .selectFrom(tColMatrixPlain)
+                .where(tColMatrixPlain.id.equals(1))
+                .select({ value: tColMatrixPlain.mTime.with({ hour: tColMatrixPlain.mInt }, { overflow: 'reject' }) })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select case when m_int < 0 or m_int > 23 then abs(-9223372036854775807 - 1) else strftime('%H:%M:%f', printf('%02d:%02d:%02d.%03d', m_int, cast(strftime('%M', m_time) as integer), cast(strftime('%S', m_time) as integer), cast((cast(round(strftime('%f', m_time) * 1000) as integer) % 1000) * 1000000 / 1000000 as integer))) end as value from col_matrix where id = ?1"`,
+        )
         ctx.mockNext([{ value: '2024-03-04' }])
-        const dayNotInMonth = await failureOf(ctx.conn.selectFrom(tColMatrixPlain).where(tColMatrixPlain.id.equals(1))
-            .select({ value: tColMatrixPlain.mDate.with({ day: tColMatrixPlain.mInt }, { overflow: 'reject' }) }).executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select case when m_int < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer), case when m_int > cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer)), '+1 months', '-1 days') as integer) then abs(-9223372036854775807 - 1) else m_int end)) end as value from col_matrix where id = ?1"`)
-        expect([dayBelowOne, monthOutOfRange, hourOutOfRange, dayNotInMonth]).toEqual([ctx.realDbEnabled, ctx.realDbEnabled, ctx.realDbEnabled, ctx.realDbEnabled])
+        const dayNotInMonth = await failureOf(
+            ctx.conn
+                .selectFrom(tColMatrixPlain)
+                .where(tColMatrixPlain.id.equals(1))
+                .select({ value: tColMatrixPlain.mDate.with({ day: tColMatrixPlain.mInt }, { overflow: 'reject' }) })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select case when m_int < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer), case when m_int > cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer)), '+1 months', '-1 days') as integer) then abs(-9223372036854775807 - 1) else m_int end)) end as value from col_matrix where id = ?1"`,
+        )
+        expect([dayBelowOne, monthOutOfRange, hourOutOfRange, dayNotInMonth]).toEqual([
+            ctx.realDbEnabled,
+            ctx.realDbEnabled,
+            ctx.realDbEnabled,
+            ctx.realDbEnabled,
+        ])
         const day30 = Temporal.PlainDate.from('2024-03-04').with({ day: 30 }, { overflow: 'reject' })
         ctx.mockNext([{ value: day30.toString() }])
-        const rows = await ctx.conn.selectFrom(tColMatrixPlain).where(tColMatrixPlain.id.equals(1))
-            .select({ value: tColMatrixPlain.mDate.with({ day: tColMatrixPlain.mInt.subtract(ctx.conn.const(12, 'int')) }, { overflow: 'reject' }) }).executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select case when (m_int - ?2) < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer), case when (m_int - ?1) > cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer)), '+1 months', '-1 days') as integer) then abs(-9223372036854775807 - 1) else (m_int - ?1) end)) end as value from col_matrix where id = ?3"`)
-        expect(rows.map(row => row.value.toString())).toEqual([day30.toString()])
+        const rows = await ctx.conn
+            .selectFrom(tColMatrixPlain)
+            .where(tColMatrixPlain.id.equals(1))
+            .select({ value: tColMatrixPlain.mDate.with({ day: tColMatrixPlain.mInt.subtract(ctx.conn.const(12, 'int')) }, { overflow: 'reject' }) })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select case when (m_int - ?2) < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer), case when (m_int - ?1) > cast(strftime('%d', printf('%04d-%02d-01', cast(strftime('%Y', m_date) as integer), cast(strftime('%m', m_date) as integer)), '+1 months', '-1 days') as integer) then abs(-9223372036854775807 - 1) else (m_int - ?1) end)) end as value from col_matrix where id = ?3"`,
+        )
+        expect(rows.map((row) => row.value.toString())).toEqual([day30.toString()])
     })
 
     test('with-fields-of-the-query-of-a-month-of-a-year-and-of-a-day-of-a-month', async () => {
@@ -292,8 +392,10 @@ describe(ctx.label, () => {
         const monthDay = Temporal.PlainMonthDay.from('02-29')
         const expected = { december: yearMonth.with({ month: 42 }), lastDay: monthDay.with({ day: 42 }), inYear: monthDay.with({ month: 3 }) }
         ctx.mockNext([{ december: '2024-12-01', lastDay: '1972-02-29', inYear: '1972-03-29' }])
-        const rows = await ctx.conn.selectFrom(tCalendarValue)
-            .join(tColMatrixPlain).on(tColMatrixPlain.id.equals(1))
+        const rows = await ctx.conn
+            .selectFrom(tCalendarValue)
+            .join(tColMatrixPlain)
+            .on(tColMatrixPlain.id.equals(1))
             .where(tCalendarValue.id.equals(1))
             .select({
                 december: tCalendarValue.monthOf.with({ month: tColMatrixPlain.mInt }),
@@ -301,16 +403,26 @@ describe(ctx.label, () => {
                 inYear: tCalendarValue.dayOf.with({ month: tColMatrixPlain.mInt.subtract(ctx.conn.const(39, 'int')) }),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select case when col_matrix.m_int < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', calendar_value.month_of) as integer), min(col_matrix.m_int, 12), 1)) end as december, case when col_matrix.m_int < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', 1972, cast(strftime('%m', calendar_value.day_of) as integer), min(col_matrix.m_int, cast(strftime('%d', printf('%04d-%02d-01', 1972, cast(strftime('%m', calendar_value.day_of) as integer)), '+1 months', '-1 days') as integer)))) end as lastDay, case when (col_matrix.m_int - ?2) < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', 1972, min((col_matrix.m_int - ?1), 12), min(cast(strftime('%d', calendar_value.day_of) as integer), cast(strftime('%d', printf('%04d-%02d-01', 1972, min((col_matrix.m_int - ?1), 12)), '+1 months', '-1 days') as integer)))) end as inYear from calendar_value join col_matrix on col_matrix.id = ?3 where calendar_value.id = ?4"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select case when col_matrix.m_int < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', calendar_value.month_of) as integer), min(col_matrix.m_int, 12), 1)) end as december, case when col_matrix.m_int < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', 1972, cast(strftime('%m', calendar_value.day_of) as integer), min(col_matrix.m_int, cast(strftime('%d', printf('%04d-%02d-01', 1972, cast(strftime('%m', calendar_value.day_of) as integer)), '+1 months', '-1 days') as integer)))) end as lastDay, case when (col_matrix.m_int - ?2) < 1 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', 1972, min((col_matrix.m_int - ?1), 12), min(cast(strftime('%d', calendar_value.day_of) as integer), cast(strftime('%d', printf('%04d-%02d-01', 1972, min((col_matrix.m_int - ?1), 12)), '+1 months', '-1 days') as integer)))) end as inYear from calendar_value join col_matrix on col_matrix.id = ?3 where calendar_value.id = ?4"`,
+        )
         assertType<Exact<typeof rows, Array<{ december: Temporal.PlainYearMonth; lastDay: Temporal.PlainMonthDay; inYear: Temporal.PlainMonthDay }>>>()
-        expect(rows.map(row => [row.december.toString(), row.lastDay.toString(), row.inYear.toString()])).toEqual([[expected.december.toString(), expected.lastDay.toString(), expected.inYear.toString()]])
+        expect(rows.map((row) => [row.december.toString(), row.lastDay.toString(), row.inYear.toString()])).toEqual([
+            [expected.december.toString(), expected.lastDay.toString(), expected.inYear.toString()],
+        ])
         ctx.mockNext([{ december: '2024-12-01' }])
-        const rejected = await failureOf(ctx.conn.selectFrom(tCalendarValue)
-            .join(tColMatrixPlain).on(tColMatrixPlain.id.equals(1))
-            .where(tCalendarValue.id.equals(1))
-            .select({ december: tCalendarValue.monthOf.with({ month: tColMatrixPlain.mInt }, { overflow: 'reject' }) })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select case when col_matrix.m_int < 1 or col_matrix.m_int > 12 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', calendar_value.month_of) as integer), col_matrix.m_int, 1)) end as december from calendar_value join col_matrix on col_matrix.id = ?1 where calendar_value.id = ?2"`)
+        const rejected = await failureOf(
+            ctx.conn
+                .selectFrom(tCalendarValue)
+                .join(tColMatrixPlain)
+                .on(tColMatrixPlain.id.equals(1))
+                .where(tCalendarValue.id.equals(1))
+                .select({ december: tCalendarValue.monthOf.with({ month: tColMatrixPlain.mInt }, { overflow: 'reject' }) })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select case when col_matrix.m_int < 1 or col_matrix.m_int > 12 then abs(-9223372036854775807 - 1) else date(printf('%04d-%02d-%02d', cast(strftime('%Y', calendar_value.month_of) as integer), col_matrix.m_int, 1)) end as december from calendar_value join col_matrix on col_matrix.id = ?1 where calendar_value.id = ?2"`,
+        )
         expect(rejected).toBe(ctx.realDbEnabled)
     })
 })

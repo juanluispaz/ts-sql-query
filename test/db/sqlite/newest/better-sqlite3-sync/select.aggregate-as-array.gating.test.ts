@@ -34,7 +34,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('inline-aggregated-array-allow-when-false-with-error-instance-throws-that-instance', async () => {
         // A closed gate on an inline aggregated array: the query refuses to build
@@ -42,12 +44,15 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const sentinel = new Error('app-level: inline aggregated array is admin-only')
 
-        const issues = connection.subSelectUsing(tProject).from(tIssue)
+        const issues = connection
+            .subSelectUsing(tProject)
+            .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .select({ id: tIssue.id, title: tIssue.title })
             .forUseAsInlineAggregatedArrayValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ pid: tProject.id, issues: issues.allowWhen(false, sentinel) })
 
@@ -67,12 +72,15 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const sentinel = new Error('app-level: feature flag blocks the inline aggregate')
 
-        const issues = connection.subSelectUsing(tProject).from(tIssue)
+        const issues = connection
+            .subSelectUsing(tProject)
+            .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .select({ id: tIssue.id, title: tIssue.title })
             .forUseAsInlineAggregatedArrayValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ pid: tProject.id, issues: issues.disallowWhen(true, sentinel) })
 
@@ -93,12 +101,15 @@ describe(ctx.label, () => {
         // library's own, carrying the `DISALLOWED` reason and the gate's name.
         const connection = ctx.conn
 
-        const issues = connection.subSelectUsing(tProject).from(tIssue)
+        const issues = connection
+            .subSelectUsing(tProject)
+            .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .select({ id: tIssue.id, title: tIssue.title })
             .forUseAsInlineAggregatedArrayValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
                 pid: tProject.id,
@@ -126,12 +137,15 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const sentinel = new Error('app-level: null-projected inline aggregate is admin-only')
 
-        const issues = connection.subSelectUsing(tProject).from(tIssue)
+        const issues = connection
+            .subSelectUsing(tProject)
+            .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .select({ id: tIssue.id, title: tIssue.title })
             .forUseAsInlineAggregatedArrayValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ pid: tProject.id, issues: issues.onlyWhenOrNull(false).allowWhen(false, sentinel) })
 
@@ -151,12 +165,15 @@ describe(ctx.label, () => {
         // reason names `disallowWhen` rather than `allowWhen`.
         const connection = ctx.conn
 
-        const issues = connection.subSelectUsing(tProject).from(tIssue)
+        const issues = connection
+            .subSelectUsing(tProject)
+            .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .select({ id: tIssue.id, title: tIssue.title })
             .forUseAsInlineAggregatedArrayValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
                 pid: tProject.id,
@@ -183,12 +200,15 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const sentinel = new Error('app-level: flag blocks the null-projected inline aggregate')
 
-        const issues = connection.subSelectUsing(tProject).from(tIssue)
+        const issues = connection
+            .subSelectUsing(tProject)
+            .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .select({ id: tIssue.id, title: tIssue.title })
             .forUseAsInlineAggregatedArrayValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ pid: tProject.id, issues: issues.onlyWhenOrNull(false).disallowWhen(true, sentinel) })
 
@@ -213,13 +233,16 @@ describe(ctx.label, () => {
         ctx.mockNext({ pid: 1, direct: null, kept: null, dropped: null, ignored: null, keptIgnored: null })
         const connection = ctx.conn
 
-        const issues = connection.subSelectUsing(tProject).from(tIssue)
+        const issues = connection
+            .subSelectUsing(tProject)
+            .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .select({ id: tIssue.id, title: tIssue.title })
             .orderBy('id')
             .forUseAsInlineAggregatedArrayValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
                 pid: tProject.id,
@@ -234,20 +257,27 @@ describe(ctx.label, () => {
 
         const row = sync(query.executeSelectOne())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as pid, null as direct, null as kept, null as dropped, null as ignored, null as keptIgnored from project where id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as pid, null as direct, null as kept, null as dropped, null as ignored, null as keptIgnored from project where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            pid: number
-            direct?: Array<{ id: number, title: string }>
-            kept?: Array<{ id: number, title: string }>
-            dropped?: Array<{ id: number, title: string }>
-            ignored?: Array<{ id: number, title: string }>
-            keptIgnored?: Array<{ id: number, title: string }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    pid: number
+                    direct?: Array<{ id: number; title: string }>
+                    kept?: Array<{ id: number; title: string }>
+                    dropped?: Array<{ id: number; title: string }>
+                    ignored?: Array<{ id: number; title: string }>
+                    keptIgnored?: Array<{ id: number; title: string }>
+                }
+            >
+        >()
         expect(row).toEqual({ pid: 1 })
     })
 
@@ -257,15 +287,19 @@ describe(ctx.label, () => {
         const tIssueLeft = tIssue.forUseInLeftJoin()
         const sentinel = new Error('app-level: aggregated issue array is admin-only')
 
-        const query = connection.selectFrom(tProject)
-            .leftJoin(tIssueLeft).on(tIssueLeft.projectId.equals(tProject.id))
+        const query = connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeft)
+            .on(tIssueLeft.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
                 pid: tProject.id,
-                issues: connection.aggregateAsArray({
-                    id: tIssueLeft.id,
-                    title: tIssueLeft.title,
-                }).allowWhen(false, sentinel),
+                issues: connection
+                    .aggregateAsArray({
+                        id: tIssueLeft.id,
+                        title: tIssueLeft.title,
+                    })
+                    .allowWhen(false, sentinel),
             })
             .groupBy('pid')
 
@@ -286,15 +320,19 @@ describe(ctx.label, () => {
         const tIssueLeft = tIssue.forUseInLeftJoin()
         const sentinel = new Error('app-level: flag blocks the aggregated issue array')
 
-        const query = connection.selectFrom(tProject)
-            .leftJoin(tIssueLeft).on(tIssueLeft.projectId.equals(tProject.id))
+        const query = connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeft)
+            .on(tIssueLeft.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
                 pid: tProject.id,
-                issues: connection.aggregateAsArray({
-                    id: tIssueLeft.id,
-                    title: tIssueLeft.title,
-                }).disallowWhen(true, sentinel),
+                issues: connection
+                    .aggregateAsArray({
+                        id: tIssueLeft.id,
+                        title: tIssueLeft.title,
+                    })
+                    .disallowWhen(true, sentinel),
             })
             .groupBy('pid')
 
@@ -315,15 +353,20 @@ describe(ctx.label, () => {
         const tIssueLeft = tIssue.forUseInLeftJoin()
         const sentinel = new Error('app-level: null-projected aggregate is admin-only')
 
-        const query = connection.selectFrom(tProject)
-            .leftJoin(tIssueLeft).on(tIssueLeft.projectId.equals(tProject.id))
+        const query = connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeft)
+            .on(tIssueLeft.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
                 pid: tProject.id,
-                issues: connection.aggregateAsArray({
-                    id: tIssueLeft.id,
-                    title: tIssueLeft.title,
-                }).onlyWhenOrNull(false).allowWhen(false, sentinel),
+                issues: connection
+                    .aggregateAsArray({
+                        id: tIssueLeft.id,
+                        title: tIssueLeft.title,
+                    })
+                    .onlyWhenOrNull(false)
+                    .allowWhen(false, sentinel),
             })
             .groupBy('pid')
 
@@ -344,15 +387,20 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const tIssueLeft = tIssue.forUseInLeftJoin()
 
-        const query = connection.selectFrom(tProject)
-            .leftJoin(tIssueLeft).on(tIssueLeft.projectId.equals(tProject.id))
+        const query = connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeft)
+            .on(tIssueLeft.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
                 pid: tProject.id,
-                issues: connection.aggregateAsArray({
-                    id: tIssueLeft.id,
-                    title: tIssueLeft.title,
-                }).onlyWhenOrNull(false).disallowWhen(true, 'null-aggregate disallow blocks'),
+                issues: connection
+                    .aggregateAsArray({
+                        id: tIssueLeft.id,
+                        title: tIssueLeft.title,
+                    })
+                    .onlyWhenOrNull(false)
+                    .disallowWhen(true, 'null-aggregate disallow blocks'),
             })
             .groupBy('pid')
 
@@ -377,15 +425,20 @@ describe(ctx.label, () => {
         const tIssueLeft = tIssue.forUseInLeftJoin()
         const sentinel = new Error('app-level: flag blocks the null-projected aggregate')
 
-        const query = connection.selectFrom(tProject)
-            .leftJoin(tIssueLeft).on(tIssueLeft.projectId.equals(tProject.id))
+        const query = connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeft)
+            .on(tIssueLeft.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
                 pid: tProject.id,
-                issues: connection.aggregateAsArray({
-                    id: tIssueLeft.id,
-                    title: tIssueLeft.title,
-                }).onlyWhenOrNull(false).disallowWhen(true, sentinel),
+                issues: connection
+                    .aggregateAsArray({
+                        id: tIssueLeft.id,
+                        title: tIssueLeft.title,
+                    })
+                    .onlyWhenOrNull(false)
+                    .disallowWhen(true, sentinel),
             })
             .groupBy('pid')
 
@@ -409,27 +462,41 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const tIssueLeft = tIssue.forUseInLeftJoin()
 
-        const query = connection.selectFrom(tProject)
-            .leftJoin(tIssueLeft).on(tIssueLeft.projectId.equals(tProject.id))
+        const query = connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeft)
+            .on(tIssueLeft.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
                 pid: tProject.id,
-                kept: connection.aggregateAsArray({
-                    id: tIssueLeft.id,
-                    title: tIssueLeft.title,
-                }).onlyWhenOrNull(false).onlyWhenOrNull(true),
-                dropped: connection.aggregateAsArray({
-                    id: tIssueLeft.id,
-                    title: tIssueLeft.title,
-                }).onlyWhenOrNull(false).onlyWhenOrNull(false),
-                ignored: connection.aggregateAsArray({
-                    id: tIssueLeft.id,
-                    title: tIssueLeft.title,
-                }).onlyWhenOrNull(false).ignoreWhenAsNull(true),
-                keptIgnored: connection.aggregateAsArray({
-                    id: tIssueLeft.id,
-                    title: tIssueLeft.title,
-                }).onlyWhenOrNull(false).ignoreWhenAsNull(false),
+                kept: connection
+                    .aggregateAsArray({
+                        id: tIssueLeft.id,
+                        title: tIssueLeft.title,
+                    })
+                    .onlyWhenOrNull(false)
+                    .onlyWhenOrNull(true),
+                dropped: connection
+                    .aggregateAsArray({
+                        id: tIssueLeft.id,
+                        title: tIssueLeft.title,
+                    })
+                    .onlyWhenOrNull(false)
+                    .onlyWhenOrNull(false),
+                ignored: connection
+                    .aggregateAsArray({
+                        id: tIssueLeft.id,
+                        title: tIssueLeft.title,
+                    })
+                    .onlyWhenOrNull(false)
+                    .ignoreWhenAsNull(true),
+                keptIgnored: connection
+                    .aggregateAsArray({
+                        id: tIssueLeft.id,
+                        title: tIssueLeft.title,
+                    })
+                    .onlyWhenOrNull(false)
+                    .ignoreWhenAsNull(false),
             })
             .groupBy('pid')
 
@@ -437,19 +504,26 @@ describe(ctx.label, () => {
 
         const rows = sync(query.executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, null as kept, null as dropped, null as ignored, null as keptIgnored from project left join issue on issue.project_id = project.id where project.id = ?1 group by project.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as pid, null as kept, null as dropped, null as ignored, null as keptIgnored from project left join issue on issue.project_id = project.id where project.id = ?1 group by project.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            pid: number
-            kept?: Array<{ id: number, title: string }>
-            dropped?: Array<{ id: number, title: string }>
-            ignored?: Array<{ id: number, title: string }>
-            keptIgnored?: Array<{ id: number, title: string }>
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    pid: number
+                    kept?: Array<{ id: number; title: string }>
+                    dropped?: Array<{ id: number; title: string }>
+                    ignored?: Array<{ id: number; title: string }>
+                    keptIgnored?: Array<{ id: number; title: string }>
+                }>
+            >
+        >()
         expect(rows).toEqual([{ pid: 1 }])
     })
 
@@ -459,7 +533,8 @@ describe(ctx.label, () => {
         // a gate anywhere below it blocks the whole aggregate.
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
             .select({
                 pid: tIssue.projectId,

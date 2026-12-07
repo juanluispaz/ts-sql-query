@@ -7,38 +7,42 @@ import { ctx } from './setup.js'
 import { DecimalsType, type Dnum, scaledBigInt, type ScaledBigInt, Table } from '#ts-sql-query'
 
 // An exact decimal of the user
-abstract class AmountType extends DecimalsType<string, 'Amount'> { static override readonly type = 'Amount' }
+abstract class AmountType extends DecimalsType<string, 'Amount'> {
+    static override readonly type = 'Amount'
+}
 
-const tExactAmount = new class TExactAmount extends Table<DBConnection, 'TExactAmount'> {
+const tExactAmount = new (class TExactAmount extends Table<DBConnection, 'TExactAmount'> {
     id = this.primaryKey('id', 'int')
     amount = this.optionalColumn('amount', AmountType)
     price = this.optionalColumn('price', AmountType)
     constructor() {
         super('exact_amount')
     }
-}()
+})()
 
-const tDnumAmount = new class TDnumAmount extends Table<DBConnection, 'TDnumAmount'> {
+const tDnumAmount = new (class TDnumAmount extends Table<DBConnection, 'TDnumAmount'> {
     id = this.primaryKey('id', 'int')
     amount = this.optionalColumn('amount', 'dnumDecimal')
     price = this.optionalColumn('price', 'dnumDecimal')
     constructor() {
         super('exact_amount')
     }
-}()
+})()
 
-const tScaledAmount = new class TScaledAmount extends Table<DBConnection, 'TScaledAmount'> {
+const tScaledAmount = new (class TScaledAmount extends Table<DBConnection, 'TScaledAmount'> {
     id = this.primaryKey('id', 'int')
     price = this.optionalColumn('price', 'ScaledBigInt<2>')
     constructor() {
         super('exact_amount')
     }
-}()
+})()
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:data-types/exact-decimals', async () => {
         // MOCK-ONLY: Bun SQL's SQLite can't register functions, and the decimal strategy 'decimal-functions' writes
@@ -50,16 +54,20 @@ describe(ctx.label, () => {
         ])
         const connection = ctx.conn
         // doc-start
-        const rows = await connection.selectFrom(tExactAmount)
+        const rows = await connection
+            .selectFrom(tExactAmount)
             .where(tExactAmount.price.greaterThan('1'))
             .select({
                 id: tExactAmount.id,
                 amount: tExactAmount.amount,
-                next: tExactAmount.amount.add('0.0000000001') })
+                next: tExactAmount.amount.add('0.0000000001'),
+            })
             .orderBy('id')
             .executeSelectMany()
         // doc-end
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, amount as amount, (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select case when amount is null then null else decimal_add(amount, ?1) end as tsq_v)) as next from exact_amount where decimal_cmp(price, ?2) > 0 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, amount as amount, (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select case when amount is null then null else decimal_add(amount, ?1) end as tsq_v)) as next from exact_amount where decimal_cmp(price, ?2) > 0 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "0.0000000001",
@@ -82,16 +90,20 @@ describe(ctx.label, () => {
         ])
         const connection = ctx.conn
         // doc-start
-        const rows = await connection.selectFrom(tDnumAmount)
+        const rows = await connection
+            .selectFrom(tDnumAmount)
             .where(tDnumAmount.price.greaterOrEqual([15n, 1]))
             .select({
                 id: tDnumAmount.id,
                 price: tDnumAmount.price,
-                twice: tDnumAmount.price.multiply([2n, 0]) })
+                twice: tDnumAmount.price.multiply([2n, 0]),
+            })
             .orderBy('id')
             .executeSelectMany()
         // doc-end
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, price as price, (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select decimal_mul(price, ?1) as tsq_v)) as twice from exact_amount where decimal_cmp(price, ?2) >= 0 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, price as price, (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select decimal_mul(price, ?1) as tsq_v)) as twice from exact_amount where decimal_cmp(price, ?2) >= 0 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "2",
@@ -115,16 +127,20 @@ describe(ctx.label, () => {
         ])
         const connection = ctx.conn
         // doc-start
-        const rows = await connection.selectFrom(tScaledAmount)
+        const rows = await connection
+            .selectFrom(tScaledAmount)
             .where(tScaledAmount.price.greaterOrEqual(scaledBigInt(150n, 2)))
             .select({
                 id: tScaledAmount.id,
                 price: tScaledAmount.price,
-                next: tScaledAmount.price.add(scaledBigInt(1n, 2)) })
+                next: tScaledAmount.price.add(scaledBigInt(1n, 2)),
+            })
             .orderBy('id')
             .executeSelectMany()
         // doc-end
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, price as price, (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select case when price is null then null else decimal_add(price, ?1) end as tsq_v)) as next from exact_amount where decimal_cmp(price, ?2) >= 0 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, price as price, (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select case when price is null then null else decimal_add(price, ?1) end as tsq_v)) as next from exact_amount where decimal_cmp(price, ?2) >= 0 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "0.01",

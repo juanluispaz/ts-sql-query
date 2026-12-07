@@ -12,25 +12,26 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('select-nullable-custom-boolean-maps-and-null-round-trips', async () => {
         // The optional adapter column projects as `boolean | undefined`. The
         // read remap is `(approved = 'A')`; worklog 1 -> true, 2 -> false, and
         // 3 (stored NULL) -> absent.
-        const expected = [
-            { id: 1, approved: true },
-            { id: 2, approved: false },
-            { id: 3 },
-        ]
+        const expected = [{ id: 1, approved: true }, { id: 2, approved: false }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .select({
-                id:       tIssueWorklog.id,
-                approved: tIssueWorklog.approved,
-            })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .select({
+                    id: tIssueWorklog.id,
+                    approved: tIssueWorklog.approved,
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (approved = 'A') as approved from issue_worklog order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -44,16 +45,21 @@ describe(ctx.label, () => {
         // else null end`.
         await ctx.withRollback(async () => {
             ctx.mockNext(99)
-            const inserted = sync(ctx.conn.insertInto(tIssueWorklog)
-                .values({
-                    issueId:  1,
-                    workDate: new Date(Date.UTC(2024, 2, 12, 10, 0, 0)),
-                    activity: 'coding',
-                    approved: true,
-                })
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tIssueWorklog)
+                    .values({
+                        issueId: 1,
+                        workDate: new Date(Date.UTC(2024, 2, 12, 10, 0, 0)),
+                        activity: 'coding',
+                        approved: true,
+                    })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue_worklog (issue_id, work_date, activity, approved) values (?1, ?2, ?3, case ?4 when 1 then 'A' when 0 then 'R' else null end)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue_worklog (issue_id, work_date, activity, approved) values (?1, ?2, ?3, case ?4 when 1 then 'A' when 0 then 'R' else null end)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -73,16 +79,21 @@ describe(ctx.label, () => {
         // arm stores NULL (without it, null would wrongly map to 'R').
         await ctx.withRollback(async () => {
             ctx.mockNext(99)
-            const inserted = sync(ctx.conn.insertInto(tIssueWorklog)
-                .values({
-                    issueId:  2,
-                    workDate: new Date(Date.UTC(2024, 2, 13, 10, 0, 0)),
-                    activity: 'review',
-                    approved: null,
-                })
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tIssueWorklog)
+                    .values({
+                        issueId: 2,
+                        workDate: new Date(Date.UTC(2024, 2, 13, 10, 0, 0)),
+                        activity: 'review',
+                        approved: null,
+                    })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue_worklog (issue_id, work_date, activity, approved) values (?1, ?2, ?3, case ?4 when 1 then 'A' when 0 then 'R' else null end)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue_worklog (issue_id, work_date, activity, approved) values (?1, ?2, ?3, case ?4 when 1 then 'A' when 0 then 'R' else null end)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
@@ -101,11 +112,9 @@ describe(ctx.label, () => {
         // Worklog 3 stores NULL for approved, so only it matches.
         const expected = [{ id: 3 }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.approved.isNull())
-            .select({ id: tIssueWorklog.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn.selectFrom(tIssueWorklog).where(tIssueWorklog.approved.isNull()).select({ id: tIssueWorklog.id }).orderBy('id').executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where (approved = 'A') is null order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -118,11 +127,9 @@ describe(ctx.label, () => {
         // Worklogs 1 ('A') and 2 ('R') carry a value; worklog 3 (NULL) is excluded.
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.approved.isNotNull())
-            .select({ id: tIssueWorklog.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn.selectFrom(tIssueWorklog).where(tIssueWorklog.approved.isNotNull()).select({ id: tIssueWorklog.id }).orderBy('id').executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where (approved = 'A') is not null order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -135,11 +142,9 @@ describe(ctx.label, () => {
         // invoiced is required and never NULL in the seed, so no row matches.
         const expected: Array<{ id: number }> = []
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.invoiced.isNull())
-            .select({ id: tIssueWorklog.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn.selectFrom(tIssueWorklog).where(tIssueWorklog.invoiced.isNull()).select({ id: tIssueWorklog.id }).orderBy('id').executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where (invoiced = 1) is null order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -152,11 +157,9 @@ describe(ctx.label, () => {
         // Every worklog carries a value, so all three rows match.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.invoiced.isNotNull())
-            .select({ id: tIssueWorklog.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn.selectFrom(tIssueWorklog).where(tIssueWorklog.invoiced.isNotNull()).select({ id: tIssueWorklog.id }).orderBy('id').executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where (invoiced = 1) is not null order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -176,20 +179,27 @@ describe(ctx.label, () => {
             { id: 3, approved: null, approvedAndInvoiced: null, approvedOrInvoiced: true },
         ]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .select({
-                id:                  tIssueWorklog.id,
-                approved:            tIssueWorklog.approved,
-                approvedAndInvoiced: tIssueWorklog.approved.and(tIssueWorklog.invoiced),
-                approvedOrInvoiced:  tIssueWorklog.approved.or(tIssueWorklog.invoiced),
-            })
-            .projectingOptionalValuesAsNullable()
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .select({
+                    id: tIssueWorklog.id,
+                    approved: tIssueWorklog.approved,
+                    approvedAndInvoiced: tIssueWorklog.approved.and(tIssueWorklog.invoiced),
+                    approvedOrInvoiced: tIssueWorklog.approved.or(tIssueWorklog.invoiced),
+                })
+                .projectingOptionalValuesAsNullable()
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (approved = 'A') as approved, approved = 'A' and invoiced = 1 as approvedAndInvoiced, approved = 'A' or invoiced = 1 as approvedOrInvoiced from issue_worklog order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (approved = 'A') as approved, approved = 'A' and invoiced = 1 as approvedAndInvoiced, approved = 'A' or invoiced = 1 as approvedOrInvoiced from issue_worklog order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof rows, Array<{ id: number; approved: boolean | null; approvedAndInvoiced: boolean | null; approvedOrInvoiced: boolean | null }>>>()
+        assertType<
+            Exact<typeof rows, Array<{ id: number; approved: boolean | null; approvedAndInvoiced: boolean | null; approvedOrInvoiced: boolean | null }>>
+        >()
         expect(rows).toEqual(expected)
     })
 })

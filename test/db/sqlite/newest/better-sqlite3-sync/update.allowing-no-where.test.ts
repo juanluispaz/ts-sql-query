@@ -19,7 +19,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('update-allowing-no-where-touches-all-rows', async () => {
         // No WHERE at all: the sentence would be rejected by the regular
@@ -27,9 +29,7 @@ describe(ctx.label, () => {
         // every seeded issue is updated.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tIssue)
-                .set({ status: 'archived' })
-                .executeUpdate())
+            const affected = sync(ctx.conn.updateAllowingNoWhere(tIssue).set({ status: 'archived' }).executeUpdate())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -47,10 +47,7 @@ describe(ctx.label, () => {
         // WHERE is still valid and emits the predicate as usual.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tIssue)
-                .set({ status: 'archived' })
-                .where(tIssue.priority.greaterOrEqual(1))
-                .executeUpdate())
+            const affected = sync(ctx.conn.updateAllowingNoWhere(tIssue).set({ status: 'archived' }).where(tIssue.priority.greaterOrEqual(1)).executeUpdate())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = ?1 where priority >= ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -73,11 +70,14 @@ describe(ctx.label, () => {
         // 4 rows are updated once.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tIssue)
-                .from(tProject)
-                .set({ status: tProject.slug })
-                .where(tProject.id.equals(tIssue.projectId))
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tIssue)
+                    .from(tProject)
+                    .set({ status: tProject.slug })
+                    .where(tProject.id.equals(tIssue.projectId))
+                    .executeUpdate(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = project.slug from project where project.id = issue.project_id"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -98,14 +98,20 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
             const tOrg = tOrganization.forUseInLeftJoin()
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tIssue)
-                .from(tProject)
-                .leftJoin(tOrg).on(tOrg.id.equals(tProject.organizationId))
-                .set({ status: tOrg.name.valueWhenNull(tProject.slug) })
-                .where(tProject.id.equals(tIssue.projectId))
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .updateAllowingNoWhere(tIssue)
+                    .from(tProject)
+                    .leftJoin(tOrg)
+                    .on(tOrg.id.equals(tProject.organizationId))
+                    .set({ status: tOrg.name.valueWhenNull(tProject.slug) })
+                    .where(tProject.id.equals(tIssue.projectId))
+                    .executeUpdate(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = ifnull(organization.name, project.slug) from project left join organization on organization.id = project.organization_id where project.id = issue.project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue set status = ifnull(organization.name, project.slug) from project left join organization on organization.id = project.organization_id where project.id = issue.project_id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof affected, number>>()
             if (ctx.realDbEnabled) expect(typeof affected).toBe('number')
@@ -120,9 +126,7 @@ describe(ctx.label, () => {
         // are compared instead.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tIssue)
-                .dynamicSet({ status: 'archived' })
-                .executeUpdate())
+            const affected = sync(ctx.conn.updateAllowingNoWhere(tIssue).dynamicSet({ status: 'archived' }).executeUpdate())
             const dynamicSql = ctx.lastSql
             const dynamicParams = ctx.lastParams
 
@@ -147,9 +151,7 @@ describe(ctx.label, () => {
         // SET clause; with no WHERE every seeded issue is updated.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.updateAllowingNoWhere(tIssue)
-                .setIfValue({ status: 'archived', body: undefined })
-                .executeUpdate())
+            const affected = sync(ctx.conn.updateAllowingNoWhere(tIssue).setIfValue({ status: 'archived', body: undefined }).executeUpdate())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -173,10 +175,9 @@ describe(ctx.label, () => {
         ]
         await ctx.withRollback(async () => {
             ctx.mockNext(expected)
-            const rows = sync(ctx.conn.updateAllowingNoWhere(tIssue)
-                .set({ status: 'archived' })
-                .returning({ id: tIssue.id, status: tIssue.status })
-                .executeUpdateMany())
+            const rows = sync(
+                ctx.conn.updateAllowingNoWhere(tIssue).set({ status: 'archived' }).returning({ id: tIssue.id, status: tIssue.status }).executeUpdateMany(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = ?1 returning id as id, status as status"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -189,5 +190,4 @@ describe(ctx.label, () => {
             expect(sorted).toEqual(expected)
         })
     })
-
 })

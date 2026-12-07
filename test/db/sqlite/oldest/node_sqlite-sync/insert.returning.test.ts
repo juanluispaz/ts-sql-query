@@ -15,19 +15,24 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('insert-organization-returning-id', async () => {
         ctx.mockNext(99)
 
         await ctx.withRollback(async () => {
-            const id = sync(ctx.conn.insertInto(tOrganization)
-                .values({
-                    name: 'Initech',
-                    plan: 'free',
-                })
-                .returningLastInsertedId()
-                .executeInsert())
+            const id = sync(
+                ctx.conn
+                    .insertInto(tOrganization)
+                    .values({
+                        name: 'Initech',
+                        plan: 'free',
+                    })
+                    .returningLastInsertedId()
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -52,20 +57,25 @@ describe(ctx.label, () => {
         ctx.mockNext(expectedMock)
 
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tProject)
-                .values({
-                    organizationId: 1,
-                    name: 'Mobile app',
-                    slug: 'mobile',
-                })
-                .returning({
-                    id:   tProject.id,
-                    name: tProject.name,
-                    slug: tProject.slug,
-                })
-                .executeInsertOne())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({
+                        organizationId: 1,
+                        name: 'Mobile app',
+                        slug: 'mobile',
+                    })
+                    .returning({
+                        id: tProject.id,
+                        name: tProject.name,
+                        slug: tProject.slug,
+                    })
+                    .executeInsertOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3) returning id as id, name as name, slug as slug"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?1, ?2, ?3) returning id as id, name as name, slug as slug"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -73,11 +83,16 @@ describe(ctx.label, () => {
                 "mobile",
               ]
             `)
-            assertType<Exact<typeof inserted, {
-                id: number
-                name: string
-                slug: string
-            }>>()
+            assertType<
+                Exact<
+                    typeof inserted,
+                    {
+                        id: number
+                        name: string
+                        slug: string
+                    }
+                >
+            >()
 
             expect(inserted.name).toBe('Mobile app')
             expect(inserted.slug).toBe('mobile')
@@ -94,15 +109,20 @@ describe(ctx.label, () => {
         ctx.mockNext(expectedMock)
 
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, name: 'Mobile app', slug: 'mobile' })
-                .returning({
-                    id:  tProject.id,
-                    tag: tProject.name.concat(' [new]'),
-                })
-                .executeInsertOne())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, name: 'Mobile app', slug: 'mobile' })
+                    .returning({
+                        id: tProject.id,
+                        tag: tProject.name.concat(' [new]'),
+                    })
+                    .executeInsertOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3) returning id as id, name || ?4 as tag"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?1, ?2, ?3) returning id as id, name || ?4 as tag"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -125,13 +145,16 @@ describe(ctx.label, () => {
         ctx.mockNext(expectedMock)
 
         await ctx.withRollback(async () => {
-            const ids = sync(ctx.conn.insertInto(tOrganization)
-                .values([
-                    { name: 'Acme East', plan: 'free' },
-                    { name: 'Acme West', plan: 'pro' },
-                ])
-                .returning({ id: tOrganization.id })
-                .executeInsertMany())
+            const ids = sync(
+                ctx.conn
+                    .insertInto(tOrganization)
+                    .values([
+                        { name: 'Acme East', plan: 'free' },
+                        { name: 'Acme West', plan: 'pro' },
+                    ])
+                    .returning({ id: tOrganization.id })
+                    .executeInsertMany(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2), (?3, ?4) returning id as id"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -159,13 +182,18 @@ describe(ctx.label, () => {
         ctx.mockNext(expectedMock)
 
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, name: 'Nullable demo', slug: 'nullable-demo' })
-                .returning({ id: tProject.id, archivedAt: tProject.archivedAt })
-                .projectingOptionalValuesAsNullable()
-                .executeInsertOne())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, name: 'Nullable demo', slug: 'nullable-demo' })
+                    .returning({ id: tProject.id, archivedAt: tProject.archivedAt })
+                    .projectingOptionalValuesAsNullable()
+                    .executeInsertOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3) returning id as id, archived_at as archivedAt"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?1, ?2, ?3) returning id as id, archived_at as archivedAt"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -190,12 +218,17 @@ describe(ctx.label, () => {
         ctx.mockNext(expectedMock)
 
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, name: 'Optional demo', slug: 'optional-demo' })
-                .returning({ id: tProject.id, archivedAt: tProject.archivedAt })
-                .executeInsertOne())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, name: 'Optional demo', slug: 'optional-demo' })
+                    .returning({ id: tProject.id, archivedAt: tProject.archivedAt })
+                    .executeInsertOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3) returning id as id, archived_at as archivedAt"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?1, ?2, ?3) returning id as id, archived_at as archivedAt"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -219,16 +252,21 @@ describe(ctx.label, () => {
         ctx.mockNext(expectedMock)
 
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, name: 'Nested nullable', slug: 'nested-nullable' })
-                .returning({
-                    id:   tProject.id,
-                    meta: { archivedAt: tProject.archivedAt },
-                })
-                .projectingOptionalValuesAsNullable()
-                .executeInsertOne())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, name: 'Nested nullable', slug: 'nested-nullable' })
+                    .returning({
+                        id: tProject.id,
+                        meta: { archivedAt: tProject.archivedAt },
+                    })
+                    .projectingOptionalValuesAsNullable()
+                    .executeInsertOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3) returning id as id, archived_at as "meta.archivedAt""`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?1, ?2, ?3) returning id as id, archived_at as "meta.archivedAt""`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -236,10 +274,15 @@ describe(ctx.label, () => {
                 "nested-nullable",
               ]
             `)
-            assertType<Exact<typeof inserted, {
-                id: number
-                meta: { archivedAt: Date | null } | null
-            }>>()
+            assertType<
+                Exact<
+                    typeof inserted,
+                    {
+                        id: number
+                        meta: { archivedAt: Date | null } | null
+                    }
+                >
+            >()
 
             expect(inserted.meta).toBeNull()
             expect(typeof inserted.id).toBe('number')
@@ -259,14 +302,19 @@ describe(ctx.label, () => {
         const expectedMock = { id: 100, archivedAt: null }
         ctx.mockNext(expectedMock)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, name: 'On-conflict nullable demo', slug: 'on-conflict-nullable-demo' })
-                .onConflictDoNothing()
-                .returning({ id: tProject.id, archivedAt: tProject.archivedAt })
-                .projectingOptionalValuesAsNullable()
-                .executeInsertNoneOrOne())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, name: 'On-conflict nullable demo', slug: 'on-conflict-nullable-demo' })
+                    .onConflictDoNothing()
+                    .returning({ id: tProject.id, archivedAt: tProject.archivedAt })
+                    .projectingOptionalValuesAsNullable()
+                    .executeInsertNoneOrOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3) on conflict do nothing returning id as id, archived_at as archivedAt"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?1, ?2, ?3) on conflict do nothing returning id as id, archived_at as archivedAt"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -295,16 +343,21 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expectedMock)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tOrganization)
-                .values([
-                    { name: 'Conflict many A', plan: 'free' },
-                    { name: 'Conflict many B', plan: 'pro' },
-                ])
-                .onConflictDoNothing()
-                .returning({ id: tOrganization.id, name: tOrganization.name })
-                .executeInsertMany())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tOrganization)
+                    .values([
+                        { name: 'Conflict many A', plan: 'free' },
+                        { name: 'Conflict many B', plan: 'pro' },
+                    ])
+                    .onConflictDoNothing()
+                    .returning({ id: tOrganization.id, name: tOrganization.name })
+                    .executeInsertMany(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2), (?3, ?4) on conflict do nothing returning id as id, name as name"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into organization (name, plan) values (?1, ?2), (?3, ?4) on conflict do nothing returning id as id, name as name"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Conflict many A",
@@ -331,16 +384,21 @@ describe(ctx.label, () => {
         const expectedMock = ['Conflict one-column A', 'Conflict one-column B']
         ctx.mockNext(expectedMock)
         await ctx.withRollback(async () => {
-            const names = sync(ctx.conn.insertInto(tOrganization)
-                .values([
-                    { name: 'Conflict one-column A', plan: 'free' },
-                    { name: 'Conflict one-column B', plan: 'pro' },
-                ])
-                .onConflictDoNothing()
-                .returningOneColumn(tOrganization.name)
-                .executeInsertMany())
+            const names = sync(
+                ctx.conn
+                    .insertInto(tOrganization)
+                    .values([
+                        { name: 'Conflict one-column A', plan: 'free' },
+                        { name: 'Conflict one-column B', plan: 'pro' },
+                    ])
+                    .onConflictDoNothing()
+                    .returningOneColumn(tOrganization.name)
+                    .executeInsertMany(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?1, ?2), (?3, ?4) on conflict do nothing returning name as result"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into organization (name, plan) values (?1, ?2), (?3, ?4) on conflict do nothing returning name as result"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Conflict one-column A",
@@ -365,15 +423,20 @@ describe(ctx.label, () => {
         const expectedMock = [undefined, 'Use new tokens']
         ctx.mockNext(expectedMock)
         await ctx.withRollback(async () => {
-            const bodies = sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 9001, title: 'Coerce A', status: 'open', priority: 1 },
-                    { projectId: 1, number: 9002, title: 'Coerce B', status: 'open', priority: 1, body: 'Use new tokens' },
-                ])
-                .returningOneColumn(tIssue.body)
-                .executeInsertMany())
+            const bodies = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 9001, title: 'Coerce A', status: 'open', priority: 1 },
+                        { projectId: 1, number: 9002, title: 'Coerce B', status: 'open', priority: 1, body: 'Use new tokens' },
+                    ])
+                    .returningOneColumn(tIssue.body)
+                    .executeInsertMany(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority, body) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12) returning body as result"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority, body) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12) returning body as result"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -404,10 +467,13 @@ describe(ctx.label, () => {
         // row, so the scalar comes back null.
         ctx.mockNext(null)
         await ctx.withRollback(async () => {
-            const archivedAt = sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, name: 'Scalar nullable', slug: 'scalar-nullable' })
-                .returningOneColumn(tProject.archivedAt)
-                .executeInsertOne())
+            const archivedAt = sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, name: 'Scalar nullable', slug: 'scalar-nullable' })
+                    .returningOneColumn(tProject.archivedAt)
+                    .executeInsertOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3) returning archived_at as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -431,15 +497,20 @@ describe(ctx.label, () => {
         // Under the default projector `meta` is absent.
         ctx.mockNext({ id: 100, 'meta.sibling': 'rule1-insert-default', 'meta.gate': null })
         await ctx.withRollback(async () => {
-            const row = sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, name: 'Rule1 insert default', slug: 'rule1-insert-default' })
-                .returning({
-                    id:   tProject.id,
-                    meta: { sibling: tProject.slug, gate: tProject.archivedAt.asRequiredInOptionalObject() },
-                })
-                .executeInsertOne())
+            const row = sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, name: 'Rule1 insert default', slug: 'rule1-insert-default' })
+                    .returning({
+                        id: tProject.id,
+                        meta: { sibling: tProject.slug, gate: tProject.archivedAt.asRequiredInOptionalObject() },
+                    })
+                    .executeInsertOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3) returning id as id, slug as "meta.sibling", archived_at as "meta.gate""`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?1, ?2, ?3) returning id as id, slug as "meta.sibling", archived_at as "meta.gate""`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -460,16 +531,21 @@ describe(ctx.label, () => {
         // `meta: null`. `archivedAt` is left unset, so `meta` comes back present-null.
         ctx.mockNext({ id: 100, 'meta.sibling': 'rule1-insert-nullable', 'meta.gate': null })
         await ctx.withRollback(async () => {
-            const row = sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, name: 'Rule1 insert nullable', slug: 'rule1-insert-nullable' })
-                .returning({
-                    id:   tProject.id,
-                    meta: { sibling: tProject.slug, gate: tProject.archivedAt.asRequiredInOptionalObject() },
-                })
-                .projectingOptionalValuesAsNullable()
-                .executeInsertOne())
+            const row = sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, name: 'Rule1 insert nullable', slug: 'rule1-insert-nullable' })
+                    .returning({
+                        id: tProject.id,
+                        meta: { sibling: tProject.slug, gate: tProject.archivedAt.asRequiredInOptionalObject() },
+                    })
+                    .projectingOptionalValuesAsNullable()
+                    .executeInsertOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3) returning id as id, slug as "meta.sibling", archived_at as "meta.gate""`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?1, ?2, ?3) returning id as id, slug as "meta.sibling", archived_at as "meta.gate""`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -493,15 +569,20 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const archivedAt = new Date(Date.UTC(2024, 5, 15, 8, 30, 0))
             ctx.mockNext({ id: 100, 'meta.archivedAt': archivedAt })
-            const present = sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, name: 'Archived demo', slug: 'archived-demo', archivedAt })
-                .returning({
-                    id:   tProject.id,
-                    meta: { archivedAt: tProject.archivedAt },
-                })
-                .executeInsertOne())
+            const present = sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, name: 'Archived demo', slug: 'archived-demo', archivedAt })
+                    .returning({
+                        id: tProject.id,
+                        meta: { archivedAt: tProject.archivedAt },
+                    })
+                    .executeInsertOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug, archived_at) values (?1, ?2, ?3, ?4) returning id as id, archived_at as "meta.archivedAt""`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug, archived_at) values (?1, ?2, ?3, ?4) returning id as id, archived_at as "meta.archivedAt""`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -516,13 +597,16 @@ describe(ctx.label, () => {
             expect(present.meta!.archivedAt).toBeInstanceOf(Date)
 
             ctx.mockNext({ id: 101, 'meta.archivedAt': null })
-            const absent = sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, name: 'Unarchived demo', slug: 'unarchived-demo' })
-                .returning({
-                    id:   tProject.id,
-                    meta: { archivedAt: tProject.archivedAt },
-                })
-                .executeInsertOne())
+            const absent = sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, name: 'Unarchived demo', slug: 'unarchived-demo' })
+                    .returning({
+                        id: tProject.id,
+                        meta: { archivedAt: tProject.archivedAt },
+                    })
+                    .executeInsertOne(),
+            )
             assertType<Exact<typeof absent, { id: number; meta?: { archivedAt?: Date } }>>()
             expect('meta' in absent).toBe(false)
         })
@@ -534,16 +618,21 @@ describe(ctx.label, () => {
         // collides, so a row comes back; archivedAt is left unset → `meta` absent.
         ctx.mockNext({ id: 100, 'meta.archivedAt': null })
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, name: 'On-conflict optional-leaf', slug: 'on-conflict-optional-leaf' })
-                .onConflictDoNothing()
-                .returning({
-                    id:   tProject.id,
-                    meta: { archivedAt: tProject.archivedAt },
-                })
-                .executeInsertNoneOrOne())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, name: 'On-conflict optional-leaf', slug: 'on-conflict-optional-leaf' })
+                    .onConflictDoNothing()
+                    .returning({
+                        id: tProject.id,
+                        meta: { archivedAt: tProject.archivedAt },
+                    })
+                    .executeInsertNoneOrOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3) on conflict do nothing returning id as id, archived_at as "meta.archivedAt""`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values (?1, ?2, ?3) on conflict do nothing returning id as id, archived_at as "meta.archivedAt""`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -570,11 +659,16 @@ describe(ctx.label, () => {
             const reviewDate = new Date(Date.UTC(2024, 5, 15))
             const reviewTime = new Date(Date.UTC(1970, 0, 1, 9, 30, 0))
             ctx.mockNext({ id: 900, reviewDate, reviewTime })
-            const ret = sync(ctx.conn.insertInto(tProjectReview)
-                .values({ projectId: 1, reviewerCode: 'R-Z9', score: 90, reviewDate, reviewTime })
-                .returning({ id: tProjectReview.id, reviewDate: tProjectReview.reviewDate, reviewTime: tProjectReview.reviewTime })
-                .executeInsertOne())
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project_review (project_id, reviewer_code, score, review_date, review_time) values (?1, ?2, ?3, ?4, ?5) returning id as id, review_date as reviewDate, review_time as reviewTime"`)
+            const ret = sync(
+                ctx.conn
+                    .insertInto(tProjectReview)
+                    .values({ projectId: 1, reviewerCode: 'R-Z9', score: 90, reviewDate, reviewTime })
+                    .returning({ id: tProjectReview.id, reviewDate: tProjectReview.reviewDate, reviewTime: tProjectReview.reviewTime })
+                    .executeInsertOne(),
+            )
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project_review (project_id, reviewer_code, score, review_date, review_time) values (?1, ?2, ?3, ?4, ?5) returning id as id, review_date as reviewDate, review_time as reviewTime"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -589,10 +683,13 @@ describe(ctx.label, () => {
             expect(ret.reviewDate).toBeInstanceOf(Date)
 
             ctx.mockNext({ reviewDate, reviewTime })
-            const sel = sync(ctx.conn.selectFrom(tProjectReview)
-                .where(tProjectReview.id.equals(ret.id))
-                .select({ reviewDate: tProjectReview.reviewDate, reviewTime: tProjectReview.reviewTime })
-                .executeSelectOne())
+            const sel = sync(
+                ctx.conn
+                    .selectFrom(tProjectReview)
+                    .where(tProjectReview.id.equals(ret.id))
+                    .select({ reviewDate: tProjectReview.reviewDate, reviewTime: tProjectReview.reviewTime })
+                    .executeSelectOne(),
+            )
             expect(ret.reviewDate).toEqual(sel.reviewDate)
             expect(ret.reviewTime).toEqual(sel.reviewTime)
         })
@@ -608,16 +705,21 @@ describe(ctx.label, () => {
             const cutoffTime = new Date(Date.UTC(1970, 0, 1, 18, 45, 0))
             const publishedAt = new Date(Date.UTC(2025, 2, 11, 8, 15, 0))
             ctx.mockNext({ id: 910, releasedOn, cutoffTime, publishedAt })
-            const ret = sync(ctx.conn.insertInto(tProjectRelease)
-                .values({ projectId: 1, version: '9.9.9-ret', channel: 'beta', releasedOn, cutoffTime, publishedAt })
-                .returning({
-                    id:          tProjectRelease.id,
-                    releasedOn:  tProjectRelease.releasedOn,
-                    cutoffTime:  tProjectRelease.cutoffTime,
-                    publishedAt: tProjectRelease.publishedAt,
-                })
-                .executeInsertOne())
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project_release (project_id, version, channel, released_on, cutoff_time, published_at) values (?1, ?2, ?3, ?4, ?5, ?6) returning id as id, released_on as releasedOn, cutoff_time as cutoffTime, published_at as publishedAt"`)
+            const ret = sync(
+                ctx.conn
+                    .insertInto(tProjectRelease)
+                    .values({ projectId: 1, version: '9.9.9-ret', channel: 'beta', releasedOn, cutoffTime, publishedAt })
+                    .returning({
+                        id: tProjectRelease.id,
+                        releasedOn: tProjectRelease.releasedOn,
+                        cutoffTime: tProjectRelease.cutoffTime,
+                        publishedAt: tProjectRelease.publishedAt,
+                    })
+                    .executeInsertOne(),
+            )
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project_release (project_id, version, channel, released_on, cutoff_time, published_at) values (?1, ?2, ?3, ?4, ?5, ?6) returning id as id, released_on as releasedOn, cutoff_time as cutoffTime, published_at as publishedAt"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -634,14 +736,17 @@ describe(ctx.label, () => {
             expect(ret.publishedAt).toBeInstanceOf(Date)
 
             ctx.mockNext({ releasedOn, cutoffTime, publishedAt })
-            const sel = sync(ctx.conn.selectFrom(tProjectRelease)
-                .where(tProjectRelease.id.equals(ret.id))
-                .select({
-                    releasedOn:  tProjectRelease.releasedOn,
-                    cutoffTime:  tProjectRelease.cutoffTime,
-                    publishedAt: tProjectRelease.publishedAt,
-                })
-                .executeSelectOne())
+            const sel = sync(
+                ctx.conn
+                    .selectFrom(tProjectRelease)
+                    .where(tProjectRelease.id.equals(ret.id))
+                    .select({
+                        releasedOn: tProjectRelease.releasedOn,
+                        cutoffTime: tProjectRelease.cutoffTime,
+                        publishedAt: tProjectRelease.publishedAt,
+                    })
+                    .executeSelectOne(),
+            )
             expect(ret.releasedOn).toEqual(sel.releasedOn)
             expect(ret.cutoffTime).toEqual(sel.cutoffTime)
             expect(ret.publishedAt).toEqual(sel.publishedAt)
@@ -655,11 +760,16 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const reviewTime = new Date(Date.UTC(1970, 0, 1, 11, 15, 0))
             ctx.mockNext(reviewTime)
-            const v = sync(ctx.conn.insertInto(tProjectReview)
-                .values({ projectId: 1, reviewerCode: 'R-Z8', score: 70, reviewTime })
-                .returningOneColumn(tProjectReview.reviewTime)
-                .executeInsertOne())
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project_review (project_id, reviewer_code, score, review_time) values (?1, ?2, ?3, ?4) returning review_time as result"`)
+            const v = sync(
+                ctx.conn
+                    .insertInto(tProjectReview)
+                    .values({ projectId: 1, reviewerCode: 'R-Z8', score: 70, reviewTime })
+                    .returningOneColumn(tProjectReview.reviewTime)
+                    .executeInsertOne(),
+            )
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project_review (project_id, reviewer_code, score, review_time) values (?1, ?2, ?3, ?4) returning review_time as result"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,

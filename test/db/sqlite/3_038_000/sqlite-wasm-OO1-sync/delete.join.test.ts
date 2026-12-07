@@ -22,7 +22,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: SQLite does not support DELETE … USING; the library type-excludes it for sqlite connections.
     /*
@@ -292,7 +294,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: SQLite does not support multi-table DELETE; `.innerJoin` / `.leftJoin` on DELETE are a compile error for sqlite. On SQLite use `DELETE FROM t WHERE id IN (SELECT …)` — see `delete.where-in-subquery.test.ts`.
     /*
     test('delete-with-inner-join-on-condition', async () => {
@@ -483,7 +484,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: SQLite does not support multi-table DELETE; `.innerJoin` / `.leftJoin` on DELETE are a compile error for sqlite. On SQLite use `DELETE FROM t WHERE id IN (SELECT …)` — see `delete.where-in-subquery.test.ts`.
     /*
     test('delete-allowing-no-where-with-inner-join-removes-all-matched-rows', async () => {
@@ -594,7 +594,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: SQLite does not support DELETE … USING; the library type-excludes it for sqlite connections.
     /*
     test('delete-using-table-then-join-on-using-tables', async () => {
@@ -619,7 +618,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-APPLICABLE: SQLite does not support DELETE … USING; the library type-excludes it for sqlite connections.
     /*

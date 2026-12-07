@@ -11,24 +11,31 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('update-returning-one-row', async () => {
         const expectedMock = { id: 1, title: 'Patched', priority: 5 }
         ctx.mockNext(expectedMock)
 
         await ctx.withRollback(async () => {
-            const row = sync(ctx.conn.update(tIssue)
-                .set({ title: 'Patched', priority: 5 })
-                .where(tIssue.id.equals(1))
-                .returning({
-                    id:       tIssue.id,
-                    title:    tIssue.title,
-                    priority: tIssue.priority,
-                })
-                .executeUpdateOne())
+            const row = sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ title: 'Patched', priority: 5 })
+                    .where(tIssue.id.equals(1))
+                    .returning({
+                        id: tIssue.id,
+                        title: tIssue.title,
+                        priority: tIssue.priority,
+                    })
+                    .executeUpdateOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = ?1, priority = ?2 where id = ?3 returning id as id, title as title, priority as priority"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue set title = ?1, priority = ?2 where id = ?3 returning id as id, title as title, priority as priority"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Patched",
@@ -36,11 +43,16 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:       number
-                title:    string
-                priority: number
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        title: string
+                        priority: number
+                    }
+                >
+            >()
 
             if (ctx.realDbEnabled) {
                 expect(row.id).toBe(1)
@@ -56,11 +68,14 @@ describe(ctx.label, () => {
         ctx.mockNext('Renamed Acme')
 
         await ctx.withRollback(async () => {
-            const newName = sync(ctx.conn.update(tOrganization)
-                .set({ name: 'Renamed Acme' })
-                .where(tOrganization.id.equals(1))
-                .returningOneColumn(tOrganization.name)
-                .executeUpdateOne())
+            const newName = sync(
+                ctx.conn
+                    .update(tOrganization)
+                    .set({ name: 'Renamed Acme' })
+                    .where(tOrganization.id.equals(1))
+                    .returningOneColumn(tOrganization.name)
+                    .executeUpdateOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update organization set name = ?1 where id = ?2 returning name as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -79,11 +94,14 @@ describe(ctx.label, () => {
         // Issue 1 already has the priority 2 and issue 2 has 1: the update changes only issue 2, and returns both
         ctx.mockNext([1, 2])
         await ctx.withRollback(async () => {
-            const ids = sync(ctx.conn.update(tIssue)
-                .set({ priority: 2 })
-                .where(tIssue.id.in([1, 2]))
-                .returningOneColumn(tIssue.id)
-                .executeUpdateMany())
+            const ids = sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ priority: 2 })
+                    .where(tIssue.id.in([1, 2]))
+                    .returningOneColumn(tIssue.id)
+                    .executeUpdateMany(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set priority = ?1 where id in (?2, ?3) returning id as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -100,20 +118,21 @@ describe(ctx.label, () => {
     test('update-returning-many', async () => {
         // Update every issue with priority 1 and return one row per
         // touched record. Only issue 2 ('Redesign navbar') has priority 1.
-        const expected = [
-            { id: 2, title: 'Redesign navbar' },
-        ]
+        const expected = [{ id: 2, title: 'Redesign navbar' }]
         ctx.mockNext(expected)
 
         await ctx.withRollback(async () => {
-            const rows = sync(ctx.conn.update(tIssue)
-                .set({ priority: 9 })
-                .where(tIssue.priority.equals(1))
-                .returning({
-                    id:    tIssue.id,
-                    title: tIssue.title,
-                })
-                .executeUpdateMany())
+            const rows = sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ priority: 9 })
+                    .where(tIssue.priority.equals(1))
+                    .returning({
+                        id: tIssue.id,
+                        title: tIssue.title,
+                    })
+                    .executeUpdateMany(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set priority = ?1 where priority = ?2 returning id as id, title as title"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -137,12 +156,15 @@ describe(ctx.label, () => {
         ctx.mockNext(expectedMock)
 
         await ctx.withRollback(async () => {
-            const updated = sync(ctx.conn.update(tIssue)
-                .set({ status: 'in_progress' })
-                .where(tIssue.id.equals(3))
-                .returning({ id: tIssue.id, body: tIssue.body })
-                .projectingOptionalValuesAsNullable()
-                .executeUpdateOne())
+            const updated = sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'in_progress' })
+                    .where(tIssue.id.equals(3))
+                    .returning({ id: tIssue.id, body: tIssue.body })
+                    .projectingOptionalValuesAsNullable()
+                    .executeUpdateOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = ?1 where id = ?2 returning id as id, body as body"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -165,11 +187,9 @@ describe(ctx.label, () => {
         ctx.mockNext(105)
 
         await ctx.withRollback(async () => {
-            const bumped = sync(ctx.conn.update(tIssue)
-                .set({ priority: 5 })
-                .where(tIssue.id.equals(1))
-                .returningOneColumn(tIssue.priority.add(100))
-                .executeUpdateOne())
+            const bumped = sync(
+                ctx.conn.update(tIssue).set({ priority: 5 }).where(tIssue.id.equals(1)).returningOneColumn(tIssue.priority.add(100)).executeUpdateOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set priority = ?1 where id = ?2 returning priority + ?3 as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -194,14 +214,17 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         await ctx.withRollback(async () => {
-            const row = sync(ctx.conn.update(tIssue)
-                .set({ title: 'Patched' })
-                .where(tIssue.id.equals(1))
-                .returning({
-                    id:  tIssue.id,
-                    tag: tIssue.title.concat(' [done]'),
-                })
-                .executeUpdateOne())
+            const row = sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ title: 'Patched' })
+                    .where(tIssue.id.equals(1))
+                    .returning({
+                        id: tIssue.id,
+                        tag: tIssue.title.concat(' [done]'),
+                    })
+                    .executeUpdateOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = ?1 where id = ?2 returning id as id, title || ?3 as tag"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -228,16 +251,21 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 1, 'meta.title': 'Patched', 'meta.priority': 5 })
 
         await ctx.withRollback(async () => {
-            const row = sync(ctx.conn.update(tIssue)
-                .set({ title: 'Patched', priority: 5 })
-                .where(tIssue.id.equals(1))
-                .returning({
-                    id:   tIssue.id,
-                    meta: { title: tIssue.title, priority: tIssue.priority },
-                })
-                .executeUpdateOne())
+            const row = sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ title: 'Patched', priority: 5 })
+                    .where(tIssue.id.equals(1))
+                    .returning({
+                        id: tIssue.id,
+                        meta: { title: tIssue.title, priority: tIssue.priority },
+                    })
+                    .executeUpdateOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = ?1, priority = ?2 where id = ?3 returning id as id, title as "meta.title", priority as "meta.priority""`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue set title = ?1, priority = ?2 where id = ?3 returning id as id, title as "meta.title", priority as "meta.priority""`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Patched",
@@ -245,10 +273,15 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:   number
-                meta: { title: string; priority: number }
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        meta: { title: string; priority: number }
+                    }
+                >
+            >()
             expect(row).toEqual(expected)
         })
     })
@@ -264,11 +297,14 @@ describe(ctx.label, () => {
         ctx.mockNext(expectedMock)
 
         await ctx.withRollback(async () => {
-            const row = sync(ctx.conn.update(tIssue)
-                .set({ title: 'Reordered' })
-                .where(tIssue.id.equals(1))
-                .returning({ id: tIssue.id, title: tIssue.title })
-                .executeUpdateNoneOrOne())
+            const row = sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ title: 'Reordered' })
+                    .where(tIssue.id.equals(1))
+                    .returning({ id: tIssue.id, title: tIssue.title })
+                    .executeUpdateNoneOrOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = ?1 where id = ?2 returning id as id, title as title"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -288,11 +324,14 @@ describe(ctx.label, () => {
         // title update, so it comes back present.
         ctx.mockNext('candidate')
         await ctx.withRollback(async () => {
-            const stage = sync(ctx.conn.update(tReleaseDraft)
-                .set({ title: 'Alpha cut v2' })
-                .where(tReleaseDraft.id.equals(1))
-                .returningOneColumn(tReleaseDraft.stage)
-                .executeUpdateOne())
+            const stage = sync(
+                ctx.conn
+                    .update(tReleaseDraft)
+                    .set({ title: 'Alpha cut v2' })
+                    .where(tReleaseDraft.id.equals(1))
+                    .returningOneColumn(tReleaseDraft.stage)
+                    .executeUpdateOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update release_draft set title = ?1 where id = ?2 returning stage as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -312,11 +351,14 @@ describe(ctx.label, () => {
         const expected = { id: 1, stage: 'candidate' as ReleaseStage }
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const row = sync(ctx.conn.update(tReleaseDraft)
-                .set({ title: 'Alpha cut v2' })
-                .where(tReleaseDraft.id.equals(1))
-                .returning({ id: tReleaseDraft.id, stage: tReleaseDraft.stage })
-                .executeUpdateOne())
+            const row = sync(
+                ctx.conn
+                    .update(tReleaseDraft)
+                    .set({ title: 'Alpha cut v2' })
+                    .where(tReleaseDraft.id.equals(1))
+                    .returning({ id: tReleaseDraft.id, stage: tReleaseDraft.stage })
+                    .executeUpdateOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update release_draft set title = ?1 where id = ?2 returning id as id, stage as stage"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -335,12 +377,15 @@ describe(ctx.label, () => {
         const expected = { id: 2, stage: null }
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const row = sync(ctx.conn.update(tReleaseDraft)
-                .set({ title: 'Nightly build v2' })
-                .where(tReleaseDraft.id.equals(2))
-                .returning({ id: tReleaseDraft.id, stage: tReleaseDraft.stage })
-                .projectingOptionalValuesAsNullable()
-                .executeUpdateOne())
+            const row = sync(
+                ctx.conn
+                    .update(tReleaseDraft)
+                    .set({ title: 'Nightly build v2' })
+                    .where(tReleaseDraft.id.equals(2))
+                    .returning({ id: tReleaseDraft.id, stage: tReleaseDraft.stage })
+                    .projectingOptionalValuesAsNullable()
+                    .executeUpdateOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update release_draft set title = ?1 where id = ?2 returning id as id, stage as stage"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -366,16 +411,21 @@ describe(ctx.label, () => {
         // drops `meta` because its gate leaf is null.
         ctx.mockNext({ id: 2, 'meta.sibling': 'Nightly build v2', 'meta.gate': null })
         await ctx.withRollback(async () => {
-            const row = sync(ctx.conn.update(tReleaseDraft)
-                .set({ title: 'Nightly build v2' })
-                .where(tReleaseDraft.id.equals(2))
-                .returning({
-                    id:   tReleaseDraft.id,
-                    meta: { sibling: tReleaseDraft.title, gate: tReleaseDraft.stage.asRequiredInOptionalObject() },
-                })
-                .executeUpdateOne())
+            const row = sync(
+                ctx.conn
+                    .update(tReleaseDraft)
+                    .set({ title: 'Nightly build v2' })
+                    .where(tReleaseDraft.id.equals(2))
+                    .returning({
+                        id: tReleaseDraft.id,
+                        meta: { sibling: tReleaseDraft.title, gate: tReleaseDraft.stage.asRequiredInOptionalObject() },
+                    })
+                    .executeUpdateOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update release_draft set title = ?1 where id = ?2 returning id as id, title as "meta.sibling", stage as "meta.gate""`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update release_draft set title = ?1 where id = ?2 returning id as id, title as "meta.sibling", stage as "meta.gate""`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Nightly build v2",
@@ -396,17 +446,22 @@ describe(ctx.label, () => {
         const expected = { id: 2, meta: null }
         ctx.mockNext({ id: 2, 'meta.sibling': 'Nightly build v2', 'meta.gate': null })
         await ctx.withRollback(async () => {
-            const row = sync(ctx.conn.update(tReleaseDraft)
-                .set({ title: 'Nightly build v2' })
-                .where(tReleaseDraft.id.equals(2))
-                .returning({
-                    id:   tReleaseDraft.id,
-                    meta: { sibling: tReleaseDraft.title, gate: tReleaseDraft.stage.asRequiredInOptionalObject() },
-                })
-                .projectingOptionalValuesAsNullable()
-                .executeUpdateOne())
+            const row = sync(
+                ctx.conn
+                    .update(tReleaseDraft)
+                    .set({ title: 'Nightly build v2' })
+                    .where(tReleaseDraft.id.equals(2))
+                    .returning({
+                        id: tReleaseDraft.id,
+                        meta: { sibling: tReleaseDraft.title, gate: tReleaseDraft.stage.asRequiredInOptionalObject() },
+                    })
+                    .projectingOptionalValuesAsNullable()
+                    .executeUpdateOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update release_draft set title = ?1 where id = ?2 returning id as id, title as "meta.sibling", stage as "meta.gate""`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update release_draft set title = ?1 where id = ?2 returning id as id, title as "meta.sibling", stage as "meta.gate""`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Nightly build v2",
@@ -428,11 +483,9 @@ describe(ctx.label, () => {
         // 'Use new tokens'). The element type stays `string | null`.
         await ctx.withRollback(async () => {
             ctx.mockNext([undefined, 'Use new tokens'])
-            const bodies = sync(ctx.conn.update(tIssue)
-                .set({ priority: 5 })
-                .where(tIssue.projectId.equals(1))
-                .returningOneColumn(tIssue.body)
-                .executeUpdateMany())
+            const bodies = sync(
+                ctx.conn.update(tIssue).set({ priority: 5 }).where(tIssue.projectId.equals(1)).returningOneColumn(tIssue.body).executeUpdateMany(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set priority = ?1 where project_id = ?2 returning body as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -452,14 +505,17 @@ describe(ctx.label, () => {
         // present; project 1 (archived_at NULL) → `meta` absent.
         await ctx.withRollback(async () => {
             ctx.mockNext({ id: 4, 'meta.archivedAt': new Date('2024-02-01T00:00:00.000Z') })
-            const present = sync(ctx.conn.update(tProject)
-                .set({ name: 'Legacy app v2' })
-                .where(tProject.id.equals(4))
-                .returning({
-                    id:   tProject.id,
-                    meta: { archivedAt: tProject.archivedAt },
-                })
-                .executeUpdateOne())
+            const present = sync(
+                ctx.conn
+                    .update(tProject)
+                    .set({ name: 'Legacy app v2' })
+                    .where(tProject.id.equals(4))
+                    .returning({
+                        id: tProject.id,
+                        meta: { archivedAt: tProject.archivedAt },
+                    })
+                    .executeUpdateOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1 where id = ?2 returning id as id, archived_at as "meta.archivedAt""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -475,14 +531,17 @@ describe(ctx.label, () => {
             expect(present.meta!.archivedAt).toEqual(new Date('2024-02-01T00:00:00.000Z'))
 
             ctx.mockNext({ id: 1, 'meta.archivedAt': null })
-            const absent = sync(ctx.conn.update(tProject)
-                .set({ name: 'Marketing site v2' })
-                .where(tProject.id.equals(1))
-                .returning({
-                    id:   tProject.id,
-                    meta: { archivedAt: tProject.archivedAt },
-                })
-                .executeUpdateOne())
+            const absent = sync(
+                ctx.conn
+                    .update(tProject)
+                    .set({ name: 'Marketing site v2' })
+                    .where(tProject.id.equals(1))
+                    .returning({
+                        id: tProject.id,
+                        meta: { archivedAt: tProject.archivedAt },
+                    })
+                    .executeUpdateOne(),
+            )
             assertType<Exact<typeof absent, { id: number; meta?: { archivedAt?: Date } }>>()
             expect(absent.id).toBe(1)
             expect('meta' in absent).toBe(false)
@@ -496,12 +555,17 @@ describe(ctx.label, () => {
             const reviewDate = new Date(Date.UTC(2026, 8, 9))
             const reviewTime = new Date(Date.UTC(1970, 0, 1, 7, 5, 0))
             ctx.mockNext({ reviewDate, reviewTime })
-            const ret = sync(ctx.conn.update(tProjectReview)
-                .set({ reviewDate, reviewTime })
-                .where(tProjectReview.id.equals(1))
-                .returning({ reviewDate: tProjectReview.reviewDate, reviewTime: tProjectReview.reviewTime })
-                .executeUpdateOne())
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project_review set review_date = ?1, review_time = ?2 where id = ?3 returning review_date as reviewDate, review_time as reviewTime"`)
+            const ret = sync(
+                ctx.conn
+                    .update(tProjectReview)
+                    .set({ reviewDate, reviewTime })
+                    .where(tProjectReview.id.equals(1))
+                    .returning({ reviewDate: tProjectReview.reviewDate, reviewTime: tProjectReview.reviewTime })
+                    .executeUpdateOne(),
+            )
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project_review set review_date = ?1, review_time = ?2 where id = ?3 returning review_date as reviewDate, review_time as reviewTime"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "2026-09-09",
@@ -514,10 +578,13 @@ describe(ctx.label, () => {
             expect(ret.reviewDate).toBeInstanceOf(Date)
 
             ctx.mockNext({ reviewDate, reviewTime })
-            const sel = sync(ctx.conn.selectFrom(tProjectReview)
-                .where(tProjectReview.id.equals(1))
-                .select({ reviewDate: tProjectReview.reviewDate, reviewTime: tProjectReview.reviewTime })
-                .executeSelectOne())
+            const sel = sync(
+                ctx.conn
+                    .selectFrom(tProjectReview)
+                    .where(tProjectReview.id.equals(1))
+                    .select({ reviewDate: tProjectReview.reviewDate, reviewTime: tProjectReview.reviewTime })
+                    .executeSelectOne(),
+            )
             expect(ret.reviewDate).toEqual(sel.reviewDate)
             expect(ret.reviewTime).toEqual(sel.reviewTime)
         })
@@ -531,16 +598,21 @@ describe(ctx.label, () => {
             const cutoffTime = new Date(Date.UTC(1970, 0, 1, 22, 10, 0))
             const publishedAt = new Date(Date.UTC(2026, 3, 5, 6, 20, 0))
             ctx.mockNext({ releasedOn, cutoffTime, publishedAt })
-            const ret = sync(ctx.conn.update(tProjectRelease)
-                .set({ releasedOn, cutoffTime, publishedAt })
-                .where(tProjectRelease.id.equals(1))
-                .returning({
-                    releasedOn:  tProjectRelease.releasedOn,
-                    cutoffTime:  tProjectRelease.cutoffTime,
-                    publishedAt: tProjectRelease.publishedAt,
-                })
-                .executeUpdateOne())
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project_release set released_on = ?1, cutoff_time = ?2, published_at = ?3 where id = ?4 returning released_on as releasedOn, cutoff_time as cutoffTime, published_at as publishedAt"`)
+            const ret = sync(
+                ctx.conn
+                    .update(tProjectRelease)
+                    .set({ releasedOn, cutoffTime, publishedAt })
+                    .where(tProjectRelease.id.equals(1))
+                    .returning({
+                        releasedOn: tProjectRelease.releasedOn,
+                        cutoffTime: tProjectRelease.cutoffTime,
+                        publishedAt: tProjectRelease.publishedAt,
+                    })
+                    .executeUpdateOne(),
+            )
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project_release set released_on = ?1, cutoff_time = ?2, published_at = ?3 where id = ?4 returning released_on as releasedOn, cutoff_time as cutoffTime, published_at as publishedAt"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "2026-04-04",
@@ -555,14 +627,17 @@ describe(ctx.label, () => {
             expect(ret.publishedAt).toBeInstanceOf(Date)
 
             ctx.mockNext({ releasedOn, cutoffTime, publishedAt })
-            const sel = sync(ctx.conn.selectFrom(tProjectRelease)
-                .where(tProjectRelease.id.equals(1))
-                .select({
-                    releasedOn:  tProjectRelease.releasedOn,
-                    cutoffTime:  tProjectRelease.cutoffTime,
-                    publishedAt: tProjectRelease.publishedAt,
-                })
-                .executeSelectOne())
+            const sel = sync(
+                ctx.conn
+                    .selectFrom(tProjectRelease)
+                    .where(tProjectRelease.id.equals(1))
+                    .select({
+                        releasedOn: tProjectRelease.releasedOn,
+                        cutoffTime: tProjectRelease.cutoffTime,
+                        publishedAt: tProjectRelease.publishedAt,
+                    })
+                    .executeSelectOne(),
+            )
             expect(ret.releasedOn).toEqual(sel.releasedOn)
             expect(ret.cutoffTime).toEqual(sel.cutoffTime)
             expect(ret.publishedAt).toEqual(sel.publishedAt)
@@ -574,11 +649,14 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const reviewTime = new Date(Date.UTC(1970, 0, 1, 13, 45, 0))
             ctx.mockNext(reviewTime)
-            const v = sync(ctx.conn.update(tProjectReview)
-                .set({ reviewTime })
-                .where(tProjectReview.id.equals(1))
-                .returningOneColumn(tProjectReview.reviewTime)
-                .executeUpdateOne())
+            const v = sync(
+                ctx.conn
+                    .update(tProjectReview)
+                    .set({ reviewTime })
+                    .where(tProjectReview.id.equals(1))
+                    .returningOneColumn(tProjectReview.reviewTime)
+                    .executeUpdateOne(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project_review set review_time = ?1 where id = ?2 returning review_time as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

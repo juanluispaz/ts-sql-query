@@ -24,7 +24,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('set-if-has-value-overwrites-only-when-current-has-value', async () => {
         // Same semantics as the UPDATE flavour: the staged `body` is
@@ -32,17 +34,20 @@ describe(ctx.label, () => {
         // is set so it is overwritten.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.insertInto(tIssue)
-                .set({
-                    projectId: 1,
-                    number:    100,
-                    title:     'Triage',
-                    body:      null,
-                    status:    'open',
-                    priority:  2,
-                })
-                .setIfHasValue({ title: 'Triaged', body: 'should-be-ignored' })
-                .executeInsert())
+            const affected = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({
+                        projectId: 1,
+                        number: 100,
+                        title: 'Triage',
+                        body: null,
+                        status: 'open',
+                        priority: 2,
+                    })
+                    .setIfHasValue({ title: 'Triaged', body: 'should-be-ignored' })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -67,17 +72,20 @@ describe(ctx.label, () => {
         // value so it is left untouched.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.insertInto(tIssue)
-                .set({
-                    projectId: 1,
-                    number:    150,
-                    title:     'Triage',
-                    body:      null,
-                    status:    'open',
-                    priority:  2,
-                })
-                .setIfHasNoValue({ title: 'should-be-ignored', body: 'Backfilled' })
-                .executeInsert())
+            const affected = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({
+                        projectId: 1,
+                        number: 150,
+                        title: 'Triage',
+                        body: null,
+                        status: 'open',
+                        priority: 2,
+                    })
+                    .setIfHasNoValue({ title: 'should-be-ignored', body: 'Backfilled' })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -103,17 +111,20 @@ describe(ctx.label, () => {
         // rejected.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({
-                    projectId: 1,
-                    number:    101,
-                    title:     'Required',
-                    status:    'open',
-                    priority:  2,
-                })
-                .setIfSetIfValue({ status: 'closed', body: 'never-staged' })
-                .setIfSetIfValue({ status: null })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({
+                        projectId: 1,
+                        number: 101,
+                        title: 'Required',
+                        status: 'open',
+                        priority: 2,
+                    })
+                    .setIfSetIfValue({ status: 'closed', body: 'never-staged' })
+                    .setIfSetIfValue({ status: null })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -138,17 +149,20 @@ describe(ctx.label, () => {
         // the dynamic fill.)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({
-                    projectId: 1,
-                    number:    102,
-                    title:     'Triage',
-                    status:    'open',
-                    priority:  9,
-                })
-                .setIfNotSetIfValue({ priority: 0, body: '' })
-                .setIfNotSetIfValue({ body: 'New body text' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({
+                        projectId: 1,
+                        number: 102,
+                        title: 'Triage',
+                        status: 'open',
+                        priority: 9,
+                    })
+                    .setIfNotSetIfValue({ priority: 0, body: '' })
+                    .setIfNotSetIfValue({ body: 'New body text' })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority, body) values (?1, ?2, ?3, ?4, ?5, ?6)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -169,18 +183,21 @@ describe(ctx.label, () => {
         // BOTH gates to flip in the same direction.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({
-                    projectId: 1,
-                    number:    103,
-                    title:     'Triage',
-                    body:      null,
-                    status:    'open',
-                    priority:  2,
-                })
-                .setIfHasValueIfValue({ title: 'Triaged', body: 'will-skip', priority: undefined })
-                .setIfHasNoValueIfValue({ body: 'Backfilled', title: '' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({
+                        projectId: 1,
+                        number: 103,
+                        title: 'Triage',
+                        body: null,
+                        status: 'open',
+                        priority: 2,
+                    })
+                    .setIfHasValueIfValue({ title: 'Triaged', body: 'will-skip', priority: undefined })
+                    .setIfHasNoValueIfValue({ body: 'Backfilled', title: '' })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -203,20 +220,25 @@ describe(ctx.label, () => {
         // satisfiable against the real DB even after the drops.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({
-                    projectId:  1,
-                    number:     104,
-                    title:      'Triage',
-                    body:       'present',
-                    assigneeId: null,
-                    status:     'open',
-                    priority:   9,
-                })
-                .ignoreIfHasValue('body', 'assigneeId')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({
+                        projectId: 1,
+                        number: 104,
+                        title: 'Triage',
+                        body: 'present',
+                        assigneeId: null,
+                        status: 'open',
+                        priority: 9,
+                    })
+                    .ignoreIfHasValue('body', 'assigneeId')
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, assignee_id, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, assignee_id, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -234,18 +256,21 @@ describe(ctx.label, () => {
         // Mirror of `ignoreIfHasValue`, single-row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({
-                    projectId:  1,
-                    number:     105,
-                    title:      'Triage',
-                    body:       null,
-                    assigneeId: null,
-                    status:     'open',
-                    priority:   9,
-                })
-                .ignoreIfHasNoValue('body', 'assigneeId')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({
+                        projectId: 1,
+                        number: 105,
+                        title: 'Triage',
+                        body: null,
+                        assigneeId: null,
+                        status: 'open',
+                        priority: 9,
+                    })
+                    .ignoreIfHasNoValue('body', 'assigneeId')
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -266,18 +291,21 @@ describe(ctx.label, () => {
         // so the trimmed INSERT still satisfies NOT NULL.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({
-                    projectId:  1,
-                    number:     106,
-                    title:      'Triage',
-                    body:       null,
-                    assigneeId: null,
-                    status:     'open',
-                    priority:   9,
-                })
-                .ignoreAnySetWithNoValue()
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({
+                        projectId: 1,
+                        number: 106,
+                        title: 'Triage',
+                        body: null,
+                        assigneeId: null,
+                        status: 'open',
+                        priority: 9,
+                    })
+                    .ignoreAnySetWithNoValue()
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -303,16 +331,21 @@ describe(ctx.label, () => {
         // adding it never breaks NOT NULL.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 200, title: 'A', body: 'present', status: 'open', priority: 1 },
-                    { projectId: 1, number: 201, title: 'B',                  status: 'open', priority: 1 },
-                ])
-                .setForAllIfSet({ body: 'in-progress' })
-                .setForAllIfNotSet({ body: 'triage' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 200, title: 'A', body: 'present', status: 'open', priority: 1 },
+                        { projectId: 1, number: 201, title: 'B', status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfSet({ body: 'in-progress' })
+                    .setForAllIfNotSet({ body: 'triage' })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -339,16 +372,21 @@ describe(ctx.label, () => {
         // would otherwise match.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 202, title: 'A', body: 'present', status: 'open', priority: 1 },
-                    { projectId: 1, number: 203, title: 'B',                  status: 'open', priority: 1 },
-                ])
-                .setForAllIfSetIfValue({ body: undefined })
-                .setForAllIfNotSetIfValue({ body: 'staged-only' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 202, title: 'A', body: 'present', status: 'open', priority: 1 },
+                        { projectId: 1, number: 203, title: 'B', status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfSetIfValue({ body: undefined })
+                    .setForAllIfNotSetIfValue({ body: 'staged-only' })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -374,16 +412,21 @@ describe(ctx.label, () => {
         // fills it.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 204, title: 'A', body: 'present', status: 'open', priority: 1 },
-                    { projectId: 1, number: 205, title: 'B', body: null,      status: 'open', priority: 1 },
-                ])
-                .setForAllIfHasValue({ body: 'overwritten' })
-                .setForAllIfHasNoValue({ body: 'backfilled' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 204, title: 'A', body: 'present', status: 'open', priority: 1 },
+                        { projectId: 1, number: 205, title: 'B', body: null, status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfHasValue({ body: 'overwritten' })
+                    .setForAllIfHasNoValue({ body: 'backfilled' })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -410,16 +453,21 @@ describe(ctx.label, () => {
         // value → overwritten; row 1's `body` is null → backfilled.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 240, title: 'A', body: 'present', status: 'open', priority: 1 },
-                    { projectId: 1, number: 241, title: 'B', body: null,      status: 'open', priority: 1 },
-                ])
-                .setForAllIfHasValueIfValue({ body: 'overwritten' })
-                .setForAllIfHasNoValueIfValue({ body: 'backfilled' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 240, title: 'A', body: 'present', status: 'open', priority: 1 },
+                        { projectId: 1, number: 241, title: 'B', body: null, status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfHasValueIfValue({ body: 'overwritten' })
+                    .setForAllIfHasNoValueIfValue({ body: 'backfilled' })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -445,16 +493,21 @@ describe(ctx.label, () => {
         // gate would otherwise match, so every row keeps its staged `body`.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 242, title: 'A', body: 'present', status: 'open', priority: 1 },
-                    { projectId: 1, number: 243, title: 'B', body: null,      status: 'open', priority: 1 },
-                ])
-                .setForAllIfHasValueIfValue({ body: undefined })
-                .setForAllIfHasNoValueIfValue({ body: undefined })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 242, title: 'A', body: 'present', status: 'open', priority: 1 },
+                        { projectId: 1, number: 243, title: 'B', body: null, status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfHasValueIfValue({ body: undefined })
+                    .setForAllIfHasNoValueIfValue({ body: undefined })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -482,15 +535,20 @@ describe(ctx.label, () => {
         // stays valid against real DBs.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 206, title: 'A', body: 'present', status: 'open', priority: 1 },
-                    { projectId: 1, number: 207, title: 'B', body: null,      status: 'open', priority: 1 },
-                ])
-                .ignoreIfHasValue('body')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 206, title: 'A', body: 'present', status: 'open', priority: 1 },
+                        { projectId: 1, number: 207, title: 'B', body: null, status: 'open', priority: 1 },
+                    ])
+                    .ignoreIfHasValue('body')
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority, body) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority, body) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -519,15 +577,20 @@ describe(ctx.label, () => {
         // are inserted regardless of the per-row pruning.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 220, title: 'A', body: null,             status: 'open', priority: 1 },
-                    { projectId: 1, number: 221, title: 'B', body: 'Use new tokens', status: 'open', priority: 1 },
-                ])
-                .ignoreIfHasNoValue('body')
-                .executeInsert())
+            const affected = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 220, title: 'A', body: null, status: 'open', priority: 1 },
+                        { projectId: 1, number: 221, title: 'B', body: 'Use new tokens', status: 'open', priority: 1 },
+                    ])
+                    .ignoreIfHasNoValue('body')
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority, body) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority, body) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -556,15 +619,20 @@ describe(ctx.label, () => {
         // dropped columns are nullable.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 208, title: 'A', body: 'present', assigneeId: null, status: 'open', priority: 1 },
-                    { projectId: 1, number: 209, title: 'B', body: null,      assigneeId: null, status: 'open', priority: 1 },
-                ])
-                .ignoreAnySetWithNoValue()
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 208, title: 'A', body: 'present', assigneeId: null, status: 'open', priority: 1 },
+                        { projectId: 1, number: 209, title: 'B', body: null, assigneeId: null, status: 'open', priority: 1 },
+                    ])
+                    .ignoreAnySetWithNoValue()
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -589,19 +657,22 @@ describe(ctx.label, () => {
         // delegates. Covers `setWhen` and `setIfValueWhen`.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({
-                    projectId: 1,
-                    number:    210,
-                    title:     'Base',
-                    status:    'open',
-                    priority:  1,
-                })
-                .setWhen(false, { title: 'NEVER' })
-                .setWhen(true, { body: 'gated on' })
-                .setIfValueWhen(false, { priority: 99 })
-                .setIfValueWhen(true, { priority: 7 })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({
+                        projectId: 1,
+                        number: 210,
+                        title: 'Base',
+                        status: 'open',
+                        priority: 1,
+                    })
+                    .setWhen(false, { title: 'NEVER' })
+                    .setWhen(true, { body: 'gated on' })
+                    .setIfValueWhen(false, { priority: 99 })
+                    .setIfValueWhen(true, { priority: 7 })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority, body) values (?1, ?2, ?3, ?4, ?5, ?6)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -621,13 +692,15 @@ describe(ctx.label, () => {
         // `disallowIfValue` / `disallowIfNoValue` both throw an error
         // keyed by the offending property. No SQL is ever built.
         expect(() => {
-            ctx.conn.insertInto(tIssue)
+            ctx.conn
+                .insertInto(tIssue)
                 .set({ projectId: 1, number: 211, title: 'X', status: 'closed', priority: 1 })
                 .disallowIfValue('status must be staged by the workflow', 'status')
         }).toThrow(/status must be staged by the workflow/)
 
         expect(() => {
-            ctx.conn.insertInto(tIssue)
+            ctx.conn
+                .insertInto(tIssue)
                 .set({ projectId: 1, number: 212, title: 'X', status: 'open', priority: 1, body: null })
                 .disallowIfNoValue('body is required', 'body')
         }).toThrow(/body is required/)
@@ -639,17 +712,20 @@ describe(ctx.label, () => {
         // survive.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({
-                    projectId: 1,
-                    number:    213,
-                    title:     'Base',
-                    body:      null,
-                    status:    'open',
-                    priority:  1,
-                })
-                .ignoreIfHasNoValueWhen(true, 'body')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({
+                        projectId: 1,
+                        number: 213,
+                        title: 'Base',
+                        body: null,
+                        status: 'open',
+                        priority: 1,
+                    })
+                    .ignoreIfHasNoValueWhen(true, 'body')
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -674,14 +750,17 @@ describe(ctx.label, () => {
         // `disallowAnyOtherSet` passes. The guards leave no trace in the SQL.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 214, title: 'New issue', status: 'open', priority: 5 })
-                .disallowIfValue('body must stay unset', 'body')
-                .disallowIfNoValue('title is required', 'title')
-                .disallowIfSet('assignee is set later', 'assigneeId')
-                .disallowIfNotSet('status is required', 'status')
-                .disallowAnyOtherSet('only core fields allowed', 'projectId', 'number', 'title', 'status', 'priority')
-                .executeInsert())
+            const affected = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 214, title: 'New issue', status: 'open', priority: 5 })
+                    .disallowIfValue('body must stay unset', 'body')
+                    .disallowIfNoValue('title is required', 'title')
+                    .disallowIfSet('assignee is set later', 'assigneeId')
+                    .disallowIfNotSet('status is required', 'status')
+                    .disallowAnyOtherSet('only core fields allowed', 'projectId', 'number', 'title', 'status', 'priority')
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -713,11 +792,15 @@ describe(ctx.label, () => {
         const projectId: number | undefined = 1
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.insertInto(tIssue).dynamicSet()
-                .setIfValue({ projectId })
-                .disallowIfNoValue('projectId must have a value', 'projectId')
-                .set({ number: 216, title: 'Folded', status: 'open', priority: 3 })
-                .executeInsert())
+            const affected = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .dynamicSet()
+                    .setIfValue({ projectId })
+                    .disallowIfNoValue('projectId must have a value', 'projectId')
+                    .set({ number: 216, title: 'Folded', status: 'open', priority: 3 })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -743,16 +826,19 @@ describe(ctx.label, () => {
         // skipped, so assignee_id never reaches the column list.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.insertInto(tIssue)
-                .setIfValue({
-                    projectId:  1,
-                    number:     200,
-                    title:      'Chain start',
-                    status:     'open',
-                    priority:   2,
-                    assigneeId: undefined,
-                })
-                .executeInsert())
+            const affected = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .setIfValue({
+                        projectId: 1,
+                        number: 200,
+                        title: 'Chain start',
+                        status: 'open',
+                        priority: 2,
+                        assigneeId: undefined,
+                    })
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -777,14 +863,13 @@ describe(ctx.label, () => {
         // is inserted only once.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.insertInto(tIssue)
-                .dynamicSet({ projectId: 1, number: 300, title: 'Dynamic seed', status: 'open', priority: 2 })
-                .executeInsert())
+            const affected = sync(
+                ctx.conn.insertInto(tIssue).dynamicSet({ projectId: 1, number: 300, title: 'Dynamic seed', status: 'open', priority: 2 }).executeInsert(),
+            )
             const dynamicSql = ctx.lastSql
             const dynamicParams = ctx.lastParams
 
-            const viaSet = ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 300, title: 'Dynamic seed', status: 'open', priority: 2 })
+            const viaSet = ctx.conn.insertInto(tIssue).set({ projectId: 1, number: 300, title: 'Dynamic seed', status: 'open', priority: 2 })
             expect(viaSet.query()).toBe(dynamicSql)
             expect(viaSet.params()).toEqual(dynamicParams)
 
@@ -814,15 +899,17 @@ describe(ctx.label, () => {
         // only once.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.insertInto(tIssue)
-                .dynamicSet()
-                .set({ projectId: 1, number: 301, title: 'Dynamic empty seed', status: 'open', priority: 2 })
-                .executeInsert())
+            const affected = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .dynamicSet()
+                    .set({ projectId: 1, number: 301, title: 'Dynamic empty seed', status: 'open', priority: 2 })
+                    .executeInsert(),
+            )
             const dynamicSql = ctx.lastSql
             const dynamicParams = ctx.lastParams
 
-            const viaSet = ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 301, title: 'Dynamic empty seed', status: 'open', priority: 2 })
+            const viaSet = ctx.conn.insertInto(tIssue).set({ projectId: 1, number: 301, title: 'Dynamic empty seed', status: 'open', priority: 2 })
             expect(viaSet.query()).toBe(dynamicSql)
             expect(viaSet.params()).toEqual(dynamicParams)
 
@@ -850,9 +937,7 @@ describe(ctx.label, () => {
         const sentinel = new Error('status must be staged by the workflow')
         let caught: unknown
         try {
-            ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 221, title: 'X', status: 'closed', priority: 1 })
-                .disallowIfValue(sentinel, 'status')
+            ctx.conn.insertInto(tIssue).set({ projectId: 1, number: 221, title: 'X', status: 'closed', priority: 1 }).disallowIfValue(sentinel, 'status')
         } catch (e) {
             caught = e
         }
@@ -866,7 +951,8 @@ describe(ctx.label, () => {
         const sentinelWhen = new Error('status must be staged by the workflow')
         let caughtWhen: unknown
         try {
-            ctx.conn.insertInto(tIssue)
+            ctx.conn
+                .insertInto(tIssue)
                 .set({ projectId: 1, number: 222, title: 'X', status: 'closed', priority: 1 })
                 .disallowIfValueWhen(true, sentinelWhen, 'status')
         } catch (e) {
@@ -883,18 +969,21 @@ describe(ctx.label, () => {
         // and is dropped. Both are nullable, so the trimmed INSERT stays valid.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tIssue)
-                .set({
-                    projectId: 1,
-                    number: 9401,
-                    title: 'Triage',
-                    body: 'present',
-                    assigneeId: null,
-                    status: 'open',
-                    priority: 9,
-                })
-                .ignoreIfHasNoValue('body', 'assigneeId')
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({
+                        projectId: 1,
+                        number: 9401,
+                        title: 'Triage',
+                        body: 'present',
+                        assigneeId: null,
+                        status: 'open',
+                        priority: 9,
+                    })
+                    .ignoreIfHasNoValue('body', 'assigneeId')
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -922,16 +1011,21 @@ describe(ctx.label, () => {
         // `body`, not an inert chain link.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 9403, title: 'A', status: 'open', priority: 1 },
-                    { projectId: 1, number: 9404, title: 'B', status: 'open', priority: 1 },
-                ])
-                .setForAllIfNotSetIfValue({ body: undefined })
-                .setForAllIfNotSetIfValue({ assigneeId: 2 })
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 9403, title: 'A', status: 'open', priority: 1 },
+                        { projectId: 1, number: 9404, title: 'B', status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfNotSetIfValue({ body: undefined })
+                    .setForAllIfNotSetIfValue({ assigneeId: 2 })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority, assignee_id) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority, assignee_id) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -968,10 +1062,13 @@ describe(ctx.label, () => {
         const setSentinel = new Error('body must never be staged from the API')
         let caughtSet: unknown
         try {
-            ctx.conn.insertInto(tIssue)
+            ctx.conn
+                .insertInto(tIssue)
                 .values({ ...base, number: 9410, body: 'leaked' })
                 .disallowIfSet(setSentinel, 'body')
-        } catch (e) { caughtSet = e }
+        } catch (e) {
+            caughtSet = e
+        }
         expect(caughtSet).toBe(setSentinel)
         expect((caughtSet as { disallowedProperty?: unknown }).disallowedProperty).toBe('body')
         expect((caughtSet as { disallowedIndex?: unknown }).disallowedIndex).toBeUndefined()
@@ -980,10 +1077,13 @@ describe(ctx.label, () => {
         const notSetSentinel = new Error('body is mandatory on this endpoint')
         let caughtNotSet: unknown
         try {
-            ctx.conn.insertInto(tIssue)
+            ctx.conn
+                .insertInto(tIssue)
                 .values({ ...base, number: 9411 })
                 .disallowIfNotSet(notSetSentinel, 'body')
-        } catch (e) { caughtNotSet = e }
+        } catch (e) {
+            caughtNotSet = e
+        }
         expect(caughtNotSet).toBe(notSetSentinel)
         expect((caughtNotSet as { disallowedProperty?: unknown }).disallowedProperty).toBe('body')
         expect((caughtNotSet as { disallowedIndex?: unknown }).disallowedIndex).toBeUndefined()
@@ -992,10 +1092,13 @@ describe(ctx.label, () => {
         const noValueSentinel = new Error('body must carry a value')
         let caughtNoValue: unknown
         try {
-            ctx.conn.insertInto(tIssue)
+            ctx.conn
+                .insertInto(tIssue)
                 .values({ ...base, number: 9412, body: null })
                 .disallowIfNoValue(noValueSentinel, 'body')
-        } catch (e) { caughtNoValue = e }
+        } catch (e) {
+            caughtNoValue = e
+        }
         expect(caughtNoValue).toBe(noValueSentinel)
         expect((caughtNoValue as { disallowedProperty?: unknown }).disallowedProperty).toBe('body')
         expect((caughtNoValue as { disallowedIndex?: unknown }).disallowedIndex).toBeUndefined()
@@ -1004,10 +1107,13 @@ describe(ctx.label, () => {
         const anyOtherSentinel = new Error('only core fields may be set here')
         let caughtAnyOther: unknown
         try {
-            ctx.conn.insertInto(tIssue)
+            ctx.conn
+                .insertInto(tIssue)
                 .values({ ...base, number: 9413, body: 'extra' })
                 .disallowAnyOtherSet(anyOtherSentinel, 'projectId', 'number', 'title', 'status', 'priority')
-        } catch (e) { caughtAnyOther = e }
+        } catch (e) {
+            caughtAnyOther = e
+        }
         expect(caughtAnyOther).toBe(anyOtherSentinel)
         expect((caughtAnyOther as { disallowedProperty?: unknown }).disallowedProperty).toBe('body')
         expect((caughtAnyOther as { disallowedIndex?: unknown }).disallowedIndex).toBeUndefined()
@@ -1035,13 +1141,13 @@ describe(ctx.label, () => {
 
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = sync(ctx.conn.insertInto(tIssue)
-                .values(payload)
-                .disallowAnyOtherSet(
-                    'only core fields may be set here',
-                    'projectId', 'number', 'title', 'status', 'priority',
-                )
-                .executeInsert())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values(payload)
+                    .disallowAnyOtherSet('only core fields may be set here', 'projectId', 'number', 'title', 'status', 'priority')
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

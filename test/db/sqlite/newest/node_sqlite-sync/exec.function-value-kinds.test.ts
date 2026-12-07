@@ -26,7 +26,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // ── int (cm_int) ────────────────────────────────────────────────────
     // NOT-SUPPORTED: SQLite has no DDL for user-defined SQL functions; see exec.procedure-function.test.ts
@@ -856,5 +858,4 @@ describe(ctx.label, () => {
         expect(v).toEqual(CM_DATETIME_1H)
     })
     */
-
 })

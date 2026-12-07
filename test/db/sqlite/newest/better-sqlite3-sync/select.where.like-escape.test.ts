@@ -17,51 +17,43 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('contains-column-argument', async () => {
         // body LIKE '%' || replace(replace(replace(title, …)) || '%'
         // — the runtime-escape branch. The body column is the search
         // haystack, the title column is the needle.
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.body.contains(tIssue.title))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where body like ('%' || replace(replace(replace(title, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') escape '\\' order by id"`)
+        sync(ctx.conn.selectFrom(tIssue).where(tIssue.body.contains(tIssue.title)).select({ id: tIssue.id }).orderBy('id').executeSelectMany())
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where body like ('%' || replace(replace(replace(title, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') escape '\\' order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('starts-with-column-argument', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.body.startsWith(tIssue.title))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where body like (replace(replace(replace(title, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') escape '\\' order by id"`)
+        sync(ctx.conn.selectFrom(tIssue).where(tIssue.body.startsWith(tIssue.title)).select({ id: tIssue.id }).orderBy('id').executeSelectMany())
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where body like (replace(replace(replace(title, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') escape '\\' order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('ends-with-column-argument', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.body.endsWith(tIssue.title))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where body like ('%' || replace(replace(replace(title, '\\', '\\\\'), '%', '\\%'), '_', '\\_')) escape '\\' order by id"`)
+        sync(ctx.conn.selectFrom(tIssue).where(tIssue.body.endsWith(tIssue.title)).select({ id: tIssue.id }).orderBy('id').executeSelectMany())
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where body like ('%' || replace(replace(replace(title, '\\', '\\\\'), '%', '\\%'), '_', '\\_')) escape '\\' order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('like-column-argument', async () => {
         ctx.mockNext([])
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.body.like(tIssue.title))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(ctx.conn.selectFrom(tIssue).where(tIssue.body.like(tIssue.title)).select({ id: tIssue.id }).orderBy('id').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where body like title escape '\\' order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
@@ -70,45 +62,35 @@ describe(ctx.label, () => {
     test('not-like-column-argument', async () => {
         // `notLike` with a column argument emits `body not like title`.
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.body.notLike(tIssue.title))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        sync(ctx.conn.selectFrom(tIssue).where(tIssue.body.notLike(tIssue.title)).select({ id: tIssue.id }).orderBy('id').executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where body not like title escape '\\' order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('not-contains-column-argument', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.body.notContains(tIssue.title))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where body not like ('%' || replace(replace(replace(title, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') escape '\\' order by id"`)
+        sync(ctx.conn.selectFrom(tIssue).where(tIssue.body.notContains(tIssue.title)).select({ id: tIssue.id }).orderBy('id').executeSelectMany())
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where body not like ('%' || replace(replace(replace(title, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') escape '\\' order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('not-starts-with-column-argument', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.body.notStartsWith(tIssue.title))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where body not like (replace(replace(replace(title, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') escape '\\' order by id"`)
+        sync(ctx.conn.selectFrom(tIssue).where(tIssue.body.notStartsWith(tIssue.title)).select({ id: tIssue.id }).orderBy('id').executeSelectMany())
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where body not like (replace(replace(replace(title, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') escape '\\' order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('not-ends-with-column-argument', async () => {
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.body.notEndsWith(tIssue.title))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where body not like ('%' || replace(replace(replace(title, '\\', '\\\\'), '%', '\\%'), '_', '\\_')) escape '\\' order by id"`)
+        sync(ctx.conn.selectFrom(tIssue).where(tIssue.body.notEndsWith(tIssue.title)).select({ id: tIssue.id }).orderBy('id').executeSelectMany())
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where body not like ('%' || replace(replace(replace(title, '\\', '\\\\'), '%', '\\%'), '_', '\\_')) escape '\\' order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 })

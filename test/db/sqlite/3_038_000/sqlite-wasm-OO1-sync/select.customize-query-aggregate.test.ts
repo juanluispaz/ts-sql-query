@@ -18,40 +18,62 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('aggregate-as-array-with-customize-query-before-columns-hint', async () => {
         const connection = ctx.conn
-        ctx.mockNext([{ pid: 1, issues: [
-            { id: 1, title: 'Update hero copy' },
-            { id: 2, title: 'Redesign navbar' },
-        ] }])
-        const rows = sync(connection.selectFrom(tIssue)
-            .where(tIssue.projectId.equals(1))
-            .select({
-                pid:    tIssue.projectId,
-                issues: connection.aggregateAsArray({ id: tIssue.id, title: tIssue.title }),
-            })
-            .groupBy('pid')
-            .customizeQuery({
-                beforeColumns: connection.rawFragment`/*+ tag(agg) */ `,
-            })
-            .executeSelectMany())
+        ctx.mockNext([
+            {
+                pid: 1,
+                issues: [
+                    { id: 1, title: 'Update hero copy' },
+                    { id: 2, title: 'Redesign navbar' },
+                ],
+            },
+        ])
+        const rows = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({
+                    pid: tIssue.projectId,
+                    issues: connection.aggregateAsArray({ id: tIssue.id, title: tIssue.title }),
+                })
+                .groupBy('pid')
+                .customizeQuery({
+                    beforeColumns: connection.rawFragment`/*+ tag(agg) */ `,
+                })
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select /*+ tag(agg) */  project_id as pid, json_group_array(json_object('id', id, 'title', title)) as issues from issue where project_id = ?1 group by project_id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select /*+ tag(agg) */  project_id as pid, json_group_array(json_object('id', id, 'title', title)) as issues from issue where project_id = ?1 group by project_id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            pid:    number
-            issues: Array<{ id: number; title: string }>
-        }>>>()
-        const sorted = rows.map(r => ({ ...r, issues: [...r.issues].sort((a, b) => a.id - b.id) }))
-        expect(sorted).toEqual([{ pid: 1, issues: [
-            { id: 1, title: 'Update hero copy' },
-            { id: 2, title: 'Redesign navbar' },
-        ] }])
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    pid: number
+                    issues: Array<{ id: number; title: string }>
+                }>
+            >
+        >()
+        const sorted = rows.map((r) => ({ ...r, issues: [...r.issues].sort((a, b) => a.id - b.id) }))
+        expect(sorted).toEqual([
+            {
+                pid: 1,
+                issues: [
+                    { id: 1, title: 'Update hero copy' },
+                    { id: 2, title: 'Redesign navbar' },
+                ],
+            },
+        ])
     })
 })

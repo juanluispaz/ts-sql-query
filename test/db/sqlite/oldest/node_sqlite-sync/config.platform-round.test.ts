@@ -20,15 +20,20 @@ class PlatformRoundConnection extends DBConnection {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('platform-round: roundn sends a fractional number scale as it is', async () => {
         // The scale 1.6 reaches the database as it is: the database truncates it to 1 decimal, so 2.345 gives 2.3.
         const conn = ctx.withConnection(PlatformRoundConnection)
         ctx.mockNext({ r: 2.3 })
-        const row = sync(conn.selectFromNoTable()
-            .select({ r: conn.const(2.345, 'double').roundn(1.6) })
-            .executeSelectOne())
+        const row = sync(
+            conn
+                .selectFromNoTable()
+                .select({ r: conn.const(2.345, 'double').roundn(1.6) })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select round(?1, ?2) as r"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -45,9 +50,12 @@ describe(ctx.label, () => {
         // 2.345 gives 2.3.
         const conn = ctx.withConnection(PlatformRoundConnection)
         ctx.mockNext({ r: 2.3 })
-        const row = sync(conn.selectFromNoTable()
-            .select({ r: conn.const(2.345, 'double').roundn(conn.const(3.2, 'double').divide(2)) })
-            .executeSelectOne())
+        const row = sync(
+            conn
+                .selectFromNoTable()
+                .select({ r: conn.const(2.345, 'double').roundn(conn.const(3.2, 'double').divide(2)) })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select round(?1, ?2 / ?3) as r"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

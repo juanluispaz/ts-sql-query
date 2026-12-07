@@ -17,25 +17,32 @@ const deployed = Temporal.Instant.from('2024-01-14T09:15:30.123456Z')
 const kept = deployed.round({ smallestUnit: 'millisecond', roundingMode: 'trunc' })
 
 // The same columns declared without zone (timeZone 'none'): each one is its own date and time in the zone of the database
-const tColMatrixWithoutZone = new class TColMatrixWithoutZone extends Table<DBConnection, 'TColMatrixWithoutZone'> {
+const tColMatrixWithoutZone = new (class TColMatrixWithoutZone extends Table<DBConnection, 'TColMatrixWithoutZone'> {
     id = this.primaryKey('id', 'int')
     mDatetime = this.column('m_datetime', 'localDateTime', withSqlDataType({ family: 'datetime', fields: 'timestamp', timeZone: 'none' }))
-    constructor() { super('col_matrix') }
-}()
-const tInstantValueWithoutZone = new class TInstantValueWithoutZone extends Table<DBConnection, 'TInstantValueWithoutZone'> {
+    constructor() {
+        super('col_matrix')
+    }
+})()
+const tInstantValueWithoutZone = new (class TInstantValueWithoutZone extends Table<DBConnection, 'TInstantValueWithoutZone'> {
     id = this.primaryKey('id', 'int')
     wallAt = this.optionalColumn('wall_at', 'instant', withSqlDataType({ family: 'datetime', fields: 'timestamp', timeZone: 'none' }))
-    constructor() { super('instant_value') }
-}()
+    constructor() {
+        super('instant_value')
+    }
+})()
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('a-date-value-as-the-temporal-value-of-its-column', async () => {
         ctx.mockNext([{ day: '2024-03-04', time: '09:15:00', moment: '2024-01-14 12:30:00', dayOfMoment: '2024-01-14', timeOfMoment: '12:30:00' }])
-        const rows = await ctx.conn.selectFrom(tColMatrixColumn)
+        const rows = await ctx.conn
+            .selectFrom(tColMatrixColumn)
             .where(tColMatrixColumn.id.equals(1))
             .select({
                 day: tColMatrixColumn.mDate.toPlainDate(),
@@ -45,23 +52,38 @@ describe(ctx.label, () => {
                 timeOfMoment: tColMatrixColumn.mDatetime.toPlainTime(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_date as day, m_time as time, m_datetime as moment, date(m_datetime) as dayOfMoment, strftime('%H:%M:%f', m_datetime) as timeOfMoment from col_matrix where id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select m_date as day, m_time as time, m_datetime as moment, date(m_datetime) as dayOfMoment, strftime('%H:%M:%f', m_datetime) as timeOfMoment from col_matrix where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{ day: Temporal.PlainDate; time: Temporal.PlainTime; moment: Temporal.PlainDateTime; dayOfMoment: Temporal.PlainDate; timeOfMoment: Temporal.PlainTime }>>>()
-        expect(rows.map(row => [row.day.toString(), row.time.toString(), row.moment.toString(), row.dayOfMoment.toString(), row.timeOfMoment.toString()])).toEqual([
-            ['2024-03-04', '09:15:00', '2024-01-14T12:30:00', '2024-01-14', '12:30:00'],
-        ])
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    day: Temporal.PlainDate
+                    time: Temporal.PlainTime
+                    moment: Temporal.PlainDateTime
+                    dayOfMoment: Temporal.PlainDate
+                    timeOfMoment: Temporal.PlainTime
+                }>
+            >
+        >()
+        expect(
+            rows.map((row) => [row.day.toString(), row.time.toString(), row.moment.toString(), row.dayOfMoment.toString(), row.timeOfMoment.toString()]),
+        ).toEqual([['2024-03-04', '09:15:00', '2024-01-14T12:30:00', '2024-01-14', '12:30:00']])
     })
 
     test('a-date-value-compared-with-the-temporal-value-of-its-column', async () => {
         // The same column read with a Date and with Temporal is the same value
         ctx.mockNext([{ id: 1 }])
-        const rows = await ctx.conn.selectFrom(tColMatrixColumn)
-            .join(plain).on(plain.id.equals(tColMatrixColumn.id))
+        const rows = await ctx.conn
+            .selectFrom(tColMatrixColumn)
+            .join(plain)
+            .on(plain.id.equals(tColMatrixColumn.id))
             .where(tColMatrixColumn.mDate.toPlainDate().equals(plain.mDate))
             .where(tColMatrixColumn.mTime.toPlainTime().equals(plain.mTime))
             .where(tColMatrixColumn.mDatetime.toPlainDateTime().equals(plain.mDatetime))
@@ -70,7 +92,9 @@ describe(ctx.label, () => {
             .where(plain.mDatetime.toLocalDateTime().equals(tColMatrixColumn.mDatetime))
             .select({ id: tColMatrixColumn.id })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select col_matrix.id as id from col_matrix join col_matrix as plain on plain.id = col_matrix.id where col_matrix.m_date = plain.m_date and col_matrix.m_time = plain.m_time and col_matrix.m_datetime = plain.m_datetime and plain.m_date = col_matrix.m_date and plain.m_time = col_matrix.m_time and plain.m_datetime = col_matrix.m_datetime"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select col_matrix.id as id from col_matrix join col_matrix as plain on plain.id = col_matrix.id where col_matrix.m_date = plain.m_date and col_matrix.m_time = plain.m_time and col_matrix.m_datetime = plain.m_datetime and plain.m_date = col_matrix.m_date and plain.m_time = col_matrix.m_time and plain.m_datetime = col_matrix.m_datetime"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(rows).toEqual([{ id: 1 }])
     })
@@ -125,8 +149,10 @@ describe(ctx.label, () => {
         // Declared without zone, a column is written as it is where a column with zone would be taken to the zone of
         // the database or to UTC: the conversion, the parts and the arithmetic give the same values
         ctx.mockNext([{ moment: '2024-01-14 12:30:00', hour: 12, day: 0, epoch: 1705235400000 }])
-        const rows = await ctx.conn.selectFrom(tColMatrixWithoutZone)
-            .join(plain).on(plain.id.equals(tColMatrixWithoutZone.id))
+        const rows = await ctx.conn
+            .selectFrom(tColMatrixWithoutZone)
+            .join(plain)
+            .on(plain.id.equals(tColMatrixWithoutZone.id))
             .where(tColMatrixWithoutZone.mDatetime.toPlainDateTime().equals(plain.mDatetime))
             .select({
                 moment: tColMatrixWithoutZone.mDatetime.toPlainDateTime(),
@@ -135,13 +161,18 @@ describe(ctx.label, () => {
                 epoch: tColMatrixWithoutZone.mDatetime.getTime(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select col_matrix.m_datetime as moment, cast(strftime('%H', col_matrix.m_datetime) as integer) as hour, cast(strftime('%w',col_matrix.m_datetime) as integer) as day, round((julianday(col_matrix.m_datetime) - 2440587.5) * 86400000.0) as epoch from col_matrix join col_matrix as plain on plain.id = col_matrix.id where col_matrix.m_datetime = plain.m_datetime"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select col_matrix.m_datetime as moment, cast(strftime('%H', col_matrix.m_datetime) as integer) as hour, cast(strftime('%w',col_matrix.m_datetime) as integer) as day, round((julianday(col_matrix.m_datetime) - 2440587.5) * 86400000.0) as epoch from col_matrix join col_matrix as plain on plain.id = col_matrix.id where col_matrix.m_datetime = plain.m_datetime"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ moment: Temporal.PlainDateTime; hour: number; day: number; epoch: number }>>>()
-        expect(rows.map(row => [row.moment.toString(), row.hour, row.day, row.epoch])).toEqual([['2024-01-14T12:30:00', 12, 0, Date.UTC(2024, 0, 14, 12, 30)]])
+        expect(rows.map((row) => [row.moment.toString(), row.hour, row.day, row.epoch])).toEqual([
+            ['2024-01-14T12:30:00', 12, 0, Date.UTC(2024, 0, 14, 12, 30)],
+        ])
 
         ctx.mockNext([{ wall: '2024-01-14 09:15:30.123', later: '2024-01-14 10:15:30.123', milliseconds: 1705223730123 }])
-        const instants = await ctx.conn.selectFrom(tInstantValueWithoutZone)
+        const instants = await ctx.conn
+            .selectFrom(tInstantValueWithoutZone)
             .where(tInstantValueWithoutZone.id.equals(1))
             .select({
                 wall: tInstantValueWithoutZone.wallAt.toPlainDateTime(),
@@ -149,7 +180,9 @@ describe(ctx.label, () => {
                 milliseconds: tInstantValueWithoutZone.wallAt.epochMilliseconds(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select wall_at as wall, strftime('%Y-%m-%d %H:%M:%f', wall_at, ?1) as later, round((julianday(wall_at) - 2440587.5) * 86400000.0) as milliseconds from instant_value where id = ?2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select wall_at as wall, strftime('%Y-%m-%d %H:%M:%f', wall_at, ?1) as later, round((julianday(wall_at) - 2440587.5) * 86400000.0) as milliseconds from instant_value where id = ?2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "3600 seconds",
@@ -157,15 +190,17 @@ describe(ctx.label, () => {
           ]
         `)
         assertType<Exact<typeof instants, Array<{ wall?: Temporal.PlainDateTime; later?: Temporal.Instant; milliseconds?: number }>>>()
-        expect(instants.map(row => [row.wall?.toString(), row.later?.toString(), row.milliseconds])).toEqual([
+        expect(instants.map((row) => [row.wall?.toString(), row.later?.toString(), row.milliseconds])).toEqual([
             [kept.toZonedDateTimeISO('UTC').toPlainDateTime().toString(), kept.add({ hours: 1 }).toString(), kept.epochMilliseconds],
         ])
     })
 
     test('a-temporal-value-as-the-date-value-of-its-column', async () => {
         ctx.mockNext([{ day: '2024-03-04', time: '09:15:00', moment: '2024-01-14 12:30:00', direct: '2024-01-14 12:30:00' }])
-        const rows = await ctx.conn.selectFrom(plain)
-            .join(tColMatrixColumn).on(tColMatrixColumn.id.equals(plain.id))
+        const rows = await ctx.conn
+            .selectFrom(plain)
+            .join(tColMatrixColumn)
+            .on(tColMatrixColumn.id.equals(plain.id))
             .where(plain.id.equals(1))
             .select({
                 day: plain.mDate.toLocalDate(),
@@ -174,22 +209,27 @@ describe(ctx.label, () => {
                 direct: tColMatrixColumn.mDatetime,
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select plain.m_date as day, plain.m_time as time, plain.m_datetime as moment, col_matrix.m_datetime as direct from col_matrix as plain join col_matrix on col_matrix.id = plain.id where plain.id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select plain.m_date as day, plain.m_time as time, plain.m_datetime as moment, col_matrix.m_datetime as direct from col_matrix as plain join col_matrix on col_matrix.id = plain.id where plain.id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
         assertType<Exact<typeof rows, Array<{ day: Date; time: Date; moment: Date; direct: Date }>>>()
-        expect(rows.map(row => [row.day.toISOString(), row.time.toISOString(), row.moment.toISOString(), row.direct.toISOString()])).toEqual([
+        expect(rows.map((row) => [row.day.toISOString(), row.time.toISOString(), row.moment.toISOString(), row.direct.toISOString()])).toEqual([
             ['2024-03-04T10:00:00.000Z', '1970-01-01T09:15:00.000Z', '2024-01-14T12:30:00.000Z', '2024-01-14T12:30:00.000Z'],
         ])
     })
 
     test('an-instant-as-a-date-and-back', async () => {
         // A Date stops at the millisecond; the instant of the Date value in the query keeps every digit
-        ctx.mockNext([{ id: 1, at: '2024-01-14 09:15:30.123', wall: '2024-01-14 09:15:30.123', back: '2024-01-14 09:15:30.123', wallBack: '2024-01-14 09:15:30.123' }])
-        const rows = await ctx.conn.selectFrom(tInstantValue)
+        ctx.mockNext([
+            { id: 1, at: '2024-01-14 09:15:30.123', wall: '2024-01-14 09:15:30.123', back: '2024-01-14 09:15:30.123', wallBack: '2024-01-14 09:15:30.123' },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tInstantValue)
             .where(tInstantValue.id.equals(1))
             .where(tInstantValue.instantAt.toLocalDateTime().toInstant().equals(tInstantValue.instantAt))
             .select({
@@ -200,40 +240,56 @@ describe(ctx.label, () => {
                 wallBack: tInstantValue.wallAt.toLocalDateTime().toPlainDateTime(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, instant_at as at, wall_at as wall, instant_at as back, wall_at as wallBack from instant_value where id = ?1 and instant_at = instant_at"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, instant_at as at, wall_at as wall, instant_at as back, wall_at as wallBack from instant_value where id = ?1 and instant_at = instant_at"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
         assertType<Exact<typeof rows, Array<{ id: number; at: Date; wall?: Date; back: Temporal.Instant; wallBack?: Temporal.PlainDateTime }>>>()
-        expect(rows.map(row => [row.id, row.at.toISOString(), row.wall?.toISOString(), row.back.toString(), row.wallBack?.toString()])).toEqual([
-            [1, new Date(deployed.epochMilliseconds).toISOString(), new Date(deployed.epochMilliseconds).toISOString(), kept.toString(), kept.toZonedDateTimeISO('UTC').toPlainDateTime().toString()],
+        expect(rows.map((row) => [row.id, row.at.toISOString(), row.wall?.toISOString(), row.back.toString(), row.wallBack?.toString()])).toEqual([
+            [
+                1,
+                new Date(deployed.epochMilliseconds).toISOString(),
+                new Date(deployed.epochMilliseconds).toISOString(),
+                kept.toString(),
+                kept.toZonedDateTimeISO('UTC').toPlainDateTime().toString(),
+            ],
         ])
     })
 
     test('a-zoned-date-and-time-as-a-date', async () => {
         ctx.mockNext([{ id: 2, at: '2024-01-14 09:15:30.123456+00' }])
-        const rows = await ctx.conn.selectFrom(tZonedValue)
+        const rows = await ctx.conn
+            .selectFrom(tZonedValue)
             .where(tZonedValue.id.equals(2))
             .select({ id: tZonedValue.id, at: tZonedValue.zonedAt.toLocalDateTime() })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1)) as at from zoned_value where id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1)) as at from zoned_value where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
           ]
         `)
         assertType<Exact<typeof rows, Array<{ id: number; at: Date }>>>()
-        expect(rows.map(row => [row.id, row.at.toISOString()])).toEqual([[2, new Date(deployed.epochMilliseconds).toISOString()]])
+        expect(rows.map((row) => [row.id, row.at.toISOString()])).toEqual([[2, new Date(deployed.epochMilliseconds).toISOString()]])
     })
 
     test('values-of-the-query-converted', async () => {
         // A value sent, converted in the query
         ctx.mockNext([{ id: 1 }])
-        const rows = await ctx.conn.selectFrom(tColMatrixPlain)
+        const rows = await ctx.conn
+            .selectFrom(tColMatrixPlain)
             .where(tColMatrixPlain.mDate.equals(ctx.conn.const(new Date(Date.UTC(2024, 2, 4, 10)), 'localDate').toPlainDate()))
-            .where(tColMatrixPlain.mDatetime.toLocalDateTime().equals(ctx.conn.const(Temporal.PlainDateTime.from('2024-01-14T12:30:00'), 'plainDateTime').toLocalDateTime()))
+            .where(
+                tColMatrixPlain.mDatetime
+                    .toLocalDateTime()
+                    .equals(ctx.conn.const(Temporal.PlainDateTime.from('2024-01-14T12:30:00'), 'plainDateTime').toLocalDateTime()),
+            )
             .where(tColMatrixPlain.mTime.equals(ctx.conn.const(new Date(Date.UTC(1970, 0, 1, 9, 15)), 'localTime').toPlainTime()))
             .select({ id: tColMatrixPlain.id })
             .executeSelectMany()

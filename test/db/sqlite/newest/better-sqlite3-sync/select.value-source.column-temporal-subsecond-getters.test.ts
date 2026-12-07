@@ -18,19 +18,26 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('column-localdatetime-subsecond-getters-truncate', async () => {
         const expected = [{ s: 59, ms: 999 }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tTemporalPrecision)
-            .where(tTemporalPrecision.id.equals(1))
-            .select({
-                s:  tTemporalPrecision.microStamp.getSeconds(),
-                ms: tTemporalPrecision.microStamp.getMilliseconds(),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast(strftime('%S', micro_stamp) as integer) as s, cast(round(strftime('%f', micro_stamp) * 1000) as integer) % 1000 as ms from temporal_precision where id = ?1"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tTemporalPrecision)
+                .where(tTemporalPrecision.id.equals(1))
+                .select({
+                    s: tTemporalPrecision.microStamp.getSeconds(),
+                    ms: tTemporalPrecision.microStamp.getMilliseconds(),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select cast(strftime('%S', micro_stamp) as integer) as s, cast(round(strftime('%f', micro_stamp) * 1000) as integer) % 1000 as ms from temporal_precision where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -48,12 +55,15 @@ describe(ctx.label, () => {
         // truncate the sub-ms term, e.g. SQLite). The instant is the same; the ±1 ms is
         // the engine's sub-millisecond rounding. Result type: required `number`.
         ctx.mockNext([{ t: Date.UTC(2024, 0, 15, 12, 31, 0) }])
-        const rows = sync(ctx.conn.selectFrom(tTemporalPrecision)
-            .where(tTemporalPrecision.id.equals(1))
-            .select({
-                t: tTemporalPrecision.microStamp.getTime(),
-            })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tTemporalPrecision)
+                .where(tTemporalPrecision.id.equals(1))
+                .select({
+                    t: tTemporalPrecision.microStamp.getTime(),
+                })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select round(unixepoch(micro_stamp, 'subsec') * 1000) as t from temporal_precision where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -72,26 +82,40 @@ describe(ctx.label, () => {
         // minutes 0, seconds 0, milliseconds 0, and getTime() = the raw
         // 2024-06-01 10:00:00 epoch (NOT the +1h 11:00:00). Every leaf is a required
         // unbranded `number`.
-        const expected = [{
-            y: 2024, mo: 5, d: 1, dow: 6, h: 10, m: 0, s: 0, ms: 0,
-            t: Date.UTC(2024, 5, 1, 10, 0, 0),
-        }]
+        const expected = [
+            {
+                y: 2024,
+                mo: 5,
+                d: 1,
+                dow: 6,
+                h: 10,
+                m: 0,
+                s: 0,
+                ms: 0,
+                t: Date.UTC(2024, 5, 1, 10, 0, 0),
+            },
+        ]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tReleaseDraft)
-            .where(tReleaseDraft.id.equals(1))
-            .select({
-                y:   tReleaseDraft.shiftedStamp.getFullYear(),
-                mo:  tReleaseDraft.shiftedStamp.getMonth(),
-                d:   tReleaseDraft.shiftedStamp.getDate(),
-                dow: tReleaseDraft.shiftedStamp.getDay(),
-                h:   tReleaseDraft.shiftedStamp.getHours(),
-                m:   tReleaseDraft.shiftedStamp.getMinutes(),
-                s:   tReleaseDraft.shiftedStamp.getSeconds(),
-                ms:  tReleaseDraft.shiftedStamp.getMilliseconds(),
-                t:   tReleaseDraft.shiftedStamp.getTime(),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast(strftime('%Y', shifted_stamp) as integer) as y, cast(strftime('%m', shifted_stamp) as integer) - 1 as mo, cast(strftime('%d', shifted_stamp) as integer) as d, cast(strftime('%w',shifted_stamp) as integer) as dow, cast(strftime('%H', shifted_stamp) as integer) as h, cast(strftime('%M', shifted_stamp) as integer) as m, cast(strftime('%S', shifted_stamp) as integer) as s, cast(round(strftime('%f', shifted_stamp) * 1000) as integer) % 1000 as ms, round(unixepoch(shifted_stamp, 'subsec') * 1000) as t from release_draft where id = ?1"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tReleaseDraft)
+                .where(tReleaseDraft.id.equals(1))
+                .select({
+                    y: tReleaseDraft.shiftedStamp.getFullYear(),
+                    mo: tReleaseDraft.shiftedStamp.getMonth(),
+                    d: tReleaseDraft.shiftedStamp.getDate(),
+                    dow: tReleaseDraft.shiftedStamp.getDay(),
+                    h: tReleaseDraft.shiftedStamp.getHours(),
+                    m: tReleaseDraft.shiftedStamp.getMinutes(),
+                    s: tReleaseDraft.shiftedStamp.getSeconds(),
+                    ms: tReleaseDraft.shiftedStamp.getMilliseconds(),
+                    t: tReleaseDraft.shiftedStamp.getTime(),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select cast(strftime('%Y', shifted_stamp) as integer) as y, cast(strftime('%m', shifted_stamp) as integer) - 1 as mo, cast(strftime('%d', shifted_stamp) as integer) as d, cast(strftime('%w',shifted_stamp) as integer) as dow, cast(strftime('%H', shifted_stamp) as integer) as h, cast(strftime('%M', shifted_stamp) as integer) as m, cast(strftime('%S', shifted_stamp) as integer) as s, cast(round(strftime('%f', shifted_stamp) * 1000) as integer) % 1000 as ms, round(unixepoch(shifted_stamp, 'subsec') * 1000) as t from release_draft where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -108,16 +132,21 @@ describe(ctx.label, () => {
         // `number`.
         const expected = [{ y: 2025, mo: 2, d: 1, dow: 6 }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tReleaseDraft)
-            .where(tReleaseDraft.id.equals(1))
-            .select({
-                y:   tReleaseDraft.shiftedReleaseDay.getFullYear(),
-                mo:  tReleaseDraft.shiftedReleaseDay.getMonth(),
-                d:   tReleaseDraft.shiftedReleaseDay.getDate(),
-                dow: tReleaseDraft.shiftedReleaseDay.getDay(),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast(strftime('%Y', shifted_release_day) as integer) as y, cast(strftime('%m', shifted_release_day) as integer) - 1 as mo, cast(strftime('%d', shifted_release_day) as integer) as d, cast(strftime('%w',shifted_release_day) as integer) as dow from release_draft where id = ?1"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tReleaseDraft)
+                .where(tReleaseDraft.id.equals(1))
+                .select({
+                    y: tReleaseDraft.shiftedReleaseDay.getFullYear(),
+                    mo: tReleaseDraft.shiftedReleaseDay.getMonth(),
+                    d: tReleaseDraft.shiftedReleaseDay.getDate(),
+                    dow: tReleaseDraft.shiftedReleaseDay.getDay(),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select cast(strftime('%Y', shifted_release_day) as integer) as y, cast(strftime('%m', shifted_release_day) as integer) - 1 as mo, cast(strftime('%d', shifted_release_day) as integer) as d, cast(strftime('%w',shifted_release_day) as integer) as dow from release_draft where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -134,16 +163,21 @@ describe(ctx.label, () => {
         // `number`.
         const expected = [{ h: 9, m: 0, s: 0, ms: 0 }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tReleaseDraft)
-            .where(tReleaseDraft.id.equals(1))
-            .select({
-                h:  tReleaseDraft.shiftedCutoff.getHours(),
-                m:  tReleaseDraft.shiftedCutoff.getMinutes(),
-                s:  tReleaseDraft.shiftedCutoff.getSeconds(),
-                ms: tReleaseDraft.shiftedCutoff.getMilliseconds(),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast(strftime('%H', shifted_cutoff) as integer) as h, cast(strftime('%M', shifted_cutoff) as integer) as m, cast(strftime('%S', shifted_cutoff) as integer) as s, cast(round(strftime('%f', shifted_cutoff) * 1000) as integer) % 1000 as ms from release_draft where id = ?1"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tReleaseDraft)
+                .where(tReleaseDraft.id.equals(1))
+                .select({
+                    h: tReleaseDraft.shiftedCutoff.getHours(),
+                    m: tReleaseDraft.shiftedCutoff.getMinutes(),
+                    s: tReleaseDraft.shiftedCutoff.getSeconds(),
+                    ms: tReleaseDraft.shiftedCutoff.getMilliseconds(),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select cast(strftime('%H', shifted_cutoff) as integer) as h, cast(strftime('%M', shifted_cutoff) as integer) as m, cast(strftime('%S', shifted_cutoff) as integer) as s, cast(round(strftime('%f', shifted_cutoff) * 1000) as integer) % 1000 as ms from release_draft where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

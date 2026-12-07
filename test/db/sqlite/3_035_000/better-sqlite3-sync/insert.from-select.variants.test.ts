@@ -31,26 +31,29 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('insert-from-select-without-returning', async () => {
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const source = ctx.conn.selectFrom(tIssue)
+            const source = ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.projectId.equals(3))
                 .select({
                     projectId: ctx.conn.const(4, 'int'),
-                    number:    tIssue.number,
-                    title:     tIssue.title,
-                    status:    ctx.conn.const('draft', 'string'),
-                    priority:  tIssue.priority,
+                    number: tIssue.number,
+                    title: tIssue.title,
+                    status: ctx.conn.const('draft', 'string'),
+                    priority: tIssue.priority,
                 })
 
-            const affected = sync(ctx.conn.insertInto(tIssue)
-                .from(source)
-                .executeInsert())
+            const affected = sync(ctx.conn.insertInto(tIssue).from(source).executeInsert())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) select ?1 as projectId, number as number, title as title, ?2 as status, priority as priority from issue where project_id = ?3"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority) select ?1 as projectId, number as number, title as title, ?2 as status, priority as priority from issue where project_id = ?3"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 4,
@@ -72,35 +75,39 @@ describe(ctx.label, () => {
         // status='draft' onto project 4 — every column except the
         // engine-assigned `id` is deterministic, so the unconditional
         // assertion checks those and just types `id` as a number.
-        const expectedMock = [
-            { id: 100, projectId: 4, number: 1, title: 'Document /v2/users', status: 'draft', priority: 2 },
-        ]
+        const expectedMock = [{ id: 100, projectId: 4, number: 1, title: 'Document /v2/users', status: 'draft', priority: 2 }]
         ctx.mockNext(expectedMock)
 
         await ctx.withRollback(async () => {
-            const source = ctx.conn.selectFrom(tIssue)
+            const source = ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.projectId.equals(3))
                 .select({
                     projectId: ctx.conn.const(4, 'int'),
-                    number:    tIssue.number,
-                    title:     tIssue.title,
-                    status:    ctx.conn.const('draft', 'string'),
-                    priority:  tIssue.priority,
+                    number: tIssue.number,
+                    title: tIssue.title,
+                    status: ctx.conn.const('draft', 'string'),
+                    priority: tIssue.priority,
                 })
 
-            const inserted = sync(ctx.conn.insertInto(tIssue)
-                .from(source)
-                .returning({
-                    id:        tIssue.id,
-                    projectId: tIssue.projectId,
-                    number:    tIssue.number,
-                    title:     tIssue.title,
-                    status:    tIssue.status,
-                    priority:  tIssue.priority,
-                })
-                .executeInsertMany())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .from(source)
+                    .returning({
+                        id: tIssue.id,
+                        projectId: tIssue.projectId,
+                        number: tIssue.number,
+                        title: tIssue.title,
+                        status: tIssue.status,
+                        priority: tIssue.priority,
+                    })
+                    .executeInsertMany(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) select ?1 as projectId, number as number, title as title, ?2 as status, priority as priority from issue where project_id = ?3 returning id as id, project_id as projectId, number as number, title as title, status as status, priority as priority"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority) select ?1 as projectId, number as number, title as title, ?2 as status, priority as priority from issue where project_id = ?3 returning id as id, project_id as projectId, number as number, title as title, status as status, priority as priority"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 4,
@@ -108,14 +115,19 @@ describe(ctx.label, () => {
                 3,
               ]
             `)
-            assertType<Exact<typeof inserted, Array<{
-                id:        number
-                projectId: number
-                number:    number
-                title:     string
-                status:    string
-                priority:  number
-            }>>>()
+            assertType<
+                Exact<
+                    typeof inserted,
+                    Array<{
+                        id: number
+                        projectId: number
+                        number: number
+                        title: string
+                        status: string
+                        priority: number
+                    }>
+                >
+            >()
             expect(inserted).toHaveLength(1)
             const { id, ...rest } = inserted[0]!
             expect(typeof id).toBe('number')
@@ -130,27 +142,30 @@ describe(ctx.label, () => {
         // INSERT statement bubbles it up to the top level.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const activeProjects = ctx.conn.selectFrom(tProject)
+            const activeProjects = ctx.conn
+                .selectFrom(tProject)
                 .where(tProject.archivedAt.isNull())
                 .select({ id: tProject.id })
                 .forUseInQueryAs('active_projects')
 
-            const source = ctx.conn.selectFrom(tIssue)
-                .innerJoin(activeProjects).on(activeProjects.id.equals(tIssue.projectId))
+            const source = ctx.conn
+                .selectFrom(tIssue)
+                .innerJoin(activeProjects)
+                .on(activeProjects.id.equals(tIssue.projectId))
                 .where(tIssue.projectId.equals(99999))
                 .select({
                     projectId: tIssue.projectId,
-                    number:    tIssue.number.add(1000),
-                    title:     tIssue.title,
-                    status:    ctx.conn.const('draft', 'string'),
-                    priority:  tIssue.priority,
+                    number: tIssue.number.add(1000),
+                    title: tIssue.title,
+                    status: ctx.conn.const('draft', 'string'),
+                    priority: tIssue.priority,
                 })
 
-            const affected = sync(ctx.conn.insertInto(tIssue)
-                .from(source)
-                .executeInsert())
+            const affected = sync(ctx.conn.insertInto(tIssue).from(source).executeInsert())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"with active_projects as (select id as id from project where archived_at is null) insert into issue (project_id, number, title, status, priority) select issue.project_id as projectId, issue.number + ?1 as number, issue.title as title, ?2 as status, issue.priority as priority from issue inner join active_projects on active_projects.id = issue.project_id where issue.project_id = ?3"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"with active_projects as (select id as id from project where archived_at is null) insert into issue (project_id, number, title, status, priority) select issue.project_id as projectId, issue.number + ?1 as number, issue.title as title, ?2 as status, issue.priority as priority from issue inner join active_projects on active_projects.id = issue.project_id where issue.project_id = ?3"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1000,
@@ -175,20 +190,17 @@ describe(ctx.label, () => {
             // Try to clone every project as `(orgId=org, slug=existing-slug)`
             // — the unique (org, slug) constraint would fire, but
             // DO NOTHING swallows it.
-            const source = ctx.conn.selectFrom(tProject)
-                .where(tProject.organizationId.equals(1))
-                .select({
-                    organizationId: tProject.organizationId,
-                    slug:           tProject.slug,
-                    name:           tProject.name,
-                })
+            const source = ctx.conn.selectFrom(tProject).where(tProject.organizationId.equals(1)).select({
+                organizationId: tProject.organizationId,
+                slug: tProject.slug,
+                name: tProject.name,
+            })
 
-            const affected = sync(ctx.conn.insertInto(tProject)
-                .from(source)
-                .onConflictDoNothing()
-                .executeInsert())
+            const affected = sync(ctx.conn.insertInto(tProject).from(source).onConflictDoNothing().executeInsert())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where organization_id = ?1 on conflict do nothing"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where organization_id = ?1 on conflict do nothing"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -205,21 +217,17 @@ describe(ctx.label, () => {
         // target (PostgreSQL, SQLite); commented out elsewhere.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const source = ctx.conn.selectFrom(tProject)
-                .where(tProject.organizationId.equals(1))
-                .select({
-                    organizationId: tProject.organizationId,
-                    slug:           tProject.slug,
-                    name:           tProject.name,
-                })
+            const source = ctx.conn.selectFrom(tProject).where(tProject.organizationId.equals(1)).select({
+                organizationId: tProject.organizationId,
+                slug: tProject.slug,
+                name: tProject.name,
+            })
 
-            const affected = sync(ctx.conn.insertInto(tProject)
-                .from(source)
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doNothing()
-                .executeInsert())
+            const affected = sync(ctx.conn.insertInto(tProject).from(source).onConflictOn(tProject.organizationId, tProject.slug).doNothing().executeInsert())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where organization_id = ?1 on conflict (organization_id, slug) do nothing"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where organization_id = ?1 on conflict (organization_id, slug) do nothing"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -238,17 +246,17 @@ describe(ctx.label, () => {
         // RETURNING is unavailable (RETURNING from a from-select is not typed on
         // oracle).
         await ctx.withRollback(async () => {
-            const source = () => ctx.conn.selectFrom(tProject)
-                .where(tProject.organizationId.equals(99999))
-                .select({ organizationId: tProject.organizationId, slug: tProject.slug, name: tProject.name })
+            const source = () =>
+                ctx.conn
+                    .selectFrom(tProject)
+                    .where(tProject.organizationId.equals(99999))
+                    .select({ organizationId: tProject.organizationId, slug: tProject.slug, name: tProject.name })
 
             ctx.mockNext([])
-            const ids = sync(ctx.conn.insertInto(tProject)
-                .from(source())
-                .onConflictDoNothing()
-                .returningLastInsertedId()
-                .executeInsert())
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where organization_id = ?1 on conflict do nothing returning id"`)
+            const ids = sync(ctx.conn.insertInto(tProject).from(source()).onConflictDoNothing().returningLastInsertedId().executeInsert())
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where organization_id = ?1 on conflict do nothing returning id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 99999,
@@ -258,12 +266,10 @@ describe(ctx.label, () => {
             expect(ids).toEqual([])
 
             ctx.mockNext([])
-            const oneCol = sync(ctx.conn.insertInto(tProject)
-                .from(source())
-                .onConflictDoNothing()
-                .returningOneColumn(tProject.id)
-                .executeInsertMany())
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where organization_id = ?1 on conflict do nothing returning id as result"`)
+            const oneCol = sync(ctx.conn.insertInto(tProject).from(source()).onConflictDoNothing().returningOneColumn(tProject.id).executeInsertMany())
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where organization_id = ?1 on conflict do nothing returning id as result"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 99999,
@@ -281,17 +287,19 @@ describe(ctx.label, () => {
         // is NOT on its typed surface (`ExecutableInsertReturningOptional` drops it). The source
         // matches no rows (org 99999), so the none-or-one resolves `null` and the many resolves [].
         await ctx.withRollback(async () => {
-            const source = () => ctx.conn.selectFrom(tProject)
-                .where(tProject.organizationId.equals(99999))
-                .select({ organizationId: tProject.organizationId, slug: tProject.slug, name: tProject.name })
+            const source = () =>
+                ctx.conn
+                    .selectFrom(tProject)
+                    .where(tProject.organizationId.equals(99999))
+                    .select({ organizationId: tProject.organizationId, slug: tProject.slug, name: tProject.name })
 
             ctx.mockNext(null)
-            const noneOrOne = sync(ctx.conn.insertInto(tProject)
-                .from(source())
-                .onConflictDoNothing()
-                .returning({ id: tProject.id, name: tProject.name })
-                .executeInsertNoneOrOne())
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where organization_id = ?1 on conflict do nothing returning id as id, name as name"`)
+            const noneOrOne = sync(
+                ctx.conn.insertInto(tProject).from(source()).onConflictDoNothing().returning({ id: tProject.id, name: tProject.name }).executeInsertNoneOrOne(),
+            )
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where organization_id = ?1 on conflict do nothing returning id as id, name as name"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 99999,
@@ -301,12 +309,12 @@ describe(ctx.label, () => {
             expect(noneOrOne).toBeNull()
 
             ctx.mockNext([])
-            const many = sync(ctx.conn.insertInto(tProject)
-                .from(source())
-                .onConflictDoNothing()
-                .returning({ id: tProject.id, name: tProject.name })
-                .executeInsertMany())
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where organization_id = ?1 on conflict do nothing returning id as id, name as name"`)
+            const many = sync(
+                ctx.conn.insertInto(tProject).from(source()).onConflictDoNothing().returning({ id: tProject.id, name: tProject.name }).executeInsertMany(),
+            )
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where organization_id = ?1 on conflict do nothing returning id as id, name as name"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 99999,
@@ -325,20 +333,17 @@ describe(ctx.label, () => {
         // with no conflict target.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const source = ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({
-                    organizationId: tProject.organizationId,
-                    slug:           tProject.slug,
-                    name:           tProject.name,
-                })
+            const source = ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({
+                organizationId: tProject.organizationId,
+                slug: tProject.slug,
+                name: tProject.name,
+            })
 
-            const affected = sync(ctx.conn.insertInto(tProject)
-                .from(source)
-                .onConflictDoUpdateSet({ name: 'Marketing site v2' })
-                .executeInsert())
+            const affected = sync(ctx.conn.insertInto(tProject).from(source).onConflictDoUpdateSet({ name: 'Marketing site v2' }).executeInsert())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where id = ?1 on conflict do update set name = ?2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where id = ?1 on conflict do update set name = ?2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -348,17 +353,13 @@ describe(ctx.label, () => {
             assertType<Exact<typeof affected, number>>()
             if (ctx.realDbEnabled) {
                 expect(typeof affected).toBe('number')
-                const name = sync(ctx.conn.selectFrom(tProject)
-                    .where(tProject.id.equals(1))
-                    .selectOneColumn(tProject.name)
-                    .executeSelectOne())
+                const name = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).selectOneColumn(tProject.name).executeSelectOne())
                 expect(name).toBe('Marketing site v2')
             } else {
                 expect(affected).toBe(1)
             }
         })
     })
-
 
     test('insert-from-select-bare-on-conflict-do-update-dynamic-set', async () => {
         // Bare `from(select).onConflictDoUpdateDynamicSet({...})` — the no-target
@@ -369,20 +370,17 @@ describe(ctx.label, () => {
         // tolerate an upsert with no conflict target.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const source = ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({
-                    organizationId: tProject.organizationId,
-                    slug:           tProject.slug,
-                    name:           tProject.name,
-                })
+            const source = ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({
+                organizationId: tProject.organizationId,
+                slug: tProject.slug,
+                name: tProject.name,
+            })
 
-            const affected = sync(ctx.conn.insertInto(tProject)
-                .from(source)
-                .onConflictDoUpdateDynamicSet({ name: 'Marketing site v2' })
-                .executeInsert())
+            const affected = sync(ctx.conn.insertInto(tProject).from(source).onConflictDoUpdateDynamicSet({ name: 'Marketing site v2' }).executeInsert())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where id = ?1 on conflict do update set name = ?2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where id = ?1 on conflict do update set name = ?2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -392,10 +390,7 @@ describe(ctx.label, () => {
             assertType<Exact<typeof affected, number>>()
             if (ctx.realDbEnabled) {
                 expect(typeof affected).toBe('number')
-                const name = sync(ctx.conn.selectFrom(tProject)
-                    .where(tProject.id.equals(1))
-                    .selectOneColumn(tProject.name)
-                    .executeSelectOne())
+                const name = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).selectOneColumn(tProject.name).executeSelectOne())
                 expect(name).toBe('Marketing site v2')
             } else {
                 expect(affected).toBe(1)
@@ -411,20 +406,17 @@ describe(ctx.label, () => {
         // Typed only on the dialects that tolerate an upsert with no conflict target.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const source = ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({
-                    organizationId: tProject.organizationId,
-                    slug:           tProject.slug,
-                    name:           tProject.name,
-                })
+            const source = ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({
+                organizationId: tProject.organizationId,
+                slug: tProject.slug,
+                name: tProject.name,
+            })
 
-            const affected = sync(ctx.conn.insertInto(tProject)
-                .from(source)
-                .onConflictDoUpdateSetIfValue({ name: 'Marketing site v2' })
-                .executeInsert())
+            const affected = sync(ctx.conn.insertInto(tProject).from(source).onConflictDoUpdateSetIfValue({ name: 'Marketing site v2' }).executeInsert())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where id = ?1 on conflict do update set name = ?2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where id = ?1 on conflict do update set name = ?2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -434,10 +426,7 @@ describe(ctx.label, () => {
             assertType<Exact<typeof affected, number>>()
             if (ctx.realDbEnabled) {
                 expect(typeof affected).toBe('number')
-                const name = sync(ctx.conn.selectFrom(tProject)
-                    .where(tProject.id.equals(1))
-                    .selectOneColumn(tProject.name)
-                    .executeSelectOne())
+                const name = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).selectOneColumn(tProject.name).executeSelectOne())
                 expect(name).toBe('Marketing site v2')
             } else {
                 expect(affected).toBe(1)
@@ -452,21 +441,27 @@ describe(ctx.label, () => {
         const expected = [{ name: 'Marketing site', slug: 'mktg-site-copy', published: true }]
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const source = ctx.conn.selectFrom(tProject)
+            const source = ctx.conn
+                .selectFrom(tProject)
                 .where(tProject.id.equals(1))
                 .select({
                     organizationId: tProject.organizationId,
-                    name:           tProject.name,
-                    slug:           ctx.conn.const('mktg-site-copy', 'string'),
-                    published:      tProject.published,
+                    name: tProject.name,
+                    slug: ctx.conn.const('mktg-site-copy', 'string'),
+                    published: tProject.published,
                 })
 
-            const inserted = sync(ctx.conn.insertInto(tProject)
-                .from(source)
-                .returning({ name: tProject.name, slug: tProject.slug, published: tProject.published })
-                .executeInsertMany())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .from(source)
+                    .returning({ name: tProject.name, slug: tProject.slug, published: tProject.published })
+                    .executeInsertMany(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug, published) select organization_id as organizationId, name as name, ?1 as slug, published as published from project where id = ?2 returning name as name, slug as slug, (published = 't') as published"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug, published) select organization_id as organizationId, name as name, ?1 as slug, published as published from project where id = ?2 returning name as name, slug as slug, (published = 't') as published"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "mktg-site-copy",
@@ -486,21 +481,23 @@ describe(ctx.label, () => {
         const expected = [{ name: 'Onboarding', published: true }]
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const source = ctx.conn.selectFrom(tOrganization)
+            const source = ctx.conn
+                .selectFrom(tOrganization)
                 .where(tOrganization.id.equals(1))
                 .select({
                     organizationId: tOrganization.id,
-                    name:           ctx.conn.const('Onboarding', 'string'),
-                    slug:           ctx.conn.const('onboarding', 'string'),
-                    published:      tOrganization.verified,
+                    name: ctx.conn.const('Onboarding', 'string'),
+                    slug: ctx.conn.const('onboarding', 'string'),
+                    published: tOrganization.verified,
                 })
 
-            const inserted = sync(ctx.conn.insertInto(tProject)
-                .from(source)
-                .returning({ name: tProject.name, published: tProject.published })
-                .executeInsertMany())
+            const inserted = sync(
+                ctx.conn.insertInto(tProject).from(source).returning({ name: tProject.name, published: tProject.published }).executeInsertMany(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug, published) select id as organizationId, ?1 as name, ?2 as slug, case when verified = 'Y' then 't' else 'f' end as published from organization where id = ?3 returning name as name, (published = 't') as published"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug, published) select id as organizationId, ?1 as name, ?2 as slug, case when verified = 'Y' then 't' else 'f' end as published from organization where id = ?3 returning name as name, (published = 't') as published"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Onboarding",

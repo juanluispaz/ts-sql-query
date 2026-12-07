@@ -9,7 +9,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:shapes/insert-with-shape', async () => {
         // Section "Insert with a shape" — `shapedAs(...)` renames
@@ -27,14 +29,17 @@ describe(ctx.label, () => {
             }
             const currentOrgId = 1
 
-            const id = await connection.insertInto(tProject)
+            const id = await connection
+                .insertInto(tProject)
                 .shapedAs({
                     projectName: 'name',
                     projectSlug: 'slug',
-                }).set(projectToInsert)
+                })
+                .set(projectToInsert)
                 .extendShape({
                     projectOrganizationId: 'organizationId',
-                }).set({
+                })
+                .set({
                     projectOrganizationId: currentOrgId,
                 })
                 .returningLastInsertedId()
@@ -65,11 +70,12 @@ describe(ctx.label, () => {
             // doc-start
             const projectsToInsert = [
                 { projectName: 'Mobile app', projectSlug: 'mobile' },
-                { projectName: 'Dashboard',  projectSlug: 'dash' },
+                { projectName: 'Dashboard', projectSlug: 'dash' },
             ]
             const currentOrgId = 1
 
-            const insertMultipleProjects = await connection.insertInto(tProject)
+            const insertMultipleProjects = await connection
+                .insertInto(tProject)
                 .shapedAs({
                     projectName: 'name',
                     projectSlug: 'slug',
@@ -77,9 +83,11 @@ describe(ctx.label, () => {
                 .values(projectsToInsert)
                 .extendShape({
                     projectOrganizationId: 'organizationId',
-                }).setForAll({
+                })
+                .setForAll({
                     projectOrganizationId: currentOrgId,
-                }).returningLastInsertedId()
+                })
+                .returningLastInsertedId()
                 .executeInsert()
             // doc-end
 
@@ -110,14 +118,15 @@ describe(ctx.label, () => {
             // doc-start
             const issueId = 1
             const issueData = {
-                newTitle:    'Update hero copy (revised)',
+                newTitle: 'Update hero copy (revised)',
                 newPriority: 1,
             }
             const newAssignee = 2
 
-            const affected = await connection.update(tIssue)
+            const affected = await connection
+                .update(tIssue)
                 .shapedAs({
-                    newTitle:    'title',
+                    newTitle: 'title',
                     newPriority: 'priority',
                 })
                 .set(issueData)
@@ -194,7 +203,8 @@ describe(ctx.label, () => {
                 sessionToken: 'abc',
             }
 
-            const updatedCount = await connection.update(tIssue)
+            const updatedCount = await connection
+                .update(tIssue)
                 .shapedAs(extractWritableShapeFrom(tIssue, ['id', 'projectId', 'number', 'status', 'priority']))
                 .set(issueData)
                 .where(tIssue.id.equals(2))
@@ -231,11 +241,7 @@ describe(ctx.label, () => {
 
             const issueData: IssueData = { newTitle: 'New title' }
 
-            const updatedCount = await connection.update(tIssue)
-                .shapedAs(issueShape)
-                .set(issueData)
-                .where(tIssue.id.equals(2))
-                .executeUpdate()
+            const updatedCount = await connection.update(tIssue).shapedAs(issueShape).set(issueData).where(tIssue.id.equals(2)).executeUpdate()
             // doc-end
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = ?1 where id = ?2"`)

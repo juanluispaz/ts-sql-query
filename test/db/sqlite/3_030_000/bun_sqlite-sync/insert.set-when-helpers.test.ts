@@ -28,7 +28,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('set-if-value-when-false-is-noop-true-overrides', async () => {
         // when=false → setIfValueWhen returns `this` so `title` is
@@ -37,16 +39,22 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 11, title: 'Fix CSV export encoding', status: 'open', priority: 2 })
-                .setIfValueWhen(false, { title: 'Triage churn alert' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 11, title: 'Fix CSV export encoding', status: 'open', priority: 2 })
+                    .setIfValueWhen(false, { title: 'Triage churn alert' })
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 12, title: 'Fix CSV export encoding', status: 'open', priority: 2 })
-                .setIfValueWhen(true, { title: 'Triage churn alert' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 12, title: 'Fix CSV export encoding', status: 'open', priority: 2 })
+                    .setIfValueWhen(true, { title: 'Triage churn alert' })
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5)"`)
@@ -61,16 +69,22 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 13, title: 'Patch login redirect', status: 'open', priority: 2 })
-                .setIfSetWhen(false, { title: 'Investigate SSO regression' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 13, title: 'Patch login redirect', status: 'open', priority: 2 })
+                    .setIfSetWhen(false, { title: 'Investigate SSO regression' })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 14, title: 'Patch login redirect', status: 'open', priority: 2 })
-                .setIfSetWhen(true, { title: 'Investigate SSO regression' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 14, title: 'Patch login redirect', status: 'open', priority: 2 })
+                    .setIfSetWhen(true, { title: 'Investigate SSO regression' })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -100,16 +114,22 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 15, title: 'Refresh pricing page', status: 'open', priority: 2 })
-                .setIfSetIfValueWhen(false, { title: 'Update support email' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 15, title: 'Refresh pricing page', status: 'open', priority: 2 })
+                    .setIfSetIfValueWhen(false, { title: 'Update support email' })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 16, title: 'Refresh pricing page', status: 'open', priority: 2 })
-                .setIfSetIfValueWhen(true, { title: 'Update support email' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 16, title: 'Refresh pricing page', status: 'open', priority: 2 })
+                    .setIfSetIfValueWhen(true, { title: 'Update support email' })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -140,16 +160,22 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 17, title: 'Document webhook retries', status: 'open', priority: 2 })
-                .setIfNotSetWhen(false, { body: 'See ADR-021 for the retry policy.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 17, title: 'Document webhook retries', status: 'open', priority: 2 })
+                    .setIfNotSetWhen(false, { body: 'See ADR-021 for the retry policy.' })
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 18, title: 'Document webhook retries', status: 'open', priority: 2 })
-                .setIfNotSetWhen(true, { body: 'See ADR-021 for the retry policy.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 18, title: 'Document webhook retries', status: 'open', priority: 2 })
+                    .setIfNotSetWhen(true, { body: 'See ADR-021 for the retry policy.' })
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5)"`)
@@ -165,16 +191,22 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 19, title: 'Add OAuth login', status: 'open', priority: 2 })
-                .setIfNotSetIfValueWhen(false, { body: 'Customers report intermittent timeouts.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 19, title: 'Add OAuth login', status: 'open', priority: 2 })
+                    .setIfNotSetIfValueWhen(false, { body: 'Customers report intermittent timeouts.' })
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 110, title: 'Add OAuth login', status: 'open', priority: 2 })
-                .setIfNotSetIfValueWhen(true, { body: 'Customers report intermittent timeouts.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 110, title: 'Add OAuth login', status: 'open', priority: 2 })
+                    .setIfNotSetIfValueWhen(true, { body: 'Customers report intermittent timeouts.' })
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5)"`)
@@ -190,16 +222,22 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 111, title: 'Backfill audit log', body: 'Spotted during the SOC2 prep.', status: 'open', priority: 2 })
-                .ignoreIfSetWhen(false, 'body')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 111, title: 'Backfill audit log', body: 'Spotted during the SOC2 prep.', status: 'open', priority: 2 })
+                    .ignoreIfSetWhen(false, 'body')
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 112, title: 'Backfill audit log', body: 'Spotted during the SOC2 prep.', status: 'open', priority: 2 })
-                .ignoreIfSetWhen(true, 'body')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 112, title: 'Backfill audit log', body: 'Spotted during the SOC2 prep.', status: 'open', priority: 2 })
+                    .ignoreIfSetWhen(true, 'body')
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6)"`)
@@ -221,24 +259,28 @@ describe(ctx.label, () => {
         // keepOnly over that exact set keeps them all in the missing-keys
         // set (the insert stays non-executable); keepOnlyWhen(true, …)
         // must agree and not silently clear them.
-        const keepOnlyResult = ctx.conn.insertInto(tIssue).dynamicSet()
-            .keepOnly('projectId', 'number', 'title', 'status', 'priority')
-        const keepOnlyWhenTrueResult = ctx.conn.insertInto(tIssue).dynamicSet()
-            .keepOnlyWhen(true, 'projectId', 'number', 'title', 'status', 'priority')
+        const keepOnlyResult = ctx.conn.insertInto(tIssue).dynamicSet().keepOnly('projectId', 'number', 'title', 'status', 'priority')
+        const keepOnlyWhenTrueResult = ctx.conn.insertInto(tIssue).dynamicSet().keepOnlyWhen(true, 'projectId', 'number', 'title', 'status', 'priority')
         assertType<Exact<typeof keepOnlyResult, typeof keepOnlyWhenTrueResult>>()
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 113, title: 'Migrate metrics to OTLP', body: 'Draft body to be discarded.', status: 'open', priority: 2 })
-                .keepOnlyWhen(false, 'projectId', 'number', 'title', 'status', 'priority')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 113, title: 'Migrate metrics to OTLP', body: 'Draft body to be discarded.', status: 'open', priority: 2 })
+                    .keepOnlyWhen(false, 'projectId', 'number', 'title', 'status', 'priority')
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 114, title: 'Migrate metrics to OTLP', body: 'Draft body to be discarded.', status: 'open', priority: 2 })
-                .keepOnlyWhen(true, 'projectId', 'number', 'title', 'status', 'priority')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 114, title: 'Migrate metrics to OTLP', body: 'Draft body to be discarded.', status: 'open', priority: 2 })
+                    .keepOnlyWhen(true, 'projectId', 'number', 'title', 'status', 'priority')
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6)"`)
@@ -255,16 +297,22 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 115, title: 'Refactor onboarding wizard', body: null, status: 'open', priority: 2 })
-                .setIfHasValueWhen(false, { title: 'Translate help center FAQ', body: 'Should remain null.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 115, title: 'Refactor onboarding wizard', body: null, status: 'open', priority: 2 })
+                    .setIfHasValueWhen(false, { title: 'Translate help center FAQ', body: 'Should remain null.' })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 116, title: 'Refactor onboarding wizard', body: null, status: 'open', priority: 2 })
-                .setIfHasValueWhen(true, { title: 'Translate help center FAQ', body: 'Should remain null.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 116, title: 'Refactor onboarding wizard', body: null, status: 'open', priority: 2 })
+                    .setIfHasValueWhen(true, { title: 'Translate help center FAQ', body: 'Should remain null.' })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -297,16 +345,22 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 117, title: 'Wire export to CSV', status: 'open', priority: 2 })
-                .setIfHasValueIfValueWhen(false, { title: 'Patch CVE-2024-1234' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 117, title: 'Wire export to CSV', status: 'open', priority: 2 })
+                    .setIfHasValueIfValueWhen(false, { title: 'Patch CVE-2024-1234' })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 118, title: 'Wire export to CSV', status: 'open', priority: 2 })
-                .setIfHasValueIfValueWhen(true, { title: 'Patch CVE-2024-1234' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 118, title: 'Wire export to CSV', status: 'open', priority: 2 })
+                    .setIfHasValueIfValueWhen(true, { title: 'Patch CVE-2024-1234' })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -337,16 +391,22 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 119, title: 'Investigate latency spike', body: null, status: 'open', priority: 2 })
-                .setIfHasNoValueWhen(false, { body: 'Pending triage notes.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 119, title: 'Investigate latency spike', body: null, status: 'open', priority: 2 })
+                    .setIfHasNoValueWhen(false, { body: 'Pending triage notes.' })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 120, title: 'Investigate latency spike', body: null, status: 'open', priority: 2 })
-                .setIfHasNoValueWhen(true, { body: 'Pending triage notes.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 120, title: 'Investigate latency spike', body: null, status: 'open', priority: 2 })
+                    .setIfHasNoValueWhen(true, { body: 'Pending triage notes.' })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -378,16 +438,22 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 121, title: 'Audit dependency tree', body: null, status: 'open', priority: 2 })
-                .setIfHasNoValueIfValueWhen(false, { body: 'Run `npm audit --omit=dev`.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 121, title: 'Audit dependency tree', body: null, status: 'open', priority: 2 })
+                    .setIfHasNoValueIfValueWhen(false, { body: 'Run `npm audit --omit=dev`.' })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 122, title: 'Audit dependency tree', body: null, status: 'open', priority: 2 })
-                .setIfHasNoValueIfValueWhen(true, { body: 'Run `npm audit --omit=dev`.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 122, title: 'Audit dependency tree', body: null, status: 'open', priority: 2 })
+                    .setIfHasNoValueIfValueWhen(true, { body: 'Run `npm audit --omit=dev`.' })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -421,16 +487,22 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 123, title: 'Restore staging snapshots', body: 'Provided by the SRE team.', status: 'open', priority: 2 })
-                .ignoreIfHasValueWhen(false, 'body')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 123, title: 'Restore staging snapshots', body: 'Provided by the SRE team.', status: 'open', priority: 2 })
+                    .ignoreIfHasValueWhen(false, 'body')
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 124, title: 'Restore staging snapshots', body: 'Provided by the SRE team.', status: 'open', priority: 2 })
-                .ignoreIfHasValueWhen(true, 'body')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 124, title: 'Restore staging snapshots', body: 'Provided by the SRE team.', status: 'open', priority: 2 })
+                    .ignoreIfHasValueWhen(true, 'body')
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6)"`)
@@ -445,16 +517,22 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 125, title: 'Deprecate legacy webhooks', body: null, status: 'open', priority: 2 })
-                .ignoreIfHasNoValueWhen(false, 'body')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 125, title: 'Deprecate legacy webhooks', body: null, status: 'open', priority: 2 })
+                    .ignoreIfHasNoValueWhen(false, 'body')
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 126, title: 'Deprecate legacy webhooks', body: null, status: 'open', priority: 2 })
-                .ignoreIfHasNoValueWhen(true, 'body')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 126, title: 'Deprecate legacy webhooks', body: null, status: 'open', priority: 2 })
+                    .ignoreIfHasNoValueWhen(true, 'body')
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6)"`)
@@ -469,16 +547,22 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 127, title: 'Add changelog to release notes', body: null, status: 'open', priority: 2 })
-                .ignoreAnySetWithNoValueWhen(false)
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 127, title: 'Add changelog to release notes', body: null, status: 'open', priority: 2 })
+                    .ignoreAnySetWithNoValueWhen(false)
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 128, title: 'Add changelog to release notes', body: null, status: 'open', priority: 2 })
-                .ignoreAnySetWithNoValueWhen(true)
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 128, title: 'Add changelog to release notes', body: null, status: 'open', priority: 2 })
+                    .ignoreAnySetWithNoValueWhen(true)
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6)"`)
@@ -494,22 +578,28 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 129, title: 'Localise onboarding flow', status: 'open', priority: 1 },
-                    { projectId: 1, number: 130, title: 'Translate help center FAQ', status: 'open', priority: 1 },
-                ])
-                .setForAllWhen(false, { priority: 5 })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 129, title: 'Localise onboarding flow', status: 'open', priority: 1 },
+                        { projectId: 1, number: 130, title: 'Translate help center FAQ', status: 'open', priority: 1 },
+                    ])
+                    .setForAllWhen(false, { priority: 5 })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 131, title: 'Localise onboarding flow', status: 'open', priority: 1 },
-                    { projectId: 1, number: 132, title: 'Translate help center FAQ', status: 'open', priority: 1 },
-                ])
-                .setForAllWhen(true, { priority: 5 })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 131, title: 'Localise onboarding flow', status: 'open', priority: 1 },
+                        { projectId: 1, number: 132, title: 'Translate help center FAQ', status: 'open', priority: 1 },
+                    ])
+                    .setForAllWhen(true, { priority: 5 })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -547,22 +637,28 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 133, title: 'Localise onboarding flow', status: 'open', priority: 1 },
-                    { projectId: 1, number: 134, title: 'Translate help center FAQ', status: 'open', priority: 1 },
-                ])
-                .setForAllIfValueWhen(false, { priority: 5 })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 133, title: 'Localise onboarding flow', status: 'open', priority: 1 },
+                        { projectId: 1, number: 134, title: 'Translate help center FAQ', status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfValueWhen(false, { priority: 5 })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 135, title: 'Localise onboarding flow', status: 'open', priority: 1 },
-                    { projectId: 1, number: 136, title: 'Translate help center FAQ', status: 'open', priority: 1 },
-                ])
-                .setForAllIfValueWhen(true, { priority: 5 })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 135, title: 'Localise onboarding flow', status: 'open', priority: 1 },
+                        { projectId: 1, number: 136, title: 'Translate help center FAQ', status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfValueWhen(true, { priority: 5 })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -602,22 +698,28 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 137, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
-                    { projectId: 1, number: 138, title: 'Translate help center FAQ', status: 'open', priority: 1 },
-                ])
-                .setForAllIfSetWhen(false, { body: 'Triage sweep override.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 137, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
+                        { projectId: 1, number: 138, title: 'Translate help center FAQ', status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfSetWhen(false, { body: 'Triage sweep override.' })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 139, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
-                    { projectId: 1, number: 140, title: 'Translate help center FAQ', status: 'open', priority: 1 },
-                ])
-                .setForAllIfSetWhen(true, { body: 'Triage sweep override.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 139, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
+                        { projectId: 1, number: 140, title: 'Translate help center FAQ', status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfSetWhen(true, { body: 'Triage sweep override.' })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -659,22 +761,28 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 141, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
-                    { projectId: 1, number: 142, title: 'Translate help center FAQ', status: 'open', priority: 1 },
-                ])
-                .setForAllIfSetIfValueWhen(false, { body: 'Triage sweep override.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 141, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
+                        { projectId: 1, number: 142, title: 'Translate help center FAQ', status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfSetIfValueWhen(false, { body: 'Triage sweep override.' })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 143, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
-                    { projectId: 1, number: 144, title: 'Translate help center FAQ', status: 'open', priority: 1 },
-                ])
-                .setForAllIfSetIfValueWhen(true, { body: 'Triage sweep override.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 143, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
+                        { projectId: 1, number: 144, title: 'Translate help center FAQ', status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfSetIfValueWhen(true, { body: 'Triage sweep override.' })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -718,26 +826,36 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 145, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
-                    { projectId: 1, number: 146, title: 'Translate help center FAQ', status: 'open', priority: 1 },
-                ])
-                .setForAllIfNotSetWhen(false, { body: 'Pending triage notes.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 145, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
+                        { projectId: 1, number: 146, title: 'Translate help center FAQ', status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfNotSetWhen(false, { body: 'Pending triage notes.' })
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 147, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
-                    { projectId: 1, number: 148, title: 'Translate help center FAQ', status: 'open', priority: 1 },
-                ])
-                .setForAllIfNotSetWhen(true, { body: 'Pending triage notes.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 147, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
+                        { projectId: 1, number: 148, title: 'Translate help center FAQ', status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfNotSetWhen(true, { body: 'Pending triage notes.' })
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`,
+            )
         })
     })
 
@@ -745,26 +863,36 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 149, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
-                    { projectId: 1, number: 150, title: 'Translate help center FAQ', status: 'open', priority: 1 },
-                ])
-                .setForAllIfNotSetIfValueWhen(false, { body: 'Pending triage notes.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 149, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
+                        { projectId: 1, number: 150, title: 'Translate help center FAQ', status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfNotSetIfValueWhen(false, { body: 'Pending triage notes.' })
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 151, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
-                    { projectId: 1, number: 152, title: 'Translate help center FAQ', status: 'open', priority: 1 },
-                ])
-                .setForAllIfNotSetIfValueWhen(true, { body: 'Pending triage notes.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 151, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
+                        { projectId: 1, number: 152, title: 'Translate help center FAQ', status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfNotSetIfValueWhen(true, { body: 'Pending triage notes.' })
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, body, status, priority) values (?1, ?2, ?3, ?4, ?5, ?6), (?7, ?8, ?9, ?10, ?11, ?12)"`,
+            )
         })
     })
 
@@ -774,22 +902,28 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 153, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
-                    { projectId: 1, number: 154, title: 'Translate help center FAQ', body: null, status: 'open', priority: 1 },
-                ])
-                .setForAllIfHasValueWhen(false, { body: 'Triage sweep override.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 153, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
+                        { projectId: 1, number: 154, title: 'Translate help center FAQ', body: null, status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfHasValueWhen(false, { body: 'Triage sweep override.' })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 155, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
-                    { projectId: 1, number: 156, title: 'Translate help center FAQ', body: null, status: 'open', priority: 1 },
-                ])
-                .setForAllIfHasValueWhen(true, { body: 'Triage sweep override.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 155, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
+                        { projectId: 1, number: 156, title: 'Translate help center FAQ', body: null, status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfHasValueWhen(true, { body: 'Triage sweep override.' })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -831,22 +965,28 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 157, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
-                    { projectId: 1, number: 158, title: 'Translate help center FAQ', body: null, status: 'open', priority: 1 },
-                ])
-                .setForAllIfHasValueIfValueWhen(false, { body: 'Triage sweep override.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 157, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
+                        { projectId: 1, number: 158, title: 'Translate help center FAQ', body: null, status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfHasValueIfValueWhen(false, { body: 'Triage sweep override.' })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 159, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
-                    { projectId: 1, number: 160, title: 'Translate help center FAQ', body: null, status: 'open', priority: 1 },
-                ])
-                .setForAllIfHasValueIfValueWhen(true, { body: 'Triage sweep override.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 159, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
+                        { projectId: 1, number: 160, title: 'Translate help center FAQ', body: null, status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfHasValueIfValueWhen(true, { body: 'Triage sweep override.' })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -888,22 +1028,28 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 161, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
-                    { projectId: 1, number: 162, title: 'Translate help center FAQ', body: null, status: 'open', priority: 1 },
-                ])
-                .setForAllIfHasNoValueWhen(false, { body: 'Pending triage notes.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 161, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
+                        { projectId: 1, number: 162, title: 'Translate help center FAQ', body: null, status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfHasNoValueWhen(false, { body: 'Pending triage notes.' })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 163, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
-                    { projectId: 1, number: 164, title: 'Translate help center FAQ', body: null, status: 'open', priority: 1 },
-                ])
-                .setForAllIfHasNoValueWhen(true, { body: 'Pending triage notes.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 163, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
+                        { projectId: 1, number: 164, title: 'Translate help center FAQ', body: null, status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfHasNoValueWhen(true, { body: 'Pending triage notes.' })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -945,22 +1091,28 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 165, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
-                    { projectId: 1, number: 166, title: 'Translate help center FAQ', body: null, status: 'open', priority: 1 },
-                ])
-                .setForAllIfHasNoValueIfValueWhen(false, { body: 'Pending triage notes.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 165, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
+                        { projectId: 1, number: 166, title: 'Translate help center FAQ', body: null, status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfHasNoValueIfValueWhen(false, { body: 'Pending triage notes.' })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 167, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
-                    { projectId: 1, number: 168, title: 'Translate help center FAQ', body: null, status: 'open', priority: 1 },
-                ])
-                .setForAllIfHasNoValueIfValueWhen(true, { body: 'Pending triage notes.' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values([
+                        { projectId: 1, number: 167, title: 'Localise onboarding flow', body: 'Original triage notes.', status: 'open', priority: 1 },
+                        { projectId: 1, number: 168, title: 'Translate help center FAQ', body: null, status: 'open', priority: 1 },
+                    ])
+                    .setForAllIfHasNoValueIfValueWhen(true, { body: 'Pending triage notes.' })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -1008,18 +1160,24 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             // when=false: builds and executes normally (no throw)
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 169, title: 'Add changelog to release notes', body: 'User-supplied body.', status: 'open', priority: 2 })
-                .disallowIfSetWhen(false, 'body must be assigned by the triage agent, not the reporter', 'body')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 169, title: 'Add changelog to release notes', body: 'User-supplied body.', status: 'open', priority: 2 })
+                    .disallowIfSetWhen(false, 'body must be assigned by the triage agent, not the reporter', 'body')
+                    .executeInsert(),
+            )
 
             // when=true: throws synchronously inside the builder chain
             let caught: unknown
             try {
-                sync(ctx.conn.insertInto(tIssue)
-                    .set({ projectId: 1, number: 170, title: 'Add changelog to release notes', body: 'User-supplied body.', status: 'open', priority: 2 })
-                    .disallowIfSetWhen(true, 'body must be assigned by the triage agent, not the reporter', 'body')
-                    .executeInsert())
+                sync(
+                    ctx.conn
+                        .insertInto(tIssue)
+                        .set({ projectId: 1, number: 170, title: 'Add changelog to release notes', body: 'User-supplied body.', status: 'open', priority: 2 })
+                        .disallowIfSetWhen(true, 'body must be assigned by the triage agent, not the reporter', 'body')
+                        .executeInsert(),
+                )
             } catch (e) {
                 caught = e
             }
@@ -1032,17 +1190,23 @@ describe(ctx.label, () => {
         // include a body" gate on a curated workflow.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 171, title: 'Document webhook retries', status: 'open', priority: 2 })
-                .disallowIfNotSetWhen(false, 'body is required on this workflow', 'body')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 171, title: 'Document webhook retries', status: 'open', priority: 2 })
+                    .disallowIfNotSetWhen(false, 'body is required on this workflow', 'body')
+                    .executeInsert(),
+            )
 
             let caught: unknown
             try {
-                sync(ctx.conn.insertInto(tIssue)
-                    .set({ projectId: 1, number: 172, title: 'Document webhook retries', status: 'open', priority: 2 })
-                    .disallowIfNotSetWhen(true, 'body is required on this workflow', 'body')
-                    .executeInsert())
+                sync(
+                    ctx.conn
+                        .insertInto(tIssue)
+                        .set({ projectId: 1, number: 172, title: 'Document webhook retries', status: 'open', priority: 2 })
+                        .disallowIfNotSetWhen(true, 'body is required on this workflow', 'body')
+                        .executeInsert(),
+                )
             } catch (e) {
                 caught = e
             }
@@ -1056,17 +1220,23 @@ describe(ctx.label, () => {
         // policy.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 173, title: 'Patch CVE-2024-1234', status: 'open', priority: 2 })
-                .disallowIfValueWhen(false, 'title is reserved for the triage agent', 'title')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 173, title: 'Patch CVE-2024-1234', status: 'open', priority: 2 })
+                    .disallowIfValueWhen(false, 'title is reserved for the triage agent', 'title')
+                    .executeInsert(),
+            )
 
             let caught: unknown
             try {
-                sync(ctx.conn.insertInto(tIssue)
-                    .set({ projectId: 1, number: 174, title: 'Patch CVE-2024-1234', status: 'open', priority: 2 })
-                    .disallowIfValueWhen(true, 'title is reserved for the triage agent', 'title')
-                    .executeInsert())
+                sync(
+                    ctx.conn
+                        .insertInto(tIssue)
+                        .set({ projectId: 1, number: 174, title: 'Patch CVE-2024-1234', status: 'open', priority: 2 })
+                        .disallowIfValueWhen(true, 'title is reserved for the triage agent', 'title')
+                        .executeInsert(),
+                )
             } catch (e) {
                 caught = e
             }
@@ -1077,17 +1247,23 @@ describe(ctx.label, () => {
     test('disallow-if-no-value-when-dispatches-on-true', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 175, title: 'Capture stacktrace from sentry', body: null, status: 'open', priority: 2 })
-                .disallowIfNoValueWhen(false, 'body must include a sentry link', 'body')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 175, title: 'Capture stacktrace from sentry', body: null, status: 'open', priority: 2 })
+                    .disallowIfNoValueWhen(false, 'body must include a sentry link', 'body')
+                    .executeInsert(),
+            )
 
             let caught: unknown
             try {
-                sync(ctx.conn.insertInto(tIssue)
-                    .set({ projectId: 1, number: 176, title: 'Capture stacktrace from sentry', body: null, status: 'open', priority: 2 })
-                    .disallowIfNoValueWhen(true, 'body must include a sentry link', 'body')
-                    .executeInsert())
+                sync(
+                    ctx.conn
+                        .insertInto(tIssue)
+                        .set({ projectId: 1, number: 176, title: 'Capture stacktrace from sentry', body: null, status: 'open', priority: 2 })
+                        .disallowIfNoValueWhen(true, 'body must include a sentry link', 'body')
+                        .executeInsert(),
+                )
             } catch (e) {
                 caught = e
             }
@@ -1102,17 +1278,23 @@ describe(ctx.label, () => {
         // columns" entry point.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 177, title: 'Investigate p99 latency', status: 'open', priority: 2 })
-                .disallowAnyOtherSetWhen(false, 'this entry point only accepts projectId/number', 'projectId', 'number')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 177, title: 'Investigate p99 latency', status: 'open', priority: 2 })
+                    .disallowAnyOtherSetWhen(false, 'this entry point only accepts projectId/number', 'projectId', 'number')
+                    .executeInsert(),
+            )
 
             let caught: unknown
             try {
-                sync(ctx.conn.insertInto(tIssue)
-                    .set({ projectId: 1, number: 178, title: 'Investigate p99 latency', status: 'open', priority: 2 })
-                    .disallowAnyOtherSetWhen(true, 'this entry point only accepts projectId/number', 'projectId', 'number')
-                    .executeInsert())
+                sync(
+                    ctx.conn
+                        .insertInto(tIssue)
+                        .set({ projectId: 1, number: 178, title: 'Investigate p99 latency', status: 'open', priority: 2 })
+                        .disallowAnyOtherSetWhen(true, 'this entry point only accepts projectId/number', 'projectId', 'number')
+                        .executeInsert(),
+                )
             } catch (e) {
                 caught = e
             }

@@ -26,7 +26,9 @@ type BoolRule<V> = (rule: V) => ReturnType<typeof tIssue.id.equals>
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('column-rule-extension-returning-non-value-source-throws-with-rule-and-path', async () => {
         // Custom rule `withinRange` registered at the extension's TOP
@@ -44,11 +46,14 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await connection.selectFrom(tIssue)
+            await connection
+                .selectFrom(tIssue)
                 .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
                 .select({ id: tIssue.id })
                 .executeSelectMany()
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
 
         expect(thrown).toBeInstanceOf(Error)
         const err = thrown as Error & { extensionResult?: unknown; processedValue?: unknown; rule?: unknown; path?: unknown }
@@ -77,11 +82,14 @@ describe(ctx.label, () => {
 
         let thrown: unknown
         try {
-            await connection.selectFrom(tIssue)
+            await connection
+                .selectFrom(tIssue)
                 .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
                 .select({ id: tIssue.id })
                 .executeSelectMany()
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
 
         expect(thrown).toBeInstanceOf(Error)
         const err = thrown as Error & { processedValue?: unknown; rule?: unknown; path?: unknown }
@@ -106,7 +114,7 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const project = tProject.forUseInLeftJoin()
         const selectFields = {
-            id:      tIssue.id,
+            id: tIssue.id,
             project: { id: project.id, name: project.name },
         }
         const extension = {
@@ -115,17 +123,22 @@ describe(ctx.label, () => {
             },
         }
         const filter = { project: { id: { withinRange: 5 } } } as DynamicCondition<{
-            id: 'int', project: { id: 'int', name: 'string' },
+            id: 'int'
+            project: { id: 'int'; name: 'string' }
         }>
 
         let thrown: unknown
         try {
-            await connection.selectFrom(tIssue)
-                .leftJoin(project).on(project.id.equals(tIssue.projectId))
+            await connection
+                .selectFrom(tIssue)
+                .leftJoin(project)
+                .on(project.id.equals(tIssue.projectId))
                 .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
                 .select({ id: tIssue.id })
                 .executeSelectMany()
-        } catch (e) { thrown = e }
+        } catch (e) {
+            thrown = e
+        }
 
         expect(thrown).toBeInstanceOf(Error)
         const err = thrown as Error & { extensionResult?: unknown; processedValue?: unknown; rule?: unknown; path?: unknown }

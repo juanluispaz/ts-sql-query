@@ -51,7 +51,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('has-aggregation/join-where-group-by-and-order-by-without-any-aggregate-reports-false', async () => {
         // The control for the whole file: a join with an `on`, a `where`, a
@@ -68,11 +70,13 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
-            .innerJoin(tProject).on(tProject.id.equals(tIssue.projectId))
+        const query = connection
+            .selectFrom(tIssue)
+            .innerJoin(tProject)
+            .on(tProject.id.equals(tIssue.projectId))
             .where(tProject.organizationId.equals(1))
             .select({
-                projectId:   tIssue.projectId,
+                projectId: tIssue.projectId,
                 projectName: tProject.name,
             })
             .groupBy('projectId', 'projectName')
@@ -82,7 +86,9 @@ describe(ctx.label, () => {
 
         const rows = sync(query.executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.project_id as projectId, project.name as projectName from issue inner join project on project.id = issue.project_id where project.organization_id = ?1 group by issue.project_id, project.name order by issue.project_id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.project_id as projectId, project.name as projectName from issue inner join project on project.id = issue.project_id where project.organization_id = ?1 group by issue.project_id, project.name order by issue.project_id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -104,10 +110,11 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .select({
                 projectId: tIssue.projectId,
-                total:     connection.count(tIssue.id),
+                total: connection.count(tIssue.id),
             })
             .groupBy('projectId')
             .orderBy('projectId')
@@ -141,7 +148,8 @@ describe(ctx.label, () => {
         ])
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .select({
                 projectId: tIssue.projectId,
                 stats: {
@@ -155,12 +163,19 @@ describe(ctx.label, () => {
 
         const rows = sync(query.executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, count(*) as "stats.total" from issue group by project_id order by projectId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, count(*) as "stats.total" from issue group by project_id order by projectId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof rows, Array<{
-            projectId: number
-            stats: { total: number }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    projectId: number
+                    stats: { total: number }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -184,7 +199,8 @@ describe(ctx.label, () => {
         ])
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({
                 id: tProject.id,
                 owner: {
@@ -199,10 +215,15 @@ describe(ctx.label, () => {
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, organization_id as "owner.organizationId" from project order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof rows, Array<{
-            id: number
-            owner: { organizationId: number }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    owner: { organizationId: number }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -221,10 +242,11 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .select({
                 projectId: tIssue.projectId,
-                busy:      connection.count(tIssue.id).greaterThan(1),
+                busy: connection.count(tIssue.id).greaterThan(1),
             })
             .groupBy('projectId')
             .orderBy('projectId')
@@ -259,9 +281,10 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .select({
-                id:            tIssue.id,
+                id: tIssue.id,
                 sharedProject: tIssue.projectId.greaterThan(1),
             })
             .orderBy('id')
@@ -287,14 +310,12 @@ describe(ctx.label, () => {
         // a walker that reported `true` for any query that merely HAS a
         // `having` would fail here. Grouping the four issues by project yields
         // projects 1, 2 and 3; `project_id > 1` keeps 2 and 3.
-        const expected = [
-            { projectId: 2 },
-            { projectId: 3 },
-        ]
+        const expected = [{ projectId: 2 }, { projectId: 3 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .select({ projectId: tIssue.projectId })
             .groupBy('projectId')
             .having(tIssue.projectId.greaterThan(1))
@@ -321,13 +342,12 @@ describe(ctx.label, () => {
         // come from the walker opening `having`. Per-project issue counts are 2
         // (project 1), 1 (project 2) and 1 (project 3), so `count(id) > 1`
         // keeps project 1 alone.
-        const expected = [
-            { projectId: 1 },
-        ]
+        const expected = [{ projectId: 1 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .select({ projectId: tIssue.projectId })
             .groupBy('projectId')
             .having(connection.count(tIssue.id).greaterThan(1))
@@ -361,15 +381,17 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const marketingProjectId = connection.selectFrom(tProject)
+        const marketingProjectId = connection
+            .selectFrom(tProject)
             .where(tProject.slug.equals('mktg-site'))
             .selectOneColumn(tProject.id)
             .forUseAsInlineQueryValue()
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(marketingProjectId))
             .select({
-                id:    tIssue.id,
+                id: tIssue.id,
                 title: tIssue.title,
             })
             .orderBy('id')
@@ -378,7 +400,9 @@ describe(ctx.label, () => {
 
         const rows = sync(query.executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue where project_id = (select id as result from project where slug = ?1) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, title as title from issue where project_id = (select id as result from project where slug = ?1) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "mktg-site",
@@ -404,15 +428,17 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const marketingProjectId = connection.selectFrom(tProject)
+        const marketingProjectId = connection
+            .selectFrom(tProject)
             .where(tProject.slug.equals('mktg-site'))
             .selectOneColumn(connection.max(tProject.id))
             .forUseAsInlineQueryValue()
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(marketingProjectId))
             .select({
-                id:    tIssue.id,
+                id: tIssue.id,
                 title: tIssue.title,
             })
             .orderBy('id')
@@ -421,7 +447,9 @@ describe(ctx.label, () => {
 
         const rows = sync(query.executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue where project_id = (select max(id) as result from project where slug = ?1) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, title as title from issue where project_id = (select max(id) as result from project where slug = ?1) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "mktg-site",
@@ -449,17 +477,14 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const oldestOrganizationId = connection.selectFrom(tOrganization)
-            .selectOneColumn(connection.min(tOrganization.id))
-            .forUseAsInlineQueryValue()
+        const oldestOrganizationId = connection.selectFrom(tOrganization).selectOneColumn(connection.min(tOrganization.id)).forUseAsInlineQueryValue()
 
-        const query = connection.selectFrom(tIssue)
-            .innerJoin(tProject).on(
-                tProject.id.equals(tIssue.projectId)
-                    .and(tProject.organizationId.equals(oldestOrganizationId)),
-            )
+        const query = connection
+            .selectFrom(tIssue)
+            .innerJoin(tProject)
+            .on(tProject.id.equals(tIssue.projectId).and(tProject.organizationId.equals(oldestOrganizationId)))
             .select({
-                issueId:     tIssue.id,
+                issueId: tIssue.id,
                 projectName: tProject.name,
             })
             .orderBy('issueId')
@@ -468,7 +493,9 @@ describe(ctx.label, () => {
 
         const rows = sync(query.executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as issueId, project.name as projectName from issue inner join project on project.id = issue.project_id and project.organization_id = (select min(id) as result from organization) order by issueId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as issueId, project.name as projectName from issue inner join project on project.id = issue.project_id and project.organization_id = (select min(id) as result from organization) order by issueId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ issueId: number; projectName: string }>>>()
         expect(rows).toEqual(expected)
@@ -482,15 +509,12 @@ describe(ctx.label, () => {
         // issue counts are project 1 → 2, project 2 → 1, project 3 → 1;
         // ordering by that count ascending puts projects 2 and 3 first, and the
         // secondary `orderBy('projectId')` breaks their tie.
-        const expected = [
-            { projectId: 2 },
-            { projectId: 3 },
-            { projectId: 1 },
-        ]
+        const expected = [{ projectId: 2 }, { projectId: 3 }, { projectId: 1 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .select({ projectId: tIssue.projectId })
             .groupBy('projectId')
             .orderBy(connection.count(tIssue.id))

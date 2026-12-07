@@ -8,40 +8,45 @@ import { tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 type IssueFilter = DynamicCondition<{
-    title: 'string',
-    status: 'string',
+    title: 'string'
+    status: 'string'
     priority: 'int'
 }>
 
 interface IssueRequest {
-    filter?: IssueFilter,
-    order?: string,
-    limit?: number,
+    filter?: IssueFilter
+    order?: string
+    limit?: number
     offset?: number
 }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     const filterableFields = () => ({ title: tIssue.title, status: tIssue.status, priority: tIssue.priority })
 
     function getIssueTable(projectOfTheUser: number, request: IssueRequest) {
         const connection = ctx.conn
         // doc-start
-        return sync(connection.selectFrom(tIssue)
-            .where(tIssue.projectId.equals(projectOfTheUser))
-            .where(connection.dynamicConditionFor(filterableFields()).withValues(request.filter ?? {}))
-            .select({
-                id: tIssue.id,
-                title: tIssue.title,
-            })
-            .orderByFromStringIfValue(request.order)
-            .orderBy('id')
-            .limit(Math.min(request.limit ?? 20, 2))
-            .offsetIfValue(request.offset)
-            .executeSelectPage())
+        return sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.projectId.equals(projectOfTheUser))
+                .where(connection.dynamicConditionFor(filterableFields()).withValues(request.filter ?? {}))
+                .select({
+                    id: tIssue.id,
+                    title: tIssue.title,
+                })
+                .orderByFromStringIfValue(request.order)
+                .orderBy('id')
+                .limit(Math.min(request.limit ?? 20, 2))
+                .offsetIfValue(request.offset)
+                .executeSelectPage(),
+        )
         // doc-end
     }
 

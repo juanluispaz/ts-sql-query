@@ -9,7 +9,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     const available = () => ({ id: tIssue.id, title: tIssue.title })
     const nothing = () => JSON.parse('null')
@@ -17,10 +19,13 @@ describe(ctx.label, () => {
     test('dynamic-pick-without-picks', () => {
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select(dynamicPick(available(), nothing(), ['id']))
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select(dynamicPick(available(), nothing(), ['id']))
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where id = ?1"`)
         expect(rows).toEqual(expected)
     })
@@ -28,10 +33,13 @@ describe(ctx.label, () => {
     test('dynamic-pick-paths-without-picks', () => {
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select(dynamicPickPaths(available(), nothing(), ['id']))
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select(dynamicPickPaths(available(), nothing(), ['id']))
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where id = ?1"`)
         expect(rows).toEqual(expected)
     })

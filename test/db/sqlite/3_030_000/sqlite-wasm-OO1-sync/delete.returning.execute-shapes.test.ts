@@ -42,7 +42,9 @@ function reasonOf(e: unknown): string | undefined {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('delete-returning-none-or-one-row-shape', async () => {
         // `returning({ ... })` + `executeDeleteNoneOrOne()` lands on the
@@ -53,13 +55,16 @@ describe(ctx.label, () => {
         // under the default mocked run.
         ctx.mockNext(undefined)
         await ctx.withRollback(async () => {
-            const row = sync(ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.id.equals(99999))
-                .returning({
-                    id:     tIssue.id,
-                    status: tIssue.status,
-                })
-                .executeDeleteNoneOrOne())
+            const row = sync(
+                ctx.conn
+                    .deleteFrom(tIssue)
+                    .where(tIssue.id.equals(99999))
+                    .returning({
+                        id: tIssue.id,
+                        status: tIssue.status,
+                    })
+                    .executeDeleteNoneOrOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where id = ?1 returning id as id, status as status"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -67,10 +72,15 @@ describe(ctx.label, () => {
                 99999,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:     number
-                status: string
-            } | null>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        status: string
+                    } | null
+                >
+            >()
             expect(row).toBeNull()
         })
     })
@@ -83,10 +93,7 @@ describe(ctx.label, () => {
         // starts from a clean seed.
         ctx.mockNext('open')
         await ctx.withRollback(async () => {
-            const status = sync(ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.id.equals(1))
-                .returningOneColumn(tIssue.status)
-                .executeDeleteOne())
+            const status = sync(ctx.conn.deleteFrom(tIssue).where(tIssue.id.equals(1)).returningOneColumn(tIssue.status).executeDeleteOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where id = ?1 returning status as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -109,13 +116,16 @@ describe(ctx.label, () => {
         ctx.mockNext(undefined)
         let caught: unknown
         try {
-            sync(ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.id.equals(99999))
-                .returning({
-                    id:     tIssue.id,
-                    status: tIssue.status,
-                })
-                .executeDeleteOne())
+            sync(
+                ctx.conn
+                    .deleteFrom(tIssue)
+                    .where(tIssue.id.equals(99999))
+                    .returning({
+                        id: tIssue.id,
+                        status: tIssue.status,
+                    })
+                    .executeDeleteOne(),
+            )
         } catch (e) {
             caught = e
         }
@@ -139,10 +149,7 @@ describe(ctx.label, () => {
         ctx.mockNext(undefined)
         let caught: unknown
         try {
-            sync(ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.id.equals(99999))
-                .returningOneColumn(tIssue.status)
-                .executeDeleteOne())
+            sync(ctx.conn.deleteFrom(tIssue).where(tIssue.id.equals(99999)).returningOneColumn(tIssue.status).executeDeleteOne())
         } catch (e) {
             caught = e
         }
@@ -161,10 +168,7 @@ describe(ctx.label, () => {
         // the RETURNING result is empty.
         ctx.mockNext([])
         await ctx.withRollback(async () => {
-            const statuses = sync(ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.id.equals(99999))
-                .returningOneColumn(tIssue.status)
-                .executeDeleteMany())
+            const statuses = sync(ctx.conn.deleteFrom(tIssue).where(tIssue.id.equals(99999)).returningOneColumn(tIssue.status).executeDeleteMany())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where id = ?1 returning status as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -185,20 +189,24 @@ describe(ctx.label, () => {
         // as a top-level `with ... delete from ... returning ...`.
         ctx.mockNext([])
         await ctx.withRollback(async () => {
-            const archivedProjects = ctx.conn.selectFrom(tProject)
+            const archivedProjects = ctx.conn
+                .selectFrom(tProject)
                 .where(tProject.archivedAt.isNotNull())
                 .select({ id: tProject.id })
                 .forUseInQueryAs('archived_projects')
 
-            const removed = sync(ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.projectId.in(
-                    ctx.conn.selectFrom(archivedProjects).selectOneColumn(archivedProjects.id),
-                ))
-                .where(tIssue.id.equals(99999))
-                .returning({ id: tIssue.id })
-                .executeDeleteMany())
+            const removed = sync(
+                ctx.conn
+                    .deleteFrom(tIssue)
+                    .where(tIssue.projectId.in(ctx.conn.selectFrom(archivedProjects).selectOneColumn(archivedProjects.id)))
+                    .where(tIssue.id.equals(99999))
+                    .returning({ id: tIssue.id })
+                    .executeDeleteMany(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"with archived_projects as (select id as id from project where archived_at is not null) delete from issue where project_id in (select id as result from archived_projects) and id = ?1 returning id as id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"with archived_projects as (select id as id from project where archived_at is not null) delete from issue where project_id in (select id as result from archived_projects) and id = ?1 returning id as id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 99999,
@@ -232,10 +240,7 @@ describe(ctx.label, () => {
         ctx.mockNext(1.5)
         let caught: unknown
         try {
-            sync(ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.id.equals(1))
-                .returningOneColumn(tIssue.priority)
-                .executeDeleteOne())
+            sync(ctx.conn.deleteFrom(tIssue).where(tIssue.id.equals(1)).returningOneColumn(tIssue.priority).executeDeleteOne())
         } catch (e) {
             caught = e
         }
@@ -255,10 +260,7 @@ describe(ctx.label, () => {
         ctx.mockNext(null)
         let caught: unknown
         try {
-            sync(ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.id.equals(1))
-                .returningOneColumn(tIssue.status)
-                .executeDeleteOne())
+            sync(ctx.conn.deleteFrom(tIssue).where(tIssue.id.equals(1)).returningOneColumn(tIssue.status).executeDeleteOne())
         } catch (e) {
             caught = e
         }

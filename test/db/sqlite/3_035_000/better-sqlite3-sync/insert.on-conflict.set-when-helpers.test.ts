@@ -25,7 +25,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('set-when-false-is-noop-true-overrides', async () => {
         // setWhen(false) returns `this` so the staged `projectName` ('Reactivated')
@@ -34,26 +36,36 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setWhen(false, { name: 'Overridden via when' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setWhen(false, { name: 'Overridden via when' })
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setWhen(true, { name: 'Overridden via when' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setWhen(true, { name: 'Overridden via when' })
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
             const trueParams = ctx.lastParams
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`,
+            )
             expect(falseSql).toBe(trueSql) // same column list — only the param value differs
             expect(falseParams).toMatchInlineSnapshot(`
               [
@@ -81,26 +93,36 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfValueWhen(false, { name: 'Overridden via when' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfValueWhen(false, { name: 'Overridden via when' })
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfValueWhen(true, { name: 'Overridden via when' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfValueWhen(true, { name: 'Overridden via when' })
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
             const trueParams = ctx.lastParams
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`,
+            )
             expect(falseSql).toBe(trueSql) // same column list — only the param value differs
             expect(falseParams).toMatchInlineSnapshot(`
               [
@@ -128,20 +150,26 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfSetWhen(false, { name: 'Renamed via when' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfSetWhen(false, { name: 'Renamed via when' })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfSetWhen(true, { name: 'Renamed via when' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfSetWhen(true, { name: 'Renamed via when' })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -170,20 +198,26 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfSetIfValueWhen(false, { name: 'Renamed via when' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfSetIfValueWhen(false, { name: 'Renamed via when' })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfSetIfValueWhen(true, { name: 'Renamed via when' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfSetIfValueWhen(true, { name: 'Renamed via when' })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -212,24 +246,34 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfNotSetWhen(false, { slug: 'mktg-site-v2' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfNotSetWhen(false, { slug: 'mktg-site-v2' })
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfNotSetWhen(true, { slug: 'mktg-site-v2' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfNotSetWhen(true, { slug: 'mktg-site-v2' })
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, slug = ?5"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, slug = ?5"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -241,24 +285,34 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfNotSetIfValueWhen(false, { slug: 'mktg-site-v2' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfNotSetIfValueWhen(false, { slug: 'mktg-site-v2' })
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfNotSetIfValueWhen(true, { slug: 'mktg-site-v2' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfNotSetIfValueWhen(true, { slug: 'mktg-site-v2' })
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, slug = ?5"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, slug = ?5"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -270,24 +324,34 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
-                .ignoreIfSetWhen(false, 'slug')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
+                    .ignoreIfSetWhen(false, 'slug')
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
-                .ignoreIfSetWhen(true, 'slug')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
+                    .ignoreIfSetWhen(true, 'slug')
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, slug = ?5"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, slug = ?5"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -299,24 +363,34 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
-                .keepOnlyWhen(false, 'name')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
+                    .keepOnlyWhen(false, 'name')
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
-                .keepOnlyWhen(true, 'name')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
+                    .keepOnlyWhen(true, 'name')
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, slug = ?5"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, slug = ?5"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -328,20 +402,26 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfHasValueWhen(false, { name: 'Renamed via when' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfHasValueWhen(false, { name: 'Renamed via when' })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfHasValueWhen(true, { name: 'Renamed via when' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfHasValueWhen(true, { name: 'Renamed via when' })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -370,20 +450,26 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfHasValueIfValueWhen(false, { name: 'Renamed via when' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfHasValueIfValueWhen(false, { name: 'Renamed via when' })
+                    .executeInsert(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfHasValueIfValueWhen(true, { name: 'Renamed via when' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfHasValueIfValueWhen(true, { name: 'Renamed via when' })
+                    .executeInsert(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -412,24 +498,34 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfHasNoValueWhen(false, { slug: 'mktg-site-v2' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfHasNoValueWhen(false, { slug: 'mktg-site-v2' })
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfHasNoValueWhen(true, { slug: 'mktg-site-v2' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfHasNoValueWhen(true, { slug: 'mktg-site-v2' })
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, slug = ?5"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, slug = ?5"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -441,24 +537,34 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfHasNoValueIfValueWhen(false, { slug: 'mktg-site-v2' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfHasNoValueIfValueWhen(false, { slug: 'mktg-site-v2' })
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .setIfHasNoValueIfValueWhen(true, { slug: 'mktg-site-v2' })
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated' })
+                    .setIfHasNoValueIfValueWhen(true, { slug: 'mktg-site-v2' })
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, slug = ?5"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, slug = ?5"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -470,24 +576,34 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
-                .ignoreIfHasValueWhen(false, 'slug')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
+                    .ignoreIfHasValueWhen(false, 'slug')
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
-                .ignoreIfHasValueWhen(true, 'slug')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
+                    .ignoreIfHasValueWhen(true, 'slug')
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, slug = ?5"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, slug = ?5"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -500,24 +616,34 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated', archivedAt: null })
-                .ignoreIfHasNoValueWhen(false, 'archivedAt')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated', archivedAt: null })
+                    .ignoreIfHasNoValueWhen(false, 'archivedAt')
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated', archivedAt: null })
-                .ignoreIfHasNoValueWhen(true, 'archivedAt')
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated', archivedAt: null })
+                    .ignoreIfHasNoValueWhen(true, 'archivedAt')
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, archived_at = ?5"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, archived_at = ?5"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -529,24 +655,34 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated', archivedAt: null })
-                .ignoreAnySetWithNoValueWhen(false)
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated', archivedAt: null })
+                    .ignoreAnySetWithNoValueWhen(false)
+                    .executeInsert(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated', archivedAt: null })
-                .ignoreAnySetWithNoValueWhen(true)
-                .executeInsert())
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateDynamicSet({ name: 'Reactivated', archivedAt: null })
+                    .ignoreAnySetWithNoValueWhen(true)
+                    .executeInsert(),
+            )
             const trueSql = ctx.lastSql
 
-            expect(falseSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, archived_at = ?5"`)
-            expect(trueSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`)
+            expect(falseSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4, archived_at = ?5"`,
+            )
+            expect(trueSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`,
+            )
             expect(trueSql).not.toBe(falseSql)
         })
     })
@@ -557,21 +693,27 @@ describe(ctx.label, () => {
         // is silent and the upsert proceeds.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
-                .disallowIfSetWhen(false, 'slug is fixed on conflict', 'slug')
-                .executeInsert())
-
-            let caught: unknown
-            try {
-                sync(ctx.conn.insertInto(tProject)
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
                     .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                     .onConflictOn(tProject.organizationId, tProject.slug)
                     .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
-                    .disallowIfSetWhen(true, 'slug is fixed on conflict', 'slug')
-                    .executeInsert())
+                    .disallowIfSetWhen(false, 'slug is fixed on conflict', 'slug')
+                    .executeInsert(),
+            )
+
+            let caught: unknown
+            try {
+                sync(
+                    ctx.conn
+                        .insertInto(tProject)
+                        .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                        .onConflictOn(tProject.organizationId, tProject.slug)
+                        .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
+                        .disallowIfSetWhen(true, 'slug is fixed on conflict', 'slug')
+                        .executeInsert(),
+                )
             } catch (e) {
                 caught = e
             }
@@ -584,21 +726,27 @@ describe(ctx.label, () => {
         // because `slug` is NOT staged. The false arm is silent.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .disallowIfNotSetWhen(false, 'slug must be set on conflict', 'slug')
-                .executeInsert())
-
-            let caught: unknown
-            try {
-                sync(ctx.conn.insertInto(tProject)
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
                     .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                     .onConflictOn(tProject.organizationId, tProject.slug)
                     .doUpdateDynamicSet({ name: 'Reactivated' })
-                    .disallowIfNotSetWhen(true, 'slug must be set on conflict', 'slug')
-                    .executeInsert())
+                    .disallowIfNotSetWhen(false, 'slug must be set on conflict', 'slug')
+                    .executeInsert(),
+            )
+
+            let caught: unknown
+            try {
+                sync(
+                    ctx.conn
+                        .insertInto(tProject)
+                        .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                        .onConflictOn(tProject.organizationId, tProject.slug)
+                        .doUpdateDynamicSet({ name: 'Reactivated' })
+                        .disallowIfNotSetWhen(true, 'slug must be set on conflict', 'slug')
+                        .executeInsert(),
+                )
             } catch (e) {
                 caught = e
             }
@@ -611,21 +759,27 @@ describe(ctx.label, () => {
         // because the staged `name` is a value. The false arm is silent.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated' })
-                .disallowIfValueWhen(false, 'name is reserved on conflict', 'name')
-                .executeInsert())
-
-            let caught: unknown
-            try {
-                sync(ctx.conn.insertInto(tProject)
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
                     .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                     .onConflictOn(tProject.organizationId, tProject.slug)
                     .doUpdateDynamicSet({ name: 'Reactivated' })
-                    .disallowIfValueWhen(true, 'name is reserved on conflict', 'name')
-                    .executeInsert())
+                    .disallowIfValueWhen(false, 'name is reserved on conflict', 'name')
+                    .executeInsert(),
+            )
+
+            let caught: unknown
+            try {
+                sync(
+                    ctx.conn
+                        .insertInto(tProject)
+                        .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                        .onConflictOn(tProject.organizationId, tProject.slug)
+                        .doUpdateDynamicSet({ name: 'Reactivated' })
+                        .disallowIfValueWhen(true, 'name is reserved on conflict', 'name')
+                        .executeInsert(),
+                )
             } catch (e) {
                 caught = e
             }
@@ -639,21 +793,27 @@ describe(ctx.label, () => {
         // arm is silent.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated', archivedAt: null })
-                .disallowIfNoValueWhen(false, 'archivedAt must carry a value', 'archivedAt')
-                .executeInsert())
-
-            let caught: unknown
-            try {
-                sync(ctx.conn.insertInto(tProject)
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
                     .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                     .onConflictOn(tProject.organizationId, tProject.slug)
                     .doUpdateDynamicSet({ name: 'Reactivated', archivedAt: null })
-                    .disallowIfNoValueWhen(true, 'archivedAt must carry a value', 'archivedAt')
-                    .executeInsert())
+                    .disallowIfNoValueWhen(false, 'archivedAt must carry a value', 'archivedAt')
+                    .executeInsert(),
+            )
+
+            let caught: unknown
+            try {
+                sync(
+                    ctx.conn
+                        .insertInto(tProject)
+                        .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                        .onConflictOn(tProject.organizationId, tProject.slug)
+                        .doUpdateDynamicSet({ name: 'Reactivated', archivedAt: null })
+                        .disallowIfNoValueWhen(true, 'archivedAt must carry a value', 'archivedAt')
+                        .executeInsert(),
+                )
             } catch (e) {
                 caught = e
             }
@@ -667,21 +827,27 @@ describe(ctx.label, () => {
         // The false arm is silent.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
-                .disallowAnyOtherSetWhen(false, 'only name may change on conflict', 'name')
-                .executeInsert())
-
-            let caught: unknown
-            try {
-                sync(ctx.conn.insertInto(tProject)
+            sync(
+                ctx.conn
+                    .insertInto(tProject)
                     .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                     .onConflictOn(tProject.organizationId, tProject.slug)
                     .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
-                    .disallowAnyOtherSetWhen(true, 'only name may change on conflict', 'name')
-                    .executeInsert())
+                    .disallowAnyOtherSetWhen(false, 'only name may change on conflict', 'name')
+                    .executeInsert(),
+            )
+
+            let caught: unknown
+            try {
+                sync(
+                    ctx.conn
+                        .insertInto(tProject)
+                        .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                        .onConflictOn(tProject.organizationId, tProject.slug)
+                        .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
+                        .disallowAnyOtherSetWhen(true, 'only name may change on conflict', 'name')
+                        .executeInsert(),
+                )
             } catch (e) {
                 caught = e
             }

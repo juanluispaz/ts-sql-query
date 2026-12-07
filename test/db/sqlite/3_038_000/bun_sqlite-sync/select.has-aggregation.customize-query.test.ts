@@ -101,7 +101,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('has-aggregation/customize-query-with-no-aggregate-in-any-hook-reports-false', async () => {
         // The control for the whole file: the eight companion slots every other
@@ -124,28 +126,31 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
             })
             .orderBy('id')
             .customizeQuery({
-                beforeWithQuery:    connection.rawFragment`/* with-head */ `,
-                beforeQuery:        connection.rawFragment`/* head */ `,
+                beforeWithQuery: connection.rawFragment`/* with-head */ `,
+                beforeQuery: connection.rawFragment`/* head */ `,
                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-                beforeColumns:      connection.rawFragment`/* cols */ `,
+                beforeColumns: connection.rawFragment`/* cols */ `,
                 beforeOrderByItems: connection.rawFragment`${tProject.organizationId} /* first-key */`,
-                afterOrderByItems:  connection.rawFragment`${tProject.name} /* tiebreak */`,
-                afterQuery:         connection.rawFragment` /* tail */`,
-                afterWithQuery:     connection.rawFragment` /* with-tail */`,
+                afterOrderByItems: connection.rawFragment`${tProject.name} /* tiebreak */`,
+                afterQuery: connection.rawFragment` /* tail */`,
+                afterWithQuery: connection.rawFragment` /* with-tail */`,
             })
 
         expect(queryHasAggregation(query)).toBe(false)
 
         const rows = sync(query.executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select /* hint */ /* cols */  id as id, name as name from project order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* head */  select /* hint */ /* cols */  id as id, name as name from project order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
         expect(rows).toEqual(expected)
@@ -171,29 +176,32 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
             })
             .orderBy('id')
             .customizeQuery({
-                beforeWithQuery:    connection.rawFragment`/* with-head */ `,
-                beforeQuery:        connection.rawFragment`/* head */ `,
+                beforeWithQuery: connection.rawFragment`/* with-head */ `,
+                beforeQuery: connection.rawFragment`/* head */ `,
                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-                beforeColumns:      connection.rawFragment`/* cols */ `,
-                customWindow:       connection.rawFragment`w1 as (partition by ${tProject.organizationId})`,
+                beforeColumns: connection.rawFragment`/* cols */ `,
+                customWindow: connection.rawFragment`w1 as (partition by ${tProject.organizationId})`,
                 beforeOrderByItems: connection.rawFragment`${tProject.organizationId} /* first-key */`,
-                afterOrderByItems:  connection.rawFragment`${tProject.name} /* tiebreak */`,
-                afterQuery:         connection.rawFragment` /* tail */`,
-                afterWithQuery:     connection.rawFragment` /* with-tail */`,
+                afterOrderByItems: connection.rawFragment`${tProject.name} /* tiebreak */`,
+                afterQuery: connection.rawFragment` /* tail */`,
+                afterWithQuery: connection.rawFragment` /* with-tail */`,
             })
 
         expect(queryHasAggregation(query)).toBe(false)
 
         const rows = sync(query.executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select /* hint */ /* cols */  id as id, name as name from project window w1 as (partition by organization_id) order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* head */  select /* hint */ /* cols */  id as id, name as name from project window w1 as (partition by organization_id) order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
         expect(rows).toEqual(expected)
@@ -218,32 +226,33 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const issueCount = connection.selectFrom(tIssue)
-            .selectOneColumn(connection.count(tIssue.id))
-            .forUseAsInlineQueryValue()
+        const issueCount = connection.selectFrom(tIssue).selectOneColumn(connection.count(tIssue.id)).forUseAsInlineQueryValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
             })
             .orderBy('id')
             .customizeQuery({
-                beforeWithQuery:    connection.rawFragment`/* with-head issues=${issueCount} */ `,
-                beforeQuery:        connection.rawFragment`/* head */ `,
+                beforeWithQuery: connection.rawFragment`/* with-head issues=${issueCount} */ `,
+                beforeQuery: connection.rawFragment`/* head */ `,
                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-                beforeColumns:      connection.rawFragment`/* cols */ `,
+                beforeColumns: connection.rawFragment`/* cols */ `,
                 beforeOrderByItems: connection.rawFragment`${tProject.organizationId} /* first-key */`,
-                afterOrderByItems:  connection.rawFragment`${tProject.name} /* tiebreak */`,
-                afterQuery:         connection.rawFragment` /* tail */`,
-                afterWithQuery:     connection.rawFragment` /* with-tail */`,
+                afterOrderByItems: connection.rawFragment`${tProject.name} /* tiebreak */`,
+                afterQuery: connection.rawFragment` /* tail */`,
+                afterWithQuery: connection.rawFragment` /* with-tail */`,
             })
 
         expect(queryHasAggregation(query)).toBe(true)
 
         const rows = sync(query.executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select /* hint */ /* cols */  id as id, name as name from project order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* head */  select /* hint */ /* cols */  id as id, name as name from project order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
         expect(rows).toEqual(expected)
@@ -267,32 +276,33 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const issueCount = connection.selectFrom(tIssue)
-            .selectOneColumn(connection.count(tIssue.id))
-            .forUseAsInlineQueryValue()
+        const issueCount = connection.selectFrom(tIssue).selectOneColumn(connection.count(tIssue.id)).forUseAsInlineQueryValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
             })
             .orderBy('id')
             .customizeQuery({
-                beforeWithQuery:    connection.rawFragment`/* with-head */ `,
-                beforeQuery:        connection.rawFragment`/* head issues=${issueCount} */ `,
+                beforeWithQuery: connection.rawFragment`/* with-head */ `,
+                beforeQuery: connection.rawFragment`/* head issues=${issueCount} */ `,
                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-                beforeColumns:      connection.rawFragment`/* cols */ `,
+                beforeColumns: connection.rawFragment`/* cols */ `,
                 beforeOrderByItems: connection.rawFragment`${tProject.organizationId} /* first-key */`,
-                afterOrderByItems:  connection.rawFragment`${tProject.name} /* tiebreak */`,
-                afterQuery:         connection.rawFragment` /* tail */`,
-                afterWithQuery:     connection.rawFragment` /* with-tail */`,
+                afterOrderByItems: connection.rawFragment`${tProject.name} /* tiebreak */`,
+                afterQuery: connection.rawFragment` /* tail */`,
+                afterWithQuery: connection.rawFragment` /* with-tail */`,
             })
 
         expect(queryHasAggregation(query)).toBe(true)
 
         const rows = sync(query.executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head issues=(select count(id) as result from issue) */  select /* hint */ /* cols */  id as id, name as name from project order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* head issues=(select count(id) as result from issue) */  select /* hint */ /* cols */  id as id, name as name from project order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
         expect(rows).toEqual(expected)
@@ -316,32 +326,33 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const issueCount = connection.selectFrom(tIssue)
-            .selectOneColumn(connection.count(tIssue.id))
-            .forUseAsInlineQueryValue()
+        const issueCount = connection.selectFrom(tIssue).selectOneColumn(connection.count(tIssue.id)).forUseAsInlineQueryValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
             })
             .orderBy('id')
             .customizeQuery({
-                beforeWithQuery:    connection.rawFragment`/* with-head */ `,
-                beforeQuery:        connection.rawFragment`/* head */ `,
+                beforeWithQuery: connection.rawFragment`/* with-head */ `,
+                beforeQuery: connection.rawFragment`/* head */ `,
                 afterSelectKeyword: connection.rawFragment`/* hint issues=${issueCount} */`,
-                beforeColumns:      connection.rawFragment`/* cols */ `,
+                beforeColumns: connection.rawFragment`/* cols */ `,
                 beforeOrderByItems: connection.rawFragment`${tProject.organizationId} /* first-key */`,
-                afterOrderByItems:  connection.rawFragment`${tProject.name} /* tiebreak */`,
-                afterQuery:         connection.rawFragment` /* tail */`,
-                afterWithQuery:     connection.rawFragment` /* with-tail */`,
+                afterOrderByItems: connection.rawFragment`${tProject.name} /* tiebreak */`,
+                afterQuery: connection.rawFragment` /* tail */`,
+                afterWithQuery: connection.rawFragment` /* with-tail */`,
             })
 
         expect(queryHasAggregation(query)).toBe(true)
 
         const rows = sync(query.executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select /* hint issues=(select count(id) as result from issue) */ /* cols */  id as id, name as name from project order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* head */  select /* hint issues=(select count(id) as result from issue) */ /* cols */  id as id, name as name from project order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
         expect(rows).toEqual(expected)
@@ -367,32 +378,33 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const issueCount = connection.selectFrom(tIssue)
-            .selectOneColumn(connection.count(tIssue.id))
-            .forUseAsInlineQueryValue()
+        const issueCount = connection.selectFrom(tIssue).selectOneColumn(connection.count(tIssue.id)).forUseAsInlineQueryValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
             })
             .orderBy('id')
             .customizeQuery({
-                beforeWithQuery:    connection.rawFragment`/* with-head */ `,
-                beforeQuery:        connection.rawFragment`/* head */ `,
+                beforeWithQuery: connection.rawFragment`/* with-head */ `,
+                beforeQuery: connection.rawFragment`/* head */ `,
                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-                beforeColumns:      connection.rawFragment`/* cols issues=${issueCount} */ `,
+                beforeColumns: connection.rawFragment`/* cols issues=${issueCount} */ `,
                 beforeOrderByItems: connection.rawFragment`${tProject.organizationId} /* first-key */`,
-                afterOrderByItems:  connection.rawFragment`${tProject.name} /* tiebreak */`,
-                afterQuery:         connection.rawFragment` /* tail */`,
-                afterWithQuery:     connection.rawFragment` /* with-tail */`,
+                afterOrderByItems: connection.rawFragment`${tProject.name} /* tiebreak */`,
+                afterQuery: connection.rawFragment` /* tail */`,
+                afterWithQuery: connection.rawFragment` /* with-tail */`,
             })
 
         expect(queryHasAggregation(query)).toBe(true)
 
         const rows = sync(query.executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select /* hint */ /* cols issues=(select count(id) as result from issue) */  id as id, name as name from project order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* head */  select /* hint */ /* cols issues=(select count(id) as result from issue) */  id as id, name as name from project order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
         expect(rows).toEqual(expected)
@@ -420,33 +432,34 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const issueCount = connection.selectFrom(tIssue)
-            .selectOneColumn(connection.count(tIssue.id))
-            .forUseAsInlineQueryValue()
+        const issueCount = connection.selectFrom(tIssue).selectOneColumn(connection.count(tIssue.id)).forUseAsInlineQueryValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
             })
             .orderBy('id')
             .customizeQuery({
-                beforeWithQuery:    connection.rawFragment`/* with-head */ `,
-                beforeQuery:        connection.rawFragment`/* head */ `,
+                beforeWithQuery: connection.rawFragment`/* with-head */ `,
+                beforeQuery: connection.rawFragment`/* head */ `,
                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-                beforeColumns:      connection.rawFragment`/* cols */ `,
-                customWindow:       connection.rawFragment`w1 as (partition by ${tProject.organizationId} /* issues=${issueCount} */)`,
+                beforeColumns: connection.rawFragment`/* cols */ `,
+                customWindow: connection.rawFragment`w1 as (partition by ${tProject.organizationId} /* issues=${issueCount} */)`,
                 beforeOrderByItems: connection.rawFragment`${tProject.organizationId} /* first-key */`,
-                afterOrderByItems:  connection.rawFragment`${tProject.name} /* tiebreak */`,
-                afterQuery:         connection.rawFragment` /* tail */`,
-                afterWithQuery:     connection.rawFragment` /* with-tail */`,
+                afterOrderByItems: connection.rawFragment`${tProject.name} /* tiebreak */`,
+                afterQuery: connection.rawFragment` /* tail */`,
+                afterWithQuery: connection.rawFragment` /* with-tail */`,
             })
 
         expect(queryHasAggregation(query)).toBe(true)
 
         const rows = sync(query.executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select /* hint */ /* cols */  id as id, name as name from project window w1 as (partition by organization_id /* issues=(select count(id) as result from issue) */) order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* head */  select /* hint */ /* cols */  id as id, name as name from project window w1 as (partition by organization_id /* issues=(select count(id) as result from issue) */) order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
         expect(rows).toEqual(expected)
@@ -474,32 +487,33 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const issueCount = connection.selectFrom(tIssue)
-            .selectOneColumn(connection.count(tIssue.id))
-            .forUseAsInlineQueryValue()
+        const issueCount = connection.selectFrom(tIssue).selectOneColumn(connection.count(tIssue.id)).forUseAsInlineQueryValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
             })
             .orderBy('id')
             .customizeQuery({
-                beforeWithQuery:    connection.rawFragment`/* with-head */ `,
-                beforeQuery:        connection.rawFragment`/* head */ `,
+                beforeWithQuery: connection.rawFragment`/* with-head */ `,
+                beforeQuery: connection.rawFragment`/* head */ `,
                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-                beforeColumns:      connection.rawFragment`/* cols */ `,
+                beforeColumns: connection.rawFragment`/* cols */ `,
                 beforeOrderByItems: connection.rawFragment`${tProject.organizationId} /* first-key issues=${issueCount} */`,
-                afterOrderByItems:  connection.rawFragment`${tProject.name} /* tiebreak */`,
-                afterQuery:         connection.rawFragment` /* tail */`,
-                afterWithQuery:     connection.rawFragment` /* with-tail */`,
+                afterOrderByItems: connection.rawFragment`${tProject.name} /* tiebreak */`,
+                afterQuery: connection.rawFragment` /* tail */`,
+                afterWithQuery: connection.rawFragment` /* with-tail */`,
             })
 
         expect(queryHasAggregation(query)).toBe(true)
 
         const rows = sync(query.executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select /* hint */ /* cols */  id as id, name as name from project order by project.organization_id /* first-key issues=(select count(id) as result from issue) */, id, project.name /* tiebreak */  /* tail */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* head */  select /* hint */ /* cols */  id as id, name as name from project order by project.organization_id /* first-key issues=(select count(id) as result from issue) */, id, project.name /* tiebreak */  /* tail */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
         expect(rows).toEqual(expected)
@@ -526,32 +540,33 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const issueCount = connection.selectFrom(tIssue)
-            .selectOneColumn(connection.count(tIssue.id))
-            .forUseAsInlineQueryValue()
+        const issueCount = connection.selectFrom(tIssue).selectOneColumn(connection.count(tIssue.id)).forUseAsInlineQueryValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
             })
             .orderBy('id')
             .customizeQuery({
-                beforeWithQuery:    connection.rawFragment`/* with-head */ `,
-                beforeQuery:        connection.rawFragment`/* head */ `,
+                beforeWithQuery: connection.rawFragment`/* with-head */ `,
+                beforeQuery: connection.rawFragment`/* head */ `,
                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-                beforeColumns:      connection.rawFragment`/* cols */ `,
+                beforeColumns: connection.rawFragment`/* cols */ `,
                 beforeOrderByItems: connection.rawFragment`${tProject.organizationId} /* first-key */`,
-                afterOrderByItems:  connection.rawFragment`${tProject.name} /* tiebreak issues=${issueCount} */`,
-                afterQuery:         connection.rawFragment` /* tail */`,
-                afterWithQuery:     connection.rawFragment` /* with-tail */`,
+                afterOrderByItems: connection.rawFragment`${tProject.name} /* tiebreak issues=${issueCount} */`,
+                afterQuery: connection.rawFragment` /* tail */`,
+                afterWithQuery: connection.rawFragment` /* with-tail */`,
             })
 
         expect(queryHasAggregation(query)).toBe(true)
 
         const rows = sync(query.executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select /* hint */ /* cols */  id as id, name as name from project order by project.organization_id /* first-key */, id, project.name /* tiebreak issues=(select count(id) as result from issue) */  /* tail */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* head */  select /* hint */ /* cols */  id as id, name as name from project order by project.organization_id /* first-key */, id, project.name /* tiebreak issues=(select count(id) as result from issue) */  /* tail */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
         expect(rows).toEqual(expected)
@@ -575,32 +590,33 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const issueCount = connection.selectFrom(tIssue)
-            .selectOneColumn(connection.count(tIssue.id))
-            .forUseAsInlineQueryValue()
+        const issueCount = connection.selectFrom(tIssue).selectOneColumn(connection.count(tIssue.id)).forUseAsInlineQueryValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
             })
             .orderBy('id')
             .customizeQuery({
-                beforeWithQuery:    connection.rawFragment`/* with-head */ `,
-                beforeQuery:        connection.rawFragment`/* head */ `,
+                beforeWithQuery: connection.rawFragment`/* with-head */ `,
+                beforeQuery: connection.rawFragment`/* head */ `,
                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-                beforeColumns:      connection.rawFragment`/* cols */ `,
+                beforeColumns: connection.rawFragment`/* cols */ `,
                 beforeOrderByItems: connection.rawFragment`${tProject.organizationId} /* first-key */`,
-                afterOrderByItems:  connection.rawFragment`${tProject.name} /* tiebreak */`,
-                afterQuery:         connection.rawFragment` /* tail issues=${issueCount} */`,
-                afterWithQuery:     connection.rawFragment` /* with-tail */`,
+                afterOrderByItems: connection.rawFragment`${tProject.name} /* tiebreak */`,
+                afterQuery: connection.rawFragment` /* tail issues=${issueCount} */`,
+                afterWithQuery: connection.rawFragment` /* with-tail */`,
             })
 
         expect(queryHasAggregation(query)).toBe(true)
 
         const rows = sync(query.executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select /* hint */ /* cols */  id as id, name as name from project order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail issues=(select count(id) as result from issue) */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* head */  select /* hint */ /* cols */  id as id, name as name from project order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail issues=(select count(id) as result from issue) */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
         expect(rows).toEqual(expected)
@@ -626,32 +642,33 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const issueCount = connection.selectFrom(tIssue)
-            .selectOneColumn(connection.count(tIssue.id))
-            .forUseAsInlineQueryValue()
+        const issueCount = connection.selectFrom(tIssue).selectOneColumn(connection.count(tIssue.id)).forUseAsInlineQueryValue()
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
             })
             .orderBy('id')
             .customizeQuery({
-                beforeWithQuery:    connection.rawFragment`/* with-head */ `,
-                beforeQuery:        connection.rawFragment`/* head */ `,
+                beforeWithQuery: connection.rawFragment`/* with-head */ `,
+                beforeQuery: connection.rawFragment`/* head */ `,
                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-                beforeColumns:      connection.rawFragment`/* cols */ `,
+                beforeColumns: connection.rawFragment`/* cols */ `,
                 beforeOrderByItems: connection.rawFragment`${tProject.organizationId} /* first-key */`,
-                afterOrderByItems:  connection.rawFragment`${tProject.name} /* tiebreak */`,
-                afterQuery:         connection.rawFragment` /* tail */`,
-                afterWithQuery:     connection.rawFragment` /* with-tail issues=${issueCount} */`,
+                afterOrderByItems: connection.rawFragment`${tProject.name} /* tiebreak */`,
+                afterQuery: connection.rawFragment` /* tail */`,
+                afterWithQuery: connection.rawFragment` /* with-tail issues=${issueCount} */`,
             })
 
         expect(queryHasAggregation(query)).toBe(true)
 
         const rows = sync(query.executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select /* hint */ /* cols */  id as id, name as name from project order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* head */  select /* hint */ /* cols */  id as id, name as name from project order by project.organization_id /* first-key */, id, project.name /* tiebreak */  /* tail */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
         expect(rows).toEqual(expected)

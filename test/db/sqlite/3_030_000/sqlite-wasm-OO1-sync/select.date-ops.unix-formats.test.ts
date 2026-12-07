@@ -20,26 +20,33 @@ const PRE_EPOCH = new Date(Date.UTC(1969, 11, 31, 23, 59, 58, 500))
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('format Unix time seconds: extract all components', async () => {
         const conn = ctx.withDateTimeFormat('Unix time seconds as integer')
         const d = conn.const(REF, 'localDateTime')
         ctx.mockNext([])
-        sync(conn.selectFromNoTable()
-            .select({
-                y:   d.getFullYear(),
-                mo:  d.getMonth(),
-                d:   d.getDate(),
-                dow: d.getDay(),
-                h:   d.getHours(),
-                mi:  d.getMinutes(),
-                s:   d.getSeconds(),
-                ms:  d.getMilliseconds(),
-                t:   d.getTime(),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast(strftime('%Y', ?1, 'unixepoch') as integer) as y, cast(strftime('%m', ?2, 'unixepoch') as integer) - 1 as mo, cast(strftime('%d', ?3, 'unixepoch') as integer) as d, cast(strftime('%w',?4, 'unixepoch') as integer) as dow, cast(strftime('%H', ?5, 'unixepoch') as integer) as h, cast(strftime('%M', ?6, 'unixepoch') as integer) as mi, cast(strftime('%S', ?7, 'unixepoch') as integer) as s, 0 as ms, (?8 * 1000) as t"`)
+        sync(
+            conn
+                .selectFromNoTable()
+                .select({
+                    y: d.getFullYear(),
+                    mo: d.getMonth(),
+                    d: d.getDate(),
+                    dow: d.getDay(),
+                    h: d.getHours(),
+                    mi: d.getMinutes(),
+                    s: d.getSeconds(),
+                    ms: d.getMilliseconds(),
+                    t: d.getTime(),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select cast(strftime('%Y', ?1, 'unixepoch') as integer) as y, cast(strftime('%m', ?2, 'unixepoch') as integer) - 1 as mo, cast(strftime('%d', ?3, 'unixepoch') as integer) as d, cast(strftime('%w',?4, 'unixepoch') as integer) as dow, cast(strftime('%H', ?5, 'unixepoch') as integer) as h, cast(strftime('%M', ?6, 'unixepoch') as integer) as mi, cast(strftime('%S', ?7, 'unixepoch') as integer) as s, 0 as ms, (?8 * 1000) as t"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1705314645,
@@ -58,20 +65,25 @@ describe(ctx.label, () => {
         const conn = ctx.withDateTimeFormat('Unix time milliseconds as integer')
         const d = conn.const(REF, 'localDateTime')
         ctx.mockNext([])
-        sync(conn.selectFromNoTable()
-            .select({
-                y:   d.getFullYear(),
-                mo:  d.getMonth(),
-                d:   d.getDate(),
-                dow: d.getDay(),
-                h:   d.getHours(),
-                mi:  d.getMinutes(),
-                s:   d.getSeconds(),
-                ms:  d.getMilliseconds(),
-                t:   d.getTime(),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast(strftime('%Y', cast(floor(?1 / 1000.0) as integer), 'unixepoch') as integer) as y, cast(strftime('%m', cast(floor(?2 / 1000.0) as integer), 'unixepoch') as integer) - 1 as mo, cast(strftime('%d', cast(floor(?3 / 1000.0) as integer), 'unixepoch') as integer) as d, cast(strftime('%w',cast(floor(?4 / 1000.0) as integer), 'unixepoch') as integer) as dow, cast(strftime('%H', cast(floor(?5 / 1000.0) as integer), 'unixepoch') as integer) as h, cast(strftime('%M', cast(floor(?6 / 1000.0) as integer), 'unixepoch') as integer) as mi, cast(strftime('%S', cast(floor(?7 / 1000.0) as integer), 'unixepoch') as integer) as s, ((?8 % 1000) + 1000) % 1000 as ms, ?9 as t"`)
+        sync(
+            conn
+                .selectFromNoTable()
+                .select({
+                    y: d.getFullYear(),
+                    mo: d.getMonth(),
+                    d: d.getDate(),
+                    dow: d.getDay(),
+                    h: d.getHours(),
+                    mi: d.getMinutes(),
+                    s: d.getSeconds(),
+                    ms: d.getMilliseconds(),
+                    t: d.getTime(),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select cast(strftime('%Y', cast(floor(?1 / 1000.0) as integer), 'unixepoch') as integer) as y, cast(strftime('%m', cast(floor(?2 / 1000.0) as integer), 'unixepoch') as integer) - 1 as mo, cast(strftime('%d', cast(floor(?3 / 1000.0) as integer), 'unixepoch') as integer) as d, cast(strftime('%w',cast(floor(?4 / 1000.0) as integer), 'unixepoch') as integer) as dow, cast(strftime('%H', cast(floor(?5 / 1000.0) as integer), 'unixepoch') as integer) as h, cast(strftime('%M', cast(floor(?6 / 1000.0) as integer), 'unixepoch') as integer) as mi, cast(strftime('%S', cast(floor(?7 / 1000.0) as integer), 'unixepoch') as integer) as s, ((?8 % 1000) + 1000) % 1000 as ms, ?9 as t"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1705314645123,
@@ -97,18 +109,23 @@ describe(ctx.label, () => {
         const d = conn.const(PRE_EPOCH, 'localDateTime')
         const expected = [{ y: 1969, mo: 11, d: 31, h: 23, mi: 59, s: 58, ms: 500 }]
         ctx.mockNext(expected)
-        const rows = sync(conn.selectFromNoTable()
-            .select({
-                y:   d.getFullYear(),
-                mo:  d.getMonth(),
-                d:   d.getDate(),
-                h:   d.getHours(),
-                mi:  d.getMinutes(),
-                s:   d.getSeconds(),
-                ms:  d.getMilliseconds(),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast(strftime('%Y', cast(floor(?1 / 1000.0) as integer), 'unixepoch') as integer) as y, cast(strftime('%m', cast(floor(?2 / 1000.0) as integer), 'unixepoch') as integer) - 1 as mo, cast(strftime('%d', cast(floor(?3 / 1000.0) as integer), 'unixepoch') as integer) as d, cast(strftime('%H', cast(floor(?4 / 1000.0) as integer), 'unixepoch') as integer) as h, cast(strftime('%M', cast(floor(?5 / 1000.0) as integer), 'unixepoch') as integer) as mi, cast(strftime('%S', cast(floor(?6 / 1000.0) as integer), 'unixepoch') as integer) as s, ((?7 % 1000) + 1000) % 1000 as ms"`)
+        const rows = sync(
+            conn
+                .selectFromNoTable()
+                .select({
+                    y: d.getFullYear(),
+                    mo: d.getMonth(),
+                    d: d.getDate(),
+                    h: d.getHours(),
+                    mi: d.getMinutes(),
+                    s: d.getSeconds(),
+                    ms: d.getMilliseconds(),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select cast(strftime('%Y', cast(floor(?1 / 1000.0) as integer), 'unixepoch') as integer) as y, cast(strftime('%m', cast(floor(?2 / 1000.0) as integer), 'unixepoch') as integer) - 1 as mo, cast(strftime('%d', cast(floor(?3 / 1000.0) as integer), 'unixepoch') as integer) as d, cast(strftime('%H', cast(floor(?4 / 1000.0) as integer), 'unixepoch') as integer) as h, cast(strftime('%M', cast(floor(?5 / 1000.0) as integer), 'unixepoch') as integer) as mi, cast(strftime('%S', cast(floor(?6 / 1000.0) as integer), 'unixepoch') as integer) as s, ((?7 % 1000) + 1000) % 1000 as ms"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             -1500,
@@ -122,5 +139,4 @@ describe(ctx.label, () => {
         `)
         expect(rows).toEqual(expected)
     })
-
 })

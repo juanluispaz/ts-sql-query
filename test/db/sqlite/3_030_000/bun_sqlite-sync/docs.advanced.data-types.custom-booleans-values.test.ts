@@ -18,20 +18,26 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:custom-booleans-values/insert-maps-true-false-to-Y-N', async () => {
         await ctx.withRollback(async () => {
             ctx.mockNext(99)
 
             // doc-start
-            const id = sync(ctx.conn.insertInto(tOrganization).set({
-                    name:     'Demo Corp',
-                    plan:     'free',
-                    verified: true,
-                })
-                .returningLastInsertedId()
-                .executeInsert())
+            const id = sync(
+                ctx.conn
+                    .insertInto(tOrganization)
+                    .set({
+                        name: 'Demo Corp',
+                        plan: 'free',
+                        verified: true,
+                    })
+                    .returningLastInsertedId()
+                    .executeInsert(),
+            )
             // doc-end
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan, verified) values (?1, ?2, case when ?3 then 'Y' else 'N' end)"`)
@@ -48,13 +54,17 @@ describe(ctx.label, () => {
             else expect(typeof id).toBe('number')
 
             ctx.mockNext(100)
-            const falseId = sync(ctx.conn.insertInto(tOrganization).set({
-                    name:     'Other Corp',
-                    plan:     'free',
-                    verified: false,
-                })
-                .returningLastInsertedId()
-                .executeInsert())
+            const falseId = sync(
+                ctx.conn
+                    .insertInto(tOrganization)
+                    .set({
+                        name: 'Other Corp',
+                        plan: 'free',
+                        verified: false,
+                    })
+                    .returningLastInsertedId()
+                    .executeInsert(),
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Other Corp",
@@ -63,13 +73,22 @@ describe(ctx.label, () => {
               ]
             `)
 
-            ctx.mockNext([{ name: 'Demo Corp', verified: true }, { name: 'Other Corp', verified: false }])
-            const rows = sync(ctx.conn.selectFrom(tOrganization)
-                .where(tOrganization.id.in([id, falseId]))
-                .select({ name: tOrganization.name, verified: tOrganization.verified })
-                .orderBy('name')
-                .executeSelectMany())
-            expect(rows).toEqual([{ name: 'Demo Corp', verified: true }, { name: 'Other Corp', verified: false }])
+            ctx.mockNext([
+                { name: 'Demo Corp', verified: true },
+                { name: 'Other Corp', verified: false },
+            ])
+            const rows = sync(
+                ctx.conn
+                    .selectFrom(tOrganization)
+                    .where(tOrganization.id.in([id, falseId]))
+                    .select({ name: tOrganization.name, verified: tOrganization.verified })
+                    .orderBy('name')
+                    .executeSelectMany(),
+            )
+            expect(rows).toEqual([
+                { name: 'Demo Corp', verified: true },
+                { name: 'Other Corp', verified: false },
+            ])
         })
     })
 
@@ -77,14 +96,17 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 1, name: 'Acme Corp', verified: true }])
 
         // doc-start
-        const rows = sync(ctx.conn.selectFrom(tOrganization)
-            .where(tOrganization.verified)
-            .select({
-                id:       tOrganization.id,
-                name:     tOrganization.name,
-                verified: tOrganization.verified,
-            })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tOrganization)
+                .where(tOrganization.verified)
+                .select({
+                    id: tOrganization.id,
+                    name: tOrganization.name,
+                    verified: tOrganization.verified,
+                })
+                .executeSelectMany(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, (verified = 'Y') as verified from organization where verified = 'Y'"`)

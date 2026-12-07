@@ -38,7 +38,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('where-renders-empty/update-with-an-empty-dynamic-condition-is-refused', async () => {
         // The condition is present, so `.executeUpdate()` is statically
@@ -56,9 +58,7 @@ describe(ctx.label, () => {
         // below shows the same statement building once the guard is waived.
         await ctx.withRollback(async () => {
             const emptyDynamicWhere = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
-            const query = ctx.conn.update(tIssue)
-                .set({ status: 'archived' })
-                .where(emptyDynamicWhere)
+            const query = ctx.conn.update(tIssue).set({ status: 'archived' }).where(emptyDynamicWhere)
 
             let thrown: unknown
             try {
@@ -83,9 +83,7 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
             const emptyDynamicWhere = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
-            const query = ctx.conn.updateAllowingNoWhere(tIssue)
-                .set({ status: 'archived' })
-                .where(emptyDynamicWhere)
+            const query = ctx.conn.updateAllowingNoWhere(tIssue).set({ status: 'archived' }).where(emptyDynamicWhere)
 
             const affected = sync(query.executeUpdate())
 
@@ -110,9 +108,7 @@ describe(ctx.label, () => {
             let dynamicWhere = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
             dynamicWhere = dynamicWhere.and(tIssue.status.equals('open'))
 
-            const query = ctx.conn.update(tIssue)
-                .set({ status: 'archived' })
-                .where(dynamicWhere)
+            const query = ctx.conn.update(tIssue).set({ status: 'archived' }).where(dynamicWhere)
 
             const affected = sync(query.executeUpdate())
 
@@ -137,8 +133,7 @@ describe(ctx.label, () => {
         // same reason, so this pins the refusal rather than the path taken.
         await ctx.withRollback(async () => {
             const emptyDynamicWhere = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
-            const query = ctx.conn.deleteFrom(tIssue)
-                .where(emptyDynamicWhere)
+            const query = ctx.conn.deleteFrom(tIssue).where(emptyDynamicWhere)
 
             let thrown: unknown
             try {
@@ -164,8 +159,7 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
             const emptyDynamicWhere = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
-            const query = ctx.conn.deleteAllowingNoWhereFrom(tIssue)
-                .where(emptyDynamicWhere)
+            const query = ctx.conn.deleteAllowingNoWhereFrom(tIssue).where(emptyDynamicWhere)
 
             const affected = sync(query.executeDelete())
 
@@ -185,8 +179,7 @@ describe(ctx.label, () => {
             let dynamicWhere = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
             dynamicWhere = dynamicWhere.and(tIssue.status.equals('open'))
 
-            const query = ctx.conn.deleteFrom(tIssue)
-                .where(dynamicWhere)
+            const query = ctx.conn.deleteFrom(tIssue).where(dynamicWhere)
 
             const affected = sync(query.executeDelete())
 

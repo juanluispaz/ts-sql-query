@@ -26,7 +26,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // ── 1. Value-source (column RHS) operand twins ────────────────────────
 
@@ -37,25 +39,39 @@ describe(ctx.label, () => {
         // the non-null value; nullIfValue(self) collapses to NULL -> absent.
         const expected = [{ id: 1, mn: 0n, mx: 0n, wn: 0n }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                mn: tIssue.viewCount.minValue(tIssue.viewCount),
-                mx: tIssue.viewCount.maxValue(tIssue.viewCount),
-                wn: tIssue.viewCount.valueWhenNull(tIssue.viewCount),
-                ni: tIssue.viewCount.nullIfValue(tIssue.viewCount),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, max(view_count, view_count) as mn, min(view_count, view_count) as mx, ifnull(view_count, view_count) as wn, nullif(view_count, view_count) as ni from issue where id = ?1"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    mn: tIssue.viewCount.minValue(tIssue.viewCount),
+                    mx: tIssue.viewCount.maxValue(tIssue.viewCount),
+                    wn: tIssue.viewCount.valueWhenNull(tIssue.viewCount),
+                    ni: tIssue.viewCount.nullIfValue(tIssue.viewCount),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, max(view_count, view_count) as mn, min(view_count, view_count) as mx, ifnull(view_count, view_count) as wn, nullif(view_count, view_count) as ni from issue where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id: number; mn: bigint; mx: bigint; wn: bigint; ni?: bigint
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    mn: bigint
+                    mx: bigint
+                    wn: bigint
+                    ni?: bigint
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
     })
 
@@ -67,26 +83,41 @@ describe(ctx.label, () => {
         // absent.
         const expected = [{ id: 1, s: 0, mn: 100, mx: 100, wn: 100 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id: tIssueWorklog.id,
-                s:  tIssueWorklog.costCents.subtract(tIssueWorklog.costCents),
-                mn: tIssueWorklog.costCents.minValue(tIssueWorklog.costCents),
-                mx: tIssueWorklog.costCents.maxValue(tIssueWorklog.costCents),
-                wn: tIssueWorklog.costCents.valueWhenNull(tIssueWorklog.costCents),
-                ni: tIssueWorklog.costCents.nullIfValue(tIssueWorklog.costCents),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cost_cents - cost_cents as s, max(cost_cents, cost_cents) as mn, min(cost_cents, cost_cents) as mx, ifnull(cost_cents, cost_cents) as wn, nullif(cost_cents, cost_cents) as ni from issue_worklog where id = ?1"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    s: tIssueWorklog.costCents.subtract(tIssueWorklog.costCents),
+                    mn: tIssueWorklog.costCents.minValue(tIssueWorklog.costCents),
+                    mx: tIssueWorklog.costCents.maxValue(tIssueWorklog.costCents),
+                    wn: tIssueWorklog.costCents.valueWhenNull(tIssueWorklog.costCents),
+                    ni: tIssueWorklog.costCents.nullIfValue(tIssueWorklog.costCents),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cost_cents - cost_cents as s, max(cost_cents, cost_cents) as mn, min(cost_cents, cost_cents) as mx, ifnull(cost_cents, cost_cents) as wn, nullif(cost_cents, cost_cents) as ni from issue_worklog where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id: number; s: number; mn: number; mx: number; wn: number; ni?: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    s: number
+                    mn: number
+                    mx: number
+                    wn: number
+                    ni?: number
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
     })
 
@@ -98,26 +129,41 @@ describe(ctx.label, () => {
         // NULL -> absent.
         const expected = [{ id: 1, s: 0, mn: 200, mx: 200, wn: 200 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id: tIssueWorklog.id,
-                s:  tIssueWorklog.billedAmount.subtract(tIssueWorklog.billedAmount),
-                mn: tIssueWorklog.billedAmount.minValue(tIssueWorklog.billedAmount),
-                mx: tIssueWorklog.billedAmount.maxValue(tIssueWorklog.billedAmount),
-                wn: tIssueWorklog.billedAmount.valueWhenNull(tIssueWorklog.billedAmount),
-                ni: tIssueWorklog.billedAmount.nullIfValue(tIssueWorklog.billedAmount),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, billed_amount - billed_amount as s, max(billed_amount, billed_amount) as mn, min(billed_amount, billed_amount) as mx, ifnull(billed_amount, billed_amount) as wn, nullif(billed_amount, billed_amount) as ni from issue_worklog where id = ?1"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    s: tIssueWorklog.billedAmount.subtract(tIssueWorklog.billedAmount),
+                    mn: tIssueWorklog.billedAmount.minValue(tIssueWorklog.billedAmount),
+                    mx: tIssueWorklog.billedAmount.maxValue(tIssueWorklog.billedAmount),
+                    wn: tIssueWorklog.billedAmount.valueWhenNull(tIssueWorklog.billedAmount),
+                    ni: tIssueWorklog.billedAmount.nullIfValue(tIssueWorklog.billedAmount),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, billed_amount - billed_amount as s, max(billed_amount, billed_amount) as mn, min(billed_amount, billed_amount) as mx, ifnull(billed_amount, billed_amount) as wn, nullif(billed_amount, billed_amount) as ni from issue_worklog where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id: number; s: number; mn: number; mx: number; wn: number; ni?: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    s: number
+                    mn: number
+                    mx: number
+                    wn: number
+                    ni?: number
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
     })
 
@@ -130,16 +176,21 @@ describe(ctx.label, () => {
         const base = tIssue.priority.asDouble()
         const expected = [{ id: 1, ln: 1, di: 0.5, at: Math.PI / 4 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                ln: base.logn(2),
-                di: base.divide(4),
-                at: base.atan2(2),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, log(?1, cast(priority as real)) as ln, cast(priority as real) / ?2 as di, atan2(cast(priority as real), ?3) as at from issue where id = ?4"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    ln: base.logn(2),
+                    di: base.divide(4),
+                    at: base.atan2(2),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, log(?1, cast(priority as real)) as ln, cast(priority as real) / ?2 as di, atan2(cast(priority as real), ?3) as at from issue where id = ?4"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -148,9 +199,17 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id: number; ln: number; di: number; at: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    ln: number
+                    di: number
+                    at: number
+                }>
+            >
+        >()
         if (ctx.realDbEnabled) {
             expect(result[0]!.id).toBe(1)
             expect(result[0]!.ln).toBeCloseTo(1, 5)
@@ -167,13 +226,16 @@ describe(ctx.label, () => {
         // plain number.
         const expected = [{ id: 1, di: 50 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id: tIssueWorklog.id,
-                di: tIssueWorklog.billedAmount.divide(4),
-            })
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    di: tIssueWorklog.billedAmount.divide(4),
+                })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, billed_amount / ?1 as di from issue_worklog where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -181,9 +243,15 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id: number; di: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    di: number
+                }>
+            >
+        >()
         if (ctx.realDbEnabled) {
             expect(result[0]!.id).toBe(1)
             expect(result[0]!.di).toBeCloseTo(50, 5)
@@ -199,15 +267,20 @@ describe(ctx.label, () => {
         // emitted form casts to numeric / uses mod(...).
         const expected = [{ id: 1, mo: 2, mc: 1 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id: tIssueWorklog.id,
-                mo: tIssueWorklog.billedAmount.modulo(3),
-                mc: tIssueWorklog.issueId.asDouble().modulo(3),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, billed_amount % ?1 as mo, cast(issue_id as real) % ?2 as mc from issue_worklog where id = ?3"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    mo: tIssueWorklog.billedAmount.modulo(3),
+                    mc: tIssueWorklog.issueId.asDouble().modulo(3),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, billed_amount % ?1 as mo, cast(issue_id as real) % ?2 as mc from issue_worklog where id = ?3"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             3,
@@ -233,16 +306,21 @@ describe(ctx.label, () => {
         // whole number, so all three return 200 as a clean number.
         const expected = [{ id: 1, c: 200, f: 200, r: 200 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id: tIssueWorklog.id,
-                c:  tIssueWorklog.billedAmount.ceil(),
-                f:  tIssueWorklog.billedAmount.floor(),
-                r:  tIssueWorklog.billedAmount.round(),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ceil(billed_amount) as c, floor(billed_amount) as f, round(billed_amount) as r from issue_worklog where id = ?1"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    c: tIssueWorklog.billedAmount.ceil(),
+                    f: tIssueWorklog.billedAmount.floor(),
+                    r: tIssueWorklog.billedAmount.round(),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, ceil(billed_amount) as c, floor(billed_amount) as f, round(billed_amount) as r from issue_worklog where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -273,13 +351,16 @@ describe(ctx.label, () => {
         // the leaf is always present.
         const expected = { id: 1, c: 100 }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id: tIssueWorklog.id,
-                c:  tIssueWorklog.costCents.asRequiredInOptionalObject(),
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    c: tIssueWorklog.costCents.asRequiredInOptionalObject(),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cost_cents as c from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -296,13 +377,16 @@ describe(ctx.label, () => {
         // while keeping the brand. The mock returns the shape the driver yields for a NULL
         // column — the property is absent under optional-as-undefined.
         ctx.mockNext([{ id: 1 }])
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id: tIssueWorklog.id,
-                c:  tIssueWorklog.costCents.onlyWhenOrNull(false),
-            })
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    c: tIssueWorklog.costCents.onlyWhenOrNull(false),
+                })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, null as c from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -320,13 +404,16 @@ describe(ctx.label, () => {
         // worklog 1, so the leaf is present.
         const expected = [{ id: 1, b: 200 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id: tIssueWorklog.id,
-                b:  tIssueWorklog.billedAmount.ignoreWhenAsNull(false),
-            })
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    b: tIssueWorklog.billedAmount.ignoreWhenAsNull(false),
+                })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, billed_amount as b from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -341,13 +428,16 @@ describe(ctx.label, () => {
         // view_count = 0 for issue 1, so 0 % 3 = 0. The bigint `mod(...
         const expected = [{ id: 1, mo: 0n }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                mo: tIssue.viewCount.modulo(ctx.conn.const(3n, 'bigint')),
-            })
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    mo: tIssue.viewCount.modulo(ctx.conn.const(3n, 'bigint')),
+                })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, view_count % ?1 as mo from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -371,16 +461,21 @@ describe(ctx.label, () => {
         // duration_ms is optional, so every product is optional.
         const expected = [{ id: 1, mc: 16200000n, mv: 10800000n, ms: 29160000000000n }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id: tIssueWorklog.id,
-                mc: tIssueWorklog.durationMs.multiply(ctx.conn.const(3n, 'bigint')),
-                mv: tIssueWorklog.durationMs.multiply(2n),
-                ms: tIssueWorklog.durationMs.multiply(tIssueWorklog.durationMs),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, duration_ms * ?1 as mc, duration_ms * ?2 as mv, duration_ms * duration_ms as ms from issue_worklog where id = ?3"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    mc: tIssueWorklog.durationMs.multiply(ctx.conn.const(3n, 'bigint')),
+                    mv: tIssueWorklog.durationMs.multiply(2n),
+                    ms: tIssueWorklog.durationMs.multiply(tIssueWorklog.durationMs),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, duration_ms * ?1 as mc, duration_ms * ?2 as mv, duration_ms * duration_ms as ms from issue_worklog where id = ?3"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             3n,
@@ -406,13 +501,16 @@ describe(ctx.label, () => {
         // duration_ms = 5400000 for worklog 1.
         const expected = [{ id: 1, wn: 5400000n }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id: tIssueWorklog.id,
-                wn: tIssueWorklog.durationMs.valueWhenNull(ctx.conn.const(0n, 'bigint')),
-            })
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    wn: tIssueWorklog.durationMs.valueWhenNull(ctx.conn.const(0n, 'bigint')),
+                })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ifnull(duration_ms, ?1) as wn from issue_worklog where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -430,13 +528,16 @@ describe(ctx.label, () => {
         // leaf.
         const expected = { id: 1, v: 0n }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                v:  tIssue.viewCount.asRequiredInOptionalObject(),
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    v: tIssue.viewCount.asRequiredInOptionalObject(),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, view_count as v from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -451,13 +552,16 @@ describe(ctx.label, () => {
         // `onlyWhenOrNull(false)` on a bigint leaf replaces the projection with a
         // NULL literal at build time and widens the leaf to optional.
         ctx.mockNext([{ id: 1 }])
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                v:  tIssue.viewCount.onlyWhenOrNull(false),
-            })
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    v: tIssue.viewCount.onlyWhenOrNull(false),
+                })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, null as v from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -473,13 +577,16 @@ describe(ctx.label, () => {
         // the column flows through unchanged but the leaf is widened to optional.
         const expected = [{ id: 1, v: 0n }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                v:  tIssue.viewCount.ignoreWhenAsNull(false),
-            })
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    v: tIssue.viewCount.ignoreWhenAsNull(false),
+                })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, view_count as v from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -498,15 +605,21 @@ describe(ctx.label, () => {
         const worklog2 = tIssueWorklog.as('worklog2')
         const expected = [{ id: 1, sum: 200 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .join(worklog2).on(worklog2.id.equals(tIssueWorklog.id))
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id:  tIssueWorklog.id,
-                sum: tIssueWorklog.costCents.add(worklog2.costCents),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue_worklog.id as id, issue_worklog.cost_cents + worklog2.cost_cents as sum from issue_worklog join issue_worklog as worklog2 on worklog2.id = issue_worklog.id where issue_worklog.id = ?1"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .join(worklog2)
+                .on(worklog2.id.equals(tIssueWorklog.id))
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    sum: tIssueWorklog.costCents.add(worklog2.costCents),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue_worklog.id as id, issue_worklog.cost_cents + worklog2.cost_cents as sum from issue_worklog join issue_worklog as worklog2 on worklog2.id = issue_worklog.id where issue_worklog.id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -524,15 +637,21 @@ describe(ctx.label, () => {
         const issue2 = tIssue.as('issue2')
         const expected = [{ id: 1, sum: 0n }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .join(issue2).on(issue2.id.equals(tIssue.id))
-            .where(tIssue.id.equals(1))
-            .select({
-                id:  tIssue.id,
-                sum: tIssue.viewCount.add(issue2.viewCount),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, issue.view_count + issue2.view_count as sum from issue join issue as issue2 on issue2.id = issue.id where issue.id = ?1"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .join(issue2)
+                .on(issue2.id.equals(tIssue.id))
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    sum: tIssue.viewCount.add(issue2.viewCount),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id, issue.view_count + issue2.view_count as sum from issue join issue as issue2 on issue2.id = issue.id where issue.id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -557,15 +676,21 @@ describe(ctx.label, () => {
         const worklog2 = tIssueWorklog.as('worklog2')
         const expected = [{ id: 1, sum: 400 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .join(worklog2).on(worklog2.id.equals(tIssueWorklog.id))
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id:  tIssueWorklog.id,
-                sum: tIssueWorklog.billedAmount.add(worklog2.billedAmount),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue_worklog.id as id, issue_worklog.billed_amount + worklog2.billed_amount as sum from issue_worklog join issue_worklog as worklog2 on worklog2.id = issue_worklog.id where issue_worklog.id = ?1"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .join(worklog2)
+                .on(worklog2.id.equals(tIssueWorklog.id))
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    sum: tIssueWorklog.billedAmount.add(worklog2.billedAmount),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue_worklog.id as id, issue_worklog.billed_amount + worklog2.billed_amount as sum from issue_worklog join issue_worklog as worklog2 on worklog2.id = issue_worklog.id where issue_worklog.id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -582,15 +707,20 @@ describe(ctx.label, () => {
         // NULL -> the leaf is absent.
         const expected = [{ id: 1, wn: 0 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                wn: tIssue.estimatedHours.valueWhenNull(0),
-                ni: tIssue.estimatedHours.nullIfValue(0),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ifnull(estimated_hours, ?1) as wn, nullif(estimated_hours, ?2) as ni from issue where id = ?3"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    wn: tIssue.estimatedHours.valueWhenNull(0),
+                    ni: tIssue.estimatedHours.nullIfValue(0),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, ifnull(estimated_hours, ?1) as wn, nullif(estimated_hours, ?2) as ni from issue where id = ?3"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             0,
@@ -614,15 +744,21 @@ describe(ctx.label, () => {
         const worklog2 = tIssueWorklog.as('worklog2')
         const expected = [{ id: 1, wn: 100 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .join(worklog2).on(worklog2.id.equals(tIssueWorklog.id))
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id: tIssueWorklog.id,
-                wn: tIssueWorklog.costCents.valueWhenNull(worklog2.costCents),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue_worklog.id as id, ifnull(issue_worklog.cost_cents, worklog2.cost_cents) as wn from issue_worklog join issue_worklog as worklog2 on worklog2.id = issue_worklog.id where issue_worklog.id = ?1"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .join(worklog2)
+                .on(worklog2.id.equals(tIssueWorklog.id))
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    wn: tIssueWorklog.costCents.valueWhenNull(worklog2.costCents),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue_worklog.id as id, ifnull(issue_worklog.cost_cents, worklog2.cost_cents) as wn from issue_worklog join issue_worklog as worklog2 on worklog2.id = issue_worklog.id where issue_worklog.id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -641,15 +777,21 @@ describe(ctx.label, () => {
         const worklog2 = tIssueWorklog.as('worklog2')
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .join(worklog2).on(worklog2.id.equals(tIssueWorklog.id))
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id: tIssueWorklog.id,
-                ni: tIssueWorklog.costCents.nullIfValue(worklog2.costCents),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue_worklog.id as id, nullif(issue_worklog.cost_cents, worklog2.cost_cents) as ni from issue_worklog join issue_worklog as worklog2 on worklog2.id = issue_worklog.id where issue_worklog.id = ?1"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .join(worklog2)
+                .on(worklog2.id.equals(tIssueWorklog.id))
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    ni: tIssueWorklog.costCents.nullIfValue(worklog2.costCents),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue_worklog.id as id, nullif(issue_worklog.cost_cents, worklog2.cost_cents) as ni from issue_worklog join issue_worklog as worklog2 on worklog2.id = issue_worklog.id where issue_worklog.id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -668,15 +810,21 @@ describe(ctx.label, () => {
         const worklog2 = tIssueWorklog.as('worklog2')
         const expected = [{ id: 1, wn: 200 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .join(worklog2).on(worklog2.id.equals(tIssueWorklog.id))
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id: tIssueWorklog.id,
-                wn: tIssueWorklog.billedAmount.valueWhenNull(worklog2.billedAmount),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue_worklog.id as id, ifnull(issue_worklog.billed_amount, worklog2.billed_amount) as wn from issue_worklog join issue_worklog as worklog2 on worklog2.id = issue_worklog.id where issue_worklog.id = ?1"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .join(worklog2)
+                .on(worklog2.id.equals(tIssueWorklog.id))
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    wn: tIssueWorklog.billedAmount.valueWhenNull(worklog2.billedAmount),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue_worklog.id as id, ifnull(issue_worklog.billed_amount, worklog2.billed_amount) as wn from issue_worklog join issue_worklog as worklog2 on worklog2.id = issue_worklog.id where issue_worklog.id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -696,15 +844,21 @@ describe(ctx.label, () => {
         const worklog2 = tIssueWorklog.as('worklog2')
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .join(worklog2).on(worklog2.id.equals(tIssueWorklog.id))
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id: tIssueWorklog.id,
-                ni: tIssueWorklog.billedAmount.nullIfValue(worklog2.billedAmount),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue_worklog.id as id, nullif(issue_worklog.billed_amount, worklog2.billed_amount) as ni from issue_worklog join issue_worklog as worklog2 on worklog2.id = issue_worklog.id where issue_worklog.id = ?1"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .join(worklog2)
+                .on(worklog2.id.equals(tIssueWorklog.id))
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    ni: tIssueWorklog.billedAmount.nullIfValue(worklog2.billedAmount),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue_worklog.id as id, nullif(issue_worklog.billed_amount, worklog2.billed_amount) as ni from issue_worklog join issue_worklog as worklog2 on worklog2.id = issue_worklog.id where issue_worklog.id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -731,15 +885,16 @@ describe(ctx.label, () => {
         // value widens the leaf to `?: number`.
         const expected = [{ id: 1, v: 6 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                v:  tIssue.priority.add(
-                    ctx.conn.selectFrom(tProject).selectOneColumn(ctx.conn.max(tProject.id)).forUseAsInlineQueryValue()
-                ),
-            })
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    v: tIssue.priority.add(ctx.conn.selectFrom(tProject).selectOneColumn(ctx.conn.max(tProject.id)).forUseAsInlineQueryValue()),
+                })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority + (select max(id) as result from project) as v from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -758,16 +913,21 @@ describe(ctx.label, () => {
         // through BigInt(...); the mock keeps the exact bigint shape.
         const expected = [{ id: 1, v: 5400000n }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                v:  tIssue.viewCount.add(
-                    ctx.conn.selectFrom(tIssueWorklog).selectOneColumn(ctx.conn.max(tIssueWorklog.durationMs)).forUseAsInlineQueryValue()
-                ),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, view_count + (select max(duration_ms) as result from issue_worklog) as v from issue where id = ?1"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    v: tIssue.viewCount.add(
+                        ctx.conn.selectFrom(tIssueWorklog).selectOneColumn(ctx.conn.max(tIssueWorklog.durationMs)).forUseAsInlineQueryValue(),
+                    ),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, view_count + (select max(duration_ms) as result from issue_worklog) as v from issue where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -788,16 +948,21 @@ describe(ctx.label, () => {
         // priority(issue 1) = 2.0, max(project.id) = 4.0 → 2.0 + 4.0 = 6.0.
         const expected = [{ id: 1, v: 6 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                v:  tIssue.priority.asDouble().add(
-                    ctx.conn.selectFrom(tProject).selectOneColumn(ctx.conn.max(tProject.id).asDouble()).forUseAsInlineQueryValue()
-                ),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(priority as real) + (select cast(max(id) as real) as result from project) as v from issue where id = ?1"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    v: tIssue.priority
+                        .asDouble()
+                        .add(ctx.conn.selectFrom(tProject).selectOneColumn(ctx.conn.max(tProject.id).asDouble()).forUseAsInlineQueryValue()),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(priority as real) + (select cast(max(id) as real) as result from project) as v from issue where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -821,27 +986,43 @@ describe(ctx.label, () => {
         const sub = () => ctx.conn.selectFrom(tProject).selectOneColumn(ctx.conn.max(tProject.id)).forUseAsInlineQueryValue()
         const expected = [{ id: 1, s: -2, mu: 8, mo: 2, pw: 16, mn: 4, mx: 2 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                s:  tIssue.priority.subtract(sub()),
-                mu: tIssue.priority.multiply(sub()),
-                mo: tIssue.priority.modulo(sub()),
-                pw: tIssue.priority.power(sub()),
-                mn: tIssue.priority.minValue(sub()),
-                mx: tIssue.priority.maxValue(sub()),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority - (select max(id) as result from project) as s, priority * (select max(id) as result from project) as mu, priority % (select max(id) as result from project) as mo, power(priority, (select max(id) as result from project)) as pw, max(priority, (select max(id) as result from project)) as mn, min(priority, (select max(id) as result from project)) as mx from issue where id = ?1"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    s: tIssue.priority.subtract(sub()),
+                    mu: tIssue.priority.multiply(sub()),
+                    mo: tIssue.priority.modulo(sub()),
+                    pw: tIssue.priority.power(sub()),
+                    mn: tIssue.priority.minValue(sub()),
+                    mx: tIssue.priority.maxValue(sub()),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, priority - (select max(id) as result from project) as s, priority * (select max(id) as result from project) as mu, priority % (select max(id) as result from project) as mo, power(priority, (select max(id) as result from project)) as pw, max(priority, (select max(id) as result from project)) as mn, min(priority, (select max(id) as result from project)) as mx from issue where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id: number; s?: number; mu?: number; mo?: number; pw?: number; mn?: number; mx?: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    s?: number
+                    mu?: number
+                    mo?: number
+                    pw?: number
+                    mn?: number
+                    mx?: number
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
     })
 
@@ -854,25 +1035,39 @@ describe(ctx.label, () => {
         const sub = () => ctx.conn.selectFrom(tProject).selectOneColumn(ctx.conn.max(tProject.id)).forUseAsInlineQueryValue()
         const expected = [{ id: 1, di: 0.5, ln: 0.5, rn: 2, at: Math.atan2(2, 4) }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                di: tIssue.priority.divide(sub()),
-                ln: tIssue.priority.logn(sub()),
-                rn: tIssue.priority.roundn(sub()),
-                at: tIssue.priority.atan2(sub()),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(priority as real) / (select max(id) as result from project) as di, log((select max(id) as result from project), priority) as ln, round(priority, (select max(id) as result from project)) as rn, atan2(priority, (select max(id) as result from project)) as at from issue where id = ?1"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    di: tIssue.priority.divide(sub()),
+                    ln: tIssue.priority.logn(sub()),
+                    rn: tIssue.priority.roundn(sub()),
+                    at: tIssue.priority.atan2(sub()),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(priority as real) / (select max(id) as result from project) as di, log((select max(id) as result from project), priority) as ln, round(priority, (select max(id) as result from project)) as rn, atan2(priority, (select max(id) as result from project)) as at from issue where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id: number; di?: number; ln?: number; rn?: number; at?: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    di?: number
+                    ln?: number
+                    rn?: number
+                    at?: number
+                }>
+            >
+        >()
         if (ctx.realDbEnabled) {
             expect(result[0]!.id).toBe(1)
             expect(Number(result[0]!.di)).toBeCloseTo(0.5, 5)
@@ -899,33 +1094,52 @@ describe(ctx.label, () => {
         const base = () => tIssue.priority.asDouble()
         const expected = [{ id: 1, s: -2, mu: 8, di: 0.5, mo: 2, pw: 16, ln: 0.5, rn: 2, at: Math.atan2(2, 4), mn: 4, mx: 2 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                s:  base().subtract(sub()),
-                mu: base().multiply(sub()),
-                di: base().divide(sub()),
-                mo: base().modulo(sub()),
-                pw: base().power(sub()),
-                ln: base().logn(sub()),
-                rn: base().roundn(2),
-                at: base().atan2(sub()),
-                mn: base().minValue(sub()),
-                mx: base().maxValue(sub()),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(priority as real) - (select cast(max(id) as real) as result from project) as s, cast(priority as real) * (select cast(max(id) as real) as result from project) as mu, cast(priority as real) / (select cast(max(id) as real) as result from project) as di, cast(priority as real) % (select cast(max(id) as real) as result from project) as mo, power(cast(priority as real), (select cast(max(id) as real) as result from project)) as pw, log((select cast(max(id) as real) as result from project), cast(priority as real)) as ln, round(cast(priority as real), ?1) as rn, atan2(cast(priority as real), (select cast(max(id) as real) as result from project)) as at, max(cast(priority as real), (select cast(max(id) as real) as result from project)) as mn, min(cast(priority as real), (select cast(max(id) as real) as result from project)) as mx from issue where id = ?2"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    s: base().subtract(sub()),
+                    mu: base().multiply(sub()),
+                    di: base().divide(sub()),
+                    mo: base().modulo(sub()),
+                    pw: base().power(sub()),
+                    ln: base().logn(sub()),
+                    rn: base().roundn(2),
+                    at: base().atan2(sub()),
+                    mn: base().minValue(sub()),
+                    mx: base().maxValue(sub()),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(priority as real) - (select cast(max(id) as real) as result from project) as s, cast(priority as real) * (select cast(max(id) as real) as result from project) as mu, cast(priority as real) / (select cast(max(id) as real) as result from project) as di, cast(priority as real) % (select cast(max(id) as real) as result from project) as mo, power(cast(priority as real), (select cast(max(id) as real) as result from project)) as pw, log((select cast(max(id) as real) as result from project), cast(priority as real)) as ln, round(cast(priority as real), ?1) as rn, atan2(cast(priority as real), (select cast(max(id) as real) as result from project)) as at, max(cast(priority as real), (select cast(max(id) as real) as result from project)) as mn, min(cast(priority as real), (select cast(max(id) as real) as result from project)) as mx from issue where id = ?2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id: number; s?: number; mu?: number; di?: number; mo?: number; pw?: number
-            ln?: number; rn: number; at?: number; mn?: number; mx?: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    s?: number
+                    mu?: number
+                    di?: number
+                    mo?: number
+                    pw?: number
+                    ln?: number
+                    rn: number
+                    at?: number
+                    mn?: number
+                    mx?: number
+                }>
+            >
+        >()
         if (ctx.realDbEnabled) {
             expect(result[0]!.id).toBe(1)
             expect(Number(result[0]!.s)).toBeCloseTo(-2, 5)
@@ -951,25 +1165,39 @@ describe(ctx.label, () => {
         const sub = () => ctx.conn.selectFrom(tIssueWorklog).selectOneColumn(ctx.conn.max(tIssueWorklog.durationMs)).forUseAsInlineQueryValue()
         const expected = [{ id: 1, s: -5400000n, mo: 0n, mn: 5400000n, mx: 0n }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                s:  tIssue.viewCount.subtract(sub()),
-                mo: tIssue.viewCount.modulo(sub()),
-                mn: tIssue.viewCount.minValue(sub()),
-                mx: tIssue.viewCount.maxValue(sub()),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, view_count - (select max(duration_ms) as result from issue_worklog) as s, view_count % (select max(duration_ms) as result from issue_worklog) as mo, max(view_count, (select max(duration_ms) as result from issue_worklog)) as mn, min(view_count, (select max(duration_ms) as result from issue_worklog)) as mx from issue where id = ?1"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    s: tIssue.viewCount.subtract(sub()),
+                    mo: tIssue.viewCount.modulo(sub()),
+                    mn: tIssue.viewCount.minValue(sub()),
+                    mx: tIssue.viewCount.maxValue(sub()),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, view_count - (select max(duration_ms) as result from issue_worklog) as s, view_count % (select max(duration_ms) as result from issue_worklog) as mo, max(view_count, (select max(duration_ms) as result from issue_worklog)) as mn, min(view_count, (select max(duration_ms) as result from issue_worklog)) as mx from issue where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id: number; s?: bigint; mo?: bigint; mn?: bigint; mx?: bigint
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    s?: bigint
+                    mo?: bigint
+                    mn?: bigint
+                    mx?: bigint
+                }>
+            >
+        >()
         if (ctx.realDbEnabled) {
             expect(result[0]!.id).toBe(1)
             expect(BigInt(result[0]!.s!)).toBe(-5400000n)
@@ -990,16 +1218,21 @@ describe(ctx.label, () => {
         // required `number` leaves.
         const expected = [{ id: 1, pw: 1, ln: 0, at: Math.atan2(1, 200) }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id: tIssueWorklog.id,
-                pw: tIssueWorklog.issueId.power(tIssueWorklog.doubleVirtual),
-                ln: tIssueWorklog.issueId.logn(tIssueWorklog.doubleVirtual),
-                at: tIssueWorklog.issueId.atan2(tIssueWorklog.doubleVirtual),
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, power(issue_id, billed_amount) as pw, log(billed_amount, issue_id) as ln, atan2(issue_id, billed_amount) as at from issue_worklog where id = ?1"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    pw: tIssueWorklog.issueId.power(tIssueWorklog.doubleVirtual),
+                    ln: tIssueWorklog.issueId.logn(tIssueWorklog.doubleVirtual),
+                    at: tIssueWorklog.issueId.atan2(tIssueWorklog.doubleVirtual),
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, power(issue_id, billed_amount) as pw, log(billed_amount, issue_id) as ln, atan2(issue_id, billed_amount) as at from issue_worklog where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1030,39 +1263,67 @@ describe(ctx.label, () => {
             sync(ctx.conn.update(tIssue).set({ estimatedHours: 8 }).where(tIssue.id.equals(1)).executeUpdate())
 
             const expected = {
-                id: 1, ab: 8, ce: 8, fl: 8, sg: 1,
-                ex: Math.exp(8), l: Math.log(8), l10: Math.log10(8), cb: Math.cbrt(8),
-                ai: 8, abi: 8n, ad: 8,
+                id: 1,
+                ab: 8,
+                ce: 8,
+                fl: 8,
+                sg: 1,
+                ex: Math.exp(8),
+                l: Math.log(8),
+                l10: Math.log10(8),
+                cb: Math.cbrt(8),
+                ai: 8,
+                abi: 8n,
+                ad: 8,
             }
             ctx.mockNext(expected)
-            const row = sync(ctx.conn.selectFrom(tIssue)
-                .where(tIssue.id.equals(1))
-                .select({
-                    id:  tIssue.id,
-                    ab:  tIssue.estimatedHours.abs(),
-                    ce:  tIssue.estimatedHours.ceil(),
-                    fl:  tIssue.estimatedHours.floor(),
-                    sg:  tIssue.estimatedHours.sign(),
-                    ex:  tIssue.estimatedHours.exp(),
-                    l:   tIssue.estimatedHours.ln(),
-                    l10: tIssue.estimatedHours.log10(),
-                    cb:  tIssue.estimatedHours.cbrt(),
-                    ai:  tIssue.estimatedHours.asInt(),
-                    abi: tIssue.estimatedHours.asBigint(),
-                    ad:  tIssue.estimatedHours.asDouble(),
-                })
-                .executeSelectOne())
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, abs(estimated_hours) as ab, ceil(estimated_hours) as ce, floor(estimated_hours) as fl, sign(estimated_hours) as sg, exp(estimated_hours) as ex, ln(estimated_hours) as l, log10(estimated_hours) as l10, sign(estimated_hours) * power(abs(estimated_hours), 1.0e0 / 3.0e0) as cb, cast(round(estimated_hours) as integer) as ai, cast(round(estimated_hours) as integer) as abi, estimated_hours as ad from issue where id = ?1"`)
+            const row = sync(
+                ctx.conn
+                    .selectFrom(tIssue)
+                    .where(tIssue.id.equals(1))
+                    .select({
+                        id: tIssue.id,
+                        ab: tIssue.estimatedHours.abs(),
+                        ce: tIssue.estimatedHours.ceil(),
+                        fl: tIssue.estimatedHours.floor(),
+                        sg: tIssue.estimatedHours.sign(),
+                        ex: tIssue.estimatedHours.exp(),
+                        l: tIssue.estimatedHours.ln(),
+                        l10: tIssue.estimatedHours.log10(),
+                        cb: tIssue.estimatedHours.cbrt(),
+                        ai: tIssue.estimatedHours.asInt(),
+                        abi: tIssue.estimatedHours.asBigint(),
+                        ad: tIssue.estimatedHours.asDouble(),
+                    })
+                    .executeSelectOne(),
+            )
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, abs(estimated_hours) as ab, ceil(estimated_hours) as ce, floor(estimated_hours) as fl, sign(estimated_hours) as sg, exp(estimated_hours) as ex, ln(estimated_hours) as l, log10(estimated_hours) as l10, sign(estimated_hours) * power(abs(estimated_hours), 1.0e0 / 3.0e0) as cb, cast(round(estimated_hours) as integer) as ai, cast(round(estimated_hours) as integer) as abi, estimated_hours as ad from issue where id = ?1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id: number; ab?: number; ce?: number; fl?: number; sg?: number
-                ex?: number; l?: number; l10?: number; cb?: number
-                ai?: number; abi?: bigint; ad?: number
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        ab?: number
+                        ce?: number
+                        fl?: number
+                        sg?: number
+                        ex?: number
+                        l?: number
+                        l10?: number
+                        cb?: number
+                        ai?: number
+                        abi?: bigint
+                        ad?: number
+                    }
+                >
+            >()
             if (ctx.realDbEnabled) {
                 expect(row.id).toBe(1)
                 expect(Number(row.ab)).toBeCloseTo(8, 5)
@@ -1091,27 +1352,41 @@ describe(ctx.label, () => {
         // asBigint = 90n, subtract(1) = 89, modulo(4) = 2, minValue(50) =
         // greatest(90,50) = 90, maxValue(50) = least(90,50) = 50.
         const expected = {
-            id: 1, ab: 90, ce: 90, fl: 90, sg: 1, ad: 90, abi: 90n,
-            s: 89, mo: 2, mn: 90, mx: 50,
+            id: 1,
+            ab: 90,
+            ce: 90,
+            fl: 90,
+            sg: 1,
+            ad: 90,
+            abi: 90n,
+            s: 89,
+            mo: 2,
+            mn: 90,
+            mx: 50,
         }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id:  tIssueWorklog.id,
-                ab:  tIssueWorklog.minutes.abs(),
-                ce:  tIssueWorklog.minutes.ceil(),
-                fl:  tIssueWorklog.minutes.floor(),
-                sg:  tIssueWorklog.minutes.sign(),
-                ad:  tIssueWorklog.minutes.asDouble(),
-                abi: tIssueWorklog.minutes.asBigint(),
-                s:   tIssueWorklog.minutes.subtract(1),
-                mo:  tIssueWorklog.minutes.modulo(4),
-                mn:  tIssueWorklog.minutes.minValue(50),
-                mx:  tIssueWorklog.minutes.maxValue(50),
-            })
-            .executeSelectOne())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, abs(minutes) as ab, ceil(minutes) as ce, floor(minutes) as fl, sign(minutes) as sg, cast(minutes as real) as ad, minutes as abi, minutes - ?1 as s, minutes % ?2 as mo, max(minutes, ?3) as mn, min(minutes, ?4) as mx from issue_worklog where id = ?5"`)
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    ab: tIssueWorklog.minutes.abs(),
+                    ce: tIssueWorklog.minutes.ceil(),
+                    fl: tIssueWorklog.minutes.floor(),
+                    sg: tIssueWorklog.minutes.sign(),
+                    ad: tIssueWorklog.minutes.asDouble(),
+                    abi: tIssueWorklog.minutes.asBigint(),
+                    s: tIssueWorklog.minutes.subtract(1),
+                    mo: tIssueWorklog.minutes.modulo(4),
+                    mn: tIssueWorklog.minutes.minValue(50),
+                    mx: tIssueWorklog.minutes.maxValue(50),
+                })
+                .executeSelectOne(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, abs(minutes) as ab, ceil(minutes) as ce, floor(minutes) as fl, sign(minutes) as sg, cast(minutes as real) as ad, minutes as abi, minutes - ?1 as s, minutes % ?2 as mo, max(minutes, ?3) as mn, min(minutes, ?4) as mx from issue_worklog where id = ?5"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1121,10 +1396,24 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id: number; ab?: number; ce?: number; fl?: number; sg?: number
-            ad?: number; abi?: bigint; s?: number; mo?: number; mn?: number; mx?: number
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    ab?: number
+                    ce?: number
+                    fl?: number
+                    sg?: number
+                    ad?: number
+                    abi?: bigint
+                    s?: number
+                    mo?: number
+                    mn?: number
+                    mx?: number
+                }
+            >
+        >()
         if (ctx.realDbEnabled) {
             expect(row.id).toBe(1)
             expect(Number(row.ab)).toBe(90)
@@ -1151,20 +1440,28 @@ describe(ctx.label, () => {
         // greatest(5400000,1) = 5400000n, maxValue(1n) = least(5400000,1) = 1n.
         const expected = {
             id: 1,
-            s: 5399999n, mo: 400000n, mn: 5400000n, mx: 1n,
+            s: 5399999n,
+            mo: 400000n,
+            mn: 5400000n,
+            mx: 1n,
         }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(1))
-            .select({
-                id: tIssueWorklog.id,
-                s:  tIssueWorklog.durationMs.subtract(1n),
-                mo: tIssueWorklog.durationMs.modulo(1000000n),
-                mn: tIssueWorklog.durationMs.minValue(1n),
-                mx: tIssueWorklog.durationMs.maxValue(1n),
-            })
-            .executeSelectOne())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, duration_ms - ?1 as s, duration_ms % ?2 as mo, max(duration_ms, ?3) as mn, min(duration_ms, ?4) as mx from issue_worklog where id = ?5"`)
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.id.equals(1))
+                .select({
+                    id: tIssueWorklog.id,
+                    s: tIssueWorklog.durationMs.subtract(1n),
+                    mo: tIssueWorklog.durationMs.modulo(1000000n),
+                    mn: tIssueWorklog.durationMs.minValue(1n),
+                    mx: tIssueWorklog.durationMs.maxValue(1n),
+                })
+                .executeSelectOne(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, duration_ms - ?1 as s, duration_ms % ?2 as mo, max(duration_ms, ?3) as mn, min(duration_ms, ?4) as mx from issue_worklog where id = ?5"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1n,
@@ -1174,10 +1471,18 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id: number;
-            s?: bigint; mo?: bigint; mn?: bigint; mx?: bigint
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    s?: bigint
+                    mo?: bigint
+                    mn?: bigint
+                    mx?: bigint
+                }
+            >
+        >()
         if (ctx.realDbEnabled) {
             expect(row.id).toBe(1)
             expect(BigInt(row.s!)).toBe(5399999n)
@@ -1195,13 +1500,16 @@ describe(ctx.label, () => {
         // the result is a required `number`: 2 / 1 = 2.
         const expected = [{ id: 1, dv: 2 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                dv: tIssue.priority.divide(tIssue.id),
-            })
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    dv: tIssue.priority.divide(tIssue.id),
+                })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(priority as real) / id as dv from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

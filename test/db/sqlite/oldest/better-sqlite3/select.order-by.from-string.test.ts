@@ -25,14 +25,17 @@ import { TsSqlError, type TsSqlErrorReason } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('nulls-first-and-nulls-last-four-corners', async () => {
         // The four cross-products of asc/desc × nulls first/last all
         // route through distinct case arms in the builder. We pin them
         // on a single projection to keep the snapshot compact.
         ctx.mockNext([])
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({ id: tIssue.id, priority: tIssue.priority })
             .orderByFromString('priority asc nulls first, id desc nulls last')
             .executeSelectMany()
@@ -47,7 +50,8 @@ describe(ctx.label, () => {
         // lowers the column before sorting — `lower(col) asc` on the
         // dialects that don't have a native COLLATE … case-insensitive.
         ctx.mockNext([])
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({ id: tIssue.id, title: tIssue.title })
             .orderByFromString('title insensitive, id asc')
             .executeSelectMany()
@@ -62,7 +66,8 @@ describe(ctx.label, () => {
         // The builder routes through the single longest matching case;
         // exercising it locks both the parser and the dispatch.
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tIssue)
+        await ctx.conn
+            .selectFrom(tIssue)
             .select({ id: tIssue.id, title: tIssue.title })
             .orderByFromString('title asc nulls first insensitive')
             .executeSelectMany()
@@ -79,10 +84,7 @@ describe(ctx.label, () => {
         const cases: Array<string | null | undefined> = [null, undefined, '']
         for (const v of cases) {
             ctx.mockNext([])
-            await ctx.conn.selectFrom(tIssue)
-                .select({ id: tIssue.id })
-                .orderByFromStringIfValue(v)
-                .executeSelectMany()
+            await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderByFromStringIfValue(v).executeSelectMany()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         }
@@ -92,10 +94,7 @@ describe(ctx.label, () => {
         // The `ifValue` form with a non-empty string falls through to
         // `orderByFromString` and emits the ORDER BY normally.
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, priority: tIssue.priority })
-            .orderByFromStringIfValue('priority desc')
-            .executeSelectMany()
+        await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, priority: tIssue.priority }).orderByFromStringIfValue('priority desc').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority as priority from issue order by priority desc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
@@ -106,10 +105,7 @@ describe(ctx.label, () => {
         ctx.mockNext([])
         let caught: unknown
         try {
-            await ctx.conn.selectFrom(tIssue)
-                .select({ id: tIssue.id })
-                .orderByFromString('nope asc')
-                .executeSelectMany()
+            await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderByFromString('nope asc').executeSelectMany()
         } catch (e) {
             caught = e
         }
@@ -122,10 +118,7 @@ describe(ctx.label, () => {
         ctx.mockNext([])
         let caught: unknown
         try {
-            await ctx.conn.selectFrom(tIssue)
-                .select({ id: tIssue.id })
-                .orderByFromString('id sideways')
-                .executeSelectMany()
+            await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderByFromString('id sideways').executeSelectMany()
         } catch (e) {
             caught = e
         }
@@ -138,10 +131,7 @@ describe(ctx.label, () => {
         // no `asc`/`desc` token appended.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderByFromString('id')
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderByFromString('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number }>>>()
@@ -152,38 +142,36 @@ describe(ctx.label, () => {
         // The remaining two of the four asc/desc × nulls corners
         // (`asc nulls last`, `desc nulls first`), each a distinct case arm.
         ctx.mockNext([])
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({ id: tIssue.id, priority: tIssue.priority })
             .orderByFromString('priority asc nulls last, id desc nulls first')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority as priority from issue order by priority is null, priority asc, id is not null, id desc"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, priority as priority from issue order by priority is null, priority asc, id is not null, id desc"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; priority: number }>>>()
     })
 
     test('order-by-from-string-asc-insensitive', async () => {
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title })
-            .orderByFromString('title asc insensitive')
-            .executeSelectMany()
+        await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, title: tIssue.title }).orderByFromString('title asc insensitive').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by lower(title) asc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('order-by-from-string-desc-insensitive', async () => {
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title })
-            .orderByFromString('title desc insensitive')
-            .executeSelectMany()
+        await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, title: tIssue.title }).orderByFromString('title desc insensitive').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by lower(title) desc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
 
     test('order-by-from-string-asc-nulls-last-insensitive', async () => {
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tIssue)
+        await ctx.conn
+            .selectFrom(tIssue)
             .select({ id: tIssue.id, title: tIssue.title })
             .orderByFromString('title asc nulls last insensitive')
             .executeSelectMany()
@@ -193,7 +181,8 @@ describe(ctx.label, () => {
 
     test('order-by-from-string-desc-nulls-first-insensitive', async () => {
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tIssue)
+        await ctx.conn
+            .selectFrom(tIssue)
             .select({ id: tIssue.id, title: tIssue.title })
             .orderByFromString('title desc nulls first insensitive')
             .executeSelectMany()
@@ -203,7 +192,8 @@ describe(ctx.label, () => {
 
     test('order-by-from-string-desc-nulls-last-insensitive', async () => {
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tIssue)
+        await ctx.conn
+            .selectFrom(tIssue)
             .select({ id: tIssue.id, title: tIssue.title })
             .orderByFromString('title desc nulls last insensitive')
             .executeSelectMany()
@@ -221,13 +211,14 @@ describe(ctx.label, () => {
             { id: 2, meta: { priority: 1 } },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({ id: tIssue.id, meta: { priority: tIssue.priority } })
             .orderByFromString('meta.priority desc, id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority as "meta.priority" from issue order by "meta.priority" desc, id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof result, Array<{ id: number, meta: { priority: number } }>>>()
+        assertType<Exact<typeof result, Array<{ id: number; meta: { priority: number } }>>>()
         expect(result).toEqual(expected)
     })
 
@@ -235,7 +226,8 @@ describe(ctx.label, () => {
     // objects, `id` is a leaf.
     function orderByRejection(orderBy: string): TsSqlErrorReason | string {
         try {
-            ctx.conn.selectFrom(tIssue)
+            ctx.conn
+                .selectFrom(tIssue)
                 .select({ id: tIssue.id, meta: { priority: tIssue.priority, sub: { status: tIssue.status } } })
                 .orderByFromString(orderBy)
         } catch (e) {

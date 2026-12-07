@@ -18,8 +18,12 @@ import { ctx } from './setup.js'
 import { EqualableType, IntegersType, TsSqlError } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class ScoreCountType extends IntegersType<number, 'ScoreCount'> { static override readonly type = 'ScoreCount' }
-abstract class MyEqualableType extends EqualableType<string, 'MyType'> { static override readonly type = 'MyType' }
+abstract class ScoreCountType extends IntegersType<number, 'ScoreCount'> {
+    static override readonly type = 'ScoreCount'
+}
+abstract class MyEqualableType extends EqualableType<string, 'MyType'> {
+    static override readonly type = 'MyType'
+}
 
 function reasonOf(e: unknown): string | undefined {
     if (e instanceof TsSqlError) return e.errorReason.reason
@@ -29,7 +33,9 @@ function reasonOf(e: unknown): string | undefined {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('const-int-is-const-and-returns-the-value', () => {
         const value = ctx.conn.const(42, 'int')

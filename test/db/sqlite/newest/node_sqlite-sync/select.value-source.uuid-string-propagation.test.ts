@@ -32,17 +32,22 @@ const REF2 = '7b3e9d20-2222-4c55-9b66-dddd00009999' // issue 2 external_ref
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('uuid-string-propagation/survives-allow-when', async () => {
         // `.allowWhen(true, …)` is transparent on the allowed path; the uuid
         // marker must survive it so the downstream concat still converts.
         const expected = REF1 + '-x'
         ctx.mockNext(expected)
-        const ref = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .selectOneColumn(tIssue.externalRef.asString().allowWhen(true, 'ref gate').concat('-x'))
-            .executeSelectOne())
+        const ref = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .selectOneColumn(tIssue.externalRef.asString().allowWhen(true, 'ref gate').concat('-x'))
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select external_ref || ?1 as result from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -64,10 +69,13 @@ describe(ctx.label, () => {
         // gate is open, so the marker must survive it just the same.
         const expected = REF1 + '-x'
         ctx.mockNext(expected)
-        const ref = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .selectOneColumn(tIssue.externalRef.asString().disallowWhen(false, 'ref gate').concat('-x'))
-            .executeSelectOne())
+        const ref = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .selectOneColumn(tIssue.externalRef.asString().disallowWhen(false, 'ref gate').concat('-x'))
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select external_ref || ?1 as result from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -89,10 +97,9 @@ describe(ctx.label, () => {
         // the concat still converts. Issue 1's ref is non-null.
         const expected = REF1 + '-x'
         ctx.mockNext(expected)
-        const ref = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .selectOneColumn(tIssue.externalRef.asString().asOptional().concat('-x'))
-            .executeSelectOne())
+        const ref = sync(
+            ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).selectOneColumn(tIssue.externalRef.asString().asOptional().concat('-x')).executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select external_ref || ?1 as result from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -115,10 +122,13 @@ describe(ctx.label, () => {
         // `string | null`; the concat still converts.
         const expected = REF1 + '-x'
         ctx.mockNext(expected)
-        const ref = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .selectOneColumn(tIssue.externalRef.asString().asRequiredInOptionalObject().concat('-x'))
-            .executeSelectOne())
+        const ref = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .selectOneColumn(tIssue.externalRef.asString().asRequiredInOptionalObject().concat('-x'))
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select external_ref || ?1 as result from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -142,10 +152,9 @@ describe(ctx.label, () => {
         // round-trips unchanged, and the required column keeps the result required.
         const expected = 'Update hero copy-x'
         ctx.mockNext(expected)
-        const value = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .selectOneColumn(tIssue.title.allowWhen(true, 'title gate').concat('-x'))
-            .executeSelectOne())
+        const value = sync(
+            ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).selectOneColumn(tIssue.title.allowWhen(true, 'title gate').concat('-x')).executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select title || ?1 as result from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -166,10 +175,7 @@ describe(ctx.label, () => {
         const lower = 'c733575e-b5ba-400c-8803-3d3d4bbcd52f'
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const updated = sync(ctx.conn.update(tIssue)
-                .set({ externalRef: upper })
-                .where(tIssue.id.equals(1))
-                .executeUpdate())
+            const updated = sync(ctx.conn.update(tIssue).set({ externalRef: upper }).where(tIssue.id.equals(1)).executeUpdate())
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set external_ref = ?1 where id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -180,10 +186,7 @@ describe(ctx.label, () => {
             expect(updated).toEqual(1)
 
             ctx.mockNext(lower)
-            const readBack = sync(ctx.conn.selectFrom(tIssue)
-                .where(tIssue.id.equals(1))
-                .selectOneColumn(tIssue.externalRef)
-                .executeSelectOne())
+            const readBack = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).selectOneColumn(tIssue.externalRef).executeSelectOne())
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select external_ref as result from issue where id = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -194,10 +197,7 @@ describe(ctx.label, () => {
             expect(readBack).toEqual(lower)
 
             ctx.mockNext(1)
-            const foundId = sync(ctx.conn.selectFrom(tIssue)
-                .where(tIssue.externalRef.equals(lower))
-                .selectOneColumn(tIssue.id)
-                .executeSelectNoneOrOne())
+            const foundId = sync(ctx.conn.selectFrom(tIssue).where(tIssue.externalRef.equals(lower)).selectOneColumn(tIssue.id).executeSelectNoneOrOne())
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as result from issue where external_ref = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -217,28 +217,34 @@ describe(ctx.label, () => {
         // once, in the outer query, both in the projection and in the where.
         const expected = { id: 1, title: 'Update hero copy', ref: REF1 }
         ctx.mockNext(expected)
-        const issueRef = ctx.conn.selectFrom(tIssue)
+        const issueRef = ctx.conn
+            .selectFrom(tIssue)
             .select({
-                id:    tIssue.id,
+                id: tIssue.id,
                 title: tIssue.title,
-                ref:   tIssue.externalRef,
+                ref: tIssue.externalRef,
             })
             .forUseInQueryAs('issue_ref')
-        const row = sync(ctx.conn.selectFrom(issueRef)
-            .select({
-                id:    issueRef.id,
-                title: issueRef.title,
-                ref:   issueRef.ref,
-            })
-            .where(issueRef.ref.asString().contains('4222'))
-            .executeSelectOne())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with issue_ref as (select id as id, title as title, external_ref as ref from issue) select id as id, title as title, ref as ref from issue_ref where ref like ('%' || ?1 || '%') escape '\\'"`)
+        const row = sync(
+            ctx.conn
+                .selectFrom(issueRef)
+                .select({
+                    id: issueRef.id,
+                    title: issueRef.title,
+                    ref: issueRef.ref,
+                })
+                .where(issueRef.ref.asString().contains('4222'))
+                .executeSelectOne(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with issue_ref as (select id as id, title as title, external_ref as ref from issue) select id as id, title as title, ref as ref from issue_ref where ref like ('%' || ?1 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "4222",
           ]
         `)
-        assertType<Exact<typeof row, { id: number, title: string, ref?: string }>>()
+        assertType<Exact<typeof row, { id: number; title: string; ref?: string }>>()
         expect(row).toEqual(expected)
     })
 
@@ -254,26 +260,28 @@ describe(ctx.label, () => {
             ],
         }
         ctx.mockNext(expected)
-        const issueRef = ctx.conn.selectFrom(tIssue)
+        const issueRef = ctx.conn
+            .selectFrom(tIssue)
             .select({
-                id:  tIssue.id,
+                id: tIssue.id,
                 ref: tIssue.externalRef,
             })
             .forUseInQueryAs('issue_ref')
-        const refs = ctx.conn.selectFrom(issueRef)
+        const refs = ctx.conn
+            .selectFrom(issueRef)
             .select({
-                id:  issueRef.id,
+                id: issueRef.id,
                 ref: issueRef.ref,
             })
             .where(issueRef.ref.isNotNull())
             .orderBy('id')
             .forUseAsInlineAggregatedArrayValue()
-        const row = sync(ctx.conn.selectFromNoTable()
-            .select({ refs })
-            .executeSelectOne())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with issue_ref as (select id as id, external_ref as ref from issue) select (select json_group_array(json_object('id', a_1_.id, 'ref', a_1_.ref)) from (select id as id, ref as ref from issue_ref where ref is not null order by id) as a_1_) as refs"`)
+        const row = sync(ctx.conn.selectFromNoTable().select({ refs }).executeSelectOne())
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with issue_ref as (select id as id, external_ref as ref from issue) select (select json_group_array(json_object('id', a_1_.id, 'ref', a_1_.ref)) from (select id as id, ref as ref from issue_ref where ref is not null order by id) as a_1_) as refs"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof row, { refs: Array<{ id: number, ref?: string }> }>>()
+        assertType<Exact<typeof row, { refs: Array<{ id: number; ref?: string }> }>>()
         expect(row).toEqual(expected)
     })
 })

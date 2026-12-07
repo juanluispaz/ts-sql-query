@@ -27,7 +27,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // -- the emitted form of a derivation over a own-typed argument -------
 
@@ -36,9 +38,7 @@ describe(ctx.label, () => {
         // takes the floating-point form; the remainder 1 is read back unchanged
         // (this argument carries no adapter).
         ctx.mockNext(1)
-        const v = sync(ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(ctx.conn.derivedArgMoneyModulo(1))
-            .executeSelectOne())
+        const v = sync(ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(ctx.conn.derivedArgMoneyModulo(1)).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 % ?2 as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -53,9 +53,7 @@ describe(ctx.label, () => {
     test('aggregate-arg/own-double-modulo-emits-the-form-the-argument-data-type-requires', async () => {
         // The aggregate sibling: the same modulo summed over the single row.
         ctx.mockNext(1)
-        const v = sync(ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(ctx.conn.derivedAggArgMoneyModulo(1))
-            .executeSelectOne())
+        const v = sync(ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(ctx.conn.derivedAggArgMoneyModulo(1)).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(?1 % ?2) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -71,10 +69,13 @@ describe(ctx.label, () => {
         // The value-only argument form, as a predicate: (1 mod 2) < 10, so the row
         // survives the filter.
         ctx.mockNext(42)
-        const v = sync(ctx.conn.selectFrom(tDerivedColumn)
-            .where(ctx.conn.derivedValueArgMoneyModuloIfValue(1))
-            .selectOneColumn(tDerivedColumn.plainInt)
-            .executeSelectOne())
+        const v = sync(
+            ctx.conn
+                .selectFrom(tDerivedColumn)
+                .where(ctx.conn.derivedValueArgMoneyModuloIfValue(1))
+                .selectOneColumn(tDerivedColumn.plainInt)
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int as result from col_matrix where (?1 % ?2) < ?3"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -94,9 +95,7 @@ describe(ctx.label, () => {
         // 900). The fragment declares a plain `int` result, so the sum 1442 is
         // read back unscaled.
         ctx.mockNext(1442)
-        const v = sync(ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(ctx.conn.derivedArgCents(5, tDerivedColumn.plainCents))
-            .executeSelectOne())
+        const v = sync(ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(ctx.conn.derivedArgCents(5, tDerivedColumn.plainCents)).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 + m_int + ?2 as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -112,9 +111,7 @@ describe(ctx.label, () => {
         // 1 `Money` (bound as 100) plus the 3.5 of m_double plus 9 `Money` (bound
         // as 900); the plain `double` result reads the sum 1003.5 back unscaled.
         ctx.mockNext(1003.5)
-        const v = sync(ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(ctx.conn.derivedArgMoney(1, tDerivedColumn.plainMoney))
-            .executeSelectOne())
+        const v = sync(ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(ctx.conn.derivedArgMoney(1, tDerivedColumn.plainMoney)).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 + m_double + ?2 as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -131,9 +128,7 @@ describe(ctx.label, () => {
         // instead of wrapping it, so the derived data type also governs the read:
         // 500 + 42 = 542 reads back as 5.42.
         ctx.mockNext(542)
-        const v = sync(ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(ctx.conn.derivedArgCentsRead(5, tDerivedColumn.plainCents))
-            .executeSelectOne())
+        const v = sync(ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(ctx.conn.derivedArgCentsRead(5, tDerivedColumn.plainCents)).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 + m_int as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -147,9 +142,7 @@ describe(ctx.label, () => {
     test('arg/own-double-add-returned-derived-source-reads-back-with-the-argument-data-type', async () => {
         // The RealsType twin: 100 + 3.5 = 103.5 reads back as 1.035.
         ctx.mockNext(103.5)
-        const v = sync(ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(ctx.conn.derivedArgMoneyRead(1, tDerivedColumn.plainMoney))
-            .executeSelectOne())
+        const v = sync(ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(ctx.conn.derivedArgMoneyRead(1, tDerivedColumn.plainMoney)).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 + m_double as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -164,9 +157,9 @@ describe(ctx.label, () => {
         // Both arguments are present, so the merged result is required. The
         // derivation binds 900 for the 9 `Cents` and the sum is 1442.
         ctx.mockNext(1442)
-        const v = sync(ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(ctx.conn.derivedMaybeOptionalArgCents(5, tDerivedColumn.plainCents))
-            .executeSelectOne())
+        const v = sync(
+            ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(ctx.conn.derivedMaybeOptionalArgCents(5, tDerivedColumn.plainCents)).executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 + m_int + ?2 as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -182,10 +175,13 @@ describe(ctx.label, () => {
         // The predicate is `500 + 42 + 900 > 1000`, true only while the 9 binds
         // as 900 `Cents`; the row survives the filter.
         ctx.mockNext(42)
-        const v = sync(ctx.conn.selectFrom(tDerivedColumn)
-            .where(ctx.conn.derivedArgCentsIfValue(5, tDerivedColumn.plainCents, 1000))
-            .selectOneColumn(tDerivedColumn.plainInt)
-            .executeSelectOne())
+        const v = sync(
+            ctx.conn
+                .selectFrom(tDerivedColumn)
+                .where(ctx.conn.derivedArgCentsIfValue(5, tDerivedColumn.plainCents, 1000))
+                .selectOneColumn(tDerivedColumn.plainInt)
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int as result from col_matrix where (?1 + m_int + ?2) > ?3"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -202,10 +198,13 @@ describe(ctx.label, () => {
         // The value-only argument form. The predicate is
         // `500 + 42 + 900 > 42 * 20`, true only while the 9 binds as 900 `Cents`.
         ctx.mockNext(42)
-        const v = sync(ctx.conn.selectFrom(tDerivedColumn)
-            .where(ctx.conn.derivedValueArgCentsIfValue(tDerivedColumn.plainCents, 5))
-            .selectOneColumn(tDerivedColumn.plainInt)
-            .executeSelectOne())
+        const v = sync(
+            ctx.conn
+                .selectFrom(tDerivedColumn)
+                .where(ctx.conn.derivedValueArgCentsIfValue(tDerivedColumn.plainCents, 5))
+                .selectOneColumn(tDerivedColumn.plainInt)
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int as result from col_matrix where (?1 + m_int + ?2) > (m_int * ?3)"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -221,9 +220,7 @@ describe(ctx.label, () => {
     test('aggregate-arg/own-int-add-binds-the-extra-operand-with-the-argument-data-type', async () => {
         // The aggregate sibling: `sum(500 + 42 + 900)` over the single row.
         ctx.mockNext(1442)
-        const v = sync(ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(ctx.conn.derivedAggArgCents(5, tDerivedColumn.plainCents))
-            .executeSelectOne())
+        const v = sync(ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(ctx.conn.derivedAggArgCents(5, tDerivedColumn.plainCents)).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(?1 + m_int + ?2) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -239,9 +236,9 @@ describe(ctx.label, () => {
         // Both arguments are present, so the merged result is required:
         // `sum(100 + 3.5 + 900)` over the single row.
         ctx.mockNext(1003.5)
-        const v = sync(ctx.conn.selectFrom(tDerivedColumn)
-            .selectOneColumn(ctx.conn.derivedAggMaybeOptionalArgMoney(1, tDerivedColumn.plainMoney))
-            .executeSelectOne())
+        const v = sync(
+            ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(ctx.conn.derivedAggMaybeOptionalArgMoney(1, tDerivedColumn.plainMoney)).executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(?1 + m_double + ?2) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -259,11 +256,14 @@ describe(ctx.label, () => {
         // `Cents`.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tDerivedColumn)
-            .groupBy(tDerivedColumn.id)
-            .having(ctx.conn.derivedAggValueArgCentsIfValue(tDerivedColumn.plainCents, 5))
-            .select({ id: tDerivedColumn.id })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tDerivedColumn)
+                .groupBy(tDerivedColumn.id)
+                .having(ctx.conn.derivedAggValueArgCentsIfValue(tDerivedColumn.plainCents, 5))
+                .select({ id: tDerivedColumn.id })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from col_matrix group by id having sum(?1 + m_int + ?2) > sum(m_int) * 20"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

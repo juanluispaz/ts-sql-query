@@ -32,7 +32,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('equals-if-value-true-when-no-value-elided-emits-true-literal', async () => {
         // `tIssue.status.equalsIfValue(undefined).trueWhenNoValue()` —
@@ -43,11 +45,14 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = undefined
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.equalsIfValue(filter).trueWhenNoValue())
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.status.equalsIfValue(filter).trueWhenNoValue())
+                .select({ id: tIssue.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where 1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -65,11 +70,14 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = 'open'
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.equalsIfValue(filter).trueWhenNoValue())
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.status.equalsIfValue(filter).trueWhenNoValue())
+                .select({ id: tIssue.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where status = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -90,11 +98,14 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = undefined
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.equalsIfValue(filter).falseWhenNoValue())
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.status.equalsIfValue(filter).falseWhenNoValue())
+                .select({ id: tIssue.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where 0 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -112,11 +123,14 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = undefined
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.equalsIfValue(filter).valueWhenNoValue(true))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.status.equalsIfValue(filter).valueWhenNoValue(true))
+                .select({ id: tIssue.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where 1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -137,11 +151,14 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = undefined
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.equalsIfValue(filter).valueWhenNoValue(tIssue.priority.greaterThan(1)))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.status.equalsIfValue(filter).valueWhenNoValue(tIssue.priority.greaterThan(1)))
+                .select({ id: tIssue.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority > ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -162,11 +179,14 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = 'open'
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.equalsIfValue(filter).valueWhenNoValue(tIssue.priority.greaterThan(99)))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.status.equalsIfValue(filter).valueWhenNoValue(tIssue.priority.greaterThan(99)))
+                .select({ id: tIssue.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where status = ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -191,13 +211,16 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = undefined
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id:            tIssue.id,
-                statusMatches: tIssue.status.equalsIfValue(filter).valueWhenNoValue(false),
-            })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    statusMatches: tIssue.status.equalsIfValue(filter).valueWhenNoValue(false),
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, 0 as statusMatches from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -205,10 +228,15 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:            number
-            statusMatches: boolean
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    statusMatches: boolean
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -221,13 +249,16 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = 'open'
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id:            tIssue.id,
-                statusMatches: tIssue.status.equalsIfValue(filter).valueWhenNoValue(false),
-            })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    statusMatches: tIssue.status.equalsIfValue(filter).valueWhenNoValue(false),
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, status = ?1 as statusMatches from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -236,10 +267,15 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:            number
-            statusMatches: boolean
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    statusMatches: boolean
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -255,12 +291,14 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = undefined
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.equalsIfValue(filter).trueWhenNoValue()
-                .and(tIssue.priority.greaterThan(1)))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.status.equalsIfValue(filter).trueWhenNoValue().and(tIssue.priority.greaterThan(1)))
+                .select({ id: tIssue.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority > ?1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -282,13 +320,16 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = undefined
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id:            tIssue.id,
-                statusMatches: tIssue.status.equalsIfValue(filter).valueWhenNoValue(tIssue.priority.greaterThan(1)),
-            })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    statusMatches: tIssue.status.equalsIfValue(filter).valueWhenNoValue(tIssue.priority.greaterThan(1)),
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority > ?1 as statusMatches from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -297,10 +338,15 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:            number
-            statusMatches: boolean
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    statusMatches: boolean
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -316,13 +362,16 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = 'open'
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                statusMatches: tIssue.status.equalsIfValue(filter).valueWhenNoValue(tIssue.priority.greaterThan(99)),
-            })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    statusMatches: tIssue.status.equalsIfValue(filter).valueWhenNoValue(tIssue.priority.greaterThan(99)),
+                })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, status = ?1 as statusMatches from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -331,7 +380,7 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{ id: number, statusMatches: boolean }>>>()
+        assertType<Exact<typeof rows, Array<{ id: number; statusMatches: boolean }>>>()
         expect(rows).toEqual(expected)
     })
 })

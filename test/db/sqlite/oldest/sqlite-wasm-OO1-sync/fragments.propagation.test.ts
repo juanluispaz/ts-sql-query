@@ -20,7 +20,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: `tTable.oldValues()` is a compile error on this dialect.
     /*
@@ -74,16 +76,20 @@ test('fragment-with-old-values-column-bubbles-up-in-update-returning', async () 
 
         await ctx.withRollback(async () => {
             const newProject = tProject.valuesForInsert()
-            const affected = sync(connection.insertInto(tProject)
-                .values({ organizationId: 1, slug: 'mktg-site', name: 'Marketing site v4' })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateSet({
-                    name: connection.fragmentWithType('string', 'required')
-                        .sql`(${tProject.name} || ' / ' || ${newProject.name})`,
-                })
-                .executeInsert())
+            const affected = sync(
+                connection
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, slug: 'mktg-site', name: 'Marketing site v4' })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateSet({
+                        name: connection.fragmentWithType('string', 'required').sql`(${tProject.name} || ' / ' || ${newProject.name})`,
+                    })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = (project.name || ' / ' || excluded.name)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = (project.name || ' / ' || excluded.name)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -176,11 +182,9 @@ test('fragment-from-joined-table-registers-required-column-in-update-from-old-va
         // `executeSelectMany`, not silently), and the introspection
         // reports the query as disallowed, because the gate is reached
         // through the fragment.
-        const query = ctx.conn.selectFrom(tProject)
-            .select({
-                label: ctx.conn.fragmentWithType('string', 'required')
-                    .sql`('[' || ${tProject.name.allowWhen(false, 'fragment-gate-blocks-name')} || ']')`,
-            })
+        const query = ctx.conn.selectFrom(tProject).select({
+            label: ctx.conn.fragmentWithType('string', 'required').sql`('[' || ${tProject.name.allowWhen(false, 'fragment-gate-blocks-name')} || ']')`,
+        })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -201,18 +205,13 @@ test('fragment-from-joined-table-registers-required-column-in-update-from-old-va
         // transparent on the allowed path through the fragment template
         // boundary (the SQL is byte-identical to a fragment built
         // without `.allowWhen(...)`).
-        const expected = [
-            { label: '[Internal tools]' },
-            { label: '[Legacy app]' },
-            { label: '[Marketing site]' },
-            { label: '[Public API]' },
-        ]
+        const expected = [{ label: '[Internal tools]' }, { label: '[Legacy app]' }, { label: '[Marketing site]' }, { label: '[Public API]' }]
         ctx.mockNext(expected)
 
-        const query = ctx.conn.selectFrom(tProject)
+        const query = ctx.conn
+            .selectFrom(tProject)
             .select({
-                label: ctx.conn.fragmentWithType('string', 'required')
-                    .sql`('[' || ${tProject.name.allowWhen(true, 'fragment-gate-open-name')} || ']')`,
+                label: ctx.conn.fragmentWithType('string', 'required').sql`('[' || ${tProject.name.allowWhen(true, 'fragment-gate-open-name')} || ']')`,
             })
             .orderBy('label')
 

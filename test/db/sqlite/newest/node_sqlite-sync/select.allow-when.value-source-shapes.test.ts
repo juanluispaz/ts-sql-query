@@ -25,18 +25,18 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('union-all-with-gated-column-in-second-arm-throws', async () => {
         // `selectA.unionAll(selectB)`: a closed gate inside the second
         // arm makes the whole compound disallowed.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .select({ id: tIssue.id })
-            .unionAll(
-                connection.selectFrom(tIssue)
-                    .select({ id: tIssue.id.allowWhen(false, 'union-second-arm gate blocks') }),
-            )
+            .unionAll(connection.selectFrom(tIssue).select({ id: tIssue.id.allowWhen(false, 'union-second-arm gate blocks') }))
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -57,12 +57,10 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .select({ id: tIssue.id.allowWhen(true, 'first-arm gate') })
-            .unionAll(
-                connection.selectFrom(tIssue)
-                    .select({ id: tIssue.id.allowWhen(true, 'second-arm gate') }),
-            )
+            .unionAll(connection.selectFrom(tIssue).select({ id: tIssue.id.allowWhen(true, 'second-arm gate') }))
 
         expect(isQueryAllowed(query)).toBe(true)
 
@@ -76,9 +74,7 @@ describe(ctx.label, () => {
         // `tCol.allowWhen(false, ...).isNull()`: the closed gate of the
         // column is reached through the `isNull` around it.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
-            .where(tIssue.body.allowWhen(false, 'is-null gate blocks').isNull())
-            .select({ id: tIssue.id })
+        const query = connection.selectFrom(tIssue).where(tIssue.body.allowWhen(false, 'is-null gate blocks').isNull()).select({ id: tIssue.id })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -99,9 +95,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
-            .where(tIssue.body.allowWhen(true, 'is-null gate').isNull())
-            .select({ id: tIssue.id })
+        const query = connection.selectFrom(tIssue).where(tIssue.body.allowWhen(true, 'is-null gate').isNull()).select({ id: tIssue.id })
 
         expect(isQueryAllowed(query)).toBe(true)
 
@@ -116,9 +110,7 @@ describe(ctx.label, () => {
         // `SqlOperation2ValueSource`. The walker delegates to the
         // wrapped value source.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
-            .where(tIssue.priority.allowWhen(false, 'between gate blocks').between(1, 3))
-            .select({ id: tIssue.id })
+        const query = connection.selectFrom(tIssue).where(tIssue.priority.allowWhen(false, 'between gate blocks').between(1, 3)).select({ id: tIssue.id })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -138,9 +130,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
-            .where(tIssue.priority.allowWhen(true, 'between gate').between(1, 3))
-            .select({ id: tIssue.id })
+        const query = connection.selectFrom(tIssue).where(tIssue.priority.allowWhen(true, 'between gate').between(1, 3)).select({ id: tIssue.id })
 
         expect(isQueryAllowed(query)).toBe(true)
 
@@ -155,12 +145,9 @@ describe(ctx.label, () => {
         // the gate inside `SqlOperationValueWhenNullValueSource`. The
         // walker delegates.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
-            .select({
-                bodyOrPlaceholder: tIssue.body
-                    .allowWhen(false, 'value-when-null gate blocks')
-                    .valueWhenNull(connection.const('(no body)', 'string')),
-            })
+        const query = connection.selectFrom(tIssue).select({
+            bodyOrPlaceholder: tIssue.body.allowWhen(false, 'value-when-null gate blocks').valueWhenNull(connection.const('(no body)', 'string')),
+        })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -185,11 +172,10 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .select({
-                bodyOrPlaceholder: tIssue.body
-                    .allowWhen(true, 'value-when-null gate')
-                    .valueWhenNull(connection.const('(no body)', 'string')),
+                bodyOrPlaceholder: tIssue.body.allowWhen(true, 'value-when-null gate').valueWhenNull(connection.const('(no body)', 'string')),
             })
             .orderBy('bodyOrPlaceholder')
 
@@ -206,7 +192,8 @@ describe(ctx.label, () => {
         // `IfValue` is not dropped because the value is defined). With
         // a closed gate on the LHS, the comparison reports disallowed.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.allowWhen(false, 'equals-if-value gate blocks').equalsIfValue('open'))
             .select({ id: tIssue.id })
 
@@ -227,9 +214,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
-            .where(tIssue.status.allowWhen(true, 'equals-if-value gate').equalsIfValue('open'))
-            .select({ id: tIssue.id })
+        const query = connection.selectFrom(tIssue).where(tIssue.status.allowWhen(true, 'equals-if-value gate').equalsIfValue('open')).select({ id: tIssue.id })
 
         expect(isQueryAllowed(query)).toBe(true)
 
@@ -244,7 +229,8 @@ describe(ctx.label, () => {
         // `SqlOperationInValueSourceIfValueOrNoop` walks the LHS
         // (gated) and reports disallowed.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.priority.allowWhen(false, 'in-if-value gate blocks').inIfValue([1, 2, 3]))
             .select({ id: tIssue.id })
 
@@ -265,7 +251,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.priority.allowWhen(true, 'in-if-value gate').inIfValue([1, 2, 3]))
             .select({ id: tIssue.id })
 
@@ -282,10 +269,7 @@ describe(ctx.label, () => {
         // `AggregateFunctions1ValueSource` wrapping the gated value
         // source. The walker delegates to the wrapped LHS.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
-            .selectOneColumn(connection.sum(
-                tIssue.priority.allowWhen(false, 'sum gate blocks'),
-            ))
+        const query = connection.selectFrom(tIssue).selectOneColumn(connection.sum(tIssue.priority.allowWhen(false, 'sum gate blocks')))
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -303,10 +287,7 @@ describe(ctx.label, () => {
         ctx.mockNext(8)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
-            .selectOneColumn(connection.sum(
-                tIssue.priority.allowWhen(true, 'sum gate'),
-            ))
+        const query = connection.selectFrom(tIssue).selectOneColumn(connection.sum(tIssue.priority.allowWhen(true, 'sum gate')))
 
         expect(isQueryAllowed(query)).toBe(true)
 
@@ -322,10 +303,9 @@ describe(ctx.label, () => {
         ctx.mockNext([{ tag: null }])
         const connection = ctx.conn
 
-        const query = connection.selectFromNoTable()
-            .select({
-                tag: connection.optionalConst(null, 'string').allowWhen(true, 'const-null gate'),
-            })
+        const query = connection.selectFromNoTable().select({
+            tag: connection.optionalConst(null, 'string').allowWhen(true, 'const-null gate'),
+        })
 
         expect(isQueryAllowed(query)).toBe(true)
 
@@ -342,10 +322,9 @@ describe(ctx.label, () => {
     test('optional-const-null-allow-when-false-throws-and-introspects-disallowed', async () => {
         // Same with a closed gate: disallowed, whatever it wraps.
         const connection = ctx.conn
-        const query = connection.selectFromNoTable()
-            .select({
-                tag: connection.optionalConst(null, 'string').allowWhen(false, 'const-null gate blocks'),
-            })
+        const query = connection.selectFromNoTable().select({
+            tag: connection.optionalConst(null, 'string').allowWhen(false, 'const-null gate blocks'),
+        })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -365,10 +344,9 @@ describe(ctx.label, () => {
         // AllowWhen. The walker delegates from the 0-arg op into the
         // wrapped value source.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
-            .select({
-                titleLen: tIssue.title.allowWhen(false, 'length gate blocks').length(),
-            })
+        const query = connection.selectFrom(tIssue).select({
+            titleLen: tIssue.title.allowWhen(false, 'length gate blocks').length(),
+        })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -387,10 +365,9 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
-            .select({
-                titleLen: tIssue.title.allowWhen(true, 'length gate').length(),
-            })
+        const query = connection.selectFrom(tIssue).select({
+            titleLen: tIssue.title.allowWhen(true, 'length gate').length(),
+        })
 
         expect(isQueryAllowed(query)).toBe(true)
 
@@ -405,7 +382,8 @@ describe(ctx.label, () => {
         // (the not-optional 1-arg variant). The walker delegates into
         // the wrapped LHS (gated) and the RHS (plain column).
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.projectId.allowWhen(false, 'equals-col gate blocks').equals(tIssue.id))
             .select({ id: tIssue.id })
 
@@ -426,9 +404,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
-            .where(tIssue.projectId.allowWhen(true, 'equals-col gate').equals(tIssue.id))
-            .select({ id: tIssue.id })
+        const query = connection.selectFrom(tIssue).where(tIssue.projectId.allowWhen(true, 'equals-col gate').equals(tIssue.id)).select({ id: tIssue.id })
 
         expect(isQueryAllowed(query)).toBe(true)
 
@@ -443,10 +419,9 @@ describe(ctx.label, () => {
         // the "IgnoreIfNull" 1-arg variant, distinct from the
         // "NoopIfNull" one. The walker delegates into the wrapped LHS.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
-            .select({
-                label: tIssue.title.allowWhen(false, 'concat gate blocks').concat(' [issue]'),
-            })
+        const query = connection.selectFrom(tIssue).select({
+            label: tIssue.title.allowWhen(false, 'concat gate blocks').concat(' [issue]'),
+        })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -465,7 +440,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 label: tIssue.title.allowWhen(true, 'concat gate').concat(' [issue]'),
@@ -483,10 +459,9 @@ describe(ctx.label, () => {
         // `replaceAllIfValue(...)` —
         // the "IgnoreIfNull" 2-arg variant. Walker delegates into LHS.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
-            .select({
-                title: tIssue.title.allowWhen(false, 'replace-all gate blocks').replaceAll('a', 'A'),
-            })
+        const query = connection.selectFrom(tIssue).select({
+            title: tIssue.title.allowWhen(false, 'replace-all gate blocks').replaceAll('a', 'A'),
+        })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -506,11 +481,7 @@ describe(ctx.label, () => {
         // — the 2-arg aggregate variant (separator + value). Walker
         // delegates into the wrapped value column.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
-            .selectOneColumn(connection.stringConcat(
-                tIssue.title.allowWhen(false, 'string-concat gate blocks'),
-                ', ',
-            ))
+        const query = connection.selectFrom(tIssue).selectOneColumn(connection.stringConcat(tIssue.title.allowWhen(false, 'string-concat gate blocks'), ', '))
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -528,11 +499,7 @@ describe(ctx.label, () => {
         ctx.mockNext('Update hero copy, Redesign navbar, Migrate to ESM, Document /v2/users')
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
-            .selectOneColumn(connection.stringConcat(
-                tIssue.title.allowWhen(true, 'string-concat gate'),
-                ', ',
-            ))
+        const query = connection.selectFrom(tIssue).selectOneColumn(connection.stringConcat(tIssue.title.allowWhen(true, 'string-concat gate'), ', '))
 
         expect(isQueryAllowed(query)).toBe(true)
 
@@ -550,10 +517,9 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
-            .select({
-                tag: tIssue.title.onlyWhenOrNull(false),
-            })
+        const query = connection.selectFrom(tIssue).select({
+            tag: tIssue.title.onlyWhenOrNull(false),
+        })
 
         expect(isQueryAllowed(query)).toBe(true)
 
@@ -575,7 +541,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.allowWhen(true, 'true-when-no-value gate').equalsIfValue('open').trueWhenNoValue())
             .select({ id: tIssue.id })
 
@@ -592,7 +559,8 @@ describe(ctx.label, () => {
         // because the value is defined), so the query reports disallowed.
         // Build also throws when executed.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.allowWhen(false, 'true-when-no-value gate blocks').equalsIfValue('open').trueWhenNoValue())
             .select({ id: tIssue.id })
 
@@ -617,11 +585,9 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
-            .where(tIssue.status
-                .allowWhen(true, 'value-when-no-value gate')
-                .equalsIfValue('open')
-                .valueWhenNoValue(connection.true()))
+        const query = connection
+            .selectFrom(tIssue)
+            .where(tIssue.status.allowWhen(true, 'value-when-no-value gate').equalsIfValue('open').valueWhenNoValue(connection.true()))
             .select({ id: tIssue.id })
 
         expect(isQueryAllowed(query)).toBe(true)
@@ -637,10 +603,9 @@ describe(ctx.label, () => {
         // Both sides are checked, so a closed gate on the fallback alone
         // is enough to report disallowed.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
-            .where(tIssue.status
-                .equalsIfValue('open')
-                .valueWhenNoValue(connection.true().allowWhen(false, 'value-when-no-value fallback gate blocks')))
+        const query = connection
+            .selectFrom(tIssue)
+            .where(tIssue.status.equalsIfValue('open').valueWhenNoValue(connection.true().allowWhen(false, 'value-when-no-value fallback gate blocks')))
             .select({ id: tIssue.id })
 
         expect(isQueryAllowed(query)).toBe(false)
@@ -653,9 +618,7 @@ describe(ctx.label, () => {
         // reached through the order by.
         const connection = ctx.conn
         const expr = connection.rawFragment`${tIssue.title.allowWhen(false, 'raw-fragment gate blocks')}`
-        const query = connection.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy(expr)
+        const query = connection.selectFrom(tIssue).select({ id: tIssue.id }).orderBy(expr)
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -680,9 +643,7 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         const expr = connection.rawFragment`${tIssue.title.allowWhen(true, 'raw-fragment gate')}`
-        const query = connection.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy(expr)
+        const query = connection.selectFrom(tIssue).select({ id: tIssue.id }).orderBy(expr)
 
         expect(isQueryAllowed(query)).toBe(true)
 
@@ -696,7 +657,8 @@ describe(ctx.label, () => {
         // before it ever reaches the value list — the arm the array-element tests
         // below cannot reach.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.id.allowWhen(false, 'in-list receiver gate blocks').in([1, 2]))
             .select({ id: tIssue.id })
 
@@ -718,7 +680,8 @@ describe(ctx.label, () => {
         // the public door that admits a value source among the members, and the
         // walk has to iterate the list to find the gate.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.id.inN(tIssue.number.allowWhen(false, 'in-list operand gate blocks'), 2))
             .select({ id: tIssue.id })
 
@@ -742,7 +705,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.id.inN(tIssue.number.allowWhen(true, 'in-list operand gate'), 2))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -765,7 +729,8 @@ describe(ctx.label, () => {
         // `colA.is(colB)` is NULL-safe equality, and the gate is on the OPERAND,
         // so the walk has to evaluate the right-hand side to see it.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.assigneeId.is(tIssue.parentId.allowWhen(false, 'is-operand gate blocks')))
             .select({ id: tIssue.id })
 
@@ -788,7 +753,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.assigneeId.is(tIssue.parentId.allowWhen(true, 'is-operand gate')))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -814,7 +780,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.priority.allowWhen(false, 'in-if-value receiver gate is never reached').inIfValue([]))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -833,10 +800,9 @@ describe(ctx.label, () => {
         // With the argument present the concatenation is not ignored, so the
         // closed gate on the receiver propagates.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
-            .select({
-                label: tIssue.title.allowWhen(false, 'concat-if-value gate blocks').concatIfValue(' [issue]'),
-            })
+        const query = connection.selectFrom(tIssue).select({
+            label: tIssue.title.allowWhen(false, 'concat-if-value gate blocks').concatIfValue(' [issue]'),
+        })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -858,7 +824,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 label: tIssue.title.allowWhen(true, 'concat-if-value gate').concatIfValue(' [issue]'),
@@ -884,13 +851,11 @@ describe(ctx.label, () => {
         // conjunction: receiver (open), operand 1 (a literal), and only then
         // operand 2.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                label: tIssue.title.replaceAllIfValue(
-                    'hero',
-                    tIssue.status.allowWhen(false, 'replace-all-if-value operand gate blocks'),
-                ),
+                label: tIssue.title.replaceAllIfValue('hero', tIssue.status.allowWhen(false, 'replace-all-if-value operand gate blocks')),
             })
 
         expect(isQueryAllowed(query)).toBe(false)
@@ -912,14 +877,12 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
+        const query = connection
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                label: tIssue.title.replaceAllIfValue(
-                    'hero',
-                    tIssue.status.allowWhen(true, 'replace-all-if-value operand gate'),
-                ),
+                label: tIssue.title.replaceAllIfValue('hero', tIssue.status.allowWhen(true, 'replace-all-if-value operand gate')),
             })
 
         expect(isQueryAllowed(query)).toBe(true)
@@ -933,7 +896,7 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{ id: number, label: string }>>>()
+        assertType<Exact<typeof rows, Array<{ id: number; label: string }>>>()
         expect(rows).toEqual(expected)
     })
 
@@ -941,8 +904,7 @@ describe(ctx.label, () => {
         // `.collate(...)` wraps the gated column; the walker recurses through
         // it and the render throws.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title.allowWhen(false, 'collate gate blocks').collate('BINARY') })
+        const query = connection.selectFrom(tIssue).select({ id: tIssue.id, title: tIssue.title.allowWhen(false, 'collate gate blocks').collate('BINARY') })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -958,8 +920,7 @@ describe(ctx.label, () => {
 
     test('as-optional-on-gated-column-fires-and-introspects-disallowed', async () => {
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
-            .select({ id: tIssue.id, title: tIssue.title.allowWhen(false, 'as-optional gate blocks').asOptional() })
+        const query = connection.selectFrom(tIssue).select({ id: tIssue.id, title: tIssue.title.allowWhen(false, 'as-optional gate blocks').asOptional() })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -984,7 +945,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(vProjectOverview)
+        const query = connection
+            .selectFrom(vProjectOverview)
             .where(vProjectOverview.organizationId.equals(2))
             .select({ id: vProjectOverview.id, name: vProjectOverview.nameUpper })
             .orderBy('id')

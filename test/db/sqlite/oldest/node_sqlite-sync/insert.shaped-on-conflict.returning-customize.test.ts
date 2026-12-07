@@ -20,7 +20,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('shaped-on-conflict-do-update-returning-object-with-customize-hooks', async () => {
         // The 4-way composition: shaped renamed `projectName` maps back to `name`
@@ -33,28 +35,33 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const row = sync(connection.insertInto(tProject)
-                .shapedAs({
-                    orgId:       'organizationId',
-                    projectName: 'name',
-                    projectSlug: 'slug',
-                })
-                .set({
-                    orgId:       1,
-                    projectName: 'ignored',
-                    projectSlug: 'mktg-site',
-                })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateSet({ projectName: 'Renamed via 4-way' })
-                .returning({
-                    id:   tProject.id,
-                    name: tProject.name,
-                    slug: tProject.slug,
-                })
-                .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
-                .executeInsertOne())
+            const row = sync(
+                connection
+                    .insertInto(tProject)
+                    .shapedAs({
+                        orgId: 'organizationId',
+                        projectName: 'name',
+                        projectSlug: 'slug',
+                    })
+                    .set({
+                        orgId: 1,
+                        projectName: 'ignored',
+                        projectSlug: 'mktg-site',
+                    })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateSet({ projectName: 'Renamed via 4-way' })
+                    .returning({
+                        id: tProject.id,
+                        name: tProject.name,
+                        slug: tProject.slug,
+                    })
+                    .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
+                    .executeInsertOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (organization_id, name, slug) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4 returning id as id, name as name, slug as slug"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert /*+ hint */ into project (organization_id, name, slug) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4 returning id as id, name as name, slug as slug"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -78,15 +85,20 @@ describe(ctx.label, () => {
         // the same value).
         ctx.mockNext({ num: 9999 })
         await ctx.withRollback(async () => {
-            const row = sync(ctx.conn.insertInto(tIssue)
-                .shapedAs({ pid: 'projectId', num: 'number', ttl: 'title', st: 'status', pr: 'priority', vc: 'viewCount' })
-                .setIfValue({ pid: 1, num: 9999, ttl: 'Shaped skip upsert', st: 'open', pr: 2, vc: null })
-                .onConflictOn(tIssue.projectId, tIssue.number)
-                .doNothing()
-                .returning({ num: tIssue.number })
-                .executeInsertNoneOrOne())
+            const row = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .shapedAs({ pid: 'projectId', num: 'number', ttl: 'title', st: 'status', pr: 'priority', vc: 'viewCount' })
+                    .setIfValue({ pid: 1, num: 9999, ttl: 'Shaped skip upsert', st: 'open', pr: 2, vc: null })
+                    .onConflictOn(tIssue.projectId, tIssue.number)
+                    .doNothing()
+                    .returning({ num: tIssue.number })
+                    .executeInsertNoneOrOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5) on conflict (project_id, number) do nothing returning number as num"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5) on conflict (project_id, number) do nothing returning number as num"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -100,5 +112,4 @@ describe(ctx.label, () => {
             expect(row).toEqual({ num: 9999 })
         })
     })
-
 })

@@ -18,7 +18,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('delete-allowing-no-where-removes-all-rows', async () => {
         // No WHERE at all: the sentence would be rejected by the regular
@@ -26,8 +28,7 @@ describe(ctx.label, () => {
         // through and every seeded issue is removed.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.deleteAllowingNoWhereFrom(tIssue)
-                .executeDelete())
+            const affected = sync(ctx.conn.deleteAllowingNoWhereFrom(tIssue).executeDelete())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -41,9 +42,7 @@ describe(ctx.label, () => {
         // WHERE is still valid and emits the predicate as usual.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.deleteAllowingNoWhereFrom(tIssue)
-                .where(tIssue.priority.greaterOrEqual(1))
-                .executeDelete())
+            const affected = sync(ctx.conn.deleteAllowingNoWhereFrom(tIssue).where(tIssue.priority.greaterOrEqual(1)).executeDelete())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where priority >= ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -62,9 +61,7 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         await ctx.withRollback(async () => {
             ctx.mockNext(expected)
-            const rows = sync(ctx.conn.deleteAllowingNoWhereFrom(tIssue)
-                .returning({ id: tIssue.id })
-                .executeDeleteMany())
+            const rows = sync(ctx.conn.deleteAllowingNoWhereFrom(tIssue).returning({ id: tIssue.id }).executeDeleteMany())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue returning id as id"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -73,5 +70,4 @@ describe(ctx.label, () => {
             expect(sorted).toEqual(expected)
         })
     })
-
 })

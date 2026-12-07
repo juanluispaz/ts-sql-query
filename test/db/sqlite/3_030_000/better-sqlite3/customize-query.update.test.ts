@@ -13,7 +13,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('customize-update-before-query-emits-leading-comment', async () => {
         // `beforeQuery` lands ahead of the UPDATE keyword - a marker
@@ -21,7 +23,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = await connection.update(tProject)
+            const affected = await connection
+                .update(tProject)
                 .set({ name: 'Marketing site (renamed)' })
                 .where(tProject.id.equals(1))
                 .customizeQuery({
@@ -46,7 +49,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = await connection.update(tIssue)
+            const affected = await connection
+                .update(tIssue)
                 .set({ status: 'closed' })
                 .where(tIssue.id.equals(1))
                 .customizeQuery({
@@ -71,13 +75,14 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = await connection.update(tProject)
+            const affected = await connection
+                .update(tProject)
                 .set({ name: 'Mobile app (v2)' })
                 .where(tProject.id.equals(1))
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterUpdateKeyword: connection.rawFragment`/*+ hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
                 .executeUpdate()
 
@@ -102,7 +107,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const row = await connection.update(tIssue)
+            const row = await connection
+                .update(tIssue)
                 .set({ title: 'Patched hero copy' })
                 .where(tIssue.id.equals(1))
                 .returning({ id: tIssue.id, title: tIssue.title })
@@ -130,7 +136,8 @@ describe(ctx.label, () => {
         ctx.mockNext('reviewed')
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const status = await connection.update(tIssue)
+            const status = await connection
+                .update(tIssue)
                 .set({ status: 'reviewed' })
                 .where(tIssue.id.equals(1))
                 .returningOneColumn(tIssue.status)
@@ -157,19 +164,22 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = await connection.update(tProject)
+            const affected = await connection
+                .update(tProject)
                 .from(tOrganization)
                 .set({ name: tOrganization.name })
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .where(tOrganization.id.equals(99999))
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterUpdateKeyword: connection.rawFragment`/*+ hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  update /*+ hint */ project set name = organization.name from organization where project.organization_id = organization.id and organization.id = ?1  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  update /*+ hint */ project set name = organization.name from organization where project.organization_id = organization.id and organization.id = ?1  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 99999,

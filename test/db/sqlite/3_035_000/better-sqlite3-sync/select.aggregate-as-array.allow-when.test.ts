@@ -13,21 +13,27 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('aggregate-as-array-allow-when-false-throws-on-build', async () => {
         // The throw fires when the query is built (`executeSelectOne`), not when the aggregate is made
         const connection = ctx.conn
         const tIssueLeftJoin = tIssue.forUseInLeftJoin()
-        const query = connection.selectFrom(tProject)
-            .leftJoin(tIssueLeftJoin).on(tIssueLeftJoin.projectId.equals(tProject.id))
+        const query = connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeftJoin)
+            .on(tIssueLeftJoin.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
-                id:     tProject.id,
-                issues: connection.aggregateAsArray({
-                    id:    tIssueLeftJoin.id,
-                    title: tIssueLeftJoin.title,
-                }).allowWhen(false, 'aggregate-as-array-gate-blocks'),
+                id: tProject.id,
+                issues: connection
+                    .aggregateAsArray({
+                        id: tIssueLeftJoin.id,
+                        title: tIssueLeftJoin.title,
+                    })
+                    .allowWhen(false, 'aggregate-as-array-gate-blocks'),
             })
             .groupBy('id')
 
@@ -47,13 +53,14 @@ describe(ctx.label, () => {
         // Same throw as the aggregate of objects
         const connection = ctx.conn
         const tIssueLeftJoin = tIssue.forUseInLeftJoin()
-        const query = connection.selectFrom(tProject)
-            .leftJoin(tIssueLeftJoin).on(tIssueLeftJoin.projectId.equals(tProject.id))
+        const query = connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeftJoin)
+            .on(tIssueLeftJoin.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
-                id:     tProject.id,
-                titles: connection.aggregateAsArrayOfOneColumn(tIssueLeftJoin.title)
-                    .allowWhen(false, 'aggregate-of-one-column-gate-blocks'),
+                id: tProject.id,
+                titles: connection.aggregateAsArrayOfOneColumn(tIssueLeftJoin.title).allowWhen(false, 'aggregate-of-one-column-gate-blocks'),
             })
             .groupBy('id')
 
@@ -75,30 +82,35 @@ describe(ctx.label, () => {
         const tIssueLeftJoin = tIssue.forUseInLeftJoin()
         const gatedTitles = () => connection.aggregateAsArrayOfOneColumn(tIssueLeftJoin.title).allowWhen(false, 'titles-gate-blocks')
 
-        const withEmptyArray = connection.selectFrom(tProject)
-            .leftJoin(tIssueLeftJoin).on(tIssueLeftJoin.projectId.equals(tProject.id))
+        const withEmptyArray = connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeftJoin)
+            .on(tIssueLeftJoin.projectId.equals(tProject.id))
             .select({ id: tProject.id, titles: gatedTitles().useEmptyArrayForNoValue() })
             .groupBy('id')
         expect(isQueryAllowed(withEmptyArray)).toBe(false)
         expect(() => withEmptyArray.query()).toThrow('titles-gate-blocks')
 
-        const optional = connection.selectFrom(tProject)
-            .leftJoin(tIssueLeftJoin).on(tIssueLeftJoin.projectId.equals(tProject.id))
+        const optional = connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeftJoin)
+            .on(tIssueLeftJoin.projectId.equals(tProject.id))
             .select({ id: tProject.id, titles: gatedTitles().asOptionalNonEmptyArray() })
             .groupBy('id')
         expect(isQueryAllowed(optional)).toBe(false)
         expect(() => optional.query()).toThrow('titles-gate-blocks')
 
-        const inline = connection.selectFrom(tProject)
-            .select({
-                id: tProject.id,
-                issues: connection.subSelectUsing(tProject).from(tIssue)
-                    .where(tIssue.projectId.equals(tProject.id))
-                    .select({ title: tIssue.title })
-                    .forUseAsInlineAggregatedArrayValue()
-                    .allowWhen(false, 'inline-gate-blocks')
-                    .useEmptyArrayForNoValue(),
-            })
+        const inline = connection.selectFrom(tProject).select({
+            id: tProject.id,
+            issues: connection
+                .subSelectUsing(tProject)
+                .from(tIssue)
+                .where(tIssue.projectId.equals(tProject.id))
+                .select({ title: tIssue.title })
+                .forUseAsInlineAggregatedArrayValue()
+                .allowWhen(false, 'inline-gate-blocks')
+                .useEmptyArrayForNoValue(),
+        })
         expect(isQueryAllowed(inline)).toBe(false)
         expect(() => inline.query()).toThrow('inline-gate-blocks')
     })
@@ -107,11 +119,14 @@ describe(ctx.label, () => {
         // A gate that allows doesn't lift an earlier one that blocks
         const connection = ctx.conn
         const tIssueLeftJoin = tIssue.forUseInLeftJoin()
-        const query = connection.selectFrom(tProject)
-            .leftJoin(tIssueLeftJoin).on(tIssueLeftJoin.projectId.equals(tProject.id))
+        const query = connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeftJoin)
+            .on(tIssueLeftJoin.projectId.equals(tProject.id))
             .select({
                 id: tProject.id,
-                titles: connection.aggregateAsArrayOfOneColumn(tIssueLeftJoin.title)
+                titles: connection
+                    .aggregateAsArrayOfOneColumn(tIssueLeftJoin.title)
                     .allowWhen(false, 'first-gate-blocks')
                     .allowWhen(true, 'second-gate-allows'),
             })
@@ -124,15 +139,20 @@ describe(ctx.label, () => {
         // `.onlyWhenOrNull(false)` replaces the aggregate by null; `.allowWhen(false, '...')` on that null still throws
         const connection = ctx.conn
         const tIssueLeftJoin = tIssue.forUseInLeftJoin()
-        const query = connection.selectFrom(tProject)
-            .leftJoin(tIssueLeftJoin).on(tIssueLeftJoin.projectId.equals(tProject.id))
+        const query = connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeftJoin)
+            .on(tIssueLeftJoin.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
-                id:     tProject.id,
-                issues: connection.aggregateAsArray({
-                    id:    tIssueLeftJoin.id,
-                    title: tIssueLeftJoin.title,
-                }).onlyWhenOrNull(false).allowWhen(false, 'null-aggregate-as-array-gate-blocks'),
+                id: tProject.id,
+                issues: connection
+                    .aggregateAsArray({
+                        id: tIssueLeftJoin.id,
+                        title: tIssueLeftJoin.title,
+                    })
+                    .onlyWhenOrNull(false)
+                    .allowWhen(false, 'null-aggregate-as-array-gate-blocks'),
             })
             .groupBy('id')
 
@@ -152,12 +172,15 @@ describe(ctx.label, () => {
         // Same shape as the object aggregate but for the one-column variant
         const connection = ctx.conn
         const tIssueLeftJoin = tIssue.forUseInLeftJoin()
-        const query = connection.selectFrom(tProject)
-            .leftJoin(tIssueLeftJoin).on(tIssueLeftJoin.projectId.equals(tProject.id))
+        const query = connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeftJoin)
+            .on(tIssueLeftJoin.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
-                id:     tProject.id,
-                titles: connection.aggregateAsArrayOfOneColumn(tIssueLeftJoin.title)
+                id: tProject.id,
+                titles: connection
+                    .aggregateAsArrayOfOneColumn(tIssueLeftJoin.title)
                     .onlyWhenOrNull(false)
                     .allowWhen(false, 'null-aggregate-of-one-column-gate-blocks'),
             })
@@ -179,20 +202,30 @@ describe(ctx.label, () => {
         // Favorable counterpart: open gate ⇒ the wrapper is transparent
         // and the aggregate renders identically to the ungated case.
         // The expected aggregated JSON shape pins that the aggregate is written as without the gate.
-        const expected = { id: 1, issues: [{ id: 1, title: 'Update hero copy' }, { id: 2, title: 'Redesign navbar' }] }
+        const expected = {
+            id: 1,
+            issues: [
+                { id: 1, title: 'Update hero copy' },
+                { id: 2, title: 'Redesign navbar' },
+            ],
+        }
         ctx.mockNext(expected)
         const connection = ctx.conn
         const tIssueLeftJoin = tIssue.forUseInLeftJoin()
 
-        const query = connection.selectFrom(tProject)
-            .leftJoin(tIssueLeftJoin).on(tIssueLeftJoin.projectId.equals(tProject.id))
+        const query = connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeftJoin)
+            .on(tIssueLeftJoin.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
-                id:     tProject.id,
-                issues: connection.aggregateAsArray({
-                    id:    tIssueLeftJoin.id,
-                    title: tIssueLeftJoin.title,
-                }).allowWhen(true, 'aggregate-as-array-gate-open'),
+                id: tProject.id,
+                issues: connection
+                    .aggregateAsArray({
+                        id: tIssueLeftJoin.id,
+                        title: tIssueLeftJoin.title,
+                    })
+                    .allowWhen(true, 'aggregate-as-array-gate-open'),
             })
             .groupBy('id')
 
@@ -211,13 +244,14 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const tIssueLeftJoin = tIssue.forUseInLeftJoin()
 
-        const query = connection.selectFrom(tProject)
-            .leftJoin(tIssueLeftJoin).on(tIssueLeftJoin.projectId.equals(tProject.id))
+        const query = connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeftJoin)
+            .on(tIssueLeftJoin.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
-                id:     tProject.id,
-                titles: connection.aggregateAsArrayOfOneColumn(tIssueLeftJoin.title)
-                    .allowWhen(true, 'aggregate-of-one-column-gate-open'),
+                id: tProject.id,
+                titles: connection.aggregateAsArrayOfOneColumn(tIssueLeftJoin.title).allowWhen(true, 'aggregate-of-one-column-gate-open'),
             })
             .groupBy('id')
 
@@ -239,15 +273,20 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const tIssueLeftJoin = tIssue.forUseInLeftJoin()
 
-        const query = connection.selectFrom(tProject)
-            .leftJoin(tIssueLeftJoin).on(tIssueLeftJoin.projectId.equals(tProject.id))
+        const query = connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeftJoin)
+            .on(tIssueLeftJoin.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
-                id:     tProject.id,
-                issues: connection.aggregateAsArray({
-                    id:    tIssueLeftJoin.id,
-                    title: tIssueLeftJoin.title,
-                }).onlyWhenOrNull(false).allowWhen(true, 'null-aggregate-as-array-gate-open'),
+                id: tProject.id,
+                issues: connection
+                    .aggregateAsArray({
+                        id: tIssueLeftJoin.id,
+                        title: tIssueLeftJoin.title,
+                    })
+                    .onlyWhenOrNull(false)
+                    .allowWhen(true, 'null-aggregate-as-array-gate-open'),
             })
             .groupBy('id')
 
@@ -265,12 +304,15 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const tIssueLeftJoin = tIssue.forUseInLeftJoin()
 
-        const query = connection.selectFrom(tProject)
-            .leftJoin(tIssueLeftJoin).on(tIssueLeftJoin.projectId.equals(tProject.id))
+        const query = connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeftJoin)
+            .on(tIssueLeftJoin.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
-                id:     tProject.id,
-                titles: connection.aggregateAsArrayOfOneColumn(tIssueLeftJoin.title)
+                id: tProject.id,
+                titles: connection
+                    .aggregateAsArrayOfOneColumn(tIssueLeftJoin.title)
                     .onlyWhenOrNull(false)
                     .allowWhen(true, 'null-aggregate-of-one-column-gate-open'),
             })
@@ -291,14 +333,17 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const projectIssues = connection.subSelectUsing(tProject).from(tIssue)
+        const projectIssues = connection
+            .subSelectUsing(tProject)
+            .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .select({ id: tIssue.id, title: tIssue.title })
             .forUseAsInlineAggregatedArrayValue()
             .onlyWhenOrNull(false)
             .allowWhen(true, 'null-inline-aggregate-gate-open')
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .where(tProject.id.in([2, 3]))
             .select({ id: tProject.id, issues: projectIssues })
             .orderBy('id')

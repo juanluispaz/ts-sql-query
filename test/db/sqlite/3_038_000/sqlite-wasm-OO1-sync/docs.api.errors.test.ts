@@ -8,7 +8,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:api-errors/catching-an-error', async () => {
         // The seed already has the issue 1 of the project 1: on a real database the unique constraint rejects the insert.
@@ -20,9 +22,11 @@ describe(ctx.label, () => {
         try {
             sync(connection.insertInto(tIssue).set({ projectId: 1, number: 1, title: 'x', status: 'open', priority: 1 }).executeInsert())
         } catch (error) {
-            if (error instanceof TsSqlQueryExecutionError
-                && error.errorReason.reason === 'SQL_CONSTRAINT_VIOLATED'
-                && error.errorReason.constraintType === 'unique') {
+            if (
+                error instanceof TsSqlQueryExecutionError &&
+                error.errorReason.reason === 'SQL_CONSTRAINT_VIOLATED' &&
+                error.errorReason.constraintType === 'unique'
+            ) {
                 rejectedByTheUniqueConstraint = true
             } else {
                 throw error

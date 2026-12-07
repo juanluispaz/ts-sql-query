@@ -14,7 +14,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('customize-delete-before-query-emits-leading-comment', async () => {
         // `beforeQuery` lands ahead of the DELETE keyword. Useful as
@@ -22,12 +24,15 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = sync(connection.deleteFrom(tProject)
-                .where(tProject.id.equals(9999))
-                .customizeQuery({
-                    beforeQuery: connection.rawFragment`/* op=purge */ `,
-                })
-                .executeDelete())
+            const affected = sync(
+                connection
+                    .deleteFrom(tProject)
+                    .where(tProject.id.equals(9999))
+                    .customizeQuery({
+                        beforeQuery: connection.rawFragment`/* op=purge */ `,
+                    })
+                    .executeDelete(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"/* op=purge */  delete from project where id = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -45,12 +50,15 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = sync(connection.deleteFrom(tIssue)
-                .where(tIssue.id.equals(99999))
-                .customizeQuery({
-                    afterQuery: connection.rawFragment` /* keyed-by ${tIssue.projectId} */`,
-                })
-                .executeDelete())
+            const affected = sync(
+                connection
+                    .deleteFrom(tIssue)
+                    .where(tIssue.id.equals(99999))
+                    .customizeQuery({
+                        afterQuery: connection.rawFragment` /* keyed-by ${tIssue.projectId} */`,
+                    })
+                    .executeDelete(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where id = ?1  /* keyed-by project_id */"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -68,14 +76,17 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = sync(connection.deleteFrom(tProject)
-                .where(tProject.id.equals(9999))
-                .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
-                    afterDeleteKeyword: connection.rawFragment`/*+ hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
-                })
-                .executeDelete())
+            const affected = sync(
+                connection
+                    .deleteFrom(tProject)
+                    .where(tProject.id.equals(9999))
+                    .customizeQuery({
+                        beforeQuery: connection.rawFragment`/* head */ `,
+                        afterDeleteKeyword: connection.rawFragment`/*+ hint */`,
+                        afterQuery: connection.rawFragment` /* tail */`,
+                    })
+                    .executeDelete(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  delete /*+ hint */ from project where id = ?1  /* tail */"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -97,11 +108,14 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const row = sync(connection.deleteFrom(tIssue)
-                .where(tIssue.id.equals(1))
-                .returning({ id: tIssue.id, title: tIssue.title })
-                .customizeQuery({ afterDeleteKeyword: connection.rawFragment`/*+ hint */` })
-                .executeDeleteOne())
+            const row = sync(
+                connection
+                    .deleteFrom(tIssue)
+                    .where(tIssue.id.equals(1))
+                    .returning({ id: tIssue.id, title: tIssue.title })
+                    .customizeQuery({ afterDeleteKeyword: connection.rawFragment`/*+ hint */` })
+                    .executeDeleteOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete /*+ hint */ from issue where id = ?1 returning id as id, title as title"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -123,11 +137,14 @@ describe(ctx.label, () => {
         ctx.mockNext('Update hero copy')
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const title = sync(connection.deleteFrom(tIssue)
-                .where(tIssue.id.equals(1))
-                .returningOneColumn(tIssue.title)
-                .customizeQuery({ afterDeleteKeyword: connection.rawFragment`/*+ hint */` })
-                .executeDeleteOne())
+            const title = sync(
+                connection
+                    .deleteFrom(tIssue)
+                    .where(tIssue.id.equals(1))
+                    .returningOneColumn(tIssue.title)
+                    .customizeQuery({ afterDeleteKeyword: connection.rawFragment`/*+ hint */` })
+                    .executeDeleteOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete /*+ hint */ from issue where id = ?1 returning title as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

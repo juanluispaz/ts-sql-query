@@ -14,7 +14,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error here. The equivalent shape on SQLite is a recursive CTE.
     /*

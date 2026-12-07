@@ -56,11 +56,7 @@ import { QueryExecutionSource, TsSqlQueryExecutionError, TsSqlError } from '#ts-
 // `errorContainer.error.attachAdditionalError(...)` call
 // would crash with "not a function" on the real-DB cells.
 function bodyError(message: string): TsSqlQueryExecutionError {
-    return new TsSqlQueryExecutionError(
-        new QueryExecutionSource('test-body'),
-        { reason: 'UNKNOWN' },
-        message,
-    )
+    return new TsSqlQueryExecutionError(new QueryExecutionSource('test-body'), { reason: 'UNKNOWN' }, message)
 }
 import { ctx } from './setup.js'
 import { tIssue } from '../../domain/connection.js'
@@ -69,7 +65,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('transaction-body-throw-wraps-with-transaction-source', async () => {
         // The base path: body throws a plain `Error`. `transaction(...)`
@@ -294,9 +292,11 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             try {
-                sync(connection.transaction(() => {
-                    throw bodyError('boom-sync-from-body')
-                }))
+                sync(
+                    connection.transaction(() => {
+                        throw bodyError('boom-sync-from-body')
+                    }),
+                )
             } catch (e) {
                 caught = e
             }
@@ -322,9 +322,11 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             try {
-                sync(connection.transaction(() => {
-                    throw bodyError('boom-sync-leaves-transaction-open')
-                }))
+                sync(
+                    connection.transaction(() => {
+                        throw bodyError('boom-sync-leaves-transaction-open')
+                    }),
+                )
             } catch {
                 // Which error surfaces is the sibling tests' contract, not this one's.
             }
@@ -346,9 +348,11 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             try {
-                sync(connection.transaction(() => {
-                    throw thrown
-                }))
+                sync(
+                    connection.transaction(() => {
+                        throw thrown
+                    }),
+                )
             } catch (e) {
                 caught = e
             }
@@ -450,8 +454,12 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             result = await connection.transaction(async () => {
-                connection.executeBeforeNextCommit(async () => { order.push('bc1') })
-                connection.executeBeforeNextCommit(() => { order.push('bc2') })
+                connection.executeBeforeNextCommit(async () => {
+                    order.push('bc1')
+                })
+                connection.executeBeforeNextCommit(() => {
+                    order.push('bc2')
+                })
                 return 'committed'
             })
         })
@@ -472,11 +480,19 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             try {
                 await connection.transaction(async () => {
-                    connection.executeAfterNextCommit(async () => { /* resolves */ })
-                    connection.executeAfterNextCommit(() => { throw new Error('ac-sync-throw-1') })
-                    connection.executeAfterNextCommit(() => { throw new Error('ac-sync-throw-2') })
+                    connection.executeAfterNextCommit(async () => {
+                        /* resolves */
+                    })
+                    connection.executeAfterNextCommit(() => {
+                        throw new Error('ac-sync-throw-1')
+                    })
+                    connection.executeAfterNextCommit(() => {
+                        throw new Error('ac-sync-throw-2')
+                    })
                 })
-            } catch (e) { caught = e }
+            } catch (e) {
+                caught = e
+            }
         })
 
         expect(caught).toBeInstanceOf(TsSqlQueryExecutionError)
@@ -508,9 +524,13 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             try {
                 await connection.transaction(async () => {
-                    connection.executeAfterNextCommit(async () => { throw preWrapped })
+                    connection.executeAfterNextCommit(async () => {
+                        throw preWrapped
+                    })
                 })
-            } catch (e) { caught = e }
+            } catch (e) {
+                caught = e
+            }
         })
 
         expect(caught).toBe(preWrapped)
@@ -535,10 +555,16 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             try {
                 await connection.transaction(async () => {
-                    connection.executeAfterNextCommit(async () => { /* resolves */ })
-                    connection.executeAfterNextCommit(async () => { throw preWrapped })
+                    connection.executeAfterNextCommit(async () => {
+                        /* resolves */
+                    })
+                    connection.executeAfterNextCommit(async () => {
+                        throw preWrapped
+                    })
                 })
-            } catch (e) { caught = e }
+            } catch (e) {
+                caught = e
+            }
         })
 
         expect(caught).toBe(preWrapped)
@@ -556,12 +582,20 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             try {
                 await connection.transaction(async () => {
-                    connection.executeAfterNextRollback(async () => { throw new Error('ar-async-1') })
-                    connection.executeAfterNextRollback(async () => { throw new Error('ar-async-2') })
-                    connection.executeAfterNextRollback(() => { throw new Error('ar-sync-3') })
+                    connection.executeAfterNextRollback(async () => {
+                        throw new Error('ar-async-1')
+                    })
+                    connection.executeAfterNextRollback(async () => {
+                        throw new Error('ar-async-2')
+                    })
+                    connection.executeAfterNextRollback(() => {
+                        throw new Error('ar-sync-3')
+                    })
                     throw bodyError('boom-from-body')
                 })
-            } catch (e) { caught = e }
+            } catch (e) {
+                caught = e
+            }
         })
 
         expect(caught).toBeInstanceOf(TsSqlQueryExecutionError)
@@ -573,7 +607,7 @@ describe(ctx.label, () => {
             // hook, chained-async hook, chained-sync hook), so breaking any single
             // attach drops this count below 3.
             const withTxError = (caught.additionalErrors ?? []).filter(
-                (e): e is TsSqlQueryExecutionError => e instanceof TsSqlQueryExecutionError && e.transactionError !== undefined
+                (e): e is TsSqlQueryExecutionError => e instanceof TsSqlQueryExecutionError && e.transactionError !== undefined,
             )
             expect(withTxError).toHaveLength(3)
             for (const e of withTxError) {
@@ -592,10 +626,15 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             try {
-                sync(connection.transaction(() => connection.selectFrom(tIssue)
-                    .where(tIssue.id.equals(1))
-                    .select({ id: tIssue.id, title: tIssue.title.allowWhen(false, 'titles are restricted') })
-                    .executeSelectMany()))
+                sync(
+                    connection.transaction(() =>
+                        connection
+                            .selectFrom(tIssue)
+                            .where(tIssue.id.equals(1))
+                            .select({ id: tIssue.id, title: tIssue.title.allowWhen(false, 'titles are restricted') })
+                            .executeSelectMany(),
+                    ),
+                )
             } catch (e) {
                 caught = e
             }

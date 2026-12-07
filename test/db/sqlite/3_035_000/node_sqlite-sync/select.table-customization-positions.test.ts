@@ -28,7 +28,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('table-customization: wrapper as left-join target widens columns', async () => {
         // The customized organization is the OPTIONAL side of a left join
@@ -45,19 +47,25 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const tOrgCustom = ctx.conn.withSqlHint(tOrganization, 'tOrgCustomLeftJoin').forUseInLeftJoin()
 
-        const rows = sync(ctx.conn.selectFrom(tProject)
-            .leftJoin(tOrgCustom).on(tOrgCustom.id.equals(tProject.organizationId))
-            .where(tProject.organizationId.equals(1))
-            .select({
-                projectName: tProject.name,
-                orgName:     tOrgCustom.name,
-            })
-            .orderBy('projectName')
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProject)
+                .leftJoin(tOrgCustom)
+                .on(tOrgCustom.id.equals(tProject.organizationId))
+                .where(tProject.organizationId.equals(1))
+                .select({
+                    projectName: tProject.name,
+                    orgName: tOrgCustom.name,
+                })
+                .orderBy('projectName')
+                .executeSelectMany(),
+        )
 
         // The `/*+ hint */` customization template survives
         // `forUseInLeftJoin()` and renders on the joined (customized) side.
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.name as projectName, organization.name as orgName from project left join /*+ hint */ organization  on organization.id = project.organization_id where project.organization_id = ?1 order by projectName"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.name as projectName, organization.name as orgName from project left join /*+ hint */ organization  on organization.id = project.organization_id where project.organization_id = ?1 order by projectName"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -76,10 +84,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const tOrgCustom = ctx.conn.withSqlHint(tOrganization, 'tOrgCustomAlias').as('o')
 
-        const rows = sync(ctx.conn.selectFrom(tOrgCustom)
-            .where(tOrgCustom.id.equals(1))
-            .select({ orgName: tOrgCustom.name })
-            .executeSelectMany())
+        const rows = sync(ctx.conn.selectFrom(tOrgCustom).where(tOrgCustom.id.equals(1)).select({ orgName: tOrgCustom.name }).executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select o.name as orgName from /*+ hint */ organization as o where o.id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -96,27 +101,18 @@ describe(ctx.label, () => {
         // UNION; the second arm is a plain project name. The hint comment
         // renders only in the first (customized) branch. Both arms project
         // a single `label` column.
-        const expected = [
-            { label: 'Acme Corp' },
-            { label: 'Globex Ltd' },
-            { label: 'Internal tools' },
-            { label: 'Marketing site' },
-        ]
+        const expected = [{ label: 'Acme Corp' }, { label: 'Globex Ltd' }, { label: 'Internal tools' }, { label: 'Marketing site' }]
         ctx.mockNext(expected)
         const tOrgCustom = ctx.conn.withSqlHint(tOrganization, 'tOrgCustomCompound')
 
-        const orgNames = ctx.conn.selectFrom(tOrgCustom)
-            .select({ label: tOrgCustom.name })
-        const projectNames = ctx.conn.selectFrom(tProject)
-            .where(tProject.organizationId.equals(1))
-            .select({ label: tProject.name })
+        const orgNames = ctx.conn.selectFrom(tOrgCustom).select({ label: tOrgCustom.name })
+        const projectNames = ctx.conn.selectFrom(tProject).where(tProject.organizationId.equals(1)).select({ label: tProject.name })
 
-        const rows = sync(orgNames
-            .union(projectNames)
-            .orderBy('label')
-            .executeSelectMany())
+        const rows = sync(orgNames.union(projectNames).orderBy('label').executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as label from /*+ hint */ organization  union select name as label from project where organization_id = ?1 order by label"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select name as label from /*+ hint */ organization  union select name as label from project where organization_id = ?1 order by label"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -131,14 +127,11 @@ describe(ctx.label, () => {
         // table — the hint comment renders in the table position of the
         // UPDATE statement. Renames org 1, verifies, all inside a rollback.
         const renamedOrg = { id: 1, name: 'Acme Renamed' }
-        ctx.mockNext(1)            // affected rows from the UPDATE
-        ctx.mockNext(renamedOrg)   // row from the verification SELECT
+        ctx.mockNext(1) // affected rows from the UPDATE
+        ctx.mockNext(renamedOrg) // row from the verification SELECT
         await ctx.withRollback(async () => {
             const tOrgCustom = ctx.conn.withSqlHint(tOrganization, 'tOrgCustomUpdate')
-            const affected = sync(ctx.conn.update(tOrgCustom)
-                .set({ name: 'Acme Renamed' })
-                .where(tOrgCustom.id.equals(1))
-                .executeUpdate())
+            const affected = sync(ctx.conn.update(tOrgCustom).set({ name: 'Acme Renamed' }).where(tOrgCustom.id.equals(1)).executeUpdate())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update /*+ hint */ organization  set name = ?1 where id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -149,10 +142,13 @@ describe(ctx.label, () => {
             `)
             expect(affected).toBe(1)
 
-            const row = sync(ctx.conn.selectFrom(tOrganization)
-                .where(tOrganization.id.equals(1))
-                .select({ id: tOrganization.id, name: tOrganization.name })
-                .executeSelectOne())
+            const row = sync(
+                ctx.conn
+                    .selectFrom(tOrganization)
+                    .where(tOrganization.id.equals(1))
+                    .select({ id: tOrganization.id, name: tOrganization.name })
+                    .executeSelectOne(),
+            )
             expect(row).toEqual(renamedOrg)
         })
     })
@@ -163,17 +159,13 @@ describe(ctx.label, () => {
         // DELETE statement. Insert a throwaway org with a unique name, then
         // delete it BY THAT NAME so the WHERE param is a deterministic
         // literal on both mock and real cells. All inside a rollback.
-        ctx.mockNext(1)  // affected rows from the setup INSERT
-        ctx.mockNext(1)  // affected rows from the DELETE
+        ctx.mockNext(1) // affected rows from the setup INSERT
+        ctx.mockNext(1) // affected rows from the DELETE
         await ctx.withRollback(async () => {
-            sync(ctx.conn.insertInto(tOrganization)
-                .set({ name: 'Throwaway org', plan: 'free' })
-                .executeInsert())
+            sync(ctx.conn.insertInto(tOrganization).set({ name: 'Throwaway org', plan: 'free' }).executeInsert())
 
             const tOrgCustom = ctx.conn.withSqlHint(tOrganization, 'tOrgCustomDelete')
-            const affected = sync(ctx.conn.deleteFrom(tOrgCustom)
-                .where(tOrgCustom.name.equals('Throwaway org'))
-                .executeDelete())
+            const affected = sync(ctx.conn.deleteFrom(tOrgCustom).where(tOrgCustom.name.equals('Throwaway org')).executeDelete())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from /*+ hint */ organization  where name = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

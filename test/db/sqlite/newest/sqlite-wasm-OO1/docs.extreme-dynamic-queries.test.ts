@@ -10,7 +10,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:extreme-dynamic-queries/a-filter-as-data', async () => {
         const expected = [{ id: 1, name: 'Marketing site', slug: 'mktg-site' }]
@@ -19,33 +21,37 @@ describe(ctx.label, () => {
 
         // doc-start
         const filter = {
-            or: [
-                { name: { startsWithInsensitive: 'Mark' } },
-                { slug: { containsInsensitive: 'mktg' } }
-            ]
+            or: [{ name: { startsWithInsensitive: 'Mark' } }, { slug: { containsInsensitive: 'mktg' } }],
         }
 
-        const projects = await connection.selectFrom(tProject)
-            .where(connection.dynamicConditionFor({
-                name: tProject.name,
-                slug: tProject.slug
-            }).withValues(filter))
+        const projects = await connection
+            .selectFrom(tProject)
+            .where(
+                connection
+                    .dynamicConditionFor({
+                        name: tProject.name,
+                        slug: tProject.slug,
+                    })
+                    .withValues(filter),
+            )
             .select({
                 id: tProject.id,
                 name: tProject.name,
-                slug: tProject.slug
+                slug: tProject.slug,
             })
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, slug as slug from project where lower(name) like lower(?1 || '%') escape '\\' or lower(slug) like lower('%' || ?2 || '%') escape '\\'"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name, slug as slug from project where lower(name) like lower(?1 || '%') escape '\\' or lower(slug) like lower('%' || ?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "Mark",
             "mktg",
           ]
         `)
-        assertType<Exact<typeof projects, Array<{ id: number, name: string, slug: string }>>>()
+        assertType<Exact<typeof projects, Array<{ id: number; name: string; slug: string }>>>()
         expect(projects).toEqual(expected)
     })
 
@@ -58,10 +64,11 @@ describe(ctx.label, () => {
         const availableFields = {
             id: tIssue.id,
             title: tIssue.title,
-            status: tIssue.status
+            status: tIssue.status,
         }
 
-        const issues = await connection.selectFrom(tIssue)
+        const issues = await connection
+            .selectFrom(tIssue)
             .select(dynamicPickPaths(availableFields, ['title'], ['id']))
             .where(tIssue.id.equals(2))
             .executeSelectMany()
@@ -73,7 +80,7 @@ describe(ctx.label, () => {
             2,
           ]
         `)
-        assertType<Exact<typeof issues, Array<{ id: number, title?: string, status?: string }>>>()
+        assertType<Exact<typeof issues, Array<{ id: number; title?: string; status?: string }>>>()
         expect(issues).toEqual(expected)
     })
 })

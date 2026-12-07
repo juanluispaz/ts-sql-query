@@ -26,7 +26,9 @@ function timesInTheStack(e: unknown, text: string) {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('an-error-of-the-body-has-the-source-of-the-transaction', () => {
         const caught = rejectionOf(() => ctx.conn.transaction(() => (ctx.conn.deleteFrom(tIssue) as any).executeDelete()))

@@ -13,7 +13,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('select-by-adapter-scaled-provided-primary-key-round-trips', async () => {
         // The WHERE operand on the adapter PK scales (logical 10 -> stored 100),
@@ -21,10 +23,13 @@ describe(ctx.label, () => {
         // has no adapter and passes through.
         const expected = { invoiceNo: 10, total: 500 }
         ctx.mockNext({ invoiceNo: 100, total: 500 })
-        const row = sync(ctx.conn.selectFrom(tInvoice)
-            .where(tInvoice.invoiceNo.equals(10))
-            .select({ invoiceNo: tInvoice.invoiceNo, total: tInvoice.total })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tInvoice)
+                .where(tInvoice.invoiceNo.equals(10))
+                .select({ invoiceNo: tInvoice.invoiceNo, total: tInvoice.total })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select invoice_no as invoiceNo, total as total from invoice where invoice_no = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -41,9 +46,7 @@ describe(ctx.label, () => {
         // invoiceNo 30 binds the scaled param 300; total passes through.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = sync(ctx.conn.insertInto(tInvoice)
-                .values({ invoiceNo: 30, total: 750 })
-                .executeInsert())
+            const affected = sync(ctx.conn.insertInto(tInvoice).values({ invoiceNo: 30, total: 750 }).executeInsert())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into invoice (invoice_no, total) values (?1, ?2)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -57,10 +60,7 @@ describe(ctx.label, () => {
                 expect(typeof affected).toBe('number')
                 // The stored invoice_no is 300; reading it back through the
                 // adapter resolves the row by logical invoiceNo 30.
-                const back = sync(ctx.conn.selectFrom(tInvoice)
-                    .where(tInvoice.invoiceNo.equals(30))
-                    .selectOneColumn(tInvoice.total)
-                    .executeSelectOne())
+                const back = sync(ctx.conn.selectFrom(tInvoice).where(tInvoice.invoiceNo.equals(30)).selectOneColumn(tInvoice.total).executeSelectOne())
                 expect(back).toBe(750)
             } else {
                 expect(affected).toBe(1)
@@ -75,12 +75,17 @@ describe(ctx.label, () => {
         const expected = { invoiceNo: 40, total: 900 }
         ctx.mockNext({ invoiceNo: 400, total: 900 })
         await ctx.withRollback(async () => {
-            const row = sync(ctx.conn.insertInto(tInvoice)
-                .values({ invoiceNo: 40, total: 900 })
-                .returning({ invoiceNo: tInvoice.invoiceNo, total: tInvoice.total })
-                .executeInsertOne())
+            const row = sync(
+                ctx.conn
+                    .insertInto(tInvoice)
+                    .values({ invoiceNo: 40, total: 900 })
+                    .returning({ invoiceNo: tInvoice.invoiceNo, total: tInvoice.total })
+                    .executeInsertOne(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into invoice (invoice_no, total) values (?1, ?2) returning invoice_no as invoiceNo, total as total"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into invoice (invoice_no, total) values (?1, ?2) returning invoice_no as invoiceNo, total as total"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 400,

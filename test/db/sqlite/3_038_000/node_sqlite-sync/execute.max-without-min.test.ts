@@ -8,12 +8,16 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('execute-update-with-only-a-maximum-fails-when-exceeded', async () => {
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            expect(() => sync(ctx.conn.update(tIssue).set({ status: 'z' }).where(tIssue.id.greaterThan(0)).executeUpdate(undefined, 1))).toThrow('MAXIMUM_ROWS_EXCEEDED')
+            expect(() => sync(ctx.conn.update(tIssue).set({ status: 'z' }).where(tIssue.id.greaterThan(0)).executeUpdate(undefined, 1))).toThrow(
+                'MAXIMUM_ROWS_EXCEEDED',
+            )
         })
     })
 
@@ -35,12 +39,17 @@ describe(ctx.label, () => {
     test('execute-insert-with-only-a-maximum-fails-when-exceeded', async () => {
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            expect(() => sync(ctx.conn.insertInto(tIssue)
-                .values([
-                    { projectId: 1, number: 100, title: 'a', status: 'open', priority: 1 },
-                    { projectId: 1, number: 101, title: 'b', status: 'open', priority: 1 },
-                ])
-                .executeInsert(undefined, 1))).toThrow('MAXIMUM_ROWS_EXCEEDED')
+            expect(() =>
+                sync(
+                    ctx.conn
+                        .insertInto(tIssue)
+                        .values([
+                            { projectId: 1, number: 100, title: 'a', status: 'open', priority: 1 },
+                            { projectId: 1, number: 101, title: 'b', status: 'open', priority: 1 },
+                        ])
+                        .executeInsert(undefined, 1),
+                ),
+            ).toThrow('MAXIMUM_ROWS_EXCEEDED')
         })
     })
 })

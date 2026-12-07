@@ -28,24 +28,31 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('marshalling/bigint-insert-select-roundtrip', async () => {
         await ctx.withRollback(async () => {
             ctx.mockNext(501) // mocked new id; real DB assigns its own
-            const newId = sync(ctx.conn.insertInto(tIssue)
-                .values({
-                    projectId: 1,
-                    number:    9002,
-                    title:     'Bigint counter',
-                    status:    'open',
-                    priority:  2,
-                    viewCount: 1500n,
-                })
-                .returningLastInsertedId()
-                .executeInsert())
+            const newId = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values({
+                        projectId: 1,
+                        number: 9002,
+                        title: 'Bigint counter',
+                        status: 'open',
+                        priority: 2,
+                        viewCount: 1500n,
+                    })
+                    .returningLastInsertedId()
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority, view_count) values (?1, ?2, ?3, ?4, ?5, ?6) returning id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority, view_count) values (?1, ?2, ?3, ?4, ?5, ?6) returning id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -59,10 +66,9 @@ describe(ctx.label, () => {
 
             const expected = { id: newId, views: 1500n }
             ctx.mockNext(expected)
-            const row = sync(ctx.conn.selectFrom(tIssue)
-                .where(tIssue.number.equals(9002))
-                .select({ id: tIssue.id, views: tIssue.viewCount })
-                .executeSelectOne())
+            const row = sync(
+                ctx.conn.selectFrom(tIssue).where(tIssue.number.equals(9002)).select({ id: tIssue.id, views: tIssue.viewCount }).executeSelectOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, view_count as views from issue where number = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -78,19 +84,24 @@ describe(ctx.label, () => {
     test('marshalling/double-insert-select-roundtrip', async () => {
         await ctx.withRollback(async () => {
             ctx.mockNext(502) // mocked new id; real DB assigns its own
-            const newId = sync(ctx.conn.insertInto(tIssue)
-                .values({
-                    projectId:      1,
-                    number:         9003,
-                    title:          'Telemetry spike',
-                    status:         'open',
-                    priority:       2,
-                    estimatedHours: 4.5,
-                })
-                .returningLastInsertedId()
-                .executeInsert())
+            const newId = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values({
+                        projectId: 1,
+                        number: 9003,
+                        title: 'Telemetry spike',
+                        status: 'open',
+                        priority: 2,
+                        estimatedHours: 4.5,
+                    })
+                    .returningLastInsertedId()
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority, estimated_hours) values (?1, ?2, ?3, ?4, ?5, ?6) returning id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority, estimated_hours) values (?1, ?2, ?3, ?4, ?5, ?6) returning id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -104,10 +115,9 @@ describe(ctx.label, () => {
 
             const expected = { id: newId, hours: 4.5 }
             ctx.mockNext(expected)
-            const row = sync(ctx.conn.selectFrom(tIssue)
-                .where(tIssue.number.equals(9003))
-                .select({ id: tIssue.id, hours: tIssue.estimatedHours })
-                .executeSelectOne())
+            const row = sync(
+                ctx.conn.selectFrom(tIssue).where(tIssue.number.equals(9003)).select({ id: tIssue.id, hours: tIssue.estimatedHours }).executeSelectOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, estimated_hours as hours from issue where number = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -124,19 +134,24 @@ describe(ctx.label, () => {
         const ref = '0a8f9c1e-1111-4222-8333-444455556666'
         await ctx.withRollback(async () => {
             ctx.mockNext(503) // mocked new id; real DB assigns its own
-            const newId = sync(ctx.conn.insertInto(tIssue)
-                .values({
-                    projectId:   1,
-                    number:      9004,
-                    title:       'External ref',
-                    status:      'open',
-                    priority:    2,
-                    externalRef: ref,
-                })
-                .returningLastInsertedId()
-                .executeInsert())
+            const newId = sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values({
+                        projectId: 1,
+                        number: 9004,
+                        title: 'External ref',
+                        status: 'open',
+                        priority: 2,
+                        externalRef: ref,
+                    })
+                    .returningLastInsertedId()
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority, external_ref) values (?1, ?2, ?3, ?4, ?5, ?6) returning id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority, external_ref) values (?1, ?2, ?3, ?4, ?5, ?6) returning id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -150,10 +165,9 @@ describe(ctx.label, () => {
 
             const expected = { id: newId, ref }
             ctx.mockNext(expected)
-            const row = sync(ctx.conn.selectFrom(tIssue)
-                .where(tIssue.number.equals(9004))
-                .select({ id: tIssue.id, ref: tIssue.externalRef })
-                .executeSelectOne())
+            const row = sync(
+                ctx.conn.selectFrom(tIssue).where(tIssue.number.equals(9004)).select({ id: tIssue.id, ref: tIssue.externalRef }).executeSelectOne(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, external_ref as ref from issue where number = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -181,10 +195,7 @@ describe(ctx.label, () => {
             ctx.mockNext({ views: 9007199254740996 })
             let err: unknown
             try {
-                sync(ctx.conn.selectFrom(tIssue)
-                    .where(tIssue.id.equals(1))
-                    .select({ views: tIssue.viewCount })
-                    .executeSelectOne())
+                sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ views: tIssue.viewCount }).executeSelectOne())
             } catch (e) {
                 err = e
             }
@@ -205,10 +216,7 @@ describe(ctx.label, () => {
             sync(ctx.conn.update(tIssue).set({ estimatedHours: 1.5e-8 }).where(tIssue.id.equals(1)).executeUpdate())
 
             ctx.mockNext({ hours: 1.5e-8 })
-            const row = sync(ctx.conn.selectFrom(tIssue)
-                .where(tIssue.id.equals(1))
-                .select({ hours: tIssue.estimatedHours })
-                .executeSelectOne())
+            const row = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ hours: tIssue.estimatedHours }).executeSelectOne())
             assertType<Exact<typeof row, { hours?: number }>>()
             expect(row.hours).toBe(1.5e-8)
         })
@@ -228,14 +236,29 @@ describe(ctx.label, () => {
             ctx.mockNext(1)
             sync(ctx.conn.update(tIssue).set({ estimatedHours: -1.5e-130 }).where(tIssue.id.equals(4)).executeUpdate())
 
-            ctx.mockNext([{ id: 1, hours: 1e300, value: 1e300, small: 1.2345678901234567e-120 }, { id: 2, hours: -2.5e-300, value: 1e300, small: 1.2345678901234567e-120 }, { id: 3, hours: 1.5e-130, value: 1e300, small: 1.2345678901234567e-120 }, { id: 4, hours: -1.5e-130, value: 1e300, small: 1.2345678901234567e-120 }])
-            const rows = sync(ctx.conn.selectFrom(tIssue)
-                .where(tIssue.estimatedHours.in([1e300, -2.5e-300, 1.5e-130, -1.5e-130]))
-                .select({ id: tIssue.id, hours: tIssue.estimatedHours, value: ctx.conn.const(1e300, 'double'), small: ctx.conn.const(1.2345678901234567e-120, 'double') })
-                .orderBy('id')
-                .executeSelectMany())
+            ctx.mockNext([
+                { id: 1, hours: 1e300, value: 1e300, small: 1.2345678901234567e-120 },
+                { id: 2, hours: -2.5e-300, value: 1e300, small: 1.2345678901234567e-120 },
+                { id: 3, hours: 1.5e-130, value: 1e300, small: 1.2345678901234567e-120 },
+                { id: 4, hours: -1.5e-130, value: 1e300, small: 1.2345678901234567e-120 },
+            ])
+            const rows = sync(
+                ctx.conn
+                    .selectFrom(tIssue)
+                    .where(tIssue.estimatedHours.in([1e300, -2.5e-300, 1.5e-130, -1.5e-130]))
+                    .select({
+                        id: tIssue.id,
+                        hours: tIssue.estimatedHours,
+                        value: ctx.conn.const(1e300, 'double'),
+                        small: ctx.conn.const(1.2345678901234567e-120, 'double'),
+                    })
+                    .orderBy('id')
+                    .executeSelectMany(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, estimated_hours as hours, ?1 as value, ?2 as small from issue where estimated_hours in (?3, ?4, ?5, ?6) order by id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, estimated_hours as hours, ?1 as value, ?2 as small from issue where estimated_hours in (?3, ?4, ?5, ?6) order by id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1e+300,
@@ -247,7 +270,12 @@ describe(ctx.label, () => {
               ]
             `)
             assertType<Exact<typeof rows, Array<{ id: number; hours?: number; value: number; small: number }>>>()
-            expect(rows).toEqual([{ id: 1, hours: 1e300, value: 1e300, small: 1.2345678901234567e-120 }, { id: 2, hours: -2.5e-300, value: 1e300, small: 1.2345678901234567e-120 }, { id: 3, hours: 1.5e-130, value: 1e300, small: 1.2345678901234567e-120 }, { id: 4, hours: -1.5e-130, value: 1e300, small: 1.2345678901234567e-120 }])
+            expect(rows).toEqual([
+                { id: 1, hours: 1e300, value: 1e300, small: 1.2345678901234567e-120 },
+                { id: 2, hours: -2.5e-300, value: 1e300, small: 1.2345678901234567e-120 },
+                { id: 3, hours: 1.5e-130, value: 1e300, small: 1.2345678901234567e-120 },
+                { id: 4, hours: -1.5e-130, value: 1e300, small: 1.2345678901234567e-120 },
+            ])
         })
     })
 
@@ -268,10 +296,13 @@ describe(ctx.label, () => {
     // both modes.
     async function clockIn(milliseconds: number) {
         ctx.mockNext(1)
-        return sync(ctx.conn.update(tIssueWorklog)
-            .set({ startedAt: new Date(Date.UTC(1970, 0, 1, 9, 15, 0, milliseconds)) })
-            .where(tIssueWorklog.id.equals(1))
-            .executeUpdate())
+        return sync(
+            ctx.conn
+                .update(tIssueWorklog)
+                .set({ startedAt: new Date(Date.UTC(1970, 0, 1, 9, 15, 0, milliseconds)) })
+                .where(tIssueWorklog.id.equals(1))
+                .executeUpdate(),
+        )
     }
 
     test('marshalling/localtime-milliseconds-three-digits', async () => {

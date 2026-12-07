@@ -44,12 +44,15 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('allow-when/plain-before-query-hook-gated-closed-reports-disallowed-and-blocks-build', async () => {
         // `beforeQuery` is spliced ahead of the whole statement.
         const connection = ctx.conn
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
             .customizeQuery({
                 beforeQuery: connection.rawFragment`/* head ${tProject.slug.disallowWhen(true, 'plain before-query gate blocks')} */ `,
@@ -70,7 +73,8 @@ describe(ctx.label, () => {
     test('allow-when/plain-after-select-keyword-hook-gated-closed-reports-disallowed-and-blocks-build', async () => {
         // `afterSelectKeyword` splices right after the `select` keyword.
         const connection = ctx.conn
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
             .customizeQuery({
                 afterSelectKeyword: connection.rawFragment`/* hint ${tProject.slug.disallowWhen(true, 'plain after-select-keyword gate blocks')} */`,
@@ -91,7 +95,8 @@ describe(ctx.label, () => {
     test('allow-when/plain-before-columns-hook-gated-closed-reports-disallowed-and-blocks-build', async () => {
         // `beforeColumns` splices between the select keyword and the projection.
         const connection = ctx.conn
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
             .customizeQuery({
                 beforeColumns: connection.rawFragment`/* cols ${tProject.slug.disallowWhen(true, 'plain before-columns gate blocks')} */ `,
@@ -115,7 +120,8 @@ describe(ctx.label, () => {
         // column inside the partition expression is exactly what the gate exists
         // to stop.
         const connection = ctx.conn
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
             .customizeQuery({
                 customWindow: connection.rawFragment`w1 as (partition by ${tProject.organizationId.disallowWhen(true, 'plain custom-window gate blocks')})`,
@@ -138,7 +144,8 @@ describe(ctx.label, () => {
         // dialect keeps that no-ordering branch — so the gate is reachable on the
         // bare shape.
         const connection = ctx.conn
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
             .customizeQuery({
                 beforeOrderByItems: connection.rawFragment`${tProject.organizationId.disallowWhen(true, 'plain before-order-by-items gate blocks')} asc`,
@@ -159,7 +166,8 @@ describe(ctx.label, () => {
     test('allow-when/plain-after-query-hook-gated-closed-reports-disallowed-and-blocks-build', async () => {
         // `afterQuery` is appended past limit/offset, the last statement slot.
         const connection = ctx.conn
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
             .customizeQuery({
                 afterQuery: connection.rawFragment` /* tail ${tProject.slug.disallowWhen(true, 'plain after-query gate blocks')} */`,
@@ -182,7 +190,8 @@ describe(ctx.label, () => {
         // as a CTE, so the walker reaches it from the OUTER query via the with-view
         // and both observables live on the outer query.
         const connection = ctx.conn
-        const openIssues = connection.selectFrom(tIssue)
+        const openIssues = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('open'))
             .select({ id: tIssue.id, projectId: tIssue.projectId })
             .customizeQuery({
@@ -190,8 +199,7 @@ describe(ctx.label, () => {
             })
             .forUseInQueryAs('open_issues')
 
-        const query = connection.selectFrom(openIssues)
-            .select({ id: openIssues.id })
+        const query = connection.selectFrom(openIssues).select({ id: openIssues.id })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -208,7 +216,8 @@ describe(ctx.label, () => {
     test('allow-when/plain-after-with-query-hook-gated-closed-in-cte-reports-disallowed-and-blocks-build', async () => {
         // The closing with-hook, which renders after the CTE's parens.
         const connection = ctx.conn
-        const openIssues = connection.selectFrom(tIssue)
+        const openIssues = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('open'))
             .select({ id: tIssue.id, projectId: tIssue.projectId })
             .customizeQuery({
@@ -216,8 +225,7 @@ describe(ctx.label, () => {
             })
             .forUseInQueryAs('open_issues')
 
-        const query = connection.selectFrom(openIssues)
-            .select({ id: openIssues.id })
+        const query = connection.selectFrom(openIssues).select({ id: openIssues.id })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -245,12 +253,10 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
-            .union(
-                connection.selectFrom(tIssue)
-                    .select({ id: tIssue.id }),
-            )
+            .union(connection.selectFrom(tIssue).select({ id: tIssue.id }))
             .orderBy('id')
             .customizeQuery({
                 beforeWithQuery: connection.rawFragment`/* with-head ${connection.const('mktg-site', 'string').disallowWhen(false, 'compound before-with-query gate open')} */ `,
@@ -274,21 +280,17 @@ describe(ctx.label, () => {
         // with-hooks DO render, so here the renderer agrees with the walker and the
         // build refuses.
         const connection = ctx.conn
-        const combined = connection.selectFrom(tProject)
+        const combined = connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id })
-            .union(
-                connection.selectFrom(tProject)
-                    .where(tProject.id.equals(2))
-                    .select({ id: tProject.id }),
-            )
+            .union(connection.selectFrom(tProject).where(tProject.id.equals(2)).select({ id: tProject.id }))
             .customizeQuery({
                 beforeWithQuery: connection.rawFragment`/* with-head ${connection.const('mktg-site', 'string').disallowWhen(true, 'compound before-with-query gate blocks')} */ `,
             })
             .forUseInQueryAs('combined')
 
-        const query = connection.selectFrom(combined)
-            .select({ id: combined.id })
+        const query = connection.selectFrom(combined).select({ id: combined.id })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -306,12 +308,10 @@ describe(ctx.label, () => {
         // `beforeQuery` on a compound renders ahead of the whole
         // `select … union select …`, so both observables are available on the root.
         const connection = ctx.conn
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
-            .union(
-                connection.selectFrom(tIssue)
-                    .select({ id: tIssue.id }),
-            )
+            .union(connection.selectFrom(tIssue).select({ id: tIssue.id }))
             .customizeQuery({
                 beforeQuery: connection.rawFragment`/* head ${connection.const('mktg-site', 'string').disallowWhen(true, 'compound before-query gate blocks')} */ `,
             })
@@ -332,12 +332,10 @@ describe(ctx.label, () => {
         // `afterQuery` on a compound is appended past the compound's own order-by,
         // limit and offset.
         const connection = ctx.conn
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
-            .union(
-                connection.selectFrom(tIssue)
-                    .select({ id: tIssue.id }),
-            )
+            .union(connection.selectFrom(tIssue).select({ id: tIssue.id }))
             .orderBy('id')
             .customizeQuery({
                 afterQuery: connection.rawFragment` /* tail ${connection.const('mktg-site', 'string').disallowWhen(true, 'compound after-query gate blocks')} */`,

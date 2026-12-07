@@ -28,7 +28,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('version-bracketed-into-to-lower-case-reads-the-result-without-the-adapter', async () => {
         // `versionBracketed.toLowerCase()` gives a new text derived from the column,
@@ -37,10 +39,13 @@ describe(ctx.label, () => {
         // result is the stored text, without the brackets the column would add.
         const expected = { id: 2, lc: '1.3.0-beta.1' }
         ctx.mockNext({ id: 2, lc: '1.3.0-beta.1' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(2))
-            .select({ id: vReleaseOverview.id, lc: vReleaseOverview.versionBracketed.toLowerCase() })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(2))
+                .select({ id: vReleaseOverview.id, lc: vReleaseOverview.versionBracketed.toLowerCase() })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, lower(version_bracketed) as lc from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -58,10 +63,13 @@ describe(ctx.label, () => {
         // string op observable — the 'beta' segment upper-cases.)
         const expected = { id: 2, uc: '1.3.0-BETA.1' }
         ctx.mockNext({ id: 2, uc: '1.3.0-BETA.1' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(2))
-            .select({ id: vReleaseOverview.id, uc: vReleaseOverview.versionBracketed.toUpperCase() })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(2))
+                .select({ id: vReleaseOverview.id, uc: vReleaseOverview.versionBracketed.toUpperCase() })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, upper(version_bracketed) as uc from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -80,10 +88,13 @@ describe(ctx.label, () => {
         // text, without the brackets the column would add.
         const expected = { id: 1, tm: '1.2.0' }
         ctx.mockNext({ id: 1, tm: '1.2.0' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, tm: vReleaseOverview.versionBracketed.trim() })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, tm: vReleaseOverview.versionBracketed.trim() })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, trim(version_bracketed) as tm from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -102,10 +113,13 @@ describe(ctx.label, () => {
         // would add.
         const expected = { id: 1, tl: '1.2.0' }
         ctx.mockNext({ id: 1, tl: '1.2.0' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, tl: vReleaseOverview.versionBracketed.trimLeft() })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, tl: vReleaseOverview.versionBracketed.trimLeft() })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ltrim(version_bracketed) as tl from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -124,10 +138,13 @@ describe(ctx.label, () => {
         // would add.
         const expected = { id: 1, tr: '1.2.0' }
         ctx.mockNext({ id: 1, tr: '1.2.0' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, tr: vReleaseOverview.versionBracketed.trimRight() })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, tr: vReleaseOverview.versionBracketed.trimRight() })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, rtrim(version_bracketed) as tr from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -169,10 +186,13 @@ describe(ctx.label, () => {
         // reads back '1.3'.
         const expected = { id: 2, sg: '1.3' }
         ctx.mockNext({ id: 2, sg: '1.3' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(2))
-            .select({ id: vReleaseOverview.id, sg: vReleaseOverview.versionBracketed.substring(0, 3) })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(2))
+                .select({ id: vReleaseOverview.id, sg: vReleaseOverview.versionBracketed.substring(0, 3) })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(version_bracketed, ?1, ?2) as sg from release_overview where id = ?3"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -192,10 +212,13 @@ describe(ctx.label, () => {
         // reads back '1.3'.
         const expected = { id: 2, sb: '1.3' }
         ctx.mockNext({ id: 2, sb: '1.3' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(2))
-            .select({ id: vReleaseOverview.id, sb: vReleaseOverview.versionBracketed.substr(0, 3) })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(2))
+                .select({ id: vReleaseOverview.id, sb: vReleaseOverview.versionBracketed.substr(0, 3) })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(version_bracketed, ?1, ?2) as sb from release_overview where id = ?3"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -215,10 +238,13 @@ describe(ctx.label, () => {
         // is.
         const expected = { id: 2, cc: '1.3.0-beta.1!' }
         ctx.mockNext({ id: 2, cc: '1.3.0-beta.1!' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(2))
-            .select({ id: vReleaseOverview.id, cc: vReleaseOverview.versionBracketed.concat('!') })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(2))
+                .select({ id: vReleaseOverview.id, cc: vReleaseOverview.versionBracketed.concat('!') })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, version_bracketed || ?1 as cc from release_overview where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -236,10 +262,13 @@ describe(ctx.label, () => {
         // bracketAdapter: the only release 2 is '1.3.0-beta.1', read back as it is.
         const expected = '1.3.0-beta.1'
         ctx.mockNext('1.3.0-beta.1')
-        const value = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(2))
-            .selectOneColumn(ctx.conn.stringConcat(vReleaseOverview.versionBracketed))
-            .executeSelectOne())
+        const value = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(2))
+                .selectOneColumn(ctx.conn.stringConcat(vReleaseOverview.versionBracketed))
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(version_bracketed) as result from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -257,10 +286,13 @@ describe(ctx.label, () => {
         // read back as it is.
         const expected = '1.3.0-beta.1'
         ctx.mockNext('1.3.0-beta.1')
-        const value = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(2))
-            .selectOneColumn(ctx.conn.stringConcatDistinct(vReleaseOverview.versionBracketed))
-            .executeSelectOne())
+        const value = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(2))
+                .selectOneColumn(ctx.conn.stringConcatDistinct(vReleaseOverview.versionBracketed))
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(distinct version_bracketed) as result from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -279,10 +311,13 @@ describe(ctx.label, () => {
         // replaced.)
         const expected = { id: 2, rp: '1_3_0-beta_1' }
         ctx.mockNext({ id: 2, rp: '1_3_0-beta_1' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(2))
-            .select({ id: vReleaseOverview.id, rp: vReleaseOverview.versionBracketed.replaceAll('.', '_') })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(2))
+                .select({ id: vReleaseOverview.id, rp: vReleaseOverview.versionBracketed.replaceAll('.', '_') })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, replace(version_bracketed, ?1, ?2) as rp from release_overview where id = ?3"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -303,10 +338,13 @@ describe(ctx.label, () => {
         // 12, NOT bracketed.
         const expected = { id: 2, len: 12 }
         ctx.mockNext({ id: 2, len: 12 })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(2))
-            .select({ id: vReleaseOverview.id, len: vReleaseOverview.versionBracketed.length() })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(2))
+                .select({ id: vReleaseOverview.id, len: vReleaseOverview.versionBracketed.length() })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, length(version_bracketed) as len from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -325,10 +363,13 @@ describe(ctx.label, () => {
         // result is the stored 'stable', without the brackets the column would add.
         const expected = { id: 1, lc: 'stable' }
         ctx.mockNext({ id: 1, lc: 'stable' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, lc: vReleaseOverview.channelBracketed.toLowerCase() })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, lc: vReleaseOverview.channelBracketed.toLowerCase() })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, lower(channel_bracketed) as lc from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -346,10 +387,13 @@ describe(ctx.label, () => {
         // 'STABLE' reads back as it is. (Makes the string op observable.)
         const expected = { id: 1, uc: 'STABLE' }
         ctx.mockNext({ id: 1, uc: 'STABLE' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, uc: vReleaseOverview.channelBracketed.toUpperCase() })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, uc: vReleaseOverview.channelBracketed.toUpperCase() })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, upper(channel_bracketed) as uc from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -368,10 +412,13 @@ describe(ctx.label, () => {
         // 'stable', without the brackets the column would add.
         const expected = { id: 1, tm: 'stable' }
         ctx.mockNext({ id: 1, tm: 'stable' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, tm: vReleaseOverview.channelBracketed.trim() })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, tm: vReleaseOverview.channelBracketed.trim() })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, trim(channel_bracketed) as tm from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -390,10 +437,13 @@ describe(ctx.label, () => {
         // 'stable', without the brackets the column would add.
         const expected = { id: 1, tl: 'stable' }
         ctx.mockNext({ id: 1, tl: 'stable' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, tl: vReleaseOverview.channelBracketed.trimLeft() })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, tl: vReleaseOverview.channelBracketed.trimLeft() })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ltrim(channel_bracketed) as tl from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -412,10 +462,13 @@ describe(ctx.label, () => {
         // 'stable', without the brackets the column would add.
         const expected = { id: 1, tr: 'stable' }
         ctx.mockNext({ id: 1, tr: 'stable' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, tr: vReleaseOverview.channelBracketed.trimRight() })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, tr: vReleaseOverview.channelBracketed.trimRight() })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, rtrim(channel_bracketed) as tr from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -458,10 +511,13 @@ describe(ctx.label, () => {
         // bracketAdapter, so it projects as `sg?: string` and reads back 'sta'.
         const expected = { id: 1, sg: 'sta' }
         ctx.mockNext({ id: 1, sg: 'sta' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, sg: vReleaseOverview.channelBracketed.substring(0, 3) })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, sg: vReleaseOverview.channelBracketed.substring(0, 3) })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(channel_bracketed, ?1, ?2) as sg from release_overview where id = ?3"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -481,10 +537,13 @@ describe(ctx.label, () => {
         // bracketAdapter, so it projects as `sb?: string` and reads back 'sta'.
         const expected = { id: 1, sb: 'sta' }
         ctx.mockNext({ id: 1, sb: 'sta' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, sb: vReleaseOverview.channelBracketed.substr(0, 3) })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, sb: vReleaseOverview.channelBracketed.substr(0, 3) })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(channel_bracketed, ?1, ?2) as sb from release_overview where id = ?3"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -504,10 +563,13 @@ describe(ctx.label, () => {
         // 'stable!' reads back as it is.
         const expected = { id: 1, cc: 'stable!' }
         ctx.mockNext({ id: 1, cc: 'stable!' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, cc: vReleaseOverview.channelBracketed.concat('!') })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, cc: vReleaseOverview.channelBracketed.concat('!') })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, channel_bracketed || ?1 as cc from release_overview where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -527,10 +589,13 @@ describe(ctx.label, () => {
         // string op observable.)
         const expected = { id: 1, rp: 'stAble' }
         ctx.mockNext({ id: 1, rp: 'stAble' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, rp: vReleaseOverview.channelBracketed.replaceAll('a', 'A') })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, rp: vReleaseOverview.channelBracketed.replaceAll('a', 'A') })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, replace(channel_bracketed, ?1, ?2) as rp from release_overview where id = ?3"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -551,10 +616,13 @@ describe(ctx.label, () => {
         // length('stable') = 6 reads back as the raw number 6, NOT bracketed.
         const expected = { id: 1, len: 6 }
         ctx.mockNext({ id: 1, len: 6 })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, len: vReleaseOverview.channelBracketed.length() })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, len: vReleaseOverview.channelBracketed.length() })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, length(channel_bracketed) as len from release_overview where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -577,13 +645,16 @@ describe(ctx.label, () => {
         // brackets are added on top.
         const expected = { id: 1, rp: 'Marketing 1.2.0' }
         ctx.mockNext({ id: 1, rp: 'Marketing 1.2.0' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({
-                id: vReleaseOverview.id,
-                rp: vReleaseOverview.projectName.replaceAll('site', vReleaseOverview.versionBracketed),
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({
+                    id: vReleaseOverview.id,
+                    rp: vReleaseOverview.projectName.replaceAll('site', vReleaseOverview.versionBracketed),
+                })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, replace(project_name, ?1, version_bracketed) as rp from release_overview where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -592,7 +663,7 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof row, { id: number, rp: string }>>()
+        assertType<Exact<typeof row, { id: number; rp: string }>>()
         expect(row).toEqual(expected)
     })
 })

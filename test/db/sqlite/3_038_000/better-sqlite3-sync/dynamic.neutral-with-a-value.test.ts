@@ -10,15 +10,20 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('neutral-and-a-value-in-the-select', () => {
         const expected = [{ id: 1, flag: true }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({ id: tIssue.id, flag: tIssue.id.equalsIfValue(null).and(true) })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({ id: tIssue.id, flag: tIssue.id.equalsIfValue(null).and(true) })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ?1 as flag from issue where id = ?2"`)
         assertType<Exact<typeof rows, Array<{ id: number; flag: boolean }>>>()
         expect(rows).toEqual(expected)
@@ -27,10 +32,13 @@ describe(ctx.label, () => {
     test('neutral-or-a-value-in-the-select', () => {
         const expected = [{ id: 1, flag: false }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({ id: tIssue.id, flag: tIssue.id.equalsIfValue(null).or(false) })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({ id: tIssue.id, flag: tIssue.id.equalsIfValue(null).or(false) })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ?1 as flag from issue where id = ?2"`)
         expect(rows).toEqual(expected)
     })
@@ -38,11 +46,9 @@ describe(ctx.label, () => {
     test('neutral-and-a-value-in-a-where', () => {
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equalsIfValue(null).and(true))
-            .where(tIssue.id.equals(1))
-            .select({ id: tIssue.id })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn.selectFrom(tIssue).where(tIssue.id.equalsIfValue(null).and(true)).where(tIssue.id.equals(1)).select({ id: tIssue.id }).executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where ?1 and id = ?2"`)
         expect(rows).toEqual(expected)
     })

@@ -15,7 +15,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('on-conflict-on-own-type-columns-do-update-with-values-for-insert', async () => {
         // `project_release` has UNIQUE (project_id, version). Inserting project
@@ -24,19 +26,24 @@ describe(ctx.label, () => {
         // (so the existing row's channel becomes 'beta').
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = sync(ctx.conn.insertInto(tProjectRelease)
-                .values({
-                    projectId:  1,
-                    version:    '1.2.0',
-                    channel:    'beta',
-                    releasedOn: new Date(Date.UTC(2024, 5, 1, 10, 0, 0)),
-                    cutoffTime: new Date(Date.UTC(1970, 0, 1, 18, 0, 0)),
-                })
-                .onConflictOn(tProjectRelease.projectId, tProjectRelease.version)
-                .doUpdateSet({ channel: tProjectRelease.valuesForInsert().channel })
-                .executeInsert())
+            const affected = sync(
+                ctx.conn
+                    .insertInto(tProjectRelease)
+                    .values({
+                        projectId: 1,
+                        version: '1.2.0',
+                        channel: 'beta',
+                        releasedOn: new Date(Date.UTC(2024, 5, 1, 10, 0, 0)),
+                        cutoffTime: new Date(Date.UTC(1970, 0, 1, 18, 0, 0)),
+                    })
+                    .onConflictOn(tProjectRelease.projectId, tProjectRelease.version)
+                    .doUpdateSet({ channel: tProjectRelease.valuesForInsert().channel })
+                    .executeInsert(),
+            )
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project_release (project_id, version, channel, released_on, cutoff_time) values (?1, ?2, ?3, ?4, ?5) on conflict (project_id, version) do update set channel = excluded.channel"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project_release (project_id, version, channel, released_on, cutoff_time) values (?1, ?2, ?3, ?4, ?5) on conflict (project_id, version) do update set channel = excluded.channel"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -49,10 +56,9 @@ describe(ctx.label, () => {
             assertType<Exact<typeof affected, number>>()
             if (ctx.realDbEnabled) {
                 expect(typeof affected).toBe('number')
-                const channel = sync(ctx.conn.selectFrom(tProjectRelease)
-                    .where(tProjectRelease.id.equals(1))
-                    .selectOneColumn(tProjectRelease.channel)
-                    .executeSelectOne())
+                const channel = sync(
+                    ctx.conn.selectFrom(tProjectRelease).where(tProjectRelease.id.equals(1)).selectOneColumn(tProjectRelease.channel).executeSelectOne(),
+                )
                 expect(channel).toBe('beta')
             } else {
                 expect(affected).toBe(1)

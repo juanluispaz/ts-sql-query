@@ -41,11 +41,9 @@ describe(ctx.label, () => {
         // must name an indexed expression); the walker still visits it. Build only.
         const issueCount = ctx.conn.selectFrom(tIssue).selectOneColumn(ctx.conn.count(tIssue.id)).forUseAsInlineQueryValue()
 
-        const aggregating = ctx.conn.insertInto(tProject)
-            .values({ organizationId: 1, slug: 'agg-target-col', name: 'X' })
-            .onConflictOn(issueCount)
-            .doNothing()
-        const control = ctx.conn.insertInto(tProject)
+        const aggregating = ctx.conn.insertInto(tProject).values({ organizationId: 1, slug: 'agg-target-col', name: 'X' }).onConflictOn(issueCount).doNothing()
+        const control = ctx.conn
+            .insertInto(tProject)
             .values({ organizationId: 1, slug: 'plain-target-col', name: 'X' })
             .onConflictOn(tProject.organizationId, tProject.slug)
             .doNothing()
@@ -59,12 +57,14 @@ describe(ctx.label, () => {
         // is SQL-invalid; the walker still visits it. Build only.
         const issueCount = ctx.conn.selectFrom(tIssue).selectOneColumn(ctx.conn.count(tIssue.id)).forUseAsInlineQueryValue()
 
-        const aggregating = ctx.conn.insertInto(tProject)
+        const aggregating = ctx.conn
+            .insertInto(tProject)
             .values({ organizationId: 1, slug: 'agg-target-where', name: 'X' })
             .onConflictOn(tProject.organizationId, tProject.slug)
             .where(tProject.id.greaterThan(issueCount))
             .doNothing()
-        const control = ctx.conn.insertInto(tProject)
+        const control = ctx.conn
+            .insertInto(tProject)
             .values({ organizationId: 1, slug: 'plain-target-where', name: 'X' })
             .onConflictOn(tProject.organizationId, tProject.slug)
             .where(tProject.archivedAt.isNull())
@@ -81,10 +81,14 @@ describe(ctx.label, () => {
         const issueCount = ctx.conn.selectFrom(tIssue).selectOneColumn(ctx.conn.count(tIssue.id)).forUseAsInlineQueryValue()
         const plainSub = ctx.conn.selectFrom(tIssue).selectOneColumn(tIssue.id).forUseAsInlineQueryValue()
 
-        const aggregating = ctx.conn.selectFrom(tProject).select({ projectId: tProject.id })
+        const aggregating = ctx.conn
+            .selectFrom(tProject)
+            .select({ projectId: tProject.id })
             .union(ctx.conn.selectFrom(tIssue).select({ projectId: tIssue.projectId }))
             .orderBy(issueCount)
-        const control = ctx.conn.selectFrom(tProject).select({ projectId: tProject.id })
+        const control = ctx.conn
+            .selectFrom(tProject)
+            .select({ projectId: tProject.id })
             .union(ctx.conn.selectFrom(tIssue).select({ projectId: tIssue.projectId }))
             .orderBy(plainSub)
 

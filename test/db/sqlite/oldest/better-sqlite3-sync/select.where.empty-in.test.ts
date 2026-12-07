@@ -9,15 +9,14 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('where-in-empty-array', async () => {
         // `in []` short-circuits to a constant false → no rows.
         ctx.mockNext([])
-        sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.in([]))
-            .select({ id: tIssue.id })
-            .executeSelectMany())
+        sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.in([])).select({ id: tIssue.id }).executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where 0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
@@ -26,11 +25,7 @@ describe(ctx.label, () => {
         // `not in []` short-circuits to a constant true → all rows.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.notIn([]))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.notIn([])).select({ id: tIssue.id }).orderBy('id').executeSelectMany())
         expect(rows).toEqual(expected)
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where 1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)

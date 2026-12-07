@@ -6,21 +6,46 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tOrganization, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import type { ComparableType, EnumType, EqualableType, IntegersType, LocalDateTimesType, LocalDatesType, LocalTimesType, RealsType, UuidsType, BigintType, BooleanType, FilterOf, IntType, LocalDateTimeType, LocalDateType, LocalTimeType, StringType, DoubleType, UuidType, DynamicCondition, DynamicConditionForModel, DynamicDefinitionForModel } from '#ts-sql-query'
+import type {
+    ComparableType,
+    EnumType,
+    EqualableType,
+    IntegersType,
+    LocalDateTimesType,
+    LocalDatesType,
+    LocalTimesType,
+    RealsType,
+    UuidsType,
+    BigintType,
+    BooleanType,
+    FilterOf,
+    IntType,
+    LocalDateTimeType,
+    LocalDateType,
+    LocalTimeType,
+    StringType,
+    DoubleType,
+    UuidType,
+    DynamicCondition,
+    DynamicConditionForModel,
+    DynamicDefinitionForModel,
+} from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     const projectFields = {
-        id:        tProject.id,
-        name:      tProject.name,
+        id: tProject.id,
+        name: tProject.name,
         createdAt: tProject.createdAt,
         published: tProject.published,
-        slug:      tProject.slug,
+        slug: tProject.slug,
         organization: {
-            id:   tOrganization.id,
+            id: tOrganization.id,
             name: tOrganization.name,
         },
     }
@@ -41,7 +66,7 @@ describe(ctx.label, () => {
 
         const filter: ProjectFilter = {
             name: { startsWithInsensitive: 'MARKETING' },
-            organization: { name: { equals: 'Acme Corp' } }
+            organization: { name: { equals: 'Acme Corp' } },
         }
 
         const selectFields = {
@@ -49,18 +74,22 @@ describe(ctx.label, () => {
             name: tProject.name,
             slug: tProject.slug,
             organization: {
-                name: tOrganization.name
-            }
+                name: tOrganization.name,
+            },
         }
 
-        const rows = await ctx.conn.selectFrom(tProject)
-            .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .innerJoin(tOrganization)
+            .on(tOrganization.id.equals(tProject.organizationId))
             .where(ctx.conn.dynamicConditionFor(selectFields).withValues(filter))
             .select(selectFields)
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as id, project.name as name, project.slug as slug, organization.name as "organization.name" from project inner join organization on organization.id = project.organization_id where lower(project.name) like lower(?1 || '%') escape '\\' and organization.name = ?2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as id, project.name as name, project.slug as slug, organization.name as "organization.name" from project inner join organization on organization.id = project.organization_id where lower(project.name) like lower(?1 || '%') escape '\\' and organization.name = ?2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "MARKETING",
@@ -85,24 +114,24 @@ describe(ctx.label, () => {
         }
 
         const filter: ProjectFilter = {
-            or: [
-                { name: textFilter('MKTG') },
-                { slug: textFilter('MKTG') }
-            ]
+            or: [{ name: textFilter('MKTG') }, { slug: textFilter('MKTG') }],
         }
 
         const selectFields = {
             name: tProject.name,
-            slug: tProject.slug
+            slug: tProject.slug,
         }
 
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = await ctx.conn
+            .selectFrom(tProject)
             .where(ctx.conn.dynamicConditionFor(selectFields).withValues(filter))
             .select(selectFields)
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as name, slug as slug from project where lower(name) like lower('%' || ?1 || '%') escape '\\' or lower(slug) like lower('%' || ?2 || '%') escape '\\'"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select name as name, slug as slug from project where lower(name) like lower('%' || ?1 || '%') escape '\\' or lower(slug) like lower('%' || ?2 || '%') escape '\\'"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "MKTG",
@@ -115,11 +144,24 @@ describe(ctx.label, () => {
 
     test('docs-extra:utilities-conditions/each-type-name-maps-to-its-filter', () => {
         type Definition = {
-            string: 'string'; uuid: 'uuid'; int: 'int'; double: 'double'; bigint: 'bigint'; boolean: 'boolean'
-            localDate: 'localDate'; localTime: 'localTime'; localDateTime: 'localDateTime'
-            enum: EnumType<'a' | 'b', string>; custom: EqualableType<'a' | 'b', string>; ownComparable: ComparableType<'a' | 'b', string>
-            ownInt: IntegersType<'a' | 'b', string>; ownDouble: RealsType<'a' | 'b', string>; ownUuid: UuidsType<'a' | 'b', string>
-            ownLocalDate: LocalDatesType<'a' | 'b', string>; ownLocalTime: LocalTimesType<'a' | 'b', string>; ownLocalDateTime: LocalDateTimesType<'a' | 'b', string>
+            string: 'string'
+            uuid: 'uuid'
+            int: 'int'
+            double: 'double'
+            bigint: 'bigint'
+            boolean: 'boolean'
+            localDate: 'localDate'
+            localTime: 'localTime'
+            localDateTime: 'localDateTime'
+            enum: EnumType<'a' | 'b', string>
+            custom: EqualableType<'a' | 'b', string>
+            ownComparable: ComparableType<'a' | 'b', string>
+            ownInt: IntegersType<'a' | 'b', string>
+            ownDouble: RealsType<'a' | 'b', string>
+            ownUuid: UuidsType<'a' | 'b', string>
+            ownLocalDate: LocalDatesType<'a' | 'b', string>
+            ownLocalTime: LocalTimesType<'a' | 'b', string>
+            ownLocalDateTime: LocalDateTimesType<'a' | 'b', string>
         }
         type Filter = DynamicCondition<Definition>
         assertType<Exact<NonNullable<Filter['string']>, FilterOf<StringType>>>()
@@ -177,29 +219,38 @@ describe(ctx.label, () => {
             published: { equals: true },
             slug: { in: ['mktg-site'] },
             createdAt: { greaterThan: new Date('1990-01-01') },
-            organization: { name: { equals: 'Acme Corp' } }
+            organization: { name: { equals: 'Acme Corp' } },
         }
         // doc-end
 
-        assertType<Exact<ProjectDefinition, {
-            id: 'int'
-            name: 'string'
-            createdAt: 'localDateTime'
-            published: 'boolean'
-            slug: EnumType<'mktg-site' | 'tools' | 'public-api' | 'legacy', string>
-            organization: { id: 'int'; name: 'string' }
-        }>>()
+        assertType<
+            Exact<
+                ProjectDefinition,
+                {
+                    id: 'int'
+                    name: 'string'
+                    createdAt: 'localDateTime'
+                    published: 'boolean'
+                    slug: EnumType<'mktg-site' | 'tools' | 'public-api' | 'legacy', string>
+                    organization: { id: 'int'; name: 'string' }
+                }
+            >
+        >()
 
         const expected = [{ id: 1, name: 'Marketing site' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
-            .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .innerJoin(tOrganization)
+            .on(tOrganization.id.equals(tProject.organizationId))
             .where(ctx.conn.dynamicConditionFor(projectFields).withValues(filter))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as id, project.name as name from project inner join organization on organization.id = project.organization_id where lower(project.name) like lower('%' || ?1 || '%') escape '\\' and (project.published = 't') = ?2 and project.slug in (?3) and project.created_at > ?4 and organization.name = ?5 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as id, project.name as name from project inner join organization on organization.id = project.organization_id where lower(project.name) like lower('%' || ?1 || '%') escape '\\' and (project.published = 't') = ?2 and project.slug in (?3) and project.created_at > ?4 and organization.name = ?5 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "SITE",
@@ -237,24 +288,28 @@ describe(ctx.label, () => {
             organization: { name: { equals: 'Acme Corp' } },
         }
         const fields = {
-            id:        tProject.id,
-            name:      tProject.name,
+            id: tProject.id,
+            name: tProject.name,
             auditedAt: tProject.createdAt,
             organization: {
-                id:   tOrganization.id,
+                id: tOrganization.id,
                 name: tOrganization.name,
             },
         }
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
-            .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .innerJoin(tOrganization)
+            .on(tOrganization.id.equals(tProject.organizationId))
             .where(ctx.conn.dynamicConditionFor(fields).withValues(filter))
             .select({ id: tProject.id })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as id from project inner join organization on organization.id = project.organization_id where project.name = ?1 and project.created_at > ?2 and organization.name = ?3 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as id from project inner join organization on organization.id = project.organization_id where project.name = ?1 and project.created_at > ?2 and organization.name = ?3 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "Marketing site",
@@ -268,13 +323,13 @@ describe(ctx.label, () => {
 
     test('docs-extra:utilities-conditions/each-model-type-maps-to-its-filter', () => {
         type Filter = DynamicConditionForModel<{
-            flag:    boolean
-            count:   number
-            big:     bigint
-            text:    string
-            at:      Date
-            state:   'on' | 'off'
-            level:   1 | 2
+            flag: boolean
+            count: number
+            big: bigint
+            text: string
+            at: Date
+            state: 'on' | 'off'
+            level: 1 | 2
             nested?: { id: number }
         }>
         assertType<Exact<NonNullable<Filter['flag']>, FilterOf<EqualableType<boolean, string>>>>()
@@ -290,11 +345,11 @@ describe(ctx.label, () => {
     test('docs-extra:utilities-conditions/non-filterable-values-are-not-mapped', () => {
         // Arrays, Map/Set and binary buffers have no filter: the key isn't in the produced type.
         type Filter = DynamicConditionForModel<{
-            id:     number
-            tags:   string[]
+            id: number
+            tags: string[]
             scores: Map<string, number>
-            seen:   Set<string>
-            blob:   Uint8Array
+            seen: Set<string>
+            blob: Uint8Array
         }>
         assertType<Exact<keyof Filter, 'id' | 'and' | 'or' | 'not'>>()
     })

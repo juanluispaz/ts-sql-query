@@ -22,7 +22,9 @@ function reasonOf(e: unknown): string | undefined {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('delete without where throws MISSING_WHERE', () => {
         let caught: unknown
@@ -48,12 +50,15 @@ describe(ctx.label, () => {
         ctx.mockNext([])
         let caught: unknown
         try {
-            sync(ctx.conn.selectFrom(tProject)
-                .select({ id: tProject.id })
-                // The OrderByMode union excludes 'bananas', cast to bypass
-                // the static check and reach the runtime guard.
-                .orderBy('id', 'bananas' as any)
-                .executeSelectMany())
+            sync(
+                ctx.conn
+                    .selectFrom(tProject)
+                    .select({ id: tProject.id })
+                    // The OrderByMode union excludes 'bananas', cast to bypass
+                    // the static check and reach the runtime guard.
+                    .orderBy('id', 'bananas' as any)
+                    .executeSelectMany(),
+            )
         } catch (e) {
             caught = e
         }
@@ -64,10 +69,7 @@ describe(ctx.label, () => {
         ctx.mockNext([])
         let caught: unknown
         try {
-            sync((ctx.conn.selectFrom(tProject)
-                .select({ id: tProject.id }) as any)
-                .orderBy('notSelected')
-                .executeSelectMany())
+            sync((ctx.conn.selectFrom(tProject).select({ id: tProject.id }) as any).orderBy('notSelected').executeSelectMany())
         } catch (e) {
             caught = e
         }
@@ -83,10 +85,7 @@ describe(ctx.label, () => {
         ctx.mockNext([])
         let caught: unknown
         try {
-            sync((ctx.conn.selectFrom(tProject)
-                .select({ id: tProject.id }) as any)
-                .groupBy('notSelected')
-                .executeSelectMany())
+            sync((ctx.conn.selectFrom(tProject).select({ id: tProject.id }) as any).groupBy('notSelected').executeSelectMany())
         } catch (e) {
             caught = e
         }

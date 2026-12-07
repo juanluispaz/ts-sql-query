@@ -23,172 +23,115 @@ import { tAppUser, tIssue, tOrganization, tProject } from '../../domain/connecti
 import type { BooleanType, IfValueSource, SourceOf, ValueSource } from '#ts-sql-query'
 import { ctx } from './setup.js'
 
-
 // A condition on the issues
-type IssueCondition = ValueSource<SourceOf<typeof tIssue.id>, BooleanType, 'required' | 'optional'> | IfValueSource<SourceOf<typeof tIssue.id>, 'required' | 'optional'>
+type IssueCondition =
+    | ValueSource<SourceOf<typeof tIssue.id>, BooleanType, 'required' | 'optional'>
+    | IfValueSource<SourceOf<typeof tIssue.id>, 'required' | 'optional'>
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('collation: equalsInsensitive', async () => {
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
-        await collated.selectFrom(tAppUser)
-            .where(tAppUser.email.equalsInsensitive('ada'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await collated.selectFrom(tAppUser).where(tAppUser.email.equalsInsensitive('ada')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email = ?1 collate NOCASE"`)
 
         const empty = ctx.withInsensitiveCollation('')
-        await empty.selectFrom(tAppUser)
-            .where(tAppUser.email.equalsInsensitive('ada'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await empty.selectFrom(tAppUser).where(tAppUser.email.equalsInsensitive('ada')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email = ?1"`)
     })
 
     test('collation: notEqualsInsensitive', async () => {
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
-        await collated.selectFrom(tAppUser)
-            .where(tAppUser.email.notEqualsInsensitive('ada'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await collated.selectFrom(tAppUser).where(tAppUser.email.notEqualsInsensitive('ada')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email <> ?1 collate NOCASE"`)
 
         const empty = ctx.withInsensitiveCollation('')
-        await empty.selectFrom(tAppUser)
-            .where(tAppUser.email.notEqualsInsensitive('ada'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await empty.selectFrom(tAppUser).where(tAppUser.email.notEqualsInsensitive('ada')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email <> ?1"`)
     })
 
     test('collation: likeInsensitive', async () => {
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
-        await collated.selectFrom(tAppUser)
-            .where(tAppUser.email.likeInsensitive('ad%'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await collated.selectFrom(tAppUser).where(tAppUser.email.likeInsensitive('ad%')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like ?1 collate NOCASE escape '\\'"`)
 
         const empty = ctx.withInsensitiveCollation('')
-        await empty.selectFrom(tAppUser)
-            .where(tAppUser.email.likeInsensitive('ad%'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await empty.selectFrom(tAppUser).where(tAppUser.email.likeInsensitive('ad%')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like ?1 escape '\\'"`)
     })
 
     test('collation: notLikeInsensitive', async () => {
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
-        await collated.selectFrom(tAppUser)
-            .where(tAppUser.email.notLikeInsensitive('ad%'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await collated.selectFrom(tAppUser).where(tAppUser.email.notLikeInsensitive('ad%')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like ?1 collate NOCASE escape '\\'"`)
 
         const empty = ctx.withInsensitiveCollation('')
-        await empty.selectFrom(tAppUser)
-            .where(tAppUser.email.notLikeInsensitive('ad%'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await empty.selectFrom(tAppUser).where(tAppUser.email.notLikeInsensitive('ad%')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like ?1 escape '\\'"`)
     })
 
     test('collation: startsWithInsensitive', async () => {
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
-        await collated.selectFrom(tAppUser)
-            .where(tAppUser.email.startsWithInsensitive('ad'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await collated.selectFrom(tAppUser).where(tAppUser.email.startsWithInsensitive('ad')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like (?1 || '%') collate NOCASE escape '\\'"`)
 
         const empty = ctx.withInsensitiveCollation('')
-        await empty.selectFrom(tAppUser)
-            .where(tAppUser.email.startsWithInsensitive('ad'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await empty.selectFrom(tAppUser).where(tAppUser.email.startsWithInsensitive('ad')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like (?1 || '%') escape '\\'"`)
     })
 
     test('collation: notStartsWithInsensitive', async () => {
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
-        await collated.selectFrom(tAppUser)
-            .where(tAppUser.email.notStartsWithInsensitive('ad'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await collated.selectFrom(tAppUser).where(tAppUser.email.notStartsWithInsensitive('ad')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like (?1 || '%') collate NOCASE escape '\\'"`)
 
         const empty = ctx.withInsensitiveCollation('')
-        await empty.selectFrom(tAppUser)
-            .where(tAppUser.email.notStartsWithInsensitive('ad'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await empty.selectFrom(tAppUser).where(tAppUser.email.notStartsWithInsensitive('ad')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like (?1 || '%') escape '\\'"`)
     })
 
     test('collation: endsWithInsensitive', async () => {
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
-        await collated.selectFrom(tAppUser)
-            .where(tAppUser.email.endsWithInsensitive('@acme.test'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await collated.selectFrom(tAppUser).where(tAppUser.email.endsWithInsensitive('@acme.test')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like ('%' || ?1) collate NOCASE escape '\\'"`)
 
         const empty = ctx.withInsensitiveCollation('')
-        await empty.selectFrom(tAppUser)
-            .where(tAppUser.email.endsWithInsensitive('@acme.test'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await empty.selectFrom(tAppUser).where(tAppUser.email.endsWithInsensitive('@acme.test')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like ('%' || ?1) escape '\\'"`)
     })
 
     test('collation: notEndsWithInsensitive', async () => {
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
-        await collated.selectFrom(tAppUser)
-            .where(tAppUser.email.notEndsWithInsensitive('@acme.test'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await collated.selectFrom(tAppUser).where(tAppUser.email.notEndsWithInsensitive('@acme.test')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like ('%' || ?1) collate NOCASE escape '\\'"`)
 
         const empty = ctx.withInsensitiveCollation('')
-        await empty.selectFrom(tAppUser)
-            .where(tAppUser.email.notEndsWithInsensitive('@acme.test'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await empty.selectFrom(tAppUser).where(tAppUser.email.notEndsWithInsensitive('@acme.test')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like ('%' || ?1) escape '\\'"`)
     })
 
     test('collation: containsInsensitive', async () => {
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
-        await collated.selectFrom(tAppUser)
-            .where(tAppUser.email.containsInsensitive('cme'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await collated.selectFrom(tAppUser).where(tAppUser.email.containsInsensitive('cme')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like ('%' || ?1 || '%') collate NOCASE escape '\\'"`)
 
         const empty = ctx.withInsensitiveCollation('')
-        await empty.selectFrom(tAppUser)
-            .where(tAppUser.email.containsInsensitive('cme'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await empty.selectFrom(tAppUser).where(tAppUser.email.containsInsensitive('cme')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like ('%' || ?1 || '%') escape '\\'"`)
     })
 
     test('collation: notContainsInsensitive', async () => {
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
-        await collated.selectFrom(tAppUser)
-            .where(tAppUser.email.notContainsInsensitive('cme'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await collated.selectFrom(tAppUser).where(tAppUser.email.notContainsInsensitive('cme')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like ('%' || ?1 || '%') collate NOCASE escape '\\'"`)
 
         const empty = ctx.withInsensitiveCollation('')
-        await empty.selectFrom(tAppUser)
-            .where(tAppUser.email.notContainsInsensitive('cme'))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
+        await empty.selectFrom(tAppUser).where(tAppUser.email.notContainsInsensitive('cme')).select({ id: tAppUser.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like ('%' || ?1 || '%') escape '\\'"`)
     })
     test('collation: affix operators with a value-source (column) needle', async () => {
@@ -201,35 +144,32 @@ describe(ctx.label, () => {
         // collate suffix. No email starts with / contains a user's own full name,
         // so both queries match no rows — the assertions pin the emitted SQL.
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
-        await collated.selectFrom(tAppUser)
-            .where(tAppUser.email.startsWithInsensitive(tAppUser.fullName))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like (replace(replace(replace(full_name, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') collate NOCASE escape '\\'"`)
+        await collated.selectFrom(tAppUser).where(tAppUser.email.startsWithInsensitive(tAppUser.fullName)).select({ id: tAppUser.id }).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from app_user where email like (replace(replace(replace(full_name, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') collate NOCASE escape '\\'"`,
+        )
 
-        await collated.selectFrom(tAppUser)
-            .where(tAppUser.email.containsInsensitive(tAppUser.fullName))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like ('%' || replace(replace(replace(full_name, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') collate NOCASE escape '\\'"`)
+        await collated.selectFrom(tAppUser).where(tAppUser.email.containsInsensitive(tAppUser.fullName)).select({ id: tAppUser.id }).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from app_user where email like ('%' || replace(replace(replace(full_name, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') collate NOCASE escape '\\'"`,
+        )
 
         const empty = ctx.withInsensitiveCollation('')
-        await empty.selectFrom(tAppUser)
-            .where(tAppUser.email.startsWithInsensitive(tAppUser.fullName))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like (replace(replace(replace(full_name, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') escape '\\'"`)
+        await empty.selectFrom(tAppUser).where(tAppUser.email.startsWithInsensitive(tAppUser.fullName)).select({ id: tAppUser.id }).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from app_user where email like (replace(replace(replace(full_name, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') escape '\\'"`,
+        )
     })
-
 
     test('libraryFunctions: replaceAllInsensitive calls tsq_ci_replace', async () => {
         // With `libraryFunctions = 'tsq_ci_replace'`, `replaceAllInsensitive`
         // emits `tsq_ci_replace(?, ?, ?)` instead of the case-sensitive `replace(...)`
         // fallback. `tsq_ci_replace` folds case, so 'ABCabc' with 'abc' → 'X' rewrites both
         // 'ABC' and 'abc' → 'XX'.
-                ctx.mockNext([{ v: 'XX' }])
-const conn = ctx.withLibraryFunctions()
-        const rows = await conn.selectFromNoTable()
+        ctx.mockNext([{ v: 'XX' }])
+        const conn = ctx.withLibraryFunctions()
+        const rows = await conn
+            .selectFromNoTable()
             .select({ v: conn.const('ABCabc', 'string').replaceAllInsensitive('abc', 'X') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select tsq_ci_replace(?1, ?2, ?3) as v"`)
@@ -249,29 +189,17 @@ const conn = ctx.withLibraryFunctions()
         // suffix trails the whole comparison over the rendered uuid receiver; the empty-collation
         // arm keeps the same shape with no collate suffix. The assertions pin the emitted SQL.
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
-        await collated.selectFrom(tIssue)
-            .where(tIssue.externalRef.asString().startsWithInsensitive('0a8f'))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        await collated.selectFrom(tIssue).where(tIssue.externalRef.asString().startsWithInsensitive('0a8f')).select({ id: tIssue.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref like (?1 || '%') collate NOCASE escape '\\'"`)
 
-        await collated.selectFrom(tIssue)
-            .where(tIssue.externalRef.asString().containsInsensitive('1111'))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        await collated.selectFrom(tIssue).where(tIssue.externalRef.asString().containsInsensitive('1111')).select({ id: tIssue.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref like ('%' || ?1 || '%') collate NOCASE escape '\\'"`)
 
-        await collated.selectFrom(tIssue)
-            .where(tIssue.externalRef.asString().endsWithInsensitive('6666'))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        await collated.selectFrom(tIssue).where(tIssue.externalRef.asString().endsWithInsensitive('6666')).select({ id: tIssue.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref like ('%' || ?1) collate NOCASE escape '\\'"`)
 
         const empty = ctx.withInsensitiveCollation('')
-        await empty.selectFrom(tIssue)
-            .where(tIssue.externalRef.asString().containsInsensitive('1111'))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        await empty.selectFrom(tIssue).where(tIssue.externalRef.asString().containsInsensitive('1111')).select({ id: tIssue.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref like ('%' || ?1 || '%') escape '\\'"`)
     })
 
@@ -285,7 +213,10 @@ const conn = ctx.withLibraryFunctions()
                 await conn.selectFrom(tIssue).where(ofText).select({ id: tIssue.id }).executeSelectMany()
                 expect(uuidSql).toBe(ctx.lastSql)
             }
-            await sameSql(ref.equalsInsensitive('0A8F9C1E-1111-4222-8333-444455556666'), ref.asString().equalsInsensitive('0A8F9C1E-1111-4222-8333-444455556666'))
+            await sameSql(
+                ref.equalsInsensitive('0A8F9C1E-1111-4222-8333-444455556666'),
+                ref.asString().equalsInsensitive('0A8F9C1E-1111-4222-8333-444455556666'),
+            )
             await sameSql(ref.likeInsensitive('0A8F%'), ref.asString().likeInsensitive('0A8F%'))
             await sameSql(ref.startsWithInsensitive('0A8F'), ref.asString().startsWithInsensitive('0A8F'))
             await sameSql(ref.notEndsWithInsensitive('6666'), ref.asString().notEndsWithInsensitive('6666'))
@@ -310,29 +241,17 @@ const conn = ctx.withLibraryFunctions()
         // The empty-collation arm keeps the same shape with no collate suffix,
         // exactly as the positive trio does.
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
-        await collated.selectFrom(tIssue)
-            .where(tIssue.externalRef.asString().notStartsWithInsensitive('0a8f'))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        await collated.selectFrom(tIssue).where(tIssue.externalRef.asString().notStartsWithInsensitive('0a8f')).select({ id: tIssue.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref not like (?1 || '%') collate NOCASE escape '\\'"`)
 
-        await collated.selectFrom(tIssue)
-            .where(tIssue.externalRef.asString().notContainsInsensitive('1111'))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        await collated.selectFrom(tIssue).where(tIssue.externalRef.asString().notContainsInsensitive('1111')).select({ id: tIssue.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref not like ('%' || ?1 || '%') collate NOCASE escape '\\'"`)
 
-        await collated.selectFrom(tIssue)
-            .where(tIssue.externalRef.asString().notEndsWithInsensitive('6666'))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        await collated.selectFrom(tIssue).where(tIssue.externalRef.asString().notEndsWithInsensitive('6666')).select({ id: tIssue.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref not like ('%' || ?1) collate NOCASE escape '\\'"`)
 
         const empty = ctx.withInsensitiveCollation('')
-        await empty.selectFrom(tIssue)
-            .where(tIssue.externalRef.asString().notContainsInsensitive('1111'))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        await empty.selectFrom(tIssue).where(tIssue.externalRef.asString().notContainsInsensitive('1111')).select({ id: tIssue.id }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref not like ('%' || ?1 || '%') escape '\\'"`)
     })
 
@@ -343,32 +262,42 @@ const conn = ctx.withLibraryFunctions()
         // collation set to '' it falls back to the plain ordering (no collate).
         // The exact per-dialect emission is pinned by the snapshot below.
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
-        await collated.selectFrom(tOrganization)
+        await collated
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:    tOrganization.id,
-                names: collated.subSelectUsing(tOrganization).from(tProject)
+                id: tOrganization.id,
+                names: collated
+                    .subSelectUsing(tOrganization)
+                    .from(tProject)
                     .where(tProject.organizationId.equals(tOrganization.id))
                     .selectOneColumn(tProject.name)
                     .orderBy('result', 'asc insensitive')
                     .forUseAsInlineAggregatedArrayValue(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select name as result from project where organization_id = organization.id order by name collate NOCASE asc) as a_1_) as names from organization where id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (select json_group_array(a_1_.result) from (select name as result from project where organization_id = organization.id order by name collate NOCASE asc) as a_1_) as names from organization where id = ?1"`,
+        )
 
         const empty = ctx.withInsensitiveCollation('')
-        await empty.selectFrom(tOrganization)
+        await empty
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:    tOrganization.id,
-                names: empty.subSelectUsing(tOrganization).from(tProject)
+                id: tOrganization.id,
+                names: empty
+                    .subSelectUsing(tOrganization)
+                    .from(tProject)
                     .where(tProject.organizationId.equals(tOrganization.id))
                     .selectOneColumn(tProject.name)
                     .orderBy('result', 'asc insensitive')
                     .forUseAsInlineAggregatedArrayValue(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select name as result from project where organization_id = organization.id order by result asc) as a_1_) as names from organization where id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (select json_group_array(a_1_.result) from (select name as result from project where organization_id = organization.id order by result asc) as a_1_) as names from organization where id = ?1"`,
+        )
     })
 
     test('collation: the operations with a pattern ignore case', async () => {
@@ -392,10 +321,7 @@ const conn = ctx.withLibraryFunctions()
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
 
-        const rows = await collated.selectFrom(tIssue)
-            .where(tIssue.title.equalsInsensitive('UPDATE HERO COPY'))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        const rows = await collated.selectFrom(tIssue).where(tIssue.title.equalsInsensitive('UPDATE HERO COPY')).select({ id: tIssue.id }).executeSelectMany()
 
         expect(rows).toEqual(expected)
     })

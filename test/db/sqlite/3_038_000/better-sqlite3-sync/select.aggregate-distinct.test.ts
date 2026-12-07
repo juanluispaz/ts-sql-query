@@ -13,17 +13,22 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('sum-distinct-priority', async () => {
         // Seed has priorities {2, 1, 3, 2} → distinct {1, 2, 3} → sum 6.
         ctx.mockNext({ totalPriority: 6 })
 
-        const row = sync(ctx.conn.selectFrom(tIssue)
-            .select({
-                totalPriority: ctx.conn.sumDistinct(tIssue.priority),
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({
+                    totalPriority: ctx.conn.sumDistinct(tIssue.priority),
+                })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(distinct priority) as totalPriority from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -39,11 +44,14 @@ describe(ctx.label, () => {
         const expectedMock = { avgDistinctPriority: 2 }
         ctx.mockNext(expectedMock)
 
-        const row = sync(ctx.conn.selectFrom(tIssue)
-            .select({
-                avgDistinctPriority: ctx.conn.averageDistinct(tIssue.priority),
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({
+                    avgDistinctPriority: ctx.conn.averageDistinct(tIssue.priority),
+                })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select avg(distinct cast(priority as real)) as avgDistinctPriority from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -64,12 +72,15 @@ describe(ctx.label, () => {
         // natively.
         ctx.mockNext({ avgPriority: 1.5 })
 
-        const row = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.projectId.equals(1))
-            .select({
-                avgPriority: ctx.conn.averageDistinct(tIssue.priority),
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({
+                    avgPriority: ctx.conn.averageDistinct(tIssue.priority),
+                })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select avg(distinct cast(priority as real)) as avgPriority from issue where project_id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -80,5 +91,4 @@ describe(ctx.label, () => {
         assertType<Exact<typeof row, { avgPriority?: number }>>()
         expect(row.avgPriority).toBe(1.5)
     })
-
 })

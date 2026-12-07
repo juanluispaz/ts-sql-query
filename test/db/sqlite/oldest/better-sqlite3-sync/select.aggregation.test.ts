@@ -12,13 +12,13 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('count-star', async () => {
         ctx.mockNext({ total: 4 })
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({ total: ctx.conn.countAll() })
-            .executeSelectOne())
+        const result = sync(ctx.conn.selectFrom(tIssue).select({ total: ctx.conn.countAll() }).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) as total from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, { total: number }>>()
@@ -27,9 +27,12 @@ describe(ctx.label, () => {
 
     test('count-distinct-status', async () => {
         ctx.mockNext({ statuses: 3 })
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({ statuses: ctx.conn.countDistinct(tIssue.status) })
-            .executeSelectOne())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({ statuses: ctx.conn.countDistinct(tIssue.status) })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(distinct status) as statuses from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, { statuses: number }>>()
@@ -42,9 +45,12 @@ describe(ctx.label, () => {
         // are optional). `assignee_id` is an optionalColumn; seeded values are
         // 1, 2, NULL, 3, so count counts the 3 non-null rows.
         ctx.mockNext({ assigned: 3 })
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({ assigned: ctx.conn.count(tIssue.assigneeId) })
-            .executeSelectOne())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({ assigned: ctx.conn.count(tIssue.assigneeId) })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(assignee_id) as assigned from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, { assigned: number }>>()
@@ -53,9 +59,12 @@ describe(ctx.label, () => {
 
     test('sum-priority', async () => {
         ctx.mockNext({ totalPriority: 8 })
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({ totalPriority: ctx.conn.sum(tIssue.priority) })
-            .executeSelectOne())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({ totalPriority: ctx.conn.sum(tIssue.priority) })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(priority) as totalPriority from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         // sum is optional — an empty set aggregates to NULL, and a null leaf is
@@ -66,36 +75,47 @@ describe(ctx.label, () => {
 
     test('min-max-priority', async () => {
         ctx.mockNext({ lo: 1, hi: 3 })
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({
-                lo: ctx.conn.min(tIssue.priority),
-                hi: ctx.conn.max(tIssue.priority),
-            })
-            .executeSelectOne())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({
+                    lo: ctx.conn.min(tIssue.priority),
+                    hi: ctx.conn.max(tIssue.priority),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select min(priority) as lo, max(priority) as hi from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof result, {
-            lo?: number
-            hi?: number
-        }>>()
+        assertType<
+            Exact<
+                typeof result,
+                {
+                    lo?: number
+                    hi?: number
+                }
+            >
+        >()
         expect(result).toEqual({ lo: 1, hi: 3 })
     })
 
     test('group-by-with-having', async () => {
-        const expected = [
-            { status: 'open', total: 2 },
-        ]
+        const expected = [{ status: 'open', total: 2 }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({
-                status: tIssue.status,
-                total:  ctx.conn.count(tIssue.id),
-            })
-            .groupBy('status')
-            .having(ctx.conn.count(tIssue.id).greaterThan(1))
-            .orderBy('status')
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status, count(id) as total from issue group by status having count(id) > ?1 order by status"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({
+                    status: tIssue.status,
+                    total: ctx.conn.count(tIssue.id),
+                })
+                .groupBy('status')
+                .having(ctx.conn.count(tIssue.id).greaterThan(1))
+                .orderBy('status')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as status, count(id) as total from issue group by status having count(id) > ?1 order by status"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -118,12 +138,15 @@ describe(ctx.label, () => {
         // `select.aggregate-distinct.test.ts`.
         ctx.mockNext({ avgPriority: 1.5 })
 
-        const row = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.projectId.equals(1))
-            .select({
-                avgPriority: ctx.conn.average(tIssue.priority),
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({
+                    avgPriority: ctx.conn.average(tIssue.priority),
+                })
+                .executeSelectOne(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select avg(cast(priority as real)) as avgPriority from issue where project_id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -140,12 +163,15 @@ describe(ctx.label, () => {
         // view_count is 0 for every issue, so both the plain and distinct sum
         // are 0n.
         ctx.mockNext({ s: 0n, sd: 0n })
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({
-                s:  ctx.conn.sum(tIssue.viewCount),
-                sd: ctx.conn.sumDistinct(tIssue.viewCount),
-            })
-            .executeSelectOne())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({
+                    s: ctx.conn.sum(tIssue.viewCount),
+                    sd: ctx.conn.sumDistinct(tIssue.viewCount),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(view_count) as s, sum(distinct view_count) as sd from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, { s?: bigint; sd?: bigint }>>()
@@ -159,11 +185,14 @@ describe(ctx.label, () => {
         // 0.9.0} -> max '1.3.0-beta.1' (lexicographic). Semver marshals as
         // string.
         ctx.mockNext({ v: '1.3.0-beta.1' })
-        const result = sync(ctx.conn.selectFrom(tProjectRelease)
-            .select({
-                v: ctx.conn.max(tProjectRelease.version),
-            })
-            .executeSelectOne())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .select({
+                    v: ctx.conn.max(tProjectRelease.version),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(version) as v from project_release"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, { v?: string }>>()
@@ -176,11 +205,14 @@ describe(ctx.label, () => {
         // value normalises to 10:00 UTC.
         const minDate = new Date(Date.UTC(2024, 2, 4, 10, 0, 0))
         ctx.mockNext({ d: minDate })
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .select({
-                d: ctx.conn.min(tIssueWorklog.workDate),
-            })
-            .executeSelectOne())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .select({
+                    d: ctx.conn.min(tIssueWorklog.workDate),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select min(work_date) as d from issue_worklog"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, { d?: Date }>>()
@@ -194,14 +226,19 @@ describe(ctx.label, () => {
         // (sum/average over a RealsType operand has no fixture column —
         // Money is only produced by executeFunction — so that arm is omitted.)
         ctx.mockNext({ avg: 3600000, avgD: 3600000 })
-        const row = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .select({
-                avg:  ctx.conn.average(tIssueWorklog.durationMs),
-                avgD: ctx.conn.averageDistinct(tIssueWorklog.durationMs),
-            })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .select({
+                    avg: ctx.conn.average(tIssueWorklog.durationMs),
+                    avgD: ctx.conn.averageDistinct(tIssueWorklog.durationMs),
+                })
+                .executeSelectOne(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select avg(cast(duration_ms as real)) as avg, avg(distinct cast(duration_ms as real)) as avgD from issue_worklog"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select avg(cast(duration_ms as real)) as avg, avg(distinct cast(duration_ms as real)) as avgD from issue_worklog"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof row, { avg?: number; avgD?: number }>>()
         expect(row).toEqual({ avg: 3600000, avgD: 3600000 })
@@ -213,14 +250,19 @@ describe(ctx.label, () => {
         // `number?`. `billed_amount` ('Money') is {200, 50, 200}: sum = 450,
         // distinct sum = 250, average = 150.
         ctx.mockNext({ s: 450, sd: 250, av: 150 })
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .select({
-                s:  ctx.conn.sum(tIssueWorklog.billedAmount),
-                sd: ctx.conn.sumDistinct(tIssueWorklog.billedAmount),
-                av: ctx.conn.average(tIssueWorklog.billedAmount),
-            })
-            .executeSelectOne())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(billed_amount) as s, sum(distinct billed_amount) as sd, avg(billed_amount) as av from issue_worklog"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .select({
+                    s: ctx.conn.sum(tIssueWorklog.billedAmount),
+                    sd: ctx.conn.sumDistinct(tIssueWorklog.billedAmount),
+                    av: ctx.conn.average(tIssueWorklog.billedAmount),
+                })
+                .executeSelectOne(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select sum(billed_amount) as s, sum(distinct billed_amount) as sd, avg(billed_amount) as av from issue_worklog"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, { s?: number; sd?: number; av?: number }>>()
         expect(result).toEqual({ s: 450, sd: 250, av: 150 })
@@ -231,11 +273,14 @@ describe(ctx.label, () => {
         // cost_cents is {100, 100, 400} -> sum 600. The typeName is marshalled,
         // so the sum comes back as a clean `600` on every engine.
         ctx.mockNext({ ci: 600 })
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .select({
-                ci: ctx.conn.sum(tIssueWorklog.costCents),
-            })
-            .executeSelectOne())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .select({
+                    ci: ctx.conn.sum(tIssueWorklog.costCents),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(cost_cents) as ci from issue_worklog"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, { ci?: number }>>()
@@ -249,12 +294,15 @@ describe(ctx.label, () => {
         // marshalled so the value comes back clean. cost_cents {100,100,400}:
         // distinct sum = 500, average = 600/3 = 200.
         ctx.mockNext({ sd: 500, av: 200 })
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .select({
-                sd: ctx.conn.sumDistinct(tIssueWorklog.costCents),
-                av: ctx.conn.average(tIssueWorklog.costCents),
-            })
-            .executeSelectOne())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .select({
+                    sd: ctx.conn.sumDistinct(tIssueWorklog.costCents),
+                    av: ctx.conn.average(tIssueWorklog.costCents),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(distinct cost_cents) as sd, avg(cast(cost_cents as real)) as av from issue_worklog"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, { sd?: number; av?: number }>>()
@@ -271,24 +319,34 @@ describe(ctx.label, () => {
         // cost_cents {100,100,400} -> min 100; billed_amount {200,50,200} ->
         // min 50, max 200.
         ctx.mockNext({ durLo: 1800000n, durHi: 5400000n, centsLo: 100, amtLo: 50, amtHi: 200 })
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .select({
-                durLo:   ctx.conn.min(tIssueWorklog.durationMs),
-                durHi:   ctx.conn.max(tIssueWorklog.durationMs),
-                centsLo: ctx.conn.min(tIssueWorklog.costCents),
-                amtLo:   ctx.conn.min(tIssueWorklog.billedAmount),
-                amtHi:   ctx.conn.max(tIssueWorklog.billedAmount),
-            })
-            .executeSelectOne())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select min(duration_ms) as durLo, max(duration_ms) as durHi, min(cost_cents) as centsLo, min(billed_amount) as amtLo, max(billed_amount) as amtHi from issue_worklog"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .select({
+                    durLo: ctx.conn.min(tIssueWorklog.durationMs),
+                    durHi: ctx.conn.max(tIssueWorklog.durationMs),
+                    centsLo: ctx.conn.min(tIssueWorklog.costCents),
+                    amtLo: ctx.conn.min(tIssueWorklog.billedAmount),
+                    amtHi: ctx.conn.max(tIssueWorklog.billedAmount),
+                })
+                .executeSelectOne(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select min(duration_ms) as durLo, max(duration_ms) as durHi, min(cost_cents) as centsLo, min(billed_amount) as amtLo, max(billed_amount) as amtHi from issue_worklog"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof result, {
-            durLo?:   bigint
-            durHi?:   bigint
-            centsLo?: number
-            amtLo?:   number
-            amtHi?:   number
-        }>>()
+        assertType<
+            Exact<
+                typeof result,
+                {
+                    durLo?: bigint
+                    durHi?: bigint
+                    centsLo?: number
+                    amtLo?: number
+                    amtHi?: number
+                }
+            >
+        >()
         expect(result).toEqual({ durLo: 1800000n, durHi: 5400000n, centsLo: 100, amtLo: 50, amtHi: 200 })
     })
 
@@ -306,17 +364,22 @@ describe(ctx.label, () => {
             { projectId: 3, maxAssignee: 3 },
         ]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .groupBy(tIssue.projectId)
-            .select({
-                projectId:   tIssue.projectId,
-                maxAssignee: ctx.conn.max(tIssue.assigneeId),
-            })
-            .projectingOptionalValuesAsNullable()
-            .orderBy('projectId')
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .groupBy(tIssue.projectId)
+                .select({
+                    projectId: tIssue.projectId,
+                    maxAssignee: ctx.conn.max(tIssue.assigneeId),
+                })
+                .projectingOptionalValuesAsNullable()
+                .orderBy('projectId')
+                .executeSelectMany(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, max(assignee_id) as maxAssignee from issue group by project_id order by projectId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, max(assignee_id) as maxAssignee from issue group by project_id order by projectId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ projectId: number; maxAssignee: number | null }>>>()
         expect(result).toEqual(expected)
@@ -330,10 +393,7 @@ describe(ctx.label, () => {
         // mock and real DB.
         const expected = [2, 2, 3]
         ctx.mockNext([2, 3, 2])
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .groupBy(tIssue.projectId)
-            .selectOneColumn(ctx.conn.max(tIssue.priority))
-            .executeSelectMany())
+        const result = sync(ctx.conn.selectFrom(tIssue).groupBy(tIssue.projectId).selectOneColumn(ctx.conn.max(tIssue.priority)).executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(priority) as result from issue group by project_id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -350,10 +410,7 @@ describe(ctx.label, () => {
         // → 1. Sort in JS for determinism.
         const expected = [1, 1, 2]
         ctx.mockNext([2, 1, 1])
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .groupBy(tIssue.projectId)
-            .selectCountAll()
-            .executeSelectMany())
+        const result = sync(ctx.conn.selectFrom(tIssue).groupBy(tIssue.projectId).selectCountAll().executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) as result from issue group by project_id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -371,10 +428,7 @@ describe(ctx.label, () => {
         // max(1,2)=2, project 2 → max(NULL)=null, project 3 → max(3)=3. Sort by a
         // null-safe comparator for determinism across mock and real DB.
         ctx.mockNext([2, null, 3])
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .groupBy(tIssue.projectId)
-            .selectOneColumn(ctx.conn.max(tIssue.assigneeId))
-            .executeSelectMany())
+        const result = sync(ctx.conn.selectFrom(tIssue).groupBy(tIssue.projectId).selectOneColumn(ctx.conn.max(tIssue.assigneeId)).executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select max(assignee_id) as result from issue group by project_id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -402,12 +456,15 @@ describe(ctx.label, () => {
         // {open, in_progress, open, closed}; lexicographic min = 'closed',
         // max = 'open'.
         ctx.mockNext({ lo: 'closed', hi: 'open' })
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({
-                lo: ctx.conn.min(tIssue.status),
-                hi: ctx.conn.max(tIssue.status),
-            })
-            .executeSelectOne())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({
+                    lo: ctx.conn.min(tIssue.status),
+                    hi: ctx.conn.max(tIssue.status),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select min(status) as lo, max(status) as hi from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, { lo?: string; hi?: string }>>()
@@ -419,12 +476,15 @@ describe(ctx.label, () => {
         // reading billed_amount). billed_amount is {200, 50, 200}; min = 50,
         // max = 200 — a distinct typed path from the RealsType min/max above.
         ctx.mockNext({ lo: 50, hi: 200 })
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .select({
-                lo: ctx.conn.min(tIssueWorklog.doubleVirtual),
-                hi: ctx.conn.max(tIssueWorklog.doubleVirtual),
-            })
-            .executeSelectOne())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .select({
+                    lo: ctx.conn.min(tIssueWorklog.doubleVirtual),
+                    hi: ctx.conn.max(tIssueWorklog.doubleVirtual),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select min(billed_amount) as lo, max(billed_amount) as hi from issue_worklog"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, { lo?: number; hi?: number }>>()
@@ -438,12 +498,15 @@ describe(ctx.label, () => {
         const lo = new Date(Date.UTC(1970, 0, 1, 9, 15, 0))
         const hi = new Date(Date.UTC(1970, 0, 1, 14, 0, 0))
         ctx.mockNext({ lo, hi })
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .select({
-                lo: ctx.conn.min(tIssueWorklog.startedAt),
-                hi: ctx.conn.max(tIssueWorklog.startedAt),
-            })
-            .executeSelectOne())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .select({
+                    lo: ctx.conn.min(tIssueWorklog.startedAt),
+                    hi: ctx.conn.max(tIssueWorklog.startedAt),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select min(started_at) as lo, max(started_at) as hi from issue_worklog"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, { lo?: Date; hi?: Date }>>()
@@ -458,12 +521,15 @@ describe(ctx.label, () => {
         const lo = new Date(Date.UTC(2024, 0, 16, 9, 0, 0))
         const hi = new Date(Date.UTC(2024, 2, 2, 11, 0, 0))
         ctx.mockNext({ lo, hi })
-        const result = sync(ctx.conn.selectFrom(tProjectRelease)
-            .select({
-                lo: ctx.conn.min(tProjectRelease.localDateTimeVirtual),
-                hi: ctx.conn.max(tProjectRelease.localDateTimeVirtual),
-            })
-            .executeSelectOne())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .select({
+                    lo: ctx.conn.min(tProjectRelease.localDateTimeVirtual),
+                    hi: ctx.conn.max(tProjectRelease.localDateTimeVirtual),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select min(published_at) as lo, max(published_at) as hi from project_release"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, { lo?: Date; hi?: Date }>>()
@@ -479,34 +545,44 @@ describe(ctx.label, () => {
         // (date-only normalises to 10:00 UTC); cutoffs {17:00, 18:30, 16:00} →
         // 16:00 / 18:30 on 1970-01-01; publish stamps {2024-01-16 09:00,
         // 2024-02-21 10:00, 2024-03-02 11:00} → the endpoints.
-        const dayLo   = new Date(Date.UTC(2024, 0, 15, 10, 0, 0))
-        const dayHi   = new Date(Date.UTC(2024, 2, 1, 10, 0, 0))
+        const dayLo = new Date(Date.UTC(2024, 0, 15, 10, 0, 0))
+        const dayHi = new Date(Date.UTC(2024, 2, 1, 10, 0, 0))
         const clockLo = new Date(Date.UTC(1970, 0, 1, 16, 0, 0))
         const clockHi = new Date(Date.UTC(1970, 0, 1, 18, 30, 0))
         const stampLo = new Date(Date.UTC(2024, 0, 16, 9, 0, 0))
         const stampHi = new Date(Date.UTC(2024, 2, 2, 11, 0, 0))
         const expected = { dayLo, dayHi, clockLo, clockHi, stampLo, stampHi }
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tProjectRelease)
-            .select({
-                dayLo:   ctx.conn.min(tProjectRelease.releasedOn),
-                dayHi:   ctx.conn.max(tProjectRelease.releasedOn),
-                clockLo: ctx.conn.min(tProjectRelease.cutoffTime),
-                clockHi: ctx.conn.max(tProjectRelease.cutoffTime),
-                stampLo: ctx.conn.min(tProjectRelease.publishedAt),
-                stampHi: ctx.conn.max(tProjectRelease.publishedAt),
-            })
-            .executeSelectOne())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select min(released_on) as dayLo, max(released_on) as dayHi, min(cutoff_time) as clockLo, max(cutoff_time) as clockHi, min(published_at) as stampLo, max(published_at) as stampHi from project_release"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tProjectRelease)
+                .select({
+                    dayLo: ctx.conn.min(tProjectRelease.releasedOn),
+                    dayHi: ctx.conn.max(tProjectRelease.releasedOn),
+                    clockLo: ctx.conn.min(tProjectRelease.cutoffTime),
+                    clockHi: ctx.conn.max(tProjectRelease.cutoffTime),
+                    stampLo: ctx.conn.min(tProjectRelease.publishedAt),
+                    stampHi: ctx.conn.max(tProjectRelease.publishedAt),
+                })
+                .executeSelectOne(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select min(released_on) as dayLo, max(released_on) as dayHi, min(cutoff_time) as clockLo, max(cutoff_time) as clockHi, min(published_at) as stampLo, max(published_at) as stampHi from project_release"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof result, {
-            dayLo?:   Date
-            dayHi?:   Date
-            clockLo?: Date
-            clockHi?: Date
-            stampLo?: Date
-            stampHi?: Date
-        }>>()
+        assertType<
+            Exact<
+                typeof result,
+                {
+                    dayLo?: Date
+                    dayHi?: Date
+                    clockLo?: Date
+                    clockHi?: Date
+                    stampLo?: Date
+                    stampHi?: Date
+                }
+            >
+        >()
         expect(result).toEqual(expected)
     })
 
@@ -515,12 +591,15 @@ describe(ctx.label, () => {
         // virtualColumnFromFragment reading billed_amount). billed_amount is
         // {200, 50, 200}: sum = 450, average = 150.
         ctx.mockNext({ s: 450, av: 150 })
-        const result = sync(ctx.conn.selectFrom(tIssueWorklog)
-            .select({
-                s:  ctx.conn.sum(tIssueWorklog.doubleVirtual),
-                av: ctx.conn.average(tIssueWorklog.doubleVirtual),
-            })
-            .executeSelectOne())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .select({
+                    s: ctx.conn.sum(tIssueWorklog.doubleVirtual),
+                    av: ctx.conn.average(tIssueWorklog.doubleVirtual),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(billed_amount) as s, avg(billed_amount) as av from issue_worklog"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, { s?: number; av?: number }>>()
@@ -532,12 +611,15 @@ describe(ctx.label, () => {
         // Priorities {2, 1, 3, 2}; the DISTINCT set is {1, 2, 3}: sumDistinct = 6,
         // averageDistinct = 2.
         ctx.mockNext({ sd: 6, avd: 2 })
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({
-                sd:  ctx.conn.sumDistinct(tIssue.priority),
-                avd: ctx.conn.averageDistinct(tIssue.priority),
-            })
-            .executeSelectOne())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({
+                    sd: ctx.conn.sumDistinct(tIssue.priority),
+                    avd: ctx.conn.averageDistinct(tIssue.priority),
+                })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(distinct priority) as sd, avg(distinct cast(priority as real)) as avd from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, { sd?: number; avd?: number }>>()
@@ -551,9 +633,12 @@ describe(ctx.label, () => {
         // required constant preserves that optionality, so the leaf is
         // `x?: number`.
         ctx.mockNext({ x: 9 })
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({ x: ctx.conn.sum(tIssue.priority).add(1) })
-            .executeSelectOne())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({ x: ctx.conn.sum(tIssue.priority).add(1) })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(priority) + ?1 as x from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -578,16 +663,21 @@ describe(ctx.label, () => {
             { projectId: 2, total: 3 },
         ]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({
-                projectId: tIssue.projectId,
-                total:     ctx.conn.sum(tIssue.priority),
-            })
-            .groupBy('projectId')
-            .orderBy(ctx.conn.sum(tIssue.priority).add(1))
-            .orderBy('projectId')
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, sum(priority) as total from issue group by project_id order by sum(issue.priority) + ?1, projectId"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({
+                    projectId: tIssue.projectId,
+                    total: ctx.conn.sum(tIssue.priority),
+                })
+                .groupBy('projectId')
+                .orderBy(ctx.conn.sum(tIssue.priority).add(1))
+                .orderBy('projectId')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, sum(priority) as total from issue group by project_id order by sum(issue.priority) + ?1, projectId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -615,23 +705,33 @@ describe(ctx.label, () => {
             { projectId: 2, 'stats.total': 1, 'stats.hi': null },
             { projectId: 3, 'stats.total': 1, 'stats.hi': 3 },
         ])
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .select({
-                projectId: tIssue.projectId,
-                stats: {
-                    total: ctx.conn.count(tIssue.id),
-                    hi:    ctx.conn.max(tIssue.assigneeId),
-                },
-            })
-            .groupBy('projectId')
-            .orderBy('projectId')
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, count(id) as "stats.total", max(assignee_id) as "stats.hi" from issue group by project_id order by projectId"`)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .select({
+                    projectId: tIssue.projectId,
+                    stats: {
+                        total: ctx.conn.count(tIssue.id),
+                        hi: ctx.conn.max(tIssue.assigneeId),
+                    },
+                })
+                .groupBy('projectId')
+                .orderBy('projectId')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, count(id) as "stats.total", max(assignee_id) as "stats.hi" from issue group by project_id order by projectId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof result, Array<{
-            projectId: number
-            stats: { total: number; hi?: number }
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    projectId: number
+                    stats: { total: number; hi?: number }
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
         // Project 2's optional max is null → `hi` absent (not present-undefined).
         expect('hi' in result[1]!.stats).toBe(false)

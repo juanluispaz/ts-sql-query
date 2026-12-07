@@ -16,7 +16,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('non-literal-set-payload-skips-keys-that-are-not-columns', async () => {
         // `csrfToken` is not a column of `project`: only `name` reaches the SET
@@ -25,10 +27,7 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = sync(ctx.conn.update(tProject)
-                .set(body)
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const affected = sync(ctx.conn.update(tProject).set(body).where(tProject.id.equals(1)).executeUpdate())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1 where id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -42,10 +41,7 @@ describe(ctx.label, () => {
 
             const expected = { id: 1, name: 'Marketing website' }
             ctx.mockNext(expected)
-            const row = sync(ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ id: tProject.id, name: tProject.name })
-                .executeSelectOne())
+            const row = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, name: tProject.name }).executeSelectOne())
             expect(row).toEqual(expected)
         })
     })

@@ -28,7 +28,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('set-when-false-is-noop-true-stages-columns', async () => {
         // setWhen(true) → set: stages columns; when=false leaves the
@@ -39,18 +41,10 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .setWhen(false, { title: 'Triage churn alert' })
-                .where(tIssue.id.equals(1))
-                .executeUpdate())
+            sync(ctx.conn.update(tIssue).set({ status: 'open' }).setWhen(false, { title: 'Triage churn alert' }).where(tIssue.id.equals(1)).executeUpdate())
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .setWhen(true, { title: 'Triage churn alert' })
-                .where(tIssue.id.equals(2))
-                .executeUpdate())
+            sync(ctx.conn.update(tIssue).set({ status: 'open' }).setWhen(true, { title: 'Triage churn alert' }).where(tIssue.id.equals(2)).executeUpdate())
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update issue set status = ?1 where id = ?2"`)
@@ -66,18 +60,24 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .setIfValueWhen(false, { title: 'Investigate SSO regression' })
-                .where(tIssue.id.equals(3))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open' })
+                    .setIfValueWhen(false, { title: 'Investigate SSO regression' })
+                    .where(tIssue.id.equals(3))
+                    .executeUpdate(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .setIfValueWhen(true, { title: 'Investigate SSO regression' })
-                .where(tIssue.id.equals(4))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open' })
+                    .setIfValueWhen(true, { title: 'Investigate SSO regression' })
+                    .where(tIssue.id.equals(4))
+                    .executeUpdate(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update issue set status = ?1 where id = ?2"`)
@@ -93,18 +93,10 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .setIfSetWhen(false, { status: 'closed' })
-                .where(tIssue.id.equals(5))
-                .executeUpdate())
+            sync(ctx.conn.update(tIssue).set({ status: 'open' }).setIfSetWhen(false, { status: 'closed' }).where(tIssue.id.equals(5)).executeUpdate())
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .setIfSetWhen(true, { status: 'closed' })
-                .where(tIssue.id.equals(6))
-                .executeUpdate())
+            sync(ctx.conn.update(tIssue).set({ status: 'open' }).setIfSetWhen(true, { status: 'closed' }).where(tIssue.id.equals(6)).executeUpdate())
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -126,18 +118,10 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .setIfSetIfValueWhen(false, { status: 'closed' })
-                .where(tIssue.id.equals(7))
-                .executeUpdate())
+            sync(ctx.conn.update(tIssue).set({ status: 'open' }).setIfSetIfValueWhen(false, { status: 'closed' }).where(tIssue.id.equals(7)).executeUpdate())
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .setIfSetIfValueWhen(true, { status: 'closed' })
-                .where(tIssue.id.equals(8))
-                .executeUpdate())
+            sync(ctx.conn.update(tIssue).set({ status: 'open' }).setIfSetIfValueWhen(true, { status: 'closed' }).where(tIssue.id.equals(8)).executeUpdate())
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -162,18 +146,24 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .setIfNotSetWhen(false, { body: 'Pending triage notes.' })
-                .where(tIssue.id.equals(9))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open' })
+                    .setIfNotSetWhen(false, { body: 'Pending triage notes.' })
+                    .where(tIssue.id.equals(9))
+                    .executeUpdate(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .setIfNotSetWhen(true, { body: 'Pending triage notes.' })
-                .where(tIssue.id.equals(10))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open' })
+                    .setIfNotSetWhen(true, { body: 'Pending triage notes.' })
+                    .where(tIssue.id.equals(10))
+                    .executeUpdate(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update issue set status = ?1 where id = ?2"`)
@@ -186,18 +176,24 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .setIfNotSetIfValueWhen(false, { body: 'Pending triage notes.' })
-                .where(tIssue.id.equals(11))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open' })
+                    .setIfNotSetIfValueWhen(false, { body: 'Pending triage notes.' })
+                    .where(tIssue.id.equals(11))
+                    .executeUpdate(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .setIfNotSetIfValueWhen(true, { body: 'Pending triage notes.' })
-                .where(tIssue.id.equals(12))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open' })
+                    .setIfNotSetIfValueWhen(true, { body: 'Pending triage notes.' })
+                    .where(tIssue.id.equals(12))
+                    .executeUpdate(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update issue set status = ?1 where id = ?2"`)
@@ -212,18 +208,24 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open', body: 'Reporter-supplied notes.' })
-                .ignoreIfSetWhen(false, 'body')
-                .where(tIssue.id.equals(13))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open', body: 'Reporter-supplied notes.' })
+                    .ignoreIfSetWhen(false, 'body')
+                    .where(tIssue.id.equals(13))
+                    .executeUpdate(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open', body: 'Reporter-supplied notes.' })
-                .ignoreIfSetWhen(true, 'body')
-                .where(tIssue.id.equals(14))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open', body: 'Reporter-supplied notes.' })
+                    .ignoreIfSetWhen(true, 'body')
+                    .where(tIssue.id.equals(14))
+                    .executeUpdate(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update issue set status = ?1, body = ?2 where id = ?3"`)
@@ -239,18 +241,24 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open', body: 'Draft body to be discarded.' })
-                .keepOnlyWhen(false, 'status')
-                .where(tIssue.id.equals(15))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open', body: 'Draft body to be discarded.' })
+                    .keepOnlyWhen(false, 'status')
+                    .where(tIssue.id.equals(15))
+                    .executeUpdate(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open', body: 'Draft body to be discarded.' })
-                .keepOnlyWhen(true, 'status')
-                .where(tIssue.id.equals(16))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open', body: 'Draft body to be discarded.' })
+                    .keepOnlyWhen(true, 'status')
+                    .where(tIssue.id.equals(16))
+                    .executeUpdate(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update issue set status = ?1, body = ?2 where id = ?3"`)
@@ -267,18 +275,24 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open', body: null })
-                .setIfHasValueWhen(false, { status: 'closed', body: 'Should remain null.' })
-                .where(tIssue.id.equals(17))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open', body: null })
+                    .setIfHasValueWhen(false, { status: 'closed', body: 'Should remain null.' })
+                    .where(tIssue.id.equals(17))
+                    .executeUpdate(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open', body: null })
-                .setIfHasValueWhen(true, { status: 'closed', body: 'Should remain null.' })
-                .where(tIssue.id.equals(18))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open', body: null })
+                    .setIfHasValueWhen(true, { status: 'closed', body: 'Should remain null.' })
+                    .where(tIssue.id.equals(18))
+                    .executeUpdate(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -302,18 +316,24 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .setIfHasValueIfValueWhen(false, { status: 'closed' })
-                .where(tIssue.id.equals(19))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open' })
+                    .setIfHasValueIfValueWhen(false, { status: 'closed' })
+                    .where(tIssue.id.equals(19))
+                    .executeUpdate(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .setIfHasValueIfValueWhen(true, { status: 'closed' })
-                .where(tIssue.id.equals(20))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open' })
+                    .setIfHasValueIfValueWhen(true, { status: 'closed' })
+                    .where(tIssue.id.equals(20))
+                    .executeUpdate(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -338,18 +358,24 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open', body: null })
-                .setIfHasNoValueWhen(false, { body: 'Pending triage notes.' })
-                .where(tIssue.id.equals(21))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open', body: null })
+                    .setIfHasNoValueWhen(false, { body: 'Pending triage notes.' })
+                    .where(tIssue.id.equals(21))
+                    .executeUpdate(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open', body: null })
-                .setIfHasNoValueWhen(true, { body: 'Pending triage notes.' })
-                .where(tIssue.id.equals(22))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open', body: null })
+                    .setIfHasNoValueWhen(true, { body: 'Pending triage notes.' })
+                    .where(tIssue.id.equals(22))
+                    .executeUpdate(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -373,18 +399,24 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open', body: null })
-                .setIfHasNoValueIfValueWhen(false, { body: 'Pending triage notes.' })
-                .where(tIssue.id.equals(23))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open', body: null })
+                    .setIfHasNoValueIfValueWhen(false, { body: 'Pending triage notes.' })
+                    .where(tIssue.id.equals(23))
+                    .executeUpdate(),
+            )
             const falseParams = ctx.lastParams
 
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open', body: null })
-                .setIfHasNoValueIfValueWhen(true, { body: 'Pending triage notes.' })
-                .where(tIssue.id.equals(24))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open', body: null })
+                    .setIfHasNoValueIfValueWhen(true, { body: 'Pending triage notes.' })
+                    .where(tIssue.id.equals(24))
+                    .executeUpdate(),
+            )
             const trueParams = ctx.lastParams
 
             expect(falseParams).toMatchInlineSnapshot(`
@@ -410,18 +442,24 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open', body: 'Reporter-supplied notes.' })
-                .ignoreIfHasValueWhen(false, 'status')
-                .where(tIssue.id.equals(25))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open', body: 'Reporter-supplied notes.' })
+                    .ignoreIfHasValueWhen(false, 'status')
+                    .where(tIssue.id.equals(25))
+                    .executeUpdate(),
+            )
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open', body: 'Reporter-supplied notes.' })
-                .ignoreIfHasValueWhen(true, 'status')
-                .where(tIssue.id.equals(26))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open', body: 'Reporter-supplied notes.' })
+                    .ignoreIfHasValueWhen(true, 'status')
+                    .where(tIssue.id.equals(26))
+                    .executeUpdate(),
+            )
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update issue set status = ?1, body = ?2 where id = ?3"`)
@@ -434,18 +472,10 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open', body: null })
-                .ignoreIfHasNoValueWhen(false, 'body')
-                .where(tIssue.id.equals(27))
-                .executeUpdate())
+            sync(ctx.conn.update(tIssue).set({ status: 'open', body: null }).ignoreIfHasNoValueWhen(false, 'body').where(tIssue.id.equals(27)).executeUpdate())
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open', body: null })
-                .ignoreIfHasNoValueWhen(true, 'body')
-                .where(tIssue.id.equals(28))
-                .executeUpdate())
+            sync(ctx.conn.update(tIssue).set({ status: 'open', body: null }).ignoreIfHasNoValueWhen(true, 'body').where(tIssue.id.equals(28)).executeUpdate())
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update issue set status = ?1, body = ?2 where id = ?3"`)
@@ -458,18 +488,10 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open', body: null })
-                .ignoreAnySetWithNoValueWhen(false)
-                .where(tIssue.id.equals(29))
-                .executeUpdate())
+            sync(ctx.conn.update(tIssue).set({ status: 'open', body: null }).ignoreAnySetWithNoValueWhen(false).where(tIssue.id.equals(29)).executeUpdate())
             const falseSql = ctx.lastSql
 
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open', body: null })
-                .ignoreAnySetWithNoValueWhen(true)
-                .where(tIssue.id.equals(30))
-                .executeUpdate())
+            sync(ctx.conn.update(tIssue).set({ status: 'open', body: null }).ignoreAnySetWithNoValueWhen(true).where(tIssue.id.equals(30)).executeUpdate())
             const trueSql = ctx.lastSql
 
             expect(falseSql).toMatchInlineSnapshot(`"update issue set status = ?1, body = ?2 where id = ?3"`)
@@ -484,19 +506,25 @@ describe(ctx.label, () => {
         // refuses to mutate status" policy.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .disallowIfSetWhen(false, 'status is read-only on this endpoint', 'status')
-                .where(tIssue.id.equals(31))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open' })
+                    .disallowIfSetWhen(false, 'status is read-only on this endpoint', 'status')
+                    .where(tIssue.id.equals(31))
+                    .executeUpdate(),
+            )
 
             let caught: unknown
             try {
-                sync(ctx.conn.update(tIssue)
-                    .set({ status: 'open' })
-                    .disallowIfSetWhen(true, 'status is read-only on this endpoint', 'status')
-                    .where(tIssue.id.equals(32))
-                    .executeUpdate())
+                sync(
+                    ctx.conn
+                        .update(tIssue)
+                        .set({ status: 'open' })
+                        .disallowIfSetWhen(true, 'status is read-only on this endpoint', 'status')
+                        .where(tIssue.id.equals(32))
+                        .executeUpdate(),
+                )
             } catch (e) {
                 caught = e
             }
@@ -507,19 +535,25 @@ describe(ctx.label, () => {
     test('disallow-if-not-set-when-dispatches-on-true', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .disallowIfNotSetWhen(false, 'body is required on the triage endpoint', 'body')
-                .where(tIssue.id.equals(33))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open' })
+                    .disallowIfNotSetWhen(false, 'body is required on the triage endpoint', 'body')
+                    .where(tIssue.id.equals(33))
+                    .executeUpdate(),
+            )
 
             let caught: unknown
             try {
-                sync(ctx.conn.update(tIssue)
-                    .set({ status: 'open' })
-                    .disallowIfNotSetWhen(true, 'body is required on the triage endpoint', 'body')
-                    .where(tIssue.id.equals(34))
-                    .executeUpdate())
+                sync(
+                    ctx.conn
+                        .update(tIssue)
+                        .set({ status: 'open' })
+                        .disallowIfNotSetWhen(true, 'body is required on the triage endpoint', 'body')
+                        .where(tIssue.id.equals(34))
+                        .executeUpdate(),
+                )
             } catch (e) {
                 caught = e
             }
@@ -530,19 +564,25 @@ describe(ctx.label, () => {
     test('disallow-if-value-when-dispatches-on-true', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .disallowIfValueWhen(false, 'status changes go through the workflow endpoint', 'status')
-                .where(tIssue.id.equals(35))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open' })
+                    .disallowIfValueWhen(false, 'status changes go through the workflow endpoint', 'status')
+                    .where(tIssue.id.equals(35))
+                    .executeUpdate(),
+            )
 
             let caught: unknown
             try {
-                sync(ctx.conn.update(tIssue)
-                    .set({ status: 'open' })
-                    .disallowIfValueWhen(true, 'status changes go through the workflow endpoint', 'status')
-                    .where(tIssue.id.equals(36))
-                    .executeUpdate())
+                sync(
+                    ctx.conn
+                        .update(tIssue)
+                        .set({ status: 'open' })
+                        .disallowIfValueWhen(true, 'status changes go through the workflow endpoint', 'status')
+                        .where(tIssue.id.equals(36))
+                        .executeUpdate(),
+                )
             } catch (e) {
                 caught = e
             }
@@ -553,19 +593,25 @@ describe(ctx.label, () => {
     test('disallow-if-no-value-when-dispatches-on-true', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open', body: null })
-                .disallowIfNoValueWhen(false, 'cannot clear the body via this endpoint', 'body')
-                .where(tIssue.id.equals(37))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open', body: null })
+                    .disallowIfNoValueWhen(false, 'cannot clear the body via this endpoint', 'body')
+                    .where(tIssue.id.equals(37))
+                    .executeUpdate(),
+            )
 
             let caught: unknown
             try {
-                sync(ctx.conn.update(tIssue)
-                    .set({ status: 'open', body: null })
-                    .disallowIfNoValueWhen(true, 'cannot clear the body via this endpoint', 'body')
-                    .where(tIssue.id.equals(38))
-                    .executeUpdate())
+                sync(
+                    ctx.conn
+                        .update(tIssue)
+                        .set({ status: 'open', body: null })
+                        .disallowIfNoValueWhen(true, 'cannot clear the body via this endpoint', 'body')
+                        .where(tIssue.id.equals(38))
+                        .executeUpdate(),
+                )
             } catch (e) {
                 caught = e
             }
@@ -578,19 +624,25 @@ describe(ctx.label, () => {
         // attempt to mutate other columns on the same call.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            sync(ctx.conn.update(tIssue)
-                .set({ status: 'open' })
-                .disallowAnyOtherSetWhen(false, 'this endpoint only updates status', 'status')
-                .where(tIssue.id.equals(39))
-                .executeUpdate())
+            sync(
+                ctx.conn
+                    .update(tIssue)
+                    .set({ status: 'open' })
+                    .disallowAnyOtherSetWhen(false, 'this endpoint only updates status', 'status')
+                    .where(tIssue.id.equals(39))
+                    .executeUpdate(),
+            )
 
             let caught: unknown
             try {
-                sync(ctx.conn.update(tIssue)
-                    .set({ status: 'open', body: 'Should be rejected.' })
-                    .disallowAnyOtherSetWhen(true, 'this endpoint only updates status', 'status')
-                    .where(tIssue.id.equals(40))
-                    .executeUpdate())
+                sync(
+                    ctx.conn
+                        .update(tIssue)
+                        .set({ status: 'open', body: 'Should be rejected.' })
+                        .disallowAnyOtherSetWhen(true, 'this endpoint only updates status', 'status')
+                        .where(tIssue.id.equals(40))
+                        .executeUpdate(),
+                )
             } catch (e) {
                 caught = e
             }

@@ -9,14 +9,16 @@ import { TsSqlError, sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:order-and-page/order-by-from-string', async () => {
         // Section "Order by from a string".
         const expected = [
-            { id: 3, name: 'Public API',     slug: 'public-api' },
+            { id: 3, name: 'Public API', slug: 'public-api' },
             { id: 1, name: 'Marketing site', slug: 'mktg-site' },
-            { id: 4, name: 'Legacy app',     slug: 'legacy' },
+            { id: 4, name: 'Legacy app', slug: 'legacy' },
             { id: 2, name: 'Internal tools', slug: 'tools' },
         ]
         ctx.mockNext(expected)
@@ -25,23 +27,31 @@ describe(ctx.label, () => {
         // doc-start
         const orderBy = 'name desc, slug insensitive'
 
-        const projects = sync(connection.selectFrom(tProject)
-            .select({
-                id:   tProject.id,
-                name: tProject.name,
-                slug: tProject.slug,
-            })
-            .orderByFromString(orderBy)
-            .executeSelectMany())
+        const projects = sync(
+            connection
+                .selectFrom(tProject)
+                .select({
+                    id: tProject.id,
+                    name: tProject.name,
+                    slug: tProject.slug,
+                })
+                .orderByFromString(orderBy)
+                .executeSelectMany(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, slug as slug from project order by name desc, lower(slug)"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof projects, Array<{
-            id:   number
-            name: string
-            slug: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof projects,
+                Array<{
+                    id: number
+                    name: string
+                    slug: string
+                }>
+            >
+        >()
         expect(projects).toEqual(expected)
     })
 
@@ -54,13 +64,16 @@ describe(ctx.label, () => {
         const orderBy: string = 'name sideways'
 
         try {
-            sync(connection.selectFrom(tProject)
-                .select({
-                    id:   tProject.id,
-                    name: tProject.name,
-                })
-                .orderByFromString(orderBy)
-                .executeSelectMany())
+            sync(
+                connection
+                    .selectFrom(tProject)
+                    .select({
+                        id: tProject.id,
+                        name: tProject.name,
+                    })
+                    .orderByFromString(orderBy)
+                    .executeSelectMany(),
+            )
         } catch (e) {
             if (e instanceof TsSqlError && (e.errorReason.reason === 'ORDER_BY_COLUMN_NOT_IN_SELECT' || e.errorReason.reason === 'INVALID_ORDER_BY_ORDERING')) {
                 column = e.errorReason.column
@@ -76,25 +89,26 @@ describe(ctx.label, () => {
 
     test('docs:order-and-page/limit-and-offset-if-value', async () => {
         // Section "Optional limit and offset". Seed: only the issue 3 has ESM in the title.
-        const expected = [
-            { id: 3, title: 'Migrate to ESM' },
-        ]
+        const expected = [{ id: 3, title: 'Migrate to ESM' }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
         // doc-start
-        const request: { title?: string, orderBy?: string, limit?: number, offset?: number } = { title: 'ESM', limit: 10 }
+        const request: { title?: string; orderBy?: string; limit?: number; offset?: number } = { title: 'ESM', limit: 10 }
 
-        const issues = sync(connection.selectFrom(tIssue)
-            .where(tIssue.title.containsIfValue(request.title))
-            .select({
-                id:    tIssue.id,
-                title: tIssue.title,
-            })
-            .orderByFromStringIfValue(request.orderBy)
-            .limitIfValue(request.limit)
-            .offsetIfValue(request.offset)
-            .executeSelectMany())
+        const issues = sync(
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.title.containsIfValue(request.title))
+                .select({
+                    id: tIssue.id,
+                    title: tIssue.title,
+                })
+                .orderByFromStringIfValue(request.orderBy)
+                .limitIfValue(request.limit)
+                .offsetIfValue(request.offset)
+                .executeSelectMany(),
+        )
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue where title like ('%' || ?1 || '%') escape '\\' limit ?2"`)
@@ -104,10 +118,15 @@ describe(ctx.label, () => {
             10,
           ]
         `)
-        assertType<Exact<typeof issues, Array<{
-            id:    number
-            title: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    title: string
+                }>
+            >
+        >()
         expect(issues).toEqual(expected)
     })
 })

@@ -23,7 +23,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // Body kept verbatim for cross-cell diff parity.
     // NOT-APPLICABLE: SqliteConnection does not define `isolationLevel(...)` (single implicit serializable mode, no SET TRANSACTION access-mode support), so this body cannot run.

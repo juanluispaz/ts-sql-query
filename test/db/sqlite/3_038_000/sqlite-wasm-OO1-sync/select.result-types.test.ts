@@ -16,30 +16,56 @@ function typeLabel(type: QueryResultColumn['originalType']): string {
 }
 
 // A result column with its types shown by typeLabel
-type ShownResultColumn = Omit<QueryResultColumn, 'originalType' | 'requestedType'> & { originalType: string, requestedType: string }
+type ShownResultColumn = Omit<QueryResultColumn, 'originalType' | 'requestedType'> & { originalType: string; requestedType: string }
 
 function resultColumns(params = ctx.lastParams): ShownResultColumn[] | undefined {
-    return getQueryContext(ctx.lastSql, params).resultColumns?.map(column => ({ ...column, originalType: typeLabel(column.originalType), requestedType: typeLabel(column.requestedType) }))
+    return getQueryContext(ctx.lastSql, params).resultColumns?.map((column) => ({
+        ...column,
+        originalType: typeLabel(column.originalType),
+        requestedType: typeLabel(column.requestedType),
+    }))
 }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('result-types/an-object-with-every-type', async () => {
         const t = tColMatrixOptional
         ctx.mockNext([{ id: 1 }])
-        const rows = sync(ctx.conn.selectFrom(t)
-            .where(t.id.equals(1))
-            .select({
-                id: t.id, mInt: t.mInt, mBigint: t.mBigint, mDouble: t.mDouble, mBool: t.mBool, mUuid: t.mUuid,
-                mDate: t.mDate, mTime: t.mTime, mDatetime: t.mDatetime, mStr: t.mStr, cents: t.cents, money: t.money,
-                signingKey: t.signingKey, semver: t.semver, channel: t.channel, releaseDay: t.releaseDay,
-                cutoffClock: t.cutoffClock, signOff: t.signOff, activity: t.activity,
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, m_int as mInt, m_bigint as mBigint, m_double as mDouble, m_bool as mBool, m_uuid as mUuid, m_date as mDate, m_time as mTime, m_datetime as mDatetime, m_str as mStr, m_int as cents, m_double as money, m_uuid as signingKey, m_str as semver, m_str as channel, m_date as releaseDay, m_time as cutoffClock, m_datetime as signOff, m_activity as activity from col_matrix where id = ?1"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(t)
+                .where(t.id.equals(1))
+                .select({
+                    id: t.id,
+                    mInt: t.mInt,
+                    mBigint: t.mBigint,
+                    mDouble: t.mDouble,
+                    mBool: t.mBool,
+                    mUuid: t.mUuid,
+                    mDate: t.mDate,
+                    mTime: t.mTime,
+                    mDatetime: t.mDatetime,
+                    mStr: t.mStr,
+                    cents: t.cents,
+                    money: t.money,
+                    signingKey: t.signingKey,
+                    semver: t.semver,
+                    channel: t.channel,
+                    releaseDay: t.releaseDay,
+                    cutoffClock: t.cutoffClock,
+                    signOff: t.signOff,
+                    activity: t.activity,
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, m_int as mInt, m_bigint as mBigint, m_double as mDouble, m_bool as mBool, m_uuid as mUuid, m_date as mDate, m_time as mTime, m_datetime as mDatetime, m_str as mStr, m_int as cents, m_double as money, m_uuid as signingKey, m_str as semver, m_str as channel, m_date as releaseDay, m_time as cutoffClock, m_datetime as signOff, m_activity as activity from col_matrix where id = ?1"`,
+        )
         expect(resultColumns()).toMatchInlineSnapshot(`
           [
             {
@@ -159,28 +185,39 @@ describe(ctx.label, () => {
           ]
         `)
         const money = getQueryContext(ctx.lastSql, ctx.lastParams).getResultColumn('money')
-        expect(money && { ...money, originalType: typeLabel(money.originalType), requestedType: typeLabel(money.requestedType) }).toEqual({ name: 'money', path: 'money', originalType: 'Money', requestedType: 'Money' })
+        expect(money && { ...money, originalType: typeLabel(money.originalType), requestedType: typeLabel(money.requestedType) }).toEqual({
+            name: 'money',
+            path: 'money',
+            originalType: 'Money',
+            requestedType: 'Money',
+        })
         expect(getQueryContext(ctx.lastSql, ctx.lastParams).getResultColumn('unknown')).toBeUndefined()
         // Hidden: the params list only the values sent to the database
         expect(Object.keys(ctx.lastParams)).toEqual(['0'])
         expect(JSON.stringify(ctx.lastParams)).toBe('[1]')
-        assertType<Exact<typeof rows[number]['money'], number | undefined>>()
-        expect(rows.map(row => row.id)).toEqual([1])
+        assertType<Exact<(typeof rows)[number]['money'], number | undefined>>()
+        expect(rows.map((row) => row.id)).toEqual([1])
     })
 
     test('result-types/nested-and-left-join-objects', async () => {
         const parent = tIssue.forUseInLeftJoinAs('parent')
         ctx.mockNext([{ id: 3, 'detail.title': 'Migrate to ESM' }])
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .leftJoin(parent).on(parent.id.equals(tIssue.parentId))
-            .where(tIssue.id.equals(3))
-            .select({
-                id: tIssue.id,
-                detail: { title: tIssue.title },
-                parent: { id: parent.id, title: parent.title },
-            })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, issue.title as "detail.title", parent.id as "parent.id", parent.title as "parent.title" from issue left join issue as parent on parent.id = issue.parent_id where issue.id = ?1"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .leftJoin(parent)
+                .on(parent.id.equals(tIssue.parentId))
+                .where(tIssue.id.equals(3))
+                .select({
+                    id: tIssue.id,
+                    detail: { title: tIssue.title },
+                    parent: { id: parent.id, title: parent.title },
+                })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id, issue.title as "detail.title", parent.id as "parent.id", parent.title as "parent.title" from issue left join issue as parent on parent.id = issue.parent_id where issue.id = ?1"`,
+        )
         expect(resultColumns()).toMatchInlineSnapshot(`
           [
             {
@@ -209,16 +246,21 @@ describe(ctx.label, () => {
             },
           ]
         `)
-        expect(rows.map(row => row.id)).toEqual([3])
+        expect(rows.map((row) => row.id)).toEqual([3])
     })
 
     test('result-types/an-alias-longer-than-63-bytes', async () => {
         ctx.mockNext([{ id: 1, aVeryLongPropertyNameThatGoesBeyondTheSixtyThreeBytesOfAnIdentifier: 'Acme Corp' }])
-        const rows = sync(ctx.conn.selectFrom(tOrganization)
-            .where(tOrganization.id.equals(1))
-            .select({ id: tOrganization.id, aVeryLongPropertyNameThatGoesBeyondTheSixtyThreeBytesOfAnIdentifier: tOrganization.name })
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as aVeryLongPropertyNameThatGoesBeyondTheSixtyThreeBytesOfAnIdentifier from organization where id = ?1"`)
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tOrganization)
+                .where(tOrganization.id.equals(1))
+                .select({ id: tOrganization.id, aVeryLongPropertyNameThatGoesBeyondTheSixtyThreeBytesOfAnIdentifier: tOrganization.name })
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as aVeryLongPropertyNameThatGoesBeyondTheSixtyThreeBytesOfAnIdentifier from organization where id = ?1"`,
+        )
         expect(resultColumns()).toMatchInlineSnapshot(`
           [
             {
@@ -235,15 +277,12 @@ describe(ctx.label, () => {
             },
           ]
         `)
-        expect(rows.map(row => row.aVeryLongPropertyNameThatGoesBeyondTheSixtyThreeBytesOfAnIdentifier)).toEqual(['Acme Corp'])
+        expect(rows.map((row) => row.aVeryLongPropertyNameThatGoesBeyondTheSixtyThreeBytesOfAnIdentifier)).toEqual(['Acme Corp'])
     })
 
     test('result-types/one-column-and-count', async () => {
         ctx.mockNext(['Acme Corp'])
-        const names = sync(ctx.conn.selectFrom(tOrganization)
-            .where(tOrganization.id.equals(1))
-            .selectOneColumn(tOrganization.name)
-            .executeSelectMany())
+        const names = sync(ctx.conn.selectFrom(tOrganization).where(tOrganization.id.equals(1)).selectOneColumn(tOrganization.name).executeSelectMany())
         expect(resultColumns()).toMatchInlineSnapshot(`
           [
             {
@@ -257,9 +296,7 @@ describe(ctx.label, () => {
         expect(names).toEqual(['Acme Corp'])
 
         ctx.mockNext(2)
-        const count = sync(ctx.conn.selectFrom(tOrganization)
-            .selectCountAll()
-            .executeSelectOne())
+        const count = sync(ctx.conn.selectFrom(tOrganization).selectCountAll().executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) as result from organization"`)
         expect(resultColumns()).toMatchInlineSnapshot(`
           [
@@ -277,18 +314,16 @@ describe(ctx.label, () => {
     test('result-types/select-page', async () => {
         ctx.mockNext([{ id: 1, name: 'Acme Corp' }])
         ctx.mockNext(2)
-        const page = sync(ctx.conn.selectFrom(tOrganization)
-            .select({ id: tOrganization.id, name: tOrganization.name })
-            .orderBy('id')
-            .limit(1)
-            .executeSelectPage())
-        expect(ctx.history.map(entry => entry.sql)).toMatchInlineSnapshot(`
+        const page = sync(
+            ctx.conn.selectFrom(tOrganization).select({ id: tOrganization.id, name: tOrganization.name }).orderBy('id').limit(1).executeSelectPage(),
+        )
+        expect(ctx.history.map((entry) => entry.sql)).toMatchInlineSnapshot(`
           [
             "select id as id, name as name from organization order by id limit ?1",
             "select count(*) from organization",
           ]
         `)
-        expect(ctx.history.map(entry => resultColumns(entry.params))).toMatchInlineSnapshot(`
+        expect(ctx.history.map((entry) => resultColumns(entry.params))).toMatchInlineSnapshot(`
           [
             [
               {
@@ -318,18 +353,22 @@ describe(ctx.label, () => {
     })
 
     test('result-types/compound-select', async () => {
-        ctx.mockNext([{ id: 1, label: 'Acme Corp' }, { id: 2, label: 'Globex Ltd' }])
-        const rows = sync(ctx.conn.selectFrom(tOrganization)
-            .where(tOrganization.id.equals(1))
-            .select({ id: tOrganization.id, label: tOrganization.name })
-            .union(
-                ctx.conn.selectFrom(tOrganization)
-                    .where(tOrganization.id.equals(2))
-                    .select({ id: tOrganization.id, label: tOrganization.name })
-            )
-            .orderBy('label')
-            .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as label from organization where id = ?1 union select id as id, name as label from organization where id = ?2 order by label"`)
+        ctx.mockNext([
+            { id: 1, label: 'Acme Corp' },
+            { id: 2, label: 'Globex Ltd' },
+        ])
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tOrganization)
+                .where(tOrganization.id.equals(1))
+                .select({ id: tOrganization.id, label: tOrganization.name })
+                .union(ctx.conn.selectFrom(tOrganization).where(tOrganization.id.equals(2)).select({ id: tOrganization.id, label: tOrganization.name }))
+                .orderBy('label')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as label from organization where id = ?1 union select id as id, name as label from organization where id = ?2 order by label"`,
+        )
         expect(resultColumns()).toMatchInlineSnapshot(`
           [
             {
@@ -346,16 +385,19 @@ describe(ctx.label, () => {
             },
           ]
         `)
-        expect(rows.map(row => row.id)).toEqual([1, 2])
+        expect(rows.map((row) => row.id)).toEqual([1, 2])
     })
 
     test('result-types/aggregate-as-array', async () => {
         ctx.mockNext({ id: 1, issueIds: '[1,2]' })
-        const project = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.projectId.equals(1))
-            .where(tIssue.id.lessOrEqual(2))
-            .select({ id: ctx.conn.const(1, 'int'), issueIds: ctx.conn.aggregateAsArrayOfOneColumn(tIssue.id) })
-            .executeSelectOne())
+        const project = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .where(tIssue.id.lessOrEqual(2))
+                .select({ id: ctx.conn.const(1, 'int'), issueIds: ctx.conn.aggregateAsArrayOfOneColumn(tIssue.id) })
+                .executeSelectOne(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 as id, json_group_array(id) as issueIds from issue where project_id = ?2 and id <= ?3"`)
         expect(resultColumns()).toMatchInlineSnapshot(`
           [
@@ -378,10 +420,13 @@ describe(ctx.label, () => {
 
     test('result-types/a-fragment-with-its-type', async () => {
         ctx.mockNext([{ id: 1, shout: 'ACME CORP' }])
-        const rows = sync(ctx.conn.selectFrom(tOrganization)
-            .where(tOrganization.id.equals(1))
-            .select({ id: tOrganization.id, shout: ctx.conn.fragmentWithType('string', 'required').sql`upper(${tOrganization.name})` })
-            .executeSelectMany())
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tOrganization)
+                .where(tOrganization.id.equals(1))
+                .select({ id: tOrganization.id, shout: ctx.conn.fragmentWithType('string', 'required').sql`upper(${tOrganization.name})` })
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, upper(name) as shout from organization where id = ?1"`)
         expect(resultColumns()).toMatchInlineSnapshot(`
           [
@@ -405,10 +450,7 @@ describe(ctx.label, () => {
     test('result-types/insert-returning-the-last-inserted-id', async () => {
         await ctx.withRollback(async () => {
             ctx.mockNext(100)
-            const id = sync(ctx.conn.insertInto(tOrganization)
-                .values({ name: 'Initech', plan: 'free' })
-                .returningLastInsertedId()
-                .executeInsert())
+            const id = sync(ctx.conn.insertInto(tOrganization).values({ name: 'Initech', plan: 'free' }).returningLastInsertedId().executeInsert())
             expect(resultColumns()).toMatchInlineSnapshot(`
               [
                 {
@@ -426,10 +468,16 @@ describe(ctx.label, () => {
     test('result-types/insert-returning-the-last-inserted-ids-of-many-rows', async () => {
         await ctx.withRollback(async () => {
             ctx.mockNext([101, 102])
-            const ids = sync(ctx.conn.insertInto(tOrganization)
-                .values([{ name: 'Initrode', plan: 'free' }, { name: 'Hooli', plan: 'free' }])
-                .returningLastInsertedId()
-                .executeInsert())
+            const ids = sync(
+                ctx.conn
+                    .insertInto(tOrganization)
+                    .values([
+                        { name: 'Initrode', plan: 'free' },
+                        { name: 'Hooli', plan: 'free' },
+                    ])
+                    .returningLastInsertedId()
+                    .executeInsert(),
+            )
             expect(resultColumns()).toMatchInlineSnapshot(`
               [
                 {
@@ -447,23 +495,16 @@ describe(ctx.label, () => {
     test('result-types/mutations-without-returning', async () => {
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            sync(ctx.conn.insertInto(tOrganization)
-                .values({ name: 'Initech', plan: 'free' })
-                .executeInsert())
+            sync(ctx.conn.insertInto(tOrganization).values({ name: 'Initech', plan: 'free' }).executeInsert())
             expect(resultColumns()).toEqual([])
 
             ctx.mockNext(1)
-            const updated = sync(ctx.conn.update(tOrganization)
-                .set({ plan: 'pro' })
-                .where(tOrganization.name.equals('Initech'))
-                .executeUpdate())
+            const updated = sync(ctx.conn.update(tOrganization).set({ plan: 'pro' }).where(tOrganization.name.equals('Initech')).executeUpdate())
             expect(resultColumns()).toEqual([])
             expect(updated).toBe(1)
 
             ctx.mockNext(1)
-            const deleted = sync(ctx.conn.deleteFrom(tOrganization)
-                .where(tOrganization.name.equals('Initech'))
-                .executeDelete())
+            const deleted = sync(ctx.conn.deleteFrom(tOrganization).where(tOrganization.name.equals('Initech')).executeDelete())
             expect(resultColumns()).toEqual([])
             expect(deleted).toBe(1)
         })
@@ -472,11 +513,14 @@ describe(ctx.label, () => {
     test('result-types/update-returning', async () => {
         await ctx.withRollback(async () => {
             ctx.mockNext({ id: 2, name: 'Globex Ltd' })
-            const updated = sync(ctx.conn.update(tOrganization)
-                .set({ plan: 'pro' })
-                .where(tOrganization.id.equals(2))
-                .returning({ id: tOrganization.id, name: tOrganization.name })
-                .executeUpdateOne())
+            const updated = sync(
+                ctx.conn
+                    .update(tOrganization)
+                    .set({ plan: 'pro' })
+                    .where(tOrganization.id.equals(2))
+                    .returning({ id: tOrganization.id, name: tOrganization.name })
+                    .executeUpdateOne(),
+            )
             expect(resultColumns()).toMatchInlineSnapshot(`
               [
                 {
@@ -500,16 +544,12 @@ describe(ctx.label, () => {
     test('result-types/delete-returning', async () => {
         await ctx.withRollback(async () => {
             ctx.mockNext(100)
-            const id = sync(ctx.conn.insertInto(tOrganization)
-                .values({ name: 'Initech', plan: 'free' })
-                .returningLastInsertedId()
-                .executeInsert())
+            const id = sync(ctx.conn.insertInto(tOrganization).values({ name: 'Initech', plan: 'free' }).returningLastInsertedId().executeInsert())
 
             ctx.mockNext([{ name: 'Initech' }])
-            const deleted = sync(ctx.conn.deleteFrom(tOrganization)
-                .where(tOrganization.id.equals(id))
-                .returning({ name: tOrganization.name })
-                .executeDeleteMany())
+            const deleted = sync(
+                ctx.conn.deleteFrom(tOrganization).where(tOrganization.id.equals(id)).returning({ name: tOrganization.name }).executeDeleteMany(),
+            )
             expect(resultColumns()).toMatchInlineSnapshot(`
               [
                 {
@@ -527,10 +567,13 @@ describe(ctx.label, () => {
     test('result-types/insert-returning-a-row', async () => {
         await ctx.withRollback(async () => {
             ctx.mockNext({ id: 100, name: 'Mobile app' })
-            const inserted = sync(ctx.conn.insertInto(tProject)
-                .values({ organizationId: 1, name: 'Mobile app', slug: 'mobile' })
-                .returning({ id: tProject.id, name: tProject.name })
-                .executeInsertOne())
+            const inserted = sync(
+                ctx.conn
+                    .insertInto(tProject)
+                    .values({ organizationId: 1, name: 'Mobile app', slug: 'mobile' })
+                    .returning({ id: tProject.id, name: tProject.name })
+                    .executeInsertOne(),
+            )
             expect(resultColumns()).toMatchInlineSnapshot(`
               [
                 {

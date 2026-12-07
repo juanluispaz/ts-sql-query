@@ -14,7 +14,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('no-value-boolean-collapses-inside-an-and-chain', async () => {
         // `id = 1 AND <neutral>` keeps only the real predicate.
@@ -22,10 +24,13 @@ describe(ctx.label, () => {
         ctx.mockNext(expectedMock)
         const connection = ctx.conn
 
-        const rows = sync(connection.selectFrom(tOrganization)
-            .where(tOrganization.id.equals(1).and(connection.noValueBoolean()))
-            .select({ id: tOrganization.id, name: tOrganization.name })
-            .executeSelectMany())
+        const rows = sync(
+            connection
+                .selectFrom(tOrganization)
+                .where(tOrganization.id.equals(1).and(connection.noValueBoolean()))
+                .select({ id: tOrganization.id, name: tOrganization.name })
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from organization where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -39,15 +44,21 @@ describe(ctx.label, () => {
 
     test('no-value-boolean-as-sole-where-emits-no-where-clause', async () => {
         // A WHERE made up entirely of the neutral mark emits no WHERE.
-        const expectedMock = [{ id: 1, name: 'Acme Corp' }, { id: 2, name: 'Globex Ltd' }]
+        const expectedMock = [
+            { id: 1, name: 'Acme Corp' },
+            { id: 2, name: 'Globex Ltd' },
+        ]
         ctx.mockNext(expectedMock)
         const connection = ctx.conn
 
-        const rows = sync(connection.selectFrom(tOrganization)
-            .where(connection.noValueBoolean())
-            .select({ id: tOrganization.id, name: tOrganization.name })
-            .orderBy('id')
-            .executeSelectMany())
+        const rows = sync(
+            connection
+                .selectFrom(tOrganization)
+                .where(connection.noValueBoolean())
+                .select({ id: tOrganization.id, name: tOrganization.name })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from organization order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -60,15 +71,21 @@ describe(ctx.label, () => {
         // WHERE it emits no WHERE clause at all. Two producers of the neutral
         // mark: `noValueBoolean()` directly, and an elided `equalsIfValue(
         // undefined)`.
-        const expectedMock = [{ id: 1, name: 'Acme Corp' }, { id: 2, name: 'Globex Ltd' }]
+        const expectedMock = [
+            { id: 1, name: 'Acme Corp' },
+            { id: 2, name: 'Globex Ltd' },
+        ]
         const connection = ctx.conn
 
         ctx.mockNext(expectedMock)
-        const viaNoValue = sync(connection.selectFrom(tOrganization)
-            .where(connection.noValueBoolean().negate())
-            .select({ id: tOrganization.id, name: tOrganization.name })
-            .orderBy('id')
-            .executeSelectMany())
+        const viaNoValue = sync(
+            connection
+                .selectFrom(tOrganization)
+                .where(connection.noValueBoolean().negate())
+                .select({ id: tOrganization.id, name: tOrganization.name })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from organization order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof viaNoValue, Array<{ id: number; name: string }>>>()
@@ -76,14 +93,16 @@ describe(ctx.label, () => {
 
         const noPlan: string | undefined = undefined
         ctx.mockNext(expectedMock)
-        const viaElidedIfValue = sync(connection.selectFrom(tOrganization)
-            .where(tOrganization.plan.equalsIfValue(noPlan).negate())
-            .select({ id: tOrganization.id, name: tOrganization.name })
-            .orderBy('id')
-            .executeSelectMany())
+        const viaElidedIfValue = sync(
+            connection
+                .selectFrom(tOrganization)
+                .where(tOrganization.plan.equalsIfValue(noPlan).negate())
+                .select({ id: tOrganization.id, name: tOrganization.name })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from organization order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(viaElidedIfValue).toEqual(expectedMock)
     })
-
 })

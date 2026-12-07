@@ -39,20 +39,22 @@ import { tIssue, tProject, DBConnection } from '../../domain/connection.js'
 const UUID_VALUE = '123e4567-e89b-12d3-a456-426614174000'
 
 // The title of the issues, a text column, declared as a uuid: a uuid stored as text
-const tIssueTitleAsUuid = new class TIssueTitleAsUuid extends Table<DBConnection, 'TIssueTitleAsUuid'> {
-    id  = this.primaryKey('id', 'int')
+const tIssueTitleAsUuid = new (class TIssueTitleAsUuid extends Table<DBConnection, 'TIssueTitleAsUuid'> {
+    id = this.primaryKey('id', 'int')
     ref = this.column('title', 'uuid')
     constructor() {
         super('issue')
     }
-}()
+})()
 const UPPER_UUID = 'C733575E-B5BA-400C-8803-3D3D4BBCD52F'
 const LOWER_UUID = 'c733575e-b5ba-400c-8803-3d3d4bbcd52f'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('uuid-strategy: string is no-op for asString', async () => {
         // `'string'` strategy renders `.asString()` as the underlying
@@ -60,9 +62,7 @@ describe(ctx.label, () => {
         // sqlite connector, so the test runs end-to-end.
         const conn = ctx.withUuidStrategy('string')
         ctx.mockNext(UUID_VALUE)
-        sync(conn.selectFromNoTable()
-            .selectOneColumn(conn.const(UUID_VALUE, 'uuid').asString())
-            .executeSelectOne())
+        sync(conn.selectFromNoTable().selectOneColumn(conn.const(UUID_VALUE, 'uuid').asString()).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -79,9 +79,7 @@ describe(ctx.label, () => {
         // stay mock-only).
         const conn = ctx.withUuidStrategy('uuid-extension')
         ctx.mockNext(UUID_VALUE)
-        sync(conn.selectFromNoTable()
-            .selectOneColumn(conn.const(UUID_VALUE, 'uuid').asString())
-            .executeSelectOne())
+        sync(conn.selectFromNoTable().selectOneColumn(conn.const(UUID_VALUE, 'uuid').asString()).executeSelectOne())
         // `asString()` wraps with uuid_str; the parameter also wraps the
         // bound literal with uuid_blob so the round-trip through the
         // ext-UUID storage stays consistent.
@@ -100,9 +98,7 @@ describe(ctx.label, () => {
         // resulting SQL executes on this connector's real engine.
         const conn = ctx.withUuidStrategy('uuid-extension')
         ctx.mockNext(UUID_VALUE)
-        sync(conn.selectFromNoTable()
-            .selectOneColumn(conn.const(UUID_VALUE, 'uuid'))
-            .executeSelectOne())
+        sync(conn.selectFromNoTable().selectOneColumn(conn.const(UUID_VALUE, 'uuid')).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select uuid_str(uuid_blob(?1)) as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -134,9 +130,7 @@ describe(ctx.label, () => {
         // decoration — valid on every sqlite connector.
         const conn = ctx.withUuidStrategy('string')
         ctx.mockNext(UUID_VALUE)
-        sync(conn.selectFromNoTable()
-            .selectOneColumn(conn.const(UUID_VALUE, 'uuid'))
-            .executeSelectOne())
+        sync(conn.selectFromNoTable().selectOneColumn(conn.const(UUID_VALUE, 'uuid')).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -149,28 +143,37 @@ describe(ctx.label, () => {
         const conn = ctx.withUuidStrategy('uuid-extension')
         const issueRef = conn.fragmentWithType('uuid', 'required').sql`uuid_blob(${tIssue.externalRef})`
         ctx.mockNext({
-            id:     1,
-            refs:   ['0a8f9c1e-1111-4222-8333-444455556666', '7b3e9d20-2222-4c55-9b66-dddd00009999'],
+            id: 1,
+            refs: ['0a8f9c1e-1111-4222-8333-444455556666', '7b3e9d20-2222-4c55-9b66-dddd00009999'],
             issues: [
                 { ref: '0a8f9c1e-1111-4222-8333-444455556666', title: 'Update hero copy' },
                 { ref: '7b3e9d20-2222-4c55-9b66-dddd00009999', title: 'Redesign navbar' },
             ],
         })
-        const row = sync(conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({
-                id:     tProject.id,
-                refs:   conn.subSelectUsing(tProject).from(tIssue)
-                    .where(tIssue.projectId.equals(tProject.id))
-                    .selectOneColumn(issueRef)
-                    .forUseAsInlineAggregatedArrayValue(),
-                issues: conn.subSelectUsing(tProject).from(tIssue)
-                    .where(tIssue.projectId.equals(tProject.id))
-                    .select({ ref: issueRef, title: tIssue.title })
-                    .forUseAsInlineAggregatedArrayValue(),
-            })
-            .executeSelectOne())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(uuid_str(uuid_blob(external_ref))) from issue where project_id = project.id) as refs, (select json_group_array(json_object('ref', uuid_str(uuid_blob(external_ref)), 'title', title)) from issue where project_id = project.id) as issues from project where id = ?1"`)
+        const row = sync(
+            conn
+                .selectFrom(tProject)
+                .where(tProject.id.equals(1))
+                .select({
+                    id: tProject.id,
+                    refs: conn
+                        .subSelectUsing(tProject)
+                        .from(tIssue)
+                        .where(tIssue.projectId.equals(tProject.id))
+                        .selectOneColumn(issueRef)
+                        .forUseAsInlineAggregatedArrayValue(),
+                    issues: conn
+                        .subSelectUsing(tProject)
+                        .from(tIssue)
+                        .where(tIssue.projectId.equals(tProject.id))
+                        .select({ ref: issueRef, title: tIssue.title })
+                        .forUseAsInlineAggregatedArrayValue(),
+                })
+                .executeSelectOne(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (select json_group_array(uuid_str(uuid_blob(external_ref))) from issue where project_id = project.id) as refs, (select json_group_array(json_object('ref', uuid_str(uuid_blob(external_ref)), 'title', title)) from issue where project_id = project.id) as issues from project where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -179,12 +182,12 @@ describe(ctx.label, () => {
         // The aggregates carry no ORDER BY, so the element order is not
         // guaranteed: compare them sorted by uuid.
         expect({
-            id:     row.id,
-            refs:   [...row.refs].sort(),
+            id: row.id,
+            refs: [...row.refs].sort(),
             issues: [...row.issues].sort((a, b) => a.ref.localeCompare(b.ref)),
         }).toEqual({
-            id:     1,
-            refs:   ['0a8f9c1e-1111-4222-8333-444455556666', '7b3e9d20-2222-4c55-9b66-dddd00009999'],
+            id: 1,
+            refs: ['0a8f9c1e-1111-4222-8333-444455556666', '7b3e9d20-2222-4c55-9b66-dddd00009999'],
             issues: [
                 { ref: '0a8f9c1e-1111-4222-8333-444455556666', title: 'Update hero copy' },
                 { ref: '7b3e9d20-2222-4c55-9b66-dddd00009999', title: 'Redesign navbar' },
@@ -197,38 +200,47 @@ describe(ctx.label, () => {
         const conn = ctx.withUuidStrategy('uuid-extension')
         const issueRef = conn.fragmentWithType('uuid', 'required').sql`uuid_blob(${tIssue.externalRef})`
         ctx.mockNext({
-            id:     1,
-            refs:   ['7b3e9d20-2222-4c55-9b66-dddd00009999', '0a8f9c1e-1111-4222-8333-444455556666'],
+            id: 1,
+            refs: ['7b3e9d20-2222-4c55-9b66-dddd00009999', '0a8f9c1e-1111-4222-8333-444455556666'],
             issues: [
                 { ref: '7b3e9d20-2222-4c55-9b66-dddd00009999', title: 'Redesign navbar' },
                 { ref: '0a8f9c1e-1111-4222-8333-444455556666', title: 'Update hero copy' },
             ],
         })
-        const row = sync(conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({
-                id:     tProject.id,
-                refs:   conn.subSelectUsing(tProject).from(tIssue)
-                    .where(tIssue.projectId.equals(tProject.id))
-                    .selectOneColumn(issueRef)
-                    .orderBy('result', 'desc')
-                    .forUseAsInlineAggregatedArrayValue(),
-                issues: conn.subSelectUsing(tProject).from(tIssue)
-                    .where(tIssue.projectId.equals(tProject.id))
-                    .select({ ref: issueRef, title: tIssue.title })
-                    .orderBy('title')
-                    .forUseAsInlineAggregatedArrayValue(),
-            })
-            .executeSelectOne())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(uuid_str(a_1_.result)) from (select uuid_blob(external_ref) as result from issue where project_id = project.id order by result desc) as a_1_) as refs, (select json_group_array(json_object('ref', uuid_str(a_2_.ref), 'title', a_2_.title)) from (select uuid_blob(external_ref) as ref, title as title from issue where project_id = project.id order by title) as a_2_) as issues from project where id = ?1"`)
+        const row = sync(
+            conn
+                .selectFrom(tProject)
+                .where(tProject.id.equals(1))
+                .select({
+                    id: tProject.id,
+                    refs: conn
+                        .subSelectUsing(tProject)
+                        .from(tIssue)
+                        .where(tIssue.projectId.equals(tProject.id))
+                        .selectOneColumn(issueRef)
+                        .orderBy('result', 'desc')
+                        .forUseAsInlineAggregatedArrayValue(),
+                    issues: conn
+                        .subSelectUsing(tProject)
+                        .from(tIssue)
+                        .where(tIssue.projectId.equals(tProject.id))
+                        .select({ ref: issueRef, title: tIssue.title })
+                        .orderBy('title')
+                        .forUseAsInlineAggregatedArrayValue(),
+                })
+                .executeSelectOne(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (select json_group_array(uuid_str(a_1_.result)) from (select uuid_blob(external_ref) as result from issue where project_id = project.id order by result desc) as a_1_) as refs, (select json_group_array(json_object('ref', uuid_str(a_2_.ref), 'title', a_2_.title)) from (select uuid_blob(external_ref) as ref, title as title from issue where project_id = project.id order by title) as a_2_) as issues from project where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
         expect(row).toEqual({
-            id:     1,
-            refs:   ['7b3e9d20-2222-4c55-9b66-dddd00009999', '0a8f9c1e-1111-4222-8333-444455556666'],
+            id: 1,
+            refs: ['7b3e9d20-2222-4c55-9b66-dddd00009999', '0a8f9c1e-1111-4222-8333-444455556666'],
             issues: [
                 { ref: '7b3e9d20-2222-4c55-9b66-dddd00009999', title: 'Redesign navbar' },
                 { ref: '0a8f9c1e-1111-4222-8333-444455556666', title: 'Update hero copy' },
@@ -250,10 +262,15 @@ describe(ctx.label, () => {
         let inserted!: number
         let rows!: Array<{ id: number; externalRef?: string; storedAs: string }>
         await ctx.withRollback(async () => {
-            inserted = sync(conn.insertInto(tIssue)
-                .set({ projectId: 3, number: 2, title: 'Record voice memo', status: 'open', priority: 1, externalRef: UUID_VALUE })
-                .executeInsert())
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority, external_ref) values (?1, ?2, ?3, ?4, ?5, uuid_blob(?6))"`)
+            inserted = sync(
+                conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 3, number: 2, title: 'Record voice memo', status: 'open', priority: 1, externalRef: UUID_VALUE })
+                    .executeInsert(),
+            )
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority, external_ref) values (?1, ?2, ?3, ?4, ?5, uuid_blob(?6))"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 3,
@@ -264,13 +281,18 @@ describe(ctx.label, () => {
                 "123e4567-e89b-12d3-a456-426614174000",
               ]
             `)
-            rows = sync(conn.selectFrom(tIssue)
-                .where(tIssue.externalRef.asString().contains('12d3'))
-                .select({ id: tIssue.id, externalRef: tIssue.externalRef, storedAs })
-                .executeSelectMany())
+            rows = sync(
+                conn
+                    .selectFrom(tIssue)
+                    .where(tIssue.externalRef.asString().contains('12d3'))
+                    .select({ id: tIssue.id, externalRef: tIssue.externalRef, storedAs })
+                    .executeSelectMany(),
+            )
         })
         expect(inserted).toBe(1)
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select id as id, uuid_str(external_ref) as externalRef, typeof(external_ref) as storedAs from issue where uuid_str(external_ref) like ('%' || ?1 || '%') escape '\\'"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select id as id, uuid_str(external_ref) as externalRef, typeof(external_ref) as storedAs from issue where uuid_str(external_ref) like ('%' || ?1 || '%') escape '\\'"`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`
           [
             "12d3",
@@ -292,12 +314,17 @@ describe(ctx.label, () => {
         let affected!: number
         let row!: { id: number; externalRef?: string; storedAs: string }
         await ctx.withRollback(async () => {
-            affected = sync(conn.insertInto(tIssue)
-                .set({ projectId: 1, number: 1, title: 'Update hero copy', status: 'open', priority: 2 })
-                .onConflictOn(tIssue.projectId, tIssue.number)
-                .doUpdateSet({ externalRef: UUID_VALUE })
-                .executeInsert())
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5) on conflict (project_id, number) do update set external_ref = uuid_blob(?6)"`)
+            affected = sync(
+                conn
+                    .insertInto(tIssue)
+                    .set({ projectId: 1, number: 1, title: 'Update hero copy', status: 'open', priority: 2 })
+                    .onConflictOn(tIssue.projectId, tIssue.number)
+                    .doUpdateSet({ externalRef: UUID_VALUE })
+                    .executeInsert(),
+            )
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority) values (?1, ?2, ?3, ?4, ?5) on conflict (project_id, number) do update set external_ref = uuid_blob(?6)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -308,13 +335,14 @@ describe(ctx.label, () => {
                 "123e4567-e89b-12d3-a456-426614174000",
               ]
             `)
-            row = sync(conn.selectFrom(tIssue)
-                .where(tIssue.id.equals(1))
-                .select({ id: tIssue.id, externalRef: tIssue.externalRef, storedAs })
-                .executeSelectOne())
+            row = sync(
+                conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id, externalRef: tIssue.externalRef, storedAs }).executeSelectOne(),
+            )
         })
         expect(affected).toBe(1)
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select id as id, uuid_str(external_ref) as externalRef, typeof(external_ref) as storedAs from issue where id = ?1"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select id as id, uuid_str(external_ref) as externalRef, typeof(external_ref) as storedAs from issue where id = ?1"`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`
           [
             1,
@@ -336,15 +364,12 @@ describe(ctx.label, () => {
         let rows!: Array<{ id: number; ref?: string }>
         await ctx.withRollback(async () => {
             sync(conn.update(tIssue).set({ externalRef: UUID_VALUE }).where(tIssue.id.equals(1)).executeUpdate())
-            const refs = conn.selectFrom(tIssue)
-                .select({ id: tIssue.id, ref: tIssue.externalRef })
-                .forUseInQueryAs('refs')
-            rows = sync(conn.selectFrom(refs)
-                .where(refs.ref.equals(UUID_VALUE))
-                .select({ id: refs.id, ref: refs.ref })
-                .executeSelectMany())
+            const refs = conn.selectFrom(tIssue).select({ id: tIssue.id, ref: tIssue.externalRef }).forUseInQueryAs('refs')
+            rows = sync(conn.selectFrom(refs).where(refs.ref.equals(UUID_VALUE)).select({ id: refs.id, ref: refs.ref }).executeSelectMany())
         })
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"with refs as (select id as id, external_ref as ref from issue) select id as id, uuid_str(ref) as ref from refs where ref = uuid_blob(?1)"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"with refs as (select id as id, external_ref as ref from issue) select id as id, uuid_str(ref) as ref from refs where ref = uuid_blob(?1)"`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`
           [
             "123e4567-e89b-12d3-a456-426614174000",
@@ -369,18 +394,25 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             sync(conn.update(tIssue).set({ externalRef: UUID_VALUE }).where(tIssue.id.equals(1)).executeUpdate())
             sync(conn.update(tIssue).set({ externalRef: OTHER_UUID }).where(tIssue.id.equals(2)).executeUpdate())
-            row = sync(conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({
-                    id:   tProject.id,
-                    refs: conn.subSelectUsing(tProject).from(tIssue)
-                        .where(tIssue.projectId.equals(tProject.id))
-                        .selectOneColumn(tIssue.externalRef)
-                        .forUseAsInlineAggregatedArrayValue(),
-                })
-                .executeSelectOne())
+            row = sync(
+                conn
+                    .selectFrom(tProject)
+                    .where(tProject.id.equals(1))
+                    .select({
+                        id: tProject.id,
+                        refs: conn
+                            .subSelectUsing(tProject)
+                            .from(tIssue)
+                            .where(tIssue.projectId.equals(tProject.id))
+                            .selectOneColumn(tIssue.externalRef)
+                            .forUseAsInlineAggregatedArrayValue(),
+                    })
+                    .executeSelectOne(),
+            )
         })
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(uuid_str(external_ref)) from issue where project_id = project.id) as refs from project where id = ?1"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select id as id, (select json_group_array(uuid_str(external_ref)) from issue where project_id = project.id) as refs from project where id = ?1"`,
+        )
         expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`
           [
             1,
@@ -396,10 +428,7 @@ describe(ctx.label, () => {
         const conn = ctx.withUuidStrategy('string')
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            sync(conn.update(tIssueTitleAsUuid)
-                .set({ ref: UPPER_UUID })
-                .where(tIssueTitleAsUuid.id.equals(1))
-                .executeUpdate())
+            sync(conn.update(tIssueTitleAsUuid).set({ ref: UPPER_UUID }).where(tIssueTitleAsUuid.id.equals(1)).executeUpdate())
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = ?1 where id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -409,10 +438,13 @@ describe(ctx.label, () => {
             `)
 
             ctx.mockNext({ ref: LOWER_UUID, stored: LOWER_UUID })
-            const row = sync(conn.selectFrom(tIssueTitleAsUuid)
-                .where(tIssueTitleAsUuid.ref.equals(UPPER_UUID))
-                .select({ ref: tIssueTitleAsUuid.ref, stored: tIssueTitleAsUuid.ref.asString() })
-                .executeSelectNoneOrOne())
+            const row = sync(
+                conn
+                    .selectFrom(tIssueTitleAsUuid)
+                    .where(tIssueTitleAsUuid.ref.equals(UPPER_UUID))
+                    .select({ ref: tIssueTitleAsUuid.ref, stored: tIssueTitleAsUuid.ref.asString() })
+                    .executeSelectNoneOrOne(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select title as ref, title as stored from issue where title = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -429,10 +461,7 @@ describe(ctx.label, () => {
         const conn = ctx.withUuidStrategy('string as sent')
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            sync(conn.update(tIssueTitleAsUuid)
-                .set({ ref: UPPER_UUID })
-                .where(tIssueTitleAsUuid.id.equals(1))
-                .executeUpdate())
+            sync(conn.update(tIssueTitleAsUuid).set({ ref: UPPER_UUID }).where(tIssueTitleAsUuid.id.equals(1)).executeUpdate())
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = ?1 where id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -442,10 +471,7 @@ describe(ctx.label, () => {
             `)
 
             ctx.mockNext(UPPER_UUID)
-            const ref = sync(conn.selectFrom(tIssueTitleAsUuid)
-                .where(tIssueTitleAsUuid.id.equals(1))
-                .selectOneColumn(tIssueTitleAsUuid.ref)
-                .executeSelectOne())
+            const ref = sync(conn.selectFrom(tIssueTitleAsUuid).where(tIssueTitleAsUuid.id.equals(1)).selectOneColumn(tIssueTitleAsUuid.ref).executeSelectOne())
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select title as result from issue where id = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -463,32 +489,34 @@ describe(ctx.label, () => {
         const conn = ctx.withUuidStrategy('string as sent')
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            sync(conn.update(tIssueTitleAsUuid)
-                .set({ ref: UPPER_UUID })
-                .where(tIssueTitleAsUuid.id.equals(1))
-                .executeUpdate())
+            sync(conn.update(tIssueTitleAsUuid).set({ ref: UPPER_UUID }).where(tIssueTitleAsUuid.id.equals(1)).executeUpdate())
 
             ctx.mockNext([])
-            const byEquals = sync(conn.selectFrom(tIssueTitleAsUuid)
-                .where(tIssueTitleAsUuid.ref.equals(LOWER_UUID))
-                .selectOneColumn(tIssueTitleAsUuid.id)
-                .executeSelectMany())
+            const byEquals = sync(
+                conn.selectFrom(tIssueTitleAsUuid).where(tIssueTitleAsUuid.ref.equals(LOWER_UUID)).selectOneColumn(tIssueTitleAsUuid.id).executeSelectMany(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as result from issue where title = ?1"`)
             expect(byEquals).toEqual([])
 
             ctx.mockNext([1])
-            const byEqualsInsensitive = sync(conn.selectFrom(tIssueTitleAsUuid)
-                .where(tIssueTitleAsUuid.ref.equalsInsensitive(LOWER_UUID))
-                .selectOneColumn(tIssueTitleAsUuid.id)
-                .executeSelectMany())
+            const byEqualsInsensitive = sync(
+                conn
+                    .selectFrom(tIssueTitleAsUuid)
+                    .where(tIssueTitleAsUuid.ref.equalsInsensitive(LOWER_UUID))
+                    .selectOneColumn(tIssueTitleAsUuid.id)
+                    .executeSelectMany(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as result from issue where lower(title) = lower(?1)"`)
             expect(byEqualsInsensitive).toEqual([1])
 
             ctx.mockNext([1])
-            const byStartsWithInsensitive = sync(conn.selectFrom(tIssueTitleAsUuid)
-                .where(tIssueTitleAsUuid.ref.startsWithInsensitive(LOWER_UUID.slice(0, 8)))
-                .selectOneColumn(tIssueTitleAsUuid.id)
-                .executeSelectMany())
+            const byStartsWithInsensitive = sync(
+                conn
+                    .selectFrom(tIssueTitleAsUuid)
+                    .where(tIssueTitleAsUuid.ref.startsWithInsensitive(LOWER_UUID.slice(0, 8)))
+                    .selectOneColumn(tIssueTitleAsUuid.id)
+                    .executeSelectMany(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as result from issue where lower(title) like lower(?1 || '%') escape '\\'"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

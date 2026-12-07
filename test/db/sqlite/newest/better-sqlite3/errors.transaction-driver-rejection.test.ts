@@ -44,7 +44,11 @@ interface Steer {
 
 const STEERS: Steer[] = [
     // Arm 1: already a TsSqlQueryExecutionError -> re-thrown, same instance.
-    { key: 'execution-error-rethrown', kind: 'rethrown', make: () => new TsSqlQueryExecutionError(new QueryExecutionSource('fault-src'), { reason: 'UNKNOWN' }, 'driver-fault') },
+    {
+        key: 'execution-error-rethrown',
+        kind: 'rethrown',
+        make: () => new TsSqlQueryExecutionError(new QueryExecutionSource('fault-src'), { reason: 'UNKNOWN' }, 'driver-fault'),
+    },
     // Arm 2: a SQL error the runner recognises -> wrapped, original kept as cause.
     { key: 'sql-error-wrapped', kind: 'wrapped', make: () => new TsSqlProcessingError({ reason: 'UNKNOWN' }, 'driver-fault') },
     // Arm 3: not a SQL error -> re-thrown raw, same instance.
@@ -54,7 +58,9 @@ const STEERS: Steer[] = [
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     for (const steer of STEERS) {
         for (const synchronously of [false, true]) {
@@ -131,7 +137,9 @@ describe(ctx.label, () => {
                 let caught: unknown
 
                 await conn.beginTransaction()
-                conn.executeBeforeNextCommit(async () => { /* resolves, then the commit faults */ })
+                conn.executeBeforeNextCommit(async () => {
+                    /* resolves, then the commit faults */
+                })
                 faults.failCommit({ error: injected, sync: synchronously })
                 try {
                     await conn.commit()

@@ -9,7 +9,9 @@ import { TsSqlError, sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:insert-on-conflict/do-nothing', async () => {
         // The email of the seeded user 1 collides, so no row is inserted.
@@ -19,20 +21,26 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const insertReturningUserData = sync(connection.insertInto(tAppUser).set({
-                    email:    'ada@acme.test',
-                    fullName: 'Ada King',
-                })
-                .onConflictDoNothing()
-                .returning({
-                    id:       tAppUser.id,
-                    email:    tAppUser.email,
-                    fullName: tAppUser.fullName,
-                })
-                .executeInsertNoneOrOne())
+            const insertReturningUserData = sync(
+                connection
+                    .insertInto(tAppUser)
+                    .set({
+                        email: 'ada@acme.test',
+                        fullName: 'Ada King',
+                    })
+                    .onConflictDoNothing()
+                    .returning({
+                        id: tAppUser.id,
+                        email: tAppUser.email,
+                        fullName: tAppUser.fullName,
+                    })
+                    .executeInsertNoneOrOne(),
+            )
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values (?1, ?2) on conflict do nothing returning id as id, email as email, full_name as fullName"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into app_user (email, full_name) values (?1, ?2) on conflict do nothing returning id as id, email as email, full_name as fullName"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "ada@acme.test",
@@ -51,12 +59,16 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const insertedCount = sync(connection.insertInto(tAppUser).set({
-                    email:    'ada@acme.test',
-                    fullName: 'Ada King',
-                })
-                .onConflictDoNothing()
-                .executeInsert())
+            const insertedCount = sync(
+                connection
+                    .insertInto(tAppUser)
+                    .set({
+                        email: 'ada@acme.test',
+                        fullName: 'Ada King',
+                    })
+                    .onConflictDoNothing()
+                    .executeInsert(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values (?1, ?2) on conflict do nothing"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -78,13 +90,17 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const insertedId = sync(connection.insertInto(tAppUser).set({
-                    email:    'ada@acme.test',
-                    fullName: 'Ada King',
-                })
-                .onConflictDoNothing()
-                .returningLastInsertedId()
-                .executeInsert())
+            const insertedId = sync(
+                connection
+                    .insertInto(tAppUser)
+                    .set({
+                        email: 'ada@acme.test',
+                        fullName: 'Ada King',
+                    })
+                    .onConflictDoNothing()
+                    .returningLastInsertedId()
+                    .executeInsert(),
+            )
             // doc-end
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values (?1, ?2) on conflict do nothing"`)
@@ -107,23 +123,29 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const insertReturningUserData = sync(connection.insertInto(tAppUser).set({
-                    email:    'ada@acme.test',
-                    fullName: 'Ada Lovelace',
-                })
-                .onConflictOn(tAppUser.email)
-                .doUpdateSet({
-                    fullName: 'Ada King',
-                })
-                .returning({
-                    id:       tAppUser.id,
-                    email:    tAppUser.email,
-                    fullName: tAppUser.fullName,
-                })
-                .executeInsertOne())
+            const insertReturningUserData = sync(
+                connection
+                    .insertInto(tAppUser)
+                    .set({
+                        email: 'ada@acme.test',
+                        fullName: 'Ada Lovelace',
+                    })
+                    .onConflictOn(tAppUser.email)
+                    .doUpdateSet({
+                        fullName: 'Ada King',
+                    })
+                    .returning({
+                        id: tAppUser.id,
+                        email: tAppUser.email,
+                        fullName: tAppUser.fullName,
+                    })
+                    .executeInsertOne(),
+            )
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values (?1, ?2) on conflict (email) do update set full_name = ?3 returning id as id, email as email, full_name as fullName"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into app_user (email, full_name) values (?1, ?2) on conflict (email) do update set full_name = ?3 returning id as id, email as email, full_name as fullName"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "ada@acme.test",
@@ -138,8 +160,8 @@ describe(ctx.label, () => {
 
     test('docs:insert-on-conflict/do-update-values-for-insert', async () => {
         const expected = {
-            id:       1,
-            email:    'ada@acme.test - ada@acme.test',
+            id: 1,
+            email: 'ada@acme.test - ada@acme.test',
             fullName: 'Ada Lovelace - Ada King',
         }
         ctx.mockNext(expected)
@@ -149,24 +171,30 @@ describe(ctx.label, () => {
 
             // doc-start
             const tAppUserForInsert = tAppUser.valuesForInsert()
-            const insertReturningUserData = sync(connection.insertInto(tAppUser).set({
-                    email:    'ada@acme.test',
-                    fullName: 'Ada King',
-                })
-                .onConflictOn(tAppUser.email)
-                .doUpdateSet({
-                    email:    tAppUser.email.concat(' - ').concat(tAppUserForInsert.email),
-                    fullName: tAppUser.fullName.concat(' - ').concat(tAppUserForInsert.fullName),
-                })
-                .returning({
-                    id:       tAppUser.id,
-                    email:    tAppUser.email,
-                    fullName: tAppUser.fullName,
-                })
-                .executeInsertOne())
+            const insertReturningUserData = sync(
+                connection
+                    .insertInto(tAppUser)
+                    .set({
+                        email: 'ada@acme.test',
+                        fullName: 'Ada King',
+                    })
+                    .onConflictOn(tAppUser.email)
+                    .doUpdateSet({
+                        email: tAppUser.email.concat(' - ').concat(tAppUserForInsert.email),
+                        fullName: tAppUser.fullName.concat(' - ').concat(tAppUserForInsert.fullName),
+                    })
+                    .returning({
+                        id: tAppUser.id,
+                        email: tAppUser.email,
+                        fullName: tAppUser.fullName,
+                    })
+                    .executeInsertOne(),
+            )
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values (?1, ?2) on conflict (email) do update set email = app_user.email || ?3 || excluded.email, full_name = app_user.full_name || ?4 || excluded.full_name returning id as id, email as email, full_name as fullName"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into app_user (email, full_name) values (?1, ?2) on conflict (email) do update set email = app_user.email || ?3 || excluded.email, full_name = app_user.full_name || ?4 || excluded.full_name returning id as id, email as email, full_name as fullName"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "ada@acme.test",
@@ -188,17 +216,23 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const insertedCount = sync(connection.insertInto(tProject).set({
-                    organizationId: 1,
-                    slug:           'mktg-site',
-                    name:           'Marketing web',
-                })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doNothing()
-                .executeInsert())
+            const insertedCount = sync(
+                connection
+                    .insertInto(tProject)
+                    .set({
+                        organizationId: 1,
+                        slug: 'mktg-site',
+                        name: 'Marketing web',
+                    })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doNothing()
+                    .executeInsert(),
+            )
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do nothing"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do nothing"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -221,13 +255,17 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             try {
-                sync(connection.insertInto(tAppUser).set({
-                        email:    'ada@acme.test',
-                        fullName: 'Ada King',
-                    })
-                    .onConflictOn(tAppUser.id)
-                    .doNothing()
-                    .executeInsert())
+                sync(
+                    connection
+                        .insertInto(tAppUser)
+                        .set({
+                            email: 'ada@acme.test',
+                            fullName: 'Ada King',
+                        })
+                        .onConflictOn(tAppUser.id)
+                        .doNothing()
+                        .executeInsert(),
+                )
             } catch (error) {
                 raised = error
             }
@@ -257,20 +295,26 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const insertedCount = sync(connection.insertInto(tProject).set({
-                    organizationId: 1,
-                    slug:           'mktg-site',
-                    name:           'Marketing web',
-                })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .where(tProject.organizationId.equals(1))
-                .doUpdateSet({
-                    archivedAt: new Date('1990-01-01'),
-                })
-                .executeInsert())
+            const insertedCount = sync(
+                connection
+                    .insertInto(tProject)
+                    .set({
+                        organizationId: 1,
+                        slug: 'mktg-site',
+                        name: 'Marketing web',
+                    })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .where(tProject.organizationId.equals(1))
+                    .doUpdateSet({
+                        archivedAt: new Date('1990-01-01'),
+                    })
+                    .executeInsert(),
+            )
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) where organization_id = ?4 do update set archived_at = ?5"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) where organization_id = ?4 do update set archived_at = ?5"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -323,20 +367,26 @@ describe(ctx.label, () => {
             // doc-start
             const tProjectForInsert = tProject.valuesForInsert()
 
-            const affectedCount = sync(connection.insertInto(tProject).set({
-                    organizationId: 1,
-                    slug:           'mktg-site',
-                    name:           'Marketing web',
-                })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateSet({
-                    name: tProjectForInsert.name,
-                })
-                .where(tProject.name.notEquals(tProjectForInsert.name))
-                .executeInsert())
+            const affectedCount = sync(
+                connection
+                    .insertInto(tProject)
+                    .set({
+                        organizationId: 1,
+                        slug: 'mktg-site',
+                        name: 'Marketing web',
+                    })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateSet({
+                        name: tProjectForInsert.name,
+                    })
+                    .where(tProject.name.notEquals(tProjectForInsert.name))
+                    .executeInsert(),
+            )
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = excluded.name where project.name <> excluded.name"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = excluded.name where project.name <> excluded.name"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -359,24 +409,30 @@ describe(ctx.label, () => {
             // doc-start
             const tProjectForInsert = tProject.valuesForInsert()
 
-            const updatedProject = sync(connection.insertInto(tProject).set({
-                    organizationId: 1,
-                    slug:           'mktg-site',
-                    name:           'Marketing web',
-                })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateSet({
-                    name: tProjectForInsert.name,
-                })
-                .where(tProject.name.notEquals(tProjectForInsert.name))
-                .returning({
-                    id:   tProject.id,
-                    name: tProject.name,
-                })
-                .executeInsertNoneOrOne())
+            const updatedProject = sync(
+                connection
+                    .insertInto(tProject)
+                    .set({
+                        organizationId: 1,
+                        slug: 'mktg-site',
+                        name: 'Marketing web',
+                    })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateSet({
+                        name: tProjectForInsert.name,
+                    })
+                    .where(tProject.name.notEquals(tProjectForInsert.name))
+                    .returning({
+                        id: tProject.id,
+                        name: tProject.name,
+                    })
+                    .executeInsertNoneOrOne(),
+            )
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = excluded.name where project.name <> excluded.name returning id as id, name as name"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = excluded.name where project.name <> excluded.name returning id as id, name as name"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -399,21 +455,27 @@ describe(ctx.label, () => {
             const newArchivedAt: Date | null = null
             const newSlug: string | null = null
 
-            const affectedCount = sync(connection.insertInto(tProject).set({
-                    organizationId: 1,
-                    slug:           'mktg-site',
-                    name:           'Marketing web',
-                })
-                .onConflictOn(tProject.organizationId, tProject.slug)
-                .doUpdateSetIfValue({
-                    name:       'Marketing web',
-                    archivedAt: newArchivedAt, // no value: not updated
-                    slug:       newSlug,       // no value: not updated, even if the column is required
-                })
-                .executeInsert())
+            const affectedCount = sync(
+                connection
+                    .insertInto(tProject)
+                    .set({
+                        organizationId: 1,
+                        slug: 'mktg-site',
+                        name: 'Marketing web',
+                    })
+                    .onConflictOn(tProject.organizationId, tProject.slug)
+                    .doUpdateSetIfValue({
+                        name: 'Marketing web',
+                        archivedAt: newArchivedAt, // no value: not updated
+                        slug: newSlug, // no value: not updated, even if the column is required
+                    })
+                    .executeInsert(),
+            )
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -436,19 +498,25 @@ describe(ctx.label, () => {
             // doc-start
             const updateTheVerified = true
 
-            const affectedCount = sync(connection.insertInto(tAppUser).set({
-                    email:    'ada@acme.test',
-                    fullName: 'Ada Lovelace',
-                })
-                .onConflictOn(tAppUser.email)
-                .doUpdateDynamicSet({
-                    fullName: 'Ada King',
-                })
-                .setWhen(updateTheVerified, { verified: true })
-                .executeInsert())
+            const affectedCount = sync(
+                connection
+                    .insertInto(tAppUser)
+                    .set({
+                        email: 'ada@acme.test',
+                        fullName: 'Ada Lovelace',
+                    })
+                    .onConflictOn(tAppUser.email)
+                    .doUpdateDynamicSet({
+                        fullName: 'Ada King',
+                    })
+                    .setWhen(updateTheVerified, { verified: true })
+                    .executeInsert(),
+            )
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values (?1, ?2) on conflict (email) do update set full_name = ?3, verified = case when ?4 then 'Y' else 'N' end"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into app_user (email, full_name) values (?1, ?2) on conflict (email) do update set full_name = ?3, verified = case when ?4 then 'Y' else 'N' end"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "ada@acme.test",

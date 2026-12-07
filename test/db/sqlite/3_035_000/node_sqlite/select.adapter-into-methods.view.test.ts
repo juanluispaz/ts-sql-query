@@ -27,7 +27,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('version-bracketed-into-to-lower-case-reads-the-result-without-the-adapter', async () => {
         // `versionBracketed.toLowerCase()` gives a new text derived from the column,
@@ -36,7 +38,8 @@ describe(ctx.label, () => {
         // result is the stored text, without the brackets the column would add.
         const expected = { id: 2, lc: '1.3.0-beta.1' }
         ctx.mockNext({ id: 2, lc: '1.3.0-beta.1' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(2))
             .select({ id: vReleaseOverview.id, lc: vReleaseOverview.versionBracketed.toLowerCase() })
             .executeSelectOne()
@@ -57,7 +60,8 @@ describe(ctx.label, () => {
         // string op observable — the 'beta' segment upper-cases.)
         const expected = { id: 2, uc: '1.3.0-BETA.1' }
         ctx.mockNext({ id: 2, uc: '1.3.0-BETA.1' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(2))
             .select({ id: vReleaseOverview.id, uc: vReleaseOverview.versionBracketed.toUpperCase() })
             .executeSelectOne()
@@ -79,7 +83,8 @@ describe(ctx.label, () => {
         // text, without the brackets the column would add.
         const expected = { id: 1, tm: '1.2.0' }
         ctx.mockNext({ id: 1, tm: '1.2.0' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, tm: vReleaseOverview.versionBracketed.trim() })
             .executeSelectOne()
@@ -101,7 +106,8 @@ describe(ctx.label, () => {
         // would add.
         const expected = { id: 1, tl: '1.2.0' }
         ctx.mockNext({ id: 1, tl: '1.2.0' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, tl: vReleaseOverview.versionBracketed.trimLeft() })
             .executeSelectOne()
@@ -123,7 +129,8 @@ describe(ctx.label, () => {
         // would add.
         const expected = { id: 1, tr: '1.2.0' }
         ctx.mockNext({ id: 1, tr: '1.2.0' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, tr: vReleaseOverview.versionBracketed.trimRight() })
             .executeSelectOne()
@@ -168,7 +175,8 @@ describe(ctx.label, () => {
         // reads back '1.3'.
         const expected = { id: 2, sg: '1.3' }
         ctx.mockNext({ id: 2, sg: '1.3' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(2))
             .select({ id: vReleaseOverview.id, sg: vReleaseOverview.versionBracketed.substring(0, 3) })
             .executeSelectOne()
@@ -191,7 +199,8 @@ describe(ctx.label, () => {
         // reads back '1.3'.
         const expected = { id: 2, sb: '1.3' }
         ctx.mockNext({ id: 2, sb: '1.3' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(2))
             .select({ id: vReleaseOverview.id, sb: vReleaseOverview.versionBracketed.substr(0, 3) })
             .executeSelectOne()
@@ -214,7 +223,8 @@ describe(ctx.label, () => {
         // is.
         const expected = { id: 2, cc: '1.3.0-beta.1!' }
         ctx.mockNext({ id: 2, cc: '1.3.0-beta.1!' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(2))
             .select({ id: vReleaseOverview.id, cc: vReleaseOverview.versionBracketed.concat('!') })
             .executeSelectOne()
@@ -235,7 +245,8 @@ describe(ctx.label, () => {
         // bracketAdapter: the only release 2 is '1.3.0-beta.1', read back as it is.
         const expected = '1.3.0-beta.1'
         ctx.mockNext('1.3.0-beta.1')
-        const value = await ctx.conn.selectFrom(vReleaseOverview)
+        const value = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(2))
             .selectOneColumn(ctx.conn.stringConcat(vReleaseOverview.versionBracketed))
             .executeSelectOne()
@@ -256,7 +267,8 @@ describe(ctx.label, () => {
         // read back as it is.
         const expected = '1.3.0-beta.1'
         ctx.mockNext('1.3.0-beta.1')
-        const value = await ctx.conn.selectFrom(vReleaseOverview)
+        const value = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(2))
             .selectOneColumn(ctx.conn.stringConcatDistinct(vReleaseOverview.versionBracketed))
             .executeSelectOne()
@@ -278,7 +290,8 @@ describe(ctx.label, () => {
         // replaced.)
         const expected = { id: 2, rp: '1_3_0-beta_1' }
         ctx.mockNext({ id: 2, rp: '1_3_0-beta_1' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(2))
             .select({ id: vReleaseOverview.id, rp: vReleaseOverview.versionBracketed.replaceAll('.', '_') })
             .executeSelectOne()
@@ -302,7 +315,8 @@ describe(ctx.label, () => {
         // 12, NOT bracketed.
         const expected = { id: 2, len: 12 }
         ctx.mockNext({ id: 2, len: 12 })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(2))
             .select({ id: vReleaseOverview.id, len: vReleaseOverview.versionBracketed.length() })
             .executeSelectOne()
@@ -324,7 +338,8 @@ describe(ctx.label, () => {
         // result is the stored 'stable', without the brackets the column would add.
         const expected = { id: 1, lc: 'stable' }
         ctx.mockNext({ id: 1, lc: 'stable' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, lc: vReleaseOverview.channelBracketed.toLowerCase() })
             .executeSelectOne()
@@ -345,7 +360,8 @@ describe(ctx.label, () => {
         // 'STABLE' reads back as it is. (Makes the string op observable.)
         const expected = { id: 1, uc: 'STABLE' }
         ctx.mockNext({ id: 1, uc: 'STABLE' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, uc: vReleaseOverview.channelBracketed.toUpperCase() })
             .executeSelectOne()
@@ -367,7 +383,8 @@ describe(ctx.label, () => {
         // 'stable', without the brackets the column would add.
         const expected = { id: 1, tm: 'stable' }
         ctx.mockNext({ id: 1, tm: 'stable' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, tm: vReleaseOverview.channelBracketed.trim() })
             .executeSelectOne()
@@ -389,7 +406,8 @@ describe(ctx.label, () => {
         // 'stable', without the brackets the column would add.
         const expected = { id: 1, tl: 'stable' }
         ctx.mockNext({ id: 1, tl: 'stable' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, tl: vReleaseOverview.channelBracketed.trimLeft() })
             .executeSelectOne()
@@ -411,7 +429,8 @@ describe(ctx.label, () => {
         // 'stable', without the brackets the column would add.
         const expected = { id: 1, tr: 'stable' }
         ctx.mockNext({ id: 1, tr: 'stable' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, tr: vReleaseOverview.channelBracketed.trimRight() })
             .executeSelectOne()
@@ -457,7 +476,8 @@ describe(ctx.label, () => {
         // bracketAdapter, so it projects as `sg?: string` and reads back 'sta'.
         const expected = { id: 1, sg: 'sta' }
         ctx.mockNext({ id: 1, sg: 'sta' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, sg: vReleaseOverview.channelBracketed.substring(0, 3) })
             .executeSelectOne()
@@ -480,7 +500,8 @@ describe(ctx.label, () => {
         // bracketAdapter, so it projects as `sb?: string` and reads back 'sta'.
         const expected = { id: 1, sb: 'sta' }
         ctx.mockNext({ id: 1, sb: 'sta' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, sb: vReleaseOverview.channelBracketed.substr(0, 3) })
             .executeSelectOne()
@@ -503,7 +524,8 @@ describe(ctx.label, () => {
         // 'stable!' reads back as it is.
         const expected = { id: 1, cc: 'stable!' }
         ctx.mockNext({ id: 1, cc: 'stable!' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, cc: vReleaseOverview.channelBracketed.concat('!') })
             .executeSelectOne()
@@ -526,7 +548,8 @@ describe(ctx.label, () => {
         // string op observable.)
         const expected = { id: 1, rp: 'stAble' }
         ctx.mockNext({ id: 1, rp: 'stAble' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, rp: vReleaseOverview.channelBracketed.replaceAll('a', 'A') })
             .executeSelectOne()
@@ -550,7 +573,8 @@ describe(ctx.label, () => {
         // length('stable') = 6 reads back as the raw number 6, NOT bracketed.
         const expected = { id: 1, len: 6 }
         ctx.mockNext({ id: 1, len: 6 })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, len: vReleaseOverview.channelBracketed.length() })
             .executeSelectOne()
@@ -576,7 +600,8 @@ describe(ctx.label, () => {
         // brackets are added on top.
         const expected = { id: 1, rp: 'Marketing 1.2.0' }
         ctx.mockNext({ id: 1, rp: 'Marketing 1.2.0' })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({
                 id: vReleaseOverview.id,
@@ -591,7 +616,7 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof row, { id: number, rp: string }>>()
+        assertType<Exact<typeof row, { id: number; rp: string }>>()
         expect(row).toEqual(expected)
     })
 })

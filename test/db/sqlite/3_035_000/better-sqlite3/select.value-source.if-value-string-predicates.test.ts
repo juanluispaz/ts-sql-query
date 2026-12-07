@@ -22,7 +22,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('like-if-value-fires-and-not-like-if-value-fires', async () => {
         // `likeIfValue('%nav%')` on titles: matches 'Redesign navbar'
@@ -36,9 +38,9 @@ describe(ctx.label, () => {
 
         const includePat: string | undefined = '%nav%'
         const excludePat: string | undefined = '%ESM%'
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.title.likeIfValue(includePat)
-                .and(tIssue.title.notLikeIfValue(excludePat)))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.title.likeIfValue(includePat).and(tIssue.title.notLikeIfValue(excludePat)))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
@@ -59,19 +61,14 @@ describe(ctx.label, () => {
         // Both IfValue predicates receive undefined → elide. The
         // emitted SQL carries no WHERE clause for either; every row
         // returns.
-        const expected = [
-            { id: 1 },
-            { id: 2 },
-            { id: 3 },
-            { id: 4 },
-        ]
+        const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
 
         const includePat: string | undefined = undefined
         const excludePat: string | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.title.likeIfValue(includePat)
-                .and(tIssue.title.notLikeIfValue(excludePat)))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.title.likeIfValue(includePat).and(tIssue.title.notLikeIfValue(excludePat)))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
@@ -92,14 +89,16 @@ describe(ctx.label, () => {
 
         const prefix: string | undefined = 'Migrate'
         const suffix: string | undefined = 'ESM'
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.title.startsWithIfValue(prefix)
-                .and(tIssue.title.endsWithIfValue(suffix)))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.title.startsWithIfValue(prefix).and(tIssue.title.endsWithIfValue(suffix)))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where title like (?1 || '%') escape '\\' and title like ('%' || ?2) escape '\\' order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where title like (?1 || '%') escape '\\' and title like ('%' || ?2) escape '\\' order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "Migrate",
@@ -115,19 +114,14 @@ describe(ctx.label, () => {
         // `IfValue` treats the empty string as "no value" per the
         // library's rules. `startsWithIfValue('')` and
         // `endsWithIfValue('')` both elide — all four rows return.
-        const expected = [
-            { id: 1 },
-            { id: 2 },
-            { id: 3 },
-            { id: 4 },
-        ]
+        const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
 
         const prefix = ''
         const suffix = ''
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.title.startsWithIfValue(prefix)
-                .and(tIssue.title.endsWithIfValue(suffix)))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.title.startsWithIfValue(prefix).and(tIssue.title.endsWithIfValue(suffix)))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
@@ -143,22 +137,21 @@ describe(ctx.label, () => {
         // `notStartsWithIfValue('Update')` excludes id=1.
         // `notEndsWithIfValue('users')` excludes id=4 (ends with
         // '/v2/users'). The two AND'd predicates leave ids 2 and 3.
-        const expected = [
-            { id: 2 },
-            { id: 3 },
-        ]
+        const expected = [{ id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
 
         const noPrefix: string | undefined = 'Update'
         const noSuffix: string | undefined = 'users'
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.title.notStartsWithIfValue(noPrefix)
-                .and(tIssue.title.notEndsWithIfValue(noSuffix)))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.title.notStartsWithIfValue(noPrefix).and(tIssue.title.notEndsWithIfValue(noSuffix)))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where title not like (?1 || '%') escape '\\' and title not like ('%' || ?2) escape '\\' order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where title not like (?1 || '%') escape '\\' and title not like ('%' || ?2) escape '\\' order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "Update",
@@ -174,18 +167,14 @@ describe(ctx.label, () => {
         // Mixed: `notContainsIfValue('nav')` fires (excludes id=2);
         // `notContainsIfValue(undefined)` elides. The result restricts
         // to ids 1, 3, 4.
-        const expected = [
-            { id: 1 },
-            { id: 3 },
-            { id: 4 },
-        ]
+        const expected = [{ id: 1 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
 
         const fired: string | undefined = 'nav'
         const elided: string | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.title.notContainsIfValue(fired)
-                .and(tIssue.title.notContainsIfValue(elided)))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.title.notContainsIfValue(fired).and(tIssue.title.notContainsIfValue(elided)))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
@@ -217,9 +206,10 @@ describe(ctx.label, () => {
 
         const find: string | undefined = 'o'
         const repl: string | undefined = '0'
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .select({
-                id:     tIssue.id,
+                id: tIssue.id,
                 masked: tIssue.status.replaceAllIfValue(find, repl),
             })
             .orderBy('id')
@@ -252,9 +242,10 @@ describe(ctx.label, () => {
 
         const find: string | undefined = 'o'
         const repl: string | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .select({
-                id:     tIssue.id,
+                id: tIssue.id,
                 masked: tIssue.status.replaceAllIfValue(find, repl),
             })
             .orderBy('id')

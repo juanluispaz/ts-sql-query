@@ -15,7 +15,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('shaped-set-if-value-gates-undefined-optional', async () => {
         // `.shapedAs({...}).setIfValue({...})` — the optional renamed key
@@ -23,7 +25,8 @@ describe(ctx.label, () => {
         // the renamed `projectName` (→ name) reaches the SET clause.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', archived: 'archivedAt' })
                 .setIfValue({ projectName: 'Renamed via shaped setIfValue', archived: undefined })
                 .where(tProject.id.equals(1))
@@ -45,7 +48,8 @@ describe(ctx.label, () => {
         // overwrites `name` (already staged) but skips `slug` (never staged).
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'First name' })
                 .setIfSet({ projectName: 'Overwritten name', projectSlug: 'should-be-skipped' })
@@ -68,7 +72,8 @@ describe(ctx.label, () => {
         // leaves `name` (already staged) and adds `slug` (not staged).
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Kept name' })
                 .setIfNotSet({ projectName: 'ignored', projectSlug: 'mktg-site-shaped' })
@@ -92,7 +97,8 @@ describe(ctx.label, () => {
         // removes the renamed `slug` entry, leaving only `name` in the SET clause.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Stays', projectSlug: 'dropped-slug' })
                 .ignoreIfSet('projectSlug')
@@ -115,7 +121,8 @@ describe(ctx.label, () => {
         // `name`; the staged `slug` is removed.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Only name kept', projectSlug: 'removed-slug' })
                 .keepOnly('projectName')
@@ -139,7 +146,8 @@ describe(ctx.label, () => {
         // `.setIfHasNoValue({projectSlug})` then fills `slug` (no value staged).
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Initial name' })
                 .setIfHasValue({ projectName: 'Overwritten because had value' })
@@ -165,7 +173,8 @@ describe(ctx.label, () => {
         // null entry out, leaving only `name` in the SET clause.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', archived: 'archivedAt' })
                 .set({ projectName: 'Survives', archived: null })
                 .ignoreAnySetWithNoValue()
@@ -188,7 +197,8 @@ describe(ctx.label, () => {
         // `.set(...)` accumulates the renamed columns before the WHERE.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .dynamicSet()
                 .set({ projectName: 'Via dynamicSet' })
@@ -214,7 +224,8 @@ describe(ctx.label, () => {
         // renamed.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.updateAllowingNoWhere(tProject)
+            const affected = await ctx.conn
+                .updateAllowingNoWhere(tProject)
                 .shapedAs({ projectName: 'name' })
                 .set({ projectName: 'Bulk renamed' })
                 .executeUpdate()
@@ -237,7 +248,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Base name' })
                 .setWhen(false, { projectSlug: 'only-when-true' })
@@ -245,7 +257,8 @@ describe(ctx.label, () => {
                 .executeUpdate()
             const falseSql = ctx.lastSql
 
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Base name' })
                 .setWhen(true, { projectSlug: 'only-when-true' })
@@ -267,7 +280,8 @@ describe(ctx.label, () => {
         // (→ archivedAt) carries `undefined`, so the value-gate drops it.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', archived: 'archivedAt' })
                 .dynamicSet()
                 .setIfValueWhen(true, { projectName: 'Renamed via setIfValueWhen', archived: undefined })
@@ -291,7 +305,8 @@ describe(ctx.label, () => {
         // the renamed `name` — the keep-list takes the renamed key, not the real column.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Only name kept', projectSlug: 'removed-slug' })
                 .keepOnlyWhen(true, 'projectName')
@@ -316,7 +331,8 @@ describe(ctx.label, () => {
         // form is exercised by `shaped-dynamic-set-no-arg-then-incremental-set`).
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .dynamicSet({ projectName: 'Via dynamicSet one-arg', projectSlug: 'via-dynamic-one-arg' })
                 .where(tProject.id.equals(1))
@@ -341,7 +357,8 @@ describe(ctx.label, () => {
         // accumulates the renamed columns. Every seeded project (4) is renamed.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.updateAllowingNoWhere(tProject)
+            const affected = await ctx.conn
+                .updateAllowingNoWhere(tProject)
                 .shapedAs({ projectName: 'name' })
                 .dynamicSet()
                 .set({ projectName: 'Bulk renamed via dynamicSet no-arg' })
@@ -364,7 +381,8 @@ describe(ctx.label, () => {
         // (no WHERE required). Every seeded project (4) is renamed.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.updateAllowingNoWhere(tProject)
+            const affected = await ctx.conn
+                .updateAllowingNoWhere(tProject)
                 .shapedAs({ projectName: 'name' })
                 .dynamicSet({ projectName: 'Bulk renamed via dynamicSet one-arg' })
                 .executeUpdate()
@@ -393,14 +411,17 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(updatedProjects)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tOrganization)
                 .shapedAs({ projectName: 'name' })
                 .set({ projectName: tProject.name.concat(' / ').concat(tOrganization.name) })
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .where(tOrganization.plan.equals('pro'))
                 .executeUpdate()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = project.name || ?1 || organization.name from organization where project.organization_id = organization.id and organization.plan = ?2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = project.name || ?1 || organization.name from organization where project.organization_id = organization.id and organization.plan = ?2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 " / ",
@@ -410,7 +431,8 @@ describe(ctx.label, () => {
             assertType<Exact<typeof affected, number>>()
             expect(affected).toBe(2)
 
-            const projects = await ctx.conn.selectFrom(tProject)
+            const projects = await ctx.conn
+                .selectFrom(tProject)
                 .where(tProject.organizationId.equals(1))
                 .select({ id: tProject.id, name: tProject.name })
                 .orderBy('id')
@@ -428,7 +450,8 @@ describe(ctx.label, () => {
         const expectedMock = { id: 1, name: 'Renamed via shaped setWhen', slug: 'shaped-when-returning' }
         ctx.mockNext(expectedMock)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Renamed via shaped setWhen' })
                 .setWhen(true, { projectSlug: 'shaped-when-returning' })
@@ -443,7 +466,7 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, name: string, slug: string }>>()
+            assertType<Exact<typeof row, { id: number; name: string; slug: string }>>()
             expect(row).toEqual(expectedMock)
         })
     })
@@ -457,7 +480,8 @@ describe(ctx.label, () => {
         // nor `plan` is unique, so the bulk update is admissible against the real DB.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.updateAllowingNoWhere(tOrganization)
+            const affected = await ctx.conn
+                .updateAllowingNoWhere(tOrganization)
                 .shapedAs({ orgName: 'name' })
                 .extendShape({ orgPlan: tOrganization.plan })
                 .set({ orgName: 'Column-shaped rename', orgPlan: 'column-shaped-plan' })
@@ -484,7 +508,8 @@ describe(ctx.label, () => {
         // the bulk update is admissible against the real DB.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.updateAllowingNoWhere(tOrganization)
+            const affected = await ctx.conn
+                .updateAllowingNoWhere(tOrganization)
                 .shapedAs({ orgName: 'name' })
                 .set({ orgName: 'Bulk renamed' })
                 .extendShape({ orgPlan: 'plan' })

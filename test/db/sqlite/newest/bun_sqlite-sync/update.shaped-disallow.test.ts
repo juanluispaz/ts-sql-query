@@ -17,7 +17,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('shaped-disallow-guards-all-pass-update-runs', async () => {
         // Only the renamed `projectName` (→ name) is staged. Every guard
@@ -31,16 +33,19 @@ describe(ctx.label, () => {
         // column). The guards leave no trace.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name', projectSlug: 'slug' })
-                .set({ projectName: 'Renamed via shaped set' })
-                .disallowIfValue('slug must stay unset', 'projectSlug')
-                .disallowIfNoValue('name is required', 'projectName')
-                .disallowIfSet('slug cannot change here', 'projectSlug')
-                .disallowIfNotSet('name is required', 'projectName')
-                .disallowAnyOtherSet('only name may change', 'projectName')
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name', projectSlug: 'slug' })
+                    .set({ projectName: 'Renamed via shaped set' })
+                    .disallowIfValue('slug must stay unset', 'projectSlug')
+                    .disallowIfNoValue('name is required', 'projectName')
+                    .disallowIfSet('slug cannot change here', 'projectSlug')
+                    .disallowIfNotSet('name is required', 'projectName')
+                    .disallowAnyOtherSet('only name may change', 'projectName')
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1 where id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -58,7 +63,8 @@ describe(ctx.label, () => {
         // The renamed `projectSlug` (→ slug) is staged; `disallowIfSet(...,'projectSlug')`
         // names the renamed shape key and throws synchronously because it IS staged.
         expect(() => {
-            ctx.conn.update(tProject)
+            ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Stays', projectSlug: 'dropped-slug' })
                 .disallowIfSet('slug is read-only on this endpoint', 'projectSlug')
@@ -70,7 +76,8 @@ describe(ctx.label, () => {
         // Only `projectName` is staged; `disallowIfNotSet(...,'projectSlug')` names
         // the renamed key projectSlug, which is NOT staged, so the guard throws.
         expect(() => {
-            ctx.conn.update(tProject)
+            ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Renamed' })
                 .disallowIfNotSet('slug must be provided on this endpoint', 'projectSlug')
@@ -83,7 +90,8 @@ describe(ctx.label, () => {
         // `disallowIfValue(...,'projectName')` names the renamed key and throws
         // because its staged value passes the value gate.
         expect(() => {
-            ctx.conn.update(tProject)
+            ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name' })
                 .set({ projectName: 'New name' })
                 .disallowIfValue('name changes go through the rename endpoint', 'projectName')
@@ -96,7 +104,8 @@ describe(ctx.label, () => {
         // `disallowIfNoValue(...,'archived')` names the renamed key and throws
         // because the staged value fails the value gate.
         expect(() => {
-            ctx.conn.update(tProject)
+            ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', archived: 'archivedAt' })
                 .set({ projectName: 'Renamed', archived: null })
                 .disallowIfNoValue('archivedAt cannot be cleared via this path', 'archived')
@@ -109,7 +118,8 @@ describe(ctx.label, () => {
         // `disallowAnyOtherSet(...,'projectName')` allows only the renamed key
         // projectName, so the staged projectSlug trips the guard.
         expect(() => {
-            ctx.conn.update(tProject)
+            ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Stays', projectSlug: 'unexpected-slug' })
                 .disallowAnyOtherSet('this endpoint only updates name', 'projectName')
@@ -131,12 +141,15 @@ describe(ctx.label, () => {
         // so the true arm throws; the false arm runs the UPDATE.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name', projectSlug: 'slug' })
-                .set({ projectName: 'Stays', projectSlug: 'maybe-rejected' })
-                .disallowIfSetWhen(false, 'slug is read-only on this endpoint', 'projectSlug')
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name', projectSlug: 'slug' })
+                    .set({ projectName: 'Stays', projectSlug: 'maybe-rejected' })
+                    .disallowIfSetWhen(false, 'slug is read-only on this endpoint', 'projectSlug')
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1, slug = ?2 where id = ?3"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -150,7 +163,8 @@ describe(ctx.label, () => {
 
             let caught: unknown
             try {
-                ctx.conn.update(tProject)
+                ctx.conn
+                    .update(tProject)
                     .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                     .set({ projectName: 'Stays', projectSlug: 'maybe-rejected' })
                     .disallowIfSetWhen(true, 'slug is read-only on this endpoint', 'projectSlug')
@@ -168,12 +182,15 @@ describe(ctx.label, () => {
         // renamed `projectSlug` (→ slug) is absent and the true arm throws.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name', projectSlug: 'slug' })
-                .set({ projectName: 'Renamed' })
-                .disallowIfNotSetWhen(false, 'slug must be provided on this endpoint', 'projectSlug')
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name', projectSlug: 'slug' })
+                    .set({ projectName: 'Renamed' })
+                    .disallowIfNotSetWhen(false, 'slug must be provided on this endpoint', 'projectSlug')
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1 where id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -186,7 +203,8 @@ describe(ctx.label, () => {
 
             let caught: unknown
             try {
-                ctx.conn.update(tProject)
+                ctx.conn
+                    .update(tProject)
                     .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                     .set({ projectName: 'Renamed' })
                     .disallowIfNotSetWhen(true, 'slug must be provided on this endpoint', 'projectSlug')
@@ -204,12 +222,15 @@ describe(ctx.label, () => {
         // staged with a value that passes the value gate, so the true arm throws.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name' })
-                .set({ projectName: 'New name' })
-                .disallowIfValueWhen(false, 'name changes go through the rename endpoint', 'projectName')
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name' })
+                    .set({ projectName: 'New name' })
+                    .disallowIfValueWhen(false, 'name changes go through the rename endpoint', 'projectName')
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1 where id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -222,7 +243,8 @@ describe(ctx.label, () => {
 
             let caught: unknown
             try {
-                ctx.conn.update(tProject)
+                ctx.conn
+                    .update(tProject)
                     .shapedAs({ projectName: 'name' })
                     .set({ projectName: 'New name' })
                     .disallowIfValueWhen(true, 'name changes go through the rename endpoint', 'projectName')
@@ -241,12 +263,15 @@ describe(ctx.label, () => {
         // true arm throws.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name', archived: 'archivedAt' })
-                .set({ projectName: 'Renamed', archived: null })
-                .disallowIfNoValueWhen(false, 'archivedAt cannot be cleared via this path', 'archived')
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name', archived: 'archivedAt' })
+                    .set({ projectName: 'Renamed', archived: null })
+                    .disallowIfNoValueWhen(false, 'archivedAt cannot be cleared via this path', 'archived')
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1, archived_at = ?2 where id = ?3"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -260,7 +285,8 @@ describe(ctx.label, () => {
 
             let caught: unknown
             try {
-                ctx.conn.update(tProject)
+                ctx.conn
+                    .update(tProject)
                     .shapedAs({ projectName: 'name', archived: 'archivedAt' })
                     .set({ projectName: 'Renamed', archived: null })
                     .disallowIfNoValueWhen(true, 'archivedAt cannot be cleared via this path', 'archived')
@@ -278,12 +304,15 @@ describe(ctx.label, () => {
         // is allowed, so the staged `projectSlug` (→ slug) trips the true arm.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = sync(ctx.conn.update(tProject)
-                .shapedAs({ projectName: 'name', projectSlug: 'slug' })
-                .set({ projectName: 'Stays', projectSlug: 'unexpected-slug' })
-                .disallowAnyOtherSetWhen(false, 'this endpoint only updates name', 'projectName')
-                .where(tProject.id.equals(1))
-                .executeUpdate())
+            const affected = sync(
+                ctx.conn
+                    .update(tProject)
+                    .shapedAs({ projectName: 'name', projectSlug: 'slug' })
+                    .set({ projectName: 'Stays', projectSlug: 'unexpected-slug' })
+                    .disallowAnyOtherSetWhen(false, 'this endpoint only updates name', 'projectName')
+                    .where(tProject.id.equals(1))
+                    .executeUpdate(),
+            )
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1, slug = ?2 where id = ?3"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -297,7 +326,8 @@ describe(ctx.label, () => {
 
             let caught: unknown
             try {
-                ctx.conn.update(tProject)
+                ctx.conn
+                    .update(tProject)
                     .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                     .set({ projectName: 'Stays', projectSlug: 'unexpected-slug' })
                     .disallowAnyOtherSetWhen(true, 'this endpoint only updates name', 'projectName')
@@ -322,7 +352,8 @@ describe(ctx.label, () => {
         const sentinel = new Error('name changes go through the rename endpoint')
         let caught: unknown
         try {
-            ctx.conn.update(tProject)
+            ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name' })
                 .set({ projectName: 'New name' })
                 .disallowIfValue(sentinel, 'projectName')
@@ -340,7 +371,8 @@ describe(ctx.label, () => {
         const sentinelWhen = new Error('name changes go through the rename endpoint')
         let caughtWhen: unknown
         try {
-            ctx.conn.update(tProject)
+            ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name' })
                 .set({ projectName: 'New name' })
                 .disallowIfValueWhen(true, sentinelWhen, 'projectName')
@@ -364,7 +396,8 @@ describe(ctx.label, () => {
         const sentinel = new Error('slug is read-only on this endpoint')
         let caught: unknown
         try {
-            ctx.conn.update(tProject)
+            ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Stays', projectSlug: 'dropped-slug' })
                 .disallowIfSet(sentinel, 'projectSlug')
@@ -378,7 +411,8 @@ describe(ctx.label, () => {
         const sentinelWhen = new Error('slug is read-only on this endpoint')
         let caughtWhen: unknown
         try {
-            ctx.conn.update(tProject)
+            ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Stays', projectSlug: 'dropped-slug' })
                 .disallowIfSetWhen(true, sentinelWhen, 'projectSlug')
@@ -399,7 +433,8 @@ describe(ctx.label, () => {
         const sentinel = new Error('slug must be provided on this endpoint')
         let caught: unknown
         try {
-            ctx.conn.update(tProject)
+            ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Renamed' })
                 .disallowIfNotSet(sentinel, 'projectSlug')
@@ -413,7 +448,8 @@ describe(ctx.label, () => {
         const sentinelWhen = new Error('slug must be provided on this endpoint')
         let caughtWhen: unknown
         try {
-            ctx.conn.update(tProject)
+            ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Renamed' })
                 .disallowIfNotSetWhen(true, sentinelWhen, 'projectSlug')
@@ -435,7 +471,8 @@ describe(ctx.label, () => {
         const sentinel = new Error('archivedAt cannot be cleared via this path')
         let caught: unknown
         try {
-            ctx.conn.update(tProject)
+            ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', archived: 'archivedAt' })
                 .set({ projectName: 'Renamed', archived: null })
                 .disallowIfNoValue(sentinel, 'archived')
@@ -449,7 +486,8 @@ describe(ctx.label, () => {
         const sentinelWhen = new Error('archivedAt cannot be cleared via this path')
         let caughtWhen: unknown
         try {
-            ctx.conn.update(tProject)
+            ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', archived: 'archivedAt' })
                 .set({ projectName: 'Renamed', archived: null })
                 .disallowIfNoValueWhen(true, sentinelWhen, 'archived')
@@ -471,7 +509,8 @@ describe(ctx.label, () => {
         const sentinel = new Error('this endpoint only updates name')
         let caught: unknown
         try {
-            ctx.conn.update(tProject)
+            ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Stays', projectSlug: 'unexpected-slug' })
                 .disallowAnyOtherSet(sentinel, 'projectName')
@@ -485,7 +524,8 @@ describe(ctx.label, () => {
         const sentinelWhen = new Error('this endpoint only updates name')
         let caughtWhen: unknown
         try {
-            ctx.conn.update(tProject)
+            ctx.conn
+                .update(tProject)
                 .shapedAs({ projectName: 'name', projectSlug: 'slug' })
                 .set({ projectName: 'Stays', projectSlug: 'unexpected-slug' })
                 .disallowAnyOtherSetWhen(true, sentinelWhen, 'projectName')
@@ -509,10 +549,7 @@ describe(ctx.label, () => {
         const sentinel = new Error('name changes go through the rename endpoint')
         let caught: unknown
         try {
-            ctx.conn.update(tProject)
-                .set({ name: 'New name' })
-                .disallowIfValue(sentinel, 'name')
-                .where(tProject.id.equals(1))
+            ctx.conn.update(tProject).set({ name: 'New name' }).disallowIfValue(sentinel, 'name').where(tProject.id.equals(1))
         } catch (e) {
             caught = e
         }
@@ -522,10 +559,7 @@ describe(ctx.label, () => {
         const sentinelWhen = new Error('name changes go through the rename endpoint')
         let caughtWhen: unknown
         try {
-            ctx.conn.update(tProject)
-                .set({ name: 'New name' })
-                .disallowIfValueWhen(true, sentinelWhen, 'name')
-                .where(tProject.id.equals(1))
+            ctx.conn.update(tProject).set({ name: 'New name' }).disallowIfValueWhen(true, sentinelWhen, 'name').where(tProject.id.equals(1))
         } catch (e) {
             caughtWhen = e
         }
@@ -538,10 +572,7 @@ describe(ctx.label, () => {
         const sentinel = new Error('slug is read-only on this endpoint')
         let caught: unknown
         try {
-            ctx.conn.update(tProject)
-                .set({ name: 'Stays', slug: 'dropped-slug' })
-                .disallowIfSet(sentinel, 'slug')
-                .where(tProject.id.equals(1))
+            ctx.conn.update(tProject).set({ name: 'Stays', slug: 'dropped-slug' }).disallowIfSet(sentinel, 'slug').where(tProject.id.equals(1))
         } catch (e) {
             caught = e
         }
@@ -551,10 +582,7 @@ describe(ctx.label, () => {
         const sentinelWhen = new Error('slug is read-only on this endpoint')
         let caughtWhen: unknown
         try {
-            ctx.conn.update(tProject)
-                .set({ name: 'Stays', slug: 'dropped-slug' })
-                .disallowIfSetWhen(true, sentinelWhen, 'slug')
-                .where(tProject.id.equals(1))
+            ctx.conn.update(tProject).set({ name: 'Stays', slug: 'dropped-slug' }).disallowIfSetWhen(true, sentinelWhen, 'slug').where(tProject.id.equals(1))
         } catch (e) {
             caughtWhen = e
         }
@@ -568,10 +596,7 @@ describe(ctx.label, () => {
         const sentinel = new Error('slug must be provided on this endpoint')
         let caught: unknown
         try {
-            ctx.conn.update(tProject)
-                .set({ name: 'Renamed' })
-                .disallowIfNotSet(sentinel, 'slug')
-                .where(tProject.id.equals(1))
+            ctx.conn.update(tProject).set({ name: 'Renamed' }).disallowIfNotSet(sentinel, 'slug').where(tProject.id.equals(1))
         } catch (e) {
             caught = e
         }
@@ -581,10 +606,7 @@ describe(ctx.label, () => {
         const sentinelWhen = new Error('slug must be provided on this endpoint')
         let caughtWhen: unknown
         try {
-            ctx.conn.update(tProject)
-                .set({ name: 'Renamed' })
-                .disallowIfNotSetWhen(true, sentinelWhen, 'slug')
-                .where(tProject.id.equals(1))
+            ctx.conn.update(tProject).set({ name: 'Renamed' }).disallowIfNotSetWhen(true, sentinelWhen, 'slug').where(tProject.id.equals(1))
         } catch (e) {
             caughtWhen = e
         }
@@ -598,10 +620,7 @@ describe(ctx.label, () => {
         const sentinel = new Error('archivedAt cannot be cleared via this path')
         let caught: unknown
         try {
-            ctx.conn.update(tProject)
-                .set({ name: 'Renamed', archivedAt: null })
-                .disallowIfNoValue(sentinel, 'archivedAt')
-                .where(tProject.id.equals(1))
+            ctx.conn.update(tProject).set({ name: 'Renamed', archivedAt: null }).disallowIfNoValue(sentinel, 'archivedAt').where(tProject.id.equals(1))
         } catch (e) {
             caught = e
         }
@@ -611,7 +630,8 @@ describe(ctx.label, () => {
         const sentinelWhen = new Error('archivedAt cannot be cleared via this path')
         let caughtWhen: unknown
         try {
-            ctx.conn.update(tProject)
+            ctx.conn
+                .update(tProject)
                 .set({ name: 'Renamed', archivedAt: null })
                 .disallowIfNoValueWhen(true, sentinelWhen, 'archivedAt')
                 .where(tProject.id.equals(1))
@@ -628,10 +648,7 @@ describe(ctx.label, () => {
         const sentinel = new Error('this endpoint only updates name')
         let caught: unknown
         try {
-            ctx.conn.update(tProject)
-                .set({ name: 'Stays', slug: 'unexpected-slug' })
-                .disallowAnyOtherSet(sentinel, 'name')
-                .where(tProject.id.equals(1))
+            ctx.conn.update(tProject).set({ name: 'Stays', slug: 'unexpected-slug' }).disallowAnyOtherSet(sentinel, 'name').where(tProject.id.equals(1))
         } catch (e) {
             caught = e
         }
@@ -641,7 +658,8 @@ describe(ctx.label, () => {
         const sentinelWhen = new Error('this endpoint only updates name')
         let caughtWhen: unknown
         try {
-            ctx.conn.update(tProject)
+            ctx.conn
+                .update(tProject)
                 .set({ name: 'Stays', slug: 'unexpected-slug' })
                 .disallowAnyOtherSetWhen(true, sentinelWhen, 'name')
                 .where(tProject.id.equals(1))

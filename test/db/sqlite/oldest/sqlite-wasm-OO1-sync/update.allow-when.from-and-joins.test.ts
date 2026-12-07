@@ -35,7 +35,9 @@ import { sync } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('update-from-cte-with-gated-column-reports-disallowed', async () => {
         // The FROM source is a CTE whose body projects a gated column. Nothing
@@ -43,14 +45,12 @@ describe(ctx.label, () => {
         // one that can see the gate: stop walking it and the query reports
         // allowed.
         const connection = ctx.conn
-        const gatedOrgs = connection.selectFrom(tOrganization)
+        const gatedOrgs = connection
+            .selectFrom(tOrganization)
             .select({ id: tOrganization.id.allowWhen(false, 'update-from-cte gate blocks') })
             .forUseInQueryAs('gated_orgs')
 
-        const query = connection.update(tProject)
-            .from(gatedOrgs)
-            .set({ name: 'Marketing site' })
-            .where(tProject.id.equals(1))
+        const query = connection.update(tProject).from(gatedOrgs).set({ name: 'Marketing site' }).where(tProject.id.equals(1))
 
         expect(isQueryAllowed(query)).toBe(false)
     })
@@ -61,15 +61,12 @@ describe(ctx.label, () => {
         // referenced anywhere else, so the joined-source limb is the only path
         // to the gate.
         const connection = ctx.conn
-        const gatedUsers = connection.selectFrom(tAppUser)
+        const gatedUsers = connection
+            .selectFrom(tAppUser)
             .select({ id: tAppUser.id.allowWhen(false, 'update-join-cte gate blocks') })
             .forUseInQueryAs('gated_users')
 
-        const query = connection.update(tProject)
-            .from(tIssue)
-            .innerJoin(gatedUsers)
-            .set({ name: tIssue.title })
-            .where(tProject.id.equals(tIssue.projectId))
+        const query = connection.update(tProject).from(tIssue).innerJoin(gatedUsers).set({ name: tIssue.title }).where(tProject.id.equals(tIssue.projectId))
 
         expect(isQueryAllowed(query)).toBe(false)
     })
@@ -81,9 +78,11 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const query = connection.update(tProject)
+            const query = connection
+                .update(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId).allowWhen(false, 'update-join-on gate blocks'))
+                .innerJoin(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId).allowWhen(false, 'update-join-on gate blocks'))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(1))
@@ -108,7 +107,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const query = connection.update(tProject)
+            const query = connection
+                .update(tProject)
                 .from(tIssue)
                 .innerJoin(tAppUser)
                 .set({ name: tAppUser.fullName })
@@ -138,9 +138,11 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
-            const query = connection.updateAllowingNoWhere(tProject)
+            const query = connection
+                .updateAllowingNoWhere(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
+                .innerJoin(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId))
                 .set({ name: tAppUser.fullName })
                 .customizeQuery({
                     afterUpdateKeyword: connection.rawFragment`/* gated ${tIssue.id.allowWhen(false, 'update-after-keyword gate blocks')} */`,
@@ -168,9 +170,11 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            const query = connection.update(tProject)
+            const query = connection
+                .update(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId).allowWhen(true, 'update-join-on gate'))
+                .innerJoin(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId).allowWhen(true, 'update-join-on gate'))
                 .set({ name: tAppUser.fullName.allowWhen(true, 'update-set gate') })
                 .where(tProject.id.equals(tIssue.projectId).allowWhen(true, 'update-where gate'))
                 .where(tIssue.id.equals(1))
@@ -184,7 +188,9 @@ describe(ctx.label, () => {
 
             const affected = sync(query.executeUpdate())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* gated issue.id */  update /* gated issue.project_id */ project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = ?1  /* gated project.slug */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* gated issue.id */  update /* gated issue.project_id */ project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = ?1  /* gated project.slug */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -207,9 +213,11 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            const query = connection.update(tProject)
+            const query = connection
+                .update(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId).allowWhen(true, 'update-join-on gate'))
+                .innerJoin(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId).allowWhen(true, 'update-join-on gate'))
                 .set({ name: tAppUser.fullName.allowWhen(true, 'update-set gate') })
                 .where(tProject.id.equals(tIssue.projectId).allowWhen(true, 'update-where gate'))
                 .where(tIssue.id.equals(1))
@@ -222,13 +230,15 @@ describe(ctx.label, () => {
 
             const row = sync(query.executeUpdateOne())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = ?1 returning project.id as id, project.name as name"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = ?1 returning project.id as id, project.name as name"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, name: string }>>()
+            assertType<Exact<typeof row, { id: number; name: string }>>()
             expect(row).toEqual(expected)
         })
     })

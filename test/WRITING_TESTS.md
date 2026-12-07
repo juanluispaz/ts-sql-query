@@ -658,9 +658,11 @@ the unused-locals rule without affecting runtime. Drop it when the test
 gets uncommented in that cell, or leave it — it is harmless either way.
 
 A type the commented-out code still names (a local type alias, an imported
-type) has no value to `void`: keep it used with `export type { Name }`.
-`void` goes only before a name (`ts-sql-query/no-void-call`), never before a
-function written only to mention a type.
+type) has no value to `void`: mention it in the parameters of a function
+written in place, `void function (_condition: IssueCondition) {}`, which calls
+nothing (`ts-sql-query/no-void-call` accepts `void` only before a name or such
+a function). Never export it to keep it used: that widens what the module
+exports only to quiet a rule.
 
 ## When the canonical body contains `*/`
 

@@ -94,7 +94,7 @@ You declare only the arguments you use: a method can stop at `params`, or leave 
 
 | `queryType` | `result` |
 |---|---|
-| `selectOneRow`, `insertReturningOneRow`, `updateReturningOneRow`, `deleteReturningOneRow` | The row, an object; `undefined` without a row |
+| `selectOneRow`, `insertReturningOneRow`, `updateReturningOneRow`, `deleteReturningOneRow` | The row, an object; `undefined` without a row (`null` when the function of a `MockQueryRunner` gives it, which the library reads as no row too) |
 | `selectManyRows`, `insertReturningManyRows`, `updateReturningManyRows`, `deleteReturningManyRows` | An array of rows |
 | `selectOneColumnOneRow`, `insertReturningOneColumnOneRow`, `updateReturningOneColumnOneRow`, `deleteReturningOneColumnOneRow`, `insertReturningLastInsertedId`, `executeFunction` | The value of the only column; `undefined` without a row |
 | `selectOneColumnManyRows`, `insertReturningOneColumnManyRows`, `updateReturningOneColumnManyRows`, `deleteReturningOneColumnManyRows`, `insertReturningMultipleLastInsertedId` | An array with the value of the only column of each row |

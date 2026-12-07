@@ -32,4 +32,13 @@ const footer = function (_exact: Exact<unknown, unknown>) {}
 function named(_exact: Exact<unknown, unknown>) {}
 `)).toEqual([2, 3, 3, 4, 4, 5, 5])
     })
+
+    test('a-void-function-that-is-not-the-footer-is-reported', async () => {
+        expect(await linesReported(`import type { Exact } from './x.js'
+test('a case', () => {
+    void function (_exact: Exact<unknown, unknown>) {}
+})
+if (process.env.X) void function (_exact: Exact<unknown, unknown>) {}
+`)).toEqual([3, 3, 5, 5])
+    })
 })

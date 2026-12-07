@@ -422,7 +422,7 @@ function isExemptMeaninglessType(n: ts.Node, sf: ts.SourceFile, file: string, th
 }
 
 // `n` is inside the type of a parameter of `void function (…) {}`: a function written in place with an empty body,
-// the operand of a `void` statement, which calls nothing.
+// the operand of a `void` statement at the top level of the file (the footer), which calls nothing.
 function isInParameterOfAVoidFooter(n: ts.Node): boolean {
     let p: ts.Node | undefined = n.parent
     while (p && !ts.isParameterDeclaration(p)) {
@@ -434,7 +434,7 @@ function isInParameterOfAVoidFooter(n: ts.Node): boolean {
     let operand: ts.Node = fn
     while (ts.isParenthesizedExpression(operand.parent)) operand = operand.parent
     const unary = operand.parent
-    return ts.isVoidExpression(unary) && ts.isExpressionStatement(unary.parent)
+    return ts.isVoidExpression(unary) && ts.isExpressionStatement(unary.parent) && ts.isSourceFile(unary.parent.parent)
 }
 
 // `n` is inside a `transformValueToDB` / `transformValueFromDB` override (the

@@ -662,8 +662,9 @@ type) has no value to `void`: mention it in the parameters of a function
 written in place, `void function (_condition: IssueCondition) {}`, which calls
 nothing (`ts-sql-query/no-void-call` accepts `void` only before a name or such
 a function). Its parameters assert nothing, so `tests:audit` doesn't read their
-types (`void function (_exact: Exact<unknown, unknown>) {}` is not a
-`meaningless-type`). Never export it to keep it used: that widens what the module
+types when it is a statement at the top level of the file, the footer (`void
+function (_exact: Exact<unknown, unknown>) {}` there is not a `meaningless-type`;
+inside a test it is). Never export it to keep it used: that widens what the module
 exports only to quiet a rule.
 
 ## When the canonical body contains `*/`

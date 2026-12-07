@@ -332,6 +332,8 @@ run('no-void-call', {
     valid: [
         `function f(query: string) { void query }`,
         `function f(query: string) { void (query) }`,
+        `void function (_a: T) {}`,
+        `void ((_a: T) => null)`,
         `promise.then(undefined, ignoreReleaseFailure)`,
         `type T = () => void`,
     ],
@@ -355,7 +357,7 @@ run('no-void-call', {
         { code: `void (x = f())`, errors: 1 },
         { code: `void (query as string)`, errors: 1 },
         { code: `void 0`, errors: 1 },
-        { code: `void function (_a: number) {}`, errors: 1 },
+        { code: `void (function () {})()`, errors: 1 },
         { code: `void (async () => { await f() })()`, errors: 1 },
     ],
 })

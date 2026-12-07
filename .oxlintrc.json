@@ -22,8 +22,8 @@
         "typescript/no-import-type-side-effects": "error",
         // `new Array(length)` creates an array of the size it will have: the code that runs on each query uses it
         "unicorn/no-new-array": "off",
-        // A void doesn't silence a promise: without types, void only on a name (lint:types also checks
-        // no-floating-promises with ignoreVoid: false)
+        // A void doesn't silence a promise: without types, void only on a name or a function written in place, which
+        // calls nothing (lint:types also checks no-floating-promises with ignoreVoid: false)
         "ts-sql-query/no-void-call": "error"
     },
     "overrides": [

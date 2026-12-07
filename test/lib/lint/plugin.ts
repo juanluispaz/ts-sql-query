@@ -711,10 +711,10 @@ const noUnderscoreImport: Rule = {
     },
 }
 
-// void on anything but a name
+// void on anything but a name or a function written in place
 
 const noVoidCall: Rule = {
-    meta: { type: 'problem', docs: { description: '`void` only on a name: a promise is handled, not silenced' } },
+    meta: { type: 'problem', docs: { description: '`void` only on a name or a function written in place: a promise is handled, not silenced' } },
     create(context) {
         return {
             UnaryExpression(node) {
@@ -725,8 +725,10 @@ const noVoidCall: Rule = {
                 while (argument.type === 'ParenthesizedExpression') {
                     argument = argument.expression as Node
                 }
-                if (argument.type !== 'Identifier') {
-                    context.report({ node, message: '`void` stays only for a name read for its documentation (`void query`, a parameter of the signature): on anything else it silences what the expression returns or calls, and if it is a promise, its rejection is left unhandled, which ends the process on Node.js and on Bun. Return or await the promise, or handle its rejection explicitly (`.then(undefined, ignoreX)`, with a function of the module whose comment says why the failure can be ignored), after checking what the driver really does: its types are not that check (CLAUDE.md, "Lint").' })
+                // A name read for its documentation (`void query`), or a function written in place that only mentions types
+                // for the compiler (`void function (_c: Connection) {}`): neither calls anything
+                if (argument.type !== 'Identifier' && !isFunction(argument)) {
+                    context.report({ node, message: '`void` stays only for a name read for its documentation (`void query`, a parameter of the signature) and a function written in place that only mentions types for the compiler (`void function (_c: Connection) {}`): on anything else it silences what the expression returns or calls, and if it is a promise, its rejection is left unhandled, which ends the process on Node.js and on Bun. Return or await the promise, or handle its rejection explicitly (`.then(undefined, ignoreX)`, with a function of the module whose comment says why the failure can be ignored), after checking what the driver really does: its types are not that check (CLAUDE.md, "Lint").' })
                 }
             },
         }

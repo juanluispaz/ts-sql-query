@@ -1,4 +1,5 @@
 import type { DatabaseType, QueryRunner } from '../QueryRunner.js'
+import type { QueryContext } from '../QueryContext.js'
 import type { Pool, PoolClient } from 'pg'
 import { PgQueryRunner } from './PgQueryRunner.js'
 import { requirePgTextMode } from './pgConfiguration.js'
@@ -42,8 +43,8 @@ export class PgPoolQueryRunner extends AbstractPoolQueryRunner {
     override getCurrentNativeConnection(): PoolClient | undefined {
         return super.getCurrentNativeConnection() as PoolClient | undefined
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.PgPoolQueryRunner(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.PgPoolQueryRunner(params, value, type, context)
     }
     protected createQueryRunner(): Promise<QueryRunner> {
         return this.pool.connect().then(this.queryRunnerOfClient)

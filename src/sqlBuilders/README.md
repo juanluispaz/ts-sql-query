@@ -107,13 +107,13 @@ are `abstract` and nothing outside this folder imports them. The rules of the ch
 [`SqlBuildContext`](./SqlBuildContext.ts) is created by whoever builds a query: the query builders
 (`new SqlBuildContext(this.params = [])` in the data of the select, insert, update and delete) and the connection, for a
 procedure or a function call. One context lives for one rendering of one query, subqueries included. Only the
-SQL builders read or write its fields; nothing of it reaches the query runner but `params` and the `queryContext` hung
-on them.
+SQL builders read or write its fields; nothing of it reaches the query runner but `params` and its `queryContext`, which
+the data of the query keeps for its executions.
 
 | Field | What it holds | Who sets it, who restores it |
 |---|---|---|
 | `params` | The values of the query, in placeholder order | `_appendParam` pushes through `queryRunner.addParam`; never removed |
-| `queryContext` | The context of the query hung on `params` (`QueryContextImpl`): per parameter, its requested type and `isValueForColumn`; for the query, `containsInsertReturningClause`, `containsMutationReturningClause`, `forcedAffectedRowCount`, `connectionConfiguration` | Per parameter: `_transformParamToDB` and `_appendParam` (through the type adapter context), `_addOutParam`. For the query: the `_set…` methods at the top of `AbstractSqlBuilderCore`, and `_typeAdapterContextOf` (`connectionConfiguration`). What it means is in [CONTRACT.md § 4](../queryRunners/CONTRACT.md#4-the-context-of-the-query) |
+| `queryContext` | The context of the query built with `params` (`QueryContextImpl`), the one `addParam` receives: per parameter, its requested type and `isValueForColumn`; for the query, `containsInsertReturningClause`, `containsMutationReturningClause`, `forcedAffectedRowCount`, `connectionConfiguration` | Per parameter: `_transformParamToDB` and `_appendParam` (through the type adapter context), `_addOutParam`. For the query: the `_set…` methods at the top of `AbstractSqlBuilderCore`, and `_typeAdapterContextOf` (`connectionConfiguration`). What it means is in [CONTRACT.md § 4](../queryRunners/CONTRACT.md#4-the-context-of-the-query) |
 | `typeAdapterContext` | The context the type adapters receive while this query is written, created on first use | `_typeAdapterContextOf` |
 | `rootQuery` | The outermost query | `_ensureRootQuery` (only when unset) at the start of `_buildSelect`, `_buildInsert*`, `_buildUpdate`, `_buildDelete`; `_resetRootQuery` at their end |
 | `safeTableOrView` | The table whose columns are written without its name: the only table of a from without joins, the table of an insert, of an update or a delete without from/using/joins | Each `_build…` sets it through `_setSafeTableOrView` and restores the previous one; a compound select, every order by and the on conflict set it to none. A dialect may refuse one (MySQL before 8.0: a `with`, written inline) |
@@ -146,8 +146,8 @@ Three objects carry what is known of a query, each with a lifetime of its own:
 
 | Object | How many | Who reads it |
 |---|---|---|
-| [`SqlBuildContext`](#sqlbuildcontext-the-state-of-one-construction) | one for each rendering of a query | only the SQL builders (and the nodes, which pass it to them); only its `params` and the context hung on them leave the construction |
-| `QueryContextImpl` ([queryRunners, "The context of the query"](../queryRunners/README.md#the-context-of-the-query)) | one hung on the params of the query when it is built, and one for each execution | the query runner: the user's with `getQueryContext`, the library's directly |
+| [`SqlBuildContext`](#sqlbuildcontext-the-state-of-one-construction) | one for each rendering of a query | only the SQL builders (and the nodes, which pass it to them); only its `params` and its `queryContext` leave the construction |
+| `QueryContextImpl` ([queryRunners, "The context of the query"](../queryRunners/README.md#the-context-of-the-query)) | one for each construction (`queryContext` of the `SqlBuildContext`, kept with the data of the query), and one for each execution | the query runner, which receives it with the params |
 | `TypeAdapterContextImpl` | one for each construction, created when first needed, and two of each SQL builder | the type adapters, the statics of the classes of the data types and the connection, during a conversion |
 
 ### The context of the type adapters

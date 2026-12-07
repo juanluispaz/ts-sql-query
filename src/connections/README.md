@@ -145,7 +145,7 @@ The connection keeps the state of the functions deferred to the end of the trans
 its own ([`transactionState.ts`](./transactionState.ts)), the `transaction` of its impl; whether a transaction is
 open is the query runner's (`isTransactionActive()` asks it), and so is how it is begun, committed and rolled back
 (`executeInTransaction`, `executeBeginTransaction`, `executeCommit`, `executeRollback`). Each operation gives its
-options a context of the query (`executionParamsOf`), so a query runner reads it as it does for a query, and an error
+options a context of the query (`executionContextOf`), which the query runner receives as it does for a query, and an error
 that goes out is a `TsSqlQueryExecutionError` with the source of the call (`executionErrorOf`; an error that isn't of
 the database, like one thrown by the code of the application, goes out as it is).
 

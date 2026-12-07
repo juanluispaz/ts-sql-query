@@ -1,4 +1,5 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } from '../QueryRunner.js'
+import type { QueryContext } from '../QueryContext.js'
 import type { Connection, QueryError, ResultSetHeader, RowDataPacket } from 'mysql2'
 import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQueryRunner.js'
 import { TsSqlError } from '../../errors/TsSqlError.js'
@@ -9,7 +10,6 @@ import { isTransactionOpenAfterMySqlMariaDBError } from './mySqlMariaDBTransacti
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { mySqlMariaDBDriverParams } from './mySqlMariaDBParamTypes.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
-import { existingQueryContextOf } from '../QueryContextImpl.js'
 import { isDoubleClass } from '../../typeSystem/familyQuestions.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import { isObjectLike } from '../../objects/plainObjects.js'
@@ -67,29 +67,33 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
         return fn(this.connection)
     }
 
-    protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
-        return this.query(query, params, this.typeCastAlways || hasDoubleResultColumn(params), rowsOf)
+    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
+        return this.query(query, params, context, this.typeCastAlways || hasDoubleResultColumn(context), rowsOf)
     }
-    protected executeMutation(query: string, params: any[]): Promise<number> {
-        return this.query(query, params, this.typeCastAlways, affectedRowsOf)
+    protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
+        return this.query(query, params, context, this.typeCastAlways, affectedRowsOf)
     }
-    protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {
-        if (this.containsInsertReturningClause(query, params)) {
-            return super.executeInsertReturningLastInsertedId(query, params)
+    protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+        if (this.containsInsertReturningClause(query, context)) {
+            return super.executeInsertReturningLastInsertedId(query, params, context)
         }
-        return this.query(query, params, this.typeCastAlways, insertIdOf)
+        return this.query(query, params, context, this.typeCastAlways, insertIdOf)
     }
-    private query<T>(query: string, params: any[], typeCast: boolean, resultOf: (results: any) => T): Promise<T> {
+    private query<T>(query: string, params: readonly unknown[], context: QueryContext, typeCast: boolean, resultOf: (results: any) => T): Promise<T> {
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
             new Promise<T>((resolve, reject) => {
-                this.connection.query(mySql2QueryOptions(query, typeCast), mySqlMariaDBDriverParams(params), (error: QueryError | null, results: any) => {
-                    if (error) {
-                        reject(error)
-                    } else {
-                        resolve(resultOf(results))
-                    }
-                })
+                this.connection.query(
+                    mySql2QueryOptions(query, typeCast),
+                    mySqlMariaDBDriverParams(params, context),
+                    (error: QueryError | null, results: any) => {
+                        if (error) {
+                            reject(error)
+                        } else {
+                            resolve(resultOf(results))
+                        }
+                    },
+                )
             }).catch(this.statementOfTheTransactionFailed)
         )
     }
@@ -99,17 +103,17 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
     protected override isForUseInTransaction(): boolean {
         return !!this.config.forUseInTransaction
     }
-    protected beginTransactionInTheDriver(_opts: BeginTransactionOpts): Promise<void> {
+    protected beginTransactionInTheDriver(_opts: BeginTransactionOpts, _context: QueryContext): Promise<void> {
         return callTransactionMethod(this.connection, 'beginTransaction')
     }
-    protected doCommit(_opts: CommitOpts): Promise<void> {
+    protected doCommit(_opts: CommitOpts, _context: QueryContext): Promise<void> {
         return callTransactionMethod(this.connection, 'commit')
     }
-    protected doRollback(_opts: RollbackOpts): Promise<void> {
+    protected doRollback(_opts: RollbackOpts, _context: QueryContext): Promise<void> {
         return callTransactionMethod(this.connection, 'rollback')
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.MySql2QueryRunner(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.MySql2QueryRunner(params, value, type, context)
     }
     override getErrorReason(error: unknown): TsSqlErrorReason {
         return MySql2QueryRunner.getErrorReason(error, this.database)
@@ -227,8 +231,8 @@ function mySql2TypeCast(field: { type: string; string(encoding?: string): string
 }
 
 /** Whether the result of a query of the library has a column read as a double (its typeCast reads it whole) */
-function hasDoubleResultColumn(params: any[]): boolean {
-    const columns = existingQueryContextOf(params)?.resultColumns
+function hasDoubleResultColumn(context: QueryContext): boolean {
+    const columns = context.resultColumns
     if (!columns) {
         return false
     }

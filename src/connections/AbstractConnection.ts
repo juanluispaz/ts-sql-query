@@ -68,7 +68,7 @@ import type { DynamicConditionExtension, DynamicConditionExpression, Filterable 
 import { DynamicConditionBuilder } from '../queryBuilders/DynamicConditionBuilder.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { CustomizedTableOrView } from '../tables/tableOrViewTypes.js'
-import { executionParamsOf, unnamedResultColumn, rejectedExecution, startedIn } from '../queryBuilders/AbstractQueryBuilder.js'
+import { executionContextOf, unnamedResultColumn, rejectedExecution, startedIn } from '../queryBuilders/AbstractQueryBuilder.js'
 import type { NAggregate, NDB, NNoTableOrViewRequired, NNotNestedAggregate, NSource, NWithDB } from '../vocabulary/sourceName.js'
 import type { DataToProject, GetDataToProjectSource } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesForAggregatedArray } from '../complexProjections/resultWithOptionalsAsUndefined.js'
@@ -809,10 +809,11 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         const source = new QueryExecutionSource('Query executed at')
         let query: string | undefined
         try {
-            const queryParams: any[] = []
-            query = sqlBuilder._buildCallProcedure(new SqlBuildContext(queryParams), procedureName, params)
-            const executionParams = executionParamsOf(source, queryParams, sqlBuilder, [])
-            return sqlBuilder.queryRunner.executeQuery('executeProcedure', query, executionParams).catch((e: unknown) => {
+            const queryParams: unknown[] = []
+            const buildContext = new SqlBuildContext(queryParams)
+            query = sqlBuilder._buildCallProcedure(buildContext, procedureName, params)
+            const executionContext = executionContextOf(source, buildContext.queryContext, sqlBuilder, [])
+            return sqlBuilder.queryRunner.executeQuery('executeProcedure', query, queryParams, executionContext).catch((e: unknown) => {
                 throw new TsSqlQueryExecutionError(source, sqlBuilder.queryRunner.getErrorReason(e), e)
             })
         } catch (e) {
@@ -891,11 +892,12 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
                 adaptedTypeClassOf(typeClass, adapter),
                 required === 'optional' ? 'optional' : 'required',
             )
-            const queryParams: any[] = []
-            query = sqlBuilder._buildCallFunction(new SqlBuildContext(queryParams), functionCall)
-            const executionParams = executionParamsOf(source, queryParams, sqlBuilder, unnamedResultColumn(functionCall, sqlBuilder))
+            const queryParams: unknown[] = []
+            const buildContext = new SqlBuildContext(queryParams)
+            query = sqlBuilder._buildCallFunction(buildContext, functionCall)
+            const executionContext = executionContextOf(source, buildContext.queryContext, sqlBuilder, unnamedResultColumn(functionCall, sqlBuilder))
             return sqlBuilder.queryRunner
-                .executeQuery('executeFunction', query, executionParams)
+                .executeQuery('executeFunction', query, queryParams, executionContext)
                 .then((value) => {
                     let result
                     try {

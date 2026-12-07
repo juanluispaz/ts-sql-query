@@ -37,7 +37,7 @@ its own (`union`, the recursive select).
 
 | File | What it has |
 |---|---|
-| [`AbstractQueryBuilder.ts`](./AbstractQueryBuilder.ts) | The base of every query the user holds, a facade over its data (`QueryData` of [`../nodes/QueryData.ts`](../nodes/QueryData.ts)); `facadeConstructorOf`, the only way a query is created; over the data, the execution of a query that returns rows, the reading of the result, the check of the count of rows and `parseJsonPreservingNumbers`; the context of an execution (`executionParamsOf`, `resultColumnsOf`) |
+| [`AbstractQueryBuilder.ts`](./AbstractQueryBuilder.ts) | The base of every query the user holds, a facade over its data (`QueryData` of [`../nodes/QueryData.ts`](../nodes/QueryData.ts)); `facadeConstructorOf`, the only way a query is created; over the data, the execution of a query that returns rows, the reading of the result, the check of the count of rows and `parseJsonPreservingNumbers`; the context of an execution (`executionContextOf`, `resultColumnsOf`) |
 | [`AbstractMutationQueryBuilder.ts`](./AbstractMutationQueryBuilder.ts) | What the insert, the update and the delete share (`returning`, `customizeQuery`, `params`), and `AbstractSetsQueryBuilder`, the `*When` forms of the methods about the values to set |
 | [`SelectQueryBuilder.ts`](./SelectQueryBuilder.ts) | `SelectQueryBuilder` (a plain select, also recursive) and `CompoundSelectQueryBuilder` (`union`, `intersect`, ...), with what they share in `AbstractSelect` |
 | [`InsertQueryBuilder.ts`](./InsertQueryBuilder.ts) | The insert: of one row, of several, from a select, of the default values, with on conflict, returning |
@@ -258,14 +258,14 @@ Each `execute*` method follows the same steps:
    the way of a query that succeeds. Its first line is the standard one of an `Error`:
    `QueryExecutionSource: Query executed at`.
 2. `this.query()`.
-3. `executionParamsOf(source, this.params, sqlBuilder, resultColumns, this.customization)`: the params of this
-   execution, a copy of `params` with a context of its own (where it was executed, the columns of the result, the
-   configuration of the connection, the name and the metadata of the customization), which the query runner reads with
-   `getQueryContext`. See [§4 of the contract](../queryRunners/CONTRACT.md#4-the-context-of-the-query). The columns of
+3. `executionContextOf(source, this.queryContext, sqlBuilder, resultColumns, this.customization)`: the context of this
+   execution, made from the one the construction of the SQL wrote (`queryContext`, kept with `params`): where it was
+   executed, the columns of the result, the configuration of the connection, the name and the metadata of the
+   customization. The params of the query aren't copied: every execution shares them, and only reads them. See [§4 of the contract](../queryRunners/CONTRACT.md#4-the-context-of-the-query). The columns of
    the result come from `resultColumnsOf(columns, sqlBuilder)`: the projection flattened in the order the SQL builder
    writes it, each column under the key it is read from (`_resultColumnKey`), with its original type and the one its
    `transformProjection` requests.
-4. The query runner's `executeQuery(<type of query>, this.query, executionParams)`, through `executeOneRow`,
+4. The query runner's `executeQuery(<type of query>, this.query, this.params, executionContext)`, through `executeOneRow`,
    `executeManyRows` or directly (the counts of the insert, the update and the delete, the ids of an insert).
 5. The reading of the result (below), and the check of the count of rows when `min` or `max` is given.
 
@@ -557,7 +557,7 @@ None of them is a statement: they have no `derive` and nothing to execute.
 - **A new mode of the values to set.** A flag in `sets.ts` and its case in `currentValueMatches`; then the methods of
   the insert and the update, and their `*When` forms in `AbstractSetsQueryBuilder`.
 - **A new `execute*` method.** Follow the steps of [Executing a query](#executing-a-query-and-reading-its-rows): build
-  in the `try`, `executionParamsOf` with the columns of the result, a type of query the runners know, the reading
+  in the `try`, `executionContextOf` with the columns of the result, a type of query the runners know, the reading
   through `executeOneRow` / `executeManyRows`, every failure through the runner's promise.
 - **A new statement.** A class that extends `AbstractQueryBuilder` (or `AbstractMutationQueryBuilder`), its copy
   constructor and `derive`, its data interface and `_build*` method in the SQL builder, its interfaces in

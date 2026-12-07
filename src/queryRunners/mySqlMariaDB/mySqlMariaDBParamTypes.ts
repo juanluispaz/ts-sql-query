@@ -4,8 +4,8 @@ import { temporalFieldsOf, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQ
 import { utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
 import { plainTemporalText } from '../plainTemporalValues.js'
 import { instantUtcDateTime } from '../../values/temporal/instantValues.js'
-import { existingParamContextOf } from '../QueryContextImpl.js'
-import { isUnconvertedValueOfUser } from '../queryRunnerParams.js'
+import type { QueryContext } from '../QueryContext.js'
+import { isUnconvertedValueOfUser, paramsReadByTheDriver } from '../queryRunnerParams.js'
 import { isPlainObject } from '../../objects/plainObjects.js'
 
 /**
@@ -16,7 +16,13 @@ import { isPlainObject } from '../../objects/plainObjects.js'
  * would give 999…9 without an error, and without it the database would compute in double precision; no column can
  * hold it. Call it before adding the parameter at that index.
  */
-export function mySqlMariaDBPlaceholder(placeholder: string, params: any[], index: number, value: unknown, requestedType: DataTypeClass | undefined): string {
+export function mySqlMariaDBPlaceholder(
+    placeholder: string,
+    context: QueryContext,
+    index: number,
+    value: unknown,
+    requestedType: DataTypeClass | undefined,
+): string {
     if (typeSqlDataTypeOf(requestedType)?.family !== 'exact numeric') {
         return placeholder
     }
@@ -27,7 +33,7 @@ export function mySqlMariaDBPlaceholder(placeholder: string, params: any[], inde
     if (digits.precision > 65 || digits.scale > 30) {
         rejectExactDecimalParam(value, requestedType?.type ?? '', index, 'decimal(65, 30)')
     }
-    if (existingParamContextOf(params, index)?.isValueForColumn === true) {
+    if (context.getParam(index)?.isValueForColumn === true) {
         return placeholder
     }
     return 'cast(' + placeholder + ' as decimal(' + digits.precision + ', ' + digits.scale + '))'
@@ -65,11 +71,11 @@ function mySqlMariaDBParamValue(value: unknown, requestedType: DataTypeClass | u
  * `'[object Object]'` (mysql2), or read it as GeoJSON (mariadb). A parameter of SQL written by hand goes as it is: there
  * a list is the way of these drivers to write the values of an `in (?)`
  */
-function isSentAsJson(params: any[], index: number, value: unknown): value is object {
+function isSentAsJson(context: QueryContext, index: number, value: unknown): value is object {
     if (!Array.isArray(value) && !isPlainObject(value)) {
         return false
     }
-    return isUnconvertedValueOfUser(params, index)
+    return isUnconvertedValueOfUser(context, index)
 }
 
 /**
@@ -77,18 +83,18 @@ function isSentAsJson(params: any[], index: number, value: unknown): value is ob
  * type of each parameter kept in the params. The params of the query keep the value the connection handed; a copy is
  * returned when a value changes.
  */
-export function mySqlMariaDBDriverParams(params: any[]): any[] {
-    let result: any[] | undefined = undefined
+export function mySqlMariaDBDriverParams(params: readonly unknown[], context: QueryContext): unknown[] {
+    let result: unknown[] | undefined = undefined
     for (let i = 0, length = params.length; i < length; i++) {
         const value = params[i]
-        if (isSentAsJson(params, i, value)) {
+        if (isSentAsJson(context, i, value)) {
             if (!result) {
                 result = params.slice()
             }
             result[i] = JSON.stringify(value)
             continue
         }
-        const param = existingParamContextOf(params, i)
+        const param = context.getParam(i)
         const requestedType = param?.requestedType
         // A Temporal value without zone goes as its text, with all the digits of its fraction of a second; an instant
         // as the text of its wall clock in UTC
@@ -101,7 +107,7 @@ export function mySqlMariaDBDriverParams(params: any[]): any[] {
         }
         result[i] = plainText ?? mySqlMariaDBParamValue(value, requestedType)
     }
-    return result ?? params
+    return result ?? paramsReadByTheDriver(params)
 }
 
 /**
@@ -114,16 +120,17 @@ export function bunSqlMySqlSendsAsText(value: unknown): value is bigint {
 }
 
 /** The params as Bun SQL receives them on MySQL and MariaDB: those of mySqlMariaDBDriverParams, a bigint it can't bind as its text */
-export function bunSqlMySqlDriverParams(params: any[]): any[] {
-    let result = mySqlMariaDBDriverParams(params)
-    for (let i = 0, length = result.length; i < length; i++) {
-        const value = result[i]
+export function bunSqlMySqlDriverParams(params: readonly unknown[], context: QueryContext): unknown[] {
+    const driverParams = mySqlMariaDBDriverParams(params, context)
+    let result: unknown[] | undefined = undefined
+    for (let i = 0, length = driverParams.length; i < length; i++) {
+        const value = driverParams[i]
         if (bunSqlMySqlSendsAsText(value)) {
-            if (result === params) {
-                result = params.slice()
+            if (!result) {
+                result = driverParams.slice()
             }
             result[i] = value.toString()
         }
     }
-    return result
+    return result ?? driverParams
 }

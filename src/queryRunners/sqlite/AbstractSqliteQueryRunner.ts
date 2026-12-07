@@ -1,4 +1,5 @@
 import type { DatabaseType, PromiseProvider } from '../QueryRunner.js'
+import type { QueryContext } from '../QueryContext.js'
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
 
 /** The options every query runner of a synchronous SQLite driver has */
@@ -70,11 +71,11 @@ export interface SqliteRunResult {
  */
 export abstract class AbstractSqliteStatementQueryRunner<CONNECTION extends SqliteExecConnection> extends AbstractSqliteQueryRunner<CONNECTION> {
     /** The rows of the query, with its params */
-    protected abstract queryRows(query: string, params: any[]): any[]
+    protected abstract queryRows(query: string, params: readonly unknown[]): any[]
     /** Runs the statement with its params */
-    protected abstract runStatement(query: string, params: any[]): SqliteRunResult
+    protected abstract runStatement(query: string, params: readonly unknown[]): SqliteRunResult
 
-    protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
+    protected executeQueryReturning(query: string, params: readonly unknown[], _context: QueryContext): Promise<any[]> {
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
             return rejected
@@ -86,11 +87,11 @@ export abstract class AbstractSqliteStatementQueryRunner<CONNECTION extends Sqli
             return this.statementOfTheTransactionFailed(e)
         }
     }
-    protected override executeDatabaseSchemaModification(query: string, params: any[]): Promise<void> {
+    protected override executeDatabaseSchemaModification(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
         // A script of several statements, without params, runs whole with exec: a prepared statement rejects more than
         // one (better-sqlite3), or runs only the first one and ignores the rest without an error (node:sqlite, bun:sqlite)
         if (params.length > 0) {
-            return super.executeDatabaseSchemaModification(query, params)
+            return super.executeDatabaseSchemaModification(query, params, context)
         }
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
@@ -103,7 +104,7 @@ export abstract class AbstractSqliteStatementQueryRunner<CONNECTION extends Sqli
             return this.statementOfTheTransactionFailed(e)
         }
     }
-    protected executeMutation(query: string, params: any[]): Promise<number> {
+    protected executeMutation(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
             return rejected
@@ -114,9 +115,9 @@ export abstract class AbstractSqliteStatementQueryRunner<CONNECTION extends Sqli
             return this.statementOfTheTransactionFailed(e)
         }
     }
-    protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {
-        if (this.containsInsertReturningClause(query, params)) {
-            return super.executeInsertReturningLastInsertedId(query, params)
+    protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+        if (this.containsInsertReturningClause(query, context)) {
+            return super.executeInsertReturningLastInsertedId(query, params, context)
         }
 
         const rejected = this.rejectWhenRolledBackByTheDatabase()

@@ -1,4 +1,5 @@
 import type { DatabaseType, QueryRunner } from '../QueryRunner.js'
+import type { QueryContext } from '../QueryContext.js'
 import type { Pool, PoolConnection } from 'mariadb'
 import { MariaDBQueryRunner, type MariaDBQueryRunnerConfig } from './MariaDBQueryRunner.js'
 import { AbstractPoolQueryRunner, ignoreReleaseFailure } from '../AbstractPoolQueryRunner.js'
@@ -51,8 +52,8 @@ export class MariaDBPoolQueryRunner extends AbstractPoolQueryRunner {
     override getCurrentNativeConnection(): PoolConnection | undefined {
         return super.getCurrentNativeConnection() as PoolConnection | undefined
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.MariaDBPoolQueryRunner(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.MariaDBPoolQueryRunner(params, value, type, context)
     }
     protected createQueryRunner(): Promise<QueryRunner> {
         return this.pool.getConnection().then((mariaDBConnection) => new MariaDBQueryRunner(mariaDBConnection, this.queryRunnerConfig))

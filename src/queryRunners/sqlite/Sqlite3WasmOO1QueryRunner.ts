@@ -1,5 +1,6 @@
 import type { DatabaseType } from '../QueryRunner.js'
-import type { Database, Sqlite3Static, SqlValue } from '@sqlite.org/sqlite-wasm'
+import type { QueryContext } from '../QueryContext.js'
+import type { BindingSpec, Database, Sqlite3Static, SqlValue } from '@sqlite.org/sqlite-wasm'
 import { AbstractSqliteQueryRunner, type SqliteQueryRunnerOptions } from './AbstractSqliteQueryRunner.js'
 import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
@@ -29,40 +30,40 @@ export class Sqlite3WasmOO1QueryRunner extends AbstractSqliteQueryRunner<Databas
         assertDatabase(database, 'sqlite', 'Sqlite3WasmOO1QueryRunner')
     }
 
-    protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
+    protected executeQueryReturning(query: string, params: readonly unknown[], _context: QueryContext): Promise<any[]> {
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
             return rejected
         }
         try {
-            const rows = this.connection.selectObjects(query, sqliteDriverParams(params))
+            const rows = this.connection.selectObjects(query, sqliteWasmParams(params))
             return this.promise.resolve(rows)
         } catch (e) {
             return this.statementOfTheTransactionFailed(e)
         }
     }
-    protected executeMutation(query: string, params: any[]): Promise<number> {
+    protected executeMutation(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
             return rejected
         }
         try {
-            this.connection.exec({ sql: query, bind: sqliteDriverParams(params) })
+            this.connection.exec({ sql: query, bind: sqliteWasmParams(params) })
             return this.promise.resolve(this.connection.changes())
         } catch (e) {
             return this.statementOfTheTransactionFailed(e)
         }
     }
-    protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {
-        if (this.containsInsertReturningClause(query, params)) {
-            return super.executeInsertReturningLastInsertedId(query, params)
+    protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+        if (this.containsInsertReturningClause(query, context)) {
+            return super.executeInsertReturningLastInsertedId(query, params, context)
         }
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
             return rejected
         }
         try {
-            this.connection.exec({ sql: query, bind: sqliteDriverParams(params) })
+            this.connection.exec({ sql: query, bind: sqliteWasmParams(params) })
             // A suppressed `on conflict do nothing` inserts no row; `last_insert_rowid()`
             // then still holds the previous statement's id, so fall back to null (the
             // same absence the RETURNING path reports) when nothing was inserted.
@@ -79,8 +80,8 @@ export class Sqlite3WasmOO1QueryRunner extends AbstractSqliteQueryRunner<Databas
             return this.statementOfTheTransactionFailed(e)
         }
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.Sqlite3WasmOO1QueryRunner(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.Sqlite3WasmOO1QueryRunner(params, value, type, context)
     }
     override getErrorReason(error: unknown): TsSqlErrorReason {
         return Sqlite3WasmOO1QueryRunner.getErrorReason(error)
@@ -171,4 +172,12 @@ export function registerSqliteFunctions(db: Database, sqlite3: Sqlite3Static, op
             db.createFunction(options)
         }
     }
+}
+
+/**
+ * The params as sqlite-wasm binds them (sqliteDriverParams), as the values its types declare: they are the values the
+ * connection hands, and sqlite-wasm rejects, with its own error, one it can't bind
+ */
+function sqliteWasmParams(params: readonly unknown[]): BindingSpec {
+    return sqliteDriverParams(params) as BindingSpec
 }

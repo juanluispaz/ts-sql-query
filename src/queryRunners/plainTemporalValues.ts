@@ -3,7 +3,7 @@
 // give their drivers, and the result columns they read as text, so no digit of the fraction of a second is lost.
 
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
-import { existingQueryContextOf } from './QueryContextImpl.js'
+import type { QueryContext } from './QueryContext.js'
 import {
     isDurationClass,
     isInstantClass,
@@ -84,11 +84,11 @@ function isReadAsTextClass(typeClass: DataTypeClass | undefined): boolean {
 }
 
 /**
- * The names (keys in the row) of the result columns of the query with these params that are Temporal values without
+ * The names (keys in the row) of the result columns of the query of this context that are Temporal values without
  * zone, durations or instants, which the query runner reads as text; undefined when there is none, or the query wasn't built by the library
  */
-export function plainTemporalResultColumns(params: any[]): string[] | undefined {
-    const columns = existingQueryContextOf(params)?.resultColumns
+export function plainTemporalResultColumns(context: QueryContext): string[] | undefined {
+    const columns = context.resultColumns
     if (!columns) {
         return undefined
     }

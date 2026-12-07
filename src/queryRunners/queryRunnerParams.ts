@@ -2,7 +2,8 @@ import type { DatabaseType } from './QueryRunner.js'
 import type { QueryRunnerName } from './MockQueryRunner.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
-import { existingParamContextOf, queryParamContextOf, type QueryParamContextImpl } from './QueryContextImpl.js'
+import { libraryQueryContextOf } from './QueryContextImpl.js'
+import type { QueryContext, QueryParamContext } from './QueryContext.js'
 import { dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 import {
     isAggregatedArrayClass,
@@ -41,20 +42,25 @@ import { valueForMessage } from '../errors/valueForMessage.js'
  * sent with and forceTypeCast are in its context in the query, written by the library before; a parameter added by
  * hand gets the type given (paramContextWithType)
  */
-export type ParamBinding = (params: any[], value: any, type: DataTypeName | DataTypeClass | undefined) => string
+export type ParamBinding = (params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext) => string
 
 /**
  * The context of the parameter at that index, as the query runner reads it: the one the library wrote before adding
- * it, or, for a parameter added by hand (SQL written by the user), one with the type given as its original and
- * requested type, so the query runner treats it as a value of that type; none without a type (the query runner works
- * the type out from the value)
+ * it, or, for a parameter added by hand (SQL written by the user, with a context of createQueryContext), one with the
+ * type given as its original and requested type, so the query runner treats it as a value of that type; none without a
+ * type (the query runner works the type out from the value), nor in a context the user implemented, which the library
+ * only reads
  */
-function paramContextWithType(params: any[], index: number, type: DataTypeName | DataTypeClass | undefined): QueryParamContextImpl | undefined {
-    const existing = existingParamContextOf(params, index)
+function paramContextWithType(context: QueryContext, index: number, type: DataTypeName | DataTypeClass | undefined): QueryParamContext | undefined {
+    const existing = context.getParam(index)
     if (existing || type === undefined) {
         return existing
     }
-    const result = queryParamContextOf(params, index)
+    const libraryContext = libraryQueryContextOf(context)
+    if (!libraryContext) {
+        return undefined
+    }
+    const result = libraryContext.paramAt(index)
     result.setOriginalType(dataTypeClassFrom(type))
     return result
 }
@@ -63,12 +69,11 @@ function paramContextWithType(params: any[], index: number, type: DataTypeName |
  * Whether the parameter at that index is a value of a data type of the user without a conversion, in a query the
  * library builds: its context has a requested type of no family the connection converts (the ones
  * transformValueToDB of AbstractConnection converts). A parameter without that context (one of SQL written by hand
- * with the query runner, or of params a wrapper copied) is not, whatever its value. Only such a value is kept by the
- * query runners from being read by the driver as something else than a value (CONTRACT.md §2.4); any other parameter
- * goes as it always went
+ * with the query runner) is not, whatever its value. Only such a value is kept by the query runners from being read by
+ * the driver as something else than a value (CONTRACT.md §2.4); any other parameter goes as it always went
  */
-export function isUnconvertedValueOfUser(params: any[], index: number): boolean {
-    const requestedType = existingParamContextOf(params, index)?.requestedType
+export function isUnconvertedValueOfUser(context: QueryContext, index: number): boolean {
+    const requestedType = context.getParam(index)?.requestedType
     if (requestedType === undefined) {
         return false
     }
@@ -98,34 +103,34 @@ export function isUnconvertedValueOfUser(params: any[], index: number): boolean 
     )
 }
 
-function add(params: any[], value: unknown): number {
+function add(params: unknown[], value: unknown): number {
     const index = params.length
     params.push(value)
     return index
 }
 
 /** SQLite: a boolean stays a boolean in the params; the query runners whose driver rejects it give it as 1 or 0 */
-const sqlite: ParamBinding = (params, value, type) => {
-    paramContextWithType(params, params.length, type)
+const sqlite: ParamBinding = (params, value, type, context) => {
+    paramContextWithType(context, params.length, type)
     return '?' + (add(params, value) + 1)
 }
 /**
  * sqlite-wasm binds a number that is an integer as a 64-bit integer, so one beyond that range would wrap without an
  * error (1e20 → 7766279631452241920): its text converted to a real keeps the value
  */
-const sqliteWasm: ParamBinding = (params, value, type) => {
-    paramContextWithType(params, params.length, type)
+const sqliteWasm: ParamBinding = (params, value, type, context) => {
+    paramContextWithType(context, params.length, type)
     if (typeof value === 'number' && Number.isInteger(value) && (value >= 2 ** 63 || value < -(2 ** 63))) {
         return 'cast(?' + (add(params, String(value)) + 1) + ' as real)'
     }
     return '?' + (add(params, value) + 1)
 }
 /** pg and Bun SQL can't send a parameter with its type: the type goes as a cast in the placeholder */
-const postgreSqlCast: ParamBinding = (params, value, type) => {
+const postgreSqlCast: ParamBinding = (params, value, type, context) => {
     // A localDateTime or a localTime of a database outside UTC, marked by the connection before it is added, goes with
     // its type, a timestamptz
-    const param = paramContextWithType(params, params.length, type)
-    const zoned = isPostgreSqlZonedParam(params, params.length)
+    const param = paramContextWithType(context, params.length, type)
+    const zoned = isPostgreSqlZonedParam(context, params.length)
     const index = add(params, value)
     const forced = !!param?.forceTypeCast
     return postgreSqlPlaceholder(
@@ -134,41 +139,41 @@ const postgreSqlCast: ParamBinding = (params, value, type) => {
         param?.requestedType,
         forced,
         zoned,
-        forced && !zoned ? postgreSqlParamTypeOfSqlDataType(params, index) : undefined,
+        forced && !zoned ? postgreSqlParamTypeOfSqlDataType(context, index) : undefined,
     )
 }
 /** postgres.js and PGlite send the parameter with its type: the placeholder needs no cast */
-const postgreSqlTyped: ParamBinding = (params, value, type) => {
+const postgreSqlTyped: ParamBinding = (params, value, type, context) => {
     // A localDateTime or a localTime of a database outside UTC goes with its type, a timestamptz
-    const param = paramContextWithType(params, params.length, type)
-    const zoned = isPostgreSqlZonedParam(params, params.length)
+    const param = paramContextWithType(context, params.length, type)
+    const zoned = isPostgreSqlZonedParam(context, params.length)
     return '$' + (add(params, value) + 1) + postgreSqlZonedTimeCast(param?.requestedType, zoned)
 }
-const mySql: ParamBinding = (params, value, type) => {
-    const param = paramContextWithType(params, params.length, type)
-    const placeholder = mySqlMariaDBPlaceholder('?', params, params.length, value, param?.requestedType)
+const mySql: ParamBinding = (params, value, type, context) => {
+    const param = paramContextWithType(context, params.length, type)
+    const placeholder = mySqlMariaDBPlaceholder('?', context, params.length, value, param?.requestedType)
     add(params, value)
     return placeholder
 }
 /** Bun SQL sends a bigint beyond 64 bits as its text (bunSqlMySqlDriverParams): its placeholder is the one of an exact number sent as text */
-const bunSqlMySql: ParamBinding = (params, value, type) => {
-    const param = paramContextWithType(params, params.length, type)
-    const placeholder = mySqlMariaDBPlaceholder('?', params, params.length, bunSqlMySqlSendsAsText(value) ? value.toString() : value, param?.requestedType)
+const bunSqlMySql: ParamBinding = (params, value, type, context) => {
+    const param = paramContextWithType(context, params.length, type)
+    const placeholder = mySqlMariaDBPlaceholder('?', context, params.length, bunSqlMySqlSendsAsText(value) ? value.toString() : value, param?.requestedType)
     add(params, value)
     return placeholder
 }
-const sqlServer: ParamBinding = (params, value, type) => {
-    const param = paramContextWithType(params, params.length, type)
-    const placeholder = sqlServerPlaceholder('@' + params.length, params, params.length, value, param?.requestedType)
+const sqlServer: ParamBinding = (params, value, type, context) => {
+    const param = paramContextWithType(context, params.length, type)
+    const placeholder = sqlServerPlaceholder('@' + params.length, context, params.length, value, param?.requestedType)
     add(params, value)
     return placeholder
 }
-const oracle: ParamBinding = (params, value, type) => {
-    const param = paramContextWithType(params, params.length, type)
+const oracle: ParamBinding = (params, value, type, context) => {
+    const param = paramContextWithType(context, params.length, type)
     checkOracleParam(params.length, value, param?.requestedType)
     // A localDateTime or a localTime of a database outside UTC, marked by the connection before it is added, is cast
     // to the type of the column where it isn't the value of one
-    const placeholder = oraclePlaceholder(':' + params.length, params, params.length, value)
+    const placeholder = oraclePlaceholder(':' + params.length, context, params.length, value)
     add(params, value)
     return placeholder
 }
@@ -179,10 +184,10 @@ const oracle: ParamBinding = (params, value, type) => {
  * is in its context, written by the library before, or the type given for one added by hand, and its context marks it as
  * an OUT bind of the library (oracleOutBindParam)
  */
-export function oracleOutParam(params: any[], name: string, type: DataTypeName | DataTypeClass | undefined): string {
+export function oracleOutParam(params: unknown[], name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
     const index = params.length
-    const param = paramContextWithType(params, index, type) ?? queryParamContextOf(params, index)
-    param.setMetadata(oracleOutBindParam, true)
+    paramContextWithType(context, index, type)
+    libraryQueryContextOf(context)?.paramAt(index).setMetadata(oracleOutBindParam, true)
     if (name) {
         params.push({ dir: 3003 /*oracledb.BIND_OUT*/, as: name })
     } else {
@@ -260,4 +265,13 @@ export function databaseParamBinding(database: DatabaseType): ParamBinding {
         default:
             throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unknown database ' + valueForMessage(database))
     }
+}
+
+/**
+ * The params of a query as a driver receives them, whose types declare a mutable array: the drivers only read them
+ * (pg, mysql2, mariadb's query, oracledb, sqlite-wasm and PGlite keep them in the query they build or read each one),
+ * so the params of the query, shared by all its executions, are given as they are, never copied
+ */
+export function paramsReadByTheDriver(params: readonly unknown[]): unknown[] {
+    return params as unknown[]
 }

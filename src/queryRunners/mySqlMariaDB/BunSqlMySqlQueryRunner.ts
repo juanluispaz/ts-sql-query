@@ -1,5 +1,6 @@
 /// <reference types="bun-types" preserve="true" />
 import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
+import type { QueryContext } from '../QueryContext.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
 import { AbstractBunSqlQueryRunner } from '../AbstractBunSqlQueryRunner.js'
@@ -48,28 +49,32 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
         }
         this.currentDatabase = database
     }
-    protected override executeMutation(query: string, params: any[]): Promise<number> {
+    protected override executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
         const sql = this.getSql()
         return (
-            this.rejectWhenRolledBackByTheDatabase() || sql.unsafe(query, this.driverParams(params)).then(affectedRowsOf, this.statementOfTheTransactionFailed)
+            this.rejectWhenRolledBackByTheDatabase() ||
+            sql.unsafe(query, this.driverParams(params, context)).then(affectedRowsOf, this.statementOfTheTransactionFailed)
         )
     }
-    protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {
-        if (this.containsInsertReturningClause(query, params)) {
-            return super.executeInsertReturningLastInsertedId(query, params)
+    protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+        if (this.containsInsertReturningClause(query, context)) {
+            return super.executeInsertReturningLastInsertedId(query, params, context)
         }
 
         const sql = this.getSql()
-        return this.rejectWhenRolledBackByTheDatabase() || sql.unsafe(query, this.driverParams(params)).then(insertIdOf, this.statementOfTheTransactionFailed)
+        return (
+            this.rejectWhenRolledBackByTheDatabase() ||
+            sql.unsafe(query, this.driverParams(params, context)).then(insertIdOf, this.statementOfTheTransactionFailed)
+        )
     }
     protected override isTransactionOpenInTheDatabase(error: unknown): boolean | undefined {
         return isTransactionOpenAfterMySqlMariaDBError(this.getErrorReason(error))
     }
-    protected override driverParams(params: any[]): any[] {
-        return bunSqlMySqlDriverParams(params)
+    protected override driverParams(params: readonly unknown[], context: QueryContext): readonly unknown[] {
+        return bunSqlMySqlDriverParams(params, context)
     }
-    override addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.BunSqlMySqlQueryRunner(params, value, type)
+    override addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.BunSqlMySqlQueryRunner(params, value, type, context)
     }
     protected override createBeginTransactionOptions(opts: BeginTransactionOpts): string | undefined {
         // MySQL/MariaDB only accept the access mode in START TRANSACTION; the isolation

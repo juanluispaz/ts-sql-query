@@ -3,7 +3,7 @@ import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { TransactionIsolationLevel } from './Connection.js'
 import { TsSqlProcessingError, TsSqlQueryExecutionError, type QueryExecutionSource } from '../errors/TsSqlError.js'
 import { callDeferredFunctions, callDeferredFunctionsStoppingOnError, isPromise } from './transactionDeferredFunctions.js'
-import { executionParamsOf } from '../queryBuilders/AbstractQueryBuilder.js'
+import { executionContextOf } from '../queryBuilders/AbstractQueryBuilder.js'
 
 /** What the transactions call of their connection: public methods, which a connection of the user may override */
 export interface ConnectionOfTheTransactions {
@@ -165,7 +165,7 @@ export class TransactionState {
             )
         }
         const opts: any = isolationLevel || []
-        const executionParams = executionParamsOf(source, opts, this.sqlBuilder, [])
+        const executionContext = executionContextOf(source, undefined, this.sqlBuilder, [])
         try {
             return this.queryRunner
                 .executeInTransaction<T>(
@@ -188,7 +188,8 @@ export class TransactionState {
                         }
                     },
                     this.queryRunner,
-                    executionParams,
+                    opts,
+                    executionContext,
                 )
                 .then(
                     (result) => {
@@ -240,9 +241,9 @@ export class TransactionState {
             )
         }
         const opts: any = isolationLevel || []
-        const executionParams = executionParamsOf(source, opts, this.sqlBuilder, [])
+        const executionContext = executionContextOf(source, undefined, this.sqlBuilder, [])
         try {
-            return this.queryRunner.executeBeginTransaction(executionParams).then(
+            return this.queryRunner.executeBeginTransaction(opts, executionContext).then(
                 (result) => {
                     this.pushTransactionStack()
                     return result
@@ -263,7 +264,7 @@ export class TransactionState {
             )
         }
         const opts: any = []
-        const executionParams = executionParamsOf(source, opts, this.sqlBuilder, [])
+        const executionContext = executionContextOf(source, undefined, this.sqlBuilder, [])
         // See README.md, "`beginTransaction`, `commit`, `rollback`"
         let committed = false
         const popWhenCommitted = (e: unknown) => {
@@ -287,7 +288,7 @@ export class TransactionState {
                         .then(undefined, (e: unknown) => this.rollbackAfterFailedBeforeCommit(e))
                         .then(() => {
                             try {
-                                return this.queryRunner.executeCommit(executionParams).then(
+                                return this.queryRunner.executeCommit(opts, executionContext).then(
                                     () => {
                                         committed = true
                                         const onCommit = this.onCommit
@@ -310,7 +311,7 @@ export class TransactionState {
                 }
             }
             return this.queryRunner
-                .executeCommit(executionParams)
+                .executeCommit(opts, executionContext)
                 .then(
                     () => {
                         committed = true
@@ -381,10 +382,10 @@ export class TransactionState {
             )
         }
         const opts: any = []
-        const executionParams = executionParamsOf(source, opts, this.sqlBuilder, [])
+        const executionContext = executionContextOf(source, undefined, this.sqlBuilder, [])
         try {
             return this.queryRunner
-                .executeRollback(executionParams)
+                .executeRollback(opts, executionContext)
                 .then(
                     () => {
                         const onRollback = this.onRollback

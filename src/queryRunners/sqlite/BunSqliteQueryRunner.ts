@@ -1,6 +1,7 @@
 /// <reference types="bun-types" preserve="true" />
 import type { DatabaseType } from '../QueryRunner.js'
-import type { Database } from 'bun:sqlite'
+import type { QueryContext } from '../QueryContext.js'
+import type { Database, SQLQueryBindings } from 'bun:sqlite'
 import { AbstractSqliteStatementQueryRunner, type SqliteQueryRunnerOptions, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
 import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
@@ -28,18 +29,18 @@ export class BunSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<Dat
         assertDatabase(database, 'sqlite', 'BunSqliteQueryRunner')
     }
 
-    protected queryRows(query: string, params: any[]): any[] {
-        return this.connection.prepare(query).all(...params)
+    protected queryRows(query: string, params: readonly unknown[]): any[] {
+        return this.connection.prepare(query).all(...bunSqliteParams(params))
     }
-    protected runStatement(query: string, params: any[]): SqliteRunResult {
-        return this.connection.prepare(query).run(...params)
+    protected runStatement(query: string, params: readonly unknown[]): SqliteRunResult {
+        return this.connection.prepare(query).run(...bunSqliteParams(params))
     }
     /** SQLite leaves autocommit mode while a transaction is open */
     protected override isTransactionOpenInTheDatabase(_error: unknown): boolean {
         return this.connection.inTransaction
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.BunSqliteQueryRunner(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.BunSqliteQueryRunner(params, value, type, context)
     }
     override getErrorReason(error: unknown): TsSqlErrorReason {
         return BunSqliteQueryRunner.getErrorReason(error)
@@ -110,3 +111,11 @@ interface BunSqliteAggregateOptions {
 
 /** What a function registered in bun:sqlite gives back */
 type BunSqliteFunctionResult = string | number | bigint | boolean | null | undefined
+
+/**
+ * The params as bun:sqlite binds them, as the values its types declare: they are the values the connection hands (a
+ * boolean, as bun:sqlite binds it, 1 or 0), and bun:sqlite rejects, with its own error, one it can't bind
+ */
+function bunSqliteParams(params: readonly unknown[]): SQLQueryBindings[] {
+    return params as SQLQueryBindings[]
+}

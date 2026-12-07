@@ -1,5 +1,6 @@
 import type { DatabaseType } from '../QueryRunner.js'
-import type { DatabaseSync } from 'node:sqlite'
+import type { QueryContext } from '../QueryContext.js'
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
 import { AbstractSqliteStatementQueryRunner, type SqliteQueryRunnerOptions, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
 import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
@@ -28,22 +29,22 @@ export class NodeSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<Da
         assertDatabase(database, 'sqlite', 'NodeSqliteQueryRunner')
     }
 
-    protected queryRows(query: string, params: any[]): any[] {
+    protected queryRows(query: string, params: readonly unknown[]): any[] {
         const statement = this.connection.prepare(query)
         // A database opened with returnArrays gives each row as an array: the library reads each column by its name.
         // Per statement, so the database keeps it for its own (setReturnArrays exists since Node 22.16 and 24)
         statement.setReturnArrays?.(false)
-        return statement.all(...sqliteDriverParams(params))
+        return statement.all(...nodeSqliteParams(params))
     }
-    protected runStatement(query: string, params: any[]): SqliteRunResult {
-        return this.connection.prepare(query).run(...sqliteDriverParams(params))
+    protected runStatement(query: string, params: readonly unknown[]): SqliteRunResult {
+        return this.connection.prepare(query).run(...nodeSqliteParams(params))
     }
     /** SQLite leaves autocommit mode while a transaction is open */
     protected override isTransactionOpenInTheDatabase(_error: unknown): boolean {
         return this.connection.isTransaction
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.NodeSqliteQueryRunner(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.NodeSqliteQueryRunner(params, value, type, context)
     }
     override getErrorReason(error: unknown): TsSqlErrorReason {
         return NodeSqliteQueryRunner.getErrorReason(error)
@@ -102,4 +103,12 @@ export function registerSqliteFunctions(db: DatabaseSync, options?: SqliteFuncti
             result: sqlFunction.result as (state: any) => any,
         })
     }
+}
+
+/**
+ * The params as node:sqlite receives them (sqliteDriverParams), as the values its types declare: they are the values the
+ * connection hands, and node:sqlite rejects, with its own error, one it can't bind
+ */
+function nodeSqliteParams(params: readonly unknown[]): SQLInputValue[] {
+    return sqliteDriverParams(params) as SQLInputValue[]
 }

@@ -6,7 +6,8 @@ import { plainTemporalText } from '../plainTemporalValues.js'
 import { postgreSqlInstantText } from './postgreSqlDateTimeText.js'
 import { durationIsoTextWithoutWeeks, isDurationValue } from '../../values/temporal/durationValues.js'
 import { postgreSqlZonedParam } from './postgreSqlParamMetadata.js'
-import { existingParamContextOf, existingQueryContextOf } from '../QueryContextImpl.js'
+import type { QueryContext } from '../QueryContext.js'
+import { paramsReadByTheDriver } from '../queryRunnerParams.js'
 
 /**
  * The PostgreSQL type a parameter is given where the position it is written in doesn't give it one (forceTypeCast):
@@ -90,8 +91,8 @@ const paramTypeOfSqlDataTypeKey: unique symbol = Symbol('ts-sql-query.paramTypeO
  * (castWithoutArguments), because a cast with them would round or cut a value that doesn't fit, silently; and its oid,
  * when the type has a fixed one. Derived once for each SQL data type and class of connection
  */
-export function postgreSqlParamTypeOfSqlDataType(params: any[], index: number): PostgreSqlParamType | undefined {
-    const param = existingParamContextOf(params, index)
+export function postgreSqlParamTypeOfSqlDataType(context: QueryContext, index: number): PostgreSqlParamType | undefined {
+    const param = context.getParam(index)
     const declared = param?.requestedSqlDataType
     const sqlDataType = declared !== undefined && sqlDataTypeDescribes(declared, param?.requestedType) ? declared : typeSqlDataTypeOf(param?.requestedType)
     if (sqlDataType === undefined) {
@@ -101,7 +102,7 @@ export function postgreSqlParamTypeOfSqlDataType(params: any[], index: number): 
     if (sqlDataType.family === 'datetime' && sqlDataType.fields === 'time' && sqlDataType.timeZone !== undefined && sqlDataType.timeZone !== 'none') {
         return undefined
     }
-    const configuration = existingQueryContextOf(params)?.connectionConfiguration
+    const configuration = context.connectionConfiguration
     if (configuration === undefined) {
         return undefined
     }
@@ -147,8 +148,8 @@ function castWithoutArguments(native: string): string {
  * connection before it is added): it goes as a timestamptz of its instant, which the database converts with its
  * session, in the zone of the database, where it is compared with or stored in a timestamp or a time
  */
-export function isPostgreSqlZonedParam(params: any[], index: number): boolean {
-    return existingParamContextOf(params, index)?.getMetadata(postgreSqlZonedParam) === true
+export function isPostgreSqlZonedParam(context: QueryContext, index: number): boolean {
+    return context.getParam(index)?.getMetadata(postgreSqlZonedParam) === true
 }
 
 /**
@@ -280,13 +281,13 @@ function postgreSqlParamValue(value: unknown, requestedType: DataTypeClass | und
 
 /**
  * The params as the drivers of PostgreSQL receive them (see postgreSqlParamValue), from the type of each parameter kept
- * in the params. The params of the query keep the value the connection handed; a copy is returned when a value changes.
+ * in the context of the query. The params of the query keep the value the connection handed; a copy is returned when a value changes.
  */
-export function postgreSqlDriverParams(params: any[]): any[] {
-    let result: any[] | undefined = undefined
+export function postgreSqlDriverParams(params: readonly unknown[], context: QueryContext): unknown[] {
+    let result: unknown[] | undefined = undefined
     for (let i = 0, length = params.length; i < length; i++) {
         const value = params[i]
-        const param = existingParamContextOf(params, i)
+        const param = context.getParam(i)
         const requestedType = param?.requestedType
         // A Temporal value without zone goes as its text, with all the digits of its fraction of a second, an instant
         // (and a zoned date and time) as the text of its wall clock in UTC with its offset (see postgreSqlInstantText); a duration
@@ -300,7 +301,7 @@ export function postgreSqlDriverParams(params: any[]): any[] {
         if (!result) {
             result = params.slice()
         }
-        result[i] = plainText ?? postgreSqlParamValue(value, requestedType, isPostgreSqlZonedParam(params, i))
+        result[i] = plainText ?? postgreSqlParamValue(value, requestedType, isPostgreSqlZonedParam(context, i))
     }
-    return result ?? params
+    return result ?? paramsReadByTheDriver(params)
 }

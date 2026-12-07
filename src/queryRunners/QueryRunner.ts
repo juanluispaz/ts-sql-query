@@ -2,6 +2,7 @@ import type { TsSqlErrorReason } from '../errors/TsSqlErrorReason.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
+import type { QueryContext } from './QueryContext.js'
 
 /**
  * What a connection uses to reach the database: it executes the SQL the connection writes, through a driver, and gives
@@ -45,38 +46,48 @@ export interface QueryRunner {
      *
      * A query that must give one row and gives more is rejected with `MORE_THAN_ONE_ROW`, and one that must give one
      * column and gives more, with `ONLY_ONE_COLUMN_EXPECTED`. The statements of a transaction have methods of their own.
+     *
+     * The params are the ones of the query, shared by all its executions: they are only read. The context is what the
+     * library knows of the query (where it was executed, the types of its params and of the columns of its result, the
+     * configuration of the connection); a query runner that wraps another passes it on as it received it.
      */
-    executeQuery<TYPE extends ExecutableQueryType>(queryType: TYPE, query: string, params: any[]): Promise<QueryResultOf<TYPE>>
+    executeQuery<TYPE extends ExecutableQueryType>(
+        queryType: TYPE,
+        query: string,
+        params: readonly unknown[],
+        context: QueryContext,
+    ): Promise<QueryResultOf<TYPE>>
     /** Begins a transaction, with the isolation level and the access mode requested */
-    executeBeginTransaction(opts?: BeginTransactionOpts): Promise<void>
+    executeBeginTransaction(opts: BeginTransactionOpts, context: QueryContext): Promise<void>
     /** Commits the current transaction */
-    executeCommit(opts?: CommitOpts): Promise<void>
+    executeCommit(opts: CommitOpts, context: QueryContext): Promise<void>
     /** Rolls the current transaction back */
-    executeRollback(opts?: RollbackOpts): Promise<void>
+    executeRollback(opts: RollbackOpts, context: QueryContext): Promise<void>
     /**
      * Runs fn in a transaction: begins it, and commits it when the promise fn returns resolves or rolls it back when it
      * rejects. The statements of the transaction go through outermostQueryRunner, the query runner the connection
-     * received, so a wrapper sees them; a driver that begins and ends the transaction by itself, in a function it
-     * receives, says so with executeInTransactionCallsBeginAndCommit
+     * received, so a wrapper sees them, each one with the context given; a driver that begins and ends the transaction
+     * by itself, in a function it receives, says so with executeInTransactionCallsBeginAndCommit
      */
-    executeInTransaction<T>(fn: () => Promise<T>, outermostQueryRunner: QueryRunner, opts?: BeginTransactionOpts): Promise<T>
+    executeInTransaction<T>(fn: () => Promise<T>, outermostQueryRunner: QueryRunner, opts: BeginTransactionOpts, context: QueryContext): Promise<T>
     /** Whether a transaction is open on the query runner */
     isTransactionActive(): boolean
     /**
      * Adds the value to the params and returns its placeholder, the final one as it is written in the SQL. `type` is
      * the type the value is sent as: its class, or the name of a built-in or registered data type; undefined when it
      * isn't known, and the query runner works it out from the value, as the driver does. The library keeps what it
-     * knows of the parameter in the context of the query (`getQueryContext(query, params).getParam(index)`, the index
-     * being the length of the params before the value is added) before it calls this method, and gives the type
-     * requested for it: the context also has the original type, the SQL data types, whether it is the value of a
-     * column, and forceTypeCast, which tells the database must receive the type of the parameter, because the position
-     * where it is written in the SQL gives it none: the query runner writes a cast in the placeholder, or sends the
-     * parameter with its type when the driver can. A parameter added to SQL written by hand has no context: the query
-     * runner gives it one with the type given, as original and requested, so it is sent as a value of that type.
+     * knows of the parameter in the context of the query (`context.getParam(index)`, the index being the length of the
+     * params before the value is added) before it calls this method, and gives the type requested for it: the context
+     * also has the original type, the SQL data types, whether it is the value of a column, and forceTypeCast, which
+     * tells the database must receive the type of the parameter, because the position where it is written in the SQL
+     * gives it none: the query runner writes a cast in the placeholder, or sends the parameter with its type when the
+     * driver can. A parameter added to SQL written by hand, with a context made by `createQueryContext()`, has none:
+     * the query runner gives it one with the type given, as original and requested, so it is sent as a value of that
+     * type.
      */
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string
     /** Adds an out parameter (only on Oracle), of the type given, as addParam */
-    addOutParam(params: any[], name: string, type: DataTypeName | DataTypeClass | undefined): string
+    addOutParam(params: unknown[], name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string
     /**
      * Resolves a value that may or may not already be a promise into a promise of the query runner's provider: like
      * `Promise.resolve`, it adopts a thenable and wraps a plain value. Keeping every result on the provider of the query
@@ -84,7 +95,7 @@ export interface QueryRunner {
      */
     createResolvedPromise<RESULT>(result: RESULT | PromiseLike<RESULT>): Promise<RESULT>
     /** A promise of the query runner's provider rejected with the error */
-    createRejectedPromise<RESULT = any>(error: any): Promise<RESULT>
+    createRejectedPromise<RESULT = never>(error: unknown): Promise<RESULT>
     /** Runs fn1 and then fn2, and gives both results: the two queries of a page */
     executeCombined<R1, R2>(fn1: () => Promise<R1>, fn2: () => Promise<R2>): Promise<[R1, R2]>
     /** Whether the query runner takes the place of a database (`MockQueryRunner` and the ones made from it) */
@@ -143,8 +154,9 @@ export type QueryType =
 export type ExecutableQueryType = Exclude<QueryType, 'beginTransaction' | 'commit' | 'rollback'>
 
 /**
- * What executeQuery gives for each type of query: the rows (`any[]`) or the value of a column of each row, the number
- * of rows changed, nothing, or one row or one value (`any`, undefined without a row)
+ * What executeQuery gives for each type of query: the rows or the value of a column of each row (`unknown[]`), the
+ * number of rows changed, nothing, or one row or one value (`unknown`, undefined without a row). The library reads
+ * the rows and values with the types of the query: at this level they are values of the database, of no type yet
  */
 export type QueryResultOf<TYPE extends ExecutableQueryType> = TYPE extends
     | 'selectManyRows'
@@ -156,12 +168,12 @@ export type QueryResultOf<TYPE extends ExecutableQueryType> = TYPE extends
     | 'insertReturningOneColumnManyRows'
     | 'updateReturningOneColumnManyRows'
     | 'deleteReturningOneColumnManyRows'
-    ? any[]
+    ? unknown[]
     : TYPE extends 'insert' | 'update' | 'delete'
       ? number
       : TYPE extends 'executeProcedure' | 'executeDatabaseSchemaModification' | 'executeConnectionConfiguration'
         ? void
-        : any
+        : unknown
 
 /** The constructor of the promises a query runner gives, like `Promise` or `SynchronousPromise` */
 export type PromiseProvider = PromiseConstructorLike & {

@@ -1,4 +1,5 @@
 import type { DatabaseType } from '../QueryRunner.js'
+import type { QueryContext, QueryParamContext } from '../QueryContext.js'
 import type { PGlite, QueryOptions, Results, Transaction } from '@electric-sql/pglite'
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
 import { nothing } from '../ManagedTransactionQueryRunner.js'
@@ -9,12 +10,10 @@ import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getPgLiteErrorReason, isPgLiteError } from './errorMappers/PgLiteErrorMapper.js'
 import { plainTemporalResultColumns } from '../plainTemporalValues.js'
 import { isPostgreSqlZonedParam, postgreSqlDriverParams, postgreSqlParamType, postgreSqlParamTypeOfSqlDataType } from './postgreSqlParamTypes.js'
-import { queryRunnerParamBindings } from '../queryRunnerParams.js'
+import { paramsReadByTheDriver, queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { parseUtcDateTimeTextOrKeepIt } from './postgreSqlDateTimeText.js'
-import { existingParamContextOf } from '../QueryContextImpl.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
-import type { QueryParamContext } from '../QueryContext.js'
 
 /** The options of PgLiteQueryRunner */
 export interface PgLiteQueryRunnerConfig {
@@ -76,17 +75,18 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
      * params go untyped (0). A localDateTime or a localTime of a database outside UTC goes as a timestamptz, whatever
      * type is declared for it.
      */
-    private queryOptions(params: any[]): QueryOptions {
+    private queryOptions(params: readonly unknown[], context: QueryContext): QueryOptions {
         const driverTypeOf = this.config?.driverTypeOf
         let paramTypes: number[] | undefined = undefined
         for (let i = 0, length = params.length; i < length; i++) {
-            const param = existingParamContextOf(params, i)
+            const param = context.getParam(i)
             // A value of a database outside UTC goes as a timestamptz, whatever type is declared for it
-            const zoned = isPostgreSqlZonedParam(params, i)
+            const zoned = isPostgreSqlZonedParam(context, i)
             let oid = !zoned && driverTypeOf && param ? driverTypeOf(param, params[i]) : undefined
             if (oid === undefined && (param?.forceTypeCast || zoned)) {
                 // The oid of its SQL data type, when it has a fixed one, or the one of its type
-                oid = (zoned ? undefined : postgreSqlParamTypeOfSqlDataType(params, i)?.oid) ?? postgreSqlParamType(param?.requestedType, params[i], zoned)?.oid
+                oid =
+                    (zoned ? undefined : postgreSqlParamTypeOfSqlDataType(context, i)?.oid) ?? postgreSqlParamType(param?.requestedType, params[i], zoned)?.oid
             }
             if (oid !== undefined) {
                 if (!paramTypes) {
@@ -95,31 +95,35 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
                 paramTypes[i] = oid
             }
         }
-        const parsers = plainTemporalResultColumns(params) ? pgLitePlainTemporalParsers : pgLiteParsers
+        const parsers = plainTemporalResultColumns(context) ? pgLitePlainTemporalParsers : pgLiteParsers
         return paramTypes ? { parsers, paramTypes } : parsers === pgLiteParsers ? pgLiteQueryOptions : pgLitePlainTemporalQueryOptions
     }
-    protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
+    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
-            this.connection.query(query, postgreSqlDriverParams(params), this.queryOptions(params)).then(rowsOf, this.statementOfTheTransactionFailed)
+            this.connection
+                .query(query, postgreSqlDriverParams(params, context), this.queryOptions(params, context))
+                .then(rowsOf, this.statementOfTheTransactionFailed)
         )
     }
-    protected override executeDatabaseSchemaModification(query: string, params: any[]): Promise<void> {
+    protected override executeDatabaseSchemaModification(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
         // A script of several statements, without params, runs whole with exec: a query with the extended protocol
         // rejects more than one
         if (params.length > 0) {
-            return super.executeDatabaseSchemaModification(query, params)
+            return super.executeDatabaseSchemaModification(query, params, context)
         }
         return this.rejectWhenRolledBackByTheDatabase() || this.connection.exec(query).then(nothing, this.statementOfTheTransactionFailed)
     }
-    protected executeMutation(query: string, params: any[]): Promise<number> {
+    protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
-            this.connection.query(query, postgreSqlDriverParams(params), this.queryOptions(params)).then(affectedRowsOf, this.statementOfTheTransactionFailed)
+            this.connection
+                .query(query, postgreSqlDriverParams(params, context), this.queryOptions(params, context))
+                .then(affectedRowsOf, this.statementOfTheTransactionFailed)
         )
     }
-    protected override executeCommitQuery(query: string, params: any[]): Promise<number> {
-        return this.connection.query(query, params).then((result) => {
+    protected override executeCommitQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
+        return this.connection.query(query, paramsReadByTheDriver(params)).then((result) => {
             checkPostgresCommit(this.transactionOutcome, result.command)
             return 0
         })
@@ -127,8 +131,8 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
     protected override isForUseInTransaction(): boolean {
         return !!this.config?.forUseInTransaction || typeof this.connection.transaction !== 'function'
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.PgLiteQueryRunner(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.PgLiteQueryRunner(params, value, type, context)
     }
     override get nestedTransactionsSupported(): boolean {
         return !!this.config?.allowNestedTransactions

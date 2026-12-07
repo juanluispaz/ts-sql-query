@@ -1,4 +1,5 @@
 import type { DatabaseType } from '../QueryRunner.js'
+import type { QueryContext } from '../QueryContext.js'
 import type { Pool, Connection } from 'oracledb'
 import { OracleDBQueryRunner, type OracleDBQueryRunnerConfig } from './OracleDBQueryRunner.js'
 import { AbstractOracleDBPoolQueryRunner } from './AbstractOracleDBPoolQueryRunner.js'
@@ -35,8 +36,8 @@ export class OracleDBPoolQueryRunner extends AbstractOracleDBPoolQueryRunner {
     getNativeRunner(): Pool {
         return this.pool
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.OracleDBPoolQueryRunner(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.OracleDBPoolQueryRunner(params, value, type, context)
     }
     protected getConnection(): Promise<Connection> {
         return this.pool.getConnection()

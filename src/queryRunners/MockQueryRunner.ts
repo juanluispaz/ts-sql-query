@@ -3,17 +3,18 @@ import { TsSqlError, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { AbstractQueryRunner } from './AbstractQueryRunner.js'
 import { isPlainObject } from '../objects/plainObjects.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
-import { getQueryContext } from './QueryContext.js'
+import type { QueryContext } from './QueryContext.js'
 import { databaseParamBinding, oracleOutParam, queryRunnerDatabases, queryRunnerParamBindings, type ParamBinding } from './queryRunnerParams.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 
 /**
  * The function of a MockQueryRunner: it receives each query, and each statement of a transaction, with its type, its
- * SQL, its params (the options of a statement of a transaction) and its index (0 for the first one), and returns what
- * the database would give for it, in the shape of its type (see MockQueryRunner); throwing is the database failing.
+ * SQL, its params (the options of a statement of a transaction), its index (0 for the first one) and the context of the
+ * query, and returns what the database would give for it, in the shape of its type (see MockQueryRunner); throwing is
+ * the database failing.
  */
-export type MockQueryExecutor = (type: QueryType, query: string, params: any[], index: number) => any
+export type MockQueryExecutor = (type: QueryType, query: string, params: readonly unknown[], index: number, context: QueryContext) => unknown
 
 /** The query runners of the library that talk to a database, by the name of their class */
 export type QueryRunnerName =
@@ -43,11 +44,11 @@ export type QueryRunnerName =
  * changed, and a count of 0 for the count of a page. The one of a MockQueryRunner created without a function, and so
  * of `NoopQueryRunner`.
  */
-export function noopQueryExecutor(type: QueryType, query: string, params: any[]): any {
+export function noopQueryExecutor(type: QueryType, _query: string, _params: readonly unknown[], _index: number, context: QueryContext): unknown {
     if (type === 'insert') {
         return 0
     }
-    if (type === 'selectOneColumnOneRow' && getQueryContext(query, params).isSelectPageCount) {
+    if (type === 'selectOneColumnOneRow' && context.isSelectPageCount) {
         // The count of a page of no rows: the query can't find out by other means
         return 0
     }
@@ -196,34 +197,34 @@ export class MockQueryRunner extends AbstractQueryRunner {
      * `commit` or `rollback`, and its options as the params), with its index (0 for the first one); throwing is the
      * database failing. By default it calls queryExecutor; override it to answer in a subclass
      */
-    protected executeMockedQuery(type: QueryType, query: string, params: any[], index: number): any {
-        return this.queryExecutor(type, query, params, index)
+    protected executeMockedQuery(type: QueryType, query: string, params: readonly unknown[], index: number, context: QueryContext): unknown {
+        return this.queryExecutor(type, query, params, index, context)
     }
 
-    executeQuery(queryType: ExecutableQueryType, query: string, params: any[]): Promise<any> {
+    executeQuery(queryType: ExecutableQueryType, query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
         let result
         try {
             const index = this.count++
-            result = checkedResult(queryType, this.executeMockedQuery(queryType, query, params, index), index)
+            result = checkedResult(queryType, this.executeMockedQuery(queryType, query, params, index, context), index)
         } catch (e) {
             return this.createRejectedPromise(e)
         }
         return this.createResolvedPromise(result)
     }
-    executeBeginTransaction(opts: BeginTransactionOpts = []): Promise<void> {
+    executeBeginTransaction(opts: BeginTransactionOpts = [], context: QueryContext): Promise<void> {
         try {
             const index = this.count++
-            checkedResult('beginTransaction', this.executeMockedQuery('beginTransaction', 'begin transaction', opts, index), index)
+            checkedResult('beginTransaction', this.executeMockedQuery('beginTransaction', 'begin transaction', opts, index, context), index)
         } catch (e) {
             return this.createRejectedPromise(e)
         }
         this.transactionDepth++
         return this.createResolvedPromise(undefined)
     }
-    executeCommit(opts: CommitOpts = []): Promise<void> {
+    executeCommit(opts: CommitOpts = [], context: QueryContext): Promise<void> {
         try {
             const index = this.count++
-            checkedResult('commit', this.executeMockedQuery('commit', 'commit', opts, index), index)
+            checkedResult('commit', this.executeMockedQuery('commit', 'commit', opts, index, context), index)
         } catch (e) {
             return this.createRejectedPromise(e)
         }
@@ -232,10 +233,10 @@ export class MockQueryRunner extends AbstractQueryRunner {
         }
         return this.createResolvedPromise(undefined)
     }
-    executeRollback(opts: RollbackOpts = []): Promise<void> {
+    executeRollback(opts: RollbackOpts = [], context: QueryContext): Promise<void> {
         try {
             const index = this.count++
-            checkedResult('rollback', this.executeMockedQuery('rollback', 'rollback', opts, index), index)
+            checkedResult('rollback', this.executeMockedQuery('rollback', 'rollback', opts, index, context), index)
         } catch (e) {
             return this.createRejectedPromise(e)
         }
@@ -249,19 +250,19 @@ export class MockQueryRunner extends AbstractQueryRunner {
     }
 
     /** Adds the parameter as the query runner imitated (queryRunner) does, or with the placeholders of the database */
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
         const paramBinding = this.paramBinding
         if (paramBinding) {
-            return paramBinding(params, value, type)
+            return paramBinding(params, value, type, context)
         }
-        return databaseParamBinding(this.database)(params, value, type)
+        return databaseParamBinding(this.database)(params, value, type, context)
     }
     /** An out parameter, as oracledb receives it: only on Oracle */
-    override addOutParam(params: any[], name: string, type: DataTypeName | DataTypeClass | undefined): string {
+    override addOutParam(params: unknown[], name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
         if (this.currentDatabase !== 'oracle') {
-            return super.addOutParam(params, name, type)
+            return super.addOutParam(params, name, type, context)
         }
-        return oracleOutParam(params, name, type)
+        return oracleOutParam(params, name, type, context)
     }
 
     override get isMocked(): boolean {
@@ -277,7 +278,7 @@ export class MockQueryRunner extends AbstractQueryRunner {
 }
 
 /** The value the function gave, checked against the shape of its type of query, with null or undefined as its default */
-function checkedResult(queryType: QueryType, result: any, index: number): any {
+function checkedResult(queryType: QueryType, result: unknown, index: number): unknown {
     switch (queryType) {
         case 'selectOneRow':
         case 'insertReturningOneRow':
@@ -349,7 +350,7 @@ function checkedResult(queryType: QueryType, result: any, index: number): any {
 }
 
 /** The error of a value of the function of the mock that hasn't the shape its type of query asks for */
-function invalidResult(queryType: QueryType, value: any, index: number, expected: string): TsSqlProcessingError {
+function invalidResult(queryType: QueryType, value: unknown, index: number, expected: string): TsSqlProcessingError {
     return new TsSqlProcessingError(
         { reason: 'INVALID_MOCKED_VALUE', value, index, queryType },
         'Invalid result of the mock for the query ' + queryType + ' with index ' + index + ': the function of the MockQueryRunner must return ' + expected,
@@ -357,7 +358,7 @@ function invalidResult(queryType: QueryType, value: any, index: number, expected
 }
 
 /** Whether the value is a plain object, null or undefined: what a query of one row may give */
-function isPlainObjectOrNoValue(value: any): boolean {
+function isPlainObjectOrNoValue(value: unknown): boolean {
     if (value === null || value === undefined) {
         return true
     }

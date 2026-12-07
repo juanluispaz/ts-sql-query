@@ -1,4 +1,5 @@
 import type { BeginTransactionOpts, DatabaseType, QueryRunner } from '../QueryRunner.js'
+import type { QueryContext } from '../QueryContext.js'
 import type { ConnectionPool, Transaction } from 'mssql'
 import { MssqlPoolQueryRunner, sqlServerTransactionAccessMode, type MssqlPoolQueryRunnerConfig } from './MssqlPoolQueryRunner.js'
 import { AbstractPoolQueryRunner } from '../AbstractPoolQueryRunner.js'
@@ -42,8 +43,8 @@ export class MssqlPoolPromiseQueryRunner extends AbstractPoolQueryRunner {
     override getCurrentNativeConnection(): Transaction | undefined {
         return super.getCurrentNativeConnection() as Transaction | undefined
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.MssqlPoolPromiseQueryRunner(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.MssqlPoolPromiseQueryRunner(params, value, type, context)
     }
     /** SQL Server has no access mode for a transaction */
     protected override getTransactionAccessMode(opts: BeginTransactionOpts): string | undefined {

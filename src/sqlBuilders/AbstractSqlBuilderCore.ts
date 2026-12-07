@@ -651,7 +651,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         // The query runner writes the type of the parameter in the placeholder, or sends it with the parameter, when
         // forceTypeCast; it reads the rest from the context of the parameter
-        let placeholder = this.queryRunner.addParam(context.params, value, paramContext.requestedType)
+        let placeholder = this.queryRunner.addParam(context.params, value, paramContext.requestedType, context.queryContext)
         adapterContext.valueSentToDB = value
         adapterContext.startPlaceholder(typeClass)
         placeholder = this.nextTypeAdapter.transformPlaceholder(placeholder, adapterContext)
@@ -673,7 +673,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             this._resolveRequestedTypeOfProjection(value, output, paramContext)
         }
         paramContext.forceTypeCast = false
-        return this.queryRunner.addOutParam(context.params, name, paramContext.requestedType)
+        return this.queryRunner.addOutParam(context.params, name, paramContext.requestedType, context.queryContext)
     }
     protected _appendConditionParam(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         return this._appendParam(value, context, typeClass, forceTypeCast)

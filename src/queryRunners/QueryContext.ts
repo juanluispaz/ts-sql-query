@@ -1,15 +1,15 @@
 /*
  * The context of a query: what the library knows of a query it built, for whoever executes it (a query runner, an
- * interceptor, a logger, a mock). It travels with the params of the query, hidden: it is never sent to the database, and
- * never shows up when the params are listed, spread or serialised. A query the library didn't build, like a statement
- * run through the query runner by hand, has an empty context.
+ * interceptor, a logger, a mock). It is the last argument of each method of a query runner that executes or adds to a
+ * query, next to the params: it is never sent to the database. A query the library didn't build, like a statement run
+ * through the query runner by hand, has an empty context, made by createQueryContext.
  */
 
 import type { QueryExecutionSource } from '../errors/TsSqlError.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { ConnectionConfiguration, FunctionExecutingQueryInformation, QueryResultColumn } from './QueryRunner.js'
-import { emptyQueryContext, existingQueryContextOf } from './QueryContextImpl.js'
+import { QueryContextImpl } from './QueryContextImpl.js'
 
 /** What the library knows of a query it built */
 export interface QueryContext {
@@ -72,10 +72,9 @@ export interface QueryParamContext {
 }
 
 /**
- * The context of the query with these params; an empty one when the library didn't build the query. The context goes
- * with the very array of params the query runner received: a copy of it (`[...params]`, `slice`, `map`) loses it.
+ * An empty context, for SQL written by hand and run through the query runner: give the same one to each addParam of
+ * the query and to its executeQuery, so the query runner sends each parameter with the type given to addParam.
  */
-export function getQueryContext(query: string, params: readonly unknown[]): QueryContext {
-    void query
-    return existingQueryContextOf(params) ?? emptyQueryContext
+export function createQueryContext(): QueryContext {
+    return new QueryContextImpl()
 }

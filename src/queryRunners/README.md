@@ -68,8 +68,8 @@ config or to a member offered for override is a change of the public surface.
 | [`NoopQueryRunner.ts`](./NoopQueryRunner.ts) | A mock that answers as a database without rows |
 | [`NoExecutionQueryRunner.ts`](./NoExecutionQueryRunner.ts) | A mock that rejects every query with `QUERY_NOT_ALLOWED` |
 | [`errorMappers/errorReasonUtils.ts`](./errorMappers/errorReasonUtils.ts) | Helpers to read a property of an error only when it has the expected type, and to add `databaseErrorNumber` to a reason (used by the mappers of PostgreSQL, MySQL and MariaDB, and the engine mapper of SQLite) |
-| [`QueryContext.ts`](./QueryContext.ts) | The public types `QueryContext` and `QueryParamContext`, and `getQueryContext`: what a runner may read besides the SQL and the params |
-| [`QueryContextImpl.ts`](./QueryContextImpl.ts) | `QueryContextImpl` and `QueryParamContextImpl`, their implementation, and the functions that find them on the params or hang them there (see [The context of the query](#the-context-of-the-query)) |
+| [`QueryContext.ts`](./QueryContext.ts) | The public types `QueryContext` and `QueryParamContext`, and `createQueryContext` (the empty context of SQL written by hand): what a runner receives besides the SQL and the params |
+| [`QueryContextImpl.ts`](./QueryContextImpl.ts) | `QueryContextImpl` and `QueryParamContextImpl`, their implementation, and `libraryQueryContextOf`, the context of the library behind a `QueryContext` (see [The context of the query](#the-context-of-the-query)) |
 | [`queryRunnerParams.ts`](./queryRunnerParams.ts) | `ParamBinding`, the `addParam` of each runner (`queryRunnerParamBindings`), the databases of each one (`queryRunnerDatabases`), the binding of a database without a driver (`databaseParamBinding`), `oracleOutParam`, and whether a parameter is a value of a data type of the user without a conversion (`isUnconvertedValueOfUser`, which decides what MySQL, MariaDB and Oracle send as its JSON or inside a bind descriptor) |
 | [`plainTemporalValues.ts`](./plainTemporalValues.ts) | The text of a Temporal value without zone (`plainTemporalText`), whether a value or a data type class is one, and the result columns a runner reads as text; the connections and the SQL builders use it too |
 | [`processTimeZone.ts`](./processTimeZone.ts) | Whether the process runs in UTC (`isProcessInUtc`), whether a zone is UTC (`isUtcTimeZoneName`, `isUtcSessionTimeZone`), and the check that the session of a connection is in the zone of the database (`rejectSessionNotInDatabaseZone`) |
@@ -191,7 +191,7 @@ reserved connection or a transaction (`givenConnection`). Queries run on `getSql
 
 **`AbstractBunSqlQueryRunner`.** The three Bun SQL runners: the check that the `Sql` doesn't rename the columns of the
 result (`INVALID_CONFIGURATION` for `transform.column.from`), `executeQueryReturning` and `executeMutation` with
-`unsafe`, `driverParams` (the copy of the params the driver receives) and `beginNativeTransaction` with `begin`. Each
+`unsafe`, `driverParams` (the params as the driver receives them) and `beginNativeTransaction` with `begin`. Each
 subclass checks the adapter of the `Sql`, and `BunSqlMySqlQueryRunner` requires `foundRows: true`.
 
 **`AbstractOracleDBPoolQueryRunner`.** The two pool runners of Oracle: they differ only in where the pool comes from
@@ -227,24 +227,27 @@ contract](./CONTRACT.md#4-the-context-of-the-query), and the query builder's sid
 
 1. **While the SQL is built**, `_appendParam` of the SQL builder writes what the library knows of each parameter in
    the context of the query (its types, `forceTypeCast`, `isValueForColumn`) and calls `addParam(params, value,
-   requestedType)`. The runner pushes the value and returns the placeholder, with the cast when it writes one. Every
+   requestedType, context)`. The runner pushes the value and returns the placeholder, with the cast when it writes one. Every
    runner of the library delegates to its entry of `queryRunnerParamBindings`, the same function `MockQueryRunner`
    calls when it imitates it, so a mock writes the same SQL and params. A parameter added to SQL the user writes has
-   no context: the binding gives it one with the type given (`paramContextWithType`). Oracle's out parameters go
+   none in its context (`createQueryContext()`): the binding gives it one with the type given (`paramContextWithType`). Oracle's out parameters go
    through `addOutParam` and `oracleOutParam` the same way.
-2. **The query builder** copies the params with a context of the execution (`executionParamsOf`) and calls
-   `executeQuery(queryType, query, params)`.
-3. **A wrapper** (`ChainedQueryRunner` and its subclasses) passes the call to the runner it wraps; an interceptor calls
-   `onQuery` before and `onQueryResult` or `onQueryError` after.
+2. **The query builder** makes the context of the execution (`executionContextOf`) and calls
+   `executeQuery(queryType, query, params, context)` with the params of the query, which every execution shares and
+   only reads.
+3. **A wrapper** (`ChainedQueryRunner` and its subclasses) passes the call to the runner it wraps, with the same
+   context; an interceptor calls `onQuery` before and `onQueryResult` or `onQueryError` after, each with the context.
 4. **A pool runner** takes a connection (unless a transaction holds one) and passes the call to the child.
 5. **`ManagedTransactionQueryRunner.executeQuery`** picks the primitive for the type of query. A runner reads what it
-   needs with `getQueryContext` (or `existingQueryContextOf`, inside the library): the requested types of the
+   needs in the context it received (and, through `libraryQueryContextOf`, what the library writes only for its own
+   runners): the requested types of the
    parameters and of the result columns, whether the insert has a returning clause (`containsInsertReturningClause`,
    which falls back to the text of SQL without context), the forced count of an Oracle insert of several rows.
 6. **The primitive** rejects first, without sending anything, when the database already rolled the transaction back
    (`rejectWhenRolledBackByTheDatabase`); some runners also reject a session not in the zone of the database. It builds
-   what the driver receives on a copy of the params (`postgreSqlDriverParams`, `sqliteDriverParamsByNumber`, Oracle's
-   `bindParams`, ...) and the options of the driver for this query, and sends the query.
+   what the driver receives from the params (`postgreSqlDriverParams`, `sqliteDriverParamsByNumber`, Oracle's
+   `bindParams`, ...: a copy when a value changes, the params themselves otherwise, which the drivers only read,
+   `paramsReadByTheDriver`) and the options of the driver for this query, and sends the query.
 7. **The result** comes back as rows keyed by the name of each column, or a count, or an id; `executeQuery` gives it the
    shape of the type of query. A failure goes through `statementOfTheTransactionFailed` (see
    [Transactions](#transactions)) and rejects.
@@ -276,15 +279,15 @@ see the SQL without it. `test/runners/oracle/OracleDBStatementCache.test.ts` kee
 ## A parameter, from `addParam` to the driver
 
 1. The connection converts the value (`transformValueToDB`) and the SQL builder asks the query runner for its
-   placeholder with `addParam(params, value, type)`; the library has already written the context of the parameter
-   (its requested type, `forceTypeCast`) in `params`.
+   placeholder with `addParam(params, value, type, context)`; the library has already written the context of the
+   parameter (its requested type, `forceTypeCast`) in the context of the query.
 2. The `addParam` of each query runner of the library is a `ParamBinding` of
    [`queryRunnerParams.ts`](./queryRunnerParams.ts), taken from `queryRunnerParamBindings` by the name of the runner.
    A binding reads the context (or, for a parameter of SQL written by the user, makes one with the type given:
    `paramContextWithType`), pushes the value the connection handed, and returns the placeholder the module of its
    database writes (`postgreSqlPlaceholder`, `mySqlMariaDBPlaceholder`, `sqlServerPlaceholder`, `oraclePlaceholder`),
    with its cast where one is needed.
-3. At execution, the query runner gives the driver a copy of the params made by the module of its database
+3. At execution, the query runner gives the driver the params as the module of its database makes them, a copy when a value changes
    (`postgreSqlDriverParams`, `mySqlMariaDBDriverParams`, `sqliteDriverParams`, …): what only the driver needs (a
    boolean as `1`/`0`, a type of the driver) is made there, so the params that the logs, the interceptors and the
    mocks see keep the value of the connection.
@@ -297,28 +300,32 @@ parameters of each database are where it is implemented.
 
 ## The context of the query
 
-`QueryContextImpl` implements `QueryContext`, what a query runner may read besides the SQL and the params; it travels
-on the params as a property hidden under a symbol (out of a listing, a spread and `JSON.stringify`), and is never sent.
+`QueryContextImpl` implements `QueryContext`, what a query runner receives besides the SQL and the params: the last
+argument of `executeQuery`, of the statements of a transaction, of `addParam` and `addOutParam`, and of the functions of
+an interceptor, a logger and a mock. It is never sent, and a copy of the params (to log them, to redact a value) changes
+nothing of what the runner reads.
 
-- **Built with the query.** The constructor of `SqlBuildContext` hangs one on its params (`queryContextOf`). While the
-  query is written, the SQL builder writes in it what it knows of each parameter (`paramAt(index)` creates the
-  `QueryParamContextImpl` of a parameter the first time it is asked: the original type, the requested one, the SQL
-  data types, `forceTypeCast`, `isValueForColumn`, the metadata of the type adapters) and of the query: whether it has
-  a returning clause (`containsInsertReturningClause`, `containsMutationReturningClause`), the affected row count the
-  runner must give (`forcedAffectedRowCount`), the metadata the type adapters keep for the query, and the configuration
-  of the connection (`_typeAdapterContextOf`, which the binding of a parameter reads). A parameter added by hand to SQL
-  the user writes gets its context from its binding in [`queryRunnerParams.ts`](./queryRunnerParams.ts), with the type given, if any.
-- **One for each execution.** `executionParamsOf` of the query builders calls `paramsForExecution`: a copy of the
-  params with a context of their own, which receives what the construction wrote (`copyBuiltTo`: the returning flags,
-  the forced count, the metadata of the query and the contexts of the parameters, the same objects) and then what is
-  only of this execution (where it was executed, its name and metadata, the result columns, the configuration of the
-  connection, whether it is the count of a page). A query executed again before an execution ends doesn't change what
-  the first one reads.
-- **A query the library didn't build** has no context: `getQueryContext` gives `emptyQueryContext`.
-- **Who reads it.** The user's runner reads the public part with `getQueryContext`. The library's query runners and
-  the per-database modules of parameters read also the fields the public type doesn't have, through
-  `existingQueryContextOf(params)` and `existingParamContextOf(params, index)`, which give `undefined` for params
-  without a context.
+- **Built with the query.** The constructor of `SqlBuildContext` creates one, which `addParam` receives, and the data of
+  the query keeps it with its params (`queryContext` of `QueryData`). While the query is written, the SQL builder writes
+  in it what it knows of each parameter (`paramAt(index)` creates the `QueryParamContextImpl` of a parameter the first
+  time it is asked: the original type, the requested one, the SQL data types, `forceTypeCast`, `isValueForColumn`, the
+  metadata of the type adapters) and of the query: whether it has a returning clause (`containsInsertReturningClause`,
+  `containsMutationReturningClause`), the affected row count the runner must give (`forcedAffectedRowCount`), the
+  metadata the type adapters keep for the query, and the configuration of the connection (`_typeAdapterContextOf`,
+  which the binding of a parameter reads). A parameter added by hand to SQL the user writes gets its context from its
+  binding in [`queryRunnerParams.ts`](./queryRunnerParams.ts), with the type given, if any, in the context of
+  `createQueryContext()`; a `QueryContext` the user implemented is only read, so its parameters go without one.
+- **One for each execution.** `executionContextOf` of the query builders creates it from the context of the
+  construction: a context that shares what the construction wrote (the returning flags, the forced count, the metadata
+  of the query and the contexts of the parameters, the same objects) and then receives what is only of this execution
+  (where it was executed, its name and metadata, the result columns, the configuration of the connection, whether it is
+  the count of a page). The params aren't copied: every execution shares them and only reads them. A query executed
+  again before an execution ends doesn't change what the first one reads.
+- **A query the library didn't build** has the context the caller gives: `createQueryContext()`, empty, for SQL written
+  by hand.
+- **Who reads it.** The user's runner reads the public part. The library's query runners and the per-database modules
+  of parameters read also the fields the public type doesn't have, through `libraryQueryContextOf(context)`, which gives
+  `undefined` for a context the user implemented.
 
 `QueryParamContextImpl` is also used where a type must be resolved without a parameter: as the state of a
 `TypeAdapterContextImpl` that points at no parameter, and to compute the type of each result column
@@ -395,10 +402,12 @@ of it changes all of them: `BunSqlMySqlQueryRunner` returns only the access mode
 own `createBeginTransactionQuery` (`set transaction isolation level ...; start transaction ...`). SQL Server takes no
 access mode (`sqlServerTransactionAccessMode`), and `MssqlPoolQueryRunner` gives the level to `begin` of mssql.
 
-The connection gives the options of the begin a context of the query. The commit and the rollback of
-`AbstractQueryRunner.executeInTransaction` have no params, as when the user calls them, and keep what is hidden under a
-symbol on the params of the begin (`noParamsWithTheHiddenPropertiesOf`): its context, and what a wrapper put there, so a wrapper
-sees it on each statement of the transaction.
+The connection gives each statement of a transaction a context of the query. The commit and the rollback of
+`AbstractQueryRunner.executeInTransaction` have no options, as when the user calls them, and the context of the begin,
+so a wrapper sees it on each statement of the transaction; a runner of a driver passes it to the statements it sends
+(`doBeginTransaction`, `doCommit`, `doRollback`), so the check of the zone of the session reads the configuration of
+the connection there too. A pool runner keeps it with the options of the begin until the first statement of the
+transaction takes a connection.
 
 ### Pool runners
 
@@ -597,7 +606,7 @@ themselves, and the tables per database that the documentation shows, are in `do
   `ProcessTimeZone.test.ts` and `DatabaseTimeZone.test.ts` in `test/runners/general/`. The functions of SQLite:
   `test/runners/sqlite/` (`RegisterSqliteFunctions`, `SqliteDecimalFunctions`, `SqliteUuidFunctions`).
 - **The context of the query**: `QueryRunnerFunctions.test.ts` (what the query builders record, the metadata of the
-  type adapters, the result columns, where it was executed, the readers of version 1) and `SqlDataType.test.ts`, in
+  type adapters, the result columns, where it was executed, `createQueryContext`) and `SqlDataType.test.ts`, in
   `test/runners/general/`.
 - **Coverage**: `bun run coverage:runners` measures the runners and `bun run coverage:mappers` the error mappers
   ([CLAUDE.md](../../CLAUDE.md#commands), [`test/CLI.md`](../../test/CLI.md#coverage-of-the-query-runners)).

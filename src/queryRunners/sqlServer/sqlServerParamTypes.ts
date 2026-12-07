@@ -1,7 +1,7 @@
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { exactDecimalDigitsOf, rejectExactDecimalParam } from '../../values/exactDecimalParams.js'
 import { typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
-import { existingParamContextOf } from '../QueryContextImpl.js'
+import type { QueryContext } from '../QueryContext.js'
 import { temporalIfAvailable } from '../../values/temporal/temporal.js'
 import type { TemporalPlainDateTime, TemporalPlainTime } from '../../vocabulary/temporalTypes.js'
 import { utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
@@ -17,7 +17,13 @@ import { isObjectLike } from '../../objects/plainObjects.js'
  * takes. A value beyond the widest decimal of the database (38 digits) is rejected: the cast would fail, and no
  * column can hold it. Call it before adding the parameter at that index.
  */
-export function sqlServerPlaceholder(placeholder: string, params: any[], index: number, value: unknown, requestedType: DataTypeClass | undefined): string {
+export function sqlServerPlaceholder(
+    placeholder: string,
+    context: QueryContext,
+    index: number,
+    value: unknown,
+    requestedType: DataTypeClass | undefined,
+): string {
     const sqlDataType = typeSqlDataTypeOf(requestedType)
     if (sqlDataType?.family !== 'exact numeric') {
         return placeholder
@@ -36,7 +42,7 @@ export function sqlServerPlaceholder(placeholder: string, params: any[], index: 
     if (digits.precision > 38) {
         rejectExactDecimalParam(value, requestedType?.type ?? '', index, 'decimal(38)')
     }
-    if (existingParamContextOf(params, index)?.isValueForColumn === true) {
+    if (context.getParam(index)?.isValueForColumn === true) {
         return placeholder
     }
     return 'cast(' + placeholder + ' as decimal(' + digits.precision + ', ' + digits.scale + '))'

@@ -4,8 +4,6 @@ import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { ConnectionConfiguration, FunctionExecutingQueryInformation, QueryResultColumn } from './QueryRunner.js'
 
-const queryContextKey: unique symbol = Symbol('ts-sql-query.queryContextKey')
-
 /** What the library knows of a parameter; what the library writes for its own query runners has a key of its own */
 export class QueryParamContextImpl implements QueryParamContext {
     originalType: DataTypeClass | undefined
@@ -72,18 +70,23 @@ export class QueryContextImpl implements QueryContext {
     /** What the type adapters kept of the query, under a symbol of their own */
     private metadata: Map<symbol, unknown> | undefined
 
-    constructor() {
+    /**
+     * An empty context; with the context of the construction of a query, the context of one of its executions: what the
+     * construction wrote is shared (the contexts of its params, the metadata of the type adapters), what each execution
+     * sets is its own. A query can be executed again before an execution ends, and each one keeps where it was executed
+     */
+    constructor(built?: QueryContextImpl) {
         this.executionName = undefined
         this.executionMetadata = undefined
         this.executionSource = undefined
         this.isSelectPageCount = false
         this.resultColumns = undefined
         this.connectionConfiguration = undefined
-        this.params = []
-        this.containsInsertReturningClause = undefined
-        this.containsMutationReturningClause = undefined
-        this.forcedAffectedRowCount = undefined
-        this.metadata = undefined
+        this.params = built ? built.params : []
+        this.containsInsertReturningClause = built?.containsInsertReturningClause
+        this.containsMutationReturningClause = built?.containsMutationReturningClause
+        this.forcedAffectedRowCount = built?.forcedAffectedRowCount
+        this.metadata = built?.metadata
     }
 
     getMetadata(key: symbol): unknown {
@@ -118,19 +121,6 @@ export class QueryContextImpl implements QueryContext {
     getParam(index: number): QueryParamContextImpl | undefined {
         return this.params[index]
     }
-    /**
-     * Gives the context of the query built, with these params, to the copy of the params of one execution of the query
-     * (paramsForExecution): what the construction of the query wrote, the same; what each execution sets, its own
-     */
-    copyBuiltTo(context: QueryContextImpl): void {
-        context.containsInsertReturningClause = this.containsInsertReturningClause
-        context.containsMutationReturningClause = this.containsMutationReturningClause
-        context.forcedAffectedRowCount = this.forcedAffectedRowCount
-        context.metadata = this.metadata
-        for (let i = 0, length = this.params.length; i < length; i++) {
-            context.params[i] = this.params[i]
-        }
-    }
     paramAt(index: number): QueryParamContextImpl {
         let result = this.params[index]
         if (!result) {
@@ -141,38 +131,12 @@ export class QueryContextImpl implements QueryContext {
     }
 }
 
-export const emptyQueryContext: QueryContext = new QueryContextImpl()
-
-export function existingQueryContextOf(params: readonly unknown[] | null | undefined): QueryContextImpl | undefined {
-    return params ? (params as { [queryContextKey]?: QueryContextImpl })[queryContextKey] : undefined
-}
-
-export function queryContextOf(params: any[]): QueryContextImpl {
-    let result = existingQueryContextOf(params)
-    if (!result) {
-        result = new QueryContextImpl()
-        Object.defineProperty(params, queryContextKey, { value: result, writable: false, enumerable: false, configurable: true })
-    }
-    return result
-}
-
 /**
- * Params without values that keep what is hidden under a symbol on the ones given (the context of the query, and what a
- * wrapper of the user put there): the commit and the rollback of a transaction run with `executeInTransaction` have no
- * params of their own, as when the user commits by hand, and keep what rides on the params of its begin
+ * The context of the library behind a context a query runner received, to read what the library writes only for its
+ * own query runners, or to write the type of a parameter added by hand; undefined for a context the user implemented
  */
-export function noParamsWithTheHiddenPropertiesOf(params: any[]): [] {
-    const result: [] = []
-    const keys = Object.getOwnPropertySymbols(params)
-    for (let i = 0, length = keys.length; i < length; i++) {
-        const key = keys[i]!
-        Object.defineProperty(result, key, Object.getOwnPropertyDescriptor(params, key)!)
-    }
-    return result
-}
-
-export function queryParamContextOf(params: any[], index: number): QueryParamContextImpl {
-    return queryContextOf(params).paramAt(index)
+export function libraryQueryContextOf(context: QueryContext): QueryContextImpl | undefined {
+    return context instanceof QueryContextImpl ? context : undefined
 }
 
 /** In a stack, the function and the place of the first frame below the library (the third line) */
@@ -214,19 +178,4 @@ function functionExecutingQueryOf(stack: string | undefined): FunctionExecutingQ
         lineNumber: fileMatch[2],
         positionNumber: fileMatch[3],
     }
-}
-
-export function existingParamContextOf(params: any[] | null | undefined, index: number): QueryParamContextImpl | undefined {
-    return existingQueryContextOf(params)?.getParam(index)
-}
-
-/**
- * A copy of the params of a query for one of its executions, with a context of its own: a query can be executed again
- * before an execution ends, and each one must keep where it was executed
- */
-export function paramsForExecution(params: any[]): any[] {
-    const result = params.slice()
-    const executionContext = queryContextOf(result)
-    existingQueryContextOf(params)?.copyBuiltTo(executionContext)
-    return result
 }

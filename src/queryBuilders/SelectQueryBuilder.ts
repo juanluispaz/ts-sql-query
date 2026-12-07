@@ -28,7 +28,7 @@ import { View } from '../tables/View.js'
 import {
     AbstractQueryBuilder,
     type QueryCopyConstructor,
-    executionParamsOf,
+    executionContextOf,
     resultColumnsOf,
     facadeConstructorOf,
     executeManyRows,
@@ -98,14 +98,22 @@ export abstract class AbstractSelectData extends SelectQueryData {
         if (this.query) {
             return this.query
         }
-        this.query = this.sqlBuilder._buildSelect(this.asSelectData(), new SqlBuildContext((this.params = [])))
+        const context = new SqlBuildContext((this.params = []))
+        this.query = this.sqlBuilder._buildSelect(this.asSelectData(), context)
+        this.queryContext = context.queryContext
         return this.query
     }
     executeSelectOneRow(source: QueryExecutionSource, required: boolean): Promise<any> {
         try {
             this.buildQuery()
-            const executionParams = executionParamsOf(source, this.params, this.sqlBuilder, resultColumnsOf(this.columns, this.sqlBuilder), this.customization)
-            return executeOneRow(this, source, executionParams, this.oneColumn, 'selectOneColumnOneRow', 'selectOneRow', required)
+            const executionContext = executionContextOf(
+                source,
+                this.queryContext,
+                this.sqlBuilder,
+                resultColumnsOf(this.columns, this.sqlBuilder),
+                this.customization,
+            )
+            return executeOneRow(this, source, executionContext, this.oneColumn, 'selectOneColumnOneRow', 'selectOneRow', required)
         } catch (e) {
             return rejectExecution(this, source, e)
         }
@@ -113,8 +121,14 @@ export abstract class AbstractSelectData extends SelectQueryData {
     executeSelectMany(source: QueryExecutionSource): Promise<any> {
         try {
             this.buildQuery()
-            const executionParams = executionParamsOf(source, this.params, this.sqlBuilder, resultColumnsOf(this.columns, this.sqlBuilder), this.customization)
-            return executeManyRows(this, source, executionParams, this.oneColumn, 'selectOneColumnManyRows', 'selectManyRows')
+            const executionContext = executionContextOf(
+                source,
+                this.queryContext,
+                this.sqlBuilder,
+                resultColumnsOf(this.columns, this.sqlBuilder),
+                this.customization,
+            )
+            return executeManyRows(this, source, executionContext, this.oneColumn, 'selectOneColumnManyRows', 'selectManyRows')
         } catch (e) {
             return rejectExecution(this, source, e)
         }
@@ -149,18 +163,19 @@ export abstract class AbstractSelectData extends SelectQueryData {
         let query = ''
         try {
             const countAll = newAggregateFunctions0ValueSource('_countAll', adaptedTypeClassOf(IntType, undefined), 'required')
-            const params: any[] = []
-            query = this.buildSelectCount(countAll, new SqlBuildContext(params))
-            const executionParams = executionParamsOf(
+            const params: unknown[] = []
+            const buildContext = new SqlBuildContext(params)
+            query = this.buildSelectCount(countAll, buildContext)
+            const executionContext = executionContextOf(
                 source,
-                params,
+                buildContext.queryContext,
                 this.sqlBuilder,
                 resultColumnsOf({ '': countAll }, this.sqlBuilder),
                 this.customization,
                 true,
             )
             return this.sqlBuilder.queryRunner
-                .executeQuery('selectOneColumnOneRow', query, executionParams)
+                .executeQuery('selectOneColumnOneRow', query, params, executionContext)
                 .then((value) => {
                     return transformValueFromDB(this, countAll, value, 'resultColumn', '', undefined, undefined, true)
                 })
@@ -646,6 +661,7 @@ export class PlainSelectData extends AbstractSelectData {
         this.projectOptionalValuesAsNullable = source.projectOptionalValuesAsNullable
         this.query = ''
         this.params = noParamsWritten
+        this.queryContext = undefined
         this.withsGenerated = false
         this.orderBy = source.orderBy
         this.orderingSiblingsOnly = source.orderingSiblingsOnly
@@ -1563,6 +1579,7 @@ export class CompoundSelectData extends AbstractSelectData {
         this.projectOptionalValuesAsNullable = source.projectOptionalValuesAsNullable
         this.query = ''
         this.params = noParamsWritten
+        this.queryContext = undefined
         this.withsGenerated = false
         this.orderBy = source.orderBy
         this.orderingSiblingsOnly = source.orderingSiblingsOnly

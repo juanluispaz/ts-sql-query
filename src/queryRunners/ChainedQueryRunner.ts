@@ -2,6 +2,7 @@ import type { TsSqlErrorReason } from '../errors/TsSqlErrorReason.js'
 import type { QueryRunner, DatabaseType, BeginTransactionOpts, CommitOpts, RollbackOpts, ExecutableQueryType } from './QueryRunner.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
+import type { QueryContext } from './QueryContext.js'
 
 /**
  * A query runner that passes everything to another one, queryRunner: the base of a query runner that wraps another to
@@ -30,34 +31,34 @@ export class ChainedQueryRunner<T extends QueryRunner> implements QueryRunner {
     execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {
         return this.queryRunner.execute(fn)
     }
-    executeQuery(queryType: ExecutableQueryType, query: string, params: any[]): Promise<any> {
-        return this.queryRunner.executeQuery(queryType, query, params)
+    executeQuery(queryType: ExecutableQueryType, query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+        return this.queryRunner.executeQuery(queryType, query, params, context)
     }
-    executeBeginTransaction(opts: BeginTransactionOpts = []): Promise<void> {
-        return this.queryRunner.executeBeginTransaction(opts)
+    executeBeginTransaction(opts: BeginTransactionOpts = [], context: QueryContext): Promise<void> {
+        return this.queryRunner.executeBeginTransaction(opts, context)
     }
-    executeCommit(opts: CommitOpts = []): Promise<void> {
-        return this.queryRunner.executeCommit(opts)
+    executeCommit(opts: CommitOpts = [], context: QueryContext): Promise<void> {
+        return this.queryRunner.executeCommit(opts, context)
     }
-    executeRollback(opts: RollbackOpts = []): Promise<void> {
-        return this.queryRunner.executeRollback(opts)
+    executeRollback(opts: RollbackOpts = [], context: QueryContext): Promise<void> {
+        return this.queryRunner.executeRollback(opts, context)
     }
-    executeInTransaction<T>(fn: () => Promise<T>, outermostQueryRunner: QueryRunner, opts: BeginTransactionOpts = []): Promise<T> {
-        return this.queryRunner.executeInTransaction(fn, outermostQueryRunner, opts)
+    executeInTransaction<T>(fn: () => Promise<T>, outermostQueryRunner: QueryRunner, opts: BeginTransactionOpts = [], context: QueryContext): Promise<T> {
+        return this.queryRunner.executeInTransaction(fn, outermostQueryRunner, opts, context)
     }
     isTransactionActive(): boolean {
         return this.queryRunner.isTransactionActive()
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return this.queryRunner.addParam(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return this.queryRunner.addParam(params, value, type, context)
     }
-    addOutParam(params: any[], name: string, type: DataTypeName | DataTypeClass | undefined): string {
-        return this.queryRunner.addOutParam(params, name, type)
+    addOutParam(params: unknown[], name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return this.queryRunner.addOutParam(params, name, type, context)
     }
     createResolvedPromise<RESULT>(result: RESULT | PromiseLike<RESULT>): Promise<RESULT> {
         return this.queryRunner.createResolvedPromise(result)
     }
-    createRejectedPromise<RESULT = any>(error: any): Promise<RESULT> {
+    createRejectedPromise<RESULT = never>(error: unknown): Promise<RESULT> {
         return this.queryRunner.createRejectedPromise(error)
     }
     executeCombined<R1, R2>(fn1: () => Promise<R1>, fn2: () => Promise<R2>): Promise<[R1, R2]> {

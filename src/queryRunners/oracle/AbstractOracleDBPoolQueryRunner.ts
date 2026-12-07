@@ -1,4 +1,5 @@
 import type { DatabaseType, QueryRunner } from '../QueryRunner.js'
+import type { QueryContext } from '../QueryContext.js'
 import type { Connection } from 'oracledb'
 import { OracleDBQueryRunner, type OracleDBQueryRunnerConfig } from './OracleDBQueryRunner.js'
 import { AbstractPoolQueryRunner, ignoreReleaseFailure } from '../AbstractPoolQueryRunner.js'
@@ -24,8 +25,8 @@ export abstract class AbstractOracleDBPoolQueryRunner extends AbstractPoolQueryR
     override getCurrentNativeConnection(): Connection | undefined {
         return super.getCurrentNativeConnection() as Connection | undefined
     }
-    override addOutParam(params: any[], name: string, type: DataTypeName | DataTypeClass | undefined): string {
-        return oracleOutParam(params, name, type)
+    override addOutParam(params: unknown[], name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return oracleOutParam(params, name, type, context)
     }
     /** Takes a connection of the pool */
     protected abstract getConnection(): Promise<Connection>

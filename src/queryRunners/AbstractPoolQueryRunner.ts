@@ -1,6 +1,7 @@
 import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, QueryRunner, RollbackOpts } from './QueryRunner.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { AbstractQueryRunner } from './AbstractQueryRunner.js'
+import { createQueryContext, type QueryContext } from './QueryContext.js'
 
 /**
  * The base of a query runner over a pool of a driver. Outside a transaction, each query takes a connection of the pool,
@@ -13,12 +14,15 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
     private current?: ConnectionUse | undefined
     private transactionLevel: number
     private transactionOpts?: BeginTransactionOpts | undefined
+    /** The context of the begin of the transaction, for the begin on the connection its first statement takes */
+    private transactionContext?: QueryContext | undefined
 
     constructor() {
         super()
         this.current = undefined
         this.transactionLevel = 0
         this.transactionOpts = undefined
+        this.transactionContext = undefined
     }
 
     execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {
@@ -32,7 +36,7 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
             return executed.finally(use.ended)
         })
     }
-    executeQuery(queryType: ExecutableQueryType, query: string, params: any[]): Promise<any> {
+    executeQuery(queryType: ExecutableQueryType, query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
         if (queryType === 'executeConnectionConfiguration' && !this.isTransactionActive()) {
             return this.createRejectedPromise(
                 new TsSqlProcessingError(
@@ -44,18 +48,18 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
         const current = this.current
         if (current) {
             current.queries++
-            return this.executeCountedQuery(current, queryType, query, params)
+            return this.executeCountedQuery(current, queryType, query, params, context)
         }
         return this.createQueryRunner().then((queryRunner) => {
             const use = this.useQueryRunner(queryRunner)
             const begun = use.begun
             if (begun) {
-                return begun.then(() => this.executeCountedQuery(use, queryType, query, params))
+                return begun.then(() => this.executeCountedQuery(use, queryType, query, params, context))
             }
-            return this.executeCountedQuery(use, queryType, query, params)
+            return this.executeCountedQuery(use, queryType, query, params, context)
         })
     }
-    executeBeginTransaction(opts: BeginTransactionOpts = []): Promise<void> {
+    executeBeginTransaction(opts: BeginTransactionOpts = [], context: QueryContext): Promise<void> {
         if (!this.nestedTransactionsSupported && this.transactionLevel >= 1) {
             return this.createRejectedPromise(
                 new TsSqlProcessingError(
@@ -75,6 +79,7 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
             }
             this.transactionLevel = 1
             this.transactionOpts = opts
+            this.transactionContext = context
             // A connection still running queries begun outside the transaction never runs its statements: it goes
             // back to the pool when they end, and the transaction takes a connection of its own
             this.detachCurrent()
@@ -84,7 +89,7 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
                 .then((use) => {
                     let begun
                     try {
-                        begun = use.queryRunner.executeBeginTransaction(opts)
+                        begun = use.queryRunner.executeBeginTransaction(opts, context)
                     } catch (error) {
                         begun = this.createRejectedPromise<void>(error)
                     }
@@ -95,7 +100,7 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
                 })
         }
     }
-    executeCommit(opts: CommitOpts = []): Promise<void> {
+    executeCommit(opts: CommitOpts = [], context: QueryContext): Promise<void> {
         if (this.transactionLevel <= 0) {
             return this.createRejectedPromise(
                 new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a transaction, you cannot commit the transaction'),
@@ -103,7 +108,7 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
         }
         const current = this.current
         if (current) {
-            return current.queryRunner.executeCommit(opts).then(() => {
+            return current.queryRunner.executeCommit(opts, context).then(() => {
                 this.transactionEnded()
                 this.connectionUseEnded(current)
             })
@@ -111,7 +116,7 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
         this.transactionEnded()
         return this.createResolvedPromise(undefined)
     }
-    executeRollback(opts: RollbackOpts = []): Promise<void> {
+    executeRollback(opts: RollbackOpts = [], context: QueryContext): Promise<void> {
         if (this.transactionLevel <= 0) {
             return this.createRejectedPromise(
                 new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a transaction, you cannot rollback the transaction'),
@@ -119,7 +124,7 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
         }
         const current = this.current
         if (current) {
-            return current.queryRunner.executeRollback(opts).finally(() => {
+            return current.queryRunner.executeRollback(opts, context).finally(() => {
                 this.transactionEnded()
                 this.connectionUseEnded(current)
             })
@@ -135,6 +140,7 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
         if (this.transactionLevel <= 0) {
             this.transactionLevel = 0
             this.transactionOpts = undefined
+            this.transactionContext = undefined
         }
     }
 
@@ -203,23 +209,31 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
             use.begun = undefined
             return use
         }
-        use.begun = queryRunner.executeBeginTransaction(this.transactionOpts).then(undefined, (error: unknown) => {
-            // No transaction began on this connection: it goes back to the pool (when the other queries already on it
-            // end), so the rollback the caller issues next has nothing to roll back on it
-            if (this.current === use) {
-                this.current = undefined
-            }
-            use.queries--
-            this.connectionUseEnded(use)
-            throw error
-        })
+        use.begun = queryRunner
+            .executeBeginTransaction(this.transactionOpts ?? [], this.transactionContext ?? createQueryContext())
+            .then(undefined, (error: unknown) => {
+                // No transaction began on this connection: it goes back to the pool (when the other queries already on it
+                // end), so the rollback the caller issues next has nothing to roll back on it
+                if (this.current === use) {
+                    this.current = undefined
+                }
+                use.queries--
+                this.connectionUseEnded(use)
+                throw error
+            })
         return use
     }
     /** Executes the query on the connection, already counted on it */
-    private executeCountedQuery(use: ConnectionUse, queryType: ExecutableQueryType, query: string, params: any[]): Promise<any> {
+    private executeCountedQuery(
+        use: ConnectionUse,
+        queryType: ExecutableQueryType,
+        query: string,
+        params: readonly unknown[],
+        context: QueryContext,
+    ): Promise<any> {
         let executed
         try {
-            executed = use.queryRunner.executeQuery(queryType, query, params)
+            executed = use.queryRunner.executeQuery(queryType, query, params, context)
         } catch (error) {
             executed = this.createRejectedPromise(error)
         }

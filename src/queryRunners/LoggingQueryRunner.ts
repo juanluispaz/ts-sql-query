@@ -1,17 +1,44 @@
 import type { QueryRunner, QueryType } from './QueryRunner.js'
+import type { QueryContext } from './QueryContext.js'
 import { InterceptorQueryRunner } from './InterceptorQueryRunner.js'
 
 /**
+ * The functions of a QueryLogger, as methods: a property of QueryLogger takes its type from here, so a function that
+ * declares its params `any[]` (as a logger of version 1 does) is accepted, as by a method, and the property can still
+ * be undefined
+ */
+interface QueryLoggerFunctions {
+    onQuery(queryType: QueryType, query: string, params: readonly unknown[], timestamps: { startedAt: bigint }, context: QueryContext): void
+    onQueryResult(
+        queryType: QueryType,
+        query: string,
+        params: readonly unknown[],
+        result: unknown,
+        timestamps: { startedAt: bigint; endedAt: bigint },
+        context: QueryContext,
+    ): void
+    onQueryError(
+        queryType: QueryType,
+        query: string,
+        params: readonly unknown[],
+        error: unknown,
+        timestamps: { startedAt: bigint; endedAt: bigint },
+        context: QueryContext,
+    ): void
+}
+
+/**
  * The functions a LoggingQueryRunner calls around each query, each one optional. The timestamps are in nanoseconds,
- * from an arbitrary origin: what matters is the difference between the two.
+ * from an arbitrary origin: what matters is the difference between the two. Each function receives the context of the
+ * query last.
  */
 export interface QueryLogger {
     /** Called before the query runs, with the instant it begins */
-    onQuery?: ((queryType: QueryType, query: string, params: any[], timestamps: { startedAt: bigint }) => void) | undefined
+    onQuery?: QueryLoggerFunctions['onQuery'] | undefined
     /** Called when the query ends, with its result and the instants it began and ended */
-    onQueryResult?: ((queryType: QueryType, query: string, params: any[], result: any, timestamps: { startedAt: bigint; endedAt: bigint }) => void) | undefined
+    onQueryResult?: QueryLoggerFunctions['onQueryResult'] | undefined
     /** Called when the query fails, with its error and the instants it began and ended */
-    onQueryError?: ((queryType: QueryType, query: string, params: any[], error: any, timestamps: { startedAt: bigint; endedAt: bigint }) => void) | undefined
+    onQueryError?: QueryLoggerFunctions['onQueryError'] | undefined
 }
 
 /** The current instant in nanoseconds, from an arbitrary origin */
@@ -48,30 +75,44 @@ export class LoggingQueryRunner<T extends QueryRunner> extends InterceptorQueryR
         }
     }
 
-    onQuery(queryType: QueryType, query: string, params: any[]): bigint {
+    onQuery(queryType: QueryType, query: string, params: readonly unknown[], context: QueryContext): bigint {
         const startedAt = now()
-        this.logQuery(queryType, query, params, { startedAt })
+        this.logQuery(queryType, query, params, { startedAt }, context)
         return startedAt
     }
-    onQueryResult(queryType: QueryType, query: string, params: any[], result: any, startedAt: bigint): void {
-        this.logQueryResult(queryType, query, params, result, { startedAt, endedAt: now() })
+    onQueryResult(queryType: QueryType, query: string, params: readonly unknown[], result: unknown, startedAt: bigint, context: QueryContext): void {
+        this.logQueryResult(queryType, query, params, result, { startedAt, endedAt: now() }, context)
     }
-    onQueryError(queryType: QueryType, query: string, params: any[], error: any, startedAt: bigint): void {
-        this.logQueryError(queryType, query, params, error, { startedAt, endedAt: now() })
+    onQueryError(queryType: QueryType, query: string, params: readonly unknown[], error: unknown, startedAt: bigint, context: QueryContext): void {
+        this.logQueryError(queryType, query, params, error, { startedAt, endedAt: now() }, context)
     }
 
     /** Logs a query before it runs; by default with onQuery of the logger */
-    protected logQuery(queryType: QueryType, query: string, params: any[], timestamps: { startedAt: bigint }): void {
-        this.logger.onQuery?.(queryType, query, params, timestamps)
+    protected logQuery(queryType: QueryType, query: string, params: readonly unknown[], timestamps: { startedAt: bigint }, context: QueryContext): void {
+        this.logger.onQuery?.(queryType, query, params, timestamps, context)
     }
     /** Logs a query that ended, with its result; by default with onQueryResult of the logger */
-    protected logQueryResult(queryType: QueryType, query: string, params: any[], result: any, timestamps: { startedAt: bigint; endedAt: bigint }): void {
-        this.logger.onQueryResult?.(queryType, query, params, result, timestamps)
+    protected logQueryResult(
+        queryType: QueryType,
+        query: string,
+        params: readonly unknown[],
+        result: unknown,
+        timestamps: { startedAt: bigint; endedAt: bigint },
+        context: QueryContext,
+    ): void {
+        this.logger.onQueryResult?.(queryType, query, params, result, timestamps, context)
     }
     /** Logs a query that failed, with its error; by default with onQueryError of the logger */
-    protected logQueryError(queryType: QueryType, query: string, params: any[], error: any, timestamps: { startedAt: bigint; endedAt: bigint }): void {
+    protected logQueryError(
+        queryType: QueryType,
+        query: string,
+        params: readonly unknown[],
+        error: unknown,
+        timestamps: { startedAt: bigint; endedAt: bigint },
+        context: QueryContext,
+    ): void {
         // Called as a method of the logger: a logger that is an instance of a class keeps its this
-        this.logger.onQueryError?.(queryType, query, params, error, timestamps)
+        this.logger.onQueryError?.(queryType, query, params, error, timestamps, context)
     }
 }
 

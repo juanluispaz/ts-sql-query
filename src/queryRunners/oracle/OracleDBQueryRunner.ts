@@ -25,10 +25,9 @@ import { decimalsOfSqlDataType, exactDecimalTextWithDecimals } from '../../value
 import { isPlainTemporalClass } from '../plainTemporalValues.js'
 import { isInstantClass, isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { oracleDateParam } from './oracleParamMetadata.js'
-import { getQueryContext, type QueryContext, type QueryParamContext } from '../QueryContext.js'
-import { existingParamContextOf, existingQueryContextOf } from '../QueryContextImpl.js'
+import type { QueryContext, QueryParamContext } from '../QueryContext.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
-import { isObjectLike } from '../../objects/plainObjects.js'
+import { isObjectLike, propertyOf } from '../../objects/plainObjects.js'
 
 /** The options of OracleDBQueryRunner */
 export interface OracleDBQueryRunnerConfig {
@@ -97,8 +96,8 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         return fn(this.connection)
     }
 
-    protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
-        const rejected = rejectSessionNotInDatabaseZone(this.sessionTimeZone, params)
+    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
+        const rejected = rejectSessionNotInDatabaseZone(this.sessionTimeZone, context)
         if (rejected) {
             return rejected
         }
@@ -107,9 +106,9 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
             autoCommit: this.autoCommit(),
             // Every row, whatever oracledb.maxRows says
             maxRows: 0,
-            fetchTypeHandler: this.fetchTypeHandlerFor(query, params),
+            fetchTypeHandler: this.fetchTypeHandlerFor(context),
         }
-        const binds = this.bindParams(params)
+        const binds = this.bindParams(params, context)
         return this.connection.execute(withBindsComment(query, binds, params.length), binds, options).then(rowsOf)
     }
     /**
@@ -128,8 +127,8 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
      * - a CLOB or an NCLOB is fetched as text, and a BLOB as a Buffer, not as a Lob to read;
      * - every other column as oracledb gives its type.
      */
-    protected fetchTypeHandlerFor(query: string, params: any[]): (metadata: Metadata<any>, rowsetMetaData: ReadonlyArray<Metadata<any>>) => FetchTypeResponse {
-        const columns = getQueryContext(query, params).resultColumns
+    protected fetchTypeHandlerFor(context: QueryContext): (metadata: Metadata<any>, rowsetMetaData: ReadonlyArray<Metadata<any>>) => FetchTypeResponse {
+        const columns = context.resultColumns
         let unnamed = false
         let unnamedDecimals: number | undefined
         // The columns read as text, by name, with the decimals their SQL data type says
@@ -162,35 +161,35 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
             return oracleFetchTypeHandler(metadata)
         }
     }
-    protected executeMutation(query: string, params: any[]): Promise<number> {
-        const rejected = rejectSessionNotInDatabaseZone(this.sessionTimeZone, params)
+    protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
+        const rejected = rejectSessionNotInDatabaseZone(this.sessionTimeZone, context)
         if (rejected) {
             return rejected
         }
-        const binds = this.bindParams(params)
+        const binds = this.bindParams(params, context)
         const executed = this.connection.execute(withBindsComment(query, binds, params.length), binds, { autoCommit: this.autoCommit() })
         // A multi-row INSERT is executed as an anonymous PL/SQL block, for
         // which Oracle doesn't populate rowsAffected; the SqlBuilder recorded
         // the affected-row count instead (see OracleSqlBuilder._buildInsertMultiple).
-        const forced = this.getForcedAffectedRowCount(params)
+        const forced = this.getForcedAffectedRowCount(context)
         if (forced !== undefined) {
             return executed.then(() => forced)
         }
         return executed.then(rowsAffectedOf)
     }
-    protected override executeMutationReturning(query: string, params: any[]): Promise<any[]> {
-        const rejected = rejectSessionNotInDatabaseZone(this.sessionTimeZone, params)
+    protected override executeMutationReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
+        const rejected = rejectSessionNotInDatabaseZone(this.sessionTimeZone, context)
         if (rejected) {
             return rejected
         }
-        const binds = this.bindParams(params, true)
+        const binds = this.bindParams(params, context, true)
         return this.connection.execute(withBindsComment(query, binds, params.length), binds, { autoCommit: this.autoCommit() }).then((result) => {
             const outBinds = result.outBinds
             if (!hasLobs(outBinds)) {
                 // The usual case: nothing to read, no promise nor copy of the OUT binds
-                return this.processOutBinds(params, outBinds)
+                return this.processOutBinds(params, context, outBinds)
             }
-            return readLobsOfOutBinds(outBinds).then((read) => this.processOutBinds(params, read))
+            return readLobsOfOutBinds(outBinds).then((read) => this.processOutBinds(params, context, read))
         })
     }
     /**
@@ -198,12 +197,12 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
      * that OracleConnection hands as 1 or 0, is bound as a BOOLEAN (a NUMBER is refused for a BOOLEAN
      * parameter with PLS-00306).
      */
-    protected override executeProcedure(query: string, params: any[]): Promise<void> {
-        const rejected = rejectSessionNotInDatabaseZone(this.sessionTimeZone, params)
+    protected override executeProcedure(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
+        const rejected = rejectSessionNotInDatabaseZone(this.sessionTimeZone, context)
         if (rejected) {
             return rejected
         }
-        const binds = this.bindParams(params, false, true)
+        const binds = this.bindParams(params, context, false, true)
         return this.connection.execute(withBindsComment(query, binds, params.length), binds, { autoCommit: this.autoCommit() }).then(nothing)
     }
     /**
@@ -216,18 +215,18 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
      * descriptor (isOracleObjectValueParam); any other parameter, like one of SQL written by hand, goes as it is, also a
      * descriptor of oracledb. The params of the query are not changed.
      */
-    protected bindParams(params: any[], resolveOutBinds: boolean = false, procedure: boolean = false): Record<string, any> {
+    protected bindParams(params: readonly unknown[], context: QueryContext, resolveOutBinds: boolean = false, procedure: boolean = false): Record<string, any> {
         const driverTypeOf = this.config?.driverTypeOf
         // With booleanStorage 'boolean' (Oracle 23ai) a boolean is bound as a BOOLEAN, as in a procedure
-        const nativeBoolean = existingQueryContextOf(params)?.connectionConfiguration?.booleanStorage === 'boolean'
+        const nativeBoolean = context.connectionConfiguration?.booleanStorage === 'boolean'
         const result: Record<string, any> = {}
         // oracledb writes a date or a timestamp with the zone the process has when it binds
         const processInUtc = isProcessInUtc()
         for (let i = 0, length = params.length; i < length; i++) {
             const value = params[i]
-            const param = existingParamContextOf(params, i)
+            const param = context.getParam(i)
             const requestedType = param?.requestedType
-            const outBind = resolveOutBinds && isOracleOutBindParam(params, i)
+            const outBind = resolveOutBinds && isOracleOutBindParam(params, context, i)
             const declaredBind = driverTypeOf && param ? driverTypeOf(param, outBind ? undefined : value) : undefined
             const declared = isOracleDBBindType(declaredBind) ? declaredBind.type : declaredBind
             if (outBind) {
@@ -266,13 +265,15 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
                     lengthBytes ??
                     this.config?.returningMaxSize ??
                     defaultReturningMaxSize
+                // The bind descriptor of oracledb the OUT bind is (addOutParam, or one written by hand)
+                const descriptor = isObjectLike(value) ? value : {}
                 if (dbType === undefined || (dbType === oracleDb.DB_TYPE_NUMBER && declared === undefined)) {
                     // Without a type, oracledb returns an OUT value as a string; a number, with all its digits
-                    result[i] = { ...value, maxSize }
+                    result[i] = { ...descriptor, maxSize }
                 } else if (dbType === oracleDb.DB_TYPE_TIMESTAMP_TZ && declared === undefined) {
-                    result[i] = { ...value, type: dbType }
+                    result[i] = { ...descriptor, type: dbType }
                 } else {
-                    result[i] = { ...value, type: dbType, maxSize }
+                    result[i] = { ...descriptor, type: dbType, maxSize }
                 }
                 continue
             }
@@ -295,7 +296,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
             // A localDateTime or a localTime of a database outside UTC goes as a TIMESTAMP WITH LOCAL TIME ZONE, which
             // Oracle converts with its session (the zone of the database); oracledb writes it from the UTC of the Date
             // and the offset of DBTIMEZONE, whatever the zone of the process (NJS-201 when DBTIMEZONE is a region)
-            if (value instanceof Date && !isNaN(value.getTime()) && isOracleZonedParam(params, i)) {
+            if (value instanceof Date && !isNaN(value.getTime()) && isOracleZonedParam(context, i)) {
                 result[i] = { val: value, type: oracleDb.DB_TYPE_TIMESTAMP_LTZ }
                 continue
             }
@@ -305,7 +306,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
                 continue
             }
             // A Temporal value without zone is bound as its text, which its placeholder converts (see oraclePlaceholder)
-            const plain = oraclePlainTemporalFormOfParam(params, i, value)
+            const plain = oraclePlainTemporalFormOfParam(context, i, value)
             if (plain) {
                 result[i] = plain.text
                 continue
@@ -332,7 +333,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
                     continue
                 }
             }
-            result[i] = isOracleObjectValueParam(params, i, value) ? { val: value } : value
+            result[i] = isOracleObjectValueParam(context, i, value) ? { val: value } : value
         }
         return result
     }
@@ -363,19 +364,19 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
     protected override isForUseInTransaction(): boolean {
         return !!this.config?.forUseInTransaction
     }
-    protected override doSetTransaction(sql: string, _opts: BeginTransactionOpts): Promise<void> {
+    protected override doSetTransaction(sql: string, _opts: BeginTransactionOpts, _context: QueryContext): Promise<void> {
         // SET TRANSACTION opens the transaction it configures, so it must not be committed
         return this.connection.execute(sql, [], { autoCommit: false }).then(nothing)
     }
-    protected beginTransactionInTheDriver(_opts: BeginTransactionOpts): Promise<void> {
+    protected beginTransactionInTheDriver(_opts: BeginTransactionOpts, _context: QueryContext): Promise<void> {
         // Oracle begins the transaction by itself with the first statement; the level and the access mode, when given,
         // are set by the query doSetTransaction executes
         return this.createResolvedPromise(undefined)
     }
-    protected doCommit(_opts: CommitOpts): Promise<void> {
+    protected doCommit(_opts: CommitOpts, _context: QueryContext): Promise<void> {
         return this.connection.commit()
     }
-    protected doRollback(_opts: RollbackOpts): Promise<void> {
+    protected doRollback(_opts: RollbackOpts, _context: QueryContext): Promise<void> {
         return this.connection.rollback()
     }
     protected override validateInTransaction(): boolean {
@@ -384,17 +385,17 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         // commit or roll back
         return !!this.config?.forUseInTransaction
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.OracleDBQueryRunner(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.OracleDBQueryRunner(params, value, type, context)
     }
-    override addOutParam(params: any[], name: string, type: DataTypeName | DataTypeClass | undefined): string {
-        return oracleOutParam(params, name, type)
+    override addOutParam(params: unknown[], name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return oracleOutParam(params, name, type, context)
     }
     /**
      * The rows of a returning from the OUT binds oracledb gives, keyed by the index of each param; no rows without OUT
      * binds
      */
-    protected processOutBinds(params: any[], outBinds: any): any[] {
+    protected processOutBinds(params: readonly unknown[], context: QueryContext, outBinds: unknown): any[] {
         if (!outBinds) {
             return []
         }
@@ -409,15 +410,15 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         const rows: any[][] = []
         let current: any[] = []
         rows.push(current)
-        const queryContext = existingQueryContextOf(params)
         for (let i = 0, length = params.length; i < length; i++) {
             const param = params[i]
-            if (!param || typeof param !== 'object' || !isOracleOutBindParam(params, i)) {
+            if (!isObjectLike(param) || !isOracleOutBindParam(params, context, i)) {
                 continue
             }
-            const name: string = param.as || ''
-            let value = outBinds[i]
-            const decimals = decimalsOfOutBind(queryContext, name)
+            const as = propertyOf(param, 'as')
+            const name = typeof as === 'string' ? as : ''
+            let value = propertyOf(outBinds, String(i))
+            const decimals = decimalsOfOutBind(context, name)
             if (decimals !== undefined) {
                 if (Array.isArray(value)) {
                     for (let j = 0, length2 = value.length; j < length2; j++) {

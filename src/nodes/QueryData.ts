@@ -1,5 +1,6 @@
 import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { SqlPart } from './queryPart.js'
+import type { QueryContext } from '../queryRunners/QueryContext.js'
 
 /**
  * The data of a query: what a statement keeps, which its SQL builder reads. The query the user holds is a facade over
@@ -20,6 +21,11 @@ export abstract class QueryData extends SqlPart {
      * until then `noParamsWritten`
      */
     params: any[]
+    /**
+     * The context of the query its SQL was written with: what the construction of the SQL wrote of its parameters, for
+     * each execution (created with the params)
+     */
+    queryContext: QueryContext | undefined
     withsGenerated: boolean
 
     constructor(sqlBuilder: SqlBuilder) {
@@ -29,6 +35,7 @@ export abstract class QueryData extends SqlPart {
         this.projectOptionalValuesAsNullable = undefined
         this.query = ''
         this.params = noParamsWritten
+        this.queryContext = undefined
         this.withsGenerated = false
     }
 

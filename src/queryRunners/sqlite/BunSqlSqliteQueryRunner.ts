@@ -1,5 +1,6 @@
 /// <reference types="bun-types" preserve="true" />
 import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
+import type { QueryContext } from '../QueryContext.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { AbstractBunSqlQueryRunner } from '../AbstractBunSqlQueryRunner.js'
 import { countOf } from '../AbstractReservingSqlQueryRunner.js'
@@ -31,7 +32,7 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
     override execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {
         return fn(this.transaction || this.connection)
     }
-    protected override executeBeginTransactionQuery(query: string, params: any[]): Promise<number> {
+    protected override executeBeginTransactionQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
         if (this.givenConnection === 'transaction') {
             return this.createRejectedPromise(
                 new TsSqlProcessingError(
@@ -42,24 +43,24 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
         }
         return this.connection.unsafe(query, params).then(countOf)
     }
-    protected override executeCommitQuery(query: string, params: any[]): Promise<number> {
+    protected override executeCommitQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
         return this.connection.unsafe(query, params).then(countOf)
     }
-    protected override executeRollbackQuery(query: string, params: any[]): Promise<number> {
+    protected override executeRollbackQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
         return this.connection.unsafe(query, params).then(countOf)
     }
-    protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {
-        if (this.containsInsertReturningClause(query, params)) {
-            return super.executeInsertReturningLastInsertedId(query, params)
+    protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+        if (this.containsInsertReturningClause(query, context)) {
+            return super.executeInsertReturningLastInsertedId(query, params, context)
         }
 
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
-            this.getSql().unsafe(query, this.driverParams(params)).then(insertIdOf, this.statementOfTheTransactionFailed)
+            this.getSql().unsafe(query, this.driverParams(params, context)).then(insertIdOf, this.statementOfTheTransactionFailed)
         )
     }
-    override addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.BunSqlSqliteQueryRunner(params, value, type)
+    override addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.BunSqlSqliteQueryRunner(params, value, type, context)
     }
     override getErrorReason(error: unknown): TsSqlErrorReason {
         return BunSqlSqliteQueryRunner.getErrorReason(error)

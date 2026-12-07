@@ -67,13 +67,13 @@ export interface SelectCustomization<SCOPE extends HasSource<any>> {
     /** When the select is used as a view of a `with` (`forUseInQueryAs`), raw SQL after its closing parenthesis */
     afterWithQuery?: RawFragment<SCOPE[typeof source]>
     /**
-     * A name for the execution of the query: a query runner reads it as `getQueryContext(query, params).executionName`.
+     * A name for the execution of the query: a query runner reads it in the context of the query, `context.executionName`.
      * It doesn't change the SQL
      */
     queryExecutionName?: string
     /**
      * Any data for the execution of the query: a query runner reads it as
-     * `getQueryContext(query, params).executionMetadata`. It doesn't change the SQL
+     * `context.executionMetadata`. It doesn't change the SQL
      */
     queryExecutionMetadata?: any
 }
@@ -89,13 +89,13 @@ export interface CompoundSelectCustomization<SCOPE extends HasSource<any>> {
     /** When the select is used as a view of a `with` (`forUseInQueryAs`), raw SQL after its closing parenthesis */
     afterWithQuery?: RawFragment<SCOPE[typeof source]>
     /**
-     * A name for the execution of the query: a query runner reads it as `getQueryContext(query, params).executionName`.
+     * A name for the execution of the query: a query runner reads it in the context of the query, `context.executionName`.
      * It doesn't change the SQL
      */
     queryExecutionName?: string
     /**
      * Any data for the execution of the query: a query runner reads it as
-     * `getQueryContext(query, params).executionMetadata`. It doesn't change the SQL
+     * `context.executionMetadata`. It doesn't change the SQL
      */
     queryExecutionMetadata?: any
 }

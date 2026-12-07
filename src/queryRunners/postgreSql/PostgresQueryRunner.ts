@@ -1,9 +1,11 @@
 import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
+import type { QueryContext, QueryParamContext } from '../QueryContext.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { AbstractReservingSqlQueryRunner, countOf, resultItself } from '../AbstractReservingSqlQueryRunner.js'
 import { PostgresTransactionOutcome, checkPostgresCommit } from './postgresTransactionOutcome.js'
 import type { BeginTransactionOpts, DatabaseType } from '../QueryRunner.js'
+import type postgres from 'postgres'
 import type { Sql, ReservedSql, TransactionSql, Parameter } from 'postgres'
 import { getPostgresJsErrorReason, isPostgresJsError } from './errorMappers/PostgresJsErrorMapper.js'
 import { plainTemporalResultColumns } from '../plainTemporalValues.js'
@@ -11,10 +13,8 @@ import { isPostgreSqlZonedParam, postgreSqlDriverParams, postgreSqlParamType, po
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { isProcessInUtc, rejectSessionNotInDatabaseZone, type SessionTimeZone } from '../processTimeZone.js'
 import { postgreSqlOptionsTimeZone } from './postgreSqlSessionTimeZone.js'
-import { existingParamContextOf } from '../QueryContextImpl.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
-import type { QueryParamContext } from '../QueryContext.js'
 import { isObjectLike } from '../../objects/plainObjects.js'
 import { postgresJsSettingSent } from './postgresJsSettings.js'
 
@@ -62,17 +62,19 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, Tr
      * The params as they are given to postgres.js: a parameter driverTypeOf gives a type is sent with it, and one whose type the database must receive (forceTypeCast) with the oid of its PostgreSQL
      * type, so the SQL needs no cast; the other params go untyped. A localDateTime or a localTime of a database outside
      * UTC goes as a timestamptz, whatever type is declared for it. A date or time goes as the text of
-     * postgreSqlDriverParams. The params of the query are not changed.
+     * postgreSqlDriverParams. The params of the query are not changed: postgres.js only reads them, and its types declare
+     * the values of its own types, which the values of the params are (or the values of a type the user registered in
+     * postgres.js)
      */
-    private driverParams(sql: Sql | TransactionSql | ReservedSql, params: any[]): any[] {
+    private driverParams(sql: Sql | TransactionSql | ReservedSql, params: readonly unknown[], context: QueryContext): postgres.ParameterOrJSON<never>[] {
         const driverTypeOf = this.config?.driverTypeOf
-        const values = postgreSqlDriverParams(params)
-        let result: any[] | undefined = values === params ? undefined : values
+        const values = postgreSqlDriverParams(params, context)
+        let result: unknown[] | undefined = values === params ? undefined : values
         for (let i = 0, length = params.length; i < length; i++) {
             const value = values[i]
-            const param = existingParamContextOf(params, i)
+            const param = context.getParam(i)
             // A value of a database outside UTC goes as a timestamptz, whatever type is declared for it
-            const zoned = isPostgreSqlZonedParam(params, i)
+            const zoned = isPostgreSqlZonedParam(context, i)
             const declared = !zoned && driverTypeOf && param ? driverTypeOf(param, value) : undefined
             let typed: Parameter<any> | undefined
             if (typeof declared === 'number') {
@@ -82,7 +84,7 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, Tr
             } else if (param?.forceTypeCast || zoned) {
                 // The oid of its SQL data type, when it has a fixed one, or the one of its type. A text typed as a json or
                 // a jsonb would be serialized by postgres.js as a JSON string, not as the document it is
-                let ofSqlDataType = zoned ? undefined : postgreSqlParamTypeOfSqlDataType(params, i)?.oid
+                let ofSqlDataType = zoned ? undefined : postgreSqlParamTypeOfSqlDataType(context, i)?.oid
                 if ((ofSqlDataType === 114 || ofSqlDataType === 3802) && typeof value === 'string') {
                     ofSqlDataType = undefined
                 }
@@ -98,9 +100,9 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, Tr
                 result[i] = typed
             }
         }
-        return result ?? params
+        return (result ?? values) as postgres.ParameterOrJSON<never>[]
     }
-    private executeUnsafe<RESULT>(query: string, params: any[], getResult: (result: any) => RESULT): Promise<RESULT> {
+    private executeUnsafe<RESULT>(query: string, params: readonly unknown[], context: QueryContext, getResult: (result: any) => RESULT): Promise<RESULT> {
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
             return rejected
@@ -108,12 +110,12 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, Tr
         const sql = this.getSql()
         let driverParams
         try {
-            driverParams = this.driverParams(sql, params)
+            driverParams = this.driverParams(sql, params, context)
         } catch (error) {
             // driverTypeOf failed: nothing was sent
             return this.createRejectedPromise(error)
         }
-        const plainTemporalColumns = plainTemporalResultColumns(params)
+        const plainTemporalColumns = plainTemporalResultColumns(context)
         if (plainTemporalColumns) {
             // A query with a Temporal value without zone among its result columns is read as the text of each value
             // (raw), which keeps all the digits of its fraction of a second: the parser of each column gives the
@@ -126,11 +128,11 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, Tr
         // then is called to ensure the query is executed
         return sql.unsafe(query, driverParams).then(getResult, this.statementOfTheTransactionFailed)
     }
-    protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
-        return rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) || this.executeUnsafe(query, params, resultItself)
+    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
+        return rejectSessionNotInDatabaseZone(this.sessionTimeZone, context) || this.executeUnsafe(query, params, context, resultItself)
     }
-    protected executeMutation(query: string, params: any[]): Promise<number> {
-        return rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) || this.executeUnsafe(query, params, countOf)
+    protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
+        return rejectSessionNotInDatabaseZone(this.sessionTimeZone, context) || this.executeUnsafe(query, params, context, countOf)
     }
     protected override checkCommit(command: unknown): void {
         checkPostgresCommit(this.transactionOutcome, command)
@@ -142,8 +144,8 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, Tr
     protected override isOtherTransactionBegun(): boolean {
         return !!this.lowLevelTransaction
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.PostgresQueryRunner(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.PostgresQueryRunner(params, value, type, context)
     }
     protected driverName(): string {
         return 'postgres.js'

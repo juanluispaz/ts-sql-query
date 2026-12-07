@@ -1,6 +1,7 @@
 import type { QueryColumns, SqlBuilder, FlatQueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import { flattenQueryColumns, isUsableValue, isUsableValueSource } from '../tables/queryColumns.js'
-import { paramsForExecution, QueryParamContextImpl, queryContextOf } from '../queryRunners/QueryContextImpl.js'
+import { libraryQueryContextOf, QueryContextImpl, QueryParamContextImpl } from '../queryRunners/QueryContextImpl.js'
+import type { QueryContext } from '../queryRunners/QueryContext.js'
 import type { QueryResultColumn, QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { classOf, unadaptedClassOf, sqlDataTypeOf, typeAdapterOf } from '../nodes/adaptedTypeClass.js'
@@ -127,28 +128,27 @@ function resultColumnOf(
 }
 
 /**
- * The params of one execution of the query: a copy of its params with the context of the query, where the query runner
- * reads where it was executed, the name and metadata the user gave it, the columns of its result, and the
- * configuration of the connection. The query is executed with these params.
+ * The context of one execution of the query, built from the context of its construction (`built`, none for a statement
+ * of a transaction): where it was executed, the name and metadata the user gave it, the columns of its result, and the
+ * configuration of the connection. The query is executed with its params and this context.
  */
-export function executionParamsOf<PARAMS extends any[]>(
+export function executionContextOf(
     source: Error,
-    params: PARAMS,
+    built: QueryContext | undefined,
     sqlBuilder: SqlBuilder,
     resultColumns: readonly QueryResultColumn[],
     queryMetadata?: { queryExecutionName?: string; queryExecutionMetadata?: any },
     isSelectPageCountQuery?: boolean,
-): PARAMS {
+): QueryContextImpl {
     sqlBuilder._checkConnectionConfiguration()
-    const executionParams = paramsForExecution(params) as PARAMS
-    const queryContext = queryContextOf(executionParams)
+    const queryContext = new QueryContextImpl(built ? libraryQueryContextOf(built) : undefined)
     queryContext.executionSource = source
     queryContext.resultColumns = resultColumns
     queryContext.connectionConfiguration = sqlBuilder.connectionConfiguration
     queryContext.executionName = queryMetadata?.queryExecutionName
     queryContext.executionMetadata = queryMetadata?.queryExecutionMetadata
     queryContext.isSelectPageCount = !!isSelectPageCountQuery
-    return executionParams
+    return queryContext
 }
 
 type OneRowQueryType = 'selectOneRow' | 'insertReturningOneRow' | 'updateReturningOneRow' | 'deleteReturningOneRow'
@@ -175,7 +175,7 @@ export function rejectExecution(data: QueryData, source: QueryExecutionSource, e
 export function executeOneRow(
     data: QueryData,
     source: QueryExecutionSource,
-    executionParams: any[],
+    context: QueryContext,
     oneColumn: boolean | undefined,
     oneColumnQueryType: OneColumnOneRowQueryType,
     rowQueryType: OneRowQueryType,
@@ -183,7 +183,7 @@ export function executeOneRow(
 ): Promise<any> {
     if (oneColumn) {
         return data.sqlBuilder.queryRunner
-            .executeQuery(oneColumnQueryType, data.query, executionParams)
+            .executeQuery(oneColumnQueryType, data.query, data.params, context)
             .then((value) => {
                 const valueSource = data.columns!['result']!
                 if (!isValueSource(valueSource)) {
@@ -205,7 +205,7 @@ export function executeOneRow(
             })
     }
     return data.sqlBuilder.queryRunner
-        .executeQuery(rowQueryType, data.query, executionParams)
+        .executeQuery(rowQueryType, data.query, data.params, context)
         .then((row) => {
             if (row) {
                 return transformRow(data, row, ++readNumber)
@@ -224,14 +224,14 @@ export function executeOneRow(
 export function executeManyRows(
     data: QueryData,
     source: QueryExecutionSource,
-    executionParams: any[],
+    context: QueryContext,
     oneColumn: boolean | undefined,
     oneColumnQueryType: OneColumnManyRowsQueryType,
     rowsQueryType: ManyRowsQueryType,
 ): Promise<any[]> {
     if (oneColumn) {
         return data.sqlBuilder.queryRunner
-            .executeQuery(oneColumnQueryType, data.query, executionParams)
+            .executeQuery(oneColumnQueryType, data.query, data.params, context)
             .then((values) => {
                 const valueSource = data.columns!['result']!
                 if (!isValueSource(valueSource)) {
@@ -258,7 +258,7 @@ export function executeManyRows(
             })
     }
     return data.sqlBuilder.queryRunner
-        .executeQuery(rowsQueryType, data.query, executionParams)
+        .executeQuery(rowsQueryType, data.query, data.params, context)
         .then((rows) => {
             const read = ++readNumber
             const length = rows.length

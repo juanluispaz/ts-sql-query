@@ -1,11 +1,16 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
+import type { QueryContext } from './QueryContext.js'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
 import { getGivenSqlConnection, type GivenSqlConnection } from './givenSqlConnection.js'
 import type { BeginTransactionOpts, QueryRunner } from './QueryRunner.js'
 
-/** What the query runner uses of a `Sql` of the driver: a statement with its params, as the SQL is written */
+/**
+ * What the query runner uses of a `Sql` of the driver: a statement with its params, as the SQL is written. The params
+ * are only read by the driver (postgres.js and Bun SQL keep them in the query they build): the ones of the query, shared
+ * by its executions, are given as they are
+ */
 export interface UnsafeSql {
-    unsafe(query: string, params?: any[]): Promise<any>
+    unsafe(query: string, params?: readonly unknown[]): Promise<any>
 }
 
 /** What the query runner uses of the `Sql` it was created with: it reserves a connection of the pool */
@@ -84,7 +89,7 @@ export abstract class AbstractReservingSqlQueryRunner<
     protected isOtherTransactionBegun(): boolean {
         return !!this.transaction || !!this.lowLevelTransaction
     }
-    protected override executeBeginTransactionQuery(query: string, params: any[]): Promise<number> {
+    protected override executeBeginTransactionQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
         return this.reserveForTransaction().then((reserved) => {
             return reserved.unsafe(query, params).then(
                 (result) => {
@@ -109,7 +114,7 @@ export abstract class AbstractReservingSqlQueryRunner<
             )
         })
     }
-    protected override executeCommitQuery(query: string, params: any[]): Promise<number> {
+    protected override executeCommitQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
         const transaction = this.lowLevelTransaction
         if (!transaction) {
             return this.createRejectedPromise(
@@ -125,7 +130,7 @@ export abstract class AbstractReservingSqlQueryRunner<
             return result.count
         })
     }
-    protected override executeRollbackQuery(query: string, params: any[]): Promise<number> {
+    protected override executeRollbackQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
         const transaction = this.lowLevelTransaction
         if (!transaction) {
             return this.createRejectedPromise(
@@ -182,9 +187,14 @@ export abstract class AbstractReservingSqlQueryRunner<
     override get executeInTransactionCallsBeginAndCommit(): boolean {
         return !this.driverBeginsTheTransaction()
     }
-    override executeInTransaction<T>(fn: () => Promise<T>, outermostQueryRunner: QueryRunner, opts: BeginTransactionOpts = []): Promise<T> {
+    override executeInTransaction<T>(
+        fn: () => Promise<T>,
+        outermostQueryRunner: QueryRunner,
+        opts: BeginTransactionOpts = [],
+        context: QueryContext,
+    ): Promise<T> {
         if (!this.driverBeginsTheTransaction()) {
-            return super.executeInTransaction(fn, outermostQueryRunner, opts)
+            return super.executeInTransaction(fn, outermostQueryRunner, opts, context)
         }
         if (this.transaction || this.lowLevelTransaction) {
             return this.createRejectedPromise(

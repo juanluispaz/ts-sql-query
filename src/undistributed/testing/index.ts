@@ -9,8 +9,9 @@
 export { impl } from '../../nodes/impl.js'
 
 // The context of a query and of its parameters: the runner tests that send SQL written by hand (QueryRunnerFunctions,
-// the Oracle binds and result types) set what a SQL builder would set, as no query built by a connection gives that SQL
-export { queryContextOf, queryParamContextOf } from '../../queryRunners/QueryContextImpl.js'
+// the Oracle binds and result types) create it and set what a SQL builder would set, as no query built by a connection
+// gives that SQL
+export { QueryContextImpl } from '../../queryRunners/QueryContextImpl.js'
 
 // The mapping of the SQLite engine every SQLite driver shares: SqliteDatabaseErrorMapper.synthetic.test.ts covers the
 // result codes and messages no in-memory database raises; through a runner each case would need the driver that gives

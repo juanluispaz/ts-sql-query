@@ -1,5 +1,6 @@
 /// <reference types="bun-types" preserve="true" />
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
+import type { QueryContext } from './QueryContext.js'
 import { assertDatabase } from './AbstractQueryRunner.js'
 import { ignoreReleaseFailure } from './AbstractPoolQueryRunner.js'
 import { AbstractReservingSqlQueryRunner, countOf, resultItself } from './AbstractReservingSqlQueryRunner.js'
@@ -46,21 +47,21 @@ export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQuer
         return this.transaction || this.lowLevelTransaction
     }
     /** The params as the driver receives them; the params of the query keep the value the connection handed */
-    protected driverParams(params: any[]): any[] {
+    protected driverParams(params: readonly unknown[], _context: QueryContext): readonly unknown[] {
         return params
     }
-    protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
+    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
         // then is called to ensure the query is executed
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
-            this.getSql().unsafe(query, this.driverParams(params)).then(resultItself, this.statementOfTheTransactionFailed)
+            this.getSql().unsafe(query, this.driverParams(params, context)).then(resultItself, this.statementOfTheTransactionFailed)
         )
     }
-    protected executeMutation(query: string, params: any[]): Promise<number> {
+    protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
         // then is called to ensure the query is executed
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
-            this.getSql().unsafe(query, this.driverParams(params)).then(countOf, this.statementOfTheTransactionFailed)
+            this.getSql().unsafe(query, this.driverParams(params, context)).then(countOf, this.statementOfTheTransactionFailed)
         )
     }
     protected driverName(): string {

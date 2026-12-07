@@ -32,7 +32,7 @@ them. The root of `src/` has no `.ts`: a file is in the folder of its concept, a
 | 3 | [`typeSystem/`](./typeSystem/) | The data types of the value sources as classes (`IntType`, the families the user extends), their methods, the gates of each position, the registry of data types, and the options of the Temporal methods (`temporalOptions/`) | [typeSystem/README.md](./typeSystem/README.md) |
 | 3 | [`nodes/`](./nodes/) | The run time of a value source: how it was made, how it is written in SQL and what it reaches; the creation and the recognition of each node, the builders of fragments, `Default`, the raw fragments and the protocol of the parts of a query | [nodes/README.md](./nodes/README.md) |
 | 3 | [`tables/`](./tables/) | `Table`, `View`, `Values`, what they are at run time, the `with`s, the columns of a `with` or a compound select, and the types of a source and of a column | [tables/README.md](./tables/README.md) |
-| 4 | [`queryRunners/`](./queryRunners/) | The `QueryRunner` interface, its bases, one runner per driver, the wrappers and mocks, the error mappers; the context of a query (`QueryContext`, `getQueryContext`) and what only the runners use: the rule of the parameters of each database, the zones, the isolation levels, the functions SQLite gets registered | [queryRunners/README.md](./queryRunners/README.md), and [queryRunners/CONTRACT.md](./queryRunners/CONTRACT.md) for what each runner sends and delivers per data type |
+| 4 | [`queryRunners/`](./queryRunners/) | The `QueryRunner` interface, its bases, one runner per driver, the wrappers and mocks, the error mappers; the context of a query (`QueryContext`, `createQueryContext`) and what only the runners use: the rule of the parameters of each database, the zones, the isolation levels, the functions SQLite gets registered | [queryRunners/README.md](./queryRunners/README.md), and [queryRunners/CONTRACT.md](./queryRunners/CONTRACT.md) for what each runner sends and delivers per data type |
 | 5 | [`sqlBuilders/`](./sqlBuilders/) | One SQL builder per dialect over `AbstractSqlBuilder`: writes the SQL text and fills the params; the contexts of a construction (`SqlBuildContext`, the context of the type adapters and the chain of a conversion) | [sqlBuilders/README.md](./sqlBuilders/README.md) |
 | 6 | [`complexProjections/`](./complexProjections/) | The types of nested projections, of left joins, `with`s and compound selects, the picking, and the two result shapes (optionals as `null` or as `undefined`) | [complexProjections/README.md](./complexProjections/README.md) |
 | 6 | [`expressions/`](./expressions/) | The interfaces the user sees for each state of a statement (`SelectExpression`, `ExecutableUpdate`, ...), the fragments and the dynamic definitions; only types | [expressions/README.md](./expressions/README.md); the classes that implement them in [queryBuilders/README.md](./queryBuilders/README.md) |
@@ -79,10 +79,11 @@ only through the `__UNSUPPORTED__/*` path.
    placeholder through `transformPlaceholder`:
    [CONTRACT §1 "Sending"](./queryRunners/CONTRACT.md#sending),
    [queryRunners, "A parameter, from `addParam` to the driver"](./queryRunners/README.md#a-parameter-from-addparam-to-the-driver).
-6. **The context of the execution.** `executionParamsOf` copies the params with a context of this execution (where it
-   was executed, the result columns, the configuration of the connection); the runner reads it with `getQueryContext`:
+6. **The context of the execution.** `executionContextOf` makes the context of this execution from the one of the
+   construction (where it was executed, the result columns, the configuration of the connection); the runner receives
+   it as the last argument of `executeQuery`, next to the params of the query, shared by its executions:
    [CONTRACT §4](./queryRunners/CONTRACT.md#4-the-context-of-the-query).
-7. **The runner executes.** `executeQuery(queryType, sql, params)` passes through the wrappers and the pool, picks the
+7. **The runner executes.** `executeQuery(queryType, sql, params, context)` passes through the wrappers and the pool, picks the
    primitive, gives the driver a copy of the params made as the driver needs them, and returns the rows keyed by
    column alias: [queryRunners, "Executing a query"](./queryRunners/README.md#executing-a-query),
    [CONTRACT §2.4 and §3.1](./queryRunners/CONTRACT.md#24-at-execution-what-each-runner-gives-its-driver).

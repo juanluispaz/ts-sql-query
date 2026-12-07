@@ -1,4 +1,5 @@
 import type { DatabaseType } from '../QueryRunner.js'
+import type { QueryContext } from '../QueryContext.js'
 import type { ClientBase, CustomTypesConfig, QueryResult } from 'pg'
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
 import { PostgresTransactionOutcome, checkPostgresCommit } from './postgresTransactionOutcome.js'
@@ -6,7 +7,7 @@ import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getPgErrorReason, isPgError } from './errorMappers/PgErrorMapper.js'
-import { queryRunnerParamBindings } from '../queryRunnerParams.js'
+import { paramsReadByTheDriver, queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { parseUtcDateTimeTextOrKeepIt } from './postgreSqlDateTimeText.js'
 import { pgSessionTimeZone, requirePgTextMode } from './pgConfiguration.js'
 import { rejectSessionNotInDatabaseZone, type SessionTimeZone } from '../processTimeZone.js'
@@ -68,30 +69,30 @@ export class PgQueryRunner extends SqlTransactionQueryRunner {
         return fn(this.connection)
     }
 
-    protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
+    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
-            rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) ||
+            rejectSessionNotInDatabaseZone(this.sessionTimeZone, context) ||
             this.connection
                 .query({
                     text: query,
-                    values: postgreSqlDriverParams(params),
-                    types: plainTemporalResultColumns(params) ? this.plainTemporalTypes : this.types,
+                    values: postgreSqlDriverParams(params, context),
+                    types: plainTemporalResultColumns(context) ? this.plainTemporalTypes : this.types,
                 })
                 .then(rowsOf, this.statementOfTheTransactionFailed)
         )
     }
-    protected executeMutation(query: string, params: any[]): Promise<number> {
+    protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
-            rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) ||
+            rejectSessionNotInDatabaseZone(this.sessionTimeZone, context) ||
             this.connection
-                .query({ text: query, values: postgreSqlDriverParams(params), types: this.types })
+                .query({ text: query, values: postgreSqlDriverParams(params, context), types: this.types })
                 .then(rowCountOf, this.statementOfTheTransactionFailed)
         )
     }
-    protected override executeCommitQuery(query: string, params: any[]): Promise<number> {
-        return this.connection.query(query, params).then((result) => {
+    protected override executeCommitQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
+        return this.connection.query(query, paramsReadByTheDriver(params)).then((result) => {
             checkPostgresCommit(this.transactionOutcome, result.command)
             return 0
         })
@@ -99,8 +100,8 @@ export class PgQueryRunner extends SqlTransactionQueryRunner {
     protected override isForUseInTransaction(): boolean {
         return !!this.config?.forUseInTransaction
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.PgQueryRunner(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.PgQueryRunner(params, value, type, context)
     }
     override get nestedTransactionsSupported(): boolean {
         return !!this.config?.allowNestedTransactions

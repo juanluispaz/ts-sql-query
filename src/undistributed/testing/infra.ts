@@ -13,8 +13,8 @@ import '../../typeSystem/registerDataTypes.js'
 export { impl } from '../../nodes/impl.js'
 
 // The context of a query and of its parameters: the runner tests send SQL written by hand, without a SQL builder that
-// fills the context a query runner reads, so test/runners/lib fills it as the SQL builder does
-export { queryContextOf, queryParamContextOf } from '../../queryRunners/QueryContextImpl.js'
+// fills the context a query runner reads, so test/runners/lib creates it and fills it as the SQL builder does
+export { QueryContextImpl } from '../../queryRunners/QueryContextImpl.js'
 
 // The class registered with a type name: test/runners/lib/params.ts gives the query runner the class of a type named
 // as the SQL builder does, including the names a test registers with registerDataType; no public API reads the registry

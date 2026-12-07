@@ -2,7 +2,7 @@ import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { exactDecimalDigitsOf, rejectExactDecimalParam } from '../../values/exactDecimalParams.js'
 import { durationSqlDataTypeOf, temporalFieldsOf, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { oracleDateParam, oracleOutBindParam, oracleZonedParam } from './oracleParamMetadata.js'
-import { existingParamContextOf, existingQueryContextOf } from '../QueryContextImpl.js'
+import type { QueryContext } from '../QueryContext.js'
 import { isUnconvertedValueOfUser } from '../queryRunnerParams.js'
 import { dateOfStoredTimesOf } from '../../values/temporal/temporalReference.js'
 import { pad } from '../../values/calendar.js'
@@ -127,14 +127,14 @@ export function oracleTemporalBind(
  * Whether the parameter at that index is an OUT bind: one of a RETURNING that the library added (oracleOutBindParam),
  * or, for a parameter that isn't a value of a data type of the user without a conversion (isUnconvertedValueOfUser), a
  * bind descriptor of oracledb with `dir: BIND_OUT` (3003), as oracledb reads it: one written by hand, or one of the
- * library in params a wrapper copied without their context
+ * library in a context the user implemented, which the library can't mark
  */
-export function isOracleOutBindParam(params: any[], index: number): boolean {
-    if (existingParamContextOf(params, index)?.getMetadata(oracleOutBindParam) === true) {
+export function isOracleOutBindParam(params: readonly unknown[], context: QueryContext, index: number): boolean {
+    if (context.getParam(index)?.getMetadata(oracleOutBindParam) === true) {
         return true
     }
     const value = params[index]
-    return isObjectLike(value) && value.dir === 3003 /*oracledb.BIND_OUT*/ && !isUnconvertedValueOfUser(params, index)
+    return isObjectLike(value) && 'dir' in value && value.dir === 3003 /*oracledb.BIND_OUT*/ && !isUnconvertedValueOfUser(context, index)
 }
 
 /**
@@ -143,13 +143,13 @@ export function isOracleOutBindParam(params: any[], index: number): boolean {
  * the user without a conversion (isUnconvertedValueOfUser), so oracledb never reads it (a JSON with `val`, `dir` or
  * `type`) as a descriptor. Any other object goes as it is, as oracledb reads it
  */
-export function isOracleObjectValueParam(params: any[], index: number, value: unknown): boolean {
-    return isObjectLike(value) && !(value instanceof Date) && !(value instanceof Uint8Array) && isUnconvertedValueOfUser(params, index)
+export function isOracleObjectValueParam(context: QueryContext, index: number, value: unknown): boolean {
+    return isObjectLike(value) && !(value instanceof Date) && !(value instanceof Uint8Array) && isUnconvertedValueOfUser(context, index)
 }
 
 /** Whether the parameter at that index is a localDateTime or a localTime of a database outside UTC (oracleZonedParam) */
-export function isOracleZonedParam(params: any[], index: number): boolean {
-    return existingParamContextOf(params, index)?.getMetadata(oracleZonedParam) === true
+export function isOracleZonedParam(context: QueryContext, index: number): boolean {
+    return context.getParam(index)?.getMetadata(oracleZonedParam) === true
 }
 
 /**
@@ -162,14 +162,13 @@ export function isOracleZonedParam(params: any[], index: number): boolean {
  * the times (dateOfStoredTimes, 1972-01-01 by default): `timestamp '1972-01-01 00:00:00' + (cast(:0 as timestamp) -
  * trunc(cast(:0 as timestamp)))`. A null, or any other parameter, keeps the bare placeholder.
  */
-export function oraclePlaceholder(placeholder: string, params: any[], index: number, value: unknown): string {
-    const plain = oraclePlainTemporalFormOfParam(params, index, value)
-    if (plain !== undefined && isInstantValue(value) && isOracleZonedParam(params, index)) {
+export function oraclePlaceholder(placeholder: string, context: QueryContext, index: number, value: unknown): string {
+    const plain = oraclePlainTemporalFormOfParam(context, index, value)
+    if (plain !== undefined && isInstantValue(value) && isOracleZonedParam(context, index)) {
         // An instant of a database outside UTC: the wall clock of its instant in UTC, converted to the wall clock of the
         // session (the zone of the database), the one a column without zone keeps and compares with
         const ofDate =
-            existingParamContextOf(params, index)?.getMetadata(oracleDateParam) === true &&
-            (value as { epochNanoseconds: bigint }).epochNanoseconds % 1_000_000_000n === 0n
+            context.getParam(index)?.getMetadata(oracleDateParam) === true && (value as { epochNanoseconds: bigint }).epochNanoseconds % 1_000_000_000n === 0n
         return (
             'cast(from_tz(' +
             plain.conversion +
@@ -211,18 +210,18 @@ export function oraclePlaceholder(placeholder: string, params: any[], index: num
     if (isDurationValue(value)) {
         // A duration is sent as its ISO 8601 text, converted to the interval of its column: of years to months when the
         // column says it, of days to seconds otherwise
-        return (isYearToMonthParam(params, index) ? 'to_yminterval(' : 'to_dsinterval(') + placeholder + ')'
+        return (isYearToMonthParam(context, index) ? 'to_yminterval(' : 'to_dsinterval(') + placeholder + ')'
     }
-    if (!(value instanceof Date) || !isOracleZonedParam(params, index)) {
+    if (!(value instanceof Date) || !isOracleZonedParam(context, index)) {
         return placeholder
     }
-    const param = existingParamContextOf(params, index)
+    const param = context.getParam(index)
     const ofDate = param?.getMetadata(oracleDateParam) === true && value.getUTCMilliseconds() === 0
     const cast = 'cast(' + placeholder + (ofDate ? ' as date)' : ' as timestamp)')
     if (temporalFieldsOf(param?.requestedType) === 'time') {
         // A localTime is kept on the date of the times, as in UTC: the time of the day of the wall clock, also as the
         // value of a column, so a time after midnight in the zone of the database isn't kept on another day
-        const date = dateOfStoredTimesOf(existingQueryContextOf(params)?.connectionConfiguration?.dateOfStoredTimes)
+        const date = dateOfStoredTimesOf(context.connectionConfiguration?.dateOfStoredTimes)
         return (ofDate ? "date '" + date + "'" : "timestamp '" + date + " 00:00:00'") + ' + (' + cast + ' - trunc(' + cast + '))'
     }
     if (param?.isValueForColumn === true) {
@@ -285,12 +284,12 @@ export function oraclePlainTemporalForm(
  * (see oraclePlaceholder)
  */
 export function oraclePlainTemporalFormOfParam(
-    params: any[],
+    context: QueryContext,
     index: number,
     value: unknown,
 ): { text: string; conversion: 'to_date' | 'to_timestamp'; format: string } | undefined {
-    const ofDate = existingParamContextOf(params, index)?.getMetadata(oracleDateParam) === true && !(isInstantValue(value) && isOracleZonedParam(params, index))
-    return oraclePlainTemporalForm(value, ofDate, dateOfStoredTimesOf(existingQueryContextOf(params)?.connectionConfiguration?.dateOfStoredTimes))
+    const ofDate = context.getParam(index)?.getMetadata(oracleDateParam) === true && !(isInstantValue(value) && isOracleZonedParam(context, index))
+    return oraclePlainTemporalForm(value, ofDate, dateOfStoredTimesOf(context.connectionConfiguration?.dateOfStoredTimes))
 }
 
 /** `YYYY-MM-DD AD`, or `YYYY-MM-DD BC` for a year before 1 (the year 0 is 1 BC) */
@@ -300,8 +299,8 @@ function oracleDateText(year: number, month: number, day: number): string {
 }
 
 /** Whether the parameter at that index is a duration of an interval of years to months (its requested SQL data type) */
-function isYearToMonthParam(params: any[], index: number): boolean {
-    const param = existingParamContextOf(params, index)
+function isYearToMonthParam(context: QueryContext, index: number): boolean {
+    const param = context.getParam(index)
     const sqlDataType = durationSqlDataTypeOf(param?.requestedSqlDataType, param?.requestedType)
     return sqlDataType?.family === 'interval' && sqlDataType.fields === 'year to month'
 }

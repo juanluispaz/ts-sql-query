@@ -1,4 +1,5 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } from '../QueryRunner.js'
+import type { QueryContext } from '../QueryContext.js'
 import type { Connection, QueryOptions } from 'mariadb'
 import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQueryRunner.js'
 import { TsSqlError } from '../../errors/TsSqlError.js'
@@ -109,26 +110,28 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         return fn(this.connection)
     }
 
-    protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
+    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
-            this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params)).catch(this.statementOfTheTransactionFailed)
+            this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params, context)).catch(this.statementOfTheTransactionFailed)
         )
     }
-    protected executeMutation(query: string, params: any[]): Promise<number> {
+    protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
-            this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params)).then(affectedRowsOf, this.statementOfTheTransactionFailed)
+            this.connection
+                .query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params, context))
+                .then(affectedRowsOf, this.statementOfTheTransactionFailed)
         )
     }
-    protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {
-        if (this.containsInsertReturningClause(query, params)) {
-            return super.executeInsertReturningLastInsertedId(query, params)
+    protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+        if (this.containsInsertReturningClause(query, context)) {
+            return super.executeInsertReturningLastInsertedId(query, params, context)
         }
 
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
-            this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params)).then(insertIdOf, this.statementOfTheTransactionFailed)
+            this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params, context)).then(insertIdOf, this.statementOfTheTransactionFailed)
         )
     }
     protected override isTransactionOpenInTheDatabase(error: unknown): boolean | undefined {
@@ -137,17 +140,17 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
     protected override isForUseInTransaction(): boolean {
         return !!this.config.forUseInTransaction
     }
-    protected beginTransactionInTheDriver(_opts: BeginTransactionOpts): Promise<void> {
+    protected beginTransactionInTheDriver(_opts: BeginTransactionOpts, _context: QueryContext): Promise<void> {
         return this.connection.beginTransaction()
     }
-    protected doCommit(_opts: CommitOpts): Promise<void> {
+    protected doCommit(_opts: CommitOpts, _context: QueryContext): Promise<void> {
         return this.connection.commit()
     }
-    protected doRollback(_opts: RollbackOpts): Promise<void> {
+    protected doRollback(_opts: RollbackOpts, _context: QueryContext): Promise<void> {
         return this.connection.rollback()
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.MariaDBQueryRunner(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.MariaDBQueryRunner(params, value, type, context)
     }
     override getErrorReason(error: unknown): TsSqlErrorReason {
         return MariaDBQueryRunner.getErrorReason(error, this.database)

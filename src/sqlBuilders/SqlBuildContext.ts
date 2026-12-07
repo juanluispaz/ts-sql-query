@@ -1,6 +1,6 @@
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
-import { queryContextOf, type QueryContextImpl } from '../queryRunners/QueryContextImpl.js'
+import { QueryContextImpl } from '../queryRunners/QueryContextImpl.js'
 import type { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 
@@ -76,7 +76,7 @@ export class SqlBuildContext {
         this.unique = 0
         this.generatedNames = undefined
         this.typeAdapterContext = undefined
-        this.queryContext = queryContextOf(params)
+        this.queryContext = new QueryContextImpl()
     }
 
     generateUnique(): number {

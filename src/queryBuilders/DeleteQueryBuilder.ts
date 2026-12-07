@@ -7,7 +7,7 @@ import type { DeleteCustomization } from '../expressions/delete.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource } from '../errors/TsSqlError.js'
 import {
     type QueryCopyConstructor,
-    executionParamsOf,
+    executionContextOf,
     resultColumnsOf,
     facadeConstructorOf,
     checkRowCount,
@@ -54,7 +54,9 @@ export class DeleteData extends MutationData {
             return this.query
         }
         this.generateWiths()
-        this.query = this.sqlBuilder._buildDelete(this, new SqlBuildContext((this.params = [])))
+        const context = new SqlBuildContext((this.params = []))
+        this.query = this.sqlBuilder._buildDelete(this, context)
+        this.queryContext = context.queryContext
         return this.query
     }
 
@@ -74,6 +76,7 @@ export class DeleteData extends MutationData {
         this.projectOptionalValuesAsNullable = source.projectOptionalValuesAsNullable
         this.query = ''
         this.params = noParamsWritten
+        this.queryContext = undefined
         this.withsGenerated = false
         this.table = source.table
         this.where = source.where
@@ -193,8 +196,8 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder<DeleteData>
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = executionParamsOf(source, this[impl].params, this[impl].sqlBuilder, [], this[impl].customization)
-            let result = this[impl].sqlBuilder.queryRunner.executeQuery('delete', this[impl].query, executionParams).catch((e: unknown) => {
+            const executionContext = executionContextOf(source, this[impl].queryContext, this[impl].sqlBuilder, [], this[impl].customization)
+            let result = this[impl].sqlBuilder.queryRunner.executeQuery('delete', this[impl].query, this[impl].params, executionContext).catch((e: unknown) => {
                 throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(e), e)
             })
             if (min !== undefined || max !== undefined) {
@@ -212,14 +215,14 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder<DeleteData>
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = executionParamsOf(
+            const executionContext = executionContextOf(
                 source,
-                this[impl].params,
+                this[impl].queryContext,
                 this[impl].sqlBuilder,
                 resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
                 this[impl].customization,
             )
-            return executeOneRow(this[impl], source, executionParams, this[impl].oneColumn, 'deleteReturningOneColumnOneRow', 'deleteReturningOneRow', false)
+            return executeOneRow(this[impl], source, executionContext, this[impl].oneColumn, 'deleteReturningOneColumnOneRow', 'deleteReturningOneRow', false)
         } catch (e) {
             return rejectExecution(this[impl], source, e)
         }
@@ -228,14 +231,14 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder<DeleteData>
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = executionParamsOf(
+            const executionContext = executionContextOf(
                 source,
-                this[impl].params,
+                this[impl].queryContext,
                 this[impl].sqlBuilder,
                 resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
                 this[impl].customization,
             )
-            return executeOneRow(this[impl], source, executionParams, this[impl].oneColumn, 'deleteReturningOneColumnOneRow', 'deleteReturningOneRow', true)
+            return executeOneRow(this[impl], source, executionContext, this[impl].oneColumn, 'deleteReturningOneColumnOneRow', 'deleteReturningOneRow', true)
         } catch (e) {
             return rejectExecution(this[impl], source, e)
         }
@@ -244,9 +247,9 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder<DeleteData>
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = executionParamsOf(
+            const executionContext = executionContextOf(
                 source,
-                this[impl].params,
+                this[impl].queryContext,
                 this[impl].sqlBuilder,
                 resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
                 this[impl].customization,
@@ -254,7 +257,7 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder<DeleteData>
             let result = executeManyRows(
                 this[impl],
                 source,
-                executionParams,
+                executionContext,
                 this[impl].oneColumn,
                 'deleteReturningOneColumnManyRows',
                 'deleteReturningManyRows',

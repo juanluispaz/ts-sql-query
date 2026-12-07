@@ -1,4 +1,5 @@
 import type { DatabaseType, QueryRunner } from '../QueryRunner.js'
+import type { QueryContext } from '../QueryContext.js'
 import type { Pool, PoolConnection } from 'mysql2'
 import { MySql2QueryRunner, type MySql2QueryRunnerConfig } from './MySql2QueryRunner.js'
 import { AbstractPoolQueryRunner, keepQueryRunnerOn, queryRunnerKeptOn } from '../AbstractPoolQueryRunner.js'
@@ -51,8 +52,8 @@ export class MySql2PoolQueryRunner extends AbstractPoolQueryRunner {
     override getCurrentNativeConnection(): PoolConnection | undefined {
         return super.getCurrentNativeConnection() as PoolConnection | undefined
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.MySql2PoolQueryRunner(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.MySql2PoolQueryRunner(params, value, type, context)
     }
     protected createQueryRunner(): Promise<QueryRunner> {
         return new Promise((resolve, reject) => {

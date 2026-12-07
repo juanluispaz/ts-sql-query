@@ -37,7 +37,7 @@ export class ConsoleLogQueryRunner<T extends QueryRunner> extends LoggingQueryRu
         this.timeGranularity = opts.timeGranularity ?? 'ms'
     }
 
-    protected override logQuery(queryType: QueryType, query: string, params: any[], timestamps: { startedAt: bigint }): void {
+    protected override logQuery(queryType: QueryType, query: string, params: readonly unknown[], timestamps: { startedAt: bigint }): void {
         const opts = this.opts
         const phase = opts.includeLogPhase ? ' (onQuery)' : ''
         const ts = opts.logTimestamps ? `[${formatDuration(timestamps.startedAt, this.timeGranularity)}] ` : ''
@@ -50,8 +50,8 @@ export class ConsoleLogQueryRunner<T extends QueryRunner> extends LoggingQueryRu
     protected override logQueryResult(
         queryType: QueryType,
         query: string,
-        params: any[],
-        result: any,
+        params: readonly unknown[],
+        result: unknown,
         timestamps: { startedAt: bigint; endedAt: bigint },
     ): void {
         if (!this.logEnd) {
@@ -73,7 +73,13 @@ export class ConsoleLogQueryRunner<T extends QueryRunner> extends LoggingQueryRu
             }
         }
     }
-    protected override logQueryError(queryType: QueryType, query: string, params: any[], error: any, timestamps: { startedAt: bigint; endedAt: bigint }): void {
+    protected override logQueryError(
+        queryType: QueryType,
+        query: string,
+        params: readonly unknown[],
+        error: unknown,
+        timestamps: { startedAt: bigint; endedAt: bigint },
+    ): void {
         if (!this.logEnd) {
             return
         }

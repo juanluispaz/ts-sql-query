@@ -89,12 +89,12 @@ the other databases.
    `INVALID_VALUE_TO_SEND_TO_DATABASE` carries the index of the parameter (`paramIndex`).
 2. Before calling `addParam`, the library keeps in the context of the query, for that parameter: its original type
    (declared in the library), the type requested for it, its `forceTypeCast`, and whether it is the value of a column
-   (`isValueForColumn`: inside the values of an insert or the set of an update). Then `addParam(params, value, type)`,
+   (`isValueForColumn`: inside the values of an insert or the set of an update). Then `addParam(params, value, type, context)`,
    with the requested type, pushes the value and returns the placeholder, which goes through the `transformPlaceholder` of the type adapter, still
    pointed at the parameter (`index`, `valueSentToDB`, `forceTypeCast` read-only).
 3. At execution the runner reads that context (§4) and builds what its driver receives (a copy of the params with
    some values written as the driver needs them, a typed bind, an OID, a type of the driver). The params array itself
-   is not changed.
+   is not changed: every execution of the query receives the same one.
 
 ### Reading
 
@@ -207,7 +207,7 @@ sent as it is, except that no runner lets the driver read a value of a data type
 a query the library builds, as something else than a value: on MySQL and MariaDB an array or a plain object goes as its
 JSON text, and on Oracle an object inside a bind descriptor of its own (§2.4). Such a value is a parameter whose context
 has a requested type of a family the connection converts nothing of. A parameter without that context (one of SQL
-written by hand with the query runner, or of params a wrapper copied, which loses the context) goes as it always went,
+written by hand with the query runner, or of a context the user implemented) goes as it always went,
 as the driver reads it: an array of mysql2 or mariadb is still the list of an `in (?)`, and an object with `dir` an OUT
 bind of oracledb.
 
@@ -265,8 +265,8 @@ casts). A `Date` reads well: its `toISOString()` shows the UTC digits (`2024-01-
   `test/runners/<db>/`), not through a mock.
 - A `MockQueryRunner` with `queryRunner: '<name>'` receives the SQL and params that runner builds; without a name,
   those of its database. It doesn't execute, so it never sees the adjustments of execution.
-- The params also carry the context of the query (§4) as a hidden property: a listing, a spread and `JSON.stringify`
-  don't include it.
+- The context of the query (§4) goes next to the params, as an argument of its own: a copy of the params (to log them,
+  to redact a value) changes nothing of what the runner sends or reads.
 
 ### 2.4 At execution: what each runner gives its driver
 
@@ -293,7 +293,7 @@ What the drivers of each database receive, as a copy of the params when a value 
   inside a descriptor of its own, `{ val: value }`, so oracledb never reads it (a JSON with `val`, `dir` or `type`) as a
   descriptor: `{ "val": "x" }` isn't sent as `'x'`, and `{ "dir": 3003 }` isn't an OUT bind. An OUT bind is one of a
   RETURNING the library adds (`addOutParam`), which its context marks, or, for a parameter without that context (SQL
-  written by hand, or params a wrapper copied), a descriptor with `dir: BIND_OUT`, as oracledb reads it; any other
+  written by hand), a descriptor with `dir: BIND_OUT`, as oracledb reads it; any other
   parameter without that context goes as it is. A valid `Date` of a temporal type is bound as `DB_TYPE_DATE` (a `localDate`, at 00:00 UTC
   of its UTC day; a `localTime` or `localDateTime` of whole seconds of a `DATE` column, marked by
   `OracleDateAsTimestampTypeAdapter`) or `DB_TYPE_TIMESTAMP` (a `localTime`, a `localDateTime`, also a marked one with
@@ -558,13 +558,15 @@ and `…Z` (JSON aggregates). pg and PGlite parse a `date` and a `timestamp` ins
 
 ## 4. The context of the query
 
-The library hangs on the params of a query the context of the query (`QueryContext`): what the query runner may read
-besides the SQL and the params. It travels with the params, as a hidden property (out of a listing, a spread and
-`JSON.stringify`), and is never sent. Each execution gets a copy of the params with a context of its own: what the
-construction wrote is the same, where it was executed is its own, so a query executed again before an execution ends
-doesn't change what the first reads. A query runner reads it with `getQueryContext(query, params)`, the only way to
-read it. The type is read-only, and all of it is optional information, so a runner must still work with params built
-by hand (an empty context).
+The context of the query (`QueryContext`) is what the query runner receives besides the SQL and the params: the last
+argument of `executeQuery`, of the statements of a transaction (the commit and the rollback of `executeInTransaction`
+receive the context of its begin), of `addParam` and `addOutParam`, and of the functions of an interceptor, a logger
+and a mock. A wrapper passes it on as it received it. It is never sent, and a copy of the params changes nothing of it.
+Each execution gets a context of its own and the same params, which no execution changes: what the construction wrote
+is the same, where it was executed is its own, so a query executed again before an execution ends doesn't change what
+the first reads. The type is read-only, and all of it is optional information, so a runner must still work with SQL
+written by hand: its context is the one of `createQueryContext()`, empty but for the type of each parameter added with
+one, or one the user implemented, which the library only reads.
 
 | Of | Field | Written by | What it is for |
 |---|---|---|---|
@@ -582,8 +584,8 @@ The library also keeps there, out of the public type, whether a query has a retu
 of the inserted row) and the affected row count of an Oracle multi-row insert.
 
 The readers of version 1 (`getQueryExecutionName`, `getQueryExecutionMetadata`, `getQueryExecutionStack`,
-`getFunctionExecutingQuery`, `isSelectPageCountQuery`) read the same context, and are exported only by the path of
-version 1.
+`getFunctionExecutingQuery`, `isSelectPageCountQuery`) read the params, which no longer carry the context: they are
+gone, and the fields of the context replace them.
 
 ## 5. The driver object: what the runner checks, isolates, and leaves to the user
 
@@ -970,11 +972,11 @@ A runner that changes how it reads or sends a temporal value states here what it
 ## 8. What a query runner may depend on
 
 Everything a runner may read besides the SQL and the params, in one place. All of it is optional information: a
-runner still works with params built by hand.
+runner still works with SQL written by hand.
 
 | What | Where | What it is for | Section |
 |---|---|---|---|
-| The context of the query | `getQueryContext(query, params)` | everything below | §4 |
+| The context of the query | the last argument of each method of the runner (`context`) | everything below | §4 |
 | The types of a parameter | `originalType`, `requestedType` (classes) | the type it is sent with | §4 |
 | Whether the database must receive its type | `forceTypeCast` of the parameter | the cast or the typed bind | §2.2 |
 | Whether it is the value of a column | `isValueForColumn` of the parameter | no cast where the column gives the type | §2.2 |

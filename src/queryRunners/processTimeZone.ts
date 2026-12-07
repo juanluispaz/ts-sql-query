@@ -2,7 +2,7 @@
 // process in UTC the local getters of a Date are its UTC getters, and what the driver does with them is already right.
 
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { existingQueryContextOf } from './QueryContextImpl.js'
+import type { QueryContext } from './QueryContext.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 
 // The names of a zone that is UTC all year (IANA names and their aliases, and the POSIX UTC0), in upper case
@@ -82,14 +82,14 @@ export interface SessionTimeZone {
 
 /**
  * The session of a connection must be in the zone of the database, the `databaseTimeZone` of the connection (UTC
- * without one): checked for each query, which carries the configuration of the connection in its params, against the
+ * without one): checked for each query, whose context carries the configuration of the connection, against the
  * zone the query runner read when it was created. A promise rejected with INVALID_CONFIGURATION, or undefined.
  */
-export function rejectSessionNotInDatabaseZone(session: SessionTimeZone | undefined, params: any[]): Promise<never> | undefined {
+export function rejectSessionNotInDatabaseZone(session: SessionTimeZone | undefined, context: QueryContext): Promise<never> | undefined {
     if (!session) {
         return undefined
     }
-    const databaseTimeZone = existingQueryContextOf(params)?.connectionConfiguration?.databaseTimeZone ?? 'UTC'
+    const databaseTimeZone = context.connectionConfiguration?.databaseTimeZone ?? 'UTC'
     const databaseInUtc = isUtcTimeZoneName(databaseTimeZone)
     if (databaseInUtc ? isUtcSessionTimeZone(session.timeZone) : session.timeZone.trim().toLowerCase() === databaseTimeZone.trim().toLowerCase()) {
         return undefined

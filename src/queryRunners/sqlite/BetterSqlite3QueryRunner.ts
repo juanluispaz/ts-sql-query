@@ -1,4 +1,5 @@
 import type { DatabaseType } from '../QueryRunner.js'
+import type { QueryContext } from '../QueryContext.js'
 import type { Database } from 'better-sqlite3'
 import { AbstractSqliteStatementQueryRunner, type SqliteQueryRunnerOptions, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
 import { TsSqlError } from '../../errors/TsSqlError.js'
@@ -28,24 +29,24 @@ export class BetterSqlite3QueryRunner extends AbstractSqliteStatementQueryRunner
         assertDatabase(database, 'sqlite', 'BetterSqlite3QueryRunner')
     }
 
-    protected queryRows(query: string, params: any[]): any[] {
+    protected queryRows(query: string, params: readonly unknown[]): any[] {
         return this.connection.prepare(query).all(this.bindParams(params))
     }
-    protected runStatement(query: string, params: any[]): SqliteRunResult {
+    protected runStatement(query: string, params: readonly unknown[]): SqliteRunResult {
         return this.connection.prepare(query).run(this.bindParams(params))
     }
     /** SQLite leaves autocommit mode while a transaction is open */
     protected override isTransactionOpenInTheDatabase(_error: unknown): boolean {
         return this.connection.inTransaction
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.BetterSqlite3QueryRunner(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.BetterSqlite3QueryRunner(params, value, type, context)
     }
     /**
      * The params as better-sqlite3 binds them: an array binds only the anonymous `?` parameters, so the numbered `?NNN`
      * placeholders this runner emits are bound from an object keyed by their number; a boolean goes as 1 or 0.
      */
-    protected bindParams(params: any[]): Record<number, any> {
+    protected bindParams(params: readonly unknown[]): Record<number, unknown> {
         return sqliteDriverParamsByNumber(params)
     }
     override getErrorReason(error: unknown): TsSqlErrorReason {

@@ -1,4 +1,5 @@
 import { ManagedTransactionQueryRunner, nothing } from './ManagedTransactionQueryRunner.js'
+import type { QueryContext } from './QueryContext.js'
 import type { BeginTransactionOpts, CommitOpts, RollbackOpts } from './QueryRunner.js'
 
 /**
@@ -7,26 +8,26 @@ import type { BeginTransactionOpts, CommitOpts, RollbackOpts } from './QueryRunn
  * them in its own way overrides createBeginTransactionQuery, or the method that runs each of them.
  */
 export abstract class SqlTransactionQueryRunner extends ManagedTransactionQueryRunner {
-    protected doBeginTransaction(opts: BeginTransactionOpts): Promise<void> {
-        return this.executeBeginTransactionQuery(this.createBeginTransactionQuery(opts), []).then(nothing)
+    protected doBeginTransaction(opts: BeginTransactionOpts, context: QueryContext): Promise<void> {
+        return this.executeBeginTransactionQuery(this.createBeginTransactionQuery(opts), [], context).then(nothing)
     }
-    protected doCommit(_opts: CommitOpts): Promise<void> {
-        return this.executeCommitQuery('commit', []).then(nothing)
+    protected doCommit(_opts: CommitOpts, context: QueryContext): Promise<void> {
+        return this.executeCommitQuery('commit', [], context).then(nothing)
     }
-    protected doRollback(_opts: RollbackOpts): Promise<void> {
-        return this.executeRollbackQuery('rollback', []).then(nothing)
+    protected doRollback(_opts: RollbackOpts, context: QueryContext): Promise<void> {
+        return this.executeRollbackQuery('rollback', [], context).then(nothing)
     }
     /** Runs the statement that begins a transaction */
-    protected executeBeginTransactionQuery(query: string, params: any[]): Promise<number> {
-        return this.executeMutation(query, params)
+    protected executeBeginTransactionQuery(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
+        return this.executeMutation(query, params, context)
     }
     /** Runs the commit */
-    protected executeCommitQuery(query: string, params: any[]): Promise<number> {
-        return this.executeMutation(query, params)
+    protected executeCommitQuery(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
+        return this.executeMutation(query, params, context)
     }
     /** Runs the rollback */
-    protected executeRollbackQuery(query: string, params: any[]): Promise<number> {
-        return this.executeMutation(query, params)
+    protected executeRollbackQuery(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
+        return this.executeMutation(query, params, context)
     }
     /** The statement that begins a transaction; it throws for an isolation level or an access mode the database doesn't offer */
     protected createBeginTransactionQuery(opts: BeginTransactionOpts): string {

@@ -4,7 +4,7 @@ import type { TsSqlErrorReason } from '../errors/TsSqlErrorReason.js'
 import { databaseIsolationLevel } from './transactionIsolationLevel.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
-import { noParamsWithTheHiddenPropertiesOf } from './QueryContextImpl.js'
+import type { QueryContext } from './QueryContext.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 
 /**
@@ -26,15 +26,15 @@ export abstract class AbstractQueryRunner implements QueryRunner {
     abstract getNativeRunner(): unknown
     abstract getCurrentNativeConnection(): unknown
     abstract execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT>
-    abstract executeQuery(queryType: ExecutableQueryType, query: string, params: any[]): Promise<any>
-    abstract executeBeginTransaction(opts?: BeginTransactionOpts): Promise<void>
-    abstract executeCommit(opts?: CommitOpts): Promise<void>
-    abstract executeRollback(opts?: RollbackOpts): Promise<void>
+    abstract executeQuery(queryType: ExecutableQueryType, query: string, params: readonly unknown[], context: QueryContext): Promise<any>
+    abstract executeBeginTransaction(opts: BeginTransactionOpts, context: QueryContext): Promise<void>
+    abstract executeCommit(opts: CommitOpts, context: QueryContext): Promise<void>
+    abstract executeRollback(opts: RollbackOpts, context: QueryContext): Promise<void>
     abstract isTransactionActive(): boolean
-    abstract addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string
+    abstract addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string
 
     /** Out parameters only exist on Oracle: a query runner of another database rejects them */
-    addOutParam(_params: any[], _name: string, _type: DataTypeName | DataTypeClass | undefined): string {
+    addOutParam(_params: unknown[], _name: string, _type: DataTypeName | DataTypeClass | undefined, _context: QueryContext): string {
         throw new TsSqlProcessingError({ reason: 'OUT_PARAMS_NOT_SUPPORTED' }, 'Unsupported output parameters')
     }
 
@@ -42,16 +42,16 @@ export abstract class AbstractQueryRunner implements QueryRunner {
      * Begins the transaction through the outermost query runner, runs fn, and commits when its promise resolves or
      * rolls back when it rejects, or when the commit fails (the transaction is still open then). When the rollback
      * fails too, the first error is the one given, with the error of the rollback attached when it is a
-     * `TsSqlQueryExecutionError`.
+     * `TsSqlQueryExecutionError`. The commit and the rollback have no options, and the context of the begin.
      */
-    executeInTransaction<T>(fn: () => Promise<T>, outermostQueryRunner: QueryRunner, opts: BeginTransactionOpts = []): Promise<T> {
-        return outermostQueryRunner.executeBeginTransaction(opts).then(() => {
+    executeInTransaction<T>(fn: () => Promise<T>, outermostQueryRunner: QueryRunner, opts: BeginTransactionOpts = [], context: QueryContext): Promise<T> {
+        return outermostQueryRunner.executeBeginTransaction(opts, context).then(() => {
             return fn()
                 .then((r) => {
-                    return outermostQueryRunner.executeCommit(noParamsWithTheHiddenPropertiesOf(opts)).then(() => r)
+                    return outermostQueryRunner.executeCommit([], context).then(() => r)
                 })
                 .catch((e: unknown) => {
-                    return outermostQueryRunner.executeRollback(noParamsWithTheHiddenPropertiesOf(opts)).then(
+                    return outermostQueryRunner.executeRollback([], context).then(
                         () => {
                             throw e
                         },
@@ -83,7 +83,7 @@ export abstract class AbstractQueryRunner implements QueryRunner {
     createResolvedPromise<RESULT>(result: RESULT | PromiseLike<RESULT>): Promise<RESULT> {
         return this.promise.resolve(result)
     }
-    createRejectedPromise<RESULT = any>(error: any): Promise<RESULT> {
+    createRejectedPromise<RESULT = never>(error: unknown): Promise<RESULT> {
         return this.promise.reject(error)
     }
     executeCombined<R1, R2>(fn1: () => Promise<R1>, fn2: () => Promise<R2>): Promise<[R1, R2]> {

@@ -1,5 +1,6 @@
 /// <reference types="bun-types" preserve="true" />
 import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
+import type { QueryContext } from '../QueryContext.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { AbstractBunSqlQueryRunner } from '../AbstractBunSqlQueryRunner.js'
 import type { SQL } from 'bun'
@@ -27,11 +28,11 @@ export class BunSqlPostgresQueryRunner extends AbstractBunSqlQueryRunner {
     protected override createTransactionOutcome(): PostgresTransactionOutcome {
         return new PostgresTransactionOutcome()
     }
-    protected override driverParams(params: any[]): any[] {
-        return postgreSqlDriverParams(params)
+    protected override driverParams(params: readonly unknown[], context: QueryContext): readonly unknown[] {
+        return postgreSqlDriverParams(params, context)
     }
-    override addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.BunSqlPostgresQueryRunner(params, value, type)
+    override addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.BunSqlPostgresQueryRunner(params, value, type, context)
     }
     protected override checkCommit(command: unknown): void {
         checkPostgresCommit(this.transactionOutcome, command)

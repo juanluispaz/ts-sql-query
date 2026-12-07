@@ -37,13 +37,13 @@ export interface UpdateCustomization<_TABLE extends HasSource<any>, USING extend
     /** Raw SQL at the end of the query */
     afterQuery?: RawFragment<USING[typeof source]>
     /**
-     * A name for the execution of the query: a query runner reads it as `getQueryContext(query, params).executionName`.
+     * A name for the execution of the query: a query runner reads it in the context of the query, `context.executionName`.
      * It doesn't change the SQL
      */
     queryExecutionName?: string
     /**
      * Any data for the execution of the query: a query runner reads it as
-     * `getQueryContext(query, params).executionMetadata`. It doesn't change the SQL
+     * `context.executionMetadata`. It doesn't change the SQL
      */
     queryExecutionMetadata?: any
 }

@@ -1,4 +1,5 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } from '../QueryRunner.js'
+import type { QueryContext } from '../QueryContext.js'
 import mssql, { type ConnectionPool, type IResult, type ISqlType, type ISqlTypeFactory, type Request, type Transaction } from 'mssql'
 import { ManagedTransactionQueryRunner, nothing } from '../ManagedTransactionQueryRunner.js'
 import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
@@ -12,7 +13,6 @@ import { isInstantValue } from '../../values/temporal/instantValues.js'
 import { sqlServerTemporalDate, sqlServerTemporalText } from './sqlServerParamTypes.js'
 import { temporalIfAvailable } from '../../values/temporal/temporal.js'
 import { sqlDataTypeDescribes, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
-import { existingParamContextOf, existingQueryContextOf } from '../QueryContextImpl.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import type { QueryParamContext } from '../QueryContext.js'
@@ -109,17 +109,17 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         return fn(this.transaction || this.pool)
     }
 
-    protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
+    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
             return rejected
         }
         const req = this.request()
         for (let i = 0, length = params.length; i < length; i++) {
-            const type = this.getInputType(params, i)
+            const type = this.getInputType(params, context, i)
             req.input('' + i, type, driverValueOf(type, params[i]))
         }
-        const plainTemporalColumns = plainTemporalResultColumns(params)
+        const plainTemporalColumns = plainTemporalResultColumns(context)
         if (plainTemporalColumns) {
             return req.query(query).then((result: IResult<any>) => {
                 const recordset = result.recordset
@@ -140,21 +140,26 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         }
         return req.query(query).then(recordsetOf, this.statementOfTheTransactionFailed)
     }
-    protected executeMutation(query: string, params: any[]): Promise<number> {
-        return this.executeStatement(query, params, rowsAffectedOf)
+    protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
+        return this.executeStatement(query, params, context, rowsAffectedOf)
     }
     /** Without NOCOUNT's check: a procedure, a change of the schema or a configuration doesn't report a count */
-    protected override executeWithoutCount(query: string, params: unknown[]): Promise<void> {
-        return this.executeStatement(query, params, nothing)
+    protected override executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
+        return this.executeStatement(query, params, context, nothing)
     }
-    private executeStatement<RESULT>(query: string, params: unknown[], resultOf: (result: IResult<unknown>) => RESULT): Promise<RESULT> {
+    private executeStatement<RESULT>(
+        query: string,
+        params: readonly unknown[],
+        context: QueryContext,
+        resultOf: (result: IResult<unknown>) => RESULT,
+    ): Promise<RESULT> {
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
             return rejected
         }
         const req = this.request()
         for (let i = 0, length = params.length; i < length; i++) {
-            const type = this.getInputType(params, i)
+            const type = this.getInputType(params, context, i)
             req.input('' + i, type, driverValueOf(type, params[i]))
         }
         return req.query(query).then(resultOf, this.statementOfTheTransactionFailed)
@@ -163,7 +168,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
     protected override isTransactionOpenInTheDatabase(_error: unknown): boolean | undefined {
         return this.transactionOutcome.isRolledBackByTheDatabase() ? false : undefined
     }
-    protected doBeginTransaction(opts: BeginTransactionOpts): Promise<void> {
+    protected doBeginTransaction(opts: BeginTransactionOpts, _context: QueryContext): Promise<void> {
         if (typeof this.pool.transaction !== 'function') {
             return this.rejectBeginInsideAManagedTransaction()
         }
@@ -220,7 +225,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
             },
         )
     }
-    protected doCommit(_opts: CommitOpts): Promise<void> {
+    protected doCommit(_opts: CommitOpts, _context: QueryContext): Promise<void> {
         const transaction = this.transaction!
         return this.restoreConnectionIsolationLevel(transaction)
             .then(() => transaction.commit())
@@ -228,7 +233,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
                 this.transaction = undefined
             })
     }
-    protected doRollback(_opts: RollbackOpts): Promise<void> {
+    protected doRollback(_opts: RollbackOpts, _context: QueryContext): Promise<void> {
         const transaction = this.transaction!
         return this.restoreConnectionIsolationLevel(transaction)
             .then(() => transaction.rollback())
@@ -302,8 +307,8 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
     override isTransactionActive(): boolean {
         return !!this.transaction
     }
-    addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        return queryRunnerParamBindings.MssqlPoolQueryRunner(params, value, type)
+    addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return queryRunnerParamBindings.MssqlPoolQueryRunner(params, value, type, context)
     }
     override getErrorReason(error: unknown): TsSqlErrorReason {
         return MssqlPoolQueryRunner.getErrorReason(error)
@@ -333,9 +338,9 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
     }
 
     // The type the parameter is bound with: the one driverTypeOf gives, or the one of its SQL data type or of getType
-    private getInputType(params: any[], index: number): ISqlType {
+    private getInputType(params: readonly unknown[], context: QueryContext, index: number): ISqlType {
         const driverTypeOf = this.config?.driverTypeOf
-        const param = existingParamContextOf(params, index)
+        const param = context.getParam(index)
         const declared = driverTypeOf && param ? driverTypeOf(param, params[index]) : undefined
         if (declared) {
             if (typeof declared === 'function') {
@@ -345,7 +350,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
             // A type with its arguments, like TYPES.Decimal(18, 4)
             return declared as ISqlType
         }
-        return this.getTypeOfSqlDataType(params, index) ?? { type: this.getType(params, index) }
+        return this.getTypeOfSqlDataType(params, context, index) ?? { type: this.getType(params, context, index) }
     }
 
     /**
@@ -360,8 +365,8 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
      *   converts the column with its exact fraction of 1/300 of a second, and an equality doesn't find a value with
      *   milliseconds (measured on SQL Server 2025: `.003` and `.123` not found as a datetime2, found as a datetime).
      */
-    private getTypeOfSqlDataType(params: any[], index: number): ISqlType | undefined {
-        const param = existingParamContextOf(params, index)
+    private getTypeOfSqlDataType(params: readonly unknown[], context: QueryContext, index: number): ISqlType | undefined {
+        const param = context.getParam(index)
         const sqlDataType = param?.requestedSqlDataType
         if (param === undefined || sqlDataType === undefined || !sqlDataTypeDescribes(sqlDataType, param.requestedType)) {
             return undefined
@@ -379,7 +384,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
             sqlDataType.fields === 'timestamp' &&
             (value instanceof Date || value === null || isPlainTemporalValue(value) || isInstantValue(value))
         ) {
-            const native = existingQueryContextOf(params)?.connectionConfiguration?.nativeSqlDataTypeOf(sqlDataType)
+            const native = context.connectionConfiguration?.nativeSqlDataTypeOf(sqlDataType)
             if (native === 'datetime') {
                 return { type: TYPES.DateTime }
             }
@@ -393,10 +398,10 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
     /**
      * The type of mssql the parameter at the index is bound with, from the type requested for it and its SQL data type
      */
-    protected getType(params: any[], index: number): ISqlTypeFactory {
+    protected getType(params: readonly unknown[], context: QueryContext, index: number): ISqlTypeFactory {
         // The requested type of the parameter decides the type it is bound with, by the SQL data type of the type; a
         // parameter added without one, like one of a query written by hand, gets a type inferred from its value
-        const param = existingParamContextOf(params, index)
+        const param = context.getParam(index)
         const requestedType = param?.requestedType
         if (!requestedType?.type) {
             return this.inferType(params[index])

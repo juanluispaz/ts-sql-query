@@ -60,9 +60,23 @@ import { impl } from '#testing/infra'
 
 // Every concrete query builder keeps its data, with its `sqlBuilder`, under
 // `[impl]`; the data answers both walkers, which take its `discovery` as
-// their single argument. Cast to `any` deliberately — the signatures are not part
-// of the public surface yet, and pinning a type here would invite
-// consumers (and other test files) to copy it.
+// their single argument. The public types of a query don't show `[impl]`:
+// `dataOf` is the one place that reads it, typed with only what is read here.
+
+/** What these functions read of the data of a query */
+interface QueryDataWalks {
+    readonly sqlBuilder: { readonly discovery: unknown }
+    isAllowed(discovery: unknown): boolean
+    hasAggregation(discovery: unknown): boolean
+    /** Of an update: the `oldValues()` pseudo-table its projection discovered */
+    readonly oldValues?: unknown
+    /** Of an insert: the `valuesForInsert()` pseudo-table its on-conflict discovered */
+    readonly valuesForInsert?: unknown
+}
+
+function dataOf(query: unknown): QueryDataWalks {
+    return (query as { readonly [impl]: QueryDataWalks })[impl]
+}
 
 /**
  * Whether every `allowWhen` / `disallowWhen` gate reachable from the
@@ -70,8 +84,8 @@ import { impl } from '#testing/infra'
  * throwing. Walks `isAllowed`.
  */
 export function isQueryAllowed(query: unknown): boolean {
-    const q = query as any
-    return q[impl].isAllowed(q[impl].sqlBuilder.discovery)
+    const data = dataOf(query)
+    return data.isAllowed(data.sqlBuilder.discovery)
 }
 
 /**
@@ -88,8 +102,8 @@ export function isQueryAllowed(query: unknown): boolean {
  * ```
  */
 export function queryHasAggregation(query: unknown): boolean {
-    const q = query as any
-    return q[impl].hasAggregation(q[impl].sqlBuilder.discovery)
+    const data = dataOf(query)
+    return data.hasAggregation(data.sqlBuilder.discovery)
 }
 
 // --- old-values / values-for-insert discovery: two visibilities ---
@@ -136,7 +150,7 @@ export function queryHasAggregation(query: unknown): boolean {
  * ```
  */
 export function oldValuesTableDiscoveredBy(mutation: unknown): unknown {
-    return (mutation as any)[impl].oldValues
+    return dataOf(mutation).oldValues
 }
 
 /**
@@ -167,5 +181,5 @@ export function oldValuesTableDiscoveredBy(mutation: unknown): unknown {
  * ```
  */
 export function valuesForInsertTableDiscoveredBy(mutation: unknown): unknown {
-    return (mutation as any)[impl].valuesForInsert
+    return dataOf(mutation).valuesForInsert
 }

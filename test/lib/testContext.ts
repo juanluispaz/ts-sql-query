@@ -334,7 +334,13 @@ const NON_CONSUMING_TYPES = new Set<string>([
     'executeConnectionConfiguration',
 ])
 
-export function createTestContext<CONN>(opts: TestContextOptions<CONN>): TestContext<CONN> {
+/** What the context calls on its connection itself; every connection of the library has both */
+interface TestConnection {
+    transaction<T>(fn: () => T | Promise<T>): Promise<T>
+    isTransactionActive(): boolean
+}
+
+export function createTestContext<CONN extends TestConnection>(opts: TestContextOptions<CONN>): TestContext<CONN> {
     let conn: CONN | null = null
     let capture: CaptureInterceptor | null = null
     const mockQueue: unknown[] = []
@@ -382,10 +388,14 @@ export function createTestContext<CONN>(opts: TestContextOptions<CONN>): TestCon
     // then rewire the capture interceptor + user-facing connection — so the
     // contamination can't cascade. A no-op when the connection is clean (the
     // common case) or the backend is the mock.
+    function connectionAfterUp(caller: string): CONN {
+        if (conn === null) throw new Error(`TestContext "${opts.label}": ${caller} called before up()`)
+        return conn
+    }
+
     async function recreateRealRunnerIfPoisoned(): Promise<void> {
         if (!opts.realDbEnabled || !opts.createRealRunner || conn === null) return
-        const c = conn as unknown as { isTransactionActive?: () => boolean }
-        if (typeof c.isTransactionActive !== 'function' || !c.isTransactionActive()) return
+        if (!conn.isTransactionActive()) return
         const created = await opts.createRealRunner(true)
         shutdownReal = created.shutdown
         realRunner = created.runner
@@ -528,9 +538,7 @@ export function createTestContext<CONN>(opts: TestContextOptions<CONN>): TestCon
             // body, throw RollbackSignal to roll back, catch the signal
             // on the way out. The real DB rolls back its changes;
             // the mock simply records the begin/rollback in its log.
-            const c = conn as unknown as {
-                transaction(inner: () => Promise<void>): Promise<void>
-            }
+            const c = connectionAfterUp('withRollback')
             try {
                 await c.transaction(async () => {
                     await fn()
@@ -555,9 +563,7 @@ export function createTestContext<CONN>(opts: TestContextOptions<CONN>): TestCon
             // it would after a `withRollback`. The reseed runs from a
             // `finally` so a failing body still triggers it — leaving
             // committed garbage behind would defeat the point.
-            const c = conn as unknown as {
-                transaction(inner: () => Promise<void>): Promise<void>
-            }
+            const c = connectionAfterUp('withCommit')
             try {
                 await c.transaction(async () => {
                     await fn()

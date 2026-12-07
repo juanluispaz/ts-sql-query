@@ -173,7 +173,7 @@ function newFieldsOfQuery(fields: DurationFieldsGiven, typeClass: DataTypeClass,
 /**
  * The error of a field of a duration of fields of the query that is neither a number, nor a part of the query, nor
  * absent: durationArgument, the one that creates such a duration, rejects any other value first, so only a new path that
- * creates it without that check reaches it, where the SQL would otherwise take the field for 0
+ * creates it without that check reaches it
  */
 export function unexpectedDurationField(field: unknown): TsSqlProcessingError {
     return new TsSqlProcessingError(

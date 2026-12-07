@@ -4,9 +4,10 @@ This folder has the errors of the library: `TsSqlError`, the base of every error
 (a failure of the database or of the driver, with the reason the error mappers of the query runners read),
 `TsSqlProcessingError` (an error found while the query is written or a value is converted, without reaching the
 database) and `QueryExecutionSource` (where the query was executed, kept as the cause). Each error has its
-`errorReason`, one member of the union `TsSqlErrorReason`. It is at the bottom of the order of the layers
-([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-where-each-thing-lives)): it imports only the questions of
-[`objects/`](../objects/README.md), and every layer throws its errors. Read the [README of `src/`](../README.md) for the place of each layer.
+`errorReason`, one member of the union `TsSqlErrorReason`. It is at level 1 of the order of the layers, above
+[`objects/`](../objects/README.md) ([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-where-each-thing-lives)): it imports
+only the questions of `objects/`, and every layer throws its errors. Read the [README of `src/`](../README.md) for the
+place of each layer.
 
 ## The files
 

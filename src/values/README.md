@@ -2,9 +2,10 @@
 
 This folder has what the library knows of the values of JavaScript it sends and reads, without a query: the ISO
 calendar and the texts of a date and a time, the forms of an exact decimal, and Temporal (`temporal/`): how the library
-reaches it, the text it sends of each value and what it accepts reading. It sits at the bottom of the order of the layers, with the errors and the vocabulary
-([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-where-each-thing-lives)): at run time it imports only the errors and the questions of [`objects/`](../objects/README.md), and
-the connections, the SQL builders, the query runners and the type system read it. Read the
+reaches it, the text it sends of each value and what it accepts reading. It sits at level 1 of the order of the
+layers, with the errors and the vocabulary, above [`objects/`](../objects/README.md)
+([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-where-each-thing-lives)): at run time it imports only the errors and the
+questions of `objects/`, and the connections, the SQL builders, the query runners and the type system read it. Read the
 [README of `src/`](../README.md) for the place of each layer. The design of the temporal values (what each one is,
 which zone completes it) is in [CONTRACT.md §7](../queryRunners/CONTRACT.md#7-dates-and-times); the options of the
 methods of the Temporal data types are in [`typeSystem/temporalOptions/`](../typeSystem/README.md#the-files).

@@ -395,11 +395,13 @@ How the library keeps the work of the TypeScript compiler low, and how to measur
    **Two folders of the same level never import each other, directly or through a third folder of the level**, with
    an import of a value or of a type: within a level the folders have an order too, and a cycle between them is solved
    by moving the concept that both need down a level (precedent: `objects/plainObjects.ts`, which the errors and the
-   values both ask). Level 3 is the exception, coupled on purpose (below). **An
+   values both ask). The exception are three pairs of level 3, coupled on purpose: `nodes/` and `typeSystem/` (a
+   value source is its data type plus its node), `nodes/` and `tables/` (a column is a node, and a node knows the
+   table or view of its columns), `tables/` and `typeSystem/` (a column is created with its data type, and a value
+   source knows the table or view it belongs to); any other cycle in that level is solved like the others. **An
    import of a type goes up only to a contract:** a folder of types only, a module of public types (what
    `src/exports/` re-exports), or the contract of the SQL builder (`sqlBuilders/SqlBuilder.ts`,
-   `sqlBuilders/SqlBuildContext.ts`), through which the model writes itself. Level 3 is coupled on purpose: a value
-   source is its data type plus its node, and a table and its columns know each other.
+   `sqlBuilders/SqlBuildContext.ts`), through which the model writes itself.
 
 8. **Nobody re-exports** outside `src/exports/` and `src/undistributed/testing/`: import from the module that
    declares. Each import then says where the name lives, and the order of the layers is checked on the real
@@ -411,9 +413,9 @@ How the library keeps the work of the TypeScript compiler low, and how to measur
 
 10. **A test checks it** (`test/runners/general/FolderLayers.test.ts`, reading the imports as `ModuleLoadOrder.test.ts`
     does): an import of a value going up, an import of a type going up to something that isn't a contract, a `.ts` at
-    the root of `src/`, a re-export outside the two allowed folders, a cycle between the folders of a level but 3. An import that goes up and stays is an exception
-    listed in the test with its reason, and the test fails when the exception is no longer needed. A rule nobody checks
-    gets lost.
+    the root of `src/`, a re-export outside the two allowed folders, a cycle between the folders of a level but the
+    coupled pairs of level 3. An import that goes up and stays, and a coupled pair, is an exception listed in the test
+    with its reason, and the test fails when the exception is no longer needed. A rule nobody checks gets lost.
 
 The linter (`bun run lint`, and `bun run lint:types` for the rules with types) checks the mechanical rules of this
 file and of `CLAUDE.md`, with the exceptions in `.oxlintrc.json`; what each rule checks is in

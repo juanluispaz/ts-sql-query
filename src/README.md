@@ -14,7 +14,7 @@ methods. A query builder keeps what the user said; when the query is executed, t
 the SQL, the query runner sends it, and the query builder reads the rows with the conversions of the connection.
 
 The folders follow an order of layers, from the bottom up: a module imports a value only from its level or a lower
-one, without a cycle between two folders of the same level (level 3 is coupled on purpose), and a type from a higher
+one, without a cycle between two folders of the same level (but three pairs of level 3, coupled on purpose), and a type from a higher
 one only when it is a contract (a folder of types only, a module of public types, or the
 contract of the SQL builder). The rules of where each thing lives, and the reasons, are in
 [`CONVENTIONS.md` §7](./CONVENTIONS.md#7-where-each-thing-lives); `test/runners/general/FolderLayers.test.ts` checks

@@ -2,7 +2,7 @@
 # Measure the cost of the compiler: tsc --extendedDiagnostics with one checker on
 # src/ and on a set of cells of the test/ matrix, one line per program, compared
 # with a saved baseline. The programs are built exactly like the slices of
-# scripts/validate-tests.sh (same shared includes), so a figure here is the cost
+# scripts/validate-tests.sh (scripts/_slice-configs.sh), so a figure here is the cost
 # of the slice validate:tests checks for the same coordinate.
 #
 # One checker (--checkers 1): with several, the number of types depends on how
@@ -191,46 +191,22 @@ if [ -n "$TRACE" ] && [ "${#prog_names[@]}" -ne 1 ]; then
     exit 2
 fi
 
-# Writes the config of a program and prints its path; mirrors run_slice and
-# run_runners_slice of scripts/validate-tests.sh (keep the include lists in sync).
+# shellcheck source=scripts/_slice-configs.sh
+. scripts/_slice-configs.sh
+
+# Writes the config of a program and prints its path: the same config as the
+# slice of scripts/validate-tests.sh for that coordinate.
 write_config() {
-    local name="$1" includes="$2" db cfg line extra=""
+    local name="$1" includes="$2" cfg line
+    local extra=()
     cfg="test/tsconfig.measure.$(echo "$name" | tr '/' '.').generated.json"
     if [ "$name" = "runners" ]; then
-        cat > "$cfg" <<EOF
-{
-    "extends": "./tsconfig.json",
-    "include": [
-        "lib/**/*.ts",
-        "runners/**/*.ts",
-        "environments/**/*.ts",
-        "bench/**/*.ts",
-        "db/*/runners.ts",
-        "db/*/domain/**/*.ts",
-        "../src/**/*.ts"
-    ]
-}
-EOF
+        write_runners_slice_config "$cfg"
     else
-        db="${name%%/*}"
         while IFS= read -r line; do
-            [ -n "$line" ] && extra+="        \"$line\",
-"
+            [ -n "$line" ] && extra+=("$line")
         done <<< "$includes"
-        cat > "$cfg" <<EOF
-{
-    "extends": "./tsconfig.json",
-    "include": [
-        "lib/**/*.ts",
-        "templates/**/*.ts",
-        "db/general/**/*.ts",
-        "db/$db/runners.ts",
-        "db/$db/types.negative/**/*.ts",
-        "db/$db/domain/**/*.ts",
-$extra        "../src/**/*.ts"
-    ]
-}
-EOF
+        write_cell_slice_config "$cfg" "${name%%/*}" "${extra[@]}"
     fi
     echo "$cfg"
 }

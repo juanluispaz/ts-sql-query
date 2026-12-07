@@ -131,55 +131,25 @@ cores=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
 checkers=$(( cores / 2 ))
 [ "$checkers" -lt 4 ] && checkers=4
 
-# Emit one program: shared infra + src + the given cell includes, which
-# are paths relative to test/ (where `extends: ./tsconfig.json` resolves).
+# shellcheck source=scripts/_slice-configs.sh
+. scripts/_slice-configs.sh
+
+# Check one slice of the cells of a database (write_cell_slice_config).
 run_slice() {
     local db="$1" label="$2"; shift 2
     local cfg="test/tsconfig.$db.$label.generated.json"
-    local includes="" path
-    for path in "$@"; do
-        includes+="        \"$path\",
-"
-    done
-    cat > "$cfg" <<EOF
-{
-    "extends": "./tsconfig.json",
-    "include": [
-        "lib/**/*.ts",
-        "templates/**/*.ts",
-        "db/general/**/*.ts",
-        "db/$db/runners.ts",
-        "db/$db/types.negative/**/*.ts",
-        "db/$db/domain/**/*.ts",
-$includes        "../src/**/*.ts"
-    ]
-}
-EOF
+    write_cell_slice_config "$cfg" "$db" "$@"
     echo ""
     echo ">>> validate:tests — $db/$label"
     "$TSC" -p "$cfg" --noEmit --checkers "$checkers"
     rm -f "$cfg"
 }
 
-# The query-runner tests (test/runners/), the environment tests
-# (test/environments/) and the bench (test/bench/) sit outside the cell matrix: one program over them,
-# every database's runners.ts they acquire engines from and that file's domain.
+# Check the program of the query-runner tests, the environment tests and the
+# bench (write_runners_slice_config).
 run_runners_slice() {
     local cfg="test/tsconfig.runners.generated.json"
-    cat > "$cfg" <<EOF
-{
-    "extends": "./tsconfig.json",
-    "include": [
-        "lib/**/*.ts",
-        "runners/**/*.ts",
-        "environments/**/*.ts",
-        "bench/**/*.ts",
-        "db/*/runners.ts",
-        "db/*/domain/**/*.ts",
-        "../src/**/*.ts"
-    ]
-}
-EOF
+    write_runners_slice_config "$cfg"
     echo ""
     echo ">>> validate:tests — runners, environments and bench"
     "$TSC" -p "$cfg" --noEmit --checkers "$checkers"

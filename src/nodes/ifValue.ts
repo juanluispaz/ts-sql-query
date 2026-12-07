@@ -9,6 +9,7 @@ import { SqlOperation1BaseNode, SqlOperation2BaseNode, SqlOperationInBaseNode } 
 import type { AnyType } from '../typeSystem/base.js'
 import { internalDataType } from '../typeSystem/dataTypeRegistry.js'
 import type { Discovery } from './queryPart.js'
+import type { BooleanConditionType } from '../typeSystem/logical.js'
 import { impl } from './impl.js'
 
 // The operations that disappear when an operand is not a value (`*IfValue`): the operation when its operands are values
@@ -351,8 +352,8 @@ export class IfValueAlwaysNoopNode extends ValueSourceNode {
     override valueWhenNoValue(value: unknown): unknown {
         // The neutral has no value of its own, so valueWhenNoValue gives the value placed in its stead; a bare true or false
         // is not an expression, and becomes the constant condition (the neutral is a BooleanConditionType, which has them)
-        if (value === true) return (this.valueSource as any).trueWhenNoValue()
-        if (value === false) return (this.valueSource as any).falseWhenNoValue()
+        if (value === true) return (this.valueSource as unknown as BooleanConditionType).trueWhenNoValue()
+        if (value === false) return (this.valueSource as unknown as BooleanConditionType).falseWhenNoValue()
         return value
     }
     toSql(_sqlBuilder: SqlBuilder, _context: SqlBuildContext, _forceTypeCast: boolean): string {

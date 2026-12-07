@@ -201,7 +201,7 @@ export class Values<
     NAME extends string,
 > extends ValuesOf<NValues<CONNECTION[typeof connection], NAME>> {
     constructor(name: NAME, values: OpaqueValues) {
-        super(name, values as any)
+        super(name, values as unknown as object[])
     }
 
     /**
@@ -217,7 +217,7 @@ export class Values<
         if (values.length <= 0) {
             throw new TsSqlProcessingError({ reason: 'CONSTANT_VALUES_VIEW_CANNOT_BE_EMPTY' }, 'Values requires at least one element in the list')
         }
-        const result = new type(name, values as any)
+        const result = new type(name, values as unknown as OpaqueValues)
         const root = result as unknown as ValuesRoot
         setColumnsName(root, '')
         // The rows, with the columns named by their path

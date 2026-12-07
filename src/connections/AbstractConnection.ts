@@ -459,7 +459,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     }
     /** Starts a select from the table or view; the joins add more. Each method of the query returns a new query */
     selectFrom<T extends TableOrViewLike<any>>(table: T & SameDB<DB>): SelectExpression<T, NoTableOrViewRequired<DB>, never, undefined, undefined> {
-        return new SelectQueryBuilderOf(new PlainSelectData(connectionImplOf(this).sqlBuilder, [table], false)) as any // cast to any to improve typescript performace
+        return new SelectQueryBuilderOf(new PlainSelectData(connectionImplOf(this).sqlBuilder, [table], false)) as any
     }
     /**
      * Starts a `select distinct` from the table or view: the rows of the result without duplicates. Each method of the
@@ -468,14 +468,14 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     selectDistinctFrom<T extends TableOrViewLike<any>>(
         table: T & SameDB<DB>,
     ): SelectExpression<T, NoTableOrViewRequired<DB>, 'distinct', undefined, undefined> {
-        return new SelectQueryBuilderOf(new PlainSelectData(connectionImplOf(this).sqlBuilder, [table], true)) as any // cast to any to improve typescript performace
+        return new SelectQueryBuilderOf(new PlainSelectData(connectionImplOf(this).sqlBuilder, [table], true)) as any
     }
     /**
      * Starts a select without a table, of values that need none, like `currentDate()`. Each method of the query returns
      * a new query
      */
     selectFromNoTable(): SelectExpressionFromNoTable<NoTableOrViewRequired<DB>> {
-        return new SelectQueryBuilderOf(new PlainSelectData(connectionImplOf(this).sqlBuilder, [], false)) as any // cast to any to improve typescript performace
+        return new SelectQueryBuilderOf(new PlainSelectData(connectionImplOf(this).sqlBuilder, [], false)) as any
     }
     /**
      * Starts a select used inside another query that refers to the tables or views of the outer query given (up to
@@ -539,7 +539,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     subSelectUsing(...tables: AnyTableOrView[]): SubSelectExpression<any, never> {
         const data = new PlainSelectData(connectionImplOf(this).sqlBuilder, [], false)
         data.subSelectUsing = tables
-        return new SelectQueryBuilderOf(data) as any // cast to any to improve typescript performace
+        return new SelectQueryBuilderOf(data)
     }
     /**
      * As `subSelectUsing`, with `select distinct`: a select used inside another query that refers to the tables or
@@ -600,7 +600,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     subSelectDistinctUsing(...tables: AnyTableOrView[]): SubSelectExpression<any, 'distinct'> {
         const data = new PlainSelectData(connectionImplOf(this).sqlBuilder, [], true)
         data.subSelectUsing = tables
-        return new SelectQueryBuilderOf(data) as any // cast to any to improve typescript performace
+        return new SelectQueryBuilderOf(data)
     }
 
     // `default`: see README.md, "The members only some databases offer"

@@ -16,7 +16,7 @@ import { existingParamContextOf, existingQueryContextOf } from '../QueryContextI
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import type { QueryParamContext } from '../QueryContext.js'
-import { isObjectLike } from '../../values/plainObjects.js'
+import { isObjectLike, propertyOf } from '../../values/plainObjects.js'
 
 const { TYPES, ISOLATION_LEVEL } = mssql
 
@@ -256,11 +256,13 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
      * is flagged.
      */
     private watchTransactionConnection(transaction: Transaction): void {
-        const nativeConnection = (transaction as any)._acquiredConnection
-        this.transactionConnection = nativeConnection
-        if (!nativeConnection) {
+        const acquired = propertyOf(transaction, '_acquiredConnection')
+        if (!isObjectLike(acquired)) {
+            this.transactionConnection = undefined
             return
         }
+        const nativeConnection: { hasError?: boolean | undefined } = acquired
+        this.transactionConnection = nativeConnection
         transaction.on('rollback', (aborted: boolean) => {
             if (aborted) {
                 nativeConnection.hasError = true

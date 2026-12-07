@@ -632,7 +632,7 @@ An **aggregate function** collapses many rows into a single value, like `COUNT`,
 
 They take the same arguments as their non-aggregate versions, and their value is **marked as an aggregate**. As with the built-in aggregate functions (`count`, `sum`, `avg`...), the compiler rejects it in `where`, `and`, `or`, `groupBy` and the `on` of a join, and accepts it in `having`, `select` and `orderBy`. A misplaced aggregate is then a compilation error instead of an error of the database.
 
-The result of `buildAggregateFragmentWithArgs` and `buildAggregateFragmentWithArgsIfValue` has the optionality you declare, whatever the arguments are: an aggregate doesn't follow the null of one row. As `count` of a required column of a table reached with a left join is required, so is a `count(${value})` of yours with that column. `buildAggregateFragmentWithMaybeOptionalArgs` gives the optionality of its arguments, as `buildFragmentWithMaybeOptionalArgs` does.
+The result of `buildAggregateFragmentWithArgs` and `buildAggregateFragmentWithArgsIfValue` has the optionality you declare, whatever the arguments are: an aggregate doesn't follow the null of one row. As `count` of a required column of a table reached with a left join is required, so is a `count(${value})` of yours with that column. `buildAggregateFragmentWithMaybeOptionalArgs` combines the optionality of its arguments with the one you declare, which is optional when it takes arguments: as the `max` of the library, a `max(${value})` of yours over a required column is optional, because over no rows it is null. Declare required only an aggregate that never gives null, like `count`: `max`, `min`, `sum` and `avg` give null over no rows.
 
 ```ts
 import { PostgreSqlConnection } from "ts-sql-query/postgresql";

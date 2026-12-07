@@ -3,7 +3,11 @@ import { SqlOperation0Node } from '../nodes/operations.js'
 import type { DurationFieldsGiven } from '../nodes/durationOfFields.js'
 import type { TemporalDuration } from '../vocabulary/temporalTypes.js'
 import { isZonedDateTimeValue } from '../values/temporal/instantValues.js'
-import type { PlainTemporalDifference, PlainTemporalDifferenceFields } from '../typeSystem/temporalOptions/plainTemporalDifference.js'
+import type {
+    PlainTemporalDifference,
+    PlainTemporalDifferenceFields,
+    PlainTemporalDifferenceUnit,
+} from '../typeSystem/temporalOptions/plainTemporalDifference.js'
 import type { PlainTemporalFields } from '../typeSystem/temporalOptions/plainTemporalFields.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import type { SqlBuilder } from './SqlBuilder.js'
@@ -262,7 +266,7 @@ export interface PlainTemporalDifferenceSql {
 }
 
 /** The position of each unit, from the year */
-export const unitIndex: Record<string, number | undefined> = {
+export const unitIndex: Readonly<Record<PlainTemporalDifferenceUnit, number>> = {
     year: 0,
     month: 1,
     week: 2,
@@ -276,7 +280,7 @@ export const unitIndex: Record<string, number | undefined> = {
 }
 
 /** The nanoseconds of each unit of the time, and of the day */
-export const nanosecondsOfUnit: Record<string, bigint | undefined> = {
+export const nanosecondsOfUnit: Readonly<Record<Exclude<PlainTemporalDifferenceUnit, 'year' | 'month' | 'week'>, bigint>> = {
     day: 86_400_000_000_000n,
     hour: 3_600_000_000_000n,
     minute: 60_000_000_000n,

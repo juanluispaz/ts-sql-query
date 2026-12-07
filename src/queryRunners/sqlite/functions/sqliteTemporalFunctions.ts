@@ -332,18 +332,29 @@ function roundsAway(num: bigint, den: bigint, mode: string, negative: boolean, r
     return unsigned === 'halfInfinity' || (unsigned === 'halfEven' && !r1IsEven)
 }
 
-const nanosecondsOfUnit: Record<string, bigint | undefined> = Object.setPrototypeOf(
-    {
-        day: 86_400_000_000_000n,
-        hour: 3_600_000_000_000n,
-        minute: 60_000_000_000n,
-        second: 1_000_000_000n,
-        millisecond: 1_000_000n,
-        microsecond: 1000n,
-        nanosecond: 1n,
-    } satisfies Record<string, bigint | undefined>,
-    null,
-)
+type TimeUnit = 'day' | 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond'
+
+const nanosecondsOfUnit: Readonly<Record<TimeUnit, bigint>> = {
+    day: 86_400_000_000_000n,
+    hour: 3_600_000_000_000n,
+    minute: 60_000_000_000n,
+    second: 1_000_000_000n,
+    millisecond: 1_000_000n,
+    microsecond: 1000n,
+    nanosecond: 1n,
+}
+
+function isTimeUnit(name: string): name is TimeUnit {
+    return Object.hasOwn(nanosecondsOfUnit, name)
+}
+
+/** The nanoseconds of the unit of the time (or the day) named by the SQL of the library */
+function nanosecondsOf(name: string): bigint {
+    if (!isTimeUnit(name)) {
+        throw new Error('Unknown unit of the time: ' + name)
+    }
+    return nanosecondsOfUnit[name]
+}
 
 /**
  * tsq_duration_round: the duration from one date and time (its year, month, day and nanoseconds of the day) to another,
@@ -483,7 +494,7 @@ export function durationRound(
         }
     } else {
         // The days and the time rounded, and the next week, month or year when that reaches it
-        const step = nanosecondsOfUnit[smallest]! * increment
+        const step = nanosecondsOf(smallest) * increment
         const toRound = days * day + time
         const remainder = toRound % step
         let rounded = toRound - remainder
@@ -590,7 +601,7 @@ export function durationTotal(
         if (mo !== 0n || w !== 0n || calendar) {
             throw new Error('tsq_duration_total: a duration with years, months or weeks, or a total in years, months or weeks, needs a date of reference')
         }
-        return exactQuotient((d * 86_400n + sec) * 1_000_000_000n + ns, nanosecondsOfUnit[name]!)
+        return exactQuotient((d * 86_400n + sec) * 1_000_000_000n + ns, nanosecondsOf(name))
     }
     // The duration added to the date at 00:00: the months, then the days, the weeks and the whole days of the time
     const time = sec * 1_000_000_000n + ns
@@ -602,7 +613,7 @@ export function durationTotal(
     const e1 = daysFromCivil(y1, m1, d1)
     const e2 = daysOfDatePlusMonths(y1, m1, d1, Number(mo)) + Number(w * 7n + d + overflow)
     if (!calendar) {
-        return exactQuotient(BigInt(e2 - e1) * day + timeOfDay, nanosecondsOfUnit[name]!)
+        return exactQuotient(BigInt(e2 - e1) * day + timeOfDay, nanosecondsOf(name))
     }
     if (e2 === e1 && timeOfDay === 0n) {
         return 0

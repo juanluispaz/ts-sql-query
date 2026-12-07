@@ -21,49 +21,49 @@ export interface PlainTemporalDifference {
     readonly negated: boolean
 }
 
-const unitOrder: Record<string, number | undefined> = Object.setPrototypeOf(
-    {
-        year: 0,
-        month: 1,
-        week: 2,
-        day: 3,
-        hour: 4,
-        minute: 5,
-        second: 6,
-        millisecond: 7,
-        microsecond: 8,
-        nanosecond: 9,
-    } satisfies Record<string, number | undefined>,
-    null,
-)
+const unitOrder: Readonly<Record<PlainTemporalDifferenceUnit, number>> = {
+    year: 0,
+    month: 1,
+    week: 2,
+    day: 3,
+    hour: 4,
+    minute: 5,
+    second: 6,
+    millisecond: 7,
+    microsecond: 8,
+    nanosecond: 9,
+}
+
+function isUnit(name: string): name is PlainTemporalDifferenceUnit {
+    return Object.hasOwn(unitOrder, name)
+}
 
 /** How many of each unit of the time the next larger unit has */
-const maximumIncrement: Record<string, number | undefined> = Object.setPrototypeOf(
-    {
-        hour: 24,
-        minute: 60,
-        second: 60,
-        millisecond: 1000,
-        microsecond: 1000,
-        nanosecond: 1000,
-    } satisfies Record<string, number | undefined>,
-    null,
-)
+const maximumIncrement: Readonly<Partial<Record<PlainTemporalDifferenceUnit, number>>> = {
+    hour: 24,
+    minute: 60,
+    second: 60,
+    millisecond: 1000,
+    microsecond: 1000,
+    nanosecond: 1000,
+}
 
-const negatedModes: Record<string, PlainTemporalDifferenceMode | undefined> = Object.setPrototypeOf(
-    {
-        ceil: 'floor',
-        floor: 'ceil',
-        expand: 'expand',
-        trunc: 'trunc',
-        halfCeil: 'halfFloor',
-        halfFloor: 'halfCeil',
-        halfExpand: 'halfExpand',
-        halfTrunc: 'halfTrunc',
-        halfEven: 'halfEven',
-    } satisfies Record<string, PlainTemporalDifferenceMode | undefined>,
-    null,
-)
+const negatedModes: Readonly<Record<PlainTemporalDifferenceMode, PlainTemporalDifferenceMode>> = {
+    ceil: 'floor',
+    floor: 'ceil',
+    expand: 'expand',
+    trunc: 'trunc',
+    halfCeil: 'halfFloor',
+    halfFloor: 'halfCeil',
+    halfExpand: 'halfExpand',
+    halfTrunc: 'halfTrunc',
+    halfEven: 'halfEven',
+}
+
+/** Whether the name is the one of a mode of rounding of Temporal */
+export function isPlainTemporalDifferenceMode(name: string): name is PlainTemporalDifferenceMode {
+    return Object.hasOwn(negatedModes, name)
+}
 
 /** The unit named, in the singular or the plural, if the value has it */
 function unitOf(name: unknown, fields: PlainTemporalDifferenceFields): PlainTemporalDifferenceUnit | undefined | null {
@@ -74,11 +74,14 @@ function unitOf(name: unknown, fields: PlainTemporalDifferenceFields): PlainTemp
         return null
     }
     const unit = name.endsWith('s') ? name.slice(0, -1) : name
-    const order = unitOrder[unit]
-    if (order === undefined || (fields === 'date' && order > 3) || (fields === 'time' && order < 4) || (fields === 'yearMonth' && order > 1)) {
+    if (!isUnit(unit)) {
         return null
     }
-    return unit as PlainTemporalDifferenceUnit
+    const order = unitOrder[unit]
+    if ((fields === 'date' && order > 3) || (fields === 'time' && order < 4) || (fields === 'yearMonth' && order > 1)) {
+        return null
+    }
+    return unit
 }
 
 /** What a difference is of: a date, a time, a date and time, or a month of a year (in years and months) */
@@ -107,15 +110,12 @@ export function plainTemporalDifferenceOf(
     }
     const smallestUnit = smallest ?? (fields === 'date' ? 'day' : fields === 'yearMonth' ? 'month' : 'nanosecond')
     const defaultLargest = fields === 'time' ? 'hour' : fields === 'yearMonth' ? 'year' : (defaultLargestUnit ?? 'day')
-    const largestUnit = largestGiven ?? (unitOrder[defaultLargest]! <= unitOrder[smallestUnit]! ? defaultLargest : smallestUnit)
-    if (unitOrder[largestUnit]! > unitOrder[smallestUnit]!) {
+    const largestUnit = largestGiven ?? (unitOrder[defaultLargest] <= unitOrder[smallestUnit] ? defaultLargest : smallestUnit)
+    if (unitOrder[largestUnit] > unitOrder[smallestUnit]) {
         return undefined
     }
-    const mode =
-        options.roundingMode === undefined
-            ? 'trunc'
-            : negatedModes[String(options.roundingMode as unknown)] && (String(options.roundingMode as unknown) as PlainTemporalDifferenceMode)
-    if (!mode) {
+    const modeName = options.roundingMode === undefined ? 'trunc' : String(options.roundingMode as unknown)
+    if (!isPlainTemporalDifferenceMode(modeName)) {
         return undefined
     }
     const increment = options.roundingIncrement === undefined ? 1 : Math.trunc(Number(options.roundingIncrement))
@@ -126,5 +126,5 @@ export function plainTemporalDifferenceOf(
     if (maximum !== undefined && (increment >= maximum || maximum % increment !== 0)) {
         return undefined
     }
-    return { largestUnit, smallestUnit, increment, mode: since ? negatedModes[mode]! : mode, negated: since }
+    return { largestUnit, smallestUnit, increment, mode: since ? negatedModes[modeName] : modeName, negated: since }
 }

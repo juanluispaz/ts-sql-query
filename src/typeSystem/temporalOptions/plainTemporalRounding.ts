@@ -3,6 +3,8 @@
 // mode. A time since midnight is never negative, so the nine modes of Temporal are five: floor is trunc, expand is
 // ceil, halfFloor is halfTrunc and halfCeil is halfExpand.
 
+import { isPlainTemporalDifferenceMode, type PlainTemporalDifferenceMode } from './plainTemporalDifference.js'
+
 /** How the time since midnight is rounded */
 export type PlainTemporalRoundingMode = 'trunc' | 'ceil' | 'halfExpand' | 'halfTrunc' | 'halfEven'
 
@@ -12,35 +14,44 @@ export interface PlainTemporalRounding {
     readonly mode: PlainTemporalRoundingMode
 }
 
+type RoundingUnit = 'nanosecond' | 'microsecond' | 'millisecond' | 'second' | 'minute' | 'hour' | 'day'
+
 /** The nanoseconds of each unit, and how many of it the next larger unit has */
-const units: Record<string, { readonly nanoseconds: bigint; readonly maximum: number } | undefined> = Object.setPrototypeOf(
-    {
-        nanosecond: { nanoseconds: 1n, maximum: 1000 },
-        microsecond: { nanoseconds: 1000n, maximum: 1000 },
-        millisecond: { nanoseconds: 1_000_000n, maximum: 1000 },
-        second: { nanoseconds: 1_000_000_000n, maximum: 60 },
-        minute: { nanoseconds: 60_000_000_000n, maximum: 60 },
-        hour: { nanoseconds: 3_600_000_000_000n, maximum: 24 },
-        day: { nanoseconds: 86_400_000_000_000n, maximum: 1 },
-    } satisfies Record<string, { readonly nanoseconds: bigint; readonly maximum: number } | undefined>,
-    null,
-)
+const units: Readonly<Record<RoundingUnit, { readonly nanoseconds: bigint; readonly maximum: number }>> = {
+    nanosecond: { nanoseconds: 1n, maximum: 1000 },
+    microsecond: { nanoseconds: 1000n, maximum: 1000 },
+    millisecond: { nanoseconds: 1_000_000n, maximum: 1000 },
+    second: { nanoseconds: 1_000_000_000n, maximum: 60 },
+    minute: { nanoseconds: 60_000_000_000n, maximum: 60 },
+    hour: { nanoseconds: 3_600_000_000_000n, maximum: 24 },
+    day: { nanoseconds: 86_400_000_000_000n, maximum: 1 },
+}
+
+function isRoundingUnit(name: string): name is RoundingUnit {
+    return Object.hasOwn(units, name)
+}
 
 /** The mode of rounding of a value that is never negative, by the name of the mode of Temporal */
-export const plainTemporalRoundingModes: Record<string, PlainTemporalRoundingMode | undefined> = Object.setPrototypeOf(
-    {
-        trunc: 'trunc',
-        floor: 'trunc',
-        ceil: 'ceil',
-        expand: 'ceil',
-        halfExpand: 'halfExpand',
-        halfCeil: 'halfExpand',
-        halfTrunc: 'halfTrunc',
-        halfFloor: 'halfTrunc',
-        halfEven: 'halfEven',
-    } satisfies Record<string, PlainTemporalRoundingMode | undefined>,
-    null,
-)
+const roundingModes: Readonly<Record<PlainTemporalDifferenceMode, PlainTemporalRoundingMode>> = {
+    trunc: 'trunc',
+    floor: 'trunc',
+    ceil: 'ceil',
+    expand: 'ceil',
+    halfExpand: 'halfExpand',
+    halfCeil: 'halfExpand',
+    halfTrunc: 'halfTrunc',
+    halfFloor: 'halfTrunc',
+    halfEven: 'halfEven',
+}
+
+/** The mode of rounding given in the options (halfExpand when not given), or undefined when Temporal rejects it */
+export function plainTemporalRoundingModeOf(roundingMode: unknown): PlainTemporalRoundingMode | undefined {
+    if (roundingMode === undefined) {
+        return 'halfExpand'
+    }
+    const name = String(roundingMode as unknown)
+    return isPlainTemporalDifferenceMode(name) ? roundingModes[name] : undefined
+}
 
 /**
  * The rounding the options of `round` of a time ('time') or a date and time ('timestamp') ask for, as Temporal reads
@@ -57,11 +68,11 @@ export function plainTemporalRoundingOf(value: unknown, fields: 'date' | 'time' 
         return undefined
     }
     const name = options.smallestUnit.endsWith('s') ? options.smallestUnit.slice(0, -1) : options.smallestUnit
-    const unit = units[name]
-    if (!unit || (name === 'day' && fields !== 'timestamp')) {
+    if (!isRoundingUnit(name) || (name === 'day' && fields !== 'timestamp')) {
         return undefined
     }
-    const mode = options.roundingMode === undefined ? 'halfExpand' : plainTemporalRoundingModes[String(options.roundingMode as unknown)]
+    const unit = units[name]
+    const mode = plainTemporalRoundingModeOf(options.roundingMode)
     const increment = options.roundingIncrement === undefined ? 1 : Math.trunc(Number(options.roundingIncrement))
     if (!mode || !Number.isFinite(increment) || increment < 1) {
         return undefined

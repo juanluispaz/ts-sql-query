@@ -5,35 +5,26 @@
 // (24 hours, 1440 minutes, 86400 seconds...), up to a whole day: the instant is rounded as if it were positive, so its
 // nanoseconds since the midnight in UTC before it are rounded, as for a date and time.
 
-import { plainTemporalRoundingModes, type PlainTemporalRounding } from './plainTemporalRounding.js'
+import { plainTemporalRoundingModeOf, type PlainTemporalRounding } from './plainTemporalRounding.js'
 
-const timeUnitOrder: Record<string, number | undefined> = Object.setPrototypeOf(
-    {
-        hour: 4,
-        minute: 5,
-        second: 6,
-        millisecond: 7,
-        microsecond: 8,
-        nanosecond: 9,
-    } satisfies Record<string, number | undefined>,
-    null,
-)
+type TimeUnit = 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond'
 
-/** The nanoseconds of each unit of the time, and how many of it a day has */
-const timeUnits: Record<string, { readonly nanoseconds: bigint; readonly inADay: number } | undefined> = Object.setPrototypeOf(
-    {
-        hour: { nanoseconds: 3_600_000_000_000n, inADay: 24 },
-        minute: { nanoseconds: 60_000_000_000n, inADay: 1440 },
-        second: { nanoseconds: 1_000_000_000n, inADay: 86_400 },
-        millisecond: { nanoseconds: 1_000_000n, inADay: 86_400_000 },
-        microsecond: { nanoseconds: 1000n, inADay: 86_400_000_000 },
-        nanosecond: { nanoseconds: 1n, inADay: 86_400_000_000_000 },
-    } satisfies Record<string, { readonly nanoseconds: bigint; readonly inADay: number } | undefined>,
-    null,
-)
+/** The nanoseconds of each unit of the time, its order from the largest unit of Temporal, and how many of it a day has */
+const timeUnits: Readonly<Record<TimeUnit, { readonly order: number; readonly nanoseconds: bigint; readonly inADay: number }>> = {
+    hour: { order: 4, nanoseconds: 3_600_000_000_000n, inADay: 24 },
+    minute: { order: 5, nanoseconds: 60_000_000_000n, inADay: 1440 },
+    second: { order: 6, nanoseconds: 1_000_000_000n, inADay: 86_400 },
+    millisecond: { order: 7, nanoseconds: 1_000_000n, inADay: 86_400_000 },
+    microsecond: { order: 8, nanoseconds: 1000n, inADay: 86_400_000_000 },
+    nanosecond: { order: 9, nanoseconds: 1n, inADay: 86_400_000_000_000 },
+}
+
+function isTimeUnit(name: string): name is TimeUnit {
+    return Object.hasOwn(timeUnits, name)
+}
 
 /** The unit of the time named, in the singular or the plural; null when it isn't one, undefined when not given */
-function timeUnitOf(name: unknown): string | undefined | null {
+function timeUnitOf(name: unknown): TimeUnit | undefined | null {
     if (name === undefined) {
         return undefined
     }
@@ -41,7 +32,7 @@ function timeUnitOf(name: unknown): string | undefined | null {
         return null
     }
     const unit = name.endsWith('s') ? name.slice(0, -1) : name
-    return timeUnitOrder[unit] === undefined ? null : unit
+    return isTimeUnit(unit) ? unit : null
 }
 
 /**
@@ -60,7 +51,7 @@ export function instantDifferenceOptionsOf(value: unknown, defaultLargestUnit: '
         return undefined
     }
     const smallestUnit = smallest ?? 'nanosecond'
-    const largestUnit = largest ?? (timeUnitOrder[smallestUnit]! < timeUnitOrder[defaultLargestUnit]! ? smallestUnit : defaultLargestUnit)
+    const largestUnit = largest ?? (timeUnits[smallestUnit].order < timeUnits[defaultLargestUnit].order ? smallestUnit : defaultLargestUnit)
     return { largestUnit, smallestUnit, roundingIncrement: options.roundingIncrement, roundingMode: options.roundingMode }
 }
 
@@ -83,7 +74,7 @@ export function instantRoundingOf(value: unknown): PlainTemporalRounding | undef
     if (!unit) {
         return undefined
     }
-    const mode = options.roundingMode === undefined ? 'halfExpand' : plainTemporalRoundingModes[String(options.roundingMode as unknown)]
+    const mode = plainTemporalRoundingModeOf(options.roundingMode)
     if (!mode) {
         return undefined
     }

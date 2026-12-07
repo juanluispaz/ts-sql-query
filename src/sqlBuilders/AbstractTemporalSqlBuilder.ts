@@ -1880,9 +1880,10 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
                 inNanoseconds: false,
             }
         }
-        const unit = nanosecondsOfUnit[difference.smallestUnit]
+        const smallestUnit = difference.smallestUnit
+        const unit = smallestUnit === 'year' || smallestUnit === 'month' || smallestUnit === 'week' ? undefined : nanosecondsOfUnit[smallestUnit]
         const step = unit === undefined ? 0n : unit * BigInt(difference.increment)
-        const databaseTick = fields === 'date' ? nanosecondsOfUnit['day']! : this._temporalTick()
+        const databaseTick = fields === 'date' ? nanosecondsOfUnit['day'] : this._temporalTick()
         const tick = step === 0n || databaseTick % step === 0n || step % databaseTick === 0n ? databaseTick : 1n
         return {
             one: this._temporalOperand(valueSource),
@@ -1984,7 +1985,7 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
                 this._differenceIsRounded(d) && (difference.largestUnit === 'year' || difference.smallestUnit === 'year' || difference.mode.startsWith('half'))
             )
         }
-        const largest = unitIndex[d.difference.largestUnit]!
+        const largest = unitIndex[d.difference.largestUnit]
         return largest <= 1 || (largest === 2 && this._differenceIsRounded(d))
     }
     /**
@@ -2334,7 +2335,7 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
                     '(' +
                     this._differenceDays(context, d) +
                     ' * ' +
-                    this._bigintLiteral(nanosecondsOfUnit['day']! / this._temporalTick()) +
+                    this._bigintLiteral(nanosecondsOfUnit['day'] / this._temporalTick()) +
                     ' + ' +
                     this._differenceTime(context, d) +
                     ')'
@@ -2603,7 +2604,7 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
         if (d.difference.largestUnit !== 'week') {
             return d.fields === 'date' ? '0, 0, ' + this._differenceWhole(context, d) + ', 0, 0' : '0, 0, 0, ' + this._differenceTimeForTotal(context, d, false)
         }
-        const week = this._bigintLiteral((7n * nanosecondsOfUnit['day']!) / d.tick)
+        const week = this._bigintLiteral((7n * nanosecondsOfUnit['day']) / d.tick)
         const weeks = this._differenceDivision(d, this._differenceWhole(context, d), week)
         return (
             '0, ' +
@@ -2623,7 +2624,7 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
         if (d.fields === 'time') {
             return '0, ' + this._nanosecondsOfDifference(this._differenceTimeOfTotal(context, d, afterWeeks), d)
         }
-        const second = this._bigintLiteral(nanosecondsOfUnit['second']! / d.tick)
+        const second = this._bigintLiteral(nanosecondsOfUnit['second'] / d.tick)
         const seconds = this._differenceDivision(d, this._differenceTimeOfTotal(context, d, afterWeeks), second)
         // The nanoseconds of less than a second: a bigint
         const nanoseconds = '(' + this._integerRemainder(this._differenceTimeOfTotal(context, d, afterWeeks), second) + ')'
@@ -2634,7 +2635,7 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
         if (!afterWeeks) {
             return this._differenceWhole(context, d)
         }
-        return '(' + this._integerRemainder(this._differenceWhole(context, d), this._bigintLiteral((7n * nanosecondsOfUnit['day']!) / d.tick)) + ')'
+        return '(' + this._integerRemainder(this._differenceWhole(context, d), this._bigintLiteral((7n * nanosecondsOfUnit['day']) / d.tick)) + ')'
     }
     /**
      * A duration plus or minus another one (sign), as Temporal's add and subtract, with the function of the library

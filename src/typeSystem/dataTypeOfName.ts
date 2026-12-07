@@ -1,4 +1,5 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
+import { valueForMessage } from '../errors/plainObjects.js'
 
 /**
  * The statics a family gives the class `of` makes for its options (the values of an enum, the scale of a scaled bigint):
@@ -30,7 +31,7 @@ export function dataTypeOfName(family: OfFamily, typeName: unknown, options: rea
     if (typeof typeName !== 'string' || !typeName) {
         throw new TsSqlProcessingError(
             { reason: 'INVALID_CONFIGURATION', name: 'typeName', value: typeName },
-            'Invalid type name of a data type of ' + family.name + ': ' + String(typeName),
+            'Invalid type name of a data type of ' + family.name + ': ' + valueForMessage(typeName),
         )
     }
     const statics = family[ofStatics](options)

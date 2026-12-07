@@ -1,7 +1,7 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, ExecutableQueryType, PromiseProvider, QueryType, RollbackOpts } from './QueryRunner.js'
 import { TsSqlError, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { AbstractQueryRunner } from './AbstractQueryRunner.js'
-import { isPlainObject } from '../errors/plainObjects.js'
+import { isPlainObject, valueForMessage } from '../errors/plainObjects.js'
 import { getQueryContext } from './QueryContext.js'
 import { databaseParamBinding, oracleOutParam, queryRunnerDatabases, queryRunnerParamBindings, type ParamBinding } from './queryRunnerParams.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
@@ -131,7 +131,7 @@ export class MockQueryRunner extends AbstractQueryRunner {
         if (queryRunner) {
             binding = queryRunnerParamBindings[queryRunner]
             if (!binding) {
-                throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'Unknown query runner to imitate: ' + queryRunner)
+                throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'Unknown query runner to imitate: ' + valueForMessage(queryRunner))
             }
             const databases = queryRunnerDatabases[queryRunner]
             currentDatabase = config.database || databases[0]!
@@ -175,7 +175,7 @@ export class MockQueryRunner extends AbstractQueryRunner {
         if (this.queryRunnerName && !queryRunnerDatabases[this.queryRunnerName].includes(database)) {
             throw new TsSqlProcessingError(
                 { reason: 'UNSUPPORTED_DATABASE', database },
-                'Unsupported database: ' + database + '. ' + this.queryRunnerName + ", which the mock imitates, doesn't support it",
+                'Unsupported database: ' + valueForMessage(database) + '. ' + this.queryRunnerName + ", which the mock imitates, doesn't support it",
             )
         }
         this.currentDatabase = database

@@ -47,6 +47,7 @@ import type { SqlOperation1BaseNode } from '../../nodes/operations.js'
 import { ConstNode } from '../../nodes/constants.js'
 import type { database } from '../../vocabulary/marks.js'
 import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
+import { valueForMessage } from '../../errors/plainObjects.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$` and `#`
 // (`V$SESSION`, `T#1`) and the `@` of a database link (`emp@remote`)
@@ -1551,7 +1552,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         if (!difference) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'duration' },
-                'Invalid options of ' + (since ? 'since' : 'until') + ': ' + JSON.stringify(options),
+                'Invalid options of ' + (since ? 'since' : 'until') + ': ' + valueForMessage(options),
             )
         }
         const result = 'tsq_zoned_until(' + this._appendSql(valueSource, context, false) + ', ' + this._appendSql(other, context, false) + ', '

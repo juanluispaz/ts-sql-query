@@ -1,0 +1,105 @@
+// The message of an error repeats the value it is about, cut to its first 100 characters followed by `…` and the
+// length of the whole value: a text as it is, an object or an array as its JSON. The stack of an error writes an
+// attached value that isn't an Error the same way. Over a MockQueryRunner: the error happens before the query is sent.
+
+import { describe, expect, test } from '../../lib/testRunner.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { MockQueryRunner, QueryExecutionSource, Table, TsSqlError, TsSqlQueryExecutionError } from '#ts-sql-query'
+
+class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
+
+const tThing = new (class TThing extends Table<DBConnection, 'TThing'> {
+    id = this.column('id', 'int')
+    name = this.column('name', 'string')
+    constructor() {
+        super('thing')
+    }
+})()
+
+function connection(): DBConnection {
+    return new DBConnection(new MockQueryRunner(() => []))
+}
+
+async function messageOf(run: () => Promise<unknown>): Promise<string | undefined> {
+    try {
+        await run()
+        return undefined
+    } catch (e) {
+        return e instanceof TsSqlError ? e.message : undefined
+    }
+}
+
+describe('ErrorMessageValues', () => {
+    test('a-long-text-is-cut-in-the-message', async () => {
+        const conn = connection()
+        const idFromTheRequest: number = JSON.parse(JSON.stringify('1'.repeat(150) + ' or 1=1'))
+        const message = await messageOf(() => conn.selectFrom(tThing).where(tThing.id.equals(idFromTheRequest)).select({ id: tThing.id }).executeSelectMany())
+        expect(message).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid int value to send to the db: ' + '1'.repeat(100) + '… (157 characters)')
+    })
+
+    test('a-short-text-is-written-as-it-is', async () => {
+        const conn = connection()
+        const idFromTheRequest: number = JSON.parse('"1 or 1=1"')
+        const message = await messageOf(() => conn.selectFrom(tThing).where(tThing.id.equals(idFromTheRequest)).select({ id: tThing.id }).executeSelectMany())
+        expect(message).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid int value to send to the db: 1 or 1=1')
+    })
+
+    test('an-object-is-written-as-its-json', async () => {
+        const conn = connection()
+        const nameFromTheRequest: string = JSON.parse('{"a":1}')
+        const message = await messageOf(() =>
+            conn.selectFrom(tThing).where(tThing.name.equals(nameFromTheRequest)).select({ id: tThing.id }).executeSelectMany(),
+        )
+        expect(message).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid string value to send to the db: {"a":1}')
+    })
+
+    test('a-long-object-is-written-as-its-json-cut', async () => {
+        const conn = connection()
+        const nameFromTheRequest: string = JSON.parse(JSON.stringify({ text: 'x'.repeat(200) }))
+        const message = await messageOf(() =>
+            conn.selectFrom(tThing).where(tThing.name.equals(nameFromTheRequest)).select({ id: tThing.id }).executeSelectMany(),
+        )
+        expect(message).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid string value to send to the db: {"text":"' + 'x'.repeat(91) + '… (211 characters)')
+    })
+
+    test('a-long-array-is-written-as-its-json-cut', async () => {
+        const conn = connection()
+        const idFromTheRequest: number = JSON.parse(JSON.stringify(Array.from({ length: 60 }, (_, i) => i)))
+        const message = await messageOf(() => conn.selectFrom(tThing).where(tThing.id.equals(idFromTheRequest)).select({ id: tThing.id }).executeSelectMany())
+        const json = JSON.stringify(Array.from({ length: 60 }, (_, i) => i))
+        expect(message).toBe(
+            'INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid int value to send to the db: ' + json.slice(0, 100) + '… (' + json.length + ' characters)',
+        )
+    })
+
+    test('a-long-value-of-a-dynamic-filter-is-cut-in-the-message', async () => {
+        const conn = connection()
+        const filterFromTheRequest = JSON.parse(JSON.stringify({ name: 'y'.repeat(120) }))
+        const message = await messageOf(() =>
+            conn
+                .selectFrom(tThing)
+                .where(conn.dynamicConditionFor({ name: tThing.name }).withValues(filterFromTheRequest))
+                .select({ id: tThing.id })
+                .executeSelectMany(),
+        )
+        expect(message).toBe(
+            'DYNAMIC_CONDITION_INVALID_FILTER: Invalid dynamic filter condition received for the column "name"; an object is expected. Received value: ' +
+                'y'.repeat(100) +
+                '… (120 characters)',
+        )
+    })
+
+    test('a-text-of-characters-outside-the-basic-plane-is-cut-between-characters', async () => {
+        const conn = connection()
+        const idFromTheRequest: number = JSON.parse(JSON.stringify('a' + '😀'.repeat(60)))
+        const message = await messageOf(() => conn.selectFrom(tThing).where(tThing.id.equals(idFromTheRequest)).select({ id: tThing.id }).executeSelectMany())
+        expect(message).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid int value to send to the db: a' + '😀'.repeat(49) + '… (121 characters)')
+    })
+
+    test('an-attached-value-that-is-not-an-error-is-cut-in-the-stack', () => {
+        const error = new TsSqlQueryExecutionError(new QueryExecutionSource('The source'), { reason: 'UNSUPPORTED_QUERY' }, 'The query')
+        error.attachAdditionalError({ detail: 'z'.repeat(200) }, 'test')
+        const stack = error.stack ?? ''
+        expect(stack.slice(stack.indexOf('Additional error: '))).toBe('Additional error: {"detail":"' + 'z'.repeat(89) + '… (213 characters)')
+    })
+})

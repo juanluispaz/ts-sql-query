@@ -35,6 +35,7 @@ import type { StringType } from '../../typeSystem/strings.js'
 import type { Sequence } from '../../expressions/sequence.js'
 import type { DataTypeName, DataTypeValueSourceOfName } from '../../typeSystem/dataTypeNames.js'
 import type { AnyNullableType } from '../../typeSystem/nullable.js'
+import { valueForMessage } from '../../errors/plainObjects.js'
 
 export abstract class OracleConnection<NAME extends string> extends AbstractConnection<NConnection<'oracle', NAME>> {
     /**
@@ -317,7 +318,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
                 throw new TsSqlProcessingError(
                     { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type },
                     'Invalid duration value to send to the db: ' +
-                        String(value) +
+                        valueForMessage(value) +
                         " doesn't fit an interval " +
                         (yearToMonth ? 'year to month' : 'day to second'),
                 )

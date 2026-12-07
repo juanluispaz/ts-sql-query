@@ -7,6 +7,7 @@ import { zonedDateTimeText } from '../values/temporal/plainDateTimeText.js'
 import { isDnumValue, textOfDnum, textOfScaledDigits } from '../values/exactDecimalValues.js'
 import { dayOfStoredYearMonthsOf, yearOfStoredMonthDaysOf } from '../values/temporal/temporalReference.js'
 import { decimalText } from './valuesFromDB.js'
+import { valueForMessage } from '../errors/plainObjects.js'
 
 // The conversion of each family of data types sent to the database, called by transformValueToDB of
 // AbstractConnection: see README.md, "The conversion of the values"
@@ -16,7 +17,7 @@ export function enumToDB(value: unknown, requestedType: DataTypeClass, type: str
     if (values !== null && !values.includes(value)) {
         throw new TsSqlProcessingError(
             { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-            'Invalid ' + type + ' value to send to the db, not one of the values of the enumeration: ' + String(value),
+            'Invalid ' + type + ' value to send to the db, not one of the values of the enumeration: ' + valueForMessage(value),
         )
     }
     return value
@@ -28,7 +29,7 @@ export function booleanToDB(value: unknown, type: string): boolean {
     }
     throw new TsSqlProcessingError(
         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-        'Invalid boolean value to send to the db: ' + String(value),
+        'Invalid boolean value to send to the db: ' + valueForMessage(value),
     )
 }
 
@@ -37,14 +38,14 @@ export function intToDB(value: unknown, type: string): number {
         if (!Number.isInteger(value)) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-                'Invalid int value to send to the db: ' + String(value),
+                'Invalid int value to send to the db: ' + valueForMessage(value),
             )
         }
         return value
     }
     throw new TsSqlProcessingError(
         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-        'Invalid int value to send to the db: ' + String(value),
+        'Invalid int value to send to the db: ' + valueForMessage(value),
     )
 }
 
@@ -54,7 +55,7 @@ export function bigintToDB(value: unknown, type: string): bigint {
     }
     throw new TsSqlProcessingError(
         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-        'Invalid bigint value to send to the db: ' + String(value),
+        'Invalid bigint value to send to the db: ' + valueForMessage(value),
     )
 }
 
@@ -64,7 +65,7 @@ export function doubleToDB(value: unknown, type: string): number {
     }
     throw new TsSqlProcessingError(
         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-        'Invalid double value to send to the db: ' + String(value),
+        'Invalid double value to send to the db: ' + valueForMessage(value),
     )
 }
 
@@ -76,7 +77,7 @@ export function scaledBigIntToDB(value: unknown, type: string, scale: number): s
     }
     throw new TsSqlProcessingError(
         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-        'Invalid scaled bigint value to send to the db: ' + String(value),
+        'Invalid scaled bigint value to send to the db: ' + valueForMessage(value),
     )
 }
 
@@ -87,7 +88,7 @@ export function dnumDecimalToDB(value: unknown, type: string): string {
     }
     throw new TsSqlProcessingError(
         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-        'Invalid dnum decimal value to send to the db: ' + String(value),
+        'Invalid dnum decimal value to send to the db: ' + valueForMessage(value),
     )
 }
 
@@ -98,14 +99,14 @@ export function exactDecimalToDB(value: unknown, type: string): string {
         if (!decimalText.test(value)) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-                'Invalid decimal value to send to the db: ' + String(value),
+                'Invalid decimal value to send to the db: ' + valueForMessage(value),
             )
         }
         return value
     }
     throw new TsSqlProcessingError(
         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-        'Invalid decimal value to send to the db: ' + String(value),
+        'Invalid decimal value to send to the db: ' + valueForMessage(value),
     )
 }
 
@@ -115,7 +116,7 @@ export function stringToDB(value: unknown, type: string): string {
     }
     throw new TsSqlProcessingError(
         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-        'Invalid string value to send to the db: ' + String(value),
+        'Invalid string value to send to the db: ' + valueForMessage(value),
     )
 }
 
@@ -125,7 +126,7 @@ export function localDateToDB(value: unknown, type: string): Date {
     }
     throw new TsSqlProcessingError(
         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-        'Invalid localDate value to send to the db: ' + String(value),
+        'Invalid localDate value to send to the db: ' + valueForMessage(value),
     )
 }
 
@@ -143,7 +144,7 @@ export function localTimeToDB(value: unknown, type: string, databaseOutsideUtc: 
     }
     throw new TsSqlProcessingError(
         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-        'Invalid localTime value to send to the db: ' + String(value),
+        'Invalid localTime value to send to the db: ' + valueForMessage(value),
     )
 }
 
@@ -153,7 +154,7 @@ export function localDateTimeToDB(value: unknown, type: string): Date {
     }
     throw new TsSqlProcessingError(
         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-        'Invalid localDateTime value to send to the db: ' + String(value),
+        'Invalid localDateTime value to send to the db: ' + valueForMessage(value),
     )
 }
 
@@ -164,7 +165,7 @@ export function plainDateToDB(value: unknown, type: string): unknown {
     }
     throw new TsSqlProcessingError(
         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-        'Invalid plainDate value to send to the db: ' + String(value),
+        'Invalid plainDate value to send to the db: ' + valueForMessage(value),
     )
 }
 
@@ -186,7 +187,7 @@ export function plainYearMonthOrMonthDayToDB(
     }
     throw new TsSqlProcessingError(
         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-        'Invalid ' + type + ' value to send to the db: ' + String(value),
+        'Invalid ' + type + ' value to send to the db: ' + valueForMessage(value),
     )
 }
 
@@ -196,7 +197,7 @@ export function plainTimeToDB(value: unknown, type: string): unknown {
     }
     throw new TsSqlProcessingError(
         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-        'Invalid plainTime value to send to the db: ' + String(value),
+        'Invalid plainTime value to send to the db: ' + valueForMessage(value),
     )
 }
 
@@ -206,7 +207,7 @@ export function plainDateTimeToDB(value: unknown, type: string): unknown {
     }
     throw new TsSqlProcessingError(
         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-        'Invalid plainDateTime value to send to the db: ' + String(value),
+        'Invalid plainDateTime value to send to the db: ' + valueForMessage(value),
     )
 }
 
@@ -216,7 +217,7 @@ export function instantToDB(value: unknown, type: string): unknown {
     }
     throw new TsSqlProcessingError(
         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-        'Invalid instant value to send to the db: ' + String(value),
+        'Invalid instant value to send to the db: ' + valueForMessage(value),
     )
 }
 
@@ -224,7 +225,7 @@ export function zonedDateTimeToDB(value: unknown, type: string, sqlBuilder: SqlB
     if (!(value instanceof temporalFor(type).ZonedDateTime)) {
         throw new TsSqlProcessingError(
             { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-            'Invalid zonedDateTime value to send to the db: ' + String(value),
+            'Invalid zonedDateTime value to send to the db: ' + valueForMessage(value),
         )
     }
     if (sqlBuilder._zonedKeptAsText()) {

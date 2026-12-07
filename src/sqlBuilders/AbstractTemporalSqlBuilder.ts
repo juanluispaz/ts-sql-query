@@ -59,6 +59,7 @@ import type { SqlPart } from '../nodes/queryPart.js'
 import { ColumnNode } from '../nodes/column.js'
 import { ValueSourceNode, expectSqlPart, nodeOf } from '../nodes/ValueSourceNode.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
+import { valueForMessage } from '../errors/plainObjects.js'
 
 export abstract class AbstractTemporalSqlBuilder<
     CONFIG extends ConnectionConfiguration = ConnectionConfiguration,
@@ -582,7 +583,7 @@ export abstract class AbstractTemporalSqlBuilder<
         if (!rounding) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: typeClass.type },
-                'Invalid options to round an instant: ' + JSON.stringify(value),
+                'Invalid options to round an instant: ' + valueForMessage(value),
             )
         }
         const tick = this._roundingTick(rounding)
@@ -1359,7 +1360,7 @@ export abstract class AbstractTemporalSqlBuilder<
         if (!given) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: typeClass.type },
-                'Invalid fields to put in a ' + typeClass.type + ': ' + JSON.stringify(value),
+                'Invalid fields to put in a ' + typeClass.type + ': ' + valueForMessage(value),
             )
         }
         if (hasFieldOfTheQuery(given)) {
@@ -1473,7 +1474,7 @@ export abstract class AbstractTemporalSqlBuilder<
         if (!rounding) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: typeClass.type },
-                'Invalid options to round a ' + typeClass.type + ': ' + JSON.stringify(value),
+                'Invalid options to round a ' + typeClass.type + ': ' + valueForMessage(value),
             )
         }
         const tick = this._roundingTick(rounding)
@@ -1870,7 +1871,7 @@ export abstract class AbstractTemporalSqlBuilder<
         if (!difference) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'duration' },
-                'Invalid options of ' + (since ? 'since' : 'until') + ': ' + JSON.stringify(options),
+                'Invalid options of ' + (since ? 'since' : 'until') + ': ' + valueForMessage(options),
             )
         }
         if (fields === 'yearMonth') {
@@ -2382,7 +2383,7 @@ export abstract class AbstractTemporalSqlBuilder<
         if (!duration) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: 'duration' },
-                'Invalid duration to add or subtract: ' + String(value),
+                'Invalid duration to add or subtract: ' + valueForMessage(value),
             )
         }
         return durationPartsFor(duration, fields, sign)
@@ -2667,7 +2668,7 @@ export abstract class AbstractTemporalSqlBuilder<
                 if (!duration) {
                     throw new TsSqlProcessingError(
                         { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: 'duration' },
-                        'Invalid duration to add or subtract: ' + String(value),
+                        'Invalid duration to add or subtract: ' + valueForMessage(value),
                     )
                 }
                 sum += this._durationTextLiteral(durationIsoText(duration))
@@ -2682,7 +2683,7 @@ export abstract class AbstractTemporalSqlBuilder<
             if (!duration) {
                 throw new TsSqlProcessingError(
                     { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: 'duration' },
-                    'Invalid duration to add or subtract: ' + String(value),
+                    'Invalid duration to add or subtract: ' + valueForMessage(value),
                 )
             }
             // The parts of a Temporal value, integers

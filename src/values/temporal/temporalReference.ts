@@ -5,6 +5,7 @@
 
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import { isLeapYear } from '../calendar.js'
+import { valueForMessage } from '../../errors/plainObjects.js'
 
 /** The day of the date of a stored month of a year: from 1 to 28, a day every month has; INVALID_CONFIGURATION otherwise */
 export function dayOfStoredYearMonthsOf(day: number | undefined): number {
@@ -14,7 +15,7 @@ export function dayOfStoredYearMonthsOf(day: number | undefined): number {
     if (!Number.isInteger(day) || day < 1 || day > 28) {
         throw new TsSqlProcessingError(
             { reason: 'INVALID_CONFIGURATION', name: 'dayOfStoredYearMonths', value: day },
-            'dayOfStoredYearMonths must be a day from 1 to 28: ' + String(day),
+            'dayOfStoredYearMonths must be a day from 1 to 28: ' + valueForMessage(day),
         )
     }
     return day
@@ -28,7 +29,7 @@ export function yearOfStoredMonthDaysOf(year: number | undefined): number {
     if (!Number.isInteger(year) || !isLeapYear(year)) {
         throw new TsSqlProcessingError(
             { reason: 'INVALID_CONFIGURATION', name: 'yearOfStoredMonthDays', value: year },
-            'yearOfStoredMonthDays must be a leap year: ' + String(year),
+            'yearOfStoredMonthDays must be a leap year: ' + valueForMessage(year),
         )
     }
     return year

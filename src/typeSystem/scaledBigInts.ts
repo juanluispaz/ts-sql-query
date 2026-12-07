@@ -12,6 +12,7 @@ import { ofStatics } from './dataTypeOfName.js'
 import type { OfStatics } from './dataTypeOfName.js'
 import { DoubleType, IntType } from './number.js'
 import type { notCallable, scale } from '../vocabulary/marks.js'
+import { valueForMessage } from '../errors/plainObjects.js'
 
 /**
  * A `bigint` with its scale in its type: `ScaledBigInt<2>` keeps cents, and `12345n` is 123.45. At run time it is a
@@ -69,7 +70,7 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
         if (options.length !== 1 || typeof scale !== 'number' || !Number.isSafeInteger(scale) || scale < 0) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_CONFIGURATION', name: 'scale', value: scale },
-                'Invalid scale of a scaled bigint: ' + String(scale) + ' is not an integer of 0 or more',
+                'Invalid scale of a scaled bigint: ' + valueForMessage(scale) + ' is not an integer of 0 or more',
             )
         }
         const sqlDataType: SqlDataType = { family: 'exact numeric', scale }
@@ -255,7 +256,7 @@ export abstract class ScaledBigIntType<SCALE extends number> extends ScaledBigIn
         if (typeof scale !== 'number' || !Number.isSafeInteger(scale) || scale < 0) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_CONFIGURATION', name: 'scale', value: scale },
-                'Invalid scale of a scaled bigint: ' + String(scale) + ' is not an integer of 0 or more',
+                'Invalid scale of a scaled bigint: ' + valueForMessage(scale) + ' is not an integer of 0 or more',
             )
         }
         let result = typesOfScale[scale]

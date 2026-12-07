@@ -7,6 +7,7 @@
 // interface.
 
 import { createCipheriv, createDecipheriv } from 'node:crypto'
+import { valueForMessage } from '../../../errors/plainObjects.js'
 
 const algorithm = 'aes-128-ctr'
 
@@ -72,17 +73,17 @@ export class IDEncrypter {
     decrypt(encryptedID: string, prefix: string = ''): bigint {
         let encrypted = encryptedID
         if (encrypted.length < 16 + prefix.length) {
-            throw new Error('Invalid id: ' + encryptedID)
+            throw new Error('Invalid id: ' + valueForMessage(encryptedID))
         }
         if (!encrypted.startsWith(prefix)) {
-            throw new Error('Invalid prefix for id: ' + encryptedID)
+            throw new Error('Invalid prefix for id: ' + valueForMessage(encryptedID))
         }
         encrypted = encrypted.substring(prefix.length)
 
         const csString = encrypted.substring(encrypted.length - 2)
         encrypted = encrypted.substring(0, encrypted.length - 2)
         if (checksumString(encrypted, prefix) !== csString) {
-            throw new Error('Invalid id: ' + encryptedID)
+            throw new Error('Invalid id: ' + valueForMessage(encryptedID))
         }
 
         const pcsHex = encrypted.substring(encrypted.length - 2)
@@ -106,7 +107,7 @@ export class IDEncrypter {
         const cs = checksumValue(id, prefix)
 
         if (ics !== cs || pcs !== cs) {
-            throw new Error('Invalid id: ' + encryptedID)
+            throw new Error('Invalid id: ' + valueForMessage(encryptedID))
         }
 
         return id

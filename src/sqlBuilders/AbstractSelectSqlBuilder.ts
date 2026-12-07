@@ -1194,7 +1194,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             if (!column) {
                 throw new TsSqlProcessingError(
                     { reason: 'ORDER_BY_COLUMN_NOT_IN_SELECT', column: expression },
-                    'Column ' + expression + ' included in the order by not found in the select clause',
+                    'Column ' + valueForMessage(expression) + ' included in the order by not found in the select clause',
                 )
             }
             return this._appendColumnAlias(expression, context)
@@ -1371,7 +1371,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             if (!column) {
                 throw new TsSqlProcessingError(
                     { reason: 'ORDER_BY_COLUMN_NOT_IN_SELECT', column: expression },
-                    'Column ' + expression + ' included in the order by not found in the select clause',
+                    'Column ' + valueForMessage(expression) + ' included in the order by not found in the select clause',
                 )
             }
             return this._appendSql(nodeOf(column), context, false)
@@ -1389,7 +1389,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             if (!column) {
                 throw new TsSqlProcessingError(
                     { reason: 'ORDER_BY_COLUMN_NOT_IN_SELECT', column: expression },
-                    'Column ' + expression + ' included in the order by not found in the select clause',
+                    'Column ' + valueForMessage(expression) + ' included in the order by not found in the select clause',
                 )
             }
             return isStringValueSource(asNodeValueSource(column))

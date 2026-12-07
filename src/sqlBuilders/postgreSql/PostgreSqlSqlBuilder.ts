@@ -34,6 +34,7 @@ import type { SqlPart } from '../../nodes/queryPart.js'
 import { impl } from '../../nodes/impl.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import type { database } from '../../vocabulary/marks.js'
+import { valueForMessage } from '../../errors/plainObjects.js'
 
 /** Whether the text takes at most that many bytes in UTF-8 (a lone surrogate takes 3, the U+FFFD that replaces it) */
 function utf8LengthAtMost(text: string, maxBytes: number): boolean {
@@ -1252,7 +1253,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         if (!difference) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'duration' },
-                'Invalid options of ' + (since ? 'since' : 'until') + ': ' + JSON.stringify(options),
+                'Invalid options of ' + (since ? 'since' : 'until') + ': ' + valueForMessage(options),
             )
         }
         let result = 'tsq_zoned_until(' + this._pgZonedArgument(context, valueSource) + ', ' + this._pgZoneText(this._pgZoneOf(context, valueSource)) + ', '

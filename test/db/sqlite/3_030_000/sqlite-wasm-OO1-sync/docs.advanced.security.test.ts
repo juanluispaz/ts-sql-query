@@ -80,7 +80,7 @@ describe(ctx.label, () => {
         ).toMatchInlineSnapshot(`
               [
                 "INVALID_VALUE_TO_SEND_TO_DATABASE",
-                "INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid string value to send to the db: [object Object]",
+                "INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid string value to send to the db: {"a":1}",
               ]
             `)
     })

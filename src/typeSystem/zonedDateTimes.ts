@@ -43,7 +43,7 @@ import { StringType } from './strings.js'
 import { InstantType } from './instants.js'
 import { PlainDateTimeType, PlainDateType, PlainTimeType, isRejectingOverflow } from './plainDates.js'
 import { LocalDateTimeType } from './localDates.js'
-import { isObjectLike, propertyOf } from '../errors/plainObjects.js'
+import { isObjectLike, propertyOf, valueForMessage } from '../errors/plainObjects.js'
 
 /*
  * An exact moment in a time zone as Temporal has it: a zoned date and time (a Temporal.ZonedDateTime), an instant with
@@ -103,7 +103,7 @@ function difference(valueSource: AnyType, operation: '_until' | '_since', other:
     if (!settings) {
         throw new TsSqlProcessingError(
             { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'zonedDateTime' },
-            'Invalid options of ' + operation.slice(1) + ' of a zoned date and time: ' + JSON.stringify(options),
+            'Invalid options of ' + operation.slice(1) + ' of a zoned date and time: ' + valueForMessage(options),
         )
     }
     const operand = isValueSource(other) ? other : newSqlOperationConstValueSource(other, computedTypeClassOf(valueSource), 'required')
@@ -142,7 +142,7 @@ function checkedTimeZone(timeZone: unknown): unknown {
         }
         throw new TsSqlProcessingError(
             { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: timeZone, typeName: 'zonedDateTime' },
-            'Invalid time zone: ' + String(timeZone),
+            'Invalid time zone: ' + valueForMessage(timeZone),
             error,
         )
     }
@@ -159,7 +159,7 @@ export function zonedOfWallClock(wallClock: AnyType, timeZone: unknown, options:
     if ((options !== undefined && !isObjectLike(options)) || !isZonedDisambiguation(disambiguation)) {
         throw new TsSqlProcessingError(
             { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'zonedDateTime' },
-            'Invalid options of toZonedDateTime: ' + JSON.stringify(options),
+            'Invalid options of toZonedDateTime: ' + valueForMessage(options),
         )
     }
     const zone = checkedTimeZone(timeZone)
@@ -372,7 +372,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
         if (!interpretation) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: offsetField === undefined ? options : fields, typeName: 'zonedDateTime' },
-                'Invalid fields or options of with of a zoned date and time: ' + JSON.stringify(fields) + ', ' + JSON.stringify(options),
+                'Invalid fields or options of with of a zoned date and time: ' + valueForMessage(fields) + ', ' + valueForMessage(options),
             )
         }
         let onlyOffset = offsetField !== undefined
@@ -434,7 +434,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
         if (!rounding) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'zonedDateTime' },
-                'Invalid options to round a zoned date and time: ' + JSON.stringify(options),
+                'Invalid options to round a zoned date and time: ' + valueForMessage(options),
             )
         }
         if (rounding.step === 86_400_000_000_000n) {

@@ -517,7 +517,7 @@ class SqliteConnectionImpl extends ConnectionImpl {
             if (isDateTimeTextOutOfCalendar(value)) {
                 throw new TsSqlProcessingError(
                     { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName },
-                    `Invalid ${localTypeNameOf(kind)} value received from the db: ${value} (out of the calendar)`,
+                    `Invalid ${localTypeNameOf(kind)} value received from the db: ${valueForMessage(value)} (out of the calendar)`,
                 )
             }
             const text = kind === 'time' && value.trim() !== '' && !containsDate(value) ? '1970-01-01 ' + value : value
@@ -855,7 +855,7 @@ function sqlitePlainTemporalValue(
         if (!(milliseconds >= -8.64e15 && milliseconds <= 8.64e15)) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName },
-                `Invalid ${typeName} value to send to the db: ${String(value)} (no instant in UTC to keep as ${dateTimeFormat})`,
+                `Invalid ${typeName} value to send to the db: ${valueForMessage(value)} (no instant in UTC to keep as ${dateTimeFormat})`,
             )
         }
         if (dateTimeFormat === 'Julian day as real number') {

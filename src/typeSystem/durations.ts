@@ -69,7 +69,7 @@ export function durationArgument(duration: unknown, allowed: readonly DurationFi
         if (!allowed.includes(name)) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: name, typeName: 'duration' },
-                'Invalid field of the duration to add or subtract: ' + name,
+                'Invalid field of the duration to add or subtract: ' + valueForMessage(name),
             )
         }
         if (isValueSource(field)) {
@@ -86,7 +86,7 @@ export function durationArgument(duration: unknown, allowed: readonly DurationFi
             if (sign !== 0 && sign !== fieldSign) {
                 throw new TsSqlProcessingError(
                     { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: field, typeName: 'duration' },
-                    'Invalid ' + name + ' of the duration to add or subtract, the fields must have one sign: ' + String(field),
+                    'Invalid ' + name + ' of the duration to add or subtract, the fields must have one sign: ' + valueForMessage(field),
                 )
             }
             sign = fieldSign
@@ -101,7 +101,7 @@ function totalOf(valueSource: AnyType, options: unknown): any {
     if (!total) {
         throw new TsSqlProcessingError(
             { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'duration' },
-            'Invalid options of total: ' + (typeof options === 'string' ? options : JSON.stringify(options)),
+            'Invalid options of total: ' + valueForMessage(options),
         )
     }
     return newSqlOperation2ValueSource('_durationTotal', valueSource, total.relativeTo, total.unit, DoubleType, getOptionalType2(valueSource, total.relativeTo))

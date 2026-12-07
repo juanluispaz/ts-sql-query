@@ -31,7 +31,7 @@ import { PlainDateType, isRejectingOverflow, plainTemporalDifference, withFields
 import { IntType } from './number.js'
 import { StringType } from './strings.js'
 import { BooleanConditionType, type BooleanType } from './logical.js'
-import { isObjectLike, propertyOf } from '../errors/plainObjects.js'
+import { isObjectLike, propertyOf, valueForMessage } from '../errors/plainObjects.js'
 
 /*
  * A month of a year (plainYearMonth, a Temporal.PlainYearMonth) and a day of a month (plainMonthDay, a
@@ -42,7 +42,7 @@ import { isObjectLike, propertyOf } from '../errors/plainObjects.js'
 
 /** An error for a value given to an operation that Temporal rejects */
 function invalid(typeName: string, value: unknown, message: string): TsSqlProcessingError {
-    return new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName }, message + ': ' + JSON.stringify(value))
+    return new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName }, message + ': ' + valueForMessage(value))
 }
 
 const unitsSmallerThanMonths = ['weeks', 'days', 'hours', 'minutes', 'seconds', 'milliseconds', 'microseconds', 'nanoseconds']

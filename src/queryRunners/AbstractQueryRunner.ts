@@ -5,6 +5,7 @@ import { databaseIsolationLevel } from './transactionIsolationLevel.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 import { noParamsWithTheHiddenPropertiesOf } from './QueryContextImpl.js'
+import { valueForMessage } from '../errors/plainObjects.js'
 
 /**
  * The base of every query runner of the library: what all of them do the same way. The promises of the provider
@@ -132,7 +133,7 @@ export abstract class AbstractQueryRunner implements QueryRunner {
 export function unsupportedDatabaseError(database: DatabaseType, queryRunnerName: string, supported: string): TsSqlProcessingError {
     return new TsSqlProcessingError(
         { reason: 'UNSUPPORTED_DATABASE', database },
-        'Unsupported database: ' + database + '. ' + queryRunnerName + ' only supports ' + supported + ' databases',
+        'Unsupported database: ' + valueForMessage(database) + '. ' + queryRunnerName + ' only supports ' + supported + ' databases',
     )
 }
 

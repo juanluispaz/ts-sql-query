@@ -3,6 +3,7 @@ import { EqualableType } from './equalable.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { ofStatics } from './dataTypeOfName.js'
 import type { OfStatics } from './dataTypeOfName.js'
+import { valueForMessage } from '../errors/plainObjects.js'
 
 /** The class of the data type of an enumeration, with its values (see EnumType.values) */
 export type EnumTypeClass<VALUE_TYPE, TYPE_NAME extends string> = DataTypeOfClass<EnumType<VALUE_TYPE, TYPE_NAME>> & {
@@ -40,7 +41,7 @@ export abstract class EnumType<VALUE_TYPE, TYPE_NAME extends string> extends Equ
         if (options.length !== 1 || !(values === null || Array.isArray(values))) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_CONFIGURATION', name: 'values', value: values },
-                'The values of an enumeration are an array, or null for any value, not ' + String(values),
+                'The values of an enumeration are an array, or null for any value, not ' + valueForMessage(values),
             )
         }
         return { values }

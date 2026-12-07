@@ -26,6 +26,7 @@ import { impl } from '../../nodes/impl.js'
 import { SelectColumnReferenceNode } from '../../nodes/selectColumnReference.js'
 import { ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
+import { valueForMessage } from '../../errors/plainObjects.js'
 
 interface UpdateAssignment {
     readonly property: string
@@ -288,7 +289,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
                 if (!column) {
                     throw new TsSqlProcessingError(
                         { reason: 'ORDER_BY_COLUMN_NOT_IN_SELECT', column: expression },
-                        'Column ' + expression + ' included in the order by not found in the select clause',
+                        'Column ' + valueForMessage(expression) + ' included in the order by not found in the select clause',
                     )
                 }
                 return this._appendSqlParenthesis(nodeOf(column), context, false) + ' collate ' + this._collationName(collation)
@@ -1326,7 +1327,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
         if (!given) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: typeClass.type },
-                'Invalid fields to put in a ' + typeClass.type + ': ' + JSON.stringify(value),
+                'Invalid fields to put in a ' + typeClass.type + ': ' + valueForMessage(value),
             )
         }
         const ofTheQuery = hasFieldOfTheQuery(given)

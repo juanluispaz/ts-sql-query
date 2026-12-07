@@ -87,7 +87,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 if (!column || !isUsableValue(column, definitionColumns)) {
                     throw new TsSqlProcessingError(
                         { reason: 'DYNAMIC_CONDITION_UNKNOWN_COLUMN', path: joinPath(prefix, key) },
-                        'Unknown column with name "' + joinPath(prefix, key) + '" provided as dynamic filter condition',
+                        'Unknown column with name "' + valueForMessage(joinPath(prefix, key)) + '" provided as dynamic filter condition',
                     )
                 }
                 if (value === null || value === undefined) {
@@ -97,9 +97,9 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                     throw new TsSqlProcessingError(
                         { reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value, path: joinPath(prefix, key) },
                         'Invalid dynamic filter condition received for the column "' +
-                            joinPath(prefix, key) +
+                            valueForMessage(joinPath(prefix, key)) +
                             '"; an object is expected. Received value: ' +
-                            String(value),
+                            valueForMessage(value),
                     )
                 }
                 if (isValueSource(column)) {
@@ -141,7 +141,11 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
             if (operation === undefined) {
                 throw new TsSqlProcessingError(
                     { reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path: column, name: key },
-                    'Unknown operation with name "' + key + '" for the column "' + column + '" provided as dynamic filter condition',
+                    'Unknown operation with name "' +
+                        valueForMessage(key) +
+                        '" for the column "' +
+                        valueForMessage(column) +
+                        '" provided as dynamic filter condition',
                 )
             }
 
@@ -208,7 +212,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
 
             throw new TsSqlProcessingError(
                 { reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path, name: key },
-                'Unknown operation with name "' + key + '" for "' + path + '" provided as dynamic filter condition',
+                'Unknown operation with name "' + valueForMessage(key) + '" for "' + valueForMessage(path) + '" provided as dynamic filter condition',
             )
         }
         return result
@@ -343,7 +347,7 @@ function operationFor(valueSource: any, operation: string, column: string, key: 
     if (typeof method !== 'function') {
         throw new TsSqlProcessingError(
             { reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path: column, name: key },
-            'Unknown operation with name "' + key + '" for the column "' + column + '" provided as dynamic filter condition',
+            'Unknown operation with name "' + valueForMessage(key) + '" for the column "' + valueForMessage(column) + '" provided as dynamic filter condition',
         )
     }
     return method

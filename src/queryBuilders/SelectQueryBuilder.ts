@@ -59,6 +59,7 @@ import {
     addWithsOf,
 } from '../nodes/queryPart.js'
 import { newSelectColumnReference } from '../nodes/selectColumnReference.js'
+import { valueForMessage } from '../errors/plainObjects.js'
 
 /** The data of a select and of a compound select */
 export abstract class AbstractSelectData extends SelectQueryData {
@@ -232,7 +233,10 @@ export abstract class AbstractSelectData extends SelectQueryData {
         }
         const realColumnName = this.getColumnNameFromColumnsObjectLowerCase(column)
         if (!realColumnName) {
-            throw new TsSqlProcessingError({ reason: 'ORDER_BY_COLUMN_NOT_IN_SELECT', column }, 'The column "' + column + '" is not part of the select clause')
+            throw new TsSqlProcessingError(
+                { reason: 'ORDER_BY_COLUMN_NOT_IN_SELECT', column },
+                'The column "' + valueForMessage(column) + '" is not part of the select clause',
+            )
         }
         if (ordering === 'asc') {
             this.addOrderBy(realColumnName, 'asc')
@@ -265,7 +269,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
         } else {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_ORDER_BY_ORDERING', column, ordering },
-                'Unknown ordering clause "' + ordering + '" in the order by related to the column "' + column + '"',
+                'Unknown ordering clause "' + valueForMessage(ordering) + '" in the order by related to the column "' + valueForMessage(column) + '"',
             )
         }
     }
@@ -429,7 +433,10 @@ abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectDa
 
     orderBy(column: unknown, mode?: OrderByMode): AbstractSelect<DATA> {
         if (typeof column === 'string' && !this[impl].getColumnFromColumnsObject(column)) {
-            throw new TsSqlProcessingError({ reason: 'ORDER_BY_COLUMN_NOT_IN_SELECT', column }, 'The column "' + column + '" is not part of the select clause')
+            throw new TsSqlProcessingError(
+                { reason: 'ORDER_BY_COLUMN_NOT_IN_SELECT', column },
+                'The column "' + valueForMessage(column) + '" is not part of the select clause',
+            )
         }
         const result = this[impl].derive()
         result.orderBy = this[impl].orderBy ? this[impl].orderBy.slice() : []
@@ -1320,7 +1327,7 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> {
                 if (!valueSource) {
                     throw new TsSqlProcessingError(
                         { reason: 'GROUP_BY_COLUMN_NOT_IN_SELECT', column },
-                        'The column "' + column + '" is not part of the select clause',
+                        'The column "' + valueForMessage(column) + '" is not part of the select clause',
                     )
                 }
                 groupBy.push(valueSource)

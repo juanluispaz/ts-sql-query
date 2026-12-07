@@ -684,7 +684,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         if (!value) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: fields, typeName: 'duration' },
-                'Invalid fields of a duration: ' + JSON.stringify(fields),
+                'Invalid fields of a duration: ' + valueForMessage(fields),
             )
         }
         return this.const(value, 'duration')
@@ -2184,7 +2184,7 @@ function checkedDurationFractionDigits(digits: number): number {
     if (!Number.isInteger(digits) || digits < 0 || digits > 9) {
         throw new TsSqlProcessingError(
             { reason: 'INVALID_CONFIGURATION', name: 'getDurationFractionDigits', value: digits },
-            'getDurationFractionDigits must give an integer from 0 to 9, not ' + String(digits),
+            'getDurationFractionDigits must give an integer from 0 to 9, not ' + valueForMessage(digits),
         )
     }
     return digits

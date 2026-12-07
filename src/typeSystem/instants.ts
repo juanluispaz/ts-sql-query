@@ -73,7 +73,7 @@ function difference(valueSource: AnyType, operation: '_until' | '_since', other:
     if (!normalized) {
         throw new TsSqlProcessingError(
             { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'instant' },
-            'Invalid options of ' + operation.slice(1) + ' of an instant: ' + JSON.stringify(options),
+            'Invalid options of ' + operation.slice(1) + ' of an instant: ' + valueForMessage(options),
         )
     }
     const operand = isValueSource(other) ? other : newSqlOperationConstValueSource(other, computedTypeClassOf(valueSource), 'required')
@@ -103,7 +103,10 @@ export function instantFromEpoch(value: unknown, operation: '_instantFromEpochMi
         }
         throw new TsSqlProcessingError(
             { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: 'instant' },
-            'Invalid ' + (operation === '_instantFromEpochMilliseconds' ? 'milliseconds' : 'nanoseconds') + ' since the epoch of an instant: ' + String(value),
+            'Invalid ' +
+                (operation === '_instantFromEpochMilliseconds' ? 'milliseconds' : 'nanoseconds') +
+                ' since the epoch of an instant: ' +
+                valueForMessage(value),
             error,
         )
     }

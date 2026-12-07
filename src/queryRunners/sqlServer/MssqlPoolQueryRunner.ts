@@ -523,7 +523,9 @@ function recordsetOf(result: IResult<any>): any[] {
 
 /** The number of rows a statement changed */
 function rowsAffectedOf(result: IResult<any>): number {
-    return result.rowsAffected[0]!
+    // mssql gives the count of each statement that reports one: those of a trigger come before the one that fired it
+    const rowsAffected = result.rowsAffected
+    return rowsAffected[rowsAffected.length - 1]!
 }
 
 /** SQL Server has no access mode for a transaction: undefined without one, and it throws for any */

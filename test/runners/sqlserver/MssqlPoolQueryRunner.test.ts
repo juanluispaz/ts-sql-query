@@ -141,3 +141,32 @@ for (const promisePool of [false, true]) {
         },
     )
 }
+
+// mssql gives in rowsAffected the count of each statement that reports one, the
+// statements of a trigger before the one that fired it
+describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('MssqlPoolQueryRunner: rows affected', () => {
+    let db: Awaited<ReturnType<typeof acquireRunnerTestDatabase>> | undefined
+    let pool: import('mssql').ConnectionPool | undefined
+    beforeAll(async () => {
+        db = await acquireRunnerTestDatabase()
+        pool = await new db.mssql.ConnectionPool({ ...db.config, pool: { max: 1, min: 0 } }).connect()
+        await pool.request().batch('create table rt_rows_changed (id int primary key, v int); create table rt_rows_logged (id int identity primary key, n int)')
+        await pool.request().batch('insert into rt_rows_changed values (1, 0), (2, 0), (3, 0)')
+        await pool
+            .request()
+            .batch(
+                'create trigger rt_rows_changed_log on rt_rows_changed after update as begin insert into rt_rows_logged (n) select i.id from inserted i cross join (values (1), (2), (3), (4), (5)) x(k) end',
+            )
+    }, 300_000)
+    afterAll(async () => {
+        await pool?.request().batch('drop table rt_rows_changed; drop table rt_rows_logged')
+        await pool?.close()
+        await db?.release()
+    }, 300_000)
+
+    test('an-update-gives-the-rows-it-changed-not-the-ones-its-trigger-changed', async () => {
+        const runner = new MssqlPoolQueryRunner(pool!)
+        expect(await runner.executeQuery('update', 'update rt_rows_changed set v = 1 where id <= 2', [])).toBe(2)
+        expect(await runner.executeQuery('update', 'update rt_rows_changed set v = 1 where id = -1', [])).toBe(0)
+    })
+})

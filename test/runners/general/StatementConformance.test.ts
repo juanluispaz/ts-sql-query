@@ -21,6 +21,12 @@ import type {
     ExecutableUpdateReturning,
     UpdateExpression,
     UpdateQueryBuilder,
+    CompoundSelectExpression,
+    CompoundSelectQueryBuilder,
+    ConnectByExpression,
+    SelectExpression,
+    SelectQueryBuilder,
+    SubSelectExpression,
 } from '#testing'
 
 /** A member of the class with its parameters and an `any` return, compared with every overload of the public member */
@@ -133,5 +139,51 @@ describe('StatementConformance', () => {
         servesState<ServesState<typeof returningOne, UpdateQueryBuilder>>()
         const customized = returning.customizeQuery({ afterQuery: connection.rawFragment`for update` })
         servesState<ServesState<typeof customized, UpdateQueryBuilder>>()
+    })
+
+    test('the-select-serves-every-state-of-its-interfaces', () => {
+        servesState<ServesState<SelectExpression<any, any, any, any, any>, SelectQueryBuilder>>()
+        servesState<ServesState<SubSelectExpression<any, any>, SelectQueryBuilder>>()
+        servesState<ServesState<ConnectByExpression<any, any, any, any, any>, SelectQueryBuilder>>()
+        servesState<
+            ServesState<Omit<CompoundSelectExpression<any, any, any, any>, 'where' | 'select' | 'join' | 'groupBy' | 'having'>, CompoundSelectQueryBuilder>
+        >()
+
+        const started = connection.selectFrom(tCustomer)
+        servesState<ServesState<typeof started, SelectQueryBuilder>>()
+        const distinct = connection.selectDistinctFrom(tCustomer)
+        servesState<ServesState<typeof distinct, SelectQueryBuilder>>()
+        const noTable = connection.selectFromNoTable()
+        servesState<ServesState<typeof noTable, SelectQueryBuilder>>()
+        const subSelect = connection.subSelectUsing(tCompany)
+        servesState<ServesState<typeof subSelect, SelectQueryBuilder>>()
+        const withJoin = started.leftJoin(tCompanyForLeftJoin)
+        servesState<ServesState<typeof withJoin, SelectQueryBuilder>>()
+        const withOn = withJoin.on(tCompanyForLeftJoin.id.equals(tCustomer.companyId))
+        servesState<ServesState<typeof withOn, SelectQueryBuilder>>()
+        const withWhere = withOn.where(tCustomer.id.greaterThan(1))
+        servesState<ServesState<typeof withWhere, SelectQueryBuilder>>()
+        const withColumns = withWhere.select({ id: tCustomer.id, name: tCustomer.name, companyName: tCompanyForLeftJoin.name })
+        servesState<ServesState<typeof withColumns, SelectQueryBuilder>>()
+        const grouped = started.select({ companyId: tCustomer.companyId, customers: connection.countAll() }).groupBy('companyId')
+        servesState<ServesState<typeof grouped, SelectQueryBuilder>>()
+        const withHaving = grouped.having(connection.countAll().greaterThan(1))
+        servesState<ServesState<typeof withHaving, SelectQueryBuilder>>()
+        const ordered = withColumns.orderBy('name')
+        servesState<ServesState<typeof ordered, SelectQueryBuilder>>()
+        const paged = ordered.limit(10).offset(20)
+        servesState<ServesState<typeof paged, SelectQueryBuilder>>()
+        const oneColumn = started.selectOneColumn(tCustomer.name)
+        servesState<ServesState<typeof oneColumn, SelectQueryBuilder>>()
+        const counted = started.selectCountAll()
+        servesState<ServesState<typeof counted, SelectQueryBuilder>>()
+        const customized = withColumns.customizeQuery({ afterQuery: connection.rawFragment`for update` })
+        servesState<ServesState<typeof customized, SelectQueryBuilder>>()
+
+        const customers = started.select({ id: tCustomer.id, name: tCustomer.name })
+        const compound = customers.union(connection.selectFrom(tCompany).select({ id: tCompany.id, name: tCompany.name }))
+        servesState<ServesState<typeof compound, CompoundSelectQueryBuilder>>()
+        const compoundOrdered = compound.orderBy('name').limit(5)
+        servesState<ServesState<typeof compoundOrdered, CompoundSelectQueryBuilder>>()
     })
 })

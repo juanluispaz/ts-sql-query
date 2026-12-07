@@ -564,8 +564,8 @@ const noDunderNames: Rule = {
 
 // [impl] is written in a constructor
 
-function isImplKey(node: Node | undefined): boolean {
-    return !!node && unwrap(node).type === 'Identifier' && unwrap(node).name === 'impl'
+function isImplKey(names: readonly string[], node: Node | undefined): boolean {
+    return !!node && unwrap(node).type === 'Identifier' && names.includes(unwrap(node).name!)
 }
 
 // In a constructor: of a class, or a function written as one (`function QueryOf(this: …, data) { this[impl] = data }`,
@@ -585,19 +585,33 @@ function inConstructor(node: Node): boolean {
     return false
 }
 
+// Written on the object the constructor creates (`this`), in its constructor
+function isWrittenByItsConstructor(object: Node | undefined, node: Node): boolean {
+    return !!object && unwrap(object).type === 'ThisExpression' && inConstructor(node)
+}
+
 const implWrittenInConstructor: Rule = {
-    meta: { type: 'problem', docs: { description: '`[impl]` is written only in a constructor' } },
+    meta: { type: 'problem', docs: { description: '`[impl]` is written only by the constructor of the object' } },
     create(context) {
-        const message = '`[impl]` is written once, in the constructor of the root class, and never changes: an object whose `[impl]` changes isn\'t the object the user holds anymore. Assign it in the constructor (`this[impl] = node`), or with `Object.defineProperty(this, impl, { value })` for the objects created once (src/CONVENTIONS.md §2.2).'
+        const message = '`[impl]` is written once, in the constructor of the root class, on the object it creates (`this`), and never changes: an object whose `[impl]` changes isn\'t the object the user holds anymore. Assign it in the constructor (`this[impl] = node`), or with `Object.defineProperty(this, impl, { value })` for the objects created once (src/CONVENTIONS.md §2.2).'
+        // `impl`, and the names it is imported with (`import { impl as i }`)
+        const names = ['impl']
         return {
+            ImportSpecifier(node) {
+                const imported = (node as { imported?: Node }).imported
+                const local = (node as { local?: Node }).local
+                if (imported && local && (imported.name === 'impl' || imported.value === 'impl') && !names.includes(local.name!)) {
+                    names.push(local.name!)
+                }
+            },
             AssignmentExpression(node) {
                 const target = unwrap(node.left!)
-                if (target.type === 'MemberExpression' && target.computed && isImplKey(target.property) && !inConstructor(node)) {
+                if (target.type === 'MemberExpression' && target.computed && isImplKey(names, target.property) && !isWrittenByItsConstructor(target.object, node)) {
                     context.report({ node, message })
                 }
             },
             CallExpression(node) {
-                if ((isCallOf(node, 'Object', ['defineProperty']) || isCallOf(node, 'Reflect', ['defineProperty'])) && isImplKey(node.arguments![1]) && !inConstructor(node)) {
+                if ((isCallOf(node, 'Object', ['defineProperty']) || isCallOf(node, 'Reflect', ['defineProperty'])) && isImplKey(names, node.arguments![1]) && !isWrittenByItsConstructor(node.arguments![0], node)) {
                     context.report({ node, message })
                 }
             },

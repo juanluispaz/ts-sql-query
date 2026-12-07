@@ -246,12 +246,18 @@ run('impl-written-in-constructor', {
         `class C { constructor(value: V) { Object.defineProperty(this, impl, { value }) } }`,
         `const QueryOf = function QueryOf(this: Q, data: D) { this[impl] = data }`,
         `const x = this[impl]`,
+        `import { impl as i } from './utils/symbols.js'\nclass C { constructor(node: N) { this[i] = node } }`,
     ],
     invalid: [
         { code: `class C { set(node: N) { this[impl] = node } }`, errors: 1 },
         { code: `function f(o: O, node: N) { o[impl] = node }`, errors: 1 },
         { code: `class C { constructor() { setTimeout(() => { this[impl] = 1 }) } }`, errors: 1 },
         { code: `function f(o: O) { Object.defineProperty(o, impl, { value: 1 }) }`, errors: 1 },
+        { code: `class C { constructor(other: C, node: N) { other[impl] = node } }`, errors: 1 },
+        { code: `class C { constructor(other: C) { Object.defineProperty(other, impl, { value: 1 }) } }`, errors: 1 },
+        { code: `const QueryOf = function QueryOf(this: Q, other: Q, data: D) { other[impl] = data }`, errors: 1 },
+        { code: `import { impl as i } from './utils/symbols.js'\nfunction f(o: O, node: N) { o[i] = node }`, errors: 1 },
+        { code: `import { impl as i } from './utils/symbols.js'\nclass C { set(node: N) { Object.defineProperty(this, i, { value: node }) } }`, errors: 1 },
     ],
 })
 

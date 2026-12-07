@@ -42,7 +42,7 @@ data types) and `RecursiveTypes` (no type alias refers to itself, but the listed
 | `typescript/parameter-properties` | `constructor(private x: T)` | CLAUDE.md: state is a field created in the constructor |
 | `ts-sql-query/no-hash-private` | a `#` member | CONVENTIONS §3.2 |
 | `ts-sql-query/no-dunder-names` | a function, constant, type, class, field or method whose name starts with `__` | CONVENTIONS §3.1 |
-| `ts-sql-query/impl-written-in-constructor` | `x[impl] = …` or `Object.defineProperty(x, impl, …)` outside a constructor (of a class, or a function in PascalCase written as one) | CONVENTIONS §2.2 |
+| `ts-sql-query/impl-written-in-constructor` | `x[impl] = …` or `Object.defineProperty(x, impl, …)` on another object than `this`, or outside a constructor (of a class, or a function in PascalCase written as one, as `facadeConstructorOf` creates); `impl` also under the name it is imported with | CONVENTIONS §2.2 |
 | `ts-sql-query/no-underscore-import` | an import whose name starts with `_` | an unused import would hide from `noUnusedLocals` |
 | `ts-sql-query/no-export-all` | `export *` | CLAUDE.md: a re-export lists its names |
 | `ts-sql-query/sql-literal-in-runner` (`src/queryRunners/`) | a text or template that starts as an SQL statement other than one of a transaction: the first word in lower or upper case followed by a space (`'select ' + column`; in a template an expression counts as a word), after the line breaks it starts with, in each statement of a text with several (`'begin; select …'`) | CLAUDE.md: the golden rule. A tripwire, not a proof: the known exceptions go in its `allow` list with their reason |

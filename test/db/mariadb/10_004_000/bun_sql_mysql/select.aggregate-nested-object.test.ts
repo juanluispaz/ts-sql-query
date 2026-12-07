@@ -382,4 +382,4 @@ describe(ctx.label, () => {
     void assertType; void expect; void tIssue; void tProject; void test
 })
 
-void function (_exact: Exact<true, true>) {}
+void function (_exact: Exact<unknown, unknown>) {}

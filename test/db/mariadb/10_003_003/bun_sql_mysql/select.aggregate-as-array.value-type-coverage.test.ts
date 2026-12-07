@@ -1533,4 +1533,4 @@ describe(ctx.label, () => {
     */
 })
 
-void function (_exact: Exact<true, true>, _releaseTag: ReleaseTag) {}
+void function (_exact: Exact<unknown, unknown>, _releaseTag: ReleaseTag) {}

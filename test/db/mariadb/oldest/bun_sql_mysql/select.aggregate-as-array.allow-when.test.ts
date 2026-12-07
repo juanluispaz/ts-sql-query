@@ -326,4 +326,4 @@ describe(ctx.label, () => {
     })
 })
 
-void function (_exact: Exact<true, true>) {}
+void function (_exact: Exact<unknown, unknown>) {}

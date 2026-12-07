@@ -409,12 +409,32 @@ function isExemptMeaninglessType(n: ts.Node, sf: ts.SourceFile, file: string, th
     if (isInErrorShapeType(n)) return true
     // What a public API requires: a TypeAdapter override, or a public-API result type.
     if (inTypeAdapterMethod(n) || fromPublicApiResult(n)) return true
+    // A parameter of the footer `void function (_exact: Exact<unknown, unknown>) {}`, which keeps a name used only by
+    // commented-out code for the compiler: it asserts nothing (WRITING_TESTS.md, "Imports used only from
+    // commented-out blocks").
+    if (isInParameterOfAVoidFooter(n)) return true
     // `void` as a function return type, or `Promise<void>`.
     if (n.kind === ts.SyntaxKind.VoidKeyword && isVoidReturnPosition(n)) return true
     // `null` in a union that also has a real member — a nullable type (`string | null`).
     if (ts.isLiteralTypeNode(n) && n.literal.kind === ts.SyntaxKind.NullKeyword
         && ts.isUnionTypeNode(n.parent) && unionHasRealMember(n.parent)) return true
     return false
+}
+
+// `n` is inside the type of a parameter of `void function (…) {}`: a function written in place with an empty body,
+// the operand of a `void` statement, which calls nothing.
+function isInParameterOfAVoidFooter(n: ts.Node): boolean {
+    let p: ts.Node | undefined = n.parent
+    while (p && !ts.isParameterDeclaration(p)) {
+        if (ts.isFunctionLike(p) || ts.isBlock(p)) return false
+        p = p.parent
+    }
+    const fn = p?.parent
+    if (!p || !fn || !ts.isFunctionExpression(fn) || !fn.body || fn.body.statements.length > 0) return false
+    let operand: ts.Node = fn
+    while (ts.isParenthesizedExpression(operand.parent)) operand = operand.parent
+    const unary = operand.parent
+    return ts.isVoidExpression(unary) && ts.isExpressionStatement(unary.parent)
 }
 
 // `n` is inside a `transformValueToDB` / `transformValueFromDB` override (the

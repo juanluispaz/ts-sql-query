@@ -100,4 +100,4 @@ describe(ctx.label, () => {
 // Tests referencing these are commented out above with NOT-APPLICABLE
 // markers; keep the bindings referenced so noUnusedLocals stays green.
 void assertType; void expect; void test; void tIssue; void tProject
-void function (_exact: Exact<true, true>) {}
+void function (_exact: Exact<unknown, unknown>) {}

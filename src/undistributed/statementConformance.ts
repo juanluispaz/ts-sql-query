@@ -81,14 +81,26 @@ type OverloadParameters<F> = F extends {
     (...args: infer A8): any
 }
     ? [
-          { (...args: A1): any; (...args: A2): any; (...args: A3): any; (...args: A4): any; (...args: A5): any; (...args: A6): any; (...args: A7): any; (...args: A8): any },
+          {
+              (...args: A1): any
+              (...args: A2): any
+              (...args: A3): any
+              (...args: A4): any
+              (...args: A5): any
+              (...args: A6): any
+              (...args: A7): any
+              (...args: A8): any
+          },
           A1 | A2 | A3 | A4 | A5 | A6 | A7 | A8,
       ]
     : never
 
 /** The method of the class takes the arguments of the overload: a function compared with a function, one way */
-type Takes<IMPL_PARAMETERS extends readonly unknown[], PUBLIC_PARAMETERS extends readonly unknown[]> =
-    ((...args: IMPL_PARAMETERS) => void) extends (...args: PUBLIC_PARAMETERS) => void ? true : false
+type Takes<IMPL_PARAMETERS extends readonly unknown[], PUBLIC_PARAMETERS extends readonly unknown[]> = ((...args: IMPL_PARAMETERS) => void) extends (
+    ...args: PUBLIC_PARAMETERS
+) => void
+    ? true
+    : false
 
 /** Each overload of the state is taken by some overload of the class, compared overload by overload */
 type TakesEach<IMPL_PARAMETERS extends readonly unknown[], PUBLIC_PARAMETERS extends readonly unknown[]> = PUBLIC_PARAMETERS extends unknown

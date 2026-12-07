@@ -1,4 +1,4 @@
-import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
+import { conversionsOf, type DataTypeClass, type DataTypeConversions } from '../typeSystem/dataTypeClass.js'
 import type {
     DefaultTypeAdapter,
     TypeAdapter,
@@ -144,7 +144,7 @@ export class TypeAdapterContextImpl
     }
 
     private startConversion(originalType: DataTypeClass): void {
-        this.conversionClass = originalType as unknown as DataTypeConversions
+        this.conversionClass = conversionsOf(originalType)
         this.conversionTypeAdapter = typeAdapterOf(originalType)
         this.requestedTypeAdapter = undefined
         this.conversionStep = conversionStepTypeAdapter
@@ -154,7 +154,7 @@ export class TypeAdapterContextImpl
      * adapter of the type requested for its value
      */
     startPlaceholder(typeClass: DataTypeClass): void {
-        this.conversionClass = typeClass as unknown as DataTypeConversions
+        this.conversionClass = conversionsOf(typeClass)
         this.conversionTypeAdapter = typeAdapterOf(typeClass)
         this.conversionStep = conversionStepTypeAdapter
     }
@@ -229,14 +229,6 @@ export class TypeAdapterContextImpl
     getQueryMetadata(key: symbol): unknown {
         return this.queryContext?.getMetadata(key)
     }
-}
-
-/** The conversions of the values of a class of a data type: its statics, as BaseType declares them */
-export interface DataTypeConversions {
-    transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown
-    transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown
-    transformPlaceholder(placeholder: string, context: TypeAdapterPlaceholderContext, next: DefaultTypeAdapter): string
-    transformProjection(sql: string, context: TypeAdapterProjectionContext, next: DefaultTypeAdapter): string
 }
 
 /** The steps of the chain of a conversion, in the order a value goes to the database */

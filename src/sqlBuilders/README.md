@@ -836,5 +836,5 @@ to `AbstractConnection`, its module of parameter types in `src/queryRunners/<db>
 
 The casts left in this folder are where the types and the run time differ on purpose:
 
-- `getWithData` of `queryData.ts` gives a `with` view as its `WithData`; the core of `AbstractSqlBuilder` passes itself to `toSql` as a `SqlBuilder` (see [The chain of the base](#the-chain-of-the-base)); SQLite's `getDateTimeFormat` comes from the configuration as a `string`; a raw fragment is written by its `[impl]`, a `RawFragmentPart`; the old values of an update compare a `DBColumn` with `equals`; the uuid strategy of the configuration is a `string` narrowed to the ones of the database.
-- `TypeAdapterContextImpl` reads the conversions of a data type class (`DataTypeConversions`), statics the public `DataTypeClass` doesn't declare.
+- `getWithData` of `queryData.ts` gives a `with` view as its `WithData`.
+- `operationOptionOf` and `operationValueOf` of `temporalSql.ts` read the option of an operation reached by its name (the node keeps it as `unknown`) with the type `SqlOperationOptions` and `SqlOperationValues` of `SqlBuilder.ts` give it by that name, the type its factory writes it with.

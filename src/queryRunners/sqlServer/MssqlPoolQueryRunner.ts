@@ -144,10 +144,10 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         return this.executeStatement(query, params, rowsAffectedOf)
     }
     /** Without NOCOUNT's check: a procedure, a change of the schema or a configuration doesn't report a count */
-    protected override executeWithoutCount(query: string, params: any[]): Promise<void> {
+    protected override executeWithoutCount(query: string, params: unknown[]): Promise<void> {
         return this.executeStatement(query, params, nothing)
     }
-    private executeStatement<RESULT>(query: string, params: any[], resultOf: (result: IResult<any>) => RESULT): Promise<RESULT> {
+    private executeStatement<RESULT>(query: string, params: unknown[], resultOf: (result: IResult<unknown>) => RESULT): Promise<RESULT> {
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
             return rejected
@@ -529,7 +529,7 @@ function recordsetOf(result: IResult<any>): any[] {
 }
 
 /** The number of rows a statement changed */
-function rowsAffectedOf(result: IResult<any>): number {
+function rowsAffectedOf(result: IResult<unknown>): number {
     // mssql gives the count of each statement that reports one: those of a trigger come before the one that fired it
     const rowsAffected = result.rowsAffected
     const count = rowsAffected[rowsAffected.length - 1]

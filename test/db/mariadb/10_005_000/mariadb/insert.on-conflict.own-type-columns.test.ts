@@ -12,7 +12,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: MariaDB uses `ON DUPLICATE KEY UPDATE`, not `ON CONFLICT (cols) DO UPDATE`, so `onConflictOn(...)` is not typed on MariaDBConnection.
     /*

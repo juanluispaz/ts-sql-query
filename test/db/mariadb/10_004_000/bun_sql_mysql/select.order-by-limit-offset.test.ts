@@ -15,15 +15,14 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('order-by-desc', async () => {
         const expected = [{ id: 4 }, { id: 3 }, { id: 2 }, { id: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy('id', 'desc')
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id', 'desc').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id desc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number }>>>()
@@ -38,9 +37,10 @@ describe(ctx.label, () => {
             { id: 3, assigneeId: undefined },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
-                id:         tIssue.id,
+                id: tIssue.id,
                 assigneeId: tIssue.assigneeId,
             })
             .orderBy('assigneeId', 'asc nulls last')
@@ -59,9 +59,10 @@ describe(ctx.label, () => {
             { id: 2, priority: 1 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
-                id:       tIssue.id,
+                id: tIssue.id,
                 priority: tIssue.priority,
             })
             .orderByFromString('priority desc, id desc')
@@ -74,11 +75,7 @@ describe(ctx.label, () => {
     test('limit-offset', async () => {
         const expected = [{ id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .limit(2).offset(1)
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id').limit(2).offset(1).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id limit ? offset ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -92,12 +89,14 @@ describe(ctx.label, () => {
     test('limit-offset-without-order-by-pk-in-projection', async () => {
         const expected = [{ status: 'in_progress', id: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 status: tIssue.status,
-                id:     tIssue.id,
+                id: tIssue.id,
             })
-            .limit(1).offset(1)
+            .limit(1)
+            .offset(1)
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status, id as id from issue limit ? offset ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -113,11 +112,13 @@ describe(ctx.label, () => {
     test('limit-offset-without-order-by-no-pk-in-projection', async () => {
         const expected = [{ status: 'in_progress' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 status: tIssue.status,
             })
-            .limit(1).offset(1)
+            .limit(1)
+            .offset(1)
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status from issue limit ? offset ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -136,12 +137,7 @@ describe(ctx.label, () => {
         // the snapshot.
         const expected = [{ id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .limitIfValue(undefined)
-            .offset(1)
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id').limitIfValue(undefined).offset(1).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id limit 2147483647 offset ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -156,12 +152,7 @@ describe(ctx.label, () => {
         // `.offsetIfValue(n)` with a real value behaves like `.offset(n)`.
         const expected = [{ id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .limit(2)
-            .offsetIfValue(1)
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id').limit(2).offsetIfValue(1).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id limit ? offset ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -177,12 +168,7 @@ describe(ctx.label, () => {
         // `.offsetIfValue(undefined)` drops the OFFSET clause entirely.
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .limit(2)
-            .offsetIfValue(undefined)
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id').limit(2).offsetIfValue(undefined).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id limit ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -198,11 +184,7 @@ describe(ctx.label, () => {
         // plain (non-compound) select. Issues ordered by id, capped at 2.
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .limitIfValue(2)
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id').limitIfValue(2).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id limit ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -219,11 +201,7 @@ describe(ctx.label, () => {
         // `undefined` elide). All four issues come back in id order.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .limitIfValue(null)
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id').limitIfValue(null).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number }>>>()

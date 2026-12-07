@@ -20,7 +20,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
     /*
@@ -152,20 +154,23 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({
-                    id:   1,
+                    id: 1,
                     name: tProject.name.concat('!'),
                 })
                 .where(tProject.id.equals(1))
                 .returning({
-                    id:      tProject.id,
+                    id: tProject.id,
                     oldName: oldProject.name,
                     newName: tProject.name,
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set id = ?, name = concat(name, ?) where id = ? returning id as id, old_value(name) as oldName, name as newName"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set id = ?, name = concat(name, ?) where id = ? returning id as id, old_value(name) as oldName, name as newName"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -173,11 +178,16 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:      number
-                oldName: string
-                newName: string
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        oldName: string
+                        newName: string
+                    }
+                >
+            >()
             if (!ctx.realDbEnabled) {
                 expect(row).toEqual(expected)
             } else {

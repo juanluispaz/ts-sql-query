@@ -26,7 +26,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('multi-row-values-with-uniform-shape', async () => {
         // Two rows, same keys. The SqlBuilder emits a single
@@ -34,7 +36,8 @@ describe(ctx.label, () => {
         // bound-parameter list interleaving the two rows.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
+            const inserted = await ctx.conn
+                .insertInto(tOrganization)
                 .values([
                     { name: 'RowA', plan: 'free' },
                     { name: 'RowB', plan: 'pro' },
@@ -64,7 +67,8 @@ describe(ctx.label, () => {
         // the column list) is dialect-specific; the snapshot pins it.
         ctx.mockNext(3)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tOrganization)
+            await ctx.conn
+                .insertInto(tOrganization)
                 .values([
                     { name: 'Mixed-A', plan: 'free' },
                     { name: 'Mixed-B', plan: 'pro', verified: true },
@@ -72,7 +76,9 @@ describe(ctx.label, () => {
                 ])
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan, verified) values (?, ?, case when ? then 'Y' else 'N' end), (?, ?, case when ? then 'Y' else 'N' end), (?, ?, case when ? then 'Y' else 'N' end)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into organization (name, plan, verified) values (?, ?, case when ? then 'Y' else 'N' end), (?, ?, case when ? then 'Y' else 'N' end), (?, ?, case when ? then 'Y' else 'N' end)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Mixed-A",
@@ -97,7 +103,8 @@ describe(ctx.label, () => {
         // call when the row data covers all required columns.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tOrganization)
+            await ctx.conn
+                .insertInto(tOrganization)
                 .dynamicValues([
                     { name: 'Dyn-A', plan: 'free' },
                     { name: 'Dyn-B', plan: 'pro' },
@@ -122,10 +129,7 @@ describe(ctx.label, () => {
         // row" SQL builder path, not the multi-row one.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const id = await ctx.conn.insertInto(tOrganization)
-                .dynamicValues({ name: 'Solo', plan: 'free' })
-                .returningLastInsertedId()
-                .executeInsert()
+            const id = await ctx.conn.insertInto(tOrganization).dynamicValues({ name: 'Solo', plan: 'free' }).returningLastInsertedId().executeInsert()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan) values (?, ?) returning id"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -145,7 +149,8 @@ describe(ctx.label, () => {
         // single-object form returns.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const ids = await ctx.conn.insertInto(tOrganization)
+            const ids = await ctx.conn
+                .insertInto(tOrganization)
                 .values([{ name: 'Wrapped', plan: 'free' }])
                 .returningLastInsertedId()
                 .executeInsert()
@@ -171,7 +176,8 @@ describe(ctx.label, () => {
         // returned id array is empty. Commented where on-conflict is absent.
         await ctx.withRollback(async () => {
             ctx.mockNext([])
-            const ids = await ctx.conn.insertInto(tProject)
+            const ids = await ctx.conn
+                .insertInto(tProject)
                 .values([
                     { organizationId: 1, slug: 'mktg-site', name: 'dup A' },
                     { organizationId: 1, slug: 'tools', name: 'dup B' },
@@ -195,7 +201,6 @@ describe(ctx.label, () => {
             expect(ids).toEqual([])
         })
     })
-
 
     // TARGETED multi-row on-conflict (`onConflictOn(cols).doNothing()/.doUpdateSet()`)
     // reaches the `OnConflictDoMultipleInsert` /
@@ -286,10 +291,9 @@ describe(ctx.label, () => {
         // `plan` for every row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
-                .values([
-                    { name: 'SoloArray', plan: 'free' },
-                ])
+            const inserted = await ctx.conn
+                .insertInto(tOrganization)
+                .values([{ name: 'SoloArray', plan: 'free' }])
                 .setForAll({ plan: 'pro' })
                 .executeInsert()
 
@@ -314,7 +318,8 @@ describe(ctx.label, () => {
         // projects 1 ('mktg-site') and 2 ('tools'), so DO UPDATE fires for each.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values([
                     { organizationId: 1, slug: 'mktg-site', name: 'Bare A' },
                     { organizationId: 1, slug: 'tools', name: 'Bare B' },
@@ -322,7 +327,9 @@ describe(ctx.label, () => {
                 .onConflictDoUpdateSet({ name: tProject.valuesForInsert().name })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?, ?, ?), (?, ?, ?) on duplicate key update name = value(name)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?, ?, ?), (?, ?, ?) on duplicate key update name = value(name)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -337,12 +344,16 @@ describe(ctx.label, () => {
             if (ctx.realDbEnabled) {
                 expect(typeof affected).toBe('number')
                 // Each conflicting row updated to its own attempted name.
-                const updated = await ctx.conn.selectFrom(tProject)
+                const updated = await ctx.conn
+                    .selectFrom(tProject)
                     .where(tProject.id.in([1, 2]))
                     .select({ id: tProject.id, name: tProject.name })
                     .orderBy('id')
                     .executeSelectMany()
-                expect(updated).toEqual([{ id: 1, name: 'Bare A' }, { id: 2, name: 'Bare B' }])
+                expect(updated).toEqual([
+                    { id: 1, name: 'Bare A' },
+                    { id: 2, name: 'Bare B' },
+                ])
             } else {
                 expect(affected).toBe(2)
             }
@@ -362,10 +373,9 @@ describe(ctx.label, () => {
         // still read 'pro'.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
-                .values([
-                    { name: 'SoloArrayTwice', plan: 'free' },
-                ])
+            const inserted = await ctx.conn
+                .insertInto(tOrganization)
+                .values([{ name: 'SoloArrayTwice', plan: 'free' }])
                 .setForAll({ plan: 'pro' })
                 .setForAllIfValue({ plan: 'enterprise' })
                 .executeInsert()
@@ -390,7 +400,8 @@ describe(ctx.label, () => {
         // the stored values, and the projection shifts them forward again.
         await ctx.withRollback(async () => {
             ctx.mockNext([2, 3])
-            const ids = await ctx.conn.insertInto(tLedgerEntry)
+            const ids = await ctx.conn
+                .insertInto(tLedgerEntry)
                 .values([{ amount: 10 }, { amount: 20 }])
                 .returningLastInsertedId()
                 .executeInsert()
@@ -406,15 +417,18 @@ describe(ctx.label, () => {
             expect(ids.length).toBe(2)
 
             ctx.mockNext(ids.map((entryNo, index) => ({ entryNo: entryNo - 1000, amount: (index + 1) * 100 })))
-            const rows = await ctx.conn.selectFrom(tLedgerEntry)
+            const rows = await ctx.conn
+                .selectFrom(tLedgerEntry)
                 .where(tLedgerEntry.entryNo.in(ids))
                 .select({ entryNo: tLedgerEntry.entryNo, amount: tLedgerEntry.amount })
                 .orderBy('entryNo')
                 .executeSelectMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select entry_no as entryNo, amount as amount from ledger_entry where entry_no in (?, ?) order by entryNo"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select entry_no as entryNo, amount as amount from ledger_entry where entry_no in (?, ?) order by entryNo"`,
+            )
             expect(ctx.lastParams).toEqual(ids.map((entryNo) => entryNo - 1000))
-            assertType<Exact<typeof rows, Array<{ entryNo: number, amount: number }>>>()
+            assertType<Exact<typeof rows, Array<{ entryNo: number; amount: number }>>>()
             expect(rows).toEqual([
                 { entryNo: ids[0], amount: 10 },
                 { entryNo: ids[1], amount: 20 },

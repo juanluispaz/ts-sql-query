@@ -16,7 +16,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('compound-optional-flat-leaf-as-nullable-surfaces-null', async () => {
         // Two union arms project a flat optional `body`. Under
@@ -28,19 +30,18 @@ describe(ctx.label, () => {
             { iid: 2, body: 'Use new tokens' },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ iid: tIssue.id, body: tIssue.body })
-            .union(
-                ctx.conn.selectFrom(tIssue)
-                    .where(tIssue.id.equals(2))
-                    .select({ iid: tIssue.id, body: tIssue.body }),
-            )
+            .union(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }))
             .projectingOptionalValuesAsNullable()
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -68,13 +69,17 @@ describe(ctx.label, () => {
             { iid: 3, 'assignee.id': null, 'assignee.name': null },
         ])
         const tAssignee = tAppUser.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .leftJoin(tAssignee).on(tAssignee.id.equals(tIssue.assigneeId))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(tAssignee)
+            .on(tAssignee.id.equals(tIssue.assigneeId))
             .where(tIssue.id.equals(1))
             .select({ iid: tIssue.id, assignee: { id: tAssignee.id, name: tAssignee.fullName } })
             .union(
-                ctx.conn.selectFrom(tIssue)
-                    .leftJoin(tAssignee).on(tAssignee.id.equals(tIssue.assigneeId))
+                ctx.conn
+                    .selectFrom(tIssue)
+                    .leftJoin(tAssignee)
+                    .on(tAssignee.id.equals(tIssue.assigneeId))
                     .where(tIssue.id.equals(3))
                     .select({ iid: tIssue.id, assignee: { id: tAssignee.id, name: tAssignee.fullName } }),
             )
@@ -82,17 +87,24 @@ describe(ctx.label, () => {
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as iid, app_user.id as \`assignee.id\`, app_user.full_name as \`assignee.name\` from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ? union select issue.id as iid, app_user.id as \`assignee.id\`, app_user.full_name as \`assignee.name\` from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as iid, app_user.id as \`assignee.id\`, app_user.full_name as \`assignee.name\` from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ? union select issue.id as iid, app_user.id as \`assignee.id\`, app_user.full_name as \`assignee.name\` from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
             3,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            iid:      number
-            assignee: { id: number; name: string } | null
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    iid: number
+                    assignee: { id: number; name: string } | null
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
         // Arm 2 (issue 3) has no assignee, so the object is PRESENT-NULL (not absent).
         expect('assignee' in rows[1]!).toBe(true)
@@ -110,20 +122,18 @@ describe(ctx.label, () => {
             { iid: 2, body: 'Use new tokens' },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ iid: tIssue.id, body: tIssue.body })
             .projectingOptionalValuesAsNullable()
-            .union(
-                ctx.conn.selectFrom(tIssue)
-                    .where(tIssue.id.equals(2))
-                    .select({ iid: tIssue.id, body: tIssue.body })
-                    .projectingOptionalValuesAsNullable(),
-            )
+            .union(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -150,13 +160,19 @@ describe(ctx.label, () => {
             { iid: 4, body: 'See ADR-014' },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({ iid: tIssue.id, body: tIssue.body })
+            .projectingOptionalValuesAsNullable()
             .union(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .union(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(4)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? union select id as iid, body as body from issue where id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -218,12 +234,18 @@ describe(ctx.label, () => {
             { iid: 2, body: 'Use new tokens' },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({ iid: tIssue.id, body: tIssue.body })
+            .projectingOptionalValuesAsNullable()
             .unionAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, body as body from issue where id = ? union all select id as iid, body as body from issue where id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, body as body from issue where id = ? union all select id as iid, body as body from issue where id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -274,16 +296,22 @@ describe(ctx.label, () => {
         // `.projectingOptionalValuesAsNullable()` on the arms BEFORE `.intersect(...)`:
         // the compound builder inherits the nullable-projection flag, so the optional
         // `body` leaf surfaces present-as-null through the `intersect` compound (execute-rows path).
-        const expected = [
-            { iid: 1, body: null },
-        ]
+        const expected = [{ iid: 1, body: null }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
-            .intersect(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.in([1, 2]))
+            .select({ iid: tIssue.id, body: tIssue.body })
+            .projectingOptionalValuesAsNullable()
+            .intersect(
+                ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable(),
+            )
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, body as body from issue where id in (?, ?) intersect select id as iid, body as body from issue where id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, body as body from issue where id in (?, ?) intersect select id as iid, body as body from issue where id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -397,16 +425,20 @@ describe(ctx.label, () => {
         // `.projectingOptionalValuesAsNullable()` on the arms BEFORE `.except(...)`:
         // the compound builder inherits the nullable-projection flag, so the optional
         // `body` leaf surfaces present-as-null through the `except` compound (execute-rows path).
-        const expected = [
-            { iid: 1, body: null },
-        ]
+        const expected = [{ iid: 1, body: null }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.in([1, 2]))
+            .select({ iid: tIssue.id, body: tIssue.body })
+            .projectingOptionalValuesAsNullable()
             .except(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, body as body from issue where id in (?, ?) except select id as iid, body as body from issue where id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, body as body from issue where id in (?, ?) except select id as iid, body as body from issue where id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -520,16 +552,20 @@ describe(ctx.label, () => {
         // `.projectingOptionalValuesAsNullable()` on the arms BEFORE `.minus(...)`:
         // the compound builder inherits the nullable-projection flag, so the optional
         // `body` leaf surfaces present-as-null through the `except (minus alias)` compound (execute-rows path).
-        const expected = [
-            { iid: 1, body: null },
-        ]
+        const expected = [{ iid: 1, body: null }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable()
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.in([1, 2]))
+            .select({ iid: tIssue.id, body: tIssue.body })
+            .projectingOptionalValuesAsNullable()
             .minus(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }).projectingOptionalValuesAsNullable())
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, body as body from issue where id in (?, ?) except select id as iid, body as body from issue where id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, body as body from issue where id in (?, ?) except select id as iid, body as body from issue where id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -654,13 +690,18 @@ describe(ctx.label, () => {
             { iid: 2, body: 'Use new tokens' },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id, body: tIssue.body })
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({ iid: tIssue.id, body: tIssue.body })
             .unionAll(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }))
             .projectingOptionalValuesAsNullable()
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, body as body from issue where id = ? union all select id as iid, body as body from issue where id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, body as body from issue where id = ? union all select id as iid, body as body from issue where id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -678,17 +719,20 @@ describe(ctx.label, () => {
         // `.projectingOptionalValuesAsNullable()` applied AFTER `.intersect(...)`: the
         // optional `body` leaf surfaces present-as-null on the merged result. Arm 1 =
         // issues 1,2; arm 2 = issue 1; the intersection is issue 1 (body NULL).
-        const expected = [
-            { iid: 1, body: null },
-        ]
+        const expected = [{ iid: 1, body: null }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body })
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.in([1, 2]))
+            .select({ iid: tIssue.id, body: tIssue.body })
             .intersect(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ iid: tIssue.id, body: tIssue.body }))
             .projectingOptionalValuesAsNullable()
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, body as body from issue where id in (?, ?) intersect select id as iid, body as body from issue where id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, body as body from issue where id in (?, ?) intersect select id as iid, body as body from issue where id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -737,17 +781,20 @@ describe(ctx.label, () => {
         // `.projectingOptionalValuesAsNullable()` applied AFTER `.except(...)`: the
         // optional `body` leaf surfaces present-as-null on the merged result. Arm 1 =
         // issues 1,2; arm 2 = issue 2; the difference is issue 1 (body NULL).
-        const expected = [
-            { iid: 1, body: null },
-        ]
+        const expected = [{ iid: 1, body: null }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body })
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.in([1, 2]))
+            .select({ iid: tIssue.id, body: tIssue.body })
             .except(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }))
             .projectingOptionalValuesAsNullable()
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, body as body from issue where id in (?, ?) except select id as iid, body as body from issue where id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, body as body from issue where id in (?, ?) except select id as iid, body as body from issue where id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -796,17 +843,20 @@ describe(ctx.label, () => {
         // `.projectingOptionalValuesAsNullable()` applied AFTER `.minus(...)` (the
         // `except` alias): the optional `body` leaf surfaces present-as-null on the
         // merged result. Arm 1 = issues 1,2; arm 2 = issue 2; the difference is issue 1.
-        const expected = [
-            { iid: 1, body: null },
-        ]
+        const expected = [{ iid: 1, body: null }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2])).select({ iid: tIssue.id, body: tIssue.body })
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.in([1, 2]))
+            .select({ iid: tIssue.id, body: tIssue.body })
             .minus(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ iid: tIssue.id, body: tIssue.body }))
             .projectingOptionalValuesAsNullable()
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as iid, body as body from issue where id in (?, ?) except select id as iid, body as body from issue where id = ? order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as iid, body as body from issue where id in (?, ?) except select id as iid, body as body from issue where id = ? order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -945,5 +995,4 @@ describe(ctx.label, () => {
         expect('name' in missElement).toBe(false)
     })
     */
-
 })

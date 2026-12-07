@@ -10,7 +10,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('projecting-optional-values-as-nullable-left-join-miss-yields-null', async () => {
         // `projectingOptionalValuesAsNullable()` projects a left-joined nested
@@ -19,26 +21,35 @@ describe(ctx.label, () => {
         const tUserLeft = tAppUser.forUseInLeftJoin()
         const expected = { iid: 3, assignee: null }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssue)
-            .leftJoin(tUserLeft).on(tUserLeft.id.equals(tIssue.assigneeId))
+        const row = await ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(tUserLeft)
+            .on(tUserLeft.id.equals(tIssue.assigneeId))
             .where(tIssue.id.equals(3))
             .select({
-                iid:      tIssue.id,
+                iid: tIssue.id,
                 assignee: { id: tUserLeft.id, name: tUserLeft.fullName },
             })
             .projectingOptionalValuesAsNullable()
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as iid, app_user.id as \`assignee.id\`, app_user.full_name as \`assignee.name\` from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as iid, app_user.id as \`assignee.id\`, app_user.full_name as \`assignee.name\` from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             3,
           ]
         `)
-        assertType<Exact<typeof row, {
-            iid:      number
-            assignee: { id: number; name: string } | null
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    iid: number
+                    assignee: { id: number; name: string } | null
+                }
+            >
+        >()
         expect(row.assignee).toBeNull()
         expect(row).toEqual(expected)
     })
@@ -48,28 +59,36 @@ describe(ctx.label, () => {
         // surfaces as `undefined` (absent). The WHERE matches no rows, so the
         // aggregate row is all-NULL.
         ctx.mockNext({ s: null, a: null, lo: null, hi: null })
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(-1))
             .select({
-                s:  ctx.conn.sum(tIssue.priority),
-                a:  ctx.conn.average(tIssue.priority),
+                s: ctx.conn.sum(tIssue.priority),
+                a: ctx.conn.average(tIssue.priority),
                 lo: ctx.conn.min(tIssue.priority),
                 hi: ctx.conn.max(tIssue.priority),
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(priority) as s, avg((priority * 1.0e0)) as a, min(priority) as lo, max(priority) as hi from issue where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select sum(priority) as s, avg((priority * 1.0e0)) as a, min(priority) as lo, max(priority) as hi from issue where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             -1,
           ]
         `)
-        assertType<Exact<typeof result, {
-            s?:  number
-            a?:  number
-            lo?: number
-            hi?: number
-        }>>()
+        assertType<
+            Exact<
+                typeof result,
+                {
+                    s?: number
+                    a?: number
+                    lo?: number
+                    hi?: number
+                }
+            >
+        >()
         expect(result.s).toBeUndefined()
         expect(result.a).toBeUndefined()
         expect(result.lo).toBeUndefined()
@@ -125,10 +144,11 @@ describe(ctx.label, () => {
         // and `versionTag` is 'STABLE'.
         const expected = { notes: 'release-1.2.0', versionTag: 'STABLE' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({
-                notes:      tProjectRelease.notes,
+                notes: tProjectRelease.notes,
                 versionTag: tProjectRelease.versionTag,
             })
             .executeSelectOne()
@@ -262,5 +282,6 @@ describe(ctx.label, () => {
     */
     // Tests referencing these are commented out above with NOT-SUPPORTED
     // markers; keep the bindings referenced so noUnusedLocals stays green.
-    void tOrganization; void tProject
+    void tOrganization
+    void tProject
 })

@@ -9,7 +9,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:restricting-values/disallowed-http-handler', async () => {
         let statusCode = 200
@@ -26,15 +28,16 @@ describe(ctx.label, () => {
         const req = { body: { fields: { title: true, body: true } } }
         const connection = ctx.conn
         const availableFields = {
-            id:    tIssue.id,
+            id: tIssue.id,
             title: tIssue.title,
-            body:  tIssue.body.allowWhen(false, "You don't have permission to see the body"),
+            body: tIssue.body.allowWhen(false, "You don't have permission to see the body"),
         }
 
         async function handleRequest() {
             // doc-start
             try {
-                const rows = await connection.selectFrom(tIssue)
+                const rows = await connection
+                    .selectFrom(tIssue)
                     .select(dynamicPick(availableFields, req.body.fields, ['id']))
                     .executeSelectMany()
                 res.json(rows)
@@ -63,9 +66,10 @@ describe(ctx.label, () => {
 
         const canSeeBody = false
 
-        const issues = connection.selectFrom(tIssue)
+        const issues = connection
+            .selectFrom(tIssue)
             .select({
-                id:   tIssue.id,
+                id: tIssue.id,
                 body: tIssue.body.allowWhen(canSeeBody, new NoPermissionError("You can't see the body")),
             })
             .executeSelectMany()
@@ -84,9 +88,10 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let caught: unknown = null
 
-        await connection.selectFrom(tIssue)
+        await connection
+            .selectFrom(tIssue)
             .select({
-                id:   tIssue.id,
+                id: tIssue.id,
                 body: tIssue.body.allowWhen(false, "You can't see the body"),
             })
             .executeSelectMany()
@@ -104,19 +109,21 @@ describe(ctx.label, () => {
     test('docs-extra:restricting-values/filter-on-a-restricted-field', async () => {
         const connection = ctx.conn
         const availableFields = {
-            id:    tIssue.id,
+            id: tIssue.id,
             title: tIssue.title,
-            body:  tIssue.body.allowWhen(false, "You can't see the body"),
+            body: tIssue.body.allowWhen(false, "You can't see the body"),
         }
 
-        const rejected = connection.selectFrom(tIssue)
+        const rejected = connection
+            .selectFrom(tIssue)
             .where(connection.dynamicConditionFor(availableFields).withValues({ body: { contains: 'x' } }))
             .select({ id: tIssue.id })
             .executeSelectMany()
         await expect(rejected).rejects.toThrow('DISALLOWED')
 
         ctx.mockNext([])
-        const allowed = await connection.selectFrom(tIssue)
+        const allowed = await connection
+            .selectFrom(tIssue)
             .where(connection.dynamicConditionFor(availableFields).withValues({ title: { contains: 'not in any title' } }))
             .select({ id: tIssue.id })
             .executeSelectMany()
@@ -132,24 +139,21 @@ describe(ctx.label, () => {
         const bodyVisible = false
 
         const availableFields = {
-            id:     tIssue.id,
-            title:  tIssue.title,
+            id: tIssue.id,
+            title: tIssue.title,
             status: tIssue.status,
-            body:   tIssue.body.allowWhen(bodyVisible, "You don't have permission to see the body"),
+            body: tIssue.body.allowWhen(bodyVisible, "You don't have permission to see the body"),
         }
 
         const fieldsToPick = {
-            title:  true,
+            title: true,
             status: true,
         }
 
         // always include id field as required
         const pickedFields = dynamicPick(availableFields, fieldsToPick, ['id'])
 
-        const issues = await connection.selectFrom(tIssue)
-            .select(pickedFields)
-            .where(tIssue.id.equals(2))
-            .executeSelectMany()
+        const issues = await connection.selectFrom(tIssue).select(pickedFields).where(tIssue.id.equals(2)).executeSelectMany()
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title, status as status from issue where id = ?"`)
@@ -158,12 +162,17 @@ describe(ctx.label, () => {
             2,
           ]
         `)
-        assertType<Exact<typeof issues, Array<{
-            id:      number
-            title?:  string
-            status?: string
-            body?:   string
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    title?: string
+                    status?: string
+                    body?: string
+                }>
+            >
+        >()
         expect(issues).toEqual(expected)
     })
 
@@ -172,17 +181,17 @@ describe(ctx.label, () => {
         const bodyVisible = false
 
         const availableFields = {
-            id:     tIssue.id,
-            title:  tIssue.title,
+            id: tIssue.id,
+            title: tIssue.title,
             status: tIssue.status,
-            body:   tIssue.body.allowWhen(bodyVisible, "You don't have permission to see the body"),
+            body: tIssue.body.allowWhen(bodyVisible, "You don't have permission to see the body"),
         }
 
         // doc-start
         const fieldsToPick = {
-            title:  true,
+            title: true,
             status: true,
-            body:   true,
+            body: true,
         }
         // doc-end
 
@@ -190,10 +199,7 @@ describe(ctx.label, () => {
 
         let caught: unknown = null
         try {
-            await connection.selectFrom(tIssue)
-                .select(pickedFields)
-                .where(tIssue.id.equals(2))
-                .executeSelectMany()
+            await connection.selectFrom(tIssue).select(pickedFields).where(tIssue.id.equals(2)).executeSelectMany()
         } catch (e) {
             caught = e
         }
@@ -209,19 +215,16 @@ describe(ctx.label, () => {
         const bodyHidden = true
 
         const availableFields = {
-            id:    tIssue.id,
+            id: tIssue.id,
             title: tIssue.title,
-            body:  tIssue.body.disallowWhen(bodyHidden, 'body hidden'),
+            body: tIssue.body.disallowWhen(bodyHidden, 'body hidden'),
         }
 
         const pickedFields = dynamicPick(availableFields, { body: true }, ['id'])
 
         let caught: unknown = null
         try {
-            await connection.selectFrom(tIssue)
-                .select(pickedFields)
-                .orderBy('id')
-                .executeSelectMany()
+            await connection.selectFrom(tIssue).select(pickedFields).orderBy('id').executeSelectMany()
         } catch (e) {
             caught = e
         }

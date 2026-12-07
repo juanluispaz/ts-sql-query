@@ -11,14 +11,17 @@ import { TsSqlError } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('on-conflict-do-nothing', async () => {
         ctx.mockNext(0)
 
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
-                .values({ name: 'Acme Corp', plan: 'free' })  // collides with seed
+            const inserted = await ctx.conn
+                .insertInto(tOrganization)
+                .values({ name: 'Acme Corp', plan: 'free' }) // collides with seed
                 .onConflictDoNothing()
                 .executeInsert()
 
@@ -48,7 +51,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             // tProject has UNIQUE (organization_id, slug). Inserting an
             // existing slug + org pair triggers conflict → update.
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'Marketing site v2' })
                 .onConflictDoUpdateSet({ name: 'Marketing site v2' })
                 .executeInsert()
@@ -66,10 +70,7 @@ describe(ctx.label, () => {
             if (ctx.realDbEnabled) {
                 expect(typeof affected).toBe('number')
                 // Confirm the row was updated, not inserted.
-                const project = await ctx.conn.selectFrom(tProject)
-                    .where(tProject.id.equals(1))
-                    .selectOneColumn(tProject.name)
-                    .executeSelectOne()
+                const project = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).selectOneColumn(tProject.name).executeSelectOne()
                 expect(project).toBe('Marketing site v2')
             } else {
                 expect(affected).toBe(1)
@@ -163,11 +164,14 @@ describe(ctx.label, () => {
         // rendering; the emitted form is pinned by the snapshot below.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoUpdateSet({ name: tProject.name.concat(' v2') })
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = concat(name, ?)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = concat(name, ?)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -178,10 +182,7 @@ describe(ctx.label, () => {
             `)
             if (ctx.realDbEnabled) {
                 expect(typeof affected).toBe('number')
-                const project = await ctx.conn.selectFrom(tProject)
-                    .where(tProject.id.equals(1))
-                    .selectOneColumn(tProject.name)
-                    .executeSelectOne()
+                const project = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).selectOneColumn(tProject.name).executeSelectOne()
                 expect(project).toBe('Marketing site v2')
             } else {
                 expect(affected).toBe(1)
@@ -196,13 +197,16 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const tProjectForInsert = tProject.valuesForInsert()
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'Marketing v3' })
                 .onConflictDoUpdateSet({
                     name: tProject.name.concat(' / ').concat(tProjectForInsert.name),
                 })
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = concat(name, ?, value(name))"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = concat(name, ?, value(name))"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -213,10 +217,7 @@ describe(ctx.label, () => {
             `)
             if (ctx.realDbEnabled) {
                 expect(typeof affected).toBe('number')
-                const project = await ctx.conn.selectFrom(tProject)
-                    .where(tProject.id.equals(1))
-                    .selectOneColumn(tProject.name)
-                    .executeSelectOne()
+                const project = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).selectOneColumn(tProject.name).executeSelectOne()
                 expect(project).toBe('Marketing site / Marketing v3')
             } else {
                 expect(affected).toBe(1)
@@ -268,7 +269,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expectedMock)
 
         await ctx.withRollback(async () => {
-            const id = await ctx.conn.insertInto(tOrganization)
+            const id = await ctx.conn
+                .insertInto(tOrganization)
                 .values({ name: 'Conflict demo', plan: 'free' })
                 .onConflictDoNothing()
                 .returningLastInsertedId()
@@ -292,7 +294,8 @@ describe(ctx.label, () => {
             // skipped for do-nothing) rather than throw. On the real engine no key
             // collides, so a real id still comes back.
             ctx.mockNext(null)
-            const suppressedId = await ctx.conn.insertInto(tOrganization)
+            const suppressedId = await ctx.conn
+                .insertInto(tOrganization)
                 .values({ name: 'Conflict demo', plan: 'free' })
                 .onConflictDoNothing()
                 .returningLastInsertedId()
@@ -408,7 +411,7 @@ describe(ctx.label, () => {
     })
     */
 
-// NOT-APPLICABLE: MariaDB has no column-targeted INSERT…ON CONFLICT clause (uses the bare ON DUPLICATE KEY form); `onConflictOn` and the DO UPDATE `where` are narrowed away.
+    // NOT-APPLICABLE: MariaDB has no column-targeted INSERT…ON CONFLICT clause (uses the bare ON DUPLICATE KEY form); `onConflictOn` and the DO UPDATE `where` are narrowed away.
     /*
     test('on-conflict-on-columns-do-update-where-returning-object', async () => {
         // `onConflictOn(cols).doUpdateSet(...).where(cond).returning({obj})` --
@@ -436,7 +439,7 @@ describe(ctx.label, () => {
     })
     */
 
-// NOT-APPLICABLE: MariaDB has no column-targeted INSERT…ON CONFLICT clause (uses the bare ON DUPLICATE KEY form); `onConflictOn` is narrowed away.
+    // NOT-APPLICABLE: MariaDB has no column-targeted INSERT…ON CONFLICT clause (uses the bare ON DUPLICATE KEY form); `onConflictOn` is narrowed away.
     /*
     test('multi-row-on-conflict-on-columns-do-update-returning-object', async () => {
         // Multi-row VALUES + targeted on-conflict + `returning({obj})`
@@ -468,7 +471,7 @@ describe(ctx.label, () => {
     })
     */
 
-// NOT-APPLICABLE: MariaDB has no column-targeted INSERT…ON CONFLICT clause (uses the bare ON DUPLICATE KEY form); `onConflictOn` is narrowed away.
+    // NOT-APPLICABLE: MariaDB has no column-targeted INSERT…ON CONFLICT clause (uses the bare ON DUPLICATE KEY form); `onConflictOn` is narrowed away.
     /*
     test('multi-row-on-conflict-on-columns-do-update-returning-one-column', async () => {
         // Multi-row VALUES + targeted on-conflict + `returningOneColumn(...)`.
@@ -497,7 +500,7 @@ describe(ctx.label, () => {
     })
     */
 
-// NOT-APPLICABLE: MariaDB has no column-targeted INSERT…ON CONFLICT clause (uses the bare ON DUPLICATE KEY form); `onConflictOn` is narrowed away.
+    // NOT-APPLICABLE: MariaDB has no column-targeted INSERT…ON CONFLICT clause (uses the bare ON DUPLICATE KEY form); `onConflictOn` is narrowed away.
     /*
     test('multi-row-on-conflict-on-columns-do-update-returning-object-with-optional-column', async () => {
         // Multi-row VALUES + targeted on-conflict + `returning({obj})` whose
@@ -590,7 +593,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     test('on-conflict-on-id-do-update-optional-own-type-columns', async () => {
         // DO UPDATE of the optional own-kind columns (enum / EqualableType / ComparableType) via the
         // bare `onConflictDoUpdateSet(...)` form (this dialect upserts on any unique-key conflict; the
@@ -599,11 +601,14 @@ describe(ctx.label, () => {
         // minVersion → '3.0.0'. The upsert produces a row, so `executeInsert` returns 1.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tReleaseDraft)
+            const affected = await ctx.conn
+                .insertInto(tReleaseDraft)
                 .values({ id: 1, title: 'Alpha cut (upsert)', stage: 'final', channel: 'stable', minVersion: '3.0.0' })
                 .onConflictDoUpdateSet({ stage: 'final', channel: 'stable', minVersion: '3.0.0' })
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into release_draft (id, title, stage, channel, min_version) values (?, ?, ?, ?, ?) on duplicate key update stage = ?, channel = ?, min_version = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into release_draft (id, title, stage, channel, min_version) values (?, ?, ?, ?, ?) on duplicate key update stage = ?, channel = ?, min_version = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -960,7 +965,8 @@ describe(ctx.label, () => {
         // of one row the same suppressed insert is rejected, counting 0 rows.
         await ctx.withRollback(async () => {
             ctx.mockNext(undefined)
-            const id = await ctx.conn.insertInto(tAppUser)
+            const id = await ctx.conn
+                .insertInto(tAppUser)
                 .values({ email: 'ada@acme.test', fullName: 'Ada Lovelace' })
                 .onConflictDoNothing()
                 .returningLastInsertedId()
@@ -979,12 +985,15 @@ describe(ctx.label, () => {
             ctx.mockNext(undefined)
             let caught: unknown
             try {
-                await ctx.conn.insertInto(tAppUser)
+                await ctx.conn
+                    .insertInto(tAppUser)
                     .values({ email: 'ada@acme.test', fullName: 'Ada Lovelace' })
                     .onConflictDoNothing()
                     .returningLastInsertedId()
                     .executeInsert(1)
-            } catch (e) { caught = e }
+            } catch (e) {
+                caught = e
+            }
             const reason = caught instanceof TsSqlError ? caught.errorReason : undefined
             expect(reason).toEqual({ reason: 'MINIMUM_ROWS_NOT_REACHED', count: 0, min: 1 })
         })
@@ -993,4 +1002,5 @@ describe(ctx.label, () => {
 
 // Tests referencing these are commented out above with their markers;
 // keep the bindings referenced so noUnusedLocals stays green.
-void tAppUser; void TsSqlError
+void tAppUser
+void TsSqlError

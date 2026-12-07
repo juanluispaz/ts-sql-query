@@ -15,17 +15,15 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('contains-literal-with-percent-underscore', async () => {
         // `contains('50%_x')` takes the string arm: the `%` and `_` are escaped
         // in the bound param so they match literally instead of as wildcards.
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.contains('50%_x'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.contains('50%_x')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat('%', ?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -38,7 +36,8 @@ describe(ctx.label, () => {
 
     test('not-contains-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContains('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -54,11 +53,7 @@ describe(ctx.label, () => {
 
     test('starts-with-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.startsWith('50%_x'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.startsWith('50%_x')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat(?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -71,7 +66,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWith('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -87,11 +83,7 @@ describe(ctx.label, () => {
 
     test('ends-with-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.endsWith('50%_x'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.endsWith('50%_x')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat('%', ?) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -104,7 +96,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWith('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -122,7 +115,8 @@ describe(ctx.label, () => {
         // The `*Insensitive` twin takes the same string escape arm; only the
         // case-folding wrapper differs per dialect.
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsInsensitive('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -141,7 +135,8 @@ describe(ctx.label, () => {
         // The `*IfValue` twin routes through the same string escape arm when a
         // value is present.
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsIfValue('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -165,11 +160,7 @@ describe(ctx.label, () => {
 
     test('contains-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.contains('a\\b[c'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.contains('a\\b[c')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat('%', ?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -183,7 +174,8 @@ describe(ctx.label, () => {
     test('starts-with-literal-with-backslash-bracket', async () => {
         // The shared escape fires on the `startsWith` affix arm too.
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWith('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -201,11 +193,7 @@ describe(ctx.label, () => {
     test('ends-with-literal-with-backslash-bracket', async () => {
         // ...and on the `endsWith` affix arm.
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.endsWith('a\\b[c'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.endsWith('a\\b[c')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat('%', ?) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -223,7 +211,8 @@ describe(ctx.label, () => {
 
     test('starts-with-insensitive-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithInsensitive('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -240,7 +229,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-insensitive-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithInsensitive('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -256,7 +246,8 @@ describe(ctx.label, () => {
 
     test('ends-with-insensitive-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithInsensitive('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -273,7 +264,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-insensitive-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithInsensitive('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -289,7 +281,8 @@ describe(ctx.label, () => {
 
     test('not-contains-insensitive-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsInsensitive('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -309,7 +302,8 @@ describe(ctx.label, () => {
 
     test('starts-with-if-value-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithIfValue('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -326,7 +320,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-if-value-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithIfValue('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -342,7 +337,8 @@ describe(ctx.label, () => {
 
     test('ends-with-if-value-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithIfValue('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -359,7 +355,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-if-value-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithIfValue('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -375,7 +372,8 @@ describe(ctx.label, () => {
 
     test('not-contains-if-value-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsIfValue('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -395,7 +393,8 @@ describe(ctx.label, () => {
 
     test('contains-insensitive-if-value-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsInsensitiveIfValue('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -412,7 +411,8 @@ describe(ctx.label, () => {
 
     test('not-contains-insensitive-if-value-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsInsensitiveIfValue('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -428,7 +428,8 @@ describe(ctx.label, () => {
 
     test('starts-with-insensitive-if-value-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithInsensitiveIfValue('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -445,7 +446,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-insensitive-if-value-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithInsensitiveIfValue('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -461,7 +463,8 @@ describe(ctx.label, () => {
 
     test('ends-with-insensitive-if-value-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithInsensitiveIfValue('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -478,7 +481,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-insensitive-if-value-literal-with-percent-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithInsensitiveIfValue('50%_x'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -500,7 +504,8 @@ describe(ctx.label, () => {
 
     test('not-contains-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContains('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -516,7 +521,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWith('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -532,7 +538,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWith('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -548,7 +555,8 @@ describe(ctx.label, () => {
 
     test('contains-insensitive-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsInsensitive('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -565,7 +573,8 @@ describe(ctx.label, () => {
 
     test('starts-with-insensitive-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithInsensitive('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -582,7 +591,8 @@ describe(ctx.label, () => {
 
     test('ends-with-insensitive-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithInsensitive('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -599,7 +609,8 @@ describe(ctx.label, () => {
 
     test('not-contains-insensitive-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsInsensitive('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -615,7 +626,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-insensitive-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithInsensitive('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -631,7 +643,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-insensitive-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithInsensitive('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -647,7 +660,8 @@ describe(ctx.label, () => {
 
     test('contains-if-value-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsIfValue('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -664,7 +678,8 @@ describe(ctx.label, () => {
 
     test('starts-with-if-value-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithIfValue('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -681,7 +696,8 @@ describe(ctx.label, () => {
 
     test('ends-with-if-value-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithIfValue('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -698,7 +714,8 @@ describe(ctx.label, () => {
 
     test('not-contains-if-value-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsIfValue('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -714,7 +731,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-if-value-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithIfValue('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -730,7 +748,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-if-value-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithIfValue('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -746,7 +765,8 @@ describe(ctx.label, () => {
 
     test('contains-insensitive-if-value-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsInsensitiveIfValue('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -763,7 +783,8 @@ describe(ctx.label, () => {
 
     test('not-contains-insensitive-if-value-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsInsensitiveIfValue('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -779,7 +800,8 @@ describe(ctx.label, () => {
 
     test('starts-with-insensitive-if-value-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithInsensitiveIfValue('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -796,7 +818,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-insensitive-if-value-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithInsensitiveIfValue('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -812,7 +835,8 @@ describe(ctx.label, () => {
 
     test('ends-with-insensitive-if-value-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithInsensitiveIfValue('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -829,7 +853,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-insensitive-if-value-literal-with-backslash-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithInsensitiveIfValue('a\\b[c'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -849,11 +874,7 @@ describe(ctx.label, () => {
 
     test('contains-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.contains('%'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.contains('%')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat('%', ?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -866,11 +887,7 @@ describe(ctx.label, () => {
 
     test('starts-with-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.startsWith('%'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.startsWith('%')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat(?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -883,11 +900,7 @@ describe(ctx.label, () => {
 
     test('ends-with-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.endsWith('%'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.endsWith('%')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat('%', ?) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -900,11 +913,7 @@ describe(ctx.label, () => {
 
     test('not-contains-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.notContains('%'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.notContains('%')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like concat('%', ?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -916,11 +925,7 @@ describe(ctx.label, () => {
 
     test('not-starts-with-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.notStartsWith('%'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.notStartsWith('%')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like concat(?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -932,11 +937,7 @@ describe(ctx.label, () => {
 
     test('not-ends-with-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.notEndsWith('%'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.notEndsWith('%')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like concat('%', ?) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -948,7 +949,8 @@ describe(ctx.label, () => {
 
     test('contains-insensitive-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsInsensitive('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -965,7 +967,8 @@ describe(ctx.label, () => {
 
     test('starts-with-insensitive-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithInsensitive('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -982,7 +985,8 @@ describe(ctx.label, () => {
 
     test('ends-with-insensitive-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithInsensitive('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -999,7 +1003,8 @@ describe(ctx.label, () => {
 
     test('not-contains-insensitive-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsInsensitive('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1015,7 +1020,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-insensitive-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithInsensitive('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1031,7 +1037,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-insensitive-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithInsensitive('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1047,7 +1054,8 @@ describe(ctx.label, () => {
 
     test('contains-if-value-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsIfValue('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1064,7 +1072,8 @@ describe(ctx.label, () => {
 
     test('starts-with-if-value-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithIfValue('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1081,7 +1090,8 @@ describe(ctx.label, () => {
 
     test('ends-with-if-value-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithIfValue('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1098,7 +1108,8 @@ describe(ctx.label, () => {
 
     test('not-contains-if-value-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsIfValue('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1114,7 +1125,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-if-value-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithIfValue('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1130,7 +1142,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-if-value-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithIfValue('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1146,7 +1159,8 @@ describe(ctx.label, () => {
 
     test('contains-insensitive-if-value-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsInsensitiveIfValue('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1163,7 +1177,8 @@ describe(ctx.label, () => {
 
     test('starts-with-insensitive-if-value-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithInsensitiveIfValue('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1180,7 +1195,8 @@ describe(ctx.label, () => {
 
     test('ends-with-insensitive-if-value-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithInsensitiveIfValue('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1197,7 +1213,8 @@ describe(ctx.label, () => {
 
     test('not-contains-insensitive-if-value-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsInsensitiveIfValue('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1213,7 +1230,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-insensitive-if-value-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithInsensitiveIfValue('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1229,7 +1247,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-insensitive-if-value-single-percent', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithInsensitiveIfValue('%'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1245,11 +1264,7 @@ describe(ctx.label, () => {
 
     test('contains-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.contains('_'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.contains('_')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat('%', ?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1262,11 +1277,7 @@ describe(ctx.label, () => {
 
     test('starts-with-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.startsWith('_'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.startsWith('_')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat(?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1279,11 +1290,7 @@ describe(ctx.label, () => {
 
     test('ends-with-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.endsWith('_'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.endsWith('_')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat('%', ?) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1296,11 +1303,7 @@ describe(ctx.label, () => {
 
     test('not-contains-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.notContains('_'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.notContains('_')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like concat('%', ?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1312,11 +1315,7 @@ describe(ctx.label, () => {
 
     test('not-starts-with-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.notStartsWith('_'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.notStartsWith('_')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like concat(?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1328,11 +1327,7 @@ describe(ctx.label, () => {
 
     test('not-ends-with-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.notEndsWith('_'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.notEndsWith('_')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like concat('%', ?) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1344,7 +1339,8 @@ describe(ctx.label, () => {
 
     test('contains-insensitive-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsInsensitive('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1361,7 +1357,8 @@ describe(ctx.label, () => {
 
     test('starts-with-insensitive-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithInsensitive('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1378,7 +1375,8 @@ describe(ctx.label, () => {
 
     test('ends-with-insensitive-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithInsensitive('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1395,7 +1393,8 @@ describe(ctx.label, () => {
 
     test('not-contains-insensitive-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsInsensitive('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1411,7 +1410,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-insensitive-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithInsensitive('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1427,7 +1427,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-insensitive-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithInsensitive('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1443,7 +1444,8 @@ describe(ctx.label, () => {
 
     test('contains-if-value-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsIfValue('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1460,7 +1462,8 @@ describe(ctx.label, () => {
 
     test('starts-with-if-value-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithIfValue('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1477,7 +1480,8 @@ describe(ctx.label, () => {
 
     test('ends-with-if-value-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithIfValue('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1494,7 +1498,8 @@ describe(ctx.label, () => {
 
     test('not-contains-if-value-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsIfValue('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1510,7 +1515,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-if-value-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithIfValue('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1526,7 +1532,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-if-value-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithIfValue('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1542,7 +1549,8 @@ describe(ctx.label, () => {
 
     test('contains-insensitive-if-value-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsInsensitiveIfValue('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1559,7 +1567,8 @@ describe(ctx.label, () => {
 
     test('starts-with-insensitive-if-value-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithInsensitiveIfValue('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1576,7 +1585,8 @@ describe(ctx.label, () => {
 
     test('ends-with-insensitive-if-value-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithInsensitiveIfValue('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1593,7 +1603,8 @@ describe(ctx.label, () => {
 
     test('not-contains-insensitive-if-value-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsInsensitiveIfValue('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1609,7 +1620,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-insensitive-if-value-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithInsensitiveIfValue('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1625,7 +1637,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-insensitive-if-value-single-underscore', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithInsensitiveIfValue('_'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1641,11 +1654,7 @@ describe(ctx.label, () => {
 
     test('contains-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.contains('\\'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.contains('\\')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat('%', ?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1658,11 +1667,7 @@ describe(ctx.label, () => {
 
     test('starts-with-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.startsWith('\\'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.startsWith('\\')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat(?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1675,11 +1680,7 @@ describe(ctx.label, () => {
 
     test('ends-with-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.endsWith('\\'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.endsWith('\\')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat('%', ?) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1692,11 +1693,7 @@ describe(ctx.label, () => {
 
     test('not-contains-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.notContains('\\'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.notContains('\\')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like concat('%', ?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1708,11 +1705,7 @@ describe(ctx.label, () => {
 
     test('not-starts-with-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.notStartsWith('\\'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.notStartsWith('\\')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like concat(?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1724,11 +1717,7 @@ describe(ctx.label, () => {
 
     test('not-ends-with-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.notEndsWith('\\'))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.notEndsWith('\\')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like concat('%', ?) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1740,7 +1729,8 @@ describe(ctx.label, () => {
 
     test('contains-insensitive-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsInsensitive('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1757,7 +1747,8 @@ describe(ctx.label, () => {
 
     test('starts-with-insensitive-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithInsensitive('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1774,7 +1765,8 @@ describe(ctx.label, () => {
 
     test('ends-with-insensitive-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithInsensitive('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1791,7 +1783,8 @@ describe(ctx.label, () => {
 
     test('not-contains-insensitive-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsInsensitive('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1807,7 +1800,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-insensitive-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithInsensitive('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1823,7 +1817,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-insensitive-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithInsensitive('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1839,7 +1834,8 @@ describe(ctx.label, () => {
 
     test('contains-if-value-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsIfValue('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1856,7 +1852,8 @@ describe(ctx.label, () => {
 
     test('starts-with-if-value-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithIfValue('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1873,7 +1870,8 @@ describe(ctx.label, () => {
 
     test('ends-with-if-value-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithIfValue('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1890,7 +1888,8 @@ describe(ctx.label, () => {
 
     test('not-contains-if-value-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsIfValue('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1906,7 +1905,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-if-value-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithIfValue('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1922,7 +1922,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-if-value-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithIfValue('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1938,7 +1939,8 @@ describe(ctx.label, () => {
 
     test('contains-insensitive-if-value-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsInsensitiveIfValue('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1955,7 +1957,8 @@ describe(ctx.label, () => {
 
     test('starts-with-insensitive-if-value-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithInsensitiveIfValue('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1972,7 +1975,8 @@ describe(ctx.label, () => {
 
     test('ends-with-insensitive-if-value-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithInsensitiveIfValue('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -1989,7 +1993,8 @@ describe(ctx.label, () => {
 
     test('not-contains-insensitive-if-value-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsInsensitiveIfValue('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2005,7 +2010,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-insensitive-if-value-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithInsensitiveIfValue('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2021,7 +2027,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-insensitive-if-value-single-backslash', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithInsensitiveIfValue('\\'))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2037,11 +2044,7 @@ describe(ctx.label, () => {
 
     test('contains-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.contains('['))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.contains('[')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat('%', ?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2054,11 +2057,7 @@ describe(ctx.label, () => {
 
     test('starts-with-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.startsWith('['))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.startsWith('[')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat(?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2071,11 +2070,7 @@ describe(ctx.label, () => {
 
     test('ends-with-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.endsWith('['))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.endsWith('[')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat('%', ?) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2088,11 +2083,7 @@ describe(ctx.label, () => {
 
     test('not-contains-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.notContains('['))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.notContains('[')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like concat('%', ?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2104,11 +2095,7 @@ describe(ctx.label, () => {
 
     test('not-starts-with-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.notStartsWith('['))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.notStartsWith('[')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like concat(?, '%') order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2120,11 +2107,7 @@ describe(ctx.label, () => {
 
     test('not-ends-with-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
-            .where(tAppUser.email.notEndsWith('['))
-            .select({ id: tAppUser.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tAppUser).where(tAppUser.email.notEndsWith('[')).select({ id: tAppUser.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email not like concat('%', ?) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2136,7 +2119,8 @@ describe(ctx.label, () => {
 
     test('contains-insensitive-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsInsensitive('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2153,7 +2137,8 @@ describe(ctx.label, () => {
 
     test('starts-with-insensitive-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithInsensitive('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2170,7 +2155,8 @@ describe(ctx.label, () => {
 
     test('ends-with-insensitive-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithInsensitive('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2187,7 +2173,8 @@ describe(ctx.label, () => {
 
     test('not-contains-insensitive-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsInsensitive('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2203,7 +2190,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-insensitive-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithInsensitive('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2219,7 +2207,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-insensitive-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithInsensitive('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2235,7 +2224,8 @@ describe(ctx.label, () => {
 
     test('contains-if-value-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsIfValue('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2252,7 +2242,8 @@ describe(ctx.label, () => {
 
     test('starts-with-if-value-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithIfValue('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2269,7 +2260,8 @@ describe(ctx.label, () => {
 
     test('ends-with-if-value-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithIfValue('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2286,7 +2278,8 @@ describe(ctx.label, () => {
 
     test('not-contains-if-value-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsIfValue('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2302,7 +2295,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-if-value-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithIfValue('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2318,7 +2312,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-if-value-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithIfValue('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2334,7 +2329,8 @@ describe(ctx.label, () => {
 
     test('contains-insensitive-if-value-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.containsInsensitiveIfValue('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2351,7 +2347,8 @@ describe(ctx.label, () => {
 
     test('starts-with-insensitive-if-value-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.startsWithInsensitiveIfValue('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2368,7 +2365,8 @@ describe(ctx.label, () => {
 
     test('ends-with-insensitive-if-value-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.endsWithInsensitiveIfValue('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2385,7 +2383,8 @@ describe(ctx.label, () => {
 
     test('not-contains-insensitive-if-value-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notContainsInsensitiveIfValue('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2401,7 +2400,8 @@ describe(ctx.label, () => {
 
     test('not-starts-with-insensitive-if-value-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notStartsWithInsensitiveIfValue('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2417,7 +2417,8 @@ describe(ctx.label, () => {
 
     test('not-ends-with-insensitive-if-value-single-bracket', async () => {
         ctx.mockNext([])
-        const rows = await ctx.conn.selectFrom(tAppUser)
+        const rows = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.email.notEndsWithInsensitiveIfValue('['))
             .select({ id: tAppUser.id })
             .orderBy('id')
@@ -2430,5 +2431,4 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
     })
-
 })

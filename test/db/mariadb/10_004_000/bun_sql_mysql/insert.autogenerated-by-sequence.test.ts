@@ -15,7 +15,9 @@ import { TsSqlError } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — reading a SEQUENCE-assigned primary key back requires INSERT … RETURNING (MariaDB 10.5+); the pre-10.5 last_insert_id() fallback only recovers AUTO_INCREMENT keys, so the value comes back wrong.
     /*
@@ -59,9 +61,7 @@ describe(ctx.label, () => {
         // non-transactional.
         await ctx.withCommit(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.insertInto(tInvoice)
-                .values({ invoiceNo: ctx.conn.issueIdSeq.nextValue(), total: 1200 })
-                .executeInsert()
+            const affected = await ctx.conn.insertInto(tInvoice).values({ invoiceNo: ctx.conn.issueIdSeq.nextValue(), total: 1200 }).executeInsert()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into invoice (invoice_no, total) values (nextval(issue_id_seq), ?)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -113,7 +113,8 @@ describe(ctx.label, () => {
         // the sequence bump is non-transactional.
         await ctx.withCommit(async () => {
             ctx.mockNext(2)
-            const count = await ctx.conn.insertInto(tAuditEntry)
+            const count = await ctx.conn
+                .insertInto(tAuditEntry)
                 .values([{ action: 'archived' }, { action: 'restored' }])
                 .executeInsert()
 
@@ -141,9 +142,7 @@ describe(ctx.label, () => {
         // and both are rolled back.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affectedFromSequence = await ctx.conn.insertInto(tAuditEntry)
-                .set({ action: 'exported' })
-                .executeInsert()
+            const affectedFromSequence = await ctx.conn.insertInto(tAuditEntry).set({ action: 'exported' }).executeInsert()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into audit_entry (id, action) values (nextval(audit_tag_seq), ?)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -155,9 +154,7 @@ describe(ctx.label, () => {
             expect(affectedFromSequence).toBe(1)
 
             ctx.mockNext(1)
-            const affectedWithSuppliedId = await ctx.conn.insertInto(tAuditEntry)
-                .set({ id: 1900, action: 'exported-with-explicit-id' })
-                .executeInsert()
+            const affectedWithSuppliedId = await ctx.conn.insertInto(tAuditEntry).set({ id: 1900, action: 'exported-with-explicit-id' }).executeInsert()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into audit_entry (id, action) values (?, ?)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -184,13 +181,14 @@ describe(ctx.label, () => {
         // sequence advancing outside the transaction is harmless.
         await ctx.withRollback(async () => {
             ctx.mockNext(2)
-            const inserted = await ctx.conn.insertInto(tAuditEntry)
-                .from(ctx.conn.selectFrom(tIssue)
-                    .where(tIssue.projectId.equals(1))
-                    .select({ action: tIssue.status }))
+            const inserted = await ctx.conn
+                .insertInto(tAuditEntry)
+                .from(ctx.conn.selectFrom(tIssue).where(tIssue.projectId.equals(1)).select({ action: tIssue.status }))
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into audit_entry (action, id) select status as action, nextval(audit_tag_seq) as id from issue where project_id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into audit_entry (action, id) select status as action, nextval(audit_tag_seq) as id from issue where project_id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -202,10 +200,7 @@ describe(ctx.label, () => {
             // The count alone would not pin WHICH column fed `action`; reading the
             // two rows back does. Ordered by value so the result is stable.
             ctx.mockNext(['in_progress', 'open'])
-            const actions = await ctx.conn.selectFrom(tAuditEntry)
-                .selectOneColumn(tAuditEntry.action)
-                .orderBy('result')
-                .executeSelectMany()
+            const actions = await ctx.conn.selectFrom(tAuditEntry).selectOneColumn(tAuditEntry.action).orderBy('result').executeSelectMany()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select action as result from audit_entry order by result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -223,7 +218,8 @@ describe(ctx.label, () => {
         // single bound param is the action string verbatim.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.insertInto(tAuditEntryNoAdapter)
+            const affected = await ctx.conn
+                .insertInto(tAuditEntryNoAdapter)
                 .shapedAs({ statusLabel: 'action' })
                 .set({ statusLabel: 'shaped-export' })
                 .executeInsert()
@@ -240,7 +236,8 @@ describe(ctx.label, () => {
     })
     // Tests referencing these are commented out above with NOT-SUPPORTED
     // markers; keep the bindings referenced so noUnusedLocals stays green.
-    void tAuditEntry; void tAuditEntryNoAdapter
+    void tAuditEntry
+    void tAuditEntryNoAdapter
 
     test('insert-multiple-rows-supplying-the-sequence-key-in-some-rows-lists-the-column-once', async () => {
         // One row supplies its id, the other leaves it to the sequence. The id
@@ -251,11 +248,9 @@ describe(ctx.label, () => {
         // is used because the sequence bump is non-transactional.
         await ctx.withCommit(async () => {
             ctx.mockNext(2)
-            const count = await ctx.conn.insertInto(tAuditEntry)
-                .values([
-                    { id: 1900, action: 'imported' },
-                    { action: 'archived' },
-                ])
+            const count = await ctx.conn
+                .insertInto(tAuditEntry)
+                .values([{ id: 1900, action: 'imported' }, { action: 'archived' }])
                 .executeInsert()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into audit_entry (id, action) values (?, ?), (nextval(audit_tag_seq), ?)"`)
@@ -389,12 +384,11 @@ describe(ctx.label, () => {
     test('insert-from-select-into-a-sequence-primary-key-that-fails-leaves-the-select-as-it-was', async () => {
         // Building the insert adds the sequence to the columns it writes; when the build fails, here because a
         // fragment after the query has a value not allowed, the select keeps only its own columns, and runs as it is
-        const select = ctx.conn.selectFrom(tIssue)
-            .where(tIssue.projectId.equals(1))
-            .select({ action: tIssue.status })
+        const select = ctx.conn.selectFrom(tIssue).where(tIssue.projectId.equals(1)).select({ action: tIssue.status })
         let reason: string | undefined
         try {
-            await ctx.conn.insertInto(tAuditEntry)
+            await ctx.conn
+                .insertInto(tAuditEntry)
                 .from(select)
                 .customizeQuery({ afterQuery: ctx.conn.rawFragment` ${ctx.conn.const(1, 'int').allowWhen(false, 'Not allowed')}` })
                 .executeInsert()

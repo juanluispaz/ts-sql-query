@@ -38,7 +38,9 @@ void tProjectReview
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('delete-using-with-extra-filter-on-using', async () => {
         // Delete every issue whose project belongs to a `free`-plan
@@ -47,7 +49,8 @@ describe(ctx.label, () => {
         // by filtering on an org id that does not exist.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = await ctx.conn
+                .deleteFrom(tIssue)
                 .using(tProject)
                 .using(tOrganization)
                 .where(tIssue.projectId.equals(tProject.id))
@@ -55,7 +58,9 @@ describe(ctx.label, () => {
                 .where(tOrganization.id.equals(99999))
                 .executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue, project, organization where issue.project_id = project.id and project.organization_id = organization.id and organization.id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue using issue, project, organization where issue.project_id = project.id and project.organization_id = organization.id and organization.id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 99999,
@@ -76,7 +81,8 @@ describe(ctx.label, () => {
         // grep-able.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = await ctx.conn
+                .deleteFrom(tIssue)
                 .using(tProject)
                 .using(tOrganization)
                 .where(tIssue.projectId.equals(tProject.id))
@@ -84,7 +90,9 @@ describe(ctx.label, () => {
                 .where(tIssue.priority.equals(99999))
                 .executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue, project, organization where issue.project_id = project.id and project.organization_id = organization.id and issue.priority = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue using issue, project, organization where issue.project_id = project.id and project.organization_id = organization.id and issue.priority = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 99999,
@@ -180,9 +188,7 @@ describe(ctx.label, () => {
         // (the worklog and webhook rows that reference issue cascade ON DELETE).
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteAllowingNoWhereFrom(tIssue)
-                .using(tProject)
-                .executeDelete()
+            const affected = await ctx.conn.deleteAllowingNoWhereFrom(tIssue).using(tProject).executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue, project"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -444,5 +450,4 @@ describe(ctx.label, () => {
         })
     })
     */
-
 })

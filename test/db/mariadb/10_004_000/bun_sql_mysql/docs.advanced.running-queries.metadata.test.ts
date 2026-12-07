@@ -27,32 +27,35 @@ const personalDataAdapter: TypeAdapter = {
 // note
 function logged() {
     const context = getQueryContext(ctx.lastSql, ctx.lastParams)
-    const shown = ctx.lastParams.map((value, index) => context.getParam(index)?.getMetadata(personalData) ? '***' : value)
+    const shown = ctx.lastParams.map((value, index) => (context.getParam(index)?.getMetadata(personalData) ? '***' : value))
     const note = context.getMetadata(personalData) ? '(with personal data)' : ''
     return { shown, note }
 }
 
-const tOrganizationPersonal = new class TOrganizationPersonal extends Table<DBConnection, 'TOrganizationPersonal'> {
+const tOrganizationPersonal = new (class TOrganizationPersonal extends Table<DBConnection, 'TOrganizationPersonal'> {
     id = this.primaryKey('id', 'int')
     name = this.column('name', 'string', personalDataAdapter)
     constructor() {
         super('organization')
     }
-}()
+})()
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:metadata/personal-data-out-of-the-logs', async () => {
         ctx.mockNext([{ id: 1 }])
         const connection = ctx.conn
         // doc-start
-        const organizations = await connection.selectFrom(tOrganizationPersonal)
+        const organizations = await connection
+            .selectFrom(tOrganizationPersonal)
             .where(tOrganizationPersonal.name.equals('Acme Corp'))
             .select({
-                id: tOrganizationPersonal.id
+                id: tOrganizationPersonal.id,
             })
             .executeSelectMany()
         // doc-end
@@ -69,10 +72,11 @@ describe(ctx.label, () => {
 
     test('docs:metadata/a-query-without-the-column-has-no-mark', async () => {
         ctx.mockNext([{ id: 1 }])
-        const organizations = await ctx.conn.selectFrom(tOrganizationPersonal)
+        const organizations = await ctx.conn
+            .selectFrom(tOrganizationPersonal)
             .where(tOrganizationPersonal.id.equals(1))
             .select({
-                id: tOrganizationPersonal.id
+                id: tOrganizationPersonal.id,
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from organization where id = ?"`)

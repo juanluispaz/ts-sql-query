@@ -20,7 +20,7 @@ import { ctx } from './setup.js'
 
 // A Values source used as the FROM target of an UPDATE.
 class VOrgNameList extends Values<DBConnection, 'orgNames'> {
-    id   = this.column('int')
+    id = this.column('int')
     name = this.column('string')
 }
 
@@ -31,7 +31,9 @@ void VOrgNameList
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('update-from-with-set-to-column-only', async () => {
         // The SET assigns a bare column reference from the FROM table
@@ -40,14 +42,17 @@ describe(ctx.label, () => {
         // table.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tOrganization)
                 .set({ name: tOrganization.name })
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .where(tOrganization.plan.equals('pro'))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project, organization set project.name = organization.name where project.organization_id = organization.id and organization.plan = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project, organization set project.name = organization.name where project.organization_id = organization.id and organization.plan = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "pro",
@@ -65,7 +70,8 @@ describe(ctx.label, () => {
         // wires the join conditions for both.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tIssue)
+            const affected = await ctx.conn
+                .update(tIssue)
                 .from(tProject)
                 .from(tOrganization)
                 .set({ status: ctx.conn.const('archived', 'string') })
@@ -74,7 +80,9 @@ describe(ctx.label, () => {
                 .where(tOrganization.id.equals(99999))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue, project, organization set issue.status = ? where issue.project_id = project.id and project.organization_id = organization.id and organization.id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue, project, organization set issue.status = ? where issue.project_id = project.id and project.organization_id = organization.id and organization.id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "archived",
@@ -315,5 +323,4 @@ describe(ctx.label, () => {
         })
     })
     */
-
 })

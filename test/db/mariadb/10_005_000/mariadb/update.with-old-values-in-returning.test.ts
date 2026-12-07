@@ -14,12 +14,20 @@ import { assertType } from '../../../../lib/assertType.js'
 
 // Referenced only by the commented-out tests below; the cells where they
 // are live use them for real.
-void expect; void test; void oldValuesTableDiscoveredBy; void tAppUser; void tOrganization; void tProject; void assertType
+void expect
+void test
+void oldValuesTableDiscoveredBy
+void tAppUser
+void tOrganization
+void tProject
+void assertType
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — `oldValues()` emits `OLD_VALUE(col)`, only supported on MariaDB 13.0.1+ (MDEV-5092), newer than this tier's engine.
     /*

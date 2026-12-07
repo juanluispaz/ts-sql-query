@@ -24,7 +24,11 @@ async function withSimultaneousAssignment(body: () => Promise<void>): Promise<vo
     if (typeof sqlMode !== 'string' || !/^[A-Z0-9_,]*$/.test(sqlMode)) {
         throw new Error('Unexpected sql_mode: ' + String(sqlMode))
     }
-    await ctx.conn.queryRunner.executeQuery('executeConnectionConfiguration', "set session sql_mode = concat(@@session.sql_mode, ',SIMULTANEOUS_ASSIGNMENT')", [])
+    await ctx.conn.queryRunner.executeQuery(
+        'executeConnectionConfiguration',
+        "set session sql_mode = concat(@@session.sql_mode, ',SIMULTANEOUS_ASSIGNMENT')",
+        [],
+    )
     try {
         await body()
     } finally {
@@ -35,17 +39,16 @@ async function withSimultaneousAssignment(body: () => Promise<void>): Promise<vo
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('simultaneous-assignment: a set that swaps two columns is written as it is and swaps them', async () => {
         const conn = ctx.withConnection(SimultaneousAssignmentConnection)
         await ctx.withRollback(async () => {
             await withSimultaneousAssignment(async () => {
                 ctx.mockNext(1)
-                const count = await conn.update(tProject)
-                    .set({ name: tProject.slug, slug: tProject.name })
-                    .where(tProject.id.equals(1))
-                    .executeUpdate()
+                const count = await conn.update(tProject).set({ name: tProject.slug, slug: tProject.name }).where(tProject.id.equals(1)).executeUpdate()
                 expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = slug, slug = name where id = ?"`)
                 expect(ctx.lastParams).toMatchInlineSnapshot(`
                   [
@@ -56,10 +59,7 @@ describe(ctx.label, () => {
 
                 const expected = { name: 'mktg-site', slug: 'Marketing site' }
                 ctx.mockNext(expected)
-                const row = await conn.selectFrom(tProject)
-                    .where(tProject.id.equals(1))
-                    .select({ name: tProject.name, slug: tProject.slug })
-                    .executeSelectOne()
+                const row = await conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ name: tProject.name, slug: tProject.slug }).executeSelectOne()
                 expect(row).toEqual(expected)
             })
         })

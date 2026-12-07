@@ -11,7 +11,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('group-by-non-aggregated-columns-skips-constants-and-aggregates', async () => {
         // Project 1 has priorities 2 and 1, project 2 has 3, project 3 has 2;
@@ -24,18 +26,21 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssue)
+        const rows = await connection
+            .selectFrom(tIssue)
             .select({
                 projectId: tIssue.projectId,
-                level:     tIssue.priority.add(1),
-                label:     connection.const('issues', 'string'),
-                issues:    connection.countAll(),
+                level: tIssue.priority.add(1),
+                label: connection.const('issues', 'string'),
+                issues: connection.countAll(),
             })
             .groupByNonAggregatedColumns()
             .orderBy('projectId')
             .orderBy('level')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, priority + ? as level, ? as label, count(*) as issues from issue group by project_id, 2 order by projectId, level"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, priority + ? as level, ? as label, count(*) as issues from issue group by project_id, 2 order by projectId, level"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -58,11 +63,13 @@ describe(ctx.label, () => {
             { 'project.id': 3, 'project.name': 'Public API', issues: 1 },
         ])
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssue)
-            .innerJoin(tProject).on(tProject.id.equals(tIssue.projectId))
+        const rows = await connection
+            .selectFrom(tIssue)
+            .innerJoin(tProject)
+            .on(tProject.id.equals(tIssue.projectId))
             .select({
                 project: {
-                    id:   tProject.id,
+                    id: tProject.id,
                     name: tProject.name,
                 },
                 issues: connection.countAll(),
@@ -70,7 +77,9 @@ describe(ctx.label, () => {
             .groupByNonAggregatedColumns()
             .orderBy('project.id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as \`project.id\`, project.name as \`project.name\`, count(*) as issues from issue inner join project on project.id = issue.project_id group by project.id, project.name order by \`project.id\`"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as \`project.id\`, project.name as \`project.name\`, count(*) as issues from issue inner join project on project.id = issue.project_id group by project.id, project.name order by \`project.id\`"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ project: { id: number; name: string }; issues: number }>>>()
         expect(rows).toEqual(expected)
@@ -82,7 +91,8 @@ describe(ctx.label, () => {
         const expected = [{ score: 102 }, { score: 201 }, { score: 301 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssue)
+        const rows = await connection
+            .selectFrom(tIssue)
             .select({
                 score: tIssue.projectId.multiply(100).add(connection.count(tIssue.id)),
             })
@@ -105,15 +115,19 @@ describe(ctx.label, () => {
         const expected = [{ score: 13 }, { score: 21 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssue)
-            .join(tProject).on(tProject.id.equals(tIssue.projectId))
+        const rows = await connection
+            .selectFrom(tIssue)
+            .join(tProject)
+            .on(tProject.id.equals(tIssue.projectId))
             .select({
                 score: tProject.organizationId.multiply(10).add(connection.count(tIssue.id)),
             })
             .groupByNonAggregatedColumns()
             .orderBy('score')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (project.organization_id * ?) + count(issue.id) as score from issue join project on project.id = issue.project_id group by project.organization_id order by score"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (project.organization_id * ?) + count(issue.id) as score from issue join project on project.id = issue.project_id group by project.organization_id order by score"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             10,

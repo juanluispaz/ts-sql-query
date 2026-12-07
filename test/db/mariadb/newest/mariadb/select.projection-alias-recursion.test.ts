@@ -21,7 +21,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('as-alias-recurses-through-a-required-nested-object', async () => {
         // The CTE projects a nested `info` object of two required columns, then
@@ -36,30 +38,39 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const projCte = connection.selectFrom(tProject)
+        const projCte = connection
+            .selectFrom(tProject)
             .where(tProject.archivedAt.isNull())
             .select({
-                pid:  tProject.id,
+                pid: tProject.id,
                 info: { id: tProject.id, name: tProject.name },
             })
             .forUseInQueryAs('proj_cte')
 
         const pc = projCte.as('pc')
 
-        const rows = await connection.selectFrom(pc)
+        const rows = await connection
+            .selectFrom(pc)
             .select({
-                pid:  pc.pid,
+                pid: pc.pid,
                 info: pc.info,
             })
             .orderBy('pid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with proj_cte as (select id as pid, id as \`info.id\`, name as \`info.name\` from project where archived_at is null) select pc.pid as pid, pc.\`info.id\` as \`info.id\`, pc.\`info.name\` as \`info.name\` from proj_cte as pc order by pid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with proj_cte as (select id as pid, id as \`info.id\`, name as \`info.name\` from project where archived_at is null) select pc.pid as pid, pc.\`info.id\` as \`info.id\`, pc.\`info.name\` as \`info.name\` from proj_cte as pc order by pid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof rows, Array<{
-            pid:  number
-            info: { id: number; name: string }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    pid: number
+                    info: { id: number; name: string }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -84,30 +95,40 @@ describe(ctx.label, () => {
         ])
         const connection = ctx.conn
 
-        const projCte = connection.selectFrom(tProject)
+        const projCte = connection
+            .selectFrom(tProject)
             .select({
-                pid:  tProject.id,
+                pid: tProject.id,
                 info: { id: tProject.id, name: tProject.name },
             })
             .forUseInQueryAs('proj_cte')
 
         const pcLeft = projCte.forUseInLeftJoinAs('pc')
 
-        const rows = await connection.selectFrom(tIssue)
-            .leftJoin(pcLeft).on(pcLeft.pid.equals(tIssue.projectId))
+        const rows = await connection
+            .selectFrom(tIssue)
+            .leftJoin(pcLeft)
+            .on(pcLeft.pid.equals(tIssue.projectId))
             .select({
-                iid:  tIssue.id,
+                iid: tIssue.id,
                 proj: pcLeft.info,
             })
             .orderBy('iid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with proj_cte as (select id as pid, id as \`info.id\`, name as \`info.name\` from project) select issue.id as iid, pc.\`info.id\` as \`proj.id\`, pc.\`info.name\` as \`proj.name\` from issue left join proj_cte as pc on pc.pid = issue.project_id order by iid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with proj_cte as (select id as pid, id as \`info.id\`, name as \`info.name\` from project) select issue.id as iid, pc.\`info.id\` as \`proj.id\`, pc.\`info.name\` as \`proj.name\` from issue left join proj_cte as pc on pc.pid = issue.project_id order by iid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof rows, Array<{
-            iid:   number
-            proj?: { id: number; name: string }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    iid: number
+                    proj?: { id: number; name: string }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 })

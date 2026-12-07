@@ -25,7 +25,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: MariaDB uses the bare onConflictDoUpdateSet form — `onConflictOn(...)` is not typed on MariaDBConnection (the `ON DUPLICATE KEY UPDATE` grammar takes no column list); see this dialect's `types.negative` suite for the compile-time negative.
     /*

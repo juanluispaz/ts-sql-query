@@ -13,7 +13,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('for-system-time-between-returns-both-versions-of-an-updated-row', async () => {
         const expected = [
@@ -22,18 +24,26 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
 
-        const planVersions = ctx.conn.forSystemTimeBetween(tServicePlan, 'planVersions', new Date('2023-12-01T00:00:00.000Z'), new Date('2024-12-01T00:00:00.000Z'))
+        const planVersions = ctx.conn.forSystemTimeBetween(
+            tServicePlan,
+            'planVersions',
+            new Date('2023-12-01T00:00:00.000Z'),
+            new Date('2024-12-01T00:00:00.000Z'),
+        )
 
-        const result = await ctx.conn.selectFrom(planVersions)
+        const result = await ctx.conn
+            .selectFrom(planVersions)
             .where(planVersions.id.equals(1))
             .select({
-                id:          planVersions.id,
-                name:        planVersions.name,
+                id: planVersions.id,
+                name: planVersions.name,
                 description: planVersions.description,
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, description as description from service_plan for system_time between ? and ?  where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name, description as description from service_plan for system_time between ? and ?  where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2023-12-01T00:00:00.000Z,
@@ -41,11 +51,16 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id:           number
-            name:         string
-            description?: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    name: string
+                    description?: string
+                }>
+            >
+        >()
         // The query has no order by.
         expect([...result].sort((a, b) => a.name.localeCompare(b.name))).toEqual(expected)
     })
@@ -54,18 +69,26 @@ describe(ctx.label, () => {
         const expected = [{ id: 2, name: 'Enterprise' }]
         ctx.mockNext(expected)
 
-        const planVersions = ctx.conn.forSystemTimeBetween(tServicePlan, 'planVersions', new Date('2023-12-01T00:00:00.000Z'), new Date('2024-12-01T00:00:00.000Z'))
+        const planVersions = ctx.conn.forSystemTimeBetween(
+            tServicePlan,
+            'planVersions',
+            new Date('2023-12-01T00:00:00.000Z'),
+            new Date('2024-12-01T00:00:00.000Z'),
+        )
 
-        const result = await ctx.conn.selectFrom(planVersions)
+        const result = await ctx.conn
+            .selectFrom(planVersions)
             .where(planVersions.id.equals(2))
             .select({
-                id:          planVersions.id,
-                name:        planVersions.name,
+                id: planVersions.id,
+                name: planVersions.name,
                 description: planVersions.description,
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, description as description from service_plan for system_time between ? and ?  where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name, description as description from service_plan for system_time between ? and ?  where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2023-12-01T00:00:00.000Z,
@@ -73,11 +96,16 @@ describe(ctx.label, () => {
             2,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id:           number
-            name:         string
-            description?: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    name: string
+                    description?: string
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
     })
 
@@ -85,12 +113,18 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, name: 'Basic' }]
         ctx.mockNext(expected)
 
-        const planVersions = ctx.conn.forSystemTimeBetween(tServicePlan, 'planVersions', new Date('2024-02-01T00:00:00.000Z'), new Date('2024-03-01T00:00:00.000Z'))
+        const planVersions = ctx.conn.forSystemTimeBetween(
+            tServicePlan,
+            'planVersions',
+            new Date('2024-02-01T00:00:00.000Z'),
+            new Date('2024-03-01T00:00:00.000Z'),
+        )
 
-        const result = await ctx.conn.selectFrom(planVersions)
+        const result = await ctx.conn
+            .selectFrom(planVersions)
             .where(planVersions.id.equals(1))
             .select({
-                id:   planVersions.id,
+                id: planVersions.id,
                 name: planVersions.name,
             })
             .executeSelectMany()
@@ -103,7 +137,7 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{ id: number, name: string }>>>()
+        assertType<Exact<typeof result, Array<{ id: number; name: string }>>>()
         expect(result).toEqual(expected)
     })
 
@@ -111,12 +145,18 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, name: 'Standard' }]
         ctx.mockNext(expected)
 
-        const planVersions = ctx.conn.forSystemTimeBetween(tServicePlan, 'planVersions', new Date('2024-07-01T00:00:00.000Z'), new Date('2024-08-01T00:00:00.000Z'))
+        const planVersions = ctx.conn.forSystemTimeBetween(
+            tServicePlan,
+            'planVersions',
+            new Date('2024-07-01T00:00:00.000Z'),
+            new Date('2024-08-01T00:00:00.000Z'),
+        )
 
-        const result = await ctx.conn.selectFrom(planVersions)
+        const result = await ctx.conn
+            .selectFrom(planVersions)
             .where(planVersions.id.equals(1))
             .select({
-                id:   planVersions.id,
+                id: planVersions.id,
                 name: planVersions.name,
             })
             .executeSelectMany()
@@ -129,7 +169,7 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{ id: number, name: string }>>>()
+        assertType<Exact<typeof result, Array<{ id: number; name: string }>>>()
         expect(result).toEqual(expected)
     })
 
@@ -137,12 +177,14 @@ describe(ctx.label, () => {
         const expected: Array<{ id: number }> = []
         ctx.mockNext(expected)
 
-        const planVersions = ctx.conn.forSystemTimeBetween(tServicePlan, 'planVersions', new Date('2023-01-01T00:00:00.000Z'), new Date('2023-12-01T00:00:00.000Z'))
+        const planVersions = ctx.conn.forSystemTimeBetween(
+            tServicePlan,
+            'planVersions',
+            new Date('2023-01-01T00:00:00.000Z'),
+            new Date('2023-12-01T00:00:00.000Z'),
+        )
 
-        const result = await ctx.conn.selectFrom(planVersions)
-            .where(planVersions.id.equals(1))
-            .select({ id: planVersions.id })
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(planVersions).where(planVersions.id.equals(1)).select({ id: planVersions.id }).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from service_plan for system_time between ? and ?  where id = ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`

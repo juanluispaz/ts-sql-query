@@ -22,7 +22,9 @@ class PlatformRoundConnection extends DBConnection {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('platform-round: round emits the bare round(...) over the double division', async () => {
         // Issue 3: priority 3, so priority / 2 = 1.5 -> round 2. Ties of a bare
@@ -32,7 +34,8 @@ describe(ctx.label, () => {
         const conn = ctx.withConnection(PlatformRoundConnection)
         const expected = [{ id: 3, dr: 2 }]
         ctx.mockNext(expected)
-        const rows = await conn.selectFrom(tIssue)
+        const rows = await conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(3))
             .select({
                 id: tIssue.id,
@@ -53,7 +56,8 @@ describe(ctx.label, () => {
     test('platform-round: default connection keeps the exact cast (contrast)', async () => {
         const expected = [{ id: 3, dr: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(3))
             .select({
                 id: tIssue.id,
@@ -75,7 +79,8 @@ describe(ctx.label, () => {
         // The scale 1.6 reaches the database as it is: the database rounds it to 2 decimals, so 2.345 gives 2.35.
         const conn = ctx.withConnection(PlatformRoundConnection)
         ctx.mockNext({ r: 2.35 })
-        const row = await conn.selectFromNoTable()
+        const row = await conn
+            .selectFromNoTable()
             .select({ r: conn.const(2.345, 'double').roundn(1.6) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select round(?, ?) as r"`)
@@ -94,7 +99,8 @@ describe(ctx.label, () => {
         // 2.345 gives 2.35.
         const conn = ctx.withConnection(PlatformRoundConnection)
         ctx.mockNext({ r: 2.35 })
-        const row = await conn.selectFromNoTable()
+        const row = await conn
+            .selectFromNoTable()
             .select({ r: conn.const(2.345, 'double').roundn(conn.const(3.2, 'double').divide(2)) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select round(?, ? / ?) as r"`)

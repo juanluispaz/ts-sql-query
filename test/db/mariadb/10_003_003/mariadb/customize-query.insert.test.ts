@@ -13,7 +13,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('customize-insert-before-query-emits-leading-comment', async () => {
         // `beforeQuery` lands a fragment ahead of the INSERT keyword.
@@ -22,7 +24,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const inserted = await connection.insertInto(tProject)
+            const inserted = await connection
+                .insertInto(tProject)
                 .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
                 .customizeQuery({
                     beforeQuery: connection.rawFragment`/* route=primary */ `,
@@ -47,14 +50,17 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const inserted = await connection.insertInto(tIssue)
+            const inserted = await connection
+                .insertInto(tIssue)
                 .values({ projectId: 1, number: 401, title: 'Wire SAML SSO', status: 'open', priority: 2 })
                 .customizeQuery({
                     afterQuery: connection.rawFragment` /* keyed-by ${tIssue.projectId} */`,
                 })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (?, ?, ?, ?, ?)  /* keyed-by project_id */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority) values (?, ?, ?, ?, ?)  /* keyed-by project_id */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -75,19 +81,22 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const inserted = await connection.insertInto(tProject)
+            const inserted = await connection
+                .insertInto(tProject)
                 .values([
                     { name: 'Status page', slug: 'status-page', organizationId: 1 },
-                    { name: 'Changelog',   slug: 'changelog',   organizationId: 1 },
+                    { name: 'Changelog', slug: 'changelog', organizationId: 1 },
                 ])
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterInsertKeyword: connection.rawFragment`/*+ hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  insert /*+ hint */ into project (name, slug, organization_id) values (?, ?, ?), (?, ?, ?)  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  insert /*+ hint */ into project (name, slug, organization_id) values (?, ?, ?), (?, ?, ?)  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Status page",
@@ -109,23 +118,27 @@ describe(ctx.label, () => {
         ctx.mockNext(3)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const sourceProjects = connection.selectFrom(tProject)
+            const sourceProjects = connection
+                .selectFrom(tProject)
                 .where(tProject.name.startsWith('Marketing'))
                 .select({
                     organizationId: tProject.organizationId,
-                    name:           tProject.name.concat(' (clone)'),
-                    slug:           tProject.slug.concat('-clone'),
+                    name: tProject.name.concat(' (clone)'),
+                    slug: tProject.slug.concat('-clone'),
                 })
 
-            const inserted = await connection.insertInto(tProject)
+            const inserted = await connection
+                .insertInto(tProject)
                 .from(sourceProjects)
                 .customizeQuery({
                     afterInsertKeyword: connection.rawFragment`/*+ NO_LOG */`,
-                    afterQuery:         connection.rawFragment` /* batch-clone */`,
+                    afterQuery: connection.rawFragment` /* batch-clone */`,
                 })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ NO_LOG */ into project (organization_id, name, slug) select organization_id as organizationId, concat(name, ?) as name, concat(slug, ?) as slug from project where name like concat(?, '%')  /* batch-clone */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert /*+ NO_LOG */ into project (organization_id, name, slug) select organization_id as organizationId, concat(name, ?) as name, concat(slug, ?) as slug from project where name like concat(?, '%')  /* batch-clone */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 " (clone)",
@@ -138,103 +151,103 @@ describe(ctx.label, () => {
     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — INSERT … RETURNING requires MariaDB 10.5+; earlier releases reject the RETURNING clause with ER_PARSE_ERROR (1064).
-//     test('customize-insert-returning-object-with-hooks', async () => {
-//         // `.returning({...})` yields a composable customizable executable, so
-//         // the customize hook lands on the same statement while the RETURNING
-//         // result type (an object) is preserved. The returned columns are exactly
-//         // what was inserted, so the value is deterministic in both modes.
-//         const expected = { organizationId: 1, name: 'Mobile app', slug: 'mobile-app' }
-//         ctx.mockNext(expected)
-//         const connection = ctx.conn
-//         await ctx.withRollback(async () => {
-//             const row = await connection.insertInto(tProject)
-//                 .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
-//                 .returning({
-//                     organizationId: tProject.organizationId,
-//                     name:           tProject.name,
-//                     slug:           tProject.slug,
-//                 })
-//                 .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
-//                 .executeInsertOne()
-//
-//             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (name, slug, organization_id) values (?, ?, ?) returning organization_id as organizationId, name as name, slug as slug"`)
-//             expect(ctx.lastParams).toMatchInlineSnapshot(`
-//               [
-//                 "Mobile app",
-//                 "mobile-app",
-//                 1,
-//               ]
-//             `)
-//             assertType<Exact<typeof row, { organizationId: number; name: string; slug: string }>>()
-//             expect(row).toEqual(expected)
-//         })
-//     })
+    //     test('customize-insert-returning-object-with-hooks', async () => {
+    //         // `.returning({...})` yields a composable customizable executable, so
+    //         // the customize hook lands on the same statement while the RETURNING
+    //         // result type (an object) is preserved. The returned columns are exactly
+    //         // what was inserted, so the value is deterministic in both modes.
+    //         const expected = { organizationId: 1, name: 'Mobile app', slug: 'mobile-app' }
+    //         ctx.mockNext(expected)
+    //         const connection = ctx.conn
+    //         await ctx.withRollback(async () => {
+    //             const row = await connection.insertInto(tProject)
+    //                 .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
+    //                 .returning({
+    //                     organizationId: tProject.organizationId,
+    //                     name:           tProject.name,
+    //                     slug:           tProject.slug,
+    //                 })
+    //                 .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
+    //                 .executeInsertOne()
+    //
+    //             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (name, slug, organization_id) values (?, ?, ?) returning organization_id as organizationId, name as name, slug as slug"`)
+    //             expect(ctx.lastParams).toMatchInlineSnapshot(`
+    //               [
+    //                 "Mobile app",
+    //                 "mobile-app",
+    //                 1,
+    //               ]
+    //             `)
+    //             assertType<Exact<typeof row, { organizationId: number; name: string; slug: string }>>()
+    //             expect(row).toEqual(expected)
+    //         })
+    //     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — INSERT … RETURNING requires MariaDB 10.5+; earlier releases reject the RETURNING clause with ER_PARSE_ERROR (1064).
-//     test('customize-insert-on-conflict-returning-object-with-hooks', async () => {
-//         // The ON CONFLICT returning × customizeQuery composition — the
-//         // returning×customize combination is covered for plain / from-select /
-//         // UPDATE / DELETE, but the on-conflict returning builder was the one
-//         // source whose returning×customize pairing was unasserted. The hook
-//         // lands on the same statement and the optional (None-or-One) result
-//         // type is preserved. No unique key collides, so the insert succeeds and
-//         // the row comes back.
-//         const expected = { organizationId: 1, name: 'Mobile app', slug: 'mobile-app' }
-//         ctx.mockNext(expected)
-//         const connection = ctx.conn
-//         await ctx.withRollback(async () => {
-//             const row = await connection.insertInto(tProject)
-//                 .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
-//                 .onConflictDoNothing()
-//                 .returning({
-//                     organizationId: tProject.organizationId,
-//                     name:           tProject.name,
-//                     slug:           tProject.slug,
-//                 })
-//                 .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
-//                 .executeInsertNoneOrOne()
-//
-//             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ ignore into project (name, slug, organization_id) values (?, ?, ?) returning organization_id as organizationId, name as name, slug as slug"`)
-//             expect(ctx.lastParams).toMatchInlineSnapshot(`
-//               [
-//                 "Mobile app",
-//                 "mobile-app",
-//                 1,
-//               ]
-//             `)
-//             assertType<Exact<typeof row, { organizationId: number; name: string; slug: string } | null>>()
-//             expect(row).toEqual(expected)
-//         })
-//     })
+    //     test('customize-insert-on-conflict-returning-object-with-hooks', async () => {
+    //         // The ON CONFLICT returning × customizeQuery composition — the
+    //         // returning×customize combination is covered for plain / from-select /
+    //         // UPDATE / DELETE, but the on-conflict returning builder was the one
+    //         // source whose returning×customize pairing was unasserted. The hook
+    //         // lands on the same statement and the optional (None-or-One) result
+    //         // type is preserved. No unique key collides, so the insert succeeds and
+    //         // the row comes back.
+    //         const expected = { organizationId: 1, name: 'Mobile app', slug: 'mobile-app' }
+    //         ctx.mockNext(expected)
+    //         const connection = ctx.conn
+    //         await ctx.withRollback(async () => {
+    //             const row = await connection.insertInto(tProject)
+    //                 .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
+    //                 .onConflictDoNothing()
+    //                 .returning({
+    //                     organizationId: tProject.organizationId,
+    //                     name:           tProject.name,
+    //                     slug:           tProject.slug,
+    //                 })
+    //                 .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
+    //                 .executeInsertNoneOrOne()
+    //
+    //             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ ignore into project (name, slug, organization_id) values (?, ?, ?) returning organization_id as organizationId, name as name, slug as slug"`)
+    //             expect(ctx.lastParams).toMatchInlineSnapshot(`
+    //               [
+    //                 "Mobile app",
+    //                 "mobile-app",
+    //                 1,
+    //               ]
+    //             `)
+    //             assertType<Exact<typeof row, { organizationId: number; name: string; slug: string } | null>>()
+    //             expect(row).toEqual(expected)
+    //         })
+    //     })
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — INSERT … RETURNING requires MariaDB 10.5+; earlier releases reject the RETURNING clause with ER_PARSE_ERROR (1064).
-//     test('customize-insert-returning-one-column-with-hooks', async () => {
-//         // The single-column RETURNING + `customizeQuery` arm on INSERT:
-//         // `.returningOneColumn(col)` yields a composable customizable executable,
-//         // so the customize hook lands on the same statement while the SCALAR
-//         // RETURNING result type survives the hook. The inserted project's slug is
-//         // read back — exactly what was inserted, so the value is deterministic in
-//         // both modes.
-//         ctx.mockNext('mobile-app')
-//         const connection = ctx.conn
-//         await ctx.withRollback(async () => {
-//             const slug = await connection.insertInto(tProject)
-//                 .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
-//                 .returningOneColumn(tProject.slug)
-//                 .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
-//                 .executeInsertOne()
-//
-//             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (name, slug, organization_id) values (?, ?, ?) returning slug as result"`)
-//             expect(ctx.lastParams).toMatchInlineSnapshot(`
-//               [
-//                 "Mobile app",
-//                 "mobile-app",
-//                 1,
-//               ]
-//             `)
-//             assertType<Exact<typeof slug, string>>()
-//             expect(slug).toBe('mobile-app')
-//         })
-//     })
+    //     test('customize-insert-returning-one-column-with-hooks', async () => {
+    //         // The single-column RETURNING + `customizeQuery` arm on INSERT:
+    //         // `.returningOneColumn(col)` yields a composable customizable executable,
+    //         // so the customize hook lands on the same statement while the SCALAR
+    //         // RETURNING result type survives the hook. The inserted project's slug is
+    //         // read back — exactly what was inserted, so the value is deterministic in
+    //         // both modes.
+    //         ctx.mockNext('mobile-app')
+    //         const connection = ctx.conn
+    //         await ctx.withRollback(async () => {
+    //             const slug = await connection.insertInto(tProject)
+    //                 .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
+    //                 .returningOneColumn(tProject.slug)
+    //                 .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
+    //                 .executeInsertOne()
+    //
+    //             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (name, slug, organization_id) values (?, ?, ?) returning slug as result"`)
+    //             expect(ctx.lastParams).toMatchInlineSnapshot(`
+    //               [
+    //                 "Mobile app",
+    //                 "mobile-app",
+    //                 1,
+    //               ]
+    //             `)
+    //             assertType<Exact<typeof slug, string>>()
+    //             expect(slug).toBe('mobile-app')
+    //         })
+    //     })
 
     test('customize-insert-returning-last-inserted-id-with-hooks', async () => {
         // `returningLastInsertedId()` also exposes a `customizeQuery` arm — the
@@ -244,7 +257,8 @@ describe(ctx.label, () => {
         ctx.mockNext(501)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const id = await connection.insertInto(tProject)
+            const id = await connection
+                .insertInto(tProject)
                 .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
                 .returningLastInsertedId()
                 .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
@@ -351,12 +365,13 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = await connection.insertInto(tLedgerEntry)
+            const affected = await connection
+                .insertInto(tLedgerEntry)
                 .defaultValues()
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterInsertKeyword: connection.rawFragment`/*+ hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
                 .executeInsert()
 

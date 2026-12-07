@@ -14,7 +14,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('an-on-conflict-update-that-swaps-two-columns-swaps-them', async () => {
         // MariaDB before 10.5 gives a value of the on duplicate key update the value an earlier
@@ -24,7 +26,8 @@ describe(ctx.label, () => {
         // before anything is sent, and the row stays as it was.
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .set({ id: 1, organizationId: 1, name: 'New name', slug: 'new-slug' })
                 .onConflictDoUpdateSet({ name: tProject.slug, slug: tProject.name })
                 .executeInsert()
@@ -35,10 +38,7 @@ describe(ctx.label, () => {
 
         const expected = { name: 'Marketing site', slug: 'mktg-site' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ name: tProject.name, slug: tProject.slug })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ name: tProject.name, slug: tProject.slug }).executeSelectOne()
         expect(row).toEqual(expected)
     })
 
@@ -47,11 +47,14 @@ describe(ctx.label, () => {
         // row before, 'Marketing site', and name gets it with a '!'.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .set({ id: 1, organizationId: 1, name: 'New name', slug: 'new-slug' })
                 .onConflictDoUpdateSet({ name: tProject.name.concat('!'), slug: tProject.name })
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (id, organization_id, name, slug) values (?, ?, ?, ?) on duplicate key update slug = name, name = concat(name, ?)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (id, organization_id, name, slug) values (?, ?, ?, ?) on duplicate key update slug = name, name = concat(name, ?)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -64,10 +67,7 @@ describe(ctx.label, () => {
 
             const expected = { name: 'Marketing site!', slug: 'Marketing site' }
             ctx.mockNext(expected)
-            const row = await ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ name: tProject.name, slug: tProject.slug })
-                .executeSelectOne()
+            const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ name: tProject.name, slug: tProject.slug }).executeSelectOne()
             expect(row).toEqual(expected)
         })
     })

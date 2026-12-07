@@ -22,12 +22,13 @@ class FunctionCallConnection extends DBConnection {
     }
 }
 
-
 void FunctionCallConnection
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('execute-procedure-with-no-args', async () => {
         // Procedure call with no arguments (refresh_stats is a no-op).
@@ -702,7 +703,8 @@ describe(ctx.label, () => {
             await ctx.conn.callArchiveProject(1, 'manual')
             expect(ctx.lastSql).toMatchInlineSnapshot(`"call archive_project(?, ?)"`)
 
-            const row = await ctx.conn.selectFrom(tProject)
+            const row = await ctx.conn
+                .selectFrom(tProject)
                 .where(tProject.id.equals(1))
                 .select({ id: tProject.id, name: tProject.name, archivedAt: tProject.archivedAt })
                 .executeSelectOne()

@@ -38,20 +38,21 @@ import { Values } from '#ts-sql-query'
 
 // A rename list joined in through a VALUES source.
 class VProjectRename extends Values<DBConnection, 'projectRename'> {
-    id   = this.column('int')
+    id = this.column('int')
     name = this.column('string')
 }
 
-
 // Referenced only by the commented-out tests below; the cells where they
 // are live use them for real.
-void vProjectOverview; void VProjectRename
+void vProjectOverview
+void VProjectRename
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
-
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB 13.0.2 evaluates OLD_VALUE(col) only as a bare RETURNING item: inside an expression it returns the new value, or is a syntax error (MDEV-40126, open).
     /*
@@ -87,7 +88,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     test('returning-in-n-with-old-value-later-in-array-operand', async () => {
         // Normalising a project's display name to its slug, and reporting whether
         // the new name matches one of the row's previous identifiers. The plain
@@ -99,7 +99,8 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({ name: 'mktg-site' })
                 .where(tProject.id.equals(1))
                 .returning({
@@ -108,7 +109,9 @@ describe(ctx.label, () => {
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ? where id = ? returning id as id, name in (?, old_value(slug)) as nameMatchesPriorIdentity"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = ? where id = ? returning id as id, name in (?, old_value(slug)) as nameMatchesPriorIdentity"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "mktg-site",
@@ -116,11 +119,10 @@ describe(ctx.label, () => {
                 "Marketing site",
               ]
             `)
-            assertType<Exact<typeof row, { id: number, nameMatchesPriorIdentity: boolean }>>()
+            assertType<Exact<typeof row, { id: number; nameMatchesPriorIdentity: boolean }>>()
             expect(row).toEqual(expected)
         })
     })
-
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB 13.0.2 evaluates OLD_VALUE(col) only as a bare RETURNING item: inside an expression it returns the new value, or is a syntax error (MDEV-40126, open).
     /*
@@ -154,7 +156,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB 13.0.2 evaluates OLD_VALUE(col) only as a bare RETURNING item: inside an expression it returns the new value, or is a syntax error (MDEV-40126, open).
     /*
@@ -191,7 +192,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB 13.0.2 evaluates OLD_VALUE(col) only as a bare RETURNING item: inside an expression it returns the new value, or is a syntax error (MDEV-40126, open).
     /*
@@ -231,7 +231,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB 13.0.2 evaluates OLD_VALUE(col) only as a bare RETURNING item: inside an expression it returns the new value, or is a syntax error (MDEV-40126, open).
     /*
     test('returning-replace-all-with-old-value-find-operand', async () => {
@@ -268,7 +267,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     test('returning-replace-all-if-value-with-old-value-replacement-operand', async () => {
         // The IfValue sibling of the test above, and the only *IfValue wrapper
         // whose operands are typed to accept a value source. Here the old column
@@ -281,7 +279,8 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({ name: 'Marketing site (EMEA)' })
                 .where(tProject.id.equals(1))
                 .returning({
@@ -290,7 +289,9 @@ describe(ctx.label, () => {
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ? where id = ? returning id as id, replace(name, ?, old_value(slug)) as slugLabel"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = ? where id = ? returning id as id, replace(name, ?, old_value(slug)) as slugLabel"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site (EMEA)",
@@ -298,11 +299,10 @@ describe(ctx.label, () => {
                 "Marketing site",
               ]
             `)
-            assertType<Exact<typeof row, { id: number, slugLabel: string }>>()
+            assertType<Exact<typeof row, { id: number; slugLabel: string }>>()
             expect(row).toEqual(expected)
         })
     })
-
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB 13.0.2 evaluates OLD_VALUE(col) only as a bare RETURNING item: inside an expression it returns the new value, or is a syntax error (MDEV-40126, open).
     /*
@@ -341,7 +341,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB 13.0.2 evaluates OLD_VALUE(col) only as a bare RETURNING item: inside an expression it returns the new value, or is a syntax error (MDEV-40126, open).
     /*
@@ -565,61 +564,76 @@ describe(ctx.label, () => {
         // `old.name` is reached. Project 1 has issues 1 and 2 and belongs to Acme
         // Corp; the disabled aggregated array reads back as the empty array.
         const expected = {
-            id:        1,
+            id: 1,
             hasIssues: true,
-            orgName:   'Acme Corp',
-            issues:    [{ id: 1, title: 'Update hero copy' }, { id: 2, title: 'Redesign navbar' }],
-            noIssues:  [],
-            oldName:   'Marketing site',
+            orgName: 'Acme Corp',
+            issues: [
+                { id: 1, title: 'Update hero copy' },
+                { id: 2, title: 'Redesign navbar' },
+            ],
+            noIssues: [],
+            oldName: 'Marketing site',
         }
         ctx.mockNext({ ...expected, issues: JSON.stringify(expected.issues), noIssues: null })
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({ name: 'Marketing site v9' })
                 .where(tProject.id.equals(1))
                 .returning({
-                    id:        tProject.id,
+                    id: tProject.id,
                     hasIssues: ctx.conn.exists(
-                        ctx.conn.subSelectUsing(tProject).from(tIssue)
-                            .where(tIssue.projectId.equals(tProject.id))
-                            .selectOneColumn(tIssue.id),
+                        ctx.conn.subSelectUsing(tProject).from(tIssue).where(tIssue.projectId.equals(tProject.id)).selectOneColumn(tIssue.id),
                     ),
-                    orgName:   ctx.conn.subSelectUsing(tProject).from(tOrganization)
+                    orgName: ctx.conn
+                        .subSelectUsing(tProject)
+                        .from(tOrganization)
                         .where(tOrganization.id.equals(tProject.organizationId))
                         .selectOneColumn(tOrganization.name)
                         .forUseAsInlineQueryValue(),
-                    issues:    ctx.conn.subSelectUsing(tProject).from(tIssue)
+                    issues: ctx.conn
+                        .subSelectUsing(tProject)
+                        .from(tIssue)
                         .where(tIssue.projectId.equals(tProject.id))
                         .select({ id: tIssue.id, title: tIssue.title })
                         .orderBy('id')
                         .forUseAsInlineAggregatedArrayValue(),
-                    noIssues:  ctx.conn.subSelectUsing(tProject).from(tIssue)
+                    noIssues: ctx.conn
+                        .subSelectUsing(tProject)
+                        .from(tIssue)
                         .where(tIssue.projectId.equals(tProject.id))
                         .select({ id: tIssue.id, title: tIssue.title })
                         .forUseAsInlineAggregatedArrayValue()
                         .onlyWhenOrNull(false)
                         .useEmptyArrayForNoValue(),
-                    oldName:   oldProject.name,
+                    oldName: oldProject.name,
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ? where id = ? returning id as id, exists(select id as result from issue where project_id = project.id) as hasIssues, (select name as result from organization where id = project.organization_id) as orgName, cast((select json_arrayagg(json_object('id', id, 'title', title) order by id) from issue where project_id = project.id) as char) as issues, cast(null as char) as noIssues, old_value(name) as oldName"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = ? where id = ? returning id as id, exists(select id as result from issue where project_id = project.id) as hasIssues, (select name as result from organization where id = project.organization_id) as orgName, cast((select json_arrayagg(json_object('id', id, 'title', title) order by id) from issue where project_id = project.id) as char) as issues, cast(null as char) as noIssues, old_value(name) as oldName"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site v9",
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:        number
-                hasIssues: boolean
-                orgName?:  string
-                issues:    Array<{ id: number; title: string }>
-                noIssues:  Array<{ id: number; title: string }>
-                oldName:   string
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        hasIssues: boolean
+                        orgName?: string
+                        issues: Array<{ id: number; title: string }>
+                        noIssues: Array<{ id: number; title: string }>
+                        oldName: string
+                    }
+                >
+            >()
             expect(row).toEqual(expected)
         })
     })
@@ -632,35 +646,38 @@ describe(ctx.label, () => {
         const orgIds: number[] | null = [1]
         const noIds: number[] | null = null
         const expected = {
-            id:          1,
-            shout:       'MARKETING SITE V10',
-            audited:     true,
+            id: 1,
+            shout: 'MARKETING SITE V10',
+            audited: true,
             nameMissing: false,
-            knownSlug:   true,
-            inOrg:       true,
-            anyId:       true,
-            oldName:     'Marketing site',
+            knownSlug: true,
+            inOrg: true,
+            anyId: true,
+            oldName: 'Marketing site',
         }
         ctx.mockNext(expected)
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({ name: 'Marketing site v10' })
                 .where(tProject.id.equals(1))
                 .returning({
-                    id:          tProject.id,
-                    shout:       ctx.conn.fragmentWithType('string', 'required').sql`upper(${tProject.name})`,
-                    audited:     ctx.conn.true(),
+                    id: tProject.id,
+                    shout: ctx.conn.fragmentWithType('string', 'required').sql`upper(${tProject.name})`,
+                    audited: ctx.conn.true(),
                     nameMissing: tProject.name.is(null),
-                    knownSlug:   tProject.slug.in(['mktg-site', 'tools']),
-                    inOrg:       tProject.organizationId.inIfValue(orgIds).trueWhenNoValue(),
-                    anyId:       tProject.id.inIfValue(noIds).trueWhenNoValue(),
-                    oldName:     oldProject.name,
+                    knownSlug: tProject.slug.in(['mktg-site', 'tools']),
+                    inOrg: tProject.organizationId.inIfValue(orgIds).trueWhenNoValue(),
+                    anyId: tProject.id.inIfValue(noIds).trueWhenNoValue(),
+                    oldName: oldProject.name,
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ? where id = ? returning id as id, upper(name) as shout, true as audited, name <=> ? as nameMissing, slug in (?, ?) as knownSlug, organization_id in (?) as inOrg, true as anyId, old_value(name) as oldName"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = ? where id = ? returning id as id, upper(name) as shout, true as audited, name <=> ? as nameMissing, slug in (?, ?) as knownSlug, organization_id in (?) as inOrg, true as anyId, old_value(name) as oldName"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site v10",
@@ -671,16 +688,21 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:          number
-                shout:       string
-                audited:     boolean
-                nameMissing: boolean
-                knownSlug:   boolean
-                inOrg:       boolean
-                anyId:       boolean
-                oldName:     string
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        shout: string
+                        audited: boolean
+                        nameMissing: boolean
+                        knownSlug: boolean
+                        inOrg: boolean
+                        anyId: boolean
+                        oldName: string
+                    }
+                >
+            >()
             expect(row).toEqual(expected)
         })
     })

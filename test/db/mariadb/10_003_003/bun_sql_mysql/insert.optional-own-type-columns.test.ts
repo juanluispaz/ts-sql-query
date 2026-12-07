@@ -12,14 +12,17 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('insert-optional-own-type-columns-set-to-values', async () => {
         // The optional enum / EqualableType / ComparableType columns set to a value on insert.
         // Round-trips the inserted row back to prove the branded values stored and read correctly.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.insertInto(tReleaseDraft)
+            const affected = await ctx.conn
+                .insertInto(tReleaseDraft)
                 .values({ id: 10, title: 'RC build', stage: 'candidate', channel: 'beta', minVersion: '2.0.0' })
                 .executeInsert()
 
@@ -38,11 +41,14 @@ describe(ctx.label, () => {
 
             const expected = { id: 10, stage: 'candidate' as ReleaseStage, channel: 'beta' as ReleaseChannel, minVersion: '2.0.0' }
             ctx.mockNext(expected)
-            const row = await ctx.conn.selectFrom(tReleaseDraft)
+            const row = await ctx.conn
+                .selectFrom(tReleaseDraft)
                 .where(tReleaseDraft.id.equals(10))
                 .select({ id: tReleaseDraft.id, stage: tReleaseDraft.stage, channel: tReleaseDraft.channel, minVersion: tReleaseDraft.minVersion })
                 .executeSelectOne()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, stage as stage, channel as channel, min_version as minVersion from release_draft where id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, stage as stage, channel as channel, min_version as minVersion from release_draft where id = ?"`,
+            )
             assertType<Exact<typeof row, { id: number; stage?: ReleaseStage; channel?: ReleaseChannel; minVersion?: string }>>()
             expect(row).toEqual(expected)
         })
@@ -53,7 +59,8 @@ describe(ctx.label, () => {
         // INSERT emits the column with a NULL-bound placeholder (distinct from omitting it).
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.insertInto(tReleaseDraft)
+            const affected = await ctx.conn
+                .insertInto(tReleaseDraft)
                 .values({ id: 11, title: 'Nightly', stage: null, channel: null, minVersion: null })
                 .executeInsert()
 
@@ -77,9 +84,7 @@ describe(ctx.label, () => {
         // `title`, and the DB stores NULL for the absent columns.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.insertInto(tReleaseDraft)
-                .values({ id: 12, title: 'Omitted draft' })
-                .executeInsert()
+            const affected = await ctx.conn.insertInto(tReleaseDraft).values({ id: 12, title: 'Omitted draft' }).executeInsert()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into release_draft (id, title) values (?, ?)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

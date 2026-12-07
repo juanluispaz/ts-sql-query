@@ -38,20 +38,27 @@ import { assertType } from '../../../../lib/assertType.js'
 
 // A rename list joined in through a VALUES source.
 class VProjectRename extends Values<DBConnection, 'projectRename'> {
-    id   = this.column('int')
+    id = this.column('int')
     name = this.column('string')
 }
 
-
 // Referenced only by the commented-out tests below; the cells where they
 // are live use them for real.
-void expect; void test; void tOrganization; void vProjectOverview; void tIssue; void tProject; void assertType; void VProjectRename
+void expect
+void test
+void tOrganization
+void vProjectOverview
+void tIssue
+void tProject
+void assertType
+void VProjectRename
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
-
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — `oldValues()` emits `OLD_VALUE(col)`, only supported on MariaDB 13.0.1+ (MDEV-5092), newer than this tier's engine.
     /*
@@ -81,7 +88,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — `oldValues()` emits `OLD_VALUE(col)`, only supported on MariaDB 13.0.1+ (MDEV-5092), newer than this tier's engine.
     /*
@@ -113,7 +119,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — `oldValues()` emits `OLD_VALUE(col)`, only supported on MariaDB 13.0.1+ (MDEV-5092), newer than this tier's engine.
     /*
     test('returning-is-not-with-old-value-operand', async () => {
@@ -141,7 +146,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — `oldValues()` emits `OLD_VALUE(col)`, only supported on MariaDB 13.0.1+ (MDEV-5092), newer than this tier's engine.
     /*
@@ -173,7 +177,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — `oldValues()` emits `OLD_VALUE(col)`, only supported on MariaDB 13.0.1+ (MDEV-5092), newer than this tier's engine.
     /*
@@ -207,7 +210,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — `oldValues()` emits `OLD_VALUE(col)`, only supported on MariaDB 13.0.1+ (MDEV-5092), newer than this tier's engine.
     /*
     test('returning-replace-all-with-old-value-find-operand', async () => {
@@ -237,7 +239,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — `oldValues()` emits `OLD_VALUE(col)`, only supported on MariaDB 13.0.1+ (MDEV-5092), newer than this tier's engine.
     /*
@@ -270,7 +271,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — `oldValues()` emits `OLD_VALUE(col)`, only supported on MariaDB 13.0.1+ (MDEV-5092), newer than this tier's engine.
     /*
     test('returning-value-when-no-value-with-old-value-fallback-operand', async () => {
@@ -302,7 +302,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — `oldValues()` emits `OLD_VALUE(col)`, only supported on MariaDB 13.0.1+ (MDEV-5092), newer than this tier's engine.
     /*

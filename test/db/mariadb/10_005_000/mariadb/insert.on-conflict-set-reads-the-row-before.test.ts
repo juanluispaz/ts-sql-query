@@ -14,16 +14,21 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('an-on-conflict-update-that-swaps-two-columns-swaps-them', async () => {
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .set({ id: 1, organizationId: 1, name: 'New name', slug: 'new-slug' })
                 .onConflictDoUpdateSet({ name: tProject.slug, slug: tProject.name })
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (id, organization_id, name, slug) values (?, ?, ?, ?) on duplicate key update name = (select _old_.slug from (select id, slug from project) as _old_ where _old_.id = project.id), slug = (select _old_.name from (select id, name from project) as _old_ where _old_.id = project.id)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (id, organization_id, name, slug) values (?, ?, ?, ?) on duplicate key update name = (select _old_.slug from (select id, slug from project) as _old_ where _old_.id = project.id), slug = (select _old_.name from (select id, name from project) as _old_ where _old_.id = project.id)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -35,10 +40,7 @@ describe(ctx.label, () => {
 
             const expected = { name: 'mktg-site', slug: 'Marketing site' }
             ctx.mockNext(expected)
-            const row = await ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ name: tProject.name, slug: tProject.slug })
-                .executeSelectOne()
+            const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ name: tProject.name, slug: tProject.slug }).executeSelectOne()
             expect(row).toEqual(expected)
         })
     })
@@ -48,11 +50,14 @@ describe(ctx.label, () => {
         // row before, 'Marketing site', and name gets it with a '!'.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .set({ id: 1, organizationId: 1, name: 'New name', slug: 'new-slug' })
                 .onConflictDoUpdateSet({ name: tProject.name.concat('!'), slug: tProject.name })
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (id, organization_id, name, slug) values (?, ?, ?, ?) on duplicate key update slug = name, name = concat(name, ?)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (id, organization_id, name, slug) values (?, ?, ?, ?) on duplicate key update slug = name, name = concat(name, ?)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -65,10 +70,7 @@ describe(ctx.label, () => {
 
             const expected = { name: 'Marketing site!', slug: 'Marketing site' }
             ctx.mockNext(expected)
-            const row = await ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ name: tProject.name, slug: tProject.slug })
-                .executeSelectOne()
+            const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ name: tProject.name, slug: tProject.slug }).executeSelectOne()
             expect(row).toEqual(expected)
         })
     })
@@ -77,12 +79,15 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const expected = { name: 'mktg-site', slug: 'Marketing site' }
             ctx.mockNext(expected)
-            const row = await ctx.conn.insertInto(tProject)
+            const row = await ctx.conn
+                .insertInto(tProject)
                 .set({ id: 1, organizationId: 1, name: 'New name', slug: 'new-slug' })
                 .onConflictDoUpdateSet({ name: tProject.slug, slug: tProject.name })
                 .returning({ name: tProject.name, slug: tProject.slug })
                 .executeInsertOne()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (id, organization_id, name, slug) values (?, ?, ?, ?) on duplicate key update name = (select _old_.slug from (select id, slug from project) as _old_ where _old_.id = project.id), slug = (select _old_.name from (select id, name from project) as _old_ where _old_.id = project.id) returning name as name, slug as slug"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (id, organization_id, name, slug) values (?, ?, ?, ?) on duplicate key update name = (select _old_.slug from (select id, slug from project) as _old_ where _old_.id = project.id), slug = (select _old_.name from (select id, name from project) as _old_ where _old_.id = project.id) returning name as name, slug as slug"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,

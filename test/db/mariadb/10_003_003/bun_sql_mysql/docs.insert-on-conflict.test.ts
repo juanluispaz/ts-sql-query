@@ -8,7 +8,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — INSERT … RETURNING requires MariaDB 10.5+; earlier releases reject the RETURNING clause with ER_PARSE_ERROR (1064).
     /*
@@ -48,8 +50,10 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const insertedCount = await connection.insertInto(tAppUser).set({
-                    email:    'ada@acme.test',
+            const insertedCount = await connection
+                .insertInto(tAppUser)
+                .set({
+                    email: 'ada@acme.test',
                     fullName: 'Ada King',
                 })
                 .onConflictDoNothing()
@@ -75,8 +79,10 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const insertedId = await connection.insertInto(tAppUser).set({
-                    email:    'ada@acme.test',
+            const insertedId = await connection
+                .insertInto(tAppUser)
+                .set({
+                    email: 'ada@acme.test',
                     fullName: 'Ada King',
                 })
                 .onConflictDoNothing()
@@ -372,15 +378,17 @@ describe(ctx.label, () => {
             const newArchivedAt: Date | null = null
             const newSlug: string | null = null
 
-            const affectedCount = await connection.insertInto(tProject).set({
+            const affectedCount = await connection
+                .insertInto(tProject)
+                .set({
                     organizationId: 1,
-                    slug:           'mktg-site',
-                    name:           'Marketing web',
+                    slug: 'mktg-site',
+                    name: 'Marketing web',
                 })
                 .onConflictDoUpdateSetIfValue({
-                    name:       'Marketing web',
+                    name: 'Marketing web',
                     archivedAt: newArchivedAt, // no value: not updated
-                    slug:       newSlug,       // no value: not updated, even if the column is required
+                    slug: newSlug, // no value: not updated, even if the column is required
                 })
                 .executeInsert()
             // doc-end
@@ -409,8 +417,10 @@ describe(ctx.label, () => {
             // doc-start
             const updateTheVerified = true
 
-            const affectedCount = await connection.insertInto(tAppUser).set({
-                    email:    'ada@acme.test',
+            const affectedCount = await connection
+                .insertInto(tAppUser)
+                .set({
+                    email: 'ada@acme.test',
                     fullName: 'Ada Lovelace',
                 })
                 .onConflictDoUpdateDynamicSet({
@@ -420,7 +430,9 @@ describe(ctx.label, () => {
                 .executeInsert()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values (?, ?) on duplicate key update full_name = ?, verified = case when ? then 'Y' else 'N' end"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into app_user (email, full_name) values (?, ?) on duplicate key update full_name = ?, verified = case when ? then 'Y' else 'N' end"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "ada@acme.test",

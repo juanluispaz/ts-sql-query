@@ -20,26 +20,29 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('insert-from-select-arithmetic-string-and-column-ops', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const source = ctx.conn.selectFrom(tProject)
+            const source = ctx.conn
+                .selectFrom(tProject)
                 .where(tProject.id.equals(1))
                 .select({
                     projectId: tProject.id,
-                    number:    tProject.id.add(900),
-                    title:     tProject.name.concat(' (clone)'),
-                    status:    ctx.conn.const('open', 'string'),
-                    priority:  tProject.id.add(tProject.organizationId),
+                    number: tProject.id.add(900),
+                    title: tProject.name.concat(' (clone)'),
+                    status: ctx.conn.const('open', 'string'),
+                    priority: tProject.id.add(tProject.organizationId),
                 })
 
-            const inserted = await ctx.conn.insertInto(tIssue)
-                .from(source)
-                .executeInsert()
+            const inserted = await ctx.conn.insertInto(tIssue).from(source).executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) select id as projectId, id + ? as number, concat(name, ?) as title, ? as status, id + organization_id as priority from project where id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority) select id as projectId, id + ? as number, concat(name, ?) as title, ? as status, id + organization_id as priority from project where id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 900,
@@ -56,21 +59,22 @@ describe(ctx.label, () => {
     test('insert-from-select-multiply-substring-and-least', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const source = ctx.conn.selectFrom(tProject)
+            const source = ctx.conn
+                .selectFrom(tProject)
                 .where(tProject.id.equals(2))
                 .select({
                     projectId: tProject.id,
-                    number:    tProject.id.multiply(100).add(2),
-                    title:     tProject.name.substring(0, 6),
-                    status:    ctx.conn.const('open', 'string'),
-                    priority:  tProject.id.maxValue(5),
+                    number: tProject.id.multiply(100).add(2),
+                    title: tProject.name.substring(0, 6),
+                    status: ctx.conn.const('open', 'string'),
+                    priority: tProject.id.maxValue(5),
                 })
 
-            const inserted = await ctx.conn.insertInto(tIssue)
-                .from(source)
-                .executeInsert()
+            const inserted = await ctx.conn.insertInto(tIssue).from(source).executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) select id as projectId, (id * ?) + ? as number, substr(name, ?, ?) as title, ? as status, least(id, ?) as priority from project where id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority) select id as projectId, (id * ?) + ? as number, substr(name, ?, ?) as title, ? as status, least(id, ?) as priority from project where id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 100,

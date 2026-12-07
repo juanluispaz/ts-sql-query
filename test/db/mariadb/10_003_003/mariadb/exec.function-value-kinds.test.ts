@@ -39,7 +39,9 @@ const CM_DATETIME_1H = new Date(Date.UTC(2024, 0, 14, 13, 30, 0))
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // ── int (cm_int) ────────────────────────────────────────────────────
     test('int-required', async () => {
@@ -653,5 +655,4 @@ describe(ctx.label, () => {
         assertType<Exact<typeof v, Date | null>>()
         expect(v).toEqual(CM_DATETIME_1H)
     })
-
 })

@@ -19,7 +19,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('recursive-nested-object-shortcut-children', async () => {
         // `recursiveUnionAllOn(...)` shortcut: the recursive arm is synthesised
@@ -29,35 +31,37 @@ describe(ctx.label, () => {
         // object's dot-aliases are reproduced in the recursive term. Anchor is
         // issue 1; its parent_id is NULL so the child traversal adds nothing,
         // and exactly the anchor row comes back with its nested `header`.
-        const expected = [
-            { id: 1, header: { num: 1, title: 'Update hero copy' } },
-        ]
-        ctx.mockNext([
-            { id: 1, 'header.num': 1, 'header.title': 'Update hero copy' },
-        ])
+        const expected = [{ id: 1, header: { num: 1, title: 'Update hero copy' } }]
+        ctx.mockNext([{ id: 1, 'header.num': 1, 'header.title': 'Update hero copy' }])
         const connection = ctx.conn
 
-        const result = await connection.selectFrom(tIssue)
+        const result = await connection
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:     tIssue.id,
+                id: tIssue.id,
                 header: { num: tIssue.number, title: tIssue.title },
             })
-            .recursiveUnionAllOn((parent) =>
-                tIssue.parentId.equals(parent.id),
-            )
+            .recursiveUnionAllOn((parent) => tIssue.parentId.equals(parent.id))
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (select id as id, number as \`header.num\`, title as \`header.title\` from issue where id = ? union all select issue.id as id, issue.number as \`header.num\`, issue.title as \`header.title\` from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as id, \`header.num\` as \`header.num\`, \`header.title\` as \`header.title\` from recursive_select_1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with recursive recursive_select_1 as (select id as id, number as \`header.num\`, title as \`header.title\` from issue where id = ? union all select issue.id as id, issue.number as \`header.num\`, issue.title as \`header.title\` from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as id, \`header.num\` as \`header.num\`, \`header.title\` as \`header.title\` from recursive_select_1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id:     number
-            header: { num: number; title: string }
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    header: { num: number; title: string }
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
     })
 
@@ -83,24 +87,29 @@ describe(ctx.label, () => {
         ])
         const connection = ctx.conn
 
-        const result = await connection.selectFrom(tIssue)
+        const result = await connection
+            .selectFrom(tIssue)
             .where(tIssue.id.in([1, 2, 3]))
             .select({
-                id:     tIssue.id,
+                id: tIssue.id,
                 header: { num: tIssue.number, title: tIssue.title },
             })
             .recursiveUnionAll((parent) => {
-                return connection.selectFrom(tIssue)
-                    .join(parent).on(tIssue.parentId.equals(parent.id))
+                return connection
+                    .selectFrom(tIssue)
+                    .join(parent)
+                    .on(tIssue.parentId.equals(parent.id))
                     .select({
-                        id:     tIssue.id,
+                        id: tIssue.id,
                         header: { num: tIssue.number, title: tIssue.title },
                     })
             })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (select id as id, number as \`header.num\`, title as \`header.title\` from issue where id in (?, ?, ?) union all select issue.id as id, issue.number as \`header.num\`, issue.title as \`header.title\` from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as id, \`header.num\` as \`header.num\`, \`header.title\` as \`header.title\` from recursive_select_1 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with recursive recursive_select_1 as (select id as id, number as \`header.num\`, title as \`header.title\` from issue where id in (?, ?, ?) union all select issue.id as id, issue.number as \`header.num\`, issue.title as \`header.title\` from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as id, \`header.num\` as \`header.num\`, \`header.title\` as \`header.title\` from recursive_select_1 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -108,10 +117,15 @@ describe(ctx.label, () => {
             3,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id:     number
-            header: { num: number; title: string }
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    header: { num: number; title: string }
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
     })
 })

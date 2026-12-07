@@ -17,7 +17,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('union-all-execute-select-page-emits-data-then-count', async () => {
         // 4 issues + 4 projects = 8 rows under UNION ALL. The page
@@ -37,26 +39,31 @@ describe(ctx.label, () => {
         const issuesQ = ctx.conn.selectFrom(tIssue).select({ label: tIssue.title })
         const projectsQ = ctx.conn.selectFrom(tProject).select({ label: tProject.name })
 
-        const page = await issuesQ
-            .unionAll(projectsQ)
-            .orderBy('label')
-            .limit(5)
-            .executeSelectPage()
+        const page = await issuesQ.unionAll(projectsQ).orderBy('label').limit(5).executeSelectPage()
 
         expect(ctx.history.length).toBe(2)
-        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"select title as label from issue union all select name as label from project order by label limit ?"`)
+        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
+            `"select title as label from issue union all select name as label from project order by label limit ?"`,
+        )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
           [
             5,
           ]
         `)
         // The count query wraps the compound in a CTE and counts it.
-        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with result_for_count as (select title as label from issue union all select name as label from project) select count(*) from result_for_count"`)
+        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
+            `"with result_for_count as (select title as label from issue union all select name as label from project) select count(*) from result_for_count"`,
+        )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof page, {
-            data:  Array<{ label: string }>
-            count: number
-        }>>()
+        assertType<
+            Exact<
+                typeof page,
+                {
+                    data: Array<{ label: string }>
+                    count: number
+                }
+            >
+        >()
         expect(page.count).toBe(8)
         expect(page.data).toHaveLength(5)
     })
@@ -68,31 +75,31 @@ describe(ctx.label, () => {
         // makes the dedicated count of a compound necessary
         // (a naive `count(*)` on each branch summed together would
         // double-count duplicates).
-        const dataRows = [
-            { label: 'closed' },
-            { label: 'in_progress' },
-            { label: 'open' },
-        ]
+        const dataRows = [{ label: 'closed' }, { label: 'in_progress' }, { label: 'open' }]
         ctx.mockNext(dataRows)
         ctx.mockNext(3)
 
         const a = ctx.conn.selectFrom(tIssue).select({ label: tIssue.status })
         const b = ctx.conn.selectFrom(tIssue).select({ label: tIssue.status })
 
-        const page = await a
-            .union(b)
-            .orderBy('label')
-            .executeSelectPage()
+        const page = await a.union(b).orderBy('label').executeSelectPage()
 
         expect(ctx.history.length).toBe(2)
         expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"select status as label from issue union select status as label from issue order by label"`)
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`[]`)
-        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with result_for_count as (select status as label from issue union select status as label from issue) select count(*) from result_for_count"`)
+        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
+            `"with result_for_count as (select status as label from issue union select status as label from issue) select count(*) from result_for_count"`,
+        )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof page, {
-            data:  Array<{ label: string }>
-            count: number
-        }>>()
+        assertType<
+            Exact<
+                typeof page,
+                {
+                    data: Array<{ label: string }>
+                    count: number
+                }
+            >
+        >()
         expect(page.count).toBe(3)
     })
 
@@ -102,28 +109,26 @@ describe(ctx.label, () => {
         // returned. Pins the short-circuit branch of
         // the count of the compound (the count query is built but never
         // sent because the data path returns the supplied count).
-        const dataRows = [
-            { label: 'closed' },
-            { label: 'in_progress' },
-            { label: 'open' },
-        ]
+        const dataRows = [{ label: 'closed' }, { label: 'in_progress' }, { label: 'open' }]
         ctx.mockNext(dataRows)
 
         const a = ctx.conn.selectFrom(tIssue).select({ label: tIssue.status })
         const b = ctx.conn.selectFrom(tIssue).select({ label: tIssue.status })
 
-        const page = await a
-            .union(b)
-            .orderBy('label')
-            .executeSelectPage({ count: 42 })
+        const page = await a.union(b).orderBy('label').executeSelectPage({ count: 42 })
 
         // Only the data query — no count query was fired.
         expect(ctx.history.length).toBe(1)
         expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"select status as label from issue union select status as label from issue order by label"`)
-        assertType<Exact<typeof page, {
-            data:  Array<{ label: string }>
-            count: number
-        }>>()
+        assertType<
+            Exact<
+                typeof page,
+                {
+                    data: Array<{ label: string }>
+                    count: number
+                }
+            >
+        >()
         expect(page.count).toBe(42)
     })
 
@@ -144,19 +149,21 @@ describe(ctx.label, () => {
         ])
         ctx.mockNext(2)
 
-        const a = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1))
+        const a = ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
             .select({ iid: tIssue.id, detail: { title: tIssue.title, num: tIssue.number } })
-        const b = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2))
+        const b = ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(2))
             .select({ iid: tIssue.id, detail: { title: tIssue.title, num: tIssue.number } })
 
-        const page = await a
-            .unionAll(b)
-            .orderBy('iid')
-            .limit(5)
-            .executeSelectPage()
+        const page = await a.unionAll(b).orderBy('iid').limit(5).executeSelectPage()
 
         expect(ctx.history.length).toBe(2)
-        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"select id as iid, title as \`detail.title\`, number as \`detail.num\` from issue where id = ? union all select id as iid, title as \`detail.title\`, number as \`detail.num\` from issue where id = ? order by iid limit ?"`)
+        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
+            `"select id as iid, title as \`detail.title\`, number as \`detail.num\` from issue where id = ? union all select id as iid, title as \`detail.title\`, number as \`detail.num\` from issue where id = ? order by iid limit ?"`,
+        )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
           [
             1,
@@ -165,17 +172,24 @@ describe(ctx.label, () => {
           ]
         `)
         // The count query wraps the compound (nested dot-columns included) in a CTE.
-        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with result_for_count as (select id as iid, title as \`detail.title\`, number as \`detail.num\` from issue where id = ? union all select id as iid, title as \`detail.title\`, number as \`detail.num\` from issue where id = ?) select count(*) from result_for_count"`)
+        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
+            `"with result_for_count as (select id as iid, title as \`detail.title\`, number as \`detail.num\` from issue where id = ? union all select id as iid, title as \`detail.title\`, number as \`detail.num\` from issue where id = ?) select count(*) from result_for_count"`,
+        )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
             1,
             2,
           ]
         `)
-        assertType<Exact<typeof page, {
-            data:  Array<{ iid: number; detail: { title: string; num: number } }>
-            count: number
-        }>>()
+        assertType<
+            Exact<
+                typeof page,
+                {
+                    data: Array<{ iid: number; detail: { title: string; num: number } }>
+                    count: number
+                }
+            >
+        >()
         expect(page.count).toBe(2)
         expect(page.data).toEqual(dataRows)
     })
@@ -191,19 +205,23 @@ describe(ctx.label, () => {
         const a = ctx.conn.selectFrom(tIssue).select({ label: tIssue.title })
         const b = ctx.conn.selectFrom(tProject).select({ label: tProject.name })
 
-        const page = await a
-            .unionAll(b)
-            .orderBy('label')
-            .executeSelectPage({ data: cached })
+        const page = await a.unionAll(b).orderBy('label').executeSelectPage({ data: cached })
 
         // Only the count query was fired (the data query was skipped).
         expect(ctx.history.length).toBe(1)
-        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"with result_for_count as (select title as label from issue union all select name as label from project) select count(*) from result_for_count"`)
+        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
+            `"with result_for_count as (select title as label from issue union all select name as label from project) select count(*) from result_for_count"`,
+        )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof page, {
-            data:  Array<{ label: string }>
-            count: number
-        }>>()
+        assertType<
+            Exact<
+                typeof page,
+                {
+                    data: Array<{ label: string }>
+                    count: number
+                }
+            >
+        >()
         expect(page.data).toBe(cached)
         // Mock path returns 8; real path returns the actual compound count (8).
         if (ctx.realDbEnabled) {
@@ -223,17 +241,19 @@ describe(ctx.label, () => {
         const a = ctx.conn.selectFrom(tIssue).select({ label: tIssue.title })
         const b = ctx.conn.selectFrom(tProject).select({ label: tProject.name })
 
-        const page = await a
-            .unionAll(b)
-            .orderBy('label')
-            .executeSelectPage({ count: 7, data: cached })
+        const page = await a.unionAll(b).orderBy('label').executeSelectPage({ count: 7, data: cached })
 
         // No query was fired at all.
         expect(ctx.history.length).toBe(0)
-        assertType<Exact<typeof page, {
-            data:  Array<{ label: string }>
-            count: number
-        }>>()
+        assertType<
+            Exact<
+                typeof page,
+                {
+                    data: Array<{ label: string }>
+                    count: number
+                }
+            >
+        >()
         expect(page.data).toBe(cached)
         expect(page.count).toBe(7)
     })

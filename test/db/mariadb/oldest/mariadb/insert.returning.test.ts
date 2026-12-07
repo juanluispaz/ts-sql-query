@@ -14,13 +14,16 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('insert-organization-returning-id', async () => {
         ctx.mockNext(99)
 
         await ctx.withRollback(async () => {
-            const id = await ctx.conn.insertInto(tOrganization)
+            const id = await ctx.conn
+                .insertInto(tOrganization)
                 .values({
                     name: 'Initech',
                     plan: 'free',
@@ -729,4 +732,7 @@ describe(ctx.label, () => {
 
 // Tests referencing these are commented out above with NOT-SUPPORTED
 // markers; keep the bindings referenced so noUnusedLocals stays green.
-void tIssue; void tProject; void tProjectRelease; void tProjectReview
+void tIssue
+void tProject
+void tProjectRelease
+void tProjectReview

@@ -13,7 +13,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
     /*
@@ -131,13 +133,14 @@ describe(ctx.label, () => {
         // `disallowWhen(true, …)` blocks the value source — the gate throws
         // on build (equivalent to `allowWhen(false, …)`).
         const tIssueLeft = tIssue.forUseInLeftJoin()
-        const query = ctx.conn.selectFrom(tProject)
-            .leftJoin(tIssueLeft).on(tIssueLeft.projectId.equals(tProject.id))
+        const query = ctx.conn
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeft)
+            .on(tIssueLeft.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
-                pid:    tProject.id,
-                titles: ctx.conn.aggregateAsArrayOfOneColumn(tIssueLeft.title)
-                    .disallowWhen(true, 'aggregate-disallow-when-blocks'),
+                pid: tProject.id,
+                titles: ctx.conn.aggregateAsArrayOfOneColumn(tIssueLeft.title).disallowWhen(true, 'aggregate-disallow-when-blocks'),
             })
             .groupBy('pid')
 
@@ -228,19 +231,21 @@ describe(ctx.label, () => {
         // is the literal empty array.
         ctx.mockNext([{ pid: 1, titles: [] }])
         const tIssueLeft = tIssue.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tProject)
-            .leftJoin(tIssueLeft).on(tIssueLeft.projectId.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeft)
+            .on(tIssueLeft.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
-                pid:    tProject.id,
-                titles: ctx.conn.aggregateAsArrayOfOneColumn(tIssueLeft.title)
-                    .onlyWhenOrNull(false)
-                    .useEmptyArrayForNoValue(),
+                pid: tProject.id,
+                titles: ctx.conn.aggregateAsArrayOfOneColumn(tIssueLeft.title).onlyWhenOrNull(false).useEmptyArrayForNoValue(),
             })
             .groupBy('pid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, cast(null as char) as titles from project left join issue on issue.project_id = project.id where project.id = ? group by project.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as pid, cast(null as char) as titles from project left join issue on issue.project_id = project.id where project.id = ? group by project.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -301,31 +306,38 @@ describe(ctx.label, () => {
             { pid: 4, 'meta.titles': null },
         ])
         const tIssueLeft = tIssue.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tProject)
-            .leftJoin(tIssueLeft).on(tIssueLeft.projectId.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeft)
+            .on(tIssueLeft.projectId.equals(tProject.id))
             .where(tProject.organizationId.equals(2))
             .select({
                 pid: tProject.id,
                 meta: {
-                    titles: ctx.conn.aggregateAsArrayOfOneColumn(tIssueLeft.title)
-                        .onlyWhenOrNull(false)
-                        .asRequiredInOptionalObject(),
+                    titles: ctx.conn.aggregateAsArrayOfOneColumn(tIssueLeft.title).onlyWhenOrNull(false).asRequiredInOptionalObject(),
                 },
             })
             .groupBy('pid')
             .orderBy('pid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, cast(null as char) as \`meta.titles\` from project left join issue on issue.project_id = project.id where project.organization_id = ? group by project.id order by pid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as pid, cast(null as char) as \`meta.titles\` from project left join issue on issue.project_id = project.id where project.organization_id = ? group by project.id order by pid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            pid:   number
-            meta?: { titles: string[] }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    pid: number
+                    meta?: { titles: string[] }
+                }>
+            >
+        >()
         expect(rows).toEqual([{ pid: 3 }, { pid: 4 }])
     })
 
@@ -574,7 +586,6 @@ describe(ctx.label, () => {
             .toEqual([{ pid: 1, opts: [{ body: null, assigneeId: 1 }, { body: 'Use new tokens', assigneeId: 2 }] }])
     })
     */
-
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
     /*
@@ -829,7 +840,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
     /*
     test('inline-query-value-one-column-projecting-optional-values-as-nullable', async () => {
@@ -1046,19 +1056,21 @@ describe(ctx.label, () => {
         // the optional non-empty array is always absent.
         ctx.mockNext([{ pid: 1, titles: null }])
         const tIssueLeft = tIssue.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tProject)
-            .leftJoin(tIssueLeft).on(tIssueLeft.projectId.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeft)
+            .on(tIssueLeft.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
-                pid:    tProject.id,
-                titles: ctx.conn.aggregateAsArrayOfOneColumn(tIssueLeft.title)
-                    .onlyWhenOrNull(false)
-                    .asOptionalNonEmptyArray(),
+                pid: tProject.id,
+                titles: ctx.conn.aggregateAsArrayOfOneColumn(tIssueLeft.title).onlyWhenOrNull(false).asOptionalNonEmptyArray(),
             })
             .groupBy('pid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, cast(null as char) as titles from project left join issue on issue.project_id = project.id where project.id = ? group by project.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as pid, cast(null as char) as titles from project left join issue on issue.project_id = project.id where project.id = ? group by project.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

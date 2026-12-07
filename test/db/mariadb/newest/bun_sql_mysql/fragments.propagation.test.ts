@@ -19,7 +19,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB 13.0.2 evaluates OLD_VALUE(col) only as a bare RETURNING item: inside an expression it returns the new value, or is a syntax error (MDEV-40126, open).
     /*
@@ -178,11 +180,9 @@ test('fragment-with-values-for-insert-column-bubbles-up-in-on-conflict-do-update
         // `executeSelectMany`, not silently), and the introspection
         // reports the query as disallowed, because the gate is reached
         // through the fragment.
-        const query = ctx.conn.selectFrom(tProject)
-            .select({
-                label: ctx.conn.fragmentWithType('string', 'required')
-                    .sql`('[' || ${tProject.name.allowWhen(false, 'fragment-gate-blocks-name')} || ']')`,
-            })
+        const query = ctx.conn.selectFrom(tProject).select({
+            label: ctx.conn.fragmentWithType('string', 'required').sql`('[' || ${tProject.name.allowWhen(false, 'fragment-gate-blocks-name')} || ']')`,
+        })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -203,18 +203,13 @@ test('fragment-with-values-for-insert-column-bubbles-up-in-on-conflict-do-update
         // transparent on the allowed path through the fragment template
         // boundary (the SQL is byte-identical to a fragment built
         // without `.allowWhen(...)`).
-        const expected = [
-            { label: '[Internal tools]' },
-            { label: '[Legacy app]' },
-            { label: '[Marketing site]' },
-            { label: '[Public API]' },
-        ]
+        const expected = [{ label: '[Internal tools]' }, { label: '[Legacy app]' }, { label: '[Marketing site]' }, { label: '[Public API]' }]
         ctx.mockNext(expected)
 
-        const query = ctx.conn.selectFrom(tProject)
+        const query = ctx.conn
+            .selectFrom(tProject)
             .select({
-                label: ctx.conn.fragmentWithType('string', 'required')
-                    .sql`concat('[', ${tProject.name.allowWhen(true, 'fragment-gate-open-name')}, ']')`,
+                label: ctx.conn.fragmentWithType('string', 'required').sql`concat('[', ${tProject.name.allowWhen(true, 'fragment-gate-open-name')}, ']')`,
             })
             .orderBy('label')
 

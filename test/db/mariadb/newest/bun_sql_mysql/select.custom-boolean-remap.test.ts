@@ -18,7 +18,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('where: custom boolean column equals column with same adapter', async () => {
         // organization.verified and app_user.verified both store Y/N.
@@ -27,18 +29,25 @@ describe(ctx.label, () => {
         //
         // Acme Corp (id=1) has verified=Y; the verified users are Ada
         // (id=1, Y) and Grace (id=2, Y), so the join yields two rows.
-        const expected = [{ orgId: 1, userId: 1 }, { orgId: 1, userId: 2 }]
+        const expected = [
+            { orgId: 1, userId: 1 },
+            { orgId: 1, userId: 2 },
+        ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
-            .innerJoin(tAppUser).on(tAppUser.verified.equals(tOrganization.verified))
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
+            .innerJoin(tAppUser)
+            .on(tAppUser.verified.equals(tOrganization.verified))
             .where(tOrganization.id.equals(1))
             .select({
-                orgId:  tOrganization.id,
+                orgId: tOrganization.id,
                 userId: tAppUser.id,
             })
             .orderBy('userId')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select organization.id as orgId, app_user.id as userId from organization inner join app_user on app_user.verified = organization.verified where organization.id = ? order by userId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select organization.id as orgId, app_user.id as userId from organization inner join app_user on app_user.verified = organization.verified where organization.id = ? order by userId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -60,16 +69,20 @@ describe(ctx.label, () => {
             { orgId: 2, projectId: 4 },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
-            .innerJoin(tProject).on(tProject.organizationId.equals(tOrganization.id))
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
+            .innerJoin(tProject)
+            .on(tProject.organizationId.equals(tOrganization.id))
             .where(tOrganization.verified.equals(tProject.published))
             .select({
-                orgId:     tOrganization.id,
+                orgId: tOrganization.id,
                 projectId: tProject.id,
             })
             .orderBy('projectId')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select organization.id as orgId, project.id as projectId from organization inner join project on project.organization_id = organization.id where (organization.verified = 'Y') = (project.published = 't') order by projectId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select organization.id as orgId, project.id as projectId from organization inner join project on project.organization_id = organization.id where (organization.verified = 'Y') = (project.published = 't') order by projectId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(rows).toEqual(expected)
     })
@@ -83,7 +96,8 @@ describe(ctx.label, () => {
         // verified=true; only Acme (id=1) qualifies.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.equals(tOrganization.id.greaterThan(0)))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -107,7 +121,8 @@ describe(ctx.label, () => {
         // produces the adapter-stored literal.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .set({ published: tProject.id.greaterThan(0) })
                 .where(tProject.id.equals(1))
                 .executeUpdate()
@@ -130,12 +145,15 @@ describe(ctx.label, () => {
         // forces the case-based remap on the assigned value.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tOrganization)
                 .set({ published: tOrganization.verified })
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .executeUpdate()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project, organization set project.published = case when organization.verified = 'Y' then 't' else 'f' end where project.organization_id = organization.id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project, organization set project.published = case when organization.verified = 'Y' then 't' else 'f' end where project.organization_id = organization.id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             if (!ctx.realDbEnabled) expect(affected).toBe(2)
         })
@@ -147,15 +165,18 @@ describe(ctx.label, () => {
         // (t/f) from a boolean expression.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tProject)
+            const inserted = await ctx.conn
+                .insertInto(tProject)
                 .set({
                     organizationId: 1,
-                    name:           'Remap insert',
-                    slug:           'remap-insert',
-                    published:      ctx.conn.const(1, 'int').greaterThan(0),
+                    name: 'Remap insert',
+                    slug: 'remap-insert',
+                    published: ctx.conn.const(1, 'int').greaterThan(0),
                 })
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug, published) values (?, ?, ?, case when ? > ? then 't' else 'f' end)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug, published) values (?, ?, ?, case when ? > ? then 't' else 'f' end)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -176,9 +197,7 @@ describe(ctx.label, () => {
         // a boolean (the read remap), round-tripping to `true`.
         await ctx.withRollback(async () => {
             ctx.mockNext(99)
-            const inserted = await ctx.conn.insertInto(tOrganization)
-                .values({ name: 'Initech', plan: 'pro', verified: true })
-                .executeInsert()
+            const inserted = await ctx.conn.insertInto(tOrganization).values({ name: 'Initech', plan: 'pro', verified: true }).executeInsert()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan, verified) values (?, ?, case when ? then 'Y' else 'N' end)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -190,7 +209,8 @@ describe(ctx.label, () => {
             expect(typeof inserted).toBe('number')
 
             ctx.mockNext({ verified: true })
-            const row = await ctx.conn.selectFrom(tOrganization)
+            const row = await ctx.conn
+                .selectFrom(tOrganization)
                 .where(tOrganization.name.equals('Initech'))
                 .select({ verified: tOrganization.verified })
                 .executeSelectOne()
@@ -210,10 +230,13 @@ describe(ctx.label, () => {
         // string overload's `(verified = 'Y')`. invoiced {1,0,1} -> isInvoiced
         // {true,false,true}.
         const expected = [
-            { id: 1, isInvoiced: true }, { id: 2, isInvoiced: false }, { id: 3, isInvoiced: true },
+            { id: 1, isInvoiced: true },
+            { id: 2, isInvoiced: false },
+            { id: 3, isInvoiced: true },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .select({ id: tIssueWorklog.id, isInvoiced: tIssueWorklog.invoiced })
             .orderBy('id')
             .executeSelectMany()
@@ -228,7 +251,8 @@ describe(ctx.label, () => {
         // literals) rather than the string overload's `then 'Y' else 'N'`.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tIssueWorklog)
+            const affected = await ctx.conn
+                .update(tIssueWorklog)
                 .set({ invoiced: tIssueWorklog.id.greaterThan(0) })
                 .where(tIssueWorklog.id.equals(1))
                 .executeUpdate()
@@ -254,11 +278,7 @@ describe(ctx.label, () => {
         // projects (2 'f', 4 'f') match.
         const expected = [{ id: 2 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
-            .where(tProject.published.negate())
-            .select({ id: tProject.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tProject).where(tProject.published.negate()).select({ id: tProject.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project where not published = 't' order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(rows).toEqual(expected)
@@ -269,7 +289,8 @@ describe(ctx.label, () => {
         // project.archived_at is null`. Published-true and not archived → 1, 3.
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.published.and(tProject.archivedAt.isNull()))
             .select({ id: tProject.id })
             .orderBy('id')
@@ -285,7 +306,8 @@ describe(ctx.label, () => {
         // archived project (4) → 1, 3, 4.
         const expected = [{ id: 1 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.published.or(tProject.archivedAt.isNotNull()))
             .select({ id: tProject.id })
             .orderBy('id')
@@ -300,11 +322,7 @@ describe(ctx.label, () => {
         // receiver still remaps to `(published = 't')`. Published-true → 1, 3.
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
-            .where(tProject.published.onlyWhen(true))
-            .select({ id: tProject.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tProject).where(tProject.published.onlyWhen(true)).select({ id: tProject.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project where published = 't' order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(rows).toEqual(expected)
@@ -316,7 +334,8 @@ describe(ctx.label, () => {
         // Published-true → 1, 3.
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.published.ignoreWhen(false))
             .select({ id: tProject.id })
             .orderBy('id')
@@ -340,7 +359,8 @@ describe(ctx.label, () => {
         // The unverified organization (2, 'N') matches.
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.negate())
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -355,7 +375,8 @@ describe(ctx.label, () => {
         // Acme (1, 'Y', plan 'pro') matches; Globex (2, 'N') fails the first arm.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.and(tOrganization.plan.equals('pro')))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -374,7 +395,8 @@ describe(ctx.label, () => {
         // via verified-true, Globex (2) via the id branch -> both organizations.
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.or(tOrganization.id.equals(2)))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -394,7 +416,8 @@ describe(ctx.label, () => {
         // excluded by NULL semantics.
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.negate())
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -409,7 +432,8 @@ describe(ctx.label, () => {
         // from the string columns' 'Y'/'t'). The un-invoiced worklog (2, invoiced 0) matches.
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.negate())
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -425,7 +449,8 @@ describe(ctx.label, () => {
         // fails the first arm.
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.and(tIssueWorklog.id.greaterThan(0)))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -449,7 +474,8 @@ describe(ctx.label, () => {
         // to `(verified = 'Y')`. The verified organization (1, 'Y') matches.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.onlyWhen(true))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -464,7 +490,8 @@ describe(ctx.label, () => {
         // onlyWhen), so the Y/N column still remaps to `(verified = 'Y')`.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.ignoreWhen(false))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -480,7 +507,8 @@ describe(ctx.label, () => {
         // 3 (NULL) is excluded.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.onlyWhen(true))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -495,7 +523,8 @@ describe(ctx.label, () => {
         // `(approved = 'A')`.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.ignoreWhen(false))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -510,7 +539,8 @@ describe(ctx.label, () => {
         // remapping to `(invoiced = 1)`. Invoiced worklogs (1, 3) match.
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.onlyWhen(true))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -525,7 +555,8 @@ describe(ctx.label, () => {
         // `(invoiced = 1)`.
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.ignoreWhen(false))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -542,7 +573,8 @@ describe(ctx.label, () => {
         // worklog 1 ('A') matches; 2 ('R') fails, 3 (NULL) excluded.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.and(tIssueWorklog.id.greaterThan(0)))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -562,7 +594,8 @@ describe(ctx.label, () => {
         // (NULL or 3=2 false) stays NULL and is excluded.
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.or(tIssueWorklog.id.equals(2)))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -582,7 +615,8 @@ describe(ctx.label, () => {
         // stays false.
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.or(tIssueWorklog.id.greaterThan(2)))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -606,7 +640,8 @@ describe(ctx.label, () => {
         // organization is returned.
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.onlyWhen(false))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -621,7 +656,8 @@ describe(ctx.label, () => {
         // worklog is returned.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.ignoreWhen(true))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -644,7 +680,8 @@ describe(ctx.label, () => {
         // organization (1, 'Y') matches; 2 ('N') is excluded.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.and(true))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -664,7 +701,8 @@ describe(ctx.label, () => {
         // ('Y') matches; 2 ('N') is excluded.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.or(false))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -683,11 +721,7 @@ describe(ctx.label, () => {
         // published-true projects (1 't', 3 't') match.
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
-            .where(tProject.published.and(true))
-            .select({ id: tProject.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tProject).where(tProject.published.and(true)).select({ id: tProject.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project where published = 't' and ? order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -702,11 +736,7 @@ describe(ctx.label, () => {
         // published-true projects (1, 3) match; the false ones (2, 4) are excluded.
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
-            .where(tProject.published.or(false))
-            .select({ id: tProject.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tProject).where(tProject.published.or(false)).select({ id: tProject.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project where published = 't' or ? order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -721,7 +751,8 @@ describe(ctx.label, () => {
         // ('A') matches; 2 ('R') fails; 3 (NULL) is excluded by NULL semantics.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.and(true))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -741,7 +772,8 @@ describe(ctx.label, () => {
         // excluded.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.or(false))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -760,7 +792,8 @@ describe(ctx.label, () => {
         // worklogs (1, 3) match; worklog 2 (invoiced 0) is excluded.
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.and(true))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -779,7 +812,8 @@ describe(ctx.label, () => {
         // worklogs (1, 3) match; worklog 2 (invoiced 0 or false = false) is excluded.
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.or(false))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -806,7 +840,8 @@ describe(ctx.label, () => {
         // never NULL, so no organization matches.
         const expected: Array<{ id: number }> = []
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.isNull())
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -822,7 +857,8 @@ describe(ctx.label, () => {
         // carries a value, so both rows match.
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.isNotNull())
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -838,11 +874,7 @@ describe(ctx.label, () => {
         // never NULL, so no project matches.
         const expected: Array<{ id: number }> = []
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
-            .where(tProject.published.isNull())
-            .select({ id: tProject.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tProject).where(tProject.published.isNull()).select({ id: tProject.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project where (published = 't') is null order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
@@ -854,11 +886,7 @@ describe(ctx.label, () => {
         // carries a value, so all four rows match.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
-            .where(tProject.published.isNotNull())
-            .select({ id: tProject.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tProject).where(tProject.published.isNotNull()).select({ id: tProject.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project where (published = 't') is not null order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
@@ -879,7 +907,8 @@ describe(ctx.label, () => {
         const present: boolean | undefined = true
         const fired = [{ id: 1 }]
         ctx.mockNext(fired)
-        const firedRows = await ctx.conn.selectFrom(tOrganization)
+        const firedRows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.equalsIfValue(present))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -896,7 +925,8 @@ describe(ctx.label, () => {
         const absent: boolean | undefined = undefined
         const elided = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(elided)
-        const elidedRows = await ctx.conn.selectFrom(tOrganization)
+        const elidedRows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.equalsIfValue(absent))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -913,7 +943,8 @@ describe(ctx.label, () => {
         const present: boolean | undefined = true
         const fired = [{ id: 1 }]
         ctx.mockNext(fired)
-        const firedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const firedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.equalsIfValue(present))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -930,7 +961,8 @@ describe(ctx.label, () => {
         const absent: boolean | undefined = undefined
         const elided = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(elided)
-        const elidedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const elidedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.equalsIfValue(absent))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -946,7 +978,8 @@ describe(ctx.label, () => {
         const present: boolean | undefined = true
         const fired = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(fired)
-        const firedRows = await ctx.conn.selectFrom(tProject)
+        const firedRows = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.published.isIfValue(present))
             .select({ id: tProject.id })
             .orderBy('id')
@@ -963,7 +996,8 @@ describe(ctx.label, () => {
         const absent: boolean | undefined = undefined
         const elided = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(elided)
-        const elidedRows = await ctx.conn.selectFrom(tProject)
+        const elidedRows = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.published.isIfValue(absent))
             .select({ id: tProject.id })
             .orderBy('id')
@@ -979,7 +1013,8 @@ describe(ctx.label, () => {
         const present: boolean | undefined = true
         const fired = [{ id: 1 }]
         ctx.mockNext(fired)
-        const firedRows = await ctx.conn.selectFrom(tOrganization)
+        const firedRows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.isIfValue(present))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -996,7 +1031,8 @@ describe(ctx.label, () => {
         const absent: boolean | undefined = undefined
         const elided = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(elided)
-        const elidedRows = await ctx.conn.selectFrom(tOrganization)
+        const elidedRows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.isIfValue(absent))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -1013,7 +1049,8 @@ describe(ctx.label, () => {
         const present: boolean | undefined = true
         const fired = [{ id: 1 }]
         ctx.mockNext(fired)
-        const firedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const firedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.isIfValue(present))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1030,7 +1067,8 @@ describe(ctx.label, () => {
         const absent: boolean | undefined = undefined
         const elided = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(elided)
-        const elidedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const elidedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.isIfValue(absent))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1047,7 +1085,8 @@ describe(ctx.label, () => {
         const present: boolean | undefined = true
         const fired = [{ id: 2 }]
         ctx.mockNext(fired)
-        const firedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const firedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.notEqualsIfValue(present))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1064,7 +1103,8 @@ describe(ctx.label, () => {
         const absent: boolean | undefined = undefined
         const elided = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(elided)
-        const elidedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const elidedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.notEqualsIfValue(absent))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1080,7 +1120,8 @@ describe(ctx.label, () => {
         const present: boolean | undefined = true
         const fired = [{ id: 2 }]
         ctx.mockNext(fired)
-        const firedRows = await ctx.conn.selectFrom(tOrganization)
+        const firedRows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.notEqualsIfValue(present))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -1097,7 +1138,8 @@ describe(ctx.label, () => {
         const absent: boolean | undefined = undefined
         const elided = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(elided)
-        const elidedRows = await ctx.conn.selectFrom(tOrganization)
+        const elidedRows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.notEqualsIfValue(absent))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -1114,7 +1156,8 @@ describe(ctx.label, () => {
         const present: boolean | undefined = true
         const fired = [{ id: 2 }]
         ctx.mockNext(fired)
-        const firedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const firedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.notEqualsIfValue(present))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1131,7 +1174,8 @@ describe(ctx.label, () => {
         const absent: boolean | undefined = undefined
         const elided = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(elided)
-        const elidedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const elidedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.notEqualsIfValue(absent))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1147,7 +1191,8 @@ describe(ctx.label, () => {
         const present: boolean | undefined = true
         const fired = [{ id: 2 }, { id: 4 }]
         ctx.mockNext(fired)
-        const firedRows = await ctx.conn.selectFrom(tProject)
+        const firedRows = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.published.isNotIfValue(present))
             .select({ id: tProject.id })
             .orderBy('id')
@@ -1164,7 +1209,8 @@ describe(ctx.label, () => {
         const absent: boolean | undefined = undefined
         const elided = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(elided)
-        const elidedRows = await ctx.conn.selectFrom(tProject)
+        const elidedRows = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.published.isNotIfValue(absent))
             .select({ id: tProject.id })
             .orderBy('id')
@@ -1180,7 +1226,8 @@ describe(ctx.label, () => {
         const present: boolean | undefined = true
         const fired = [{ id: 2 }]
         ctx.mockNext(fired)
-        const firedRows = await ctx.conn.selectFrom(tOrganization)
+        const firedRows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.isNotIfValue(present))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -1197,7 +1244,8 @@ describe(ctx.label, () => {
         const absent: boolean | undefined = undefined
         const elided = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(elided)
-        const elidedRows = await ctx.conn.selectFrom(tOrganization)
+        const elidedRows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.isNotIfValue(absent))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -1214,7 +1262,8 @@ describe(ctx.label, () => {
         const present: boolean | undefined = true
         const fired = [{ id: 2 }, { id: 3 }]
         ctx.mockNext(fired)
-        const firedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const firedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.isNotIfValue(present))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1231,7 +1280,8 @@ describe(ctx.label, () => {
         const absent: boolean | undefined = undefined
         const elided = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(elided)
-        const elidedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const elidedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.isNotIfValue(absent))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1247,7 +1297,8 @@ describe(ctx.label, () => {
         const present: boolean | undefined = true
         const fired = [{ id: 2 }]
         ctx.mockNext(fired)
-        const firedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const firedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.isNotIfValue(present))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1264,7 +1315,8 @@ describe(ctx.label, () => {
         const absent: boolean | undefined = undefined
         const elided = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(elided)
-        const elidedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const elidedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.isNotIfValue(absent))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1285,11 +1337,7 @@ describe(ctx.label, () => {
         // project returns.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
-            .where(tProject.published.onlyWhen(false))
-            .select({ id: tProject.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tProject).where(tProject.published.onlyWhen(false)).select({ id: tProject.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
@@ -1301,7 +1349,8 @@ describe(ctx.label, () => {
         // project returns.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.published.ignoreWhen(true))
             .select({ id: tProject.id })
             .orderBy('id')
@@ -1317,7 +1366,8 @@ describe(ctx.label, () => {
         // worklog returns.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.onlyWhen(false))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1333,7 +1383,8 @@ describe(ctx.label, () => {
         // worklog returns.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.ignoreWhen(true))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1349,7 +1400,8 @@ describe(ctx.label, () => {
         // worklog returns.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.onlyWhen(false))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1365,7 +1417,8 @@ describe(ctx.label, () => {
         // organization returns.
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.ignoreWhen(true))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -1385,9 +1438,9 @@ describe(ctx.label, () => {
         // remap; org 2 (verified 'N', plan 'free' ≠ 'pro') fails both `or` arms.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
-            .where(tOrganization.id.greaterThan(0)
-                .and(tOrganization.verified.or(tOrganization.plan.equals('pro'))))
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
+            .where(tOrganization.id.greaterThan(0).and(tOrganization.verified.or(tOrganization.plan.equals('pro'))))
             .select({ id: tOrganization.id })
             .orderBy('id')
             .executeSelectMany()
@@ -1408,7 +1461,8 @@ describe(ctx.label, () => {
         // → not (false and false) = true → the unverified organization matches.
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.and(tOrganization.plan.equals('pro')).negate())
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -1433,7 +1487,8 @@ describe(ctx.label, () => {
         // fails; worklog 3 (approved NULL, invoiced true) stays NULL and is excluded.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.and(tIssueWorklog.invoiced))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1450,7 +1505,8 @@ describe(ctx.label, () => {
         // worklog 2 (false or false) is excluded.
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.approved.or(tIssueWorklog.invoiced))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1473,7 +1529,8 @@ describe(ctx.label, () => {
         // worklogs (1, 3) match; the un-invoiced one (2) does not.
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.notIn([false]))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1493,7 +1550,8 @@ describe(ctx.label, () => {
         // organization (2, 'N') matches.
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified.notIn([true]))
             .select({ id: tOrganization.id })
             .orderBy('id')
@@ -1514,7 +1572,8 @@ describe(ctx.label, () => {
         const present: boolean[] | undefined = [false]
         const fired = [{ id: 2 }]
         ctx.mockNext(fired)
-        const firedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const firedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.inIfValue(present))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1531,7 +1590,8 @@ describe(ctx.label, () => {
         const absent: boolean[] | undefined = undefined
         const elided = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(elided)
-        const elidedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const elidedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.inIfValue(absent))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1547,7 +1607,8 @@ describe(ctx.label, () => {
         const present: boolean[] | undefined = [false]
         const fired = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(fired)
-        const firedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const firedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.notInIfValue(present))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1564,7 +1625,8 @@ describe(ctx.label, () => {
         const absent: boolean[] | undefined = undefined
         const elided = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(elided)
-        const elidedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const elidedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.notInIfValue(absent))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1579,7 +1641,8 @@ describe(ctx.label, () => {
         // Both boolean values listed, so every worklog matches.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.inN(true, false))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1600,7 +1663,8 @@ describe(ctx.label, () => {
         // form). Both boolean values excluded, so no worklog matches.
         const expected: Array<{ id: number }> = []
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.notInN(true, false))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1622,7 +1686,8 @@ describe(ctx.label, () => {
         // un-invoiced worklog (2, false) is distinct from true.
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.isNot(true))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1644,7 +1709,8 @@ describe(ctx.label, () => {
         // parenthesised right arm.
         const expected = [{ id: 1 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.published.or(tProject.id.greaterThan(3).and(tProject.archivedAt.isNotNull())))
             .select({ id: tProject.id })
             .orderBy('id')
@@ -1666,7 +1732,8 @@ describe(ctx.label, () => {
         // parenthesised right arm; project 3 (id 3, archived_at null) is excluded.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.published.and(tProject.id.lessThan(3).or(tProject.archivedAt.isNotNull())))
             .select({ id: tProject.id })
             .orderBy('id')
@@ -1688,7 +1755,8 @@ describe(ctx.label, () => {
         const present: boolean | undefined = true
         const fired = [{ id: 2 }]
         ctx.mockNext(fired)
-        const firedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const firedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.equalsIfValue(present).negate())
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1705,7 +1773,8 @@ describe(ctx.label, () => {
         const absent: boolean | undefined = undefined
         const elided = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(elided)
-        const elidedRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const elidedRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.equalsIfValue(absent).negate())
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -1721,14 +1790,15 @@ describe(ctx.label, () => {
         const other = tIssueWorklog.as('other')
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.invoiced.in(
-                ctx.conn.selectFrom(other).where(other.id.equals(2)).selectOneColumn(other.billable)
-            ))
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
+            .where(tIssueWorklog.invoiced.in(ctx.conn.selectFrom(other).where(other.id.equals(2)).selectOneColumn(other.billable)))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where (invoiced = 1) in (select other.billable as result from issue_worklog as other where other.id = ?) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue_worklog where (invoiced = 1) in (select other.billable as result from issue_worklog as other where other.id = ?) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -1744,14 +1814,15 @@ describe(ctx.label, () => {
         const other = tIssueWorklog.as('other')
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.billable.in(
-                ctx.conn.selectFrom(other).where(other.id.equals(1)).selectOneColumn(other.approved)
-            ))
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
+            .where(tIssueWorklog.billable.in(ctx.conn.selectFrom(other).where(other.id.equals(1)).selectOneColumn(other.approved)))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where billable in (select (other.approved = 'A') as result from issue_worklog as other where other.id = ?) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue_worklog where billable in (select (other.approved = 'A') as result from issue_worklog as other where other.id = ?) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1767,14 +1838,15 @@ describe(ctx.label, () => {
         // not verified match: Globex (id 2, 'N').
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
-            .where(tOrganization.verified.in(
-                ctx.conn.selectFrom(tProject).where(tProject.id.equals(4)).selectOneColumn(tProject.published)
-            ))
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
+            .where(tOrganization.verified.in(ctx.conn.selectFrom(tProject).where(tProject.id.equals(4)).selectOneColumn(tProject.published)))
             .select({ id: tOrganization.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from organization where (verified = 'Y') in (select (published = 't') as result from project where id = ?) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from organization where (verified = 'Y') in (select (published = 't') as result from project where id = ?) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             4,
@@ -1790,14 +1862,15 @@ describe(ctx.label, () => {
         // 'N'), so both organizations match.
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
-            .where(tOrganization.verified.in(
-                ctx.conn.selectFrom(tAppUser).selectOneColumn(tAppUser.verified)
-            ))
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
+            .where(tOrganization.verified.in(ctx.conn.selectFrom(tAppUser).selectOneColumn(tAppUser.verified)))
             .select({ id: tOrganization.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from organization where (verified = 'Y') in (select (verified = 'Y') as result from app_user) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from organization where (verified = 'Y') in (select (verified = 'Y') as result from app_user) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
         expect(rows).toEqual(expected)
@@ -1810,14 +1883,19 @@ describe(ctx.label, () => {
         const other = tIssueWorklog.as('other')
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.approved.valueWhenNull(true).in(
-                ctx.conn.selectFrom(other).where(other.id.equals(3)).selectOneColumn(other.billable.valueWhenNull(true))
-            ))
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
+            .where(
+                tIssueWorklog.approved
+                    .valueWhenNull(true)
+                    .in(ctx.conn.selectFrom(other).where(other.id.equals(3)).selectOneColumn(other.billable.valueWhenNull(true))),
+            )
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where ifnull((approved = 'A'), ?) in (select ifnull(other.billable, ?) as result from issue_worklog as other where other.id = ?) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue_worklog where ifnull((approved = 'A'), ?) in (select ifnull(other.billable, ?) as result from issue_worklog as other where other.id = ?) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             true,
@@ -1836,17 +1914,20 @@ describe(ctx.label, () => {
             { id: 3, ors: true, andNotInvoiced: false },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .select({
-                id:             tIssueWorklog.id,
-                ands:           tIssueWorklog.approved.and(tIssueWorklog.billable).and(tIssueWorklog.invoiced),
-                ors:            tIssueWorklog.approved.or(tIssueWorklog.billable).or(tIssueWorklog.invoiced),
+                id: tIssueWorklog.id,
+                ands: tIssueWorklog.approved.and(tIssueWorklog.billable).and(tIssueWorklog.invoiced),
+                ors: tIssueWorklog.approved.or(tIssueWorklog.billable).or(tIssueWorklog.invoiced),
                 andNotInvoiced: tIssueWorklog.approved.and(tIssueWorklog.invoiced.negate()),
-                orNotInvoiced:  tIssueWorklog.approved.or(tIssueWorklog.invoiced.negate()),
+                orNotInvoiced: tIssueWorklog.approved.or(tIssueWorklog.invoiced.negate()),
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, approved = 'A' and billable and invoiced = 1 as ands, approved = 'A' or billable or invoiced = 1 as ors, approved = 'A' and not invoiced = 1 as andNotInvoiced, approved = 'A' or not invoiced = 1 as orNotInvoiced from issue_worklog order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, approved = 'A' and billable and invoiced = 1 as ands, approved = 'A' or billable or invoiced = 1 as ors, approved = 'A' and not invoiced = 1 as andNotInvoiced, approved = 'A' or not invoiced = 1 as orNotInvoiced from issue_worklog order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; ands?: boolean; ors?: boolean; andNotInvoiced?: boolean; orNotInvoiced?: boolean }>>>()
         expect(rows).toEqual(expected)
@@ -1857,13 +1938,14 @@ describe(ctx.label, () => {
         // outer query reads them back and combines two of the cte columns again,
         // without remapping them a second time: `flags.approved and flags.invoiced`
         // gives row 1 true, row 2 false, row 3 NULL.
-        const flags = ctx.conn.selectFrom(tIssueWorklog)
+        const flags = ctx.conn
+            .selectFrom(tIssueWorklog)
             .select({
-                id:       tIssueWorklog.id,
+                id: tIssueWorklog.id,
                 approved: tIssueWorklog.approved,
                 invoiced: tIssueWorklog.invoiced,
-                ands:     tIssueWorklog.approved.and(tIssueWorklog.billable).and(tIssueWorklog.invoiced),
-                ors:      tIssueWorklog.approved.or(tIssueWorklog.billable).or(tIssueWorklog.invoiced),
+                ands: tIssueWorklog.approved.and(tIssueWorklog.billable).and(tIssueWorklog.invoiced),
+                ors: tIssueWorklog.approved.or(tIssueWorklog.billable).or(tIssueWorklog.invoiced),
             })
             .forUseInQueryAs('flags')
         const expected = [
@@ -1872,20 +1954,25 @@ describe(ctx.label, () => {
             { id: 3, invoiced: true, ors: true },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(flags)
+        const rows = await ctx.conn
+            .selectFrom(flags)
             .select({
-                id:                  flags.id,
-                approved:            flags.approved,
-                invoiced:            flags.invoiced,
-                ands:                flags.ands,
-                ors:                 flags.ors,
+                id: flags.id,
+                approved: flags.approved,
+                invoiced: flags.invoiced,
+                ands: flags.ands,
+                ors: flags.ors,
                 approvedAndInvoiced: flags.approved.and(flags.invoiced),
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with flags as (select id as id, (approved = 'A') as approved, (invoiced = 1) as invoiced, approved = 'A' and billable and invoiced = 1 as ands, approved = 'A' or billable or invoiced = 1 as ors from issue_worklog) select id as id, approved as approved, invoiced as invoiced, ands as ands, ors as ors, approved and invoiced as approvedAndInvoiced from flags order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with flags as (select id as id, (approved = 'A') as approved, (invoiced = 1) as invoiced, approved = 'A' and billable and invoiced = 1 as ands, approved = 'A' or billable or invoiced = 1 as ors from issue_worklog) select id as id, approved as approved, invoiced as invoiced, ands as ands, ors as ors, approved and invoiced as approvedAndInvoiced from flags order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof rows, Array<{ id: number; approved?: boolean; invoiced: boolean; ands?: boolean; ors?: boolean; approvedAndInvoiced?: boolean }>>>()
+        assertType<
+            Exact<typeof rows, Array<{ id: number; approved?: boolean; invoiced: boolean; ands?: boolean; ors?: boolean; approvedAndInvoiced?: boolean }>>
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -1901,25 +1988,34 @@ describe(ctx.label, () => {
             { id: 3, approvedOrInvoiced: true },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .select({
-                id:       tIssueWorklog.id,
-                approved: ctx.conn.subSelectUsing(tIssueWorklog).from(other)
+                id: tIssueWorklog.id,
+                approved: ctx.conn
+                    .subSelectUsing(tIssueWorklog)
+                    .from(other)
                     .where(other.id.equals(tIssueWorklog.id))
                     .selectOneColumn(other.approved)
                     .forUseAsInlineQueryValue(),
-                approvedAndInvoiced: ctx.conn.subSelectUsing(tIssueWorklog).from(other)
+                approvedAndInvoiced: ctx.conn
+                    .subSelectUsing(tIssueWorklog)
+                    .from(other)
                     .where(other.id.equals(tIssueWorklog.id))
                     .selectOneColumn(other.approved.and(other.invoiced))
                     .forUseAsInlineQueryValue(),
-                approvedOrInvoiced: ctx.conn.subSelectUsing(tIssueWorklog).from(other)
+                approvedOrInvoiced: ctx.conn
+                    .subSelectUsing(tIssueWorklog)
+                    .from(other)
                     .where(other.id.equals(tIssueWorklog.id))
                     .selectOneColumn(other.approved.or(other.invoiced))
                     .forUseAsInlineQueryValue(),
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select (other.approved = 'A') as result from issue_worklog as other where other.id = issue_worklog.id) as approved, (select other.approved = 'A' and other.invoiced = 1 as result from issue_worklog as other where other.id = issue_worklog.id) as approvedAndInvoiced, (select other.approved = 'A' or other.invoiced = 1 as result from issue_worklog as other where other.id = issue_worklog.id) as approvedOrInvoiced from issue_worklog order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (select (other.approved = 'A') as result from issue_worklog as other where other.id = issue_worklog.id) as approved, (select other.approved = 'A' and other.invoiced = 1 as result from issue_worklog as other where other.id = issue_worklog.id) as approvedAndInvoiced, (select other.approved = 'A' or other.invoiced = 1 as result from issue_worklog as other where other.id = issue_worklog.id) as approvedOrInvoiced from issue_worklog order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; approved?: boolean; approvedAndInvoiced?: boolean; approvedOrInvoiced?: boolean }>>>()
         expect(rows).toEqual(expected)
@@ -1932,13 +2028,15 @@ describe(ctx.label, () => {
         // (`name contains 'E'`, insensitive) and reads the predicate back as a
         // boolean. Acme Corp (projects 1, 2) ends with 'corp'; Globex Ltd (projects
         // 3, 4) doesn't. Both names contain an 'e'.
-        const perOrganization = ctx.conn.selectFrom(tOrganization)
-            .innerJoin(tProject).on(tProject.organizationId.equals(tOrganization.id))
+        const perOrganization = ctx.conn
+            .selectFrom(tOrganization)
+            .innerJoin(tProject)
+            .on(tProject.organizationId.equals(tOrganization.id))
             .select({
-                organizationId:   tOrganization.id,
+                organizationId: tOrganization.id,
                 organizationName: tOrganization.name,
-                endsWithCorp:     tOrganization.name.endsWithInsensitive('corp'),
-                projects:         ctx.conn.count(tProject.id),
+                endsWithCorp: tOrganization.name.endsWithInsensitive('corp'),
+                projects: ctx.conn.count(tProject.id),
             })
             .groupBy('organizationId', 'organizationName', 'endsWithCorp')
             .forUseInQueryAs('perOrganization')
@@ -1947,17 +2045,20 @@ describe(ctx.label, () => {
             { organizationId: 2, organizationName: 'Globex Ltd', endsWithCorp: false, projects: 2 },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(perOrganization)
+        const rows = await ctx.conn
+            .selectFrom(perOrganization)
             .where(perOrganization.organizationName.containsInsensitive('E'))
             .select({
-                organizationId:   perOrganization.organizationId,
+                organizationId: perOrganization.organizationId,
                 organizationName: perOrganization.organizationName,
-                endsWithCorp:     perOrganization.endsWithCorp,
-                projects:         perOrganization.projects,
+                endsWithCorp: perOrganization.endsWithCorp,
+                projects: perOrganization.projects,
             })
             .orderBy('organizationId')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with perOrganization as (select organization.id as organizationId, organization.name as organizationName, lower(organization.name) like concat('%', lower(?)) as endsWithCorp, count(project.id) as projects from organization inner join project on project.organization_id = organization.id group by organization.id, organization.name, 3) select organizationId as organizationId, organizationName as organizationName, endsWithCorp as endsWithCorp, projects as projects from perOrganization where lower(organizationName) like concat('%', lower(?), '%') order by organizationId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with perOrganization as (select organization.id as organizationId, organization.name as organizationName, lower(organization.name) like concat('%', lower(?)) as endsWithCorp, count(project.id) as projects from organization inner join project on project.organization_id = organization.id group by organization.id, organization.name, 3) select organizationId as organizationId, organizationName as organizationName, endsWithCorp as endsWithCorp, projects as projects from perOrganization where lower(organizationName) like concat('%', lower(?), '%') order by organizationId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "corp",

@@ -31,16 +31,16 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('sequence/own-int-add-binds-the-extra-operand-with-the-sequence-data-type', async () => {
         await ctx.withCommit(async () => {
             // The zeroed draw plus 9 `ReleaseTag`: the operand binds scaled (900)
             // and the sum 900 reads back as 9.
             ctx.mockNext(900)
-            const v = await ctx.conn.selectFromNoTable()
-                .selectOneColumn(ctx.conn.derivedTagSeq.nextValue().multiply(0).add(9))
-                .executeSelectOne()
+            const v = await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.derivedTagSeq.nextValue().multiply(0).add(9)).executeSelectOne()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select (nextval(release_tag_seq) * ?) + ? as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -59,7 +59,8 @@ describe(ctx.label, () => {
             // bound for the column, so the answer 42 reads back as 0.42 only while
             // the sum still carries the sequence's data type.
             ctx.mockNext(42)
-            const v = await ctx.conn.selectFrom(tDerivedColumn)
+            const v = await ctx.conn
+                .selectFrom(tDerivedColumn)
                 .selectOneColumn(ctx.conn.derivedTagSeq.nextValue().multiply(0).add(tDerivedColumn.releaseTag))
                 .executeSelectOne()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select (nextval(release_tag_seq) * ?) + m_int as result from col_matrix"`)
@@ -78,7 +79,8 @@ describe(ctx.label, () => {
             // The ceiling of the same sum: no extra bound operand, and the answer
             // 42 reads back as 0.42.
             ctx.mockNext(42)
-            const v = await ctx.conn.selectFrom(tDerivedColumn)
+            const v = await ctx.conn
+                .selectFrom(tDerivedColumn)
                 .selectOneColumn(ctx.conn.derivedTagSeq.nextValue().multiply(0).add(tDerivedColumn.releaseTag).abs())
                 .executeSelectOne()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select abs((nextval(release_tag_seq) * ?) + m_int) as result from col_matrix"`)
@@ -97,7 +99,8 @@ describe(ctx.label, () => {
             // The same sum modulo 5 `ReleaseTag`: the divisor binds scaled (500),
             // so the remainder is the whole 42 and reads back as 0.42.
             ctx.mockNext(42)
-            const v = await ctx.conn.selectFrom(tDerivedColumn)
+            const v = await ctx.conn
+                .selectFrom(tDerivedColumn)
                 .selectOneColumn(ctx.conn.derivedTagSeq.nextValue().multiply(0).add(tDerivedColumn.releaseTag).modulo(5))
                 .executeSelectOne()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select ((nextval(release_tag_seq) * ?) + m_int) % ? as result from col_matrix"`)
@@ -119,11 +122,10 @@ describe(ctx.label, () => {
             // a real engine; the enclosing transaction keeps both on one session.
             ctx.mockNext(42)
             if (ctx.realDbEnabled) {
-                await ctx.conn.selectFromNoTable()
-                    .selectOneColumn(ctx.conn.derivedTagSeq.nextValue())
-                    .executeSelectOne()
+                await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.derivedTagSeq.nextValue()).executeSelectOne()
             }
-            const v = await ctx.conn.selectFrom(tDerivedColumn)
+            const v = await ctx.conn
+                .selectFrom(tDerivedColumn)
                 .selectOneColumn(ctx.conn.derivedTagSeq.currentValue().multiply(0).add(tDerivedColumn.releaseTag))
                 .executeSelectOne()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select (lastval(release_tag_seq) * ?) + m_int as result from col_matrix"`)

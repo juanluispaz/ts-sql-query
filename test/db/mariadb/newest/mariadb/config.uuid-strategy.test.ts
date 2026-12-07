@@ -22,27 +22,27 @@ import { Table } from '#ts-sql-query'
 const UUID_VALUE = '123e4567-e89b-12d3-a456-426614174000'
 
 // The title of the issues, a text column, declared as a uuid: a uuid stored as text
-const tIssueTitleAsUuid = new class TIssueTitleAsUuid extends Table<DBConnection, 'TIssueTitleAsUuid'> {
-    id  = this.primaryKey('id', 'int')
+const tIssueTitleAsUuid = new (class TIssueTitleAsUuid extends Table<DBConnection, 'TIssueTitleAsUuid'> {
+    id = this.primaryKey('id', 'int')
     ref = this.column('title', 'uuid')
     constructor() {
         super('issue')
     }
-}()
+})()
 const UPPER_UUID = 'C733575E-B5BA-400C-8803-3D3D4BBCD52F'
 const LOWER_UUID = 'c733575e-b5ba-400c-8803-3d3d4bbcd52f'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('uuid-strategy: string is plain text for asString', async () => {
         const conn = ctx.withUuidStrategy('string')
         ctx.mockNext(UUID_VALUE)
-        await conn.selectFromNoTable()
-            .selectOneColumn(conn.const(UUID_VALUE, 'uuid').asString())
-            .executeSelectOne()
+        await conn.selectFromNoTable().selectOneColumn(conn.const(UUID_VALUE, 'uuid').asString()).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -57,10 +57,7 @@ describe(ctx.label, () => {
         const conn = ctx.withUuidStrategy('string')
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await conn.update(tIssueTitleAsUuid)
-                .set({ ref: UPPER_UUID })
-                .where(tIssueTitleAsUuid.id.equals(1))
-                .executeUpdate()
+            await conn.update(tIssueTitleAsUuid).set({ ref: UPPER_UUID }).where(tIssueTitleAsUuid.id.equals(1)).executeUpdate()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = ? where id = ?"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -70,7 +67,8 @@ describe(ctx.label, () => {
             `)
 
             ctx.mockNext({ ref: LOWER_UUID, stored: LOWER_UUID })
-            const row = await conn.selectFrom(tIssueTitleAsUuid)
+            const row = await conn
+                .selectFrom(tIssueTitleAsUuid)
                 .where(tIssueTitleAsUuid.ref.equals(UPPER_UUID))
                 .select({ ref: tIssueTitleAsUuid.ref, stored: tIssueTitleAsUuid.ref.asString() })
                 .executeSelectNoneOrOne()
@@ -90,10 +88,7 @@ describe(ctx.label, () => {
         const conn = ctx.withUuidStrategy('string as sent')
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await conn.update(tIssueTitleAsUuid)
-                .set({ ref: UPPER_UUID })
-                .where(tIssueTitleAsUuid.id.equals(1))
-                .executeUpdate()
+            await conn.update(tIssueTitleAsUuid).set({ ref: UPPER_UUID }).where(tIssueTitleAsUuid.id.equals(1)).executeUpdate()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = ? where id = ?"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -103,10 +98,7 @@ describe(ctx.label, () => {
             `)
 
             ctx.mockNext(UPPER_UUID)
-            const ref = await conn.selectFrom(tIssueTitleAsUuid)
-                .where(tIssueTitleAsUuid.id.equals(1))
-                .selectOneColumn(tIssueTitleAsUuid.ref)
-                .executeSelectOne()
+            const ref = await conn.selectFrom(tIssueTitleAsUuid).where(tIssueTitleAsUuid.id.equals(1)).selectOneColumn(tIssueTitleAsUuid.ref).executeSelectOne()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select title as result from issue where id = ?"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -124,13 +116,11 @@ describe(ctx.label, () => {
         const conn = ctx.withUuidStrategy('string as sent')
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await conn.update(tIssueTitleAsUuid)
-                .set({ ref: UPPER_UUID })
-                .where(tIssueTitleAsUuid.id.equals(1))
-                .executeUpdate()
+            await conn.update(tIssueTitleAsUuid).set({ ref: UPPER_UUID }).where(tIssueTitleAsUuid.id.equals(1)).executeUpdate()
 
             ctx.mockNext([1])
-            const byEquals = await conn.selectFrom(tIssueTitleAsUuid)
+            const byEquals = await conn
+                .selectFrom(tIssueTitleAsUuid)
                 .where(tIssueTitleAsUuid.ref.equals(LOWER_UUID))
                 .selectOneColumn(tIssueTitleAsUuid.id)
                 .executeSelectMany()
@@ -138,7 +128,8 @@ describe(ctx.label, () => {
             expect(byEquals).toEqual([1])
 
             ctx.mockNext([1])
-            const byEqualsInsensitive = await conn.selectFrom(tIssueTitleAsUuid)
+            const byEqualsInsensitive = await conn
+                .selectFrom(tIssueTitleAsUuid)
                 .where(tIssueTitleAsUuid.ref.equalsInsensitive(LOWER_UUID))
                 .selectOneColumn(tIssueTitleAsUuid.id)
                 .executeSelectMany()
@@ -146,7 +137,8 @@ describe(ctx.label, () => {
             expect(byEqualsInsensitive).toEqual([1])
 
             ctx.mockNext([1])
-            const byStartsWithInsensitive = await conn.selectFrom(tIssueTitleAsUuid)
+            const byStartsWithInsensitive = await conn
+                .selectFrom(tIssueTitleAsUuid)
                 .where(tIssueTitleAsUuid.ref.startsWithInsensitive(LOWER_UUID.slice(0, 8)))
                 .selectOneColumn(tIssueTitleAsUuid.id)
                 .executeSelectMany()

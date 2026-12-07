@@ -8,7 +8,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:update/update-one-row', async () => {
         ctx.mockNext(1)
@@ -17,11 +19,14 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const updateProject = await connection.update(tProject).set({
-                    name:       'Marketing site (v2)',
-                    slug:       'mktg-site-v2',
+            const updateProject = await connection
+                .update(tProject)
+                .set({
+                    name: 'Marketing site (v2)',
+                    slug: 'mktg-site-v2',
                     archivedAt: new Date('2024-01-01'),
-                }).ignoreIfSet('archivedAt')
+                })
+                .ignoreIfSet('archivedAt')
                 .where(tProject.id.equals(1))
                 .executeUpdate()
             // doc-end
@@ -141,7 +146,8 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const addAcmeNameToProjectName = await connection.update(tProject)
+            const addAcmeNameToProjectName = await connection
+                .update(tProject)
                 .from(tOrganization)
                 .set({
                     name: tProject.name.concat(' - ').concat(tOrganization.name),
@@ -151,7 +157,9 @@ describe(ctx.label, () => {
                 .executeUpdate()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project, organization set project.name = concat(project.name, ?, organization.name) where project.organization_id = organization.id and lower(organization.name) like concat('%', lower(?), '%')"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project, organization set project.name = concat(project.name, ?, organization.name) where project.organization_id = organization.id and lower(organization.name) like concat('%', lower(?), '%')"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 " - ",
@@ -216,11 +224,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const affected = await connection.update(tProject)
-                .dynamicSet()
-                .set({ name: 'Marketing site (v3)' })
-                .where(tProject.id.equals(1))
-                .executeUpdate()
+            const affected = await connection.update(tProject).dynamicSet().set({ name: 'Marketing site (v3)' }).where(tProject.id.equals(1)).executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ? where id = ?"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -242,7 +246,8 @@ describe(ctx.label, () => {
             const connection = ctx.conn
             const includePriorityBump = true
 
-            const affected = await connection.update(tIssue)
+            const affected = await connection
+                .update(tIssue)
                 .set({ title: 'Triage' })
                 .setWhen(includePriorityBump, { priority: 1 })
                 .where(tIssue.id.equals(1))
@@ -268,7 +273,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const affected = await connection.update(tIssue)
+            const affected = await connection
+                .update(tIssue)
                 .set({ title: 'Triage', priority: 2 })
                 .setIfSet({ priority: 1 })
                 .where(tIssue.id.equals(1))
@@ -295,7 +301,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const affected = await connection.update(tIssue)
+            const affected = await connection
+                .update(tIssue)
                 .set({ title: 'Triage', priority: 2 })
                 .setIfNotSet({ priority: 1, status: 'closed' })
                 .where(tIssue.id.equals(1))
@@ -323,7 +330,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const affected = await connection.update(tIssue)
+            const affected = await connection
+                .update(tIssue)
                 .set({ title: 'Triage', priority: 1 })
                 .ignoreIfSet('priority')
                 .where(tIssue.id.equals(1))
@@ -348,7 +356,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const affected = await connection.update(tIssue)
+            const affected = await connection
+                .update(tIssue)
                 .set({ title: 'Triage', priority: 1, status: 'open' })
                 .keepOnly('title')
                 .where(tIssue.id.equals(1))
@@ -375,7 +384,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const affected = await connection.update(tIssue)
+            const affected = await connection
+                .update(tIssue)
                 .set({ title: 'Triage' })
                 .set({ body: '' })
                 .ignoreAnySetWithNoValue()
@@ -400,7 +410,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         expect(() => {
-            connection.update(tIssue)
+            connection
+                .update(tIssue)
                 .set({ title: 'Triage', status: 'closed' })
                 .disallowIfSet('status is managed by the workflow', 'status')
                 .where(tIssue.id.equals(1))
@@ -414,7 +425,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         expect(() => {
-            connection.update(tIssue)
+            connection
+                .update(tIssue)
                 .dynamicSet()
                 .set({ title: 'Triage' })
                 .disallowIfNotSet('priority must always be set', 'priority')
@@ -429,7 +441,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         expect(() => {
-            connection.update(tIssue)
+            connection
+                .update(tIssue)
                 .set({ title: 'Triage', status: 'closed' })
                 .disallowAnyOtherSet('only title may be updated by this path', 'title')
                 .where(tIssue.id.equals(1))
@@ -445,9 +458,11 @@ describe(ctx.label, () => {
             // doc-start
             const canChangeTheOrganization = false
 
-            const updatedCount = await connection.update(tProject).set({
-                    name:           'Marketing site (v2)',
-                    slug:           'mktg-site-v2',
+            const updatedCount = await connection
+                .update(tProject)
+                .set({
+                    name: 'Marketing site (v2)',
+                    slug: 'mktg-site-v2',
                     organizationId: 2,
                 })
                 .ignoreIfSetWhen(!canChangeTheOrganization, 'organizationId')
@@ -476,9 +491,7 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const updatedCount = await connection.updateAllowingNoWhere(tIssue)
-                .set({ status: 'archived' })
-                .executeUpdate()
+            const updatedCount = await connection.updateAllowingNoWhere(tIssue).set({ status: 'archived' }).executeUpdate()
             // doc-end
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = ?"`)
@@ -500,10 +513,7 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const updatedCount = await connection.update(tIssue)
-                .set({ status: 'closed' })
-                .where(tIssue.id.equals(2))
-                .executeUpdate(1, 1)
+            const updatedCount = await connection.update(tIssue).set({ status: 'closed' }).where(tIssue.id.equals(2)).executeUpdate(1, 1)
             // doc-end
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = ? where id = ?"`)
@@ -526,12 +536,9 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const issueChanges: { title?: string, status?: string } = { title: 'New title' }
+            const issueChanges: { title?: string; status?: string } = { title: 'New title' }
 
-            const updatedCount = await connection.update(tIssue)
-                .setIfValue(issueChanges)
-                .where(tIssue.id.equals(2))
-                .executeUpdate()
+            const updatedCount = await connection.update(tIssue).setIfValue(issueChanges).where(tIssue.id.equals(2)).executeUpdate()
             // doc-end
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = ? where id = ?"`)
@@ -554,8 +561,10 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const updatedCount = await connection.update(tIssue)
-                .innerJoin(tProject).on(tIssue.projectId.equals(tProject.id))
+            const updatedCount = await connection
+                .update(tIssue)
+                .innerJoin(tProject)
+                .on(tIssue.projectId.equals(tProject.id))
                 .set({
                     title: tIssue.title.concat(' - ').concat(tProject.name),
                 })
@@ -563,7 +572,9 @@ describe(ctx.label, () => {
                 .executeUpdate()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue inner join project on issue.project_id = project.id set issue.title = concat(issue.title, ?, project.name) where lower(project.name) like concat('%', lower(?), '%')"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue inner join project on issue.project_id = project.id set issue.title = concat(issue.title, ?, project.name) where lower(project.name) like concat('%', lower(?), '%')"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 " - ",

@@ -12,24 +12,24 @@ import { DBConnection, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 class VProjectPatch extends Values<DBConnection, 'projectPatch'> {
-    id   = this.column('int')
+    id = this.column('int')
     name = this.column('string')
 }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('values in select-from', async () => {
         ctx.mockNext([])
         const patch = Values.create(VProjectPatch, 'projectPatch', [
-            { id: 1, name: 'one'   },
-            { id: 2, name: 'two'   },
+            { id: 1, name: 'one' },
+            { id: 2, name: 'two' },
         ])
-        await ctx.conn.selectFrom(patch)
-            .select({ id: patch.id, name: patch.name })
-            .executeSelectMany()
+        await ctx.conn.selectFrom(patch).select({ id: patch.id, name: patch.name }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectPatch(id, name) as (values (?, ?), (?, ?)) select id as id, name as name from projectPatch"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -45,18 +45,14 @@ describe(ctx.label, () => {
         // patch.id = 1 matches seed project 1 ('Marketing site'), so the
         // UPDATE ... FROM (VALUES ...) touches exactly one row, renaming it.
         const renamedProject = { id: 1, name: 'renamed' }
-        ctx.mockNext(1)              // affected rows from the UPDATE
+        ctx.mockNext(1) // affected rows from the UPDATE
         ctx.mockNext(renamedProject) // row from the verification SELECT
         await ctx.withRollback(async () => {
-            const patch = Values.create(VProjectPatch, 'projectPatch', [
-                { id: 1, name: 'renamed' },
-            ])
-            const affected = await ctx.conn.update(tProject)
-                .from(patch)
-                .set({ name: patch.name })
-                .where(tProject.id.equals(patch.id))
-                .executeUpdate()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectPatch(id, name) as (values (?, ?)) update project, projectPatch set project.name = projectPatch.name where project.id = projectPatch.id"`)
+            const patch = Values.create(VProjectPatch, 'projectPatch', [{ id: 1, name: 'renamed' }])
+            const affected = await ctx.conn.update(tProject).from(patch).set({ name: patch.name }).where(tProject.id.equals(patch.id)).executeUpdate()
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"with projectPatch(id, name) as (values (?, ?)) update project, projectPatch set project.name = projectPatch.name where project.id = projectPatch.id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -65,10 +61,7 @@ describe(ctx.label, () => {
             `)
             expect(affected).toBe(1)
 
-            const row = await ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ id: tProject.id, name: tProject.name })
-                .executeSelectOne()
+            const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, name: tProject.name }).executeSelectOne()
             expect(row).toEqual(renamedProject)
         })
     })
@@ -89,17 +82,16 @@ describe(ctx.label, () => {
             { id: 100, name: 'from-values-a' },
             { id: 200, name: 'from-values-b' },
         ])
-        const result = await ctx.conn.selectFrom(patch)
+        const result = await ctx.conn
+            .selectFrom(patch)
             .select({ id: patch.id, name: patch.name })
-            .union(
-                ctx.conn.selectFrom(tProject)
-                    .where(tProject.id.equals(1))
-                    .select({ id: tProject.id, name: tProject.name }),
-            )
+            .union(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, name: tProject.name }))
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectPatch(id, name) as (values (?, ?), (?, ?)) select id as id, name as name from projectPatch union select id as id, name as name from project where id = ? order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectPatch(id, name) as (values (?, ?), (?, ?)) select id as id, name as name from projectPatch union select id as id, name as name from project where id = ? order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
@@ -123,20 +115,20 @@ describe(ctx.label, () => {
     }
     // An int + group-tag list, grouped by its tag column.
     class VGroupRows extends Values<DBConnection, 'groupRows'> {
-        n   = this.column('int')
+        n = this.column('int')
         grp = this.column('string')
     }
     // A project-id + tag list, feeding a scalar inline-query-value operand.
     class VProjectPick extends Values<DBConnection, 'projectPick'> {
         projectId = this.column('int')
-        tag       = this.column('string')
+        tag = this.column('string')
     }
     // A tree-node list (id + parent pointer + name), self-joined to its own
     // `.as(alias)` clone to resolve each node's parent name.
     class VTreeNode extends Values<DBConnection, 'treeNode'> {
-        id       = this.column('int')
+        id = this.column('int')
         parentId = this.column('int')
-        name     = this.column('string')
+        name = this.column('string')
     }
 
     test('values-as-intersect-arm', async () => {
@@ -147,18 +139,17 @@ describe(ctx.label, () => {
         // compound.
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
-        const ids = Values.create(VIdList, 'idList', [
-            { id: 1 }, { id: 2 }, { id: 99 },
-        ])
-        const result = await ctx.conn.selectFrom(ids)
+        const ids = Values.create(VIdList, 'idList', [{ id: 1 }, { id: 2 }, { id: 99 }])
+        const result = await ctx.conn
+            .selectFrom(ids)
             .select({ id: ids.id })
-            .intersect(
-                ctx.conn.selectFrom(tProject).select({ id: tProject.id }),
-            )
+            .intersect(ctx.conn.selectFrom(tProject).select({ id: tProject.id }))
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with idList(id) as (values (?), (?), (?)) select id as id from idList intersect select id as id from project order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with idList(id) as (values (?), (?), (?)) select id as id from idList intersect select id as id from project order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -177,18 +168,17 @@ describe(ctx.label, () => {
         // values view's WITH clause hoists to the top of the compound.
         const expected = [{ id: 99 }]
         ctx.mockNext(expected)
-        const ids = Values.create(VIdList, 'idList', [
-            { id: 1 }, { id: 2 }, { id: 99 },
-        ])
-        const result = await ctx.conn.selectFrom(ids)
+        const ids = Values.create(VIdList, 'idList', [{ id: 1 }, { id: 2 }, { id: 99 }])
+        const result = await ctx.conn
+            .selectFrom(ids)
             .select({ id: ids.id })
-            .except(
-                ctx.conn.selectFrom(tProject).select({ id: tProject.id }),
-            )
+            .except(ctx.conn.selectFrom(tProject).select({ id: tProject.id }))
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with idList(id) as (values (?), (?), (?)) select id as id from idList except select id as id from project order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with idList(id) as (values (?), (?), (?)) select id as id from idList except select id as id from project order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -207,18 +197,17 @@ describe(ctx.label, () => {
         // top of the compound.
         const expected = [{ id: 1 }, { id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
-        const ids = Values.create(VIdList, 'idList', [
-            { id: 1 }, { id: 2 },
-        ])
-        const result = await ctx.conn.selectFrom(ids)
+        const ids = Values.create(VIdList, 'idList', [{ id: 1 }, { id: 2 }])
+        const result = await ctx.conn
+            .selectFrom(ids)
             .select({ id: ids.id })
-            .unionAll(
-                ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id }),
-            )
+            .unionAll(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id }))
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with idList(id) as (values (?), (?)) select id as id from idList union all select id as id from project where id = ? order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with idList(id) as (values (?), (?)) select id as id from idList union all select id as id from project where id = ? order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -238,19 +227,18 @@ describe(ctx.label, () => {
         // the literal ids {100,200} → [1,2,100,200] once ordered.
         const expected = [{ id: 1 }, { id: 2 }, { id: 100 }, { id: 200 }]
         ctx.mockNext(expected)
-        const ids = Values.create(VIdList, 'idList', [
-            { id: 100 }, { id: 200 },
-        ])
-        const result = await ctx.conn.selectFrom(tProject)
+        const ids = Values.create(VIdList, 'idList', [{ id: 100 }, { id: 200 }])
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.in([1, 2]))
             .select({ id: tProject.id })
-            .union(
-                ctx.conn.selectFrom(ids).select({ id: ids.id }),
-            )
+            .union(ctx.conn.selectFrom(ids).select({ id: ids.id }))
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with idList(id) as (values (?), (?)) select id as id from project where id in (?, ?) union select id as id from idList order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with idList(id) as (values (?), (?)) select id as id from project where id in (?, ?) union select id as id from idList order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
@@ -268,14 +256,8 @@ describe(ctx.label, () => {
         // ascending and capped at 2 returns the first two rows.
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
-        const ids = Values.create(VIdList, 'idList', [
-            { id: 1 }, { id: 2 }, { id: 3 },
-        ])
-        const result = await ctx.conn.selectFrom(ids)
-            .select({ id: ids.id })
-            .orderBy('id')
-            .limit(2)
-            .executeSelectMany()
+        const ids = Values.create(VIdList, 'idList', [{ id: 1 }, { id: 2 }, { id: 3 }])
+        const result = await ctx.conn.selectFrom(ids).select({ id: ids.id }).orderBy('id').limit(2).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with idList(id) as (values (?), (?), (?)) select id as id from idList order by id limit ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -295,15 +277,8 @@ describe(ctx.label, () => {
         // {1,2,3} ordered ascending, offset 1 + limit 1 returns the middle row.
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const ids = Values.create(VIdList, 'idList', [
-            { id: 1 }, { id: 2 }, { id: 3 },
-        ])
-        const result = await ctx.conn.selectFrom(ids)
-            .select({ id: ids.id })
-            .orderBy('id')
-            .limit(1)
-            .offset(1)
-            .executeSelectMany()
+        const ids = Values.create(VIdList, 'idList', [{ id: 1 }, { id: 2 }, { id: 3 }])
+        const result = await ctx.conn.selectFrom(ids).select({ id: ids.id }).orderBy('id').limit(1).offset(1).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with idList(id) as (values (?), (?), (?)) select id as id from idList order by id limit ? offset ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -324,10 +299,9 @@ describe(ctx.label, () => {
         // {1,2,3} has three non-null ids, so `count(id)` is 3.
         const expected = [{ total: 3 }]
         ctx.mockNext(expected)
-        const ids = Values.create(VIdList, 'idList', [
-            { id: 1 }, { id: 2 }, { id: 3 },
-        ])
-        const result = await ctx.conn.selectFrom(ids)
+        const ids = Values.create(VIdList, 'idList', [{ id: 1 }, { id: 2 }, { id: 3 }])
+        const result = await ctx.conn
+            .selectFrom(ids)
             .select({ total: ctx.conn.count(ids.id) })
             .executeSelectMany()
 
@@ -347,18 +321,26 @@ describe(ctx.label, () => {
         // `GROUP BY` over a `selectFrom(Values)`. Grouping the rows by
         // their `grp` tag and counting each group: group 'a' has two rows, group
         // 'b' has one.
-        const expected = [{ grp: 'a', total: 2 }, { grp: 'b', total: 1 }]
+        const expected = [
+            { grp: 'a', total: 2 },
+            { grp: 'b', total: 1 },
+        ]
         ctx.mockNext(expected)
         const rows = Values.create(VGroupRows, 'groupRows', [
-            { n: 1, grp: 'a' }, { n: 2, grp: 'a' }, { n: 3, grp: 'b' },
+            { n: 1, grp: 'a' },
+            { n: 2, grp: 'a' },
+            { n: 3, grp: 'b' },
         ])
-        const result = await ctx.conn.selectFrom(rows)
+        const result = await ctx.conn
+            .selectFrom(rows)
             .select({ grp: rows.grp, total: ctx.conn.count(rows.n) })
             .groupBy('grp')
             .orderBy('grp')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with groupRows(n, grp) as (values (?, ?), (?, ?), (?, ?)) select grp as grp, count(n) as total from groupRows group by grp order by grp"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with groupRows(n, grp) as (values (?, ?), (?, ?), (?, ?)) select grp as grp, count(n) as total from groupRows group by grp order by grp"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -384,21 +366,21 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, name: 'Marketing site' }]
         ctx.mockNext(expected)
         const picks = Values.create(VProjectPick, 'projectPick', [
-            { projectId: 1, tag: 'primary'   },
+            { projectId: 1, tag: 'primary' },
             { projectId: 2, tag: 'secondary' },
         ])
-        const pickedId = ctx.conn.selectFrom(picks)
-            .where(picks.tag.equals('primary'))
-            .selectOneColumn(picks.projectId)
-            .forUseAsInlineQueryValue()
+        const pickedId = ctx.conn.selectFrom(picks).where(picks.tag.equals('primary')).selectOneColumn(picks.projectId).forUseAsInlineQueryValue()
 
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(pickedId))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectPick(projectId, tag) as (values (?, ?), (?, ?)) select id as id, name as name from project where id = (select projectId as result from projectPick where tag = ?) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectPick(projectId, tag) as (values (?, ?), (?, ?)) select id as id, name as name from project where id = (select projectId as result from projectPick where tag = ?) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -430,13 +412,17 @@ describe(ctx.label, () => {
             { id: 2, parentId: 1, name: 'b' },
         ])
         const anc = nodes.as('anc')
-        const result = await ctx.conn.selectFrom(nodes)
-            .innerJoin(anc).on(anc.id.equals(nodes.parentId))
+        const result = await ctx.conn
+            .selectFrom(nodes)
+            .innerJoin(anc)
+            .on(anc.id.equals(nodes.parentId))
             .select({ id: nodes.id, ancName: anc.name })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with treeNode(id, parentId, name) as (values (?, ?, ?), (?, ?, ?)) select treeNode.id as id, anc.name as ancName from treeNode inner join treeNode as anc on anc.id = treeNode.parentId order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with treeNode(id, parentId, name) as (values (?, ?, ?), (?, ?, ?)) select treeNode.id as id, anc.name as ancName from treeNode inner join treeNode as anc on anc.id = treeNode.parentId order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -465,13 +451,17 @@ describe(ctx.label, () => {
             { id: 2, parentId: 1, name: 'b' },
         ])
         const anc = nodes.forUseInLeftJoinAs('anc')
-        const result = await ctx.conn.selectFrom(nodes)
-            .leftJoin(anc).on(anc.id.equals(nodes.parentId))
+        const result = await ctx.conn
+            .selectFrom(nodes)
+            .leftJoin(anc)
+            .on(anc.id.equals(nodes.parentId))
             .select({ id: nodes.id, ancName: anc.name })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with treeNode(id, parentId, name) as (values (?, ?, ?), (?, ?, ?)) select treeNode.id as id, anc.name as ancName from treeNode left join treeNode as anc on anc.id = treeNode.parentId order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with treeNode(id, parentId, name) as (values (?, ?, ?), (?, ?, ?)) select treeNode.id as id, anc.name as ancName from treeNode left join treeNode as anc on anc.id = treeNode.parentId order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -501,13 +491,17 @@ describe(ctx.label, () => {
         ])
         const a = nodes.as('a')
         const b = nodes.as('b')
-        const result = await ctx.conn.selectFrom(a)
-            .innerJoin(b).on(b.id.equals(a.parentId))
+        const result = await ctx.conn
+            .selectFrom(a)
+            .innerJoin(b)
+            .on(b.id.equals(a.parentId))
             .select({ id: a.id, ancName: b.name })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with treeNode(id, parentId, name) as (values (?, ?, ?), (?, ?, ?)) select a.id as id, b.name as ancName from treeNode as a inner join treeNode as b on b.id = a.parentId order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with treeNode(id, parentId, name) as (values (?, ?, ?), (?, ?, ?)) select a.id as id, b.name as ancName from treeNode as a inner join treeNode as b on b.id = a.parentId order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -528,14 +522,21 @@ describe(ctx.label, () => {
         // keeps duplicates: {1,2} ∪all {2,3} = {1,2,2,3}.
         const expected = [{ id: 1 }, { id: 2 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
-        const idsA = Values.create(VProjectPatch, 'projectPatch', [{ id: 1, name: 'a' }, { id: 2, name: 'b' }])
+        const idsA = Values.create(VProjectPatch, 'projectPatch', [
+            { id: 1, name: 'a' },
+            { id: 2, name: 'b' },
+        ])
         const idsB = Values.create(VIdList, 'idList', [{ id: 2 }, { id: 3 }])
-        const result = await ctx.conn.selectFrom(idsA).select({ id: idsA.id })
+        const result = await ctx.conn
+            .selectFrom(idsA)
+            .select({ id: idsA.id })
             .unionAll(ctx.conn.selectFrom(idsB).select({ id: idsB.id }))
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectPatch(id, name) as (values (?, ?), (?, ?)), idList(id) as (values (?), (?)) select id as id from projectPatch union all select id as id from idList order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectPatch(id, name) as (values (?, ?), (?, ?)), idList(id) as (values (?), (?)) select id as id from projectPatch union all select id as id from idList order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -557,13 +558,16 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
         const ids = Values.create(VIdList, 'idList', [{ id: 1 }])
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .where(ctx.conn.exists(ctx.conn.selectFrom(ids).selectOneColumn(ids.id)))
             .select({ id: tProject.id })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with idList(id) as (values (?)) select id as id from project where exists(select id as result from idList) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with idList(id) as (values (?)) select id as id from project where exists(select id as result from idList) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

@@ -30,7 +30,6 @@ import { closestImage, imageForCell, newestImage } from '../../lib/dockerImages.
 import { createTestContext, type TestContext } from '../../lib/testContext.js'
 import { DBConnection } from './domain/connection.js'
 
-
 /**
  * `TestContext<DBConnection>` extended with MariaDB-specific connection
  * factories. Each `withXxx(...)` returns a `DBConnection` (subclass)
@@ -157,23 +156,20 @@ const containers = createContainerRegistry<StartedContainer>(async (image) => {
 })
 
 async function validateOrResetForReuse(host: string, port: number): Promise<void> {
-    const [schemaSql, seedSql] = await Promise.all([
-        readFile(SCHEMA_PATH, 'utf8'),
-        readFile(SEED_PATH, 'utf8'),
-    ])
+    const [schemaSql, seedSql] = await Promise.all([readFile(SCHEMA_PATH, 'utf8'), readFile(SEED_PATH, 'utf8')])
     const currentHash = await hashSqlFiles(schemaSql, seedSql)
 
     // Single connection — `GET_LOCK` is connection-scoped, so the
     // whole validate-and-maybe-reset sequence has to run through it.
     const mariadb = await import('mariadb')
     const conn = await connectWithRetry(mariadb, {
-        host, port,
-        user: 'root', password: ROOT_PASSWORD,
+        host,
+        port,
+        user: 'root',
+        password: ROOT_PASSWORD,
     })
     try {
-        const lockRows = await conn.query(
-            'SELECT GET_LOCK(?, 60) AS got', [VALIDATE_LOCK_NAME],
-        ) as Array<{ got: number | bigint }>
+        const lockRows = (await conn.query('SELECT GET_LOCK(?, 60) AS got', [VALIDATE_LOCK_NAME])) as Array<{ got: number | bigint }>
         const got = lockRows[0]?.got
         if (got !== 1 && got !== 1n) {
             throw new Error(`mariadb validator: failed to acquire GET_LOCK('${VALIDATE_LOCK_NAME}')`)
@@ -181,9 +177,7 @@ async function validateOrResetForReuse(host: string, port: number): Promise<void
         try {
             let storedHash: string | null = null
             try {
-                const rows = await conn.query(
-                    `SELECT hash FROM \`${META_DB_NAME}\`.${SCHEMA_HASH_META_TABLE} LIMIT 1`,
-                ) as Array<{ hash: string }>
+                const rows = (await conn.query(`SELECT hash FROM \`${META_DB_NAME}\`.${SCHEMA_HASH_META_TABLE} LIMIT 1`)) as Array<{ hash: string }>
                 storedHash = rows[0]?.hash ?? null
             } catch {
                 // Meta DB / table missing — fresh container.
@@ -195,23 +189,18 @@ async function validateOrResetForReuse(host: string, port: number): Promise<void
             // parallel-on pattern (`tssqlquery_w%`) and the
             // parallel-off bare name (`tssqlquery`) — so a switch
             // between modes leaves no stragglers behind.
-            const workerDbs = await conn.query(
+            const workerDbs = (await conn.query(
                 `SELECT SCHEMA_NAME FROM information_schema.SCHEMATA
                   WHERE SCHEMA_NAME = ? OR SCHEMA_NAME LIKE ?`,
                 [BASE_WORKER_DB_NAME, workerNameLikePattern(BASE_WORKER_DB_NAME)],
-            ) as Array<{ SCHEMA_NAME: string }>
+            )) as Array<{ SCHEMA_NAME: string }>
             for (const row of workerDbs) {
                 await conn.query(`DROP DATABASE IF EXISTS \`${row.SCHEMA_NAME}\``)
             }
             await conn.query(`DROP DATABASE IF EXISTS \`${META_DB_NAME}\``)
             await conn.query(`CREATE DATABASE \`${META_DB_NAME}\``)
-            await conn.query(
-                `CREATE TABLE \`${META_DB_NAME}\`.${SCHEMA_HASH_META_TABLE} (hash VARCHAR(64) NOT NULL)`,
-            )
-            await conn.query(
-                `INSERT INTO \`${META_DB_NAME}\`.${SCHEMA_HASH_META_TABLE} (hash) VALUES (?)`,
-                [currentHash],
-            )
+            await conn.query(`CREATE TABLE \`${META_DB_NAME}\`.${SCHEMA_HASH_META_TABLE} (hash VARCHAR(64) NOT NULL)`)
+            await conn.query(`INSERT INTO \`${META_DB_NAME}\`.${SCHEMA_HASH_META_TABLE} (hash) VALUES (?)`, [currentHash])
         } finally {
             await conn.query('SELECT RELEASE_LOCK(?)', [VALIDATE_LOCK_NAME])
         }
@@ -243,10 +232,7 @@ function splitStatements(sql: string): string[] {
 let workerDbEnsured = false
 
 async function applySchemaAndSeedOnConnection(conn: import('mariadb').Connection | import('mariadb').PoolConnection): Promise<void> {
-    const [schemaSql, seedSql] = await Promise.all([
-        readFile(SCHEMA_PATH, 'utf8'),
-        readFile(SEED_PATH, 'utf8'),
-    ])
+    const [schemaSql, seedSql] = await Promise.all([readFile(SCHEMA_PATH, 'utf8'), readFile(SEED_PATH, 'utf8')])
     for (const stmt of splitStatements(schemaSql)) await conn.query(stmt)
     for (const stmt of splitStatements(seedSql)) await conn.query(stmt)
 }
@@ -255,10 +241,7 @@ async function applySchemaAndSeedOnConnection(conn: import('mariadb').Connection
 // sequence rewind) instead of the heavy schema.sql, then the same seed. Leaves
 // the exact post-bootstrap state without the DROP+CREATE catalog churn.
 async function applyResetAndSeedOnConnection(conn: import('mariadb').Connection | import('mariadb').PoolConnection): Promise<void> {
-    const [resetSql, seedSql] = await Promise.all([
-        readFile(RESET_PATH, 'utf8'),
-        readFile(SEED_PATH, 'utf8'),
-    ])
+    const [resetSql, seedSql] = await Promise.all([readFile(RESET_PATH, 'utf8'), readFile(SEED_PATH, 'utf8')])
     for (const stmt of splitStatements(resetSql)) await conn.query(stmt)
     for (const stmt of splitStatements(seedSql)) await conn.query(stmt)
 }
@@ -281,8 +264,10 @@ async function bootstrapWorkerDbSchemaAndSeed(host: string, port: number): Promi
         // closest` on the sub-`newest` tiers) still defaults to latin1,
         // which makes the library's forced `collate utf8mb4_*` invalid.
         const adminConn = await connectWithRetry(mariadb, {
-            host, port,
-            user: 'root', password: ROOT_PASSWORD,
+            host,
+            port,
+            user: 'root',
+            password: ROOT_PASSWORD,
         })
         try {
             await adminConn.query(`CREATE DATABASE IF NOT EXISTS \`${workerDb}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci`)
@@ -293,8 +278,10 @@ async function bootstrapWorkerDbSchemaAndSeed(host: string, port: number): Promi
     }
 
     const conn = await connectWithRetry(mariadb, {
-        host, port,
-        user: 'root', password: ROOT_PASSWORD,
+        host,
+        port,
+        user: 'root',
+        password: ROOT_PASSWORD,
         database: workerDb,
         multipleStatements: true,
     })
@@ -303,10 +290,9 @@ async function bootstrapWorkerDbSchemaAndSeed(host: string, port: number): Promi
         // see validateOrResetForReuse) isn't applied again: schema.sql drops and creates functions while the other
         // workers run queries that call them (see the same step of the MySQL runners). Its data is restored as the
         // per-test reseed does
-        const ready = await conn.query(
-            `SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = '${SCHEMA_READY_TABLE}'`,
-            [workerDb],
-        )
+        const ready = await conn.query(`SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = '${SCHEMA_READY_TABLE}'`, [
+            workerDb,
+        ])
         if (Number(ready[0]?.n) > 0) {
             await applyResetAndSeedOnConnection(conn)
         } else {
@@ -339,7 +325,7 @@ async function connectWithRetry(mariadb: typeof import('mariadb'), config: any):
             return await mariadb.createConnection({ connectTimeout: 5_000, ...config })
         } catch (err) {
             lastError = err
-            await new Promise(r => setTimeout(r, 500))
+            await new Promise((r) => setTimeout(r, 500))
         }
     }
     throw lastError
@@ -362,8 +348,10 @@ export function createMariaDBPoolTestContext(spec: MariaDBTestSpec): MariaDBTest
         const mariadb = await import('mariadb')
         const { MariaDBPoolQueryRunner } = await import('#ts-sql-query/mariadb/mariadb')
         const pool = mariadb.createPool({
-            host: params.host, port: params.port,
-            user: 'root', password: ROOT_PASSWORD,
+            host: params.host,
+            port: params.port,
+            user: 'root',
+            password: ROOT_PASSWORD,
             database: params.workerDb,
             connectionLimit: 4,
             // Open connections LAZILY (on first use) instead of eagerly. mariadb
@@ -392,44 +380,48 @@ export function createMariaDBPoolTestContext(spec: MariaDBTestSpec): MariaDBTest
         })
         return {
             runner: new MariaDBPoolQueryRunner(pool),
-            shutdown: async () => { await pool.end() },
+            shutdown: async () => {
+                await pool.end()
+            },
         }
     })
 
-    return decorateMariaDBContext(createTestContext<DBConnection>({
-        label: spec.label,
-        mockQueryRunner: 'MariaDBPoolQueryRunner',
-        canonicalForDocs: spec.canonicalForDocs,
-        compatibilityVersion: spec.compatibilityVersion,
-        database: 'mariaDB',
-        realDbEnabled,
-        async createRealRunner(forceNew = false) {
-            const container = await containers.getFor(image).acquire()
-            const host = container.getHost()
-            const port = container.getMappedPort(3306)
-            const workerDb = await bootstrapWorkerDbSchemaAndSeed(host, port)
-            // `forceNew` rebuilds a fresh runner (clean transaction state) when
-            // the harness discards a connection poisoned by a failed commit.
-            return await buildRunner({ host, port, workerDb }, forceNew)
-        },
-        async onReseed(runner) {
-            // Reuse the runner's existing mariadb pool. Borrowing a
-            // connection avoids the auth handshake on every reseed.
-            const pool = runner.getNativeRunner() as import('mariadb').Pool
-            const conn = await pool.getConnection()
-            try {
-                await applyResetAndSeedOnConnection(conn)
-            } finally {
-                await conn.release()  // releases back to pool
-            }
-        },
-        async onDown() {
-            await containers.getFor(image).release()
-        },
-        buildConnection(interceptor, compatibilityVersion) {
-            return new DBConnection(interceptor, compatibilityVersion)
-        },
-    }))
+    return decorateMariaDBContext(
+        createTestContext<DBConnection>({
+            label: spec.label,
+            mockQueryRunner: 'MariaDBPoolQueryRunner',
+            canonicalForDocs: spec.canonicalForDocs,
+            compatibilityVersion: spec.compatibilityVersion,
+            database: 'mariaDB',
+            realDbEnabled,
+            async createRealRunner(forceNew = false) {
+                const container = await containers.getFor(image).acquire()
+                const host = container.getHost()
+                const port = container.getMappedPort(3306)
+                const workerDb = await bootstrapWorkerDbSchemaAndSeed(host, port)
+                // `forceNew` rebuilds a fresh runner (clean transaction state) when
+                // the harness discards a connection poisoned by a failed commit.
+                return await buildRunner({ host, port, workerDb }, forceNew)
+            },
+            async onReseed(runner) {
+                // Reuse the runner's existing mariadb pool. Borrowing a
+                // connection avoids the auth handshake on every reseed.
+                const pool = runner.getNativeRunner() as import('mariadb').Pool
+                const conn = await pool.getConnection()
+                try {
+                    await applyResetAndSeedOnConnection(conn)
+                } finally {
+                    await conn.release() // releases back to pool
+                }
+            },
+            async onDown() {
+                await containers.getFor(image).release()
+            },
+            buildConnection(interceptor, compatibilityVersion) {
+                return new DBConnection(interceptor, compatibilityVersion)
+            },
+        }),
+    )
 }
 
 // ---- bun:sql for mariadb (docker-backed, bun-only) ----------------------
@@ -454,8 +446,10 @@ export function createBunSqlMariaDBTestContext(spec: MariaDBTestSpec): MariaDBTe
         const { BunSqlMySqlQueryRunner } = await import('#ts-sql-query/mariadb/bun-sql')
         const sql = new SQL({
             adapter: 'mysql',
-            hostname: params.host, port: params.port,
-            username: 'root', password: ROOT_PASSWORD,
+            hostname: params.host,
+            port: params.port,
+            username: 'root',
+            password: ROOT_PASSWORD,
             database: params.workerDb,
             // Required by BunSqlMySqlQueryRunner: count the rows an UPDATE matched.
             foundRows: true,
@@ -464,49 +458,50 @@ export function createBunSqlMariaDBTestContext(spec: MariaDBTestSpec): MariaDBTe
         })
         return {
             runner: new BunSqlMySqlQueryRunner(sql, { database: 'mariaDB' }),
-            shutdown: async () => { await sql.close() },
+            shutdown: async () => {
+                await sql.close()
+            },
         }
     })
 
-    return decorateMariaDBContext(createTestContext<DBConnection>({
-        label: spec.label,
-        mockQueryRunner: 'BunSqlMySqlQueryRunner',
-        canonicalForDocs: spec.canonicalForDocs,
-        compatibilityVersion: spec.compatibilityVersion,
-        database: 'mariaDB',
-        realDbEnabled,
-        async createRealRunner(forceNew = false) {
-            const container = await containers.getFor(image).acquire()
-            const host = container.getHost()
-            const port = container.getMappedPort(3306)
-            const workerDb = await bootstrapWorkerDbSchemaAndSeed(host, port)
-            // `forceNew` rebuilds a fresh runner (clean transaction state) when
-            // the harness discards a connection poisoned by a failed commit.
-            return await buildRunner({ host, port, workerDb }, forceNew)
-        },
-        async onReseed(runner) {
-            // reset.sql disables foreign-key checks for its session, so the whole
-            // reset + seed runs on one reserved connection of the runner's pool.
-            const sql = runner.getNativeRunner() as import('bun').SQL
-            const reserved = await sql.reserve()
-            try {
-                const [resetSql, seedSql] = await Promise.all([
-                    readFile(RESET_PATH, 'utf8'),
-                    readFile(SEED_PATH, 'utf8'),
-                ])
-                for (const stmt of splitStatements(resetSql)) await reserved.unsafe(stmt)
-                for (const stmt of splitStatements(seedSql)) await reserved.unsafe(stmt)
-            } finally {
-                reserved.release()
-            }
-        },
-        async onDown() {
-            await containers.getFor(image).release()
-        },
-        buildConnection(interceptor, compatibilityVersion) {
-            return new DBConnection(interceptor, compatibilityVersion)
-        },
-    }))
+    return decorateMariaDBContext(
+        createTestContext<DBConnection>({
+            label: spec.label,
+            mockQueryRunner: 'BunSqlMySqlQueryRunner',
+            canonicalForDocs: spec.canonicalForDocs,
+            compatibilityVersion: spec.compatibilityVersion,
+            database: 'mariaDB',
+            realDbEnabled,
+            async createRealRunner(forceNew = false) {
+                const container = await containers.getFor(image).acquire()
+                const host = container.getHost()
+                const port = container.getMappedPort(3306)
+                const workerDb = await bootstrapWorkerDbSchemaAndSeed(host, port)
+                // `forceNew` rebuilds a fresh runner (clean transaction state) when
+                // the harness discards a connection poisoned by a failed commit.
+                return await buildRunner({ host, port, workerDb }, forceNew)
+            },
+            async onReseed(runner) {
+                // reset.sql disables foreign-key checks for its session, so the whole
+                // reset + seed runs on one reserved connection of the runner's pool.
+                const sql = runner.getNativeRunner() as import('bun').SQL
+                const reserved = await sql.reserve()
+                try {
+                    const [resetSql, seedSql] = await Promise.all([readFile(RESET_PATH, 'utf8'), readFile(SEED_PATH, 'utf8')])
+                    for (const stmt of splitStatements(resetSql)) await reserved.unsafe(stmt)
+                    for (const stmt of splitStatements(seedSql)) await reserved.unsafe(stmt)
+                } finally {
+                    reserved.release()
+                }
+            },
+            async onDown() {
+                await containers.getFor(image).release()
+            },
+            buildConnection(interceptor, compatibilityVersion) {
+                return new DBConnection(interceptor, compatibilityVersion)
+            },
+        }),
+    )
 }
 
 // ---- Direct query-runner tests (test/runners/) --------------------------
@@ -515,7 +510,10 @@ export function createBunSqlMariaDBTestContext(spec: MariaDBTestSpec): MariaDBTe
 // connect their own driver to: the newest image, with the worker database
 // bootstrapped exactly as the cells get it. With a `failure`, the parameters
 // of a connection that fails that way (nothing is held: release() is a no-op).
-export async function acquireRunnerTestDatabase(failure?: RunnerConnectionFailure, version: string = 'newest'): Promise<{ host: string, port: number, user: string, password: string, database: string, release(): Promise<void> }> {
+export async function acquireRunnerTestDatabase(
+    failure?: RunnerConnectionFailure,
+    version: string = 'newest',
+): Promise<{ host: string; port: number; user: string; password: string; database: string; release(): Promise<void> }> {
     const image = version === 'newest' ? newestImage(DATABASE) : closestImage(DATABASE, version)
     const container = await containers.getFor(image).acquire()
     const host = container.getHost()

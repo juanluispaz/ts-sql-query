@@ -36,7 +36,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // bigint — tIssueWorklog.durationMs (optional bigint).
 
@@ -48,7 +50,8 @@ describe(ctx.label, () => {
         const expectedEq = [{ id: 1 }]
         ctx.mockNext(expectedEq)
         const durEq: bigint | undefined = 5400000n
-        const eqRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const eqRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.durationMs.equalsIfValue(durEq))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -65,7 +68,8 @@ describe(ctx.label, () => {
         const expectedIn = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expectedIn)
         const durIn: bigint[] | undefined = [5400000n, 1800000n]
-        const inRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const inRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.durationMs.inIfValue(durIn))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -87,9 +91,9 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
         const durEq: bigint | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.greaterThan(0)
-                .and(tIssueWorklog.durationMs.equalsIfValue(durEq)))
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
+            .where(tIssueWorklog.id.greaterThan(0).and(tIssueWorklog.durationMs.equalsIfValue(durEq)))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
             .executeSelectMany()
@@ -111,7 +115,8 @@ describe(ctx.label, () => {
         const expected = [{ id: 3 }]
         ctx.mockNext(expected)
         const cost: number | undefined = 400
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.costCents.equalsIfValue(cost))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -135,7 +140,8 @@ describe(ctx.label, () => {
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
         const amount: number | undefined = 50
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.billedAmount.equalsIfValue(amount))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -158,11 +164,7 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
         const ref: string | undefined = '0a8f9c1e-1111-4222-8333-444455556666'
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.externalRef.equalsIfValue(ref))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.externalRef.equalsIfValue(ref)).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref = ? order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -181,7 +183,8 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
         const key: string | undefined = '0a8f9c1e-1111-4222-8333-444455556666'
-        const rows = await ctx.conn.selectFrom(tProjectRelease)
+        const rows = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.signingKey.equalsIfValue(key))
             .select({ id: tProjectRelease.id })
             .orderBy('id')
@@ -206,7 +209,8 @@ describe(ctx.label, () => {
         const expectedEq = [{ id: 1 }]
         ctx.mockNext(expectedEq)
         const act: WorklogActivity | undefined = 'coding'
-        const eqRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const eqRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.activity.equalsIfValue(act))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -223,7 +227,8 @@ describe(ctx.label, () => {
         const expectedIn = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expectedIn)
         const acts: WorklogActivity[] | undefined = ['coding', 'meeting']
-        const inRows = await ctx.conn.selectFrom(tIssueWorklog)
+        const inRows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.activity.inIfValue(acts))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -249,7 +254,8 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
         const flag: boolean | undefined = true
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.invoiced.equalsIfValue(flag))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -271,9 +277,9 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
         const flag: boolean | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.greaterThan(0)
-                .and(tIssueWorklog.invoiced.equalsIfValue(flag)))
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
+            .where(tIssueWorklog.id.greaterThan(0).and(tIssueWorklog.invoiced.equalsIfValue(flag)))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
             .executeSelectMany()
@@ -302,9 +308,9 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const lo: string | undefined = '1.0.0'
         const hi: string | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.version.greaterOrEqualIfValue(lo)
-                .and(tProjectRelease.version.lessThanIfValue(hi)))
+        const rows = await ctx.conn
+            .selectFrom(tProjectRelease)
+            .where(tProjectRelease.version.greaterOrEqualIfValue(lo).and(tProjectRelease.version.lessThanIfValue(hi)))
             .select({ id: tProjectRelease.id })
             .orderBy('id')
             .executeSelectMany()
@@ -328,7 +334,8 @@ describe(ctx.label, () => {
         // the array form, params carrying the marshalled semver strings.
         const expected = [{ id: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProjectRelease)
+        const rows = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.version.notInN('1.2.0', '0.9.0'))
             .select({ id: tProjectRelease.id })
             .orderBy('id')
@@ -353,9 +360,9 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const lo: string | undefined = '1.0.0'
         const other: string | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.version.greaterThanIfValue(lo)
-                .and(tProjectRelease.version.greaterOrEqualIfValue(other)))
+        const rows = await ctx.conn
+            .selectFrom(tProjectRelease)
+            .where(tProjectRelease.version.greaterThanIfValue(lo).and(tProjectRelease.version.greaterOrEqualIfValue(other)))
             .select({ id: tProjectRelease.id })
             .orderBy('id')
             .executeSelectMany()

@@ -13,10 +13,20 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType } from '../../../../lib/assertType.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { LocalDatesType, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext, type TypeAdapterProjectionContext, Table } from '#ts-sql-query'
+import {
+    LocalDatesType,
+    type DefaultTypeAdapter,
+    type TypeAdapter,
+    type TypeAdapterValueFromDBContext,
+    type TypeAdapterValueToDBContext,
+    type TypeAdapterProjectionContext,
+    Table,
+} from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class ReleaseDayType extends LocalDatesType<ReleaseDay, 'ReleaseDay'> { static override readonly type = 'ReleaseDay' }
+abstract class ReleaseDayType extends LocalDatesType<ReleaseDay, 'ReleaseDay'> {
+    static override readonly type = 'ReleaseDay'
+}
 
 type ReleaseDay = Date & { readonly __brand: 'ReleaseDay' }
 
@@ -45,10 +55,10 @@ const dayText: TypeAdapter = {
     transformProjection(sql: string, context: TypeAdapterProjectionContext, next: DefaultTypeAdapter): string {
         if (context.output === 'aggregatedArrayValue') {
             context.comparison = 'equality'
-            return "date_format(" + sql + ", '%d/%m/%Y')"
+            return 'date_format(' + sql + ", '%d/%m/%Y')"
         }
         if (context.output === 'resultColumn') {
-            return "date_format(" + sql + ", '%Y%m%d')"
+            return 'date_format(' + sql + ", '%Y%m%d')"
         }
         return next.transformProjection(sql, context)
     },
@@ -68,7 +78,7 @@ const monthText: TypeAdapter = {
     transformProjection(sql: string, context: TypeAdapterProjectionContext, next: DefaultTypeAdapter): string {
         context.comparison = 'none'
         if (context.output === 'aggregatedArrayValue') {
-            return "date_format(" + sql + ", '%m/%Y')"
+            return 'date_format(' + sql + ", '%m/%Y')"
         }
         return next.transformProjection(sql, context)
     },
@@ -104,7 +114,7 @@ const isoText: TypeAdapter = {
     },
     transformProjection(sql: string, context: TypeAdapterProjectionContext, next: DefaultTypeAdapter): string {
         if (context.output === 'aggregatedArrayValue') {
-            return "date_format(" + sql + ", '%Y-%m-%d')"
+            return 'date_format(' + sql + ", '%Y-%m-%d')"
         }
         return next.transformProjection(sql, context)
     },
@@ -125,66 +135,82 @@ const delegating: TypeAdapter = {
 
 // project_release: 1 of project 1 released on 2024-01-15 (signed off 2024-01-14), 2 of project 1 on 2024-02-20 (never
 // signed off), 3 of project 2 on 2024-03-01 (signed off 2024-02-28)
-const tReleaseDay = new class TReleaseDay extends Table<DBConnection, 'TReleaseDay'> {
-    id         = this.primaryKey('id', 'int')
-    projectId  = this.column('project_id', 'int')
+const tReleaseDay = new (class TReleaseDay extends Table<DBConnection, 'TReleaseDay'> {
+    id = this.primaryKey('id', 'int')
+    projectId = this.column('project_id', 'int')
     releasedOn = this.column('released_on', ReleaseDayType, dayText)
-    signedOff  = this.optionalColumn('signed_off_at', ReleaseDayType, dayText)
-    constructor() { super('project_release') }
-}()
+    signedOff = this.optionalColumn('signed_off_at', ReleaseDayType, dayText)
+    constructor() {
+        super('project_release')
+    }
+})()
 
-const tReleaseQuotedDay = new class TReleaseQuotedDay extends Table<DBConnection, 'TReleaseQuotedDay'> {
-    id         = this.primaryKey('id', 'int')
+const tReleaseQuotedDay = new (class TReleaseQuotedDay extends Table<DBConnection, 'TReleaseQuotedDay'> {
+    id = this.primaryKey('id', 'int')
     releasedOn = this.column('released_on', ReleaseDayType, quotedDayText)
-    constructor() { super('project_release') }
-}()
+    constructor() {
+        super('project_release')
+    }
+})()
 
-const tReleaseIsoText = new class TReleaseIsoText extends Table<DBConnection, 'TReleaseIsoText'> {
-    id         = this.primaryKey('id', 'int')
+const tReleaseIsoText = new (class TReleaseIsoText extends Table<DBConnection, 'TReleaseIsoText'> {
+    id = this.primaryKey('id', 'int')
     releasedOn = this.column('released_on', ReleaseDayType, isoText)
-    constructor() { super('project_release') }
-}()
+    constructor() {
+        super('project_release')
+    }
+})()
 
-const tReleaseDayDelegating = new class TReleaseDayDelegating extends Table<DBConnection, 'TReleaseDayDelegating'> {
-    id         = this.primaryKey('id', 'int')
-    projectId  = this.column('project_id', 'int')
+const tReleaseDayDelegating = new (class TReleaseDayDelegating extends Table<DBConnection, 'TReleaseDayDelegating'> {
+    id = this.primaryKey('id', 'int')
+    projectId = this.column('project_id', 'int')
     releasedOn = this.column('released_on', ReleaseDayType, delegating)
-    constructor() { super('project_release') }
-}()
+    constructor() {
+        super('project_release')
+    }
+})()
 
-const tReleaseDayPlain = new class TReleaseDayPlain extends Table<DBConnection, 'TReleaseDayPlain'> {
-    id         = this.primaryKey('id', 'int')
-    projectId  = this.column('project_id', 'int')
+const tReleaseDayPlain = new (class TReleaseDayPlain extends Table<DBConnection, 'TReleaseDayPlain'> {
+    id = this.primaryKey('id', 'int')
+    projectId = this.column('project_id', 'int')
     releasedOn = this.column('released_on', ReleaseDayType)
-    constructor() { super('project_release') }
-}()
+    constructor() {
+        super('project_release')
+    }
+})()
 
 // project: 1 and 2 have releases
-const tProjectOf = new class TProjectOf extends Table<DBConnection, 'TProjectOf'> {
+const tProjectOf = new (class TProjectOf extends Table<DBConnection, 'TProjectOf'> {
     id = this.primaryKey('id', 'int')
-    constructor() { super('project') }
-}()
+    constructor() {
+        super('project')
+    }
+})()
 
 // issue_worklog: 1 on 2024-03-04, 2 on 2024-03-05, 3 on 2024-03-06
-const tWorkMonth = new class TWorkMonth extends Table<DBConnection, 'TWorkMonth'> {
-    id       = this.primaryKey('id', 'int')
-    issueId  = this.column('issue_id', 'int')
+const tWorkMonth = new (class TWorkMonth extends Table<DBConnection, 'TWorkMonth'> {
+    id = this.primaryKey('id', 'int')
+    issueId = this.column('issue_id', 'int')
     workDate = this.column('work_date', ReleaseDayType, monthText)
-    constructor() { super('issue_worklog') }
-}()
+    constructor() {
+        super('issue_worklog')
+    }
+})()
 
 // issue: 1 has the worklogs 1 and 3
-const tIssueOf = new class TIssueOf extends Table<DBConnection, 'TIssueOf'> {
+const tIssueOf = new (class TIssueOf extends Table<DBConnection, 'TIssueOf'> {
     id = this.primaryKey('id', 'int')
-    constructor() { super('issue') }
-}()
+    constructor() {
+        super('issue')
+    }
+})()
 
 // Every ReleaseDay of the connection, without a type adapter, given inside the JSON as the text DD/MM/YYYY
 class DayAsTextConnection extends DBConnection {
     protected override transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
         if (context.originalType.type === 'ReleaseDay' && context.output === 'aggregatedArrayValue') {
             context.comparison = 'equality'
-            return "date_format(" + sql + ", '%d/%m/%Y')"
+            return 'date_format(' + sql + ", '%d/%m/%Y')"
         }
         return super.transformProjection(sql, context)
     }
@@ -231,7 +257,9 @@ void tReleaseIsoText
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
     /*

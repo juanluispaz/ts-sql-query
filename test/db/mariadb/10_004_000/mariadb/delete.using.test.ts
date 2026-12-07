@@ -10,20 +10,25 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('delete-using-other-table', async () => {
         ctx.mockNext(2)
 
         await ctx.withRollback(async () => {
             // Delete issues whose project's name contains 'Marketing'.
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = await ctx.conn
+                .deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tProject.name.containsInsensitive('Marketing'))
                 .executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue, project where issue.project_id = project.id and lower(project.name) like concat('%', lower(?), '%')"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue using issue, project where issue.project_id = project.id and lower(project.name) like concat('%', lower(?), '%')"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing",

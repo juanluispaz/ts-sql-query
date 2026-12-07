@@ -13,7 +13,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('adapter-columns-projected-through-a-compound-union', async () => {
         // The adapter columns projected through a UNION compound: the compound
@@ -23,23 +25,25 @@ describe(ctx.label, () => {
         const expected = [{ pid: 1, score: 85, reviewerCode: '[R-7A2]' }]
         ctx.mockNext([{ pid: 1, score: 850, reviewerCode: 'R-7A2' }])
 
-        const first = connection.selectFrom(tProjectReview)
+        const first = connection
+            .selectFrom(tProjectReview)
             .select({ pid: tProjectReview.projectId, score: tProjectReview.score, reviewerCode: tProjectReview.reviewerCode })
-        const second = connection.selectFrom(tProjectReview)
+        const second = connection
+            .selectFrom(tProjectReview)
             .where(tProjectReview.id.equals(1))
             .select({ pid: tProjectReview.projectId, score: tProjectReview.score, reviewerCode: tProjectReview.reviewerCode })
 
-        const rows = await first.union(second)
-            .orderBy('pid')
-            .executeSelectMany()
+        const rows = await first.union(second).orderBy('pid').executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as pid, score as score, reviewer_code as reviewerCode from project_review union select project_id as pid, score as score, reviewer_code as reviewerCode from project_review where id = ? order by pid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as pid, score as score, reviewer_code as reviewerCode from project_review union select project_id as pid, score as score, reviewer_code as reviewerCode from project_review where id = ? order by pid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{ pid: number, score: number, reviewerCode: string }>>>()
+        assertType<Exact<typeof rows, Array<{ pid: number; score: number; reviewerCode: string }>>>()
         expect(rows).toEqual(expected)
     })
 

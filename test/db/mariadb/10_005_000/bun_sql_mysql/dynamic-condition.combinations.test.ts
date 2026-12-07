@@ -20,7 +20,8 @@ function buildExtension(connection: typeof ctx.conn) {
             if (!rules) {
                 return connection.noValueBoolean()
             }
-            const sub = connection.subSelectUsing(tIssue)
+            const sub = connection
+                .subSelectUsing(tIssue)
                 .from(tProject)
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tProject.name.containsInsensitive(rules))
@@ -34,15 +35,17 @@ type WithProjectNameExt = {
 }
 
 interface IssueFilterModel {
-    id:       number
-    status:   string
+    id: number
+    status: string
     priority: number
 }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('own-type-column-under-not-equals-the-direct-negate', async () => {
         // A `EqualableType` column (`channel`) filtered under the structural `not`,
@@ -50,7 +53,8 @@ describe(ctx.label, () => {
         const selectFields = { id: tProjectRelease.id, channel: tProjectRelease.channel }
 
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tProjectRelease)
+        await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(ctx.conn.dynamicConditionFor(selectFields).withValues({ not: { channel: { equals: 'stable' } } }))
             .select({ id: tProjectRelease.id })
             .orderBy('id')
@@ -59,7 +63,8 @@ describe(ctx.label, () => {
         const dynParams = ctx.lastParams
 
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tProjectRelease)
+        await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.channel.equals('stable').negate())
             .select({ id: tProjectRelease.id })
             .orderBy('id')
@@ -81,10 +86,13 @@ describe(ctx.label, () => {
         const selectFields = { id: tProjectRelease.id, version: tProjectRelease.version }
 
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tProjectRelease)
-            .where(ctx.conn.dynamicConditionFor(selectFields).withValues({
-                or: [{ version: { equals: '1.2.0' } }, { version: { equals: '0.9.0' } }],
-            }))
+        await ctx.conn
+            .selectFrom(tProjectRelease)
+            .where(
+                ctx.conn.dynamicConditionFor(selectFields).withValues({
+                    or: [{ version: { equals: '1.2.0' } }, { version: { equals: '0.9.0' } }],
+                }),
+            )
             .select({ id: tProjectRelease.id })
             .orderBy('id')
             .executeSelectMany()
@@ -92,7 +100,8 @@ describe(ctx.label, () => {
         const dynParams = ctx.lastParams
 
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tProjectRelease)
+        await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.version.equals('1.2.0').or(tProjectRelease.version.equals('0.9.0')))
             .select({ id: tProjectRelease.id })
             .orderBy('id')
@@ -116,8 +125,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const extension = buildExtension(connection)
         const selectFields = {
-            id:       tIssue.id,
-            status:   tIssue.status,
+            id: tIssue.id,
+            status: tIssue.status,
             priority: tIssue.priority,
         }
         const filter: DynamicConditionForModel<IssueFilterModel, WithProjectNameExt> = {
@@ -126,13 +135,16 @@ describe(ctx.label, () => {
         }
 
         ctx.mockNext([])
-        await connection.selectFrom(tIssue)
+        await connection
+            .selectFrom(tIssue)
             .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where status = ? and exists(select id as result from project where id = issue.project_id and lower(name) like concat('%', lower(?), '%')) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where status = ? and exists(select id as result from project where id = issue.project_id and lower(name) like concat('%', lower(?), '%')) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -151,7 +163,8 @@ describe(ctx.label, () => {
         }
         const expected = [{ projectId: 1 }, { projectId: 2 }, { projectId: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .select({ projectId: tIssue.projectId })
             .groupBy('projectId')
             .having(ctx.conn.dynamicConditionFor(aggFields).withValues({ titles: {} }))
@@ -168,15 +181,11 @@ describe(ctx.label, () => {
         // (own-date) and an optional scalar leaf as orderable (type-only).
         type Semver = string & { readonly __brand: 'Semver' }
         interface ReleaseOrderModel {
-            version:    Semver   // branded string
-            releasedOn: Date     // own-date scalar
-            estimate?:  number   // optional scalar
+            version: Semver // branded string
+            releasedOn: Date // own-date scalar
+            estimate?: number // optional scalar
         }
-        const clauses: OrderByForModel<ReleaseOrderModel>[] = [
-            'version',
-            'releasedOn desc',
-            'estimate asc nulls last',
-        ]
+        const clauses: OrderByForModel<ReleaseOrderModel>[] = ['version', 'releasedOn desc', 'estimate asc nulls last']
         expect(clauses).toHaveLength(3)
     })
 
@@ -193,7 +202,8 @@ describe(ctx.label, () => {
         const filter: DynamicCondition<{ id: 'int' }, { equals: BoolRule<number> }> = { id: { equals: 5 } }
 
         ctx.mockNext([])
-        await connection.selectFrom(tIssue)
+        await connection
+            .selectFrom(tIssue)
             .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -215,23 +225,21 @@ describe(ctx.label, () => {
         const filter = { priority: { greaterThan: 2 } }
 
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tIssue)
+        await ctx.conn
+            .selectFrom(tIssue)
             .where(ctx.conn.dynamicConditionFor(fields).withValues(filter))
             .select({ id: tIssue.id })
-            .union(
-                ctx.conn.selectFrom(tIssue).where(tIssue.priority.equals(1)).select({ id: tIssue.id }),
-            )
+            .union(ctx.conn.selectFrom(tIssue).where(tIssue.priority.equals(1)).select({ id: tIssue.id }))
             .executeSelectMany()
         const dynSql = ctx.lastSql
         const dynParams = ctx.lastParams
 
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tIssue)
+        await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.priority.greaterThan(2))
             .select({ id: tIssue.id })
-            .union(
-                ctx.conn.selectFrom(tIssue).where(tIssue.priority.equals(1)).select({ id: tIssue.id }),
-            )
+            .union(ctx.conn.selectFrom(tIssue).where(tIssue.priority.equals(1)).select({ id: tIssue.id }))
             .executeSelectMany()
 
         expect(ctx.lastSql).toBe(dynSql)
@@ -244,5 +252,4 @@ describe(ctx.label, () => {
           ]
         `)
     })
-
 })

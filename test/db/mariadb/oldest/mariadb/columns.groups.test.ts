@@ -5,10 +5,36 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { type DBConnection, tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { EqualableType, fromRef, type ColumnKeys, type InsertableRow, type InsertableValues, type SelectedRow, type TableOrViewOf, type UpdatableRow, type UpdatableValues, type WritableColumnKeys, type TableOrViewLeftJoinOf, extractColumnNamesFrom, extractColumnsFrom, extractIdColumnNamesFrom, extractWritableColumnNamesFrom, extractWritableColumnsFrom, extractWritableShapeFrom, dynamicPickPaths, type DynamicPickPaths, Table, type TypeAdapter, Values, View } from '#ts-sql-query'
+import {
+    EqualableType,
+    fromRef,
+    type ColumnKeys,
+    type InsertableRow,
+    type InsertableValues,
+    type SelectedRow,
+    type TableOrViewOf,
+    type UpdatableRow,
+    type UpdatableValues,
+    type WritableColumnKeys,
+    type TableOrViewLeftJoinOf,
+    extractColumnNamesFrom,
+    extractColumnsFrom,
+    extractIdColumnNamesFrom,
+    extractWritableColumnNamesFrom,
+    extractWritableColumnsFrom,
+    extractWritableShapeFrom,
+    dynamicPickPaths,
+    type DynamicPickPaths,
+    Table,
+    type TypeAdapter,
+    Values,
+    View,
+} from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class JsonTextType extends EqualableType<{ a: number }, 'jsonText'> { static override readonly type = 'jsonText' }
+abstract class JsonTextType extends EqualableType<{ a: number }, 'jsonText'> {
+    static override readonly type = 'jsonText'
+}
 
 const jsonAdapter: TypeAdapter = {
     transformValueFromDB(value, context, next) {
@@ -39,8 +65,12 @@ class TIssueGrouped extends Table<DBConnection, 'TIssueGrouped'> {
     body = this.optionalColumn('body', 'string')
     // Anything else in the class is not a column
     settings = { label: 'not a column', inner: { size: 1 } }
-    helper() { return 'not a column' }
-    constructor() { super('issue') }
+    helper() {
+        return 'not a column'
+    }
+    constructor() {
+        super('issue')
+    }
 }
 const tGrouped = new TIssueGrouped()
 
@@ -56,7 +86,9 @@ class TIssueOptionalGroup extends Table<DBConnection, 'TIssueOptionalGroup'> {
         assigneeId: this.optionalColumn('assignee_id', 'int').asRequiredInOptionalObject(),
         parentId: this.optionalColumn('parent_id', 'int'),
     }
-    constructor() { super('issue') }
+    constructor() {
+        super('issue')
+    }
 }
 const tOptionalGroup = new TIssueOptionalGroup()
 
@@ -69,7 +101,9 @@ class TIssueWithObjectValue extends Table<DBConnection, 'TIssueWithObjectValue'>
     status = this.column('status', 'string')
     priority = this.column('priority', 'int')
     body = this.optionalColumn('body', JsonTextType, jsonAdapter)
-    constructor() { super('issue') }
+    constructor() {
+        super('issue')
+    }
 }
 const tObjectValue = new TIssueWithObjectValue()
 
@@ -79,14 +113,18 @@ class TCountryGrouped extends Table<DBConnection, 'TCountryGrouped'> {
         name: this.column('name', 'string'),
         region: this.column('region', 'string'),
     }
-    constructor() { super('country') }
+    constructor() {
+        super('country')
+    }
 }
 const tCountryGrouped = new TCountryGrouped()
 
 class VIssueGrouped extends View<DBConnection, 'VIssueGrouped'> {
     id = this.column('id', 'int')
     location = { projectId: this.column('project_id', 'int') }
-    constructor() { super('issue') }
+    constructor() {
+        super('issue')
+    }
 }
 const vGrouped = new VIssueGrouped()
 
@@ -102,17 +140,22 @@ class ValuesGrouped extends Values<DBConnection, 'valuesGrouped'> {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('select-of-a-group-has-the-shape-of-the-definition', async () => {
         const expected = { id: 1, location: { projectId: 1, number: 1 }, text: { title: 'Update hero copy', status: 'open' } }
         ctx.mockNext({ id: 1, 'location.projectId': 1, 'location.number': 1, 'text.title': 'Update hero copy', 'text.status': 'open' })
-        const row = await ctx.conn.selectFrom(tGrouped)
+        const row = await ctx.conn
+            .selectFrom(tGrouped)
             .where(tGrouped.location.projectId.equals(1))
             .where(tGrouped.location.number.equals(1))
             .select({ id: tGrouped.id, location: tGrouped.location, text: tGrouped.text })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, project_id as \`location.projectId\`, number as \`location.number\`, title as \`text.title\`, status as \`text.status\` from issue where project_id = ? and number = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, project_id as \`location.projectId\`, number as \`location.number\`, title as \`text.title\`, status as \`text.status\` from issue where project_id = ? and number = ?"`,
+        )
         expect(row).toEqual(expected)
         assertType<Exact<typeof row, { id: number; location: { projectId: number; number: number }; text: { title: string; status: string } }>>()
     })
@@ -122,32 +165,42 @@ describe(ctx.label, () => {
         const joined = tGrouped.forUseInLeftJoinAs('j')
         const expected = { id: 1, title: 'Update hero copy', other: { projectId: 1, number: 1 } }
         ctx.mockNext({ id: 1, title: 'Update hero copy', 'other.projectId': 1, 'other.number': 1 })
-        const row = await ctx.conn.selectFrom(aliased)
-            .leftJoin(joined).on(joined.id.equals(aliased.id))
+        const row = await ctx.conn
+            .selectFrom(aliased)
+            .leftJoin(joined)
+            .on(joined.id.equals(aliased.id))
             .where(aliased.id.equals(1))
             .select({ id: aliased.id, title: aliased.text.title, other: joined.location })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select i.id as id, i.title as title, j.project_id as \`other.projectId\`, j.number as \`other.number\` from issue as i left join issue as j on j.id = i.id where i.id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select i.id as id, i.title as title, j.project_id as \`other.projectId\`, j.number as \`other.number\` from issue as i left join issue as j on j.id = i.id where i.id = ?"`,
+        )
         expect(row).toEqual(expected)
         assertType<Exact<typeof row, { id: number; title: string; other?: { projectId: number; number: number } }>>()
     })
 
     test('selected-row-of-a-table-with-groups', () => {
         type Row = SelectedRow<TIssueGrouped>
-        assertType<Exact<Row, {
-            id: number
-            location: { projectId: number; number: number }
-            text: { title: string; status: string }
-            priority: number
-            tracking?: { assigneeId?: number; estimate?: { hours?: number } }
-            body?: string
-        }>>()
+        assertType<
+            Exact<
+                Row,
+                {
+                    id: number
+                    location: { projectId: number; number: number }
+                    text: { title: string; status: string }
+                    priority: number
+                    tracking?: { assigneeId?: number; estimate?: { hours?: number } }
+                    body?: string
+                }
+            >
+        >()
     })
 
     test('insert-with-groups', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tGrouped)
+            const affected = await ctx.conn
+                .insertInto(tGrouped)
                 .set({
                     location: { projectId: 1, number: 100 },
                     text: { title: 'Grouped', status: 'open' },
@@ -156,7 +209,9 @@ describe(ctx.label, () => {
                 })
                 .executeInsert()
             expect(affected).toBe(1)
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority, estimated_hours) values (?, ?, ?, ?, ?, ?)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority, estimated_hours) values (?, ?, ?, ?, ?, ?)"`,
+            )
             expect(ctx.lastParams).toEqual([1, 100, 'Grouped', 'open', 2, 1.5])
         })
     })
@@ -164,14 +219,17 @@ describe(ctx.label, () => {
     test('insert-of-several-rows-with-groups', async () => {
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tGrouped)
+            const affected = await ctx.conn
+                .insertInto(tGrouped)
                 .values([
                     { location: { projectId: 1, number: 100 }, text: { title: 'First', status: 'open' }, priority: 2, tracking: { assigneeId: 1 } },
                     { location: { projectId: 1, number: 101 }, text: { title: 'Second', status: 'open' }, priority: 3 },
                 ])
                 .executeInsert()
             expect(affected).toBe(2)
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority, assignee_id) values (?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority, assignee_id) values (?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?)"`,
+            )
         })
     })
 
@@ -183,12 +241,15 @@ describe(ctx.label, () => {
             title = this.column('title', 'string')
             status = this.column('status', 'string')
             priority = this.column('priority', 'int')
-            constructor() { super('issue') }
+            constructor() {
+                super('issue')
+            }
         }
         const tIdInGroup = new TIdInGroup()
         ctx.mockNext(100)
         await ctx.withRollback(async () => {
-            const id = await ctx.conn.insertInto(tIdInGroup)
+            const id = await ctx.conn
+                .insertInto(tIdInGroup)
                 .set({ projectId: 1, number: 100, title: 'Grouped', status: 'open', priority: 2 })
                 .returningLastInsertedId()
                 .executeInsert()
@@ -201,24 +262,31 @@ describe(ctx.label, () => {
     test('insert-from-a-select-with-groups', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tGrouped)
-                .from(ctx.conn.selectFrom(tGrouped)
-                    .where(tGrouped.id.equals(1))
-                    .select({
-                        location: { projectId: tGrouped.location.projectId, number: tGrouped.location.number.add(100) },
-                        text: tGrouped.text,
-                        priority: tGrouped.priority,
-                    }))
+            const affected = await ctx.conn
+                .insertInto(tGrouped)
+                .from(
+                    ctx.conn
+                        .selectFrom(tGrouped)
+                        .where(tGrouped.id.equals(1))
+                        .select({
+                            location: { projectId: tGrouped.location.projectId, number: tGrouped.location.number.add(100) },
+                            text: tGrouped.text,
+                            priority: tGrouped.priority,
+                        }),
+                )
                 .executeInsert()
             expect(affected).toBe(1)
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) select project_id as \`location.projectId\`, number + ? as \`location.number\`, title as \`text.title\`, status as \`text.status\`, priority as priority from issue where id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority) select project_id as \`location.projectId\`, number + ? as \`location.number\`, title as \`text.title\`, status as \`text.status\`, priority as priority from issue where id = ?"`,
+            )
         })
     })
 
     test('a-column-whose-value-is-an-object-is-not-a-group', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tObjectValue)
+            const affected = await ctx.conn
+                .insertInto(tObjectValue)
                 .set({ projectId: 1, number: 100, title: 'Object', status: 'open', priority: 2, body: { a: 1 } })
                 .executeInsert()
             expect(affected).toBe(1)
@@ -230,7 +298,8 @@ describe(ctx.label, () => {
     test('update-of-a-part-of-a-group', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tGrouped)
+            const affected = await ctx.conn
+                .update(tGrouped)
                 .set({ text: { title: 'Changed' } })
                 .where(tGrouped.id.equals(1))
                 .executeUpdate()
@@ -243,7 +312,8 @@ describe(ctx.label, () => {
     test('update-with-another-column-of-the-group-as-the-value', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tGrouped)
+            const affected = await ctx.conn
+                .update(tGrouped)
                 .set({ location: { number: tGrouped.location.projectId } })
                 .where(tGrouped.id.equals(1))
                 .executeUpdate()
@@ -255,10 +325,7 @@ describe(ctx.label, () => {
     test('update-of-a-group-to-null-sets-all-its-columns-to-null', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tGrouped)
-                .set({ tracking: null })
-                .where(tGrouped.id.equals(1))
-                .executeUpdate()
+            const affected = await ctx.conn.update(tGrouped).set({ tracking: null }).where(tGrouped.id.equals(1)).executeUpdate()
             expect(affected).toBe(1)
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set assignee_id = ?, estimated_hours = ? where id = ?"`)
         })
@@ -267,7 +334,8 @@ describe(ctx.label, () => {
     test('set-if-value-ignores-a-group-without-value-and-the-columns-without-value', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tGrouped)
+            const affected = await ctx.conn
+                .update(tGrouped)
                 .dynamicSet()
                 .setIfValue({ tracking: null, text: { title: 'Changed', status: undefined }, priority: null })
                 .where(tGrouped.id.equals(1))
@@ -279,14 +347,16 @@ describe(ctx.label, () => {
     })
 
     test('ignore-if-set-by-the-path-of-a-column-and-by-the-name-of-a-group', () => {
-        const byPath = ctx.conn.update(tGrouped)
+        const byPath = ctx.conn
+            .update(tGrouped)
             .dynamicSet()
             .set({ text: { title: 'Changed', status: 'open' }, priority: 1 })
             .ignoreIfSet('text.status')
             .where(tGrouped.id.equals(1))
         expect(byPath.query()).toMatchInlineSnapshot(`"update issue set title = ?, priority = ? where id = ?"`)
 
-        const byGroup = ctx.conn.update(tGrouped)
+        const byGroup = ctx.conn
+            .update(tGrouped)
             .dynamicSet()
             .set({ text: { title: 'Changed', status: 'open' }, tracking: { assigneeId: 1, estimate: { hours: 1 } }, priority: 1 })
             .ignoreIfSet('text', 'tracking.estimate')
@@ -295,7 +365,8 @@ describe(ctx.label, () => {
     })
 
     test('keep-only-by-the-path-of-a-column-and-by-the-name-of-a-group', () => {
-        const query = ctx.conn.update(tGrouped)
+        const query = ctx.conn
+            .update(tGrouped)
             .dynamicSet()
             .set({ text: { title: 'Changed', status: 'open' }, location: { number: 1, projectId: 2 }, priority: 1 })
             .keepOnly('text', 'location.number')
@@ -304,7 +375,8 @@ describe(ctx.label, () => {
     })
 
     test('keep-only-naming-every-required-column-of-a-group-leaves-the-insert-executable', () => {
-        const query = ctx.conn.insertInto(tGrouped)
+        const query = ctx.conn
+            .insertInto(tGrouped)
             .dynamicSet()
             .set({ location: { projectId: 1, number: 100 }, text: { title: 'a', status: 'open' }, priority: 1, body: 'gone' })
             .keepOnly('location.projectId', 'location.number', 'text.title', 'text.status', 'priority')
@@ -313,7 +385,8 @@ describe(ctx.label, () => {
     })
 
     test('disallow-any-other-set-sees-the-columns-in-a-group', () => {
-        const allowed = ctx.conn.update(tGrouped)
+        const allowed = ctx.conn
+            .update(tGrouped)
             .dynamicSet()
             .set({ text: { title: 'Changed' } })
             .disallowAnyOtherSet('Not allowed', 'text')
@@ -322,7 +395,8 @@ describe(ctx.label, () => {
 
         let error: unknown
         try {
-            ctx.conn.update(tGrouped)
+            ctx.conn
+                .update(tGrouped)
                 .dynamicSet()
                 .set({ text: { title: 'Changed' }, location: { number: 1 } })
                 .disallowAnyOtherSet('Not allowed', 'text.title')
@@ -335,7 +409,8 @@ describe(ctx.label, () => {
     test('disallow-if-set-by-the-name-of-a-group', () => {
         let error: unknown
         try {
-            ctx.conn.update(tGrouped)
+            ctx.conn
+                .update(tGrouped)
                 .dynamicSet()
                 .set({ tracking: { estimate: { hours: 1 } } })
                 .disallowIfSet('Not allowed', 'tracking')
@@ -346,7 +421,8 @@ describe(ctx.label, () => {
     })
 
     test('shape-to-the-path-of-a-column', () => {
-        const query = ctx.conn.update(tGrouped)
+        const query = ctx.conn
+            .update(tGrouped)
             .shapedAs({ newTitle: 'text.title', hours: 'tracking.estimate.hours' })
             .set({ newTitle: 'Changed', hours: 2 })
             .where(tGrouped.id.equals(1))
@@ -355,7 +431,8 @@ describe(ctx.label, () => {
     })
 
     test('shape-with-its-own-groups', () => {
-        const query = ctx.conn.update(tGrouped)
+        const query = ctx.conn
+            .update(tGrouped)
             .shapedAs({ content: { heading: 'text.title', state: 'text.status' }, order: 'priority' })
             .dynamicSet()
             .set({ content: { heading: 'Changed' }, order: 3 })
@@ -367,7 +444,8 @@ describe(ctx.label, () => {
     test('insert-shape-must-cover-the-required-columns-of-the-groups', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tGrouped)
+            const affected = await ctx.conn
+                .insertInto(tGrouped)
                 .shapedAs({
                     place: { project: 'location.projectId', position: 'location.number' },
                     title: 'text.title',
@@ -407,13 +485,19 @@ describe(ctx.label, () => {
 
     test('a-group-with-a-required-in-optional-object-column-reads-as-optional', async () => {
         const expected = [{ id: 1, assignment: { assigneeId: 1 } }, { id: 3 }]
-        ctx.mockNext([{ id: 1, 'assignment.assigneeId': 1, 'assignment.parentId': null }, { id: 3, 'assignment.assigneeId': null, 'assignment.parentId': null }])
-        const rows = await ctx.conn.selectFrom(tOptionalGroup)
+        ctx.mockNext([
+            { id: 1, 'assignment.assigneeId': 1, 'assignment.parentId': null },
+            { id: 3, 'assignment.assigneeId': null, 'assignment.parentId': null },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tOptionalGroup)
             .where(tOptionalGroup.id.in([1, 3]))
             .select({ id: tOptionalGroup.id, assignment: tOptionalGroup.assignment })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, assignee_id as \`assignment.assigneeId\`, parent_id as \`assignment.parentId\` from issue where id in (?, ?) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, assignee_id as \`assignment.assigneeId\`, parent_id as \`assignment.parentId\` from issue where id in (?, ?) order by id"`,
+        )
         expect(rows).toEqual(expected)
         assertType<Exact<typeof rows, { id: number; assignment?: { assigneeId: number; parentId?: number } }[]>>()
     })
@@ -421,11 +505,14 @@ describe(ctx.label, () => {
     test('a-group-with-a-required-in-optional-object-column-is-written-with-it', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tOptionalGroup)
+            const affected = await ctx.conn
+                .insertInto(tOptionalGroup)
                 .set({ projectId: 1, number: 100, title: 'a', status: 'open', priority: 1, assignment: { assigneeId: 1 } })
                 .executeInsert()
             expect(affected).toBe(1)
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority, assignee_id) values (?, ?, ?, ?, ?, ?)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority, assignee_id) values (?, ?, ?, ?, ?, ?)"`,
+            )
         })
     })
 
@@ -449,7 +536,8 @@ describe(ctx.label, () => {
     test('on-conflict-update-of-a-group', async () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tCountryGrouped)
+            const affected = await ctx.conn
+                .insertInto(tCountryGrouped)
                 .set({ code: 'XX', info: { name: 'A', region: 'B' } })
                 .onConflictDoUpdateSet({ info: { name: tCountryGrouped.valuesForInsert().info.name } })
                 .executeInsert()
@@ -483,7 +571,8 @@ describe(ctx.label, () => {
         }
         const aliased = tGrouped.as('r')
         ctx.mockNext({ number: 1 })
-        const row = await ctx.conn.selectFrom(aliased)
+        const row = await ctx.conn
+            .selectFrom(aliased)
             .where(aliased.id.equals(1))
             .select({ number: selectNumber(aliased) })
             .executeSelectOne()
@@ -494,10 +583,7 @@ describe(ctx.label, () => {
     test('group-in-a-view', async () => {
         const expected = { id: 1, location: { projectId: 1 } }
         ctx.mockNext({ id: 1, 'location.projectId': 1 })
-        const row = await ctx.conn.selectFrom(vGrouped)
-            .where(vGrouped.id.equals(1))
-            .select({ id: vGrouped.id, location: vGrouped.location })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(vGrouped).where(vGrouped.id.equals(1)).select({ id: vGrouped.id, location: vGrouped.location }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, project_id as \`location.projectId\` from issue where id = ?"`)
         expect(row).toEqual(expected)
     })
@@ -511,12 +597,17 @@ describe(ctx.label, () => {
             { id: 1, location: { projectId: 1, number: 1 }, after: 'x' },
             { id: 2, location: { projectId: 2, number: 2 }, after: 'y' },
         ]
-        ctx.mockNext(expected.map(row => ({ id: row.id, 'location.projectId': row.location.projectId, 'location.number': row.location.number, after: row.after })))
-        const rows = await ctx.conn.selectFrom(values)
+        ctx.mockNext(
+            expected.map((row) => ({ id: row.id, 'location.projectId': row.location.projectId, 'location.number': row.location.number, after: row.after })),
+        )
+        const rows = await ctx.conn
+            .selectFrom(values)
             .select({ id: values.id, location: values.location, after: values.after })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?), (?, ?, ?, ?)) select id as id, \`location.projectId\` as \`location.projectId\`, \`location.number\` as \`location.number\`, after as after from valuesGrouped order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?), (?, ?, ?, ?)) select id as id, \`location.projectId\` as \`location.projectId\`, \`location.number\` as \`location.number\`, after as after from valuesGrouped order by id"`,
+        )
         expect(rows).toEqual(expected)
         assertType<Exact<typeof rows, { id: number; location: { projectId: number; number: number }; after: string }[]>>()
     })
@@ -524,10 +615,10 @@ describe(ctx.label, () => {
     test('group-in-aliased-values', async () => {
         const values = Values.create(ValuesGrouped, 'valuesGrouped', [{ id: 1, location: { projectId: 1, number: 7 }, after: 'x' }]).as('v')
         ctx.mockNext({ number: 7 })
-        const row = await ctx.conn.selectFrom(values)
-            .select({ number: values.location.number })
-            .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?)) select v.\`location.number\` as number from valuesGrouped as v"`)
+        const row = await ctx.conn.selectFrom(values).select({ number: values.location.number }).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?)) select v.\`location.number\` as number from valuesGrouped as v"`,
+        )
         expect(row).toEqual({ number: 7 })
     })
 
@@ -535,14 +626,21 @@ describe(ctx.label, () => {
         const values = Values.create(ValuesGrouped, 'valuesGrouped', [{ id: 1, location: { projectId: 10, number: 20 }, after: 'x' }])
         const joined = values.forUseInLeftJoin()
         const expected = [{ id: 1, location: { projectId: 10, number: 20 } }, { id: 2 }]
-        ctx.mockNext([{ id: 1, 'location.projectId': 10, 'location.number': 20 }, { id: 2, 'location.projectId': null, 'location.number': null }])
-        const rows = await ctx.conn.selectFrom(tGrouped)
-            .leftJoin(joined).on(joined.id.equals(tGrouped.id))
+        ctx.mockNext([
+            { id: 1, 'location.projectId': 10, 'location.number': 20 },
+            { id: 2, 'location.projectId': null, 'location.number': null },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tGrouped)
+            .leftJoin(joined)
+            .on(joined.id.equals(tGrouped.id))
             .where(tGrouped.id.in([1, 2]))
             .select({ id: tGrouped.id, location: joined.location })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?)) select issue.id as id, valuesGrouped.\`location.projectId\` as \`location.projectId\`, valuesGrouped.\`location.number\` as \`location.number\` from issue left join valuesGrouped on valuesGrouped.id = issue.id where issue.id in (?, ?) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?)) select issue.id as id, valuesGrouped.\`location.projectId\` as \`location.projectId\`, valuesGrouped.\`location.number\` as \`location.number\` from issue left join valuesGrouped on valuesGrouped.id = issue.id where issue.id in (?, ?) order by id"`,
+        )
         expect(rows).toEqual(expected)
         assertType<Exact<typeof rows, { id: number; location?: { projectId: number; number: number } }[]>>()
     })
@@ -554,12 +652,15 @@ describe(ctx.label, () => {
             { code: 'GB', info: { name: 'United Kingdom', region: 'Europe' } },
             { code: 'US', info: { name: 'United States', region: 'Americas' } },
         ]
-        ctx.mockNext(expected.map(row => ({ code: row.code, 'info.name': row.info.name, 'info.region': row.info.region })))
-        const countries = await ctx.conn.selectDistinctFrom(tCountryGrouped)
+        ctx.mockNext(expected.map((row) => ({ code: row.code, 'info.name': row.info.name, 'info.region': row.info.region })))
+        const countries = await ctx.conn
+            .selectDistinctFrom(tCountryGrouped)
             .select(tCountryGrouped)
             .orderBy(tCountryGrouped.info.name, 'insensitive')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct code as code, name as \`info.name\`, region as \`info.region\` from country order by lower(country.name)"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select distinct code as code, name as \`info.name\`, region as \`info.region\` from country order by lower(country.name)"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof countries, Array<{ code: string; info: { name: string; region: string } }>>>()
         expect(countries).toEqual(expected)
@@ -575,21 +676,33 @@ describe(ctx.label, () => {
             { id: 2, location: { projectId: 2, number: 2 }, after: 'Y' },
             { id: 1, location: { projectId: 1, number: 1 }, after: 'x' },
         ]
-        ctx.mockNext(expectedValues.map(row => ({ id: row.id, 'location.projectId': row.location.projectId, 'location.number': row.location.number, after: row.after })))
-        const rows = await ctx.conn.selectDistinctFrom(values)
-            .select(values)
-            .orderBy(values.location.number, 'desc')
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?), (?, ?, ?, ?)) select distinct id as id, \`location.projectId\` as \`location.projectId\`, \`location.number\` as \`location.number\`, after as after from valuesGrouped order by valuesGrouped.\`location.number\` desc"`)
+        ctx.mockNext(
+            expectedValues.map((row) => ({
+                id: row.id,
+                'location.projectId': row.location.projectId,
+                'location.number': row.location.number,
+                after: row.after,
+            })),
+        )
+        const rows = await ctx.conn.selectDistinctFrom(values).select(values).orderBy(values.location.number, 'desc').executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?), (?, ?, ?, ?)) select distinct id as id, \`location.projectId\` as \`location.projectId\`, \`location.number\` as \`location.number\`, after as after from valuesGrouped order by valuesGrouped.\`location.number\` desc"`,
+        )
         assertType<Exact<typeof rows, Array<{ id: number; location: { projectId: number; number: number }; after: string }>>>()
         expect(rows).toEqual(expectedValues)
 
-        ctx.mockNext(expectedValues.map(row => ({ id: row.id, 'location.projectId': row.location.projectId, 'location.number': row.location.number, after: row.after })))
-        const byText = await ctx.conn.selectDistinctFrom(values)
-            .select(values)
-            .orderBy(values.after, 'desc insensitive')
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?), (?, ?, ?, ?)) select distinct id as id, \`location.projectId\` as \`location.projectId\`, \`location.number\` as \`location.number\`, after as after from valuesGrouped order by lower(valuesGrouped.after) desc"`)
+        ctx.mockNext(
+            expectedValues.map((row) => ({
+                id: row.id,
+                'location.projectId': row.location.projectId,
+                'location.number': row.location.number,
+                after: row.after,
+            })),
+        )
+        const byText = await ctx.conn.selectDistinctFrom(values).select(values).orderBy(values.after, 'desc insensitive').executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?), (?, ?, ?, ?)) select distinct id as id, \`location.projectId\` as \`location.projectId\`, \`location.number\` as \`location.number\`, after as after from valuesGrouped order by lower(valuesGrouped.after) desc"`,
+        )
         expect(byText).toEqual(expectedValues)
     })
 
@@ -617,10 +730,10 @@ describe(ctx.label, () => {
             return { after: values.after, number: values.location.number }
         }
         ctx.mockNext({ after: 'x', number: 7 })
-        const row = await ctx.conn.selectFrom(aliased)
-            .select(fromInstance(aliased))
-            .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?)) select v.after as after, v.\`location.number\` as number from valuesGrouped as v"`)
+        const row = await ctx.conn.selectFrom(aliased).select(fromInstance(aliased)).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?)) select v.after as after, v.\`location.number\` as number from valuesGrouped as v"`,
+        )
         expect(row).toEqual({ after: 'x', number: 7 })
         assertType<Exact<typeof row, { after: string; number: number }>>()
     })
@@ -633,10 +746,10 @@ describe(ctx.label, () => {
             return { after: refValues.after, number: refValues.location.number }
         }
         ctx.mockNext({ after: 'x', number: 7 })
-        const row = await ctx.conn.selectFrom(aliased)
-            .select(fromInstance(aliased))
-            .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?)) select v.after as after, v.\`location.number\` as number from valuesGrouped as v"`)
+        const row = await ctx.conn.selectFrom(aliased).select(fromInstance(aliased)).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?)) select v.after as after, v.\`location.number\` as number from valuesGrouped as v"`,
+        )
         expect(row).toEqual({ after: 'x', number: 7 })
         assertType<Exact<typeof row, { after: string; number: number }>>()
     })
@@ -651,12 +764,16 @@ describe(ctx.label, () => {
         const columns = columnsOf(joined)
         const expected = { id: 1, values: { id: 1, location: { projectId: 10, number: 20 } } }
         ctx.mockNext({ id: 1, 'values.id': 1, 'values.location.projectId': 10, 'values.location.number': 20 })
-        const row = await ctx.conn.selectFrom(tGrouped)
-            .leftJoin(joined).on(columns.id.equals(tGrouped.id))
+        const row = await ctx.conn
+            .selectFrom(tGrouped)
+            .leftJoin(joined)
+            .on(columns.id.equals(tGrouped.id))
             .where(tGrouped.id.equals(1))
             .select({ id: tGrouped.id, values: columns })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?)) select issue.id as id, v.id as \`values.id\`, v.\`location.projectId\` as \`values.location.projectId\`, v.\`location.number\` as \`values.location.number\` from issue left join valuesGrouped as v on v.id = issue.id where issue.id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?)) select issue.id as id, v.id as \`values.id\`, v.\`location.projectId\` as \`values.location.projectId\`, v.\`location.number\` as \`values.location.number\` from issue left join valuesGrouped as v on v.id = issue.id where issue.id = ?"`,
+        )
         expect(row).toEqual(expected)
         assertType<Exact<typeof row, { id: number; values?: { id: number; location?: { projectId: number; number: number } } }>>()
     })
@@ -683,8 +800,23 @@ describe(ctx.label, () => {
     test('names-of-the-columns-are-their-paths', () => {
         const all = extractColumnNamesFrom(tGrouped, ['text'])
         expect(all.sort()).toEqual(['body', 'id', 'location.number', 'location.projectId', 'priority', 'tracking.assigneeId', 'tracking.estimate.hours'])
-        assertType<Exact<typeof all, ('id' | 'location.projectId' | 'location.number' | 'priority' | 'tracking.assigneeId' | 'tracking.estimate.hours' | 'body')[]>>()
-        assertType<Exact<ColumnKeys<TIssueGrouped>, 'id' | 'location.projectId' | 'location.number' | 'text.title' | 'text.status' | 'priority' | 'tracking.assigneeId' | 'tracking.estimate.hours' | 'body'>>()
+        assertType<
+            Exact<typeof all, ('id' | 'location.projectId' | 'location.number' | 'priority' | 'tracking.assigneeId' | 'tracking.estimate.hours' | 'body')[]>
+        >()
+        assertType<
+            Exact<
+                ColumnKeys<TIssueGrouped>,
+                | 'id'
+                | 'location.projectId'
+                | 'location.number'
+                | 'text.title'
+                | 'text.status'
+                | 'priority'
+                | 'tracking.assigneeId'
+                | 'tracking.estimate.hours'
+                | 'body'
+            >
+        >()
 
         const ids = extractIdColumnNamesFrom(tGrouped)
         expect(ids).toEqual(['id'])
@@ -695,7 +827,8 @@ describe(ctx.label, () => {
         expect(shape).toEqual({ text: { title: 'text.title', status: 'text.status' } })
         assertType<Exact<typeof shape, { text: { title: 'text.title'; status: 'text.status' } }>>()
 
-        const query = ctx.conn.update(tGrouped)
+        const query = ctx.conn
+            .update(tGrouped)
             .shapedAs(shape)
             .set({ text: { title: 'Changed' } })
             .where(tGrouped.id.equals(1))
@@ -707,11 +840,31 @@ describe(ctx.label, () => {
         const picked = dynamicPickPaths(available, ['location.number', 'tracking.estimate.hours'], ['id'])
         expect(Object.keys(picked).sort()).toEqual(['id', 'location', 'tracking'])
         expect(Object.keys(picked.location ?? {})).toEqual(['number'])
-        assertType<Exact<DynamicPickPaths<typeof available>, 'id' | 'location' | 'location.projectId' | 'location.number' | 'text' | 'text.title' | 'text.status' | 'priority' | 'tracking' | 'tracking.assigneeId' | 'tracking.estimate' | 'tracking.estimate.hours' | 'body'>>()
+        assertType<
+            Exact<
+                DynamicPickPaths<typeof available>,
+                | 'id'
+                | 'location'
+                | 'location.projectId'
+                | 'location.number'
+                | 'text'
+                | 'text.title'
+                | 'text.status'
+                | 'priority'
+                | 'tracking'
+                | 'tracking.assigneeId'
+                | 'tracking.estimate'
+                | 'tracking.estimate.hours'
+                | 'body'
+            >
+        >()
     })
 
     test('extract-from-an-object-with-anything-else', () => {
-        interface Cycle { value: number; me?: Cycle }
+        interface Cycle {
+            value: number
+            me?: Cycle
+        }
         const self: Cycle = { value: 1 }
         self.me = self
         const bag = {

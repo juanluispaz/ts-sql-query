@@ -26,14 +26,18 @@ import { ctx } from './setup.js'
 void tIssue
 
 // A condition on the issues
-type IssueCondition = ValueSource<SourceOf<typeof tIssue.id>, BooleanType, 'required' | 'optional'> | IfValueSource<SourceOf<typeof tIssue.id>, 'required' | 'optional'>
+type IssueCondition =
+    | ValueSource<SourceOf<typeof tIssue.id>, BooleanType, 'required' | 'optional'>
+    | IfValueSource<SourceOf<typeof tIssue.id>, 'required' | 'optional'>
 // IssueCondition is the type of the conditions of the commented-out uuid test below; the cells where it runs use it for real
 void function (_condition: IssueCondition) {}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — on MariaDB 10.5 and earlier a server-side prepared statement's parameter has the binary character set (COLLATE over it is rejected, an expression over it comes back as bytes), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
     /*
@@ -234,24 +238,21 @@ describe(ctx.label, () => {
         // collate suffix. No email starts with / contains a user's own full name,
         // so both queries match no rows — the assertions pin the emitted SQL.
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
-        await collated.selectFrom(tAppUser)
-            .where(tAppUser.email.startsWithInsensitive(tAppUser.fullName))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat(replace(replace(replace(full_name, '\\\\', '\\\\\\\\'), '%', '\\\\%'), '_', '\\\\_'), '%') collate utf8mb4_general_ci"`)
+        await collated.selectFrom(tAppUser).where(tAppUser.email.startsWithInsensitive(tAppUser.fullName)).select({ id: tAppUser.id }).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from app_user where email like concat(replace(replace(replace(full_name, '\\\\', '\\\\\\\\'), '%', '\\\\%'), '_', '\\\\_'), '%') collate utf8mb4_general_ci"`,
+        )
 
-        await collated.selectFrom(tAppUser)
-            .where(tAppUser.email.containsInsensitive(tAppUser.fullName))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat('%', replace(replace(replace(full_name, '\\\\', '\\\\\\\\'), '%', '\\\\%'), '_', '\\\\_'), '%') collate utf8mb4_general_ci"`)
+        await collated.selectFrom(tAppUser).where(tAppUser.email.containsInsensitive(tAppUser.fullName)).select({ id: tAppUser.id }).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from app_user where email like concat('%', replace(replace(replace(full_name, '\\\\', '\\\\\\\\'), '%', '\\\\%'), '_', '\\\\_'), '%') collate utf8mb4_general_ci"`,
+        )
 
         const empty = ctx.withInsensitiveCollation('')
-        await empty.selectFrom(tAppUser)
-            .where(tAppUser.email.startsWithInsensitive(tAppUser.fullName))
-            .select({ id: tAppUser.id })
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from app_user where email like concat(replace(replace(replace(full_name, '\\\\', '\\\\\\\\'), '%', '\\\\%'), '_', '\\\\_'), '%')"`)
+        await empty.selectFrom(tAppUser).where(tAppUser.email.startsWithInsensitive(tAppUser.fullName)).select({ id: tAppUser.id }).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from app_user where email like concat(replace(replace(replace(full_name, '\\\\', '\\\\\\\\'), '%', '\\\\%'), '_', '\\\\_'), '%')"`,
+        )
     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — on MariaDB 10.5 and earlier a server-side prepared statement's parameter has the binary character set (COLLATE over it is rejected, an expression over it comes back as bytes), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
@@ -363,32 +364,42 @@ describe(ctx.label, () => {
         // collation set to '' it falls back to the plain ordering (no collate).
         // The exact per-dialect emission is pinned by the snapshot below.
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
-        await collated.selectFrom(tOrganization)
+        await collated
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:    tOrganization.id,
-                names: collated.subSelectUsing(tOrganization).from(tProject)
+                id: tOrganization.id,
+                names: collated
+                    .subSelectUsing(tOrganization)
+                    .from(tProject)
                     .where(tProject.organizationId.equals(tOrganization.id))
                     .selectOneColumn(tProject.name)
                     .orderBy('result', 'asc insensitive')
                     .forUseAsInlineAggregatedArrayValue(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(name order by name collate utf8mb4_general_ci asc) from project where organization_id = organization.id) as char) as names from organization where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast((select json_arrayagg(name order by name collate utf8mb4_general_ci asc) from project where organization_id = organization.id) as char) as names from organization where id = ?"`,
+        )
 
         const empty = ctx.withInsensitiveCollation('')
-        await empty.selectFrom(tOrganization)
+        await empty
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:    tOrganization.id,
-                names: empty.subSelectUsing(tOrganization).from(tProject)
+                id: tOrganization.id,
+                names: empty
+                    .subSelectUsing(tOrganization)
+                    .from(tProject)
                     .where(tProject.organizationId.equals(tOrganization.id))
                     .selectOneColumn(tProject.name)
                     .orderBy('result', 'asc insensitive')
                     .forUseAsInlineAggregatedArrayValue(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(name order by name asc) from project where organization_id = organization.id) as char) as names from organization where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast((select json_arrayagg(name order by name asc) from project where organization_id = organization.id) as char) as names from organization where id = ?"`,
+        )
     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — on MariaDB 10.5 and earlier a server-side prepared statement's parameter has the binary character set (COLLATE over it is rejected, an expression over it comes back as bytes), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
@@ -432,18 +443,23 @@ describe(ctx.label, () => {
         // projects by slug: 'mktg-site' (Marketing site), 'tools' (Internal tools).
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
         ctx.mockNext([{ id: 1, names: JSON.stringify(['Marketing site', 'Internal tools']) }])
-        const rows = await collated.selectFrom(tOrganization)
+        const rows = await collated
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:    tOrganization.id,
-                names: collated.subSelectUsing(tOrganization).from(tProject)
+                id: tOrganization.id,
+                names: collated
+                    .subSelectUsing(tOrganization)
+                    .from(tProject)
                     .where(tProject.organizationId.equals(tOrganization.id))
                     .selectOneColumn(tProject.name)
                     .orderBy(tProject.slug, 'insensitive')
                     .forUseAsInlineAggregatedArrayValue(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(name order by slug collate utf8mb4_general_ci) from project where organization_id = organization.id) as char) as names from organization where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast((select json_arrayagg(name order by slug collate utf8mb4_general_ci) from project where organization_id = organization.id) as char) as names from organization where id = ?"`,
+        )
         expect(rows).toEqual([{ id: 1, names: ['Marketing site', 'Internal tools'] }])
     })
 })

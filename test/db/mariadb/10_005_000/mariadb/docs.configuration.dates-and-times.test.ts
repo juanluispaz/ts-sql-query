@@ -11,7 +11,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:dates-and-times/temporal-values-in-a-query', async () => {
         ctx.mockNext([
@@ -21,7 +23,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const releases = await connection.selectFrom(tRelease)
+        const releases = await connection
+            .selectFrom(tRelease)
             .where(tRelease.releasedOn.greaterOrEqual(Temporal.PlainDate.from('2024-02-01')))
             .select({
                 version: tRelease.version,
@@ -33,14 +36,23 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as version, released_on as releasedOn, cutoff_time as cutoffTime, published_at as publishedAt from project_release where released_on >= ? order by releasedOn"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as version, released_on as releasedOn, cutoff_time as cutoffTime, published_at as publishedAt from project_release where released_on >= ? order by releasedOn"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "2024-02-01",
           ]
         `)
-        assertType<Exact<typeof releases, Array<{ version: string; releasedOn: Temporal.PlainDate; cutoffTime: Temporal.PlainTime; publishedAt: Temporal.PlainDateTime }>>>()
-        expect(releases.map(release => [release.version, release.releasedOn.toString(), release.cutoffTime.toString(), release.publishedAt.toString()])).toEqual([
+        assertType<
+            Exact<
+                typeof releases,
+                Array<{ version: string; releasedOn: Temporal.PlainDate; cutoffTime: Temporal.PlainTime; publishedAt: Temporal.PlainDateTime }>
+            >
+        >()
+        expect(
+            releases.map((release) => [release.version, release.releasedOn.toString(), release.cutoffTime.toString(), release.publishedAt.toString()]),
+        ).toEqual([
             ['1.3.0-beta.1', '2024-02-20', '18:30:00', '2024-02-21T10:00:00'],
             ['0.9.0', '2024-03-01', '16:00:00', '2024-03-02T11:00:00'],
         ])
@@ -56,7 +68,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const releases = await connection.selectFrom(tRelease)
+        const releases = await connection
+            .selectFrom(tRelease)
             .select({
                 version: tRelease.version,
                 month: tRelease.releasedOn.month(),
@@ -67,7 +80,9 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as version, month(released_on) as month, weekday(released_on) + 1 as dayOfWeek, hour(published_at) as publishedHour from project_release order by version"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as version, month(released_on) as month, weekday(released_on) + 1 as dayOfWeek, hour(published_at) as publishedHour from project_release order by version"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof releases, Array<{ version: string; month: number; dayOfWeek: number; publishedHour: number }>>>()
         expect([...releases].sort((a, b) => a.month - b.month)).toEqual(expected)
@@ -83,7 +98,8 @@ describe(ctx.label, () => {
 
         // doc-start
         const deadline = tRelease.releasedOn.toPlainDateTime(tRelease.cutoffTime)
-        const late = await connection.selectFrom(tRelease)
+        const late = await connection
+            .selectFrom(tRelease)
             .where(tRelease.publishedAt.greaterThan(deadline))
             .select({
                 version: tRelease.version,
@@ -94,10 +110,12 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as version, timestamp(released_on, cutoff_time) as deadline, date(published_at) as publishedOn from project_release where published_at > timestamp(released_on, cutoff_time) order by deadline"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as version, timestamp(released_on, cutoff_time) as deadline, date(published_at) as publishedOn from project_release where published_at > timestamp(released_on, cutoff_time) order by deadline"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof late, Array<{ version: string; deadline: Temporal.PlainDateTime; publishedOn: Temporal.PlainDate }>>>()
-        expect(late.map(release => [release.version, release.deadline.toString(), release.publishedOn.toString()])).toEqual([
+        expect(late.map((release) => [release.version, release.deadline.toString(), release.publishedOn.toString()])).toEqual([
             ['1.2.0', '2024-01-15T17:00:00', '2024-01-16'],
             ['1.3.0-beta.1', '2024-02-20T18:30:00', '2024-02-21'],
             ['0.9.0', '2024-03-01T16:00:00', '2024-03-02'],
@@ -109,7 +127,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const { today, now } = await connection.selectFromNoTable()
+        const { today, now } = await connection
+            .selectFromNoTable()
             .select({
                 today: connection.currentPlainDate(),
                 now: connection.currentPlainDateTime(),
@@ -133,7 +152,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const deployments = await connection.selectFrom(tRelease)
+        const deployments = await connection
+            .selectFrom(tRelease)
             .where(tRelease.deployedAt.greaterOrEqual(Temporal.Instant.from('2024-01-16T10:30:15+01:00')))
             .select({
                 version: tRelease.version,
@@ -143,14 +163,16 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as version, deployed_at as deployedAt from project_release where deployed_at >= ? order by deployedAt"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as version, deployed_at as deployedAt from project_release where deployed_at >= ? order by deployedAt"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "2024-01-16T09:30:15Z",
           ]
         `)
         assertType<Exact<typeof deployments, Array<{ version: string; deployedAt?: Temporal.Instant }>>>()
-        expect(deployments.map(release => [release.version, release.deployedAt?.toString()])).toEqual([
+        expect(deployments.map((release) => [release.version, release.deployedAt?.toString()])).toEqual([
             ['1.2.0', '2024-01-16T09:30:15.123456Z'],
             ['0.9.0', '2024-03-02T11:05:00Z'],
         ])
@@ -164,7 +186,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const deployments = await connection.selectFrom(tRelease)
+        const deployments = await connection
+            .selectFrom(tRelease)
             .where(tRelease.deployedAt.isNotNull())
             .select({
                 version: tRelease.version,
@@ -176,25 +199,26 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as version, date(deployed_at) as deployedOn, floor(timestampdiff(microsecond, '1970-01-01 00:00:00', deployed_at) / 1000) as deployedMs, published_at as published from project_release where deployed_at is not null order by version"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as version, date(deployed_at) as deployedOn, floor(timestampdiff(microsecond, '1970-01-01 00:00:00', deployed_at) / 1000) as deployedMs, published_at as published from project_release where deployed_at is not null order by version"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof deployments, Array<{ version: string; deployedOn?: Temporal.PlainDate; deployedMs?: number; published: Temporal.Instant }>>>()
         const first = Temporal.Instant.from('2024-03-02T11:05:00Z')
         const second = Temporal.Instant.from('2024-01-16T09:30:15.123456Z')
-        expect(deployments.map(release => [release.version, release.deployedOn?.toString(), release.deployedMs, release.published.toString()])).toEqual([
+        expect(deployments.map((release) => [release.version, release.deployedOn?.toString(), release.deployedMs, release.published.toString()])).toEqual([
             ['0.9.0', first.toZonedDateTimeISO('UTC').toPlainDate().toString(), first.epochMilliseconds, '2024-03-02T11:00:00Z'],
             ['1.2.0', second.toZonedDateTimeISO('UTC').toPlainDate().toString(), second.epochMilliseconds, '2024-01-16T09:00:00Z'],
         ])
     })
 
     test('docs:dates-and-times/the-instant-of-its-epoch', async () => {
-        ctx.mockNext([
-            { version: '1.2.0', deployedAt: '2024-01-16 09:30:15.123456+00', sameInstant: '2024-01-16 09:30:15.123' },
-        ])
+        ctx.mockNext([{ version: '1.2.0', deployedAt: '2024-01-16 09:30:15.123456+00', sameInstant: '2024-01-16 09:30:15.123' }])
         const connection = ctx.conn
 
         // doc-start
-        const deployedBefore = await connection.selectFrom(tRelease)
+        const deployedBefore = await connection
+            .selectFrom(tRelease)
             .where(tRelease.deployedAt.lessThan(connection.instantFromEpochMilliseconds(1705400000000)))
             .select({
                 version: tRelease.version,
@@ -205,7 +229,9 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as version, deployed_at as deployedAt, date_add(date_add(date '1970-01-01', interval (floor(timestampdiff(microsecond, '1970-01-01 00:00:00', deployed_at) / 1000) - ((floor(timestampdiff(microsecond, '1970-01-01 00:00:00', deployed_at) / 1000) % 86400000 + 86400000) % 86400000)) div 86400000 day), interval (((floor(timestampdiff(microsecond, '1970-01-01 00:00:00', deployed_at) / 1000) % 86400000 + 86400000) % 86400000) * 1000000) div 1000 microsecond) as sameInstant from project_release where deployed_at < ? order by version"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as version, deployed_at as deployedAt, date_add(date_add(date '1970-01-01', interval (floor(timestampdiff(microsecond, '1970-01-01 00:00:00', deployed_at) / 1000) - ((floor(timestampdiff(microsecond, '1970-01-01 00:00:00', deployed_at) / 1000) % 86400000 + 86400000) % 86400000)) div 86400000 day), interval (((floor(timestampdiff(microsecond, '1970-01-01 00:00:00', deployed_at) / 1000) % 86400000 + 86400000) % 86400000) * 1000000) div 1000 microsecond) as sameInstant from project_release where deployed_at < ? order by version"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "2024-01-16T10:13:20Z",
@@ -213,7 +239,7 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof deployedBefore, Array<{ version: string; deployedAt?: Temporal.Instant; sameInstant?: Temporal.Instant }>>>()
         const deployed = Temporal.Instant.from('2024-01-16T09:30:15.123456Z')
-        expect(deployedBefore.map(release => [release.version, release.deployedAt?.toString(), release.sameInstant?.toString()])).toEqual([
+        expect(deployedBefore.map((release) => [release.version, release.deployedAt?.toString(), release.sameInstant?.toString()])).toEqual([
             ['1.2.0', deployed.toString(), Temporal.Instant.fromEpochMilliseconds(deployed.epochMilliseconds).toString()],
         ])
     })
@@ -295,7 +321,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const deployments = await connection.selectFrom(tRelease)
+        const deployments = await connection
+            .selectFrom(tRelease)
             .where(tRelease.deployedAt.isNotNull())
             .select({
                 version: tRelease.version,
@@ -307,26 +334,34 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as version, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(-timestampdiff(microsecond, deployed_at, published_at) as decimal(65)) * 1000, 'hour') as afterPublishing, date_add(date(deployed_at), interval (floor(time_to_sec(deployed_at)) * 1000000 + microsecond(deployed_at)) div 3600000000 * 3600000000 microsecond) as hour, date_add(date_add(date(deployed_at), interval ((floor(time_to_sec(deployed_at)) * 1000000 + microsecond(deployed_at)) + 3599999999) div 3600000000 * 3600000000 microsecond), interval ? microsecond) as reviewBy from project_release where deployed_at is not null order by version"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as version, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(-timestampdiff(microsecond, deployed_at, published_at) as decimal(65)) * 1000, 'hour') as afterPublishing, date_add(date(deployed_at), interval (floor(time_to_sec(deployed_at)) * 1000000 + microsecond(deployed_at)) div 3600000000 * 3600000000 microsecond) as hour, date_add(date_add(date(deployed_at), interval ((floor(time_to_sec(deployed_at)) * 1000000 + microsecond(deployed_at)) + 3599999999) div 3600000000 * 3600000000 microsecond), interval ? microsecond) as reviewBy from project_release where deployed_at is not null order by version"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             172800000000n,
           ]
         `)
-        assertType<Exact<typeof deployments, Array<{ version: string; afterPublishing?: Temporal.Duration; hour?: Temporal.Instant; reviewBy?: Temporal.Instant }>>>()
+        assertType<
+            Exact<typeof deployments, Array<{ version: string; afterPublishing?: Temporal.Duration; hour?: Temporal.Instant; reviewBy?: Temporal.Instant }>>
+        >()
         const deployed = [Temporal.Instant.from('2024-03-02T11:05:00Z'), Temporal.Instant.from('2024-01-16T09:30:15.123456Z')]
         const published = [Temporal.Instant.from('2024-03-02T11:00:00Z'), Temporal.Instant.from('2024-01-16T09:00:00Z')]
-        expect(deployments.map((release, i) => [
-            release.version,
-            Temporal.Duration.compare(release.afterPublishing!, deployed[i]!.since(published[i]!, { largestUnit: 'hour' })),
-            release.hour?.toString(),
-            release.reviewBy?.toString(),
-        ])).toEqual([0, 1].map(i => [
-            ['0.9.0', '1.2.0'][i],
-            0,
-            deployed[i]!.round({ smallestUnit: 'hour', roundingMode: 'floor' }).toString(),
-            deployed[i]!.round({ smallestUnit: 'hour', roundingMode: 'ceil' }).add({ hours: 48 }).toString(),
-        ]))
+        expect(
+            deployments.map((release, i) => [
+                release.version,
+                Temporal.Duration.compare(release.afterPublishing!, deployed[i]!.since(published[i]!, { largestUnit: 'hour' })),
+                release.hour?.toString(),
+                release.reviewBy?.toString(),
+            ]),
+        ).toEqual(
+            [0, 1].map((i) => [
+                ['0.9.0', '1.2.0'][i],
+                0,
+                deployed[i]!.round({ smallestUnit: 'hour', roundingMode: 'floor' }).toString(),
+                deployed[i]!.round({ smallestUnit: 'hour', roundingMode: 'ceil' }).add({ hours: 48 }).toString(),
+            ]),
+        )
     })
 
     test('docs:dates-and-times/the-current-instant', async () => {
@@ -334,9 +369,7 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const now = await connection.selectFromNoTable()
-            .selectOneColumn(connection.currentInstant())
-            .executeSelectOne()
+        const now = await connection.selectFromNoTable().selectOneColumn(connection.currentInstant()).executeSelectOne()
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select utc_timestamp(6) as result"`)
@@ -354,7 +387,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const rollouts = await connection.selectFrom(tRelease)
+        const rollouts = await connection
+            .selectFrom(tRelease)
             .select({
                 version: tRelease.version,
                 rolloutTime: tRelease.rolloutTime,
@@ -366,7 +400,7 @@ describe(ctx.label, () => {
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as version, rollout_time as rolloutTime from project_release order by version"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rollouts, Array<{ version: string; rolloutTime?: Temporal.Duration }>>>()
-        expect(rollouts.map(release => [release.version, release.rolloutTime?.toString()])).toEqual([
+        expect(rollouts.map((release) => [release.version, release.rolloutTime?.toString()])).toEqual([
             ['0.9.0', 'P2D'],
             ['1.2.0', 'P1DT12H'],
             ['1.3.0-beta.1', 'PT45M'],
@@ -378,7 +412,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const quick = await connection.selectFrom(tRelease)
+        const quick = await connection
+            .selectFrom(tRelease)
             .where(tRelease.rolloutTime.equals(Temporal.Duration.from({ minutes: 45 })))
             .select({ version: tRelease.version })
             .executeSelectMany()
@@ -403,7 +438,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const releases = await connection.selectFrom(tRelease)
+        const releases = await connection
+            .selectFrom(tRelease)
             .select({
                 version: tRelease.version,
                 days: tRelease.rolloutTime.days(),
@@ -416,10 +452,14 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as version, tsq_duration_part(rollout_time, 'days') as days, tsq_duration_part(rollout_time, 'hours') as hours, tsq_duration_part(rollout_time, 'minutes') as minutes, tsq_duration_part(rollout_time, 'sign') as sign, case when substr(rollout_time, 1, 1) = '-' then substr(rollout_time, 2) when tsq_duration_part(rollout_time, 'sign') = 0 then rollout_time when substr(rollout_time, 1, 1) = '+' then concat('-', substr(rollout_time, 2)) else concat('-', rollout_time) end as back from project_release order by version"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as version, tsq_duration_part(rollout_time, 'days') as days, tsq_duration_part(rollout_time, 'hours') as hours, tsq_duration_part(rollout_time, 'minutes') as minutes, tsq_duration_part(rollout_time, 'sign') as sign, case when substr(rollout_time, 1, 1) = '-' then substr(rollout_time, 2) when tsq_duration_part(rollout_time, 'sign') = 0 then rollout_time when substr(rollout_time, 1, 1) = '+' then concat('-', substr(rollout_time, 2)) else concat('-', rollout_time) end as back from project_release order by version"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof releases, Array<{ version: string; days?: number; hours?: number; minutes?: number; sign?: number; back?: Temporal.Duration }>>>()
-        expect(releases.map(release => [release.version, release.days, release.hours, release.minutes, release.sign, release.back?.toString()])).toEqual([
+        assertType<
+            Exact<typeof releases, Array<{ version: string; days?: number; hours?: number; minutes?: number; sign?: number; back?: Temporal.Duration }>>
+        >()
+        expect(releases.map((release) => [release.version, release.days, release.hours, release.minutes, release.sign, release.back?.toString()])).toEqual([
             ['0.9.0', 2, 0, 0, 1, '-P2D'],
             ['1.2.0', 1, 12, 0, 1, '-P1DT12H'],
             ['1.3.0-beta.1', 0, 0, 45, 1, '-PT45M'],
@@ -435,7 +475,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const releases = await connection.selectFrom(tRelease)
+        const releases = await connection
+            .selectFrom(tRelease)
             .select({
                 version: tRelease.version,
                 supportEndsOn: tRelease.releasedOn.add({ months: 18 }),
@@ -445,14 +486,16 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as version, date_add(released_on, interval ? month) as supportEndsOn, date_add(date_add(date_add(published_at, interval tsq_duration_part(rollout_time, 'M') month), interval tsq_duration_part(rollout_time, 'D') day), interval (tsq_duration_part(rollout_time, 'S') * 1000000 + tsq_duration_part(rollout_time, 'N') div 1000) microsecond) as rolloutEndedAt from project_release order by version"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as version, date_add(released_on, interval ? month) as supportEndsOn, date_add(date_add(date_add(published_at, interval tsq_duration_part(rollout_time, 'M') month), interval tsq_duration_part(rollout_time, 'D') day), interval (tsq_duration_part(rollout_time, 'S') * 1000000 + tsq_duration_part(rollout_time, 'N') div 1000) microsecond) as rolloutEndedAt from project_release order by version"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "18",
           ]
         `)
         assertType<Exact<typeof releases, Array<{ version: string; supportEndsOn: Temporal.PlainDate; rolloutEndedAt?: Temporal.PlainDateTime }>>>()
-        expect(releases.map(release => [release.version, release.supportEndsOn.toString(), release.rolloutEndedAt?.toString()])).toEqual([
+        expect(releases.map((release) => [release.version, release.supportEndsOn.toString(), release.rolloutEndedAt?.toString()])).toEqual([
             ['0.9.0', '2025-09-01', '2024-03-04T11:00:00'],
             ['1.2.0', '2025-07-15', '2024-01-17T21:00:00'],
             ['1.3.0-beta.1', '2025-08-20', '2024-02-21T10:45:00'],
@@ -468,7 +511,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const releases = await connection.selectFrom(tRelease)
+        const releases = await connection
+            .selectFrom(tRelease)
             .select({
                 version: tRelease.version,
                 support: connection.duration({ months: tRelease.supportMonths }),
@@ -477,10 +521,17 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as version, tsq_duration_text(0, support_months, 0, 0, 0, 0, 0, 'second') as support from project_release order by version"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as version, tsq_duration_text(0, support_months, 0, 0, 0, 0, 0, 'second') as support from project_release order by version"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof releases, Array<{ version: string; support?: Temporal.Duration }>>>()
-        expect(releases.map(release => [release.version, release.support && Temporal.Duration.compare(release.support, { months: release.version === '1.2.0' ? 18 : 3 }, { relativeTo: '2024-01-01' })])).toEqual([
+        expect(
+            releases.map((release) => [
+                release.version,
+                release.support && Temporal.Duration.compare(release.support, { months: release.version === '1.2.0' ? 18 : 3 }, { relativeTo: '2024-01-01' }),
+            ]),
+        ).toEqual([
             ['0.9.0', undefined],
             ['1.2.0', 0],
             ['1.3.0-beta.1', 0],
@@ -496,7 +547,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const releases = await connection.selectFrom(tRelease)
+        const releases = await connection
+            .selectFrom(tRelease)
             .select({
                 version: tRelease.version,
                 supportMonths: tRelease.supportMonths,
@@ -506,10 +558,12 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as version, support_months as supportMonths, date_add(released_on, interval support_months month) as supportEndsOn from project_release order by version"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as version, support_months as supportMonths, date_add(released_on, interval support_months month) as supportEndsOn from project_release order by version"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof releases, Array<{ version: string; supportMonths?: number; supportEndsOn?: Temporal.PlainDate }>>>()
-        expect(releases.map(release => [release.version, release.supportMonths, release.supportEndsOn?.toString()])).toEqual([
+        expect(releases.map((release) => [release.version, release.supportMonths, release.supportEndsOn?.toString()])).toEqual([
             ['0.9.0', undefined, undefined],
             ['1.2.0', 18, '2025-07-15'],
             ['1.3.0-beta.1', 3, '2024-05-20'],
@@ -525,7 +579,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const releases = await connection.selectFrom(tRelease)
+        const releases = await connection
+            .selectFrom(tRelease)
             .select({
                 version: tRelease.version,
                 toPublication: tRelease.releasedOn.until(tRelease.publishedAt.toPlainDate()),
@@ -536,7 +591,9 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as version, tsq_duration_text(0, 0, 0, datediff(date(published_at), released_on), 0, 0, 0, 'day') as toPublication, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(-timestampdiff(microsecond, published_at, timestamp(released_on)) as decimal(65)) * 1000, 'hour') as publishedAfter, tsq_duration_round(cast(year(released_on) as signed), cast(month(released_on) as signed), cast(dayofmonth(released_on) as signed), 0, ?, ?, ?, 0, 'month', 'day', 1, 'trunc', 1) as untilEndOfJune from project_release order by version"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as version, tsq_duration_text(0, 0, 0, datediff(date(published_at), released_on), 0, 0, 0, 'day') as toPublication, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(-timestampdiff(microsecond, published_at, timestamp(released_on)) as decimal(65)) * 1000, 'hour') as publishedAfter, tsq_duration_round(cast(year(released_on) as signed), cast(month(released_on) as signed), cast(dayofmonth(released_on) as signed), 0, ?, ?, ?, 0, 'month', 'day', 1, 'trunc', 1) as untilEndOfJune from project_release order by version"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "2024",
@@ -544,8 +601,20 @@ describe(ctx.label, () => {
             "30",
           ]
         `)
-        assertType<Exact<typeof releases, Array<{ version: string; toPublication: Temporal.Duration; publishedAfter: Temporal.Duration; untilEndOfJune: Temporal.Duration }>>>()
-        expect(releases.map(release => [release.version, release.toPublication.toString(), release.publishedAfter.toString(), release.untilEndOfJune.toString()])).toEqual([
+        assertType<
+            Exact<
+                typeof releases,
+                Array<{ version: string; toPublication: Temporal.Duration; publishedAfter: Temporal.Duration; untilEndOfJune: Temporal.Duration }>
+            >
+        >()
+        expect(
+            releases.map((release) => [
+                release.version,
+                release.toPublication.toString(),
+                release.publishedAfter.toString(),
+                release.untilEndOfJune.toString(),
+            ]),
+        ).toEqual([
             ['0.9.0', 'P1D', 'PT35H', 'P3M29D'],
             ['1.2.0', 'P1D', 'PT33H', 'P5M15D'],
             ['1.3.0-beta.1', 'P1D', 'PT34H', 'P4M10D'],
@@ -561,7 +630,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const releases = await connection.selectFrom(tRelease)
+        const releases = await connection
+            .selectFrom(tRelease)
             .select({
                 version: tRelease.version,
                 hours: tRelease.rolloutTime.total('hours'),
@@ -572,10 +642,12 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as version, tsq_duration_total(tsq_duration_part(rollout_time, 'M'), tsq_duration_part(rollout_time, 'weeks'), tsq_duration_part(rollout_time, 'days'), tsq_duration_part(rollout_time, 'S'), tsq_duration_part(rollout_time, 'N'), 0, 0, 0, 'hour') as hours, tsq_duration_total(tsq_duration_part(rollout_time, 'M'), tsq_duration_part(rollout_time, 'weeks'), tsq_duration_part(rollout_time, 'days'), tsq_duration_part(rollout_time, 'S'), tsq_duration_part(rollout_time, 'N'), cast(year(released_on) as signed), cast(month(released_on) as signed), cast(dayofmonth(released_on) as signed), 'month') as months, tsq_duration_total(0, 0, 0, -timestampdiff(microsecond, published_at, timestamp(released_on)) div 1000000, (-timestampdiff(microsecond, published_at, timestamp(released_on)) % 1000000) * 1000, 0, 0, 0, 'day') as daysToPublication from project_release order by version"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as version, tsq_duration_total(tsq_duration_part(rollout_time, 'M'), tsq_duration_part(rollout_time, 'weeks'), tsq_duration_part(rollout_time, 'days'), tsq_duration_part(rollout_time, 'S'), tsq_duration_part(rollout_time, 'N'), 0, 0, 0, 'hour') as hours, tsq_duration_total(tsq_duration_part(rollout_time, 'M'), tsq_duration_part(rollout_time, 'weeks'), tsq_duration_part(rollout_time, 'days'), tsq_duration_part(rollout_time, 'S'), tsq_duration_part(rollout_time, 'N'), cast(year(released_on) as signed), cast(month(released_on) as signed), cast(dayofmonth(released_on) as signed), 'month') as months, tsq_duration_total(0, 0, 0, -timestampdiff(microsecond, published_at, timestamp(released_on)) div 1000000, (-timestampdiff(microsecond, published_at, timestamp(released_on)) % 1000000) * 1000, 0, 0, 0, 'day') as daysToPublication from project_release order by version"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof releases, Array<{ version: string; hours?: number; months?: number; daysToPublication: number }>>>()
-        expect(releases.map(release => [release.version, release.hours, release.months, release.daysToPublication])).toEqual([
+        expect(releases.map((release) => [release.version, release.hours, release.months, release.daysToPublication])).toEqual([
             ['0.9.0', 48, 0.06451612903225806, 1.4583333333333333],
             ['1.2.0', 36, 0.04838709677419355, 1.375],
             ['1.3.0-beta.1', 0.75, 0.0010775862068965517, 1.4166666666666667],
@@ -591,7 +663,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const releases = await connection.selectFrom(tRelease)
+        const releases = await connection
+            .selectFrom(tRelease)
             .select({
                 version: tRelease.version,
                 withMargin: tRelease.rolloutTime.add({ hours: 12 }),
@@ -601,10 +674,12 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as version, tsq_duration_add(tsq_duration_part(rollout_time, 'largest'), tsq_duration_part(rollout_time, 'days'), tsq_duration_part(rollout_time, 'S'), tsq_duration_part(rollout_time, 'N'), 4, 0, 43200, 0, 1) as withMargin, tsq_duration_add(tsq_duration_part(rollout_time, 'largest'), tsq_duration_part(rollout_time, 'days'), tsq_duration_part(rollout_time, 'S'), tsq_duration_part(rollout_time, 'N'), 5, 0, 900, 0, -1) as shorter from project_release order by version"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as version, tsq_duration_add(tsq_duration_part(rollout_time, 'largest'), tsq_duration_part(rollout_time, 'days'), tsq_duration_part(rollout_time, 'S'), tsq_duration_part(rollout_time, 'N'), 4, 0, 43200, 0, 1) as withMargin, tsq_duration_add(tsq_duration_part(rollout_time, 'largest'), tsq_duration_part(rollout_time, 'days'), tsq_duration_part(rollout_time, 'S'), tsq_duration_part(rollout_time, 'N'), 5, 0, 900, 0, -1) as shorter from project_release order by version"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof releases, Array<{ version: string; withMargin?: Temporal.Duration; shorter?: Temporal.Duration }>>>()
-        expect(releases.map(release => [release.version, release.withMargin?.toString(), release.shorter?.toString()])).toEqual([
+        expect(releases.map((release) => [release.version, release.withMargin?.toString(), release.shorter?.toString()])).toEqual([
             ['0.9.0', 'P2DT12H', 'P1DT23H45M'],
             ['1.2.0', 'P2D', 'P1DT11H45M'],
             ['1.3.0-beta.1', 'PT12H45M', 'PT30M'],
@@ -620,7 +695,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const releases = await connection.selectFrom(tRelease)
+        const releases = await connection
+            .selectFrom(tRelease)
             .select({
                 version: tRelease.version,
                 monthOfRelease: tRelease.releasedOn.with({ day: 1 }),
@@ -630,10 +706,12 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as version, date_add(date_add(makedate(year(released_on), 1), interval month(released_on) - 1 month), interval 1 - 1 day) as monthOfRelease, sec_to_time(mod((2 * (floor(time_to_sec(cutoff_time)) * 1000000 + microsecond(cutoff_time)) + 21600000000) div 43200000000 * 21600000000, 86400000000) * 0.000001) as cutoffSlot from project_release order by version"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as version, date_add(date_add(makedate(year(released_on), 1), interval month(released_on) - 1 month), interval 1 - 1 day) as monthOfRelease, sec_to_time(mod((2 * (floor(time_to_sec(cutoff_time)) * 1000000 + microsecond(cutoff_time)) + 21600000000) div 43200000000 * 21600000000, 86400000000) * 0.000001) as cutoffSlot from project_release order by version"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof releases, Array<{ version: string; monthOfRelease: Temporal.PlainDate; cutoffSlot: Temporal.PlainTime }>>>()
-        expect(releases.map(release => [release.version, release.monthOfRelease.toString(), release.cutoffSlot.toString()])).toEqual([
+        expect(releases.map((release) => [release.version, release.monthOfRelease.toString(), release.cutoffSlot.toString()])).toEqual([
             ['0.9.0', '2024-03-01', '18:00:00'],
             ['1.2.0', '2024-01-01', '18:00:00'],
             ['1.3.0-beta.1', '2024-02-01', '18:00:00'],

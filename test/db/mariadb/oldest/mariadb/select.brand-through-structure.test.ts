@@ -8,16 +8,15 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import {
-    tIssue, tProject, tProjectRelease, tIssueWorklog, vReleaseOverview,
-    type ReleaseChannel, type WorklogActivity,
-} from '../../domain/connection.js'
+import { tIssue, tProject, tProjectRelease, tIssueWorklog, vReleaseOverview, type ReleaseChannel, type WorklogActivity } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('table-left-join-preserves-own-comparable-and-own-brand', async () => {
         // `tProjectRelease.forUseInLeftJoin()` widens its required columns to
@@ -27,17 +26,21 @@ describe(ctx.label, () => {
         const tRelLeft = tProjectRelease.forUseInLeftJoin()
         const expected = { pid: 1, version: '1.2.0', channel: 'stable' as ReleaseChannel }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProject)
-            .leftJoin(tRelLeft).on(tRelLeft.projectId.equals(tProject.id).and(tRelLeft.channel.equals('stable')))
+        const row = await ctx.conn
+            .selectFrom(tProject)
+            .leftJoin(tRelLeft)
+            .on(tRelLeft.projectId.equals(tProject.id).and(tRelLeft.channel.equals('stable')))
             .where(tProject.id.equals(1))
             .select({
-                pid:     tProject.id,
+                pid: tProject.id,
                 version: tRelLeft.version,
                 channel: tRelLeft.channel,
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, project_release.version as version, project_release.channel as channel from project left join project_release on project_release.project_id = project.id and project_release.channel = ? where project.id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as pid, project_release.version as version, project_release.channel as channel from project left join project_release on project_release.project_id = project.id and project_release.channel = ? where project.id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "stable",
@@ -55,16 +58,20 @@ describe(ctx.label, () => {
         const tWlLeft = tIssueWorklog.forUseInLeftJoin()
         const expected = { iid: 2, activity: 'review' as WorklogActivity }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssue)
-            .leftJoin(tWlLeft).on(tWlLeft.issueId.equals(tIssue.id))
+        const row = await ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(tWlLeft)
+            .on(tWlLeft.issueId.equals(tIssue.id))
             .where(tIssue.id.equals(2))
             .select({
-                iid:      tIssue.id,
+                iid: tIssue.id,
                 activity: tWlLeft.activity,
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as iid, issue_worklog.activity as activity from issue left join issue_worklog on issue_worklog.issue_id = issue.id where issue.id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as iid, issue_worklog.activity as activity from issue left join issue_worklog on issue_worklog.issue_id = issue.id where issue.id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -146,15 +153,13 @@ describe(ctx.label, () => {
         // project 2 -> {canary}; union -> 3 rows ordered by channel.
         const expected = [{ channel: 'beta' as ReleaseChannel }, { channel: 'canary' as ReleaseChannel }, { channel: 'stable' as ReleaseChannel }]
         ctx.mockNext(expected)
-        const p1 = ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.projectId.equals(1))
-            .select({ channel: tProjectRelease.channel })
-        const p2 = ctx.conn.selectFrom(tProjectRelease)
-            .where(tProjectRelease.projectId.equals(2))
-            .select({ channel: tProjectRelease.channel })
+        const p1 = ctx.conn.selectFrom(tProjectRelease).where(tProjectRelease.projectId.equals(1)).select({ channel: tProjectRelease.channel })
+        const p2 = ctx.conn.selectFrom(tProjectRelease).where(tProjectRelease.projectId.equals(2)).select({ channel: tProjectRelease.channel })
         const rows = await p1.union(p2).orderBy('channel').executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select channel as channel from project_release where project_id = ? union select channel as channel from project_release where project_id = ? order by channel"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select channel as channel from project_release where project_id = ? union select channel as channel from project_release where project_id = ? order by channel"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -175,15 +180,15 @@ describe(ctx.label, () => {
             { rid: 3, channel: 'canary' as ReleaseChannel },
         ]
         ctx.mockNext(expected)
-        const releaseCte = ctx.conn.selectFrom(tProjectRelease)
+        const releaseCte = ctx.conn
+            .selectFrom(tProjectRelease)
             .select({ rid: tProjectRelease.id, channel: tProjectRelease.channel })
             .forUseInQueryAs('release_cte')
-        const rows = await ctx.conn.selectFrom(releaseCte)
-            .select({ rid: releaseCte.rid, channel: releaseCte.channel })
-            .orderBy('rid')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(releaseCte).select({ rid: releaseCte.rid, channel: releaseCte.channel }).orderBy('rid').executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with release_cte as (select id as rid, channel as channel from project_release) select rid as rid, channel as channel from release_cte order by rid"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with release_cte as (select id as rid, channel as channel from project_release) select rid as rid, channel as channel from release_cte order by rid"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ rid: number; channel: ReleaseChannel }>>>()
         expect(rows).toEqual(expected)
@@ -198,17 +203,21 @@ describe(ctx.label, () => {
         const vRelLeft = vReleaseOverview.forUseInLeftJoin()
         const expected = { pid: 1, version: '1.3.0-beta.1', versionUpper: '1.3.0-BETA.1' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProject)
-            .leftJoin(vRelLeft).on(vRelLeft.projectId.equals(tProject.id).and(vRelLeft.version.equals('1.3.0-beta.1')))
+        const row = await ctx.conn
+            .selectFrom(tProject)
+            .leftJoin(vRelLeft)
+            .on(vRelLeft.projectId.equals(tProject.id).and(vRelLeft.version.equals('1.3.0-beta.1')))
             .where(tProject.id.equals(1))
             .select({
-                pid:          tProject.id,
-                version:      vRelLeft.version,
+                pid: tProject.id,
+                version: vRelLeft.version,
                 versionUpper: vRelLeft.versionUpper,
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, release_overview.version as version, upper(release_overview.version) as versionUpper from project left join release_overview on release_overview.project_id = project.id and release_overview.version = ? where project.id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as pid, release_overview.version as version, upper(release_overview.version) as versionUpper from project left join release_overview on release_overview.project_id = project.id and release_overview.version = ? where project.id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "1.3.0-beta.1",
@@ -229,16 +238,22 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const expected = [{ id: 1, channel: 'stable' as ReleaseChannel }]
         ctx.mockNext(expected)
-        const rows = await connection.selectFrom(tProjectRelease)
+        const rows = await connection
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, channel: tProjectRelease.channel })
             .recursiveUnionAll((parent) =>
-                connection.selectFrom(tProjectRelease)
-                    .join(parent).on(tProjectRelease.id.equals(parent.id.add(1000)))
-                    .select({ id: tProjectRelease.id, channel: tProjectRelease.channel }))
+                connection
+                    .selectFrom(tProjectRelease)
+                    .join(parent)
+                    .on(tProjectRelease.id.equals(parent.id.add(1000)))
+                    .select({ id: tProjectRelease.id, channel: tProjectRelease.channel }),
+            )
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (select id as id, channel as channel from project_release where id = ? union all select project_release.id as id, project_release.channel as channel from project_release join recursive_select_1 on project_release.id = (recursive_select_1.id + ?)) select id as id, channel as channel from recursive_select_1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with recursive recursive_select_1 as (select id as id, channel as channel from project_release where id = ? union all select project_release.id as id, project_release.channel as channel from project_release join recursive_select_1 on project_release.id = (recursive_select_1.id + ?)) select id as id, channel as channel from recursive_select_1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -257,16 +272,22 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const expected = [{ id: 1, activity: 'coding' as WorklogActivity }]
         ctx.mockNext(expected)
-        const rows = await connection.selectFrom(tIssueWorklog)
+        const rows = await connection
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({ id: tIssueWorklog.id, activity: tIssueWorklog.activity })
             .recursiveUnionAll((parent) =>
-                connection.selectFrom(tIssueWorklog)
-                    .join(parent).on(tIssueWorklog.id.equals(parent.id.add(1000)))
-                    .select({ id: tIssueWorklog.id, activity: tIssueWorklog.activity }))
+                connection
+                    .selectFrom(tIssueWorklog)
+                    .join(parent)
+                    .on(tIssueWorklog.id.equals(parent.id.add(1000)))
+                    .select({ id: tIssueWorklog.id, activity: tIssueWorklog.activity }),
+            )
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (select id as id, activity as activity from issue_worklog where id = ? union all select issue_worklog.id as id, issue_worklog.activity as activity from issue_worklog join recursive_select_1 on issue_worklog.id = (recursive_select_1.id + ?)) select id as id, activity as activity from recursive_select_1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with recursive recursive_select_1 as (select id as id, activity as activity from issue_worklog where id = ? union all select issue_worklog.id as id, issue_worklog.activity as activity from issue_worklog join recursive_select_1 on issue_worklog.id = (recursive_select_1.id + ?)) select id as id, activity as activity from recursive_select_1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

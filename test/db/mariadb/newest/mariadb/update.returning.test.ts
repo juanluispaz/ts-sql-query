@@ -10,24 +10,29 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('update-returning-one-row', async () => {
         const expectedMock = { id: 1, title: 'Patched', priority: 5 }
         ctx.mockNext(expectedMock)
 
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.update(tIssue)
+            const row = await ctx.conn
+                .update(tIssue)
                 .set({ title: 'Patched', priority: 5 })
                 .where(tIssue.id.equals(1))
                 .returning({
-                    id:       tIssue.id,
-                    title:    tIssue.title,
+                    id: tIssue.id,
+                    title: tIssue.title,
                     priority: tIssue.priority,
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = ?, priority = ? where id = ? returning id as id, title as title, priority as priority"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue set title = ?, priority = ? where id = ? returning id as id, title as title, priority as priority"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Patched",
@@ -35,11 +40,16 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:       number
-                title:    string
-                priority: number
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        title: string
+                        priority: number
+                    }
+                >
+            >()
 
             if (ctx.realDbEnabled) {
                 expect(row.id).toBe(1)
@@ -55,7 +65,8 @@ describe(ctx.label, () => {
         ctx.mockNext('Renamed Acme')
 
         await ctx.withRollback(async () => {
-            const newName = await ctx.conn.update(tOrganization)
+            const newName = await ctx.conn
+                .update(tOrganization)
                 .set({ name: 'Renamed Acme' })
                 .where(tOrganization.id.equals(1))
                 .returningOneColumn(tOrganization.name)
@@ -79,7 +90,8 @@ describe(ctx.label, () => {
         // the rows the update changes, so issue 1 isn't returned (see ENGINE_SUPPORT.md)
         ctx.mockNext([2])
         await ctx.withRollback(async () => {
-            const ids = await ctx.conn.update(tIssue)
+            const ids = await ctx.conn
+                .update(tIssue)
                 .set({ priority: 2 })
                 .where(tIssue.id.in([1, 2]))
                 .returningOneColumn(tIssue.id)
@@ -100,17 +112,16 @@ describe(ctx.label, () => {
     test('update-returning-many', async () => {
         // Update every issue with priority 1 and return one row per
         // touched record. Only issue 2 ('Redesign navbar') has priority 1.
-        const expected = [
-            { id: 2, title: 'Redesign navbar' },
-        ]
+        const expected = [{ id: 2, title: 'Redesign navbar' }]
         ctx.mockNext(expected)
 
         await ctx.withRollback(async () => {
-            const rows = await ctx.conn.update(tIssue)
+            const rows = await ctx.conn
+                .update(tIssue)
                 .set({ priority: 9 })
                 .where(tIssue.priority.equals(1))
                 .returning({
-                    id:    tIssue.id,
+                    id: tIssue.id,
                     title: tIssue.title,
                 })
                 .executeUpdateMany()
@@ -137,7 +148,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expectedMock)
 
         await ctx.withRollback(async () => {
-            const updated = await ctx.conn.update(tIssue)
+            const updated = await ctx.conn
+                .update(tIssue)
                 .set({ status: 'in_progress' })
                 .where(tIssue.id.equals(3))
                 .returning({ id: tIssue.id, body: tIssue.body })
@@ -165,7 +177,8 @@ describe(ctx.label, () => {
         ctx.mockNext(105)
 
         await ctx.withRollback(async () => {
-            const bumped = await ctx.conn.update(tIssue)
+            const bumped = await ctx.conn
+                .update(tIssue)
                 .set({ priority: 5 })
                 .where(tIssue.id.equals(1))
                 .returningOneColumn(tIssue.priority.add(100))
@@ -194,11 +207,12 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.update(tIssue)
+            const row = await ctx.conn
+                .update(tIssue)
                 .set({ title: 'Patched' })
                 .where(tIssue.id.equals(1))
                 .returning({
-                    id:  tIssue.id,
+                    id: tIssue.id,
                     tag: tIssue.title.concat(' [done]'),
                 })
                 .executeUpdateOne()
@@ -228,16 +242,19 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 1, 'meta.title': 'Patched', 'meta.priority': 5 })
 
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.update(tIssue)
+            const row = await ctx.conn
+                .update(tIssue)
                 .set({ title: 'Patched', priority: 5 })
                 .where(tIssue.id.equals(1))
                 .returning({
-                    id:   tIssue.id,
+                    id: tIssue.id,
                     meta: { title: tIssue.title, priority: tIssue.priority },
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = ?, priority = ? where id = ? returning id as id, title as \`meta.title\`, priority as \`meta.priority\`"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue set title = ?, priority = ? where id = ? returning id as id, title as \`meta.title\`, priority as \`meta.priority\`"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Patched",
@@ -245,10 +262,15 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:   number
-                meta: { title: string; priority: number }
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        meta: { title: string; priority: number }
+                    }
+                >
+            >()
             expect(row).toEqual(expected)
         })
     })
@@ -264,7 +286,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expectedMock)
 
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.update(tIssue)
+            const row = await ctx.conn
+                .update(tIssue)
                 .set({ title: 'Reordered' })
                 .where(tIssue.id.equals(1))
                 .returning({ id: tIssue.id, title: tIssue.title })
@@ -288,7 +311,8 @@ describe(ctx.label, () => {
         // title update, so it comes back present.
         ctx.mockNext('candidate')
         await ctx.withRollback(async () => {
-            const stage = await ctx.conn.update(tReleaseDraft)
+            const stage = await ctx.conn
+                .update(tReleaseDraft)
                 .set({ title: 'Alpha cut v2' })
                 .where(tReleaseDraft.id.equals(1))
                 .returningOneColumn(tReleaseDraft.stage)
@@ -312,7 +336,8 @@ describe(ctx.label, () => {
         const expected = { id: 1, stage: 'candidate' as ReleaseStage }
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.update(tReleaseDraft)
+            const row = await ctx.conn
+                .update(tReleaseDraft)
                 .set({ title: 'Alpha cut v2' })
                 .where(tReleaseDraft.id.equals(1))
                 .returning({ id: tReleaseDraft.id, stage: tReleaseDraft.stage })
@@ -335,7 +360,8 @@ describe(ctx.label, () => {
         const expected = { id: 2, stage: null }
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.update(tReleaseDraft)
+            const row = await ctx.conn
+                .update(tReleaseDraft)
                 .set({ title: 'Nightly build v2' })
                 .where(tReleaseDraft.id.equals(2))
                 .returning({ id: tReleaseDraft.id, stage: tReleaseDraft.stage })
@@ -449,11 +475,12 @@ describe(ctx.label, () => {
         // present; project 1 (archived_at NULL) → `meta` absent.
         await ctx.withRollback(async () => {
             ctx.mockNext({ id: 4, 'meta.archivedAt': new Date('2024-02-01T00:00:00.000Z') })
-            const present = await ctx.conn.update(tProject)
+            const present = await ctx.conn
+                .update(tProject)
                 .set({ name: 'Legacy app v2' })
                 .where(tProject.id.equals(4))
                 .returning({
-                    id:   tProject.id,
+                    id: tProject.id,
                     meta: { archivedAt: tProject.archivedAt },
                 })
                 .executeUpdateOne()
@@ -472,11 +499,12 @@ describe(ctx.label, () => {
             expect(present.meta!.archivedAt).toEqual(new Date('2024-02-01T00:00:00.000Z'))
 
             ctx.mockNext({ id: 1, 'meta.archivedAt': null })
-            const absent = await ctx.conn.update(tProject)
+            const absent = await ctx.conn
+                .update(tProject)
                 .set({ name: 'Marketing site v2' })
                 .where(tProject.id.equals(1))
                 .returning({
-                    id:   tProject.id,
+                    id: tProject.id,
                     meta: { archivedAt: tProject.archivedAt },
                 })
                 .executeUpdateOne()

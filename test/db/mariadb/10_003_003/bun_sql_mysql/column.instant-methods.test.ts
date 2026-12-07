@@ -14,14 +14,17 @@ const landed = Temporal.Instant.from('1969-07-20T20:17:40Z')
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('the-epoch-of-an-instant', async () => {
         ctx.mockNext([
             { id: 1, milliseconds: 1705223730123, nanoseconds: '1705223730123456000', wallNanoseconds: '1705223730123456000' },
             { id: 2, milliseconds: -14182940000, nanoseconds: '-14182940000000000', wallNanoseconds: '-14182940000000000' },
         ])
-        const rows = await ctx.conn.selectFrom(tInstantValue)
+        const rows = await ctx.conn
+            .selectFrom(tInstantValue)
             .select({
                 id: tInstantValue.id,
                 milliseconds: tInstantValue.instantAt.epochMilliseconds(),
@@ -30,7 +33,9 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, floor(timestampdiff(microsecond, '1970-01-01 00:00:00', instant_at) / 1000) as milliseconds, cast(timestampdiff(microsecond, '1970-01-01 00:00:00', instant_at) as decimal(30)) * 1000 as nanoseconds, cast(timestampdiff(microsecond, '1970-01-01 00:00:00', wall_at) as decimal(30)) * 1000 as wallNanoseconds from instant_value order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, floor(timestampdiff(microsecond, '1970-01-01 00:00:00', instant_at) / 1000) as milliseconds, cast(timestampdiff(microsecond, '1970-01-01 00:00:00', instant_at) as decimal(30)) * 1000 as nanoseconds, cast(timestampdiff(microsecond, '1970-01-01 00:00:00', wall_at) as decimal(30)) * 1000 as wallNanoseconds from instant_value order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; milliseconds: number; nanoseconds: bigint; wallNanoseconds?: bigint }>>>()
         expect(rows).toEqual([
@@ -43,13 +48,16 @@ describe(ctx.label, () => {
         // Temporal rounds the milliseconds down, also before 1970: -0.5 milliseconds are -1
         const instant = Temporal.Instant.from('1969-12-31T23:59:59.9995Z')
         ctx.mockNext({ milliseconds: -1, nanoseconds: '-500000' })
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
                 milliseconds: ctx.conn.const(instant, 'instant').epochMilliseconds(),
                 nanoseconds: ctx.conn.const(instant, 'instant').epochNanoseconds(),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select floor(timestampdiff(microsecond, '1970-01-01 00:00:00', ?) / 1000) as milliseconds, cast(timestampdiff(microsecond, '1970-01-01 00:00:00', ?) as decimal(30)) * 1000 as nanoseconds"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select floor(timestampdiff(microsecond, '1970-01-01 00:00:00', ?) / 1000) as milliseconds, cast(timestampdiff(microsecond, '1970-01-01 00:00:00', ?) as decimal(30)) * 1000 as nanoseconds"`,
+        )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
             "1969-12-31T23:59:59.9995Z",
@@ -63,7 +71,8 @@ describe(ctx.label, () => {
         // More nanoseconds than a 64-bit integer holds
         const instant = Temporal.Instant.from('2300-01-01T00:00:00.000001Z')
         ctx.mockNext({ nanoseconds: '10413792000000001000' })
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({ nanoseconds: ctx.conn.const(instant, 'instant').epochNanoseconds() })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast(timestampdiff(microsecond, '1970-01-01 00:00:00', ?) as decimal(30)) * 1000 as nanoseconds"`)
@@ -157,7 +166,8 @@ describe(ctx.label, () => {
 
     test('a-date-and-time-as-an-instant', async () => {
         ctx.mockNext([{ id: 1, at: '2024-01-14 12:30:00' }])
-        const rows = await ctx.conn.selectFrom(tColMatrixPlain)
+        const rows = await ctx.conn
+            .selectFrom(tColMatrixPlain)
             .where(tColMatrixPlain.id.equals(1))
             .select({ id: tColMatrixPlain.id, at: tColMatrixPlain.mDatetime.toInstant() })
             .executeSelectMany()
@@ -168,13 +178,16 @@ describe(ctx.label, () => {
           ]
         `)
         assertType<Exact<typeof rows, Array<{ id: number; at: Temporal.Instant }>>>()
-        expect(rows.map(row => [row.id, row.at.toString()])).toEqual([[1, Temporal.PlainDateTime.from('2024-01-14T12:30:00').toZonedDateTime('UTC').toInstant().toString()]])
+        expect(rows.map((row) => [row.id, row.at.toString()])).toEqual([
+            [1, Temporal.PlainDateTime.from('2024-01-14T12:30:00').toZonedDateTime('UTC').toInstant().toString()],
+        ])
     })
 
     test('an-instant-and-its-date-and-time-are-the-same-moment', async () => {
         // The wall clock of the instant, as an instant again, is the instant
         ctx.mockNext([{ id: 1 }, { id: 2 }])
-        const rows = await ctx.conn.selectFrom(tInstantValue)
+        const rows = await ctx.conn
+            .selectFrom(tInstantValue)
             .where(tInstantValue.instantAt.toPlainDateTime().toInstant().equals(tInstantValue.instantAt))
             .where(tInstantValue.instantAt.equals(tInstantValue.wallAt.toPlainDateTime().toInstant()))
             .select({ id: tInstantValue.id })

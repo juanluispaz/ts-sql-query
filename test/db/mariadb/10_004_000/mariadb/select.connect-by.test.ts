@@ -14,7 +14,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: MariaDB has no `START WITH … CONNECT BY` hierarchical-query syntax — `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error; the equivalent shape on MariaDB is a recursive CTE.
     /*

@@ -15,7 +15,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
     /*
@@ -110,29 +112,40 @@ describe(ctx.label, () => {
         ctx.mockNext([{ pid: 1, issues: null }])
 
         const tIssueLeft = tIssue.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tProject)
-            .leftJoin(tIssueLeft).on(tIssueLeft.projectId.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeft)
+            .on(tIssueLeft.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
-                pid:    tProject.id,
-                issues: ctx.conn.aggregateAsArray({
-                    id:    tIssueLeft.id,
-                    title: tIssueLeft.title,
-                }).onlyWhenOrNull(false),
+                pid: tProject.id,
+                issues: ctx.conn
+                    .aggregateAsArray({
+                        id: tIssueLeft.id,
+                        title: tIssueLeft.title,
+                    })
+                    .onlyWhenOrNull(false),
             })
             .groupBy('pid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, cast(null as char) as issues from project left join issue on issue.project_id = project.id where project.id = ? group by project.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as pid, cast(null as char) as issues from project left join issue on issue.project_id = project.id where project.id = ? group by project.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            pid:    number
-            issues?: Array<{ id: number; title: string }>
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    pid: number
+                    issues?: Array<{ id: number; title: string }>
+                }>
+            >
+        >()
         expect(rows).toEqual([{ pid: 1 }])
     })
 
@@ -142,29 +155,40 @@ describe(ctx.label, () => {
         ctx.mockNext([{ pid: 1, issues: null }])
 
         const tIssueLeft = tIssue.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tProject)
-            .leftJoin(tIssueLeft).on(tIssueLeft.projectId.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeft)
+            .on(tIssueLeft.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
-                pid:    tProject.id,
-                issues: ctx.conn.aggregateAsArray({
-                    id:    tIssueLeft.id,
-                    title: tIssueLeft.title,
-                }).ignoreWhenAsNull(true),
+                pid: tProject.id,
+                issues: ctx.conn
+                    .aggregateAsArray({
+                        id: tIssueLeft.id,
+                        title: tIssueLeft.title,
+                    })
+                    .ignoreWhenAsNull(true),
             })
             .groupBy('pid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, cast(null as char) as issues from project left join issue on issue.project_id = project.id where project.id = ? group by project.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as pid, cast(null as char) as issues from project left join issue on issue.project_id = project.id where project.id = ? group by project.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            pid:    number
-            issues?: Array<{ id: number; title: string }>
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    pid: number
+                    issues?: Array<{ id: number; title: string }>
+                }>
+            >
+        >()
         expect(rows).toEqual([{ pid: 1 }])
     })
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.

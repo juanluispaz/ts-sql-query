@@ -15,7 +15,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('own-localdate-as-optional-getter-projects-optional-date', async () => {
         // `releasedOn.asOptional()` (LocalDatesType 'ReleaseDay') projects an
@@ -23,7 +25,8 @@ describe(ctx.label, () => {
         // released_on is 2024-01-15, present.
         const expected = { id: 1, releasedOn: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)) }
         ctx.mockNext({ id: 1, releasedOn: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)) })
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, releasedOn: tProjectRelease.releasedOn.asOptional() })
             .executeSelectOne()
@@ -43,7 +46,8 @@ describe(ctx.label, () => {
         // OPTIONAL own-localTime leaf; release 1's cutoff_time is 17:00:00.
         const expected = { id: 1, cutoffTime: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)) }
         ctx.mockNext({ id: 1, cutoffTime: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)) })
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, cutoffTime: tProjectRelease.cutoffTime.asOptional() })
             .executeSelectOne()
@@ -67,7 +71,8 @@ describe(ctx.label, () => {
         // 2024-01-16 09:00:00.
         const expected = { id: 1, publishedAt: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)) }
         ctx.mockNext({ id: 1, publishedAt: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)) })
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, publishedAt: tProjectRelease.publishedAt })
             .executeSelectOne()

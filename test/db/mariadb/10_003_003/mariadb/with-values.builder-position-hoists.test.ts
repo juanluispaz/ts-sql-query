@@ -23,7 +23,7 @@ import { ctx } from './setup.js'
 // A values row set with a required `id` and an OPTIONAL `note`, so a null
 // `note` cell exercises the nullable-projector null flip.
 class VOptNoteSampler extends Values<DBConnection, 'optNoteSampler'> {
-    id   = this.column('int')
+    id = this.column('int')
     note = this.optionalColumn('string')
 }
 
@@ -31,7 +31,7 @@ class VOptNoteSampler extends Values<DBConnection, 'optNoteSampler'> {
 // PK `yearValue` + required `label`), used as an INSERT ... FROM SELECT source.
 class VNewYears extends Values<DBConnection, 'newYears'> {
     yearValue = this.column('int')
-    label     = this.column('string')
+    label = this.column('string')
 }
 
 // A values row set of country codes, used as a DELETE ... USING source.
@@ -42,7 +42,9 @@ class VCountryCodes extends Values<DBConnection, 'countryCodes'> {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('projecting-optional-values-as-nullable-over-values-source', async () => {
         // `projectingOptionalValuesAsNullable()` immediately after the select
@@ -59,13 +61,11 @@ describe(ctx.label, () => {
             { id: 1, note: 'alpha' },
             { id: 2, note: null },
         ])
-        const rows = await ctx.conn.selectFrom(v)
-            .select({ id: v.id, note: v.note })
-            .projectingOptionalValuesAsNullable()
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(v).select({ id: v.id, note: v.note }).projectingOptionalValuesAsNullable().orderBy('id').executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with optNoteSampler(id, note) as (values (?, ?), (?, ?)) select id as id, note as note from optNoteSampler order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with optNoteSampler(id, note) as (values (?, ?), (?, ?)) select id as id, note as note from optNoteSampler order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -88,8 +88,9 @@ describe(ctx.label, () => {
         // calendar_year (...) select ... from newYears`. Two fresh years are
         // inserted (seed holds 2023/2024), so the affected count is 2 and the
         // read-back inside the rollback returns exactly the two new rows.
-        ctx.mockNext(2)              // affected rows from the INSERT
-        ctx.mockNext([              // rows from the read-back SELECT
+        ctx.mockNext(2) // affected rows from the INSERT
+        ctx.mockNext([
+            // rows from the read-back SELECT
             { yearValue: 2025, label: 'FY2025' },
             { yearValue: 2026, label: 'FY2026' },
         ])
@@ -98,14 +99,13 @@ describe(ctx.label, () => {
                 { yearValue: 2025, label: 'FY2025' },
                 { yearValue: 2026, label: 'FY2026' },
             ])
-            const source = ctx.conn.selectFrom(newYears)
-                .select({ yearValue: newYears.yearValue, label: newYears.label })
+            const source = ctx.conn.selectFrom(newYears).select({ yearValue: newYears.yearValue, label: newYears.label })
 
-            const affected = await ctx.conn.insertInto(tCalendarYear)
-                .from(source)
-                .executeInsert()
+            const affected = await ctx.conn.insertInto(tCalendarYear).from(source).executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into calendar_year (year_value, year_label) with newYears(yearValue, label) as (values (?, ?), (?, ?)) select yearValue as yearValue, label as label from newYears"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into calendar_year (year_value, year_label) with newYears(yearValue, label) as (values (?, ?), (?, ?)) select yearValue as yearValue, label as label from newYears"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2025,
@@ -117,7 +117,8 @@ describe(ctx.label, () => {
             assertType<Exact<typeof affected, number>>()
             expect(affected).toBe(2)
 
-            const inserted = await ctx.conn.selectFrom(tCalendarYear)
+            const inserted = await ctx.conn
+                .selectFrom(tCalendarYear)
                 .where(tCalendarYear.yearValue.in([2025, 2026]))
                 .select({ yearValue: tCalendarYear.yearValue, label: tCalendarYear.label })
                 .orderBy('yearValue')
@@ -172,4 +173,5 @@ describe(ctx.label, () => {
 
 // Tests referencing these are commented out above with NOT-SUPPORTED
 // markers; keep the bindings referenced so noUnusedLocals stays green.
-void VCountryCodes; void tCountry
+void VCountryCodes
+void tCountry

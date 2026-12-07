@@ -13,7 +13,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('having-condition-combined-with-and-then-or', async () => {
         // `having(c1.and(c2).or(c3))` renders `(c1 and c2) or c3`.
@@ -21,23 +23,26 @@ describe(ctx.label, () => {
         // (max 1), open→2 (max 3). (count>0 AND count<10) is true for all
         // three, so every group survives; ordered by status.
         const expected = [
-            { status: 'closed',      total: 1 },
+            { status: 'closed', total: 1 },
             { status: 'in_progress', total: 1 },
-            { status: 'open',        total: 2 },
+            { status: 'open', total: 2 },
         ]
         ctx.mockNext(expected)
 
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 status: tIssue.status,
-                total:  ctx.conn.count(tIssue.id),
+                total: ctx.conn.count(tIssue.id),
             })
             .groupBy('status')
             .having(ctx.conn.count(tIssue.id).greaterThan(0).and(ctx.conn.count(tIssue.id).lessThan(10)).or(ctx.conn.max(tIssue.priority).equals(3)))
             .orderBy('status')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status, count(id) as total from issue group by status having (count(issue.id) > ? and count(issue.id) < ?) or max(issue.priority) = ? order by status"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as status, count(id) as total from issue group by status having (count(issue.id) > ? and count(issue.id) < ?) or max(issue.priority) = ? order by status"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             0,
@@ -58,17 +63,20 @@ describe(ctx.label, () => {
         havingCondition = havingCondition.and(ctx.conn.count(tIssue.id).greaterThan(1))
         ctx.mockNext(expected)
 
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 status: tIssue.status,
-                total:  ctx.conn.count(tIssue.id),
+                total: ctx.conn.count(tIssue.id),
             })
             .groupBy('status')
             .having(havingCondition)
             .orderBy('status')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status, count(id) as total from issue group by status having count(issue.id) > ? order by status"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as status, count(id) as total from issue group by status having count(issue.id) > ? order by status"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -85,16 +93,17 @@ describe(ctx.label, () => {
         // out and every status group comes back.
         const havingCondition = ctx.conn.dynamicHavingExpressionUsing(tIssue)
         const expected = [
-            { status: 'closed',      total: 1 },
+            { status: 'closed', total: 1 },
             { status: 'in_progress', total: 1 },
-            { status: 'open',        total: 2 },
+            { status: 'open', total: 2 },
         ]
         ctx.mockNext(expected)
 
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 status: tIssue.status,
-                total:  ctx.conn.count(tIssue.id),
+                total: ctx.conn.count(tIssue.id),
             })
             .groupBy('status')
             .having(havingCondition)
@@ -116,13 +125,16 @@ describe(ctx.label, () => {
         let havingCondition = ctx.conn.dynamicHavingExpressionUsing(tIssue)
         havingCondition = havingCondition.or(ctx.conn.count(tIssue.id).greaterThan(1))
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({ status: tIssue.status, total: ctx.conn.count(tIssue.id) })
             .groupBy('status')
             .having(havingCondition)
             .orderBy('status')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status, count(id) as total from issue group by status having count(issue.id) > ? order by status"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as status, count(id) as total from issue group by status having count(issue.id) > ? order by status"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -139,7 +151,8 @@ describe(ctx.label, () => {
         // (the group count) comes back as [2].
         const expected = [2]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .groupBy(tIssue.status)
             .having(ctx.conn.count(tIssue.id).greaterThan(1))
             .selectOneColumn(ctx.conn.count(tIssue.id))
@@ -161,7 +174,8 @@ describe(ctx.label, () => {
         // status group (2 issues), so its `count(*)` row is [2].
         const expected = [2]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .groupBy(tIssue.status)
             .having(ctx.conn.count(tIssue.id).greaterThan(1))
             .selectCountAll()
@@ -188,16 +202,19 @@ describe(ctx.label, () => {
         // empty array is the true answer on a real DB too).
         const expected: Array<{ projectId: number; total: number }> = []
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 projectId: tIssue.projectId,
-                total:     ctx.conn.count(tIssue.id),
+                total: ctx.conn.count(tIssue.id),
             })
             .groupBy('projectId')
             .having(ctx.conn.count(tIssue.id).multiply(2).greaterThan(6))
             .orderBy('projectId')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, count(id) as total from issue group by project_id having (count(issue.id) * ?) > ? order by projectId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, count(id) as total from issue group by project_id having (count(issue.id) * ?) > ? order by projectId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -218,10 +235,11 @@ describe(ctx.label, () => {
         // group count is 1.
         const expected = [{ projectId: 2, total: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 projectId: tIssue.projectId,
-                total:     ctx.conn.count(tIssue.id),
+                total: ctx.conn.count(tIssue.id),
             })
             .groupBy('projectId')
             .having(ctx.conn.sum(tIssue.priority).greaterOrEqual(3))
@@ -229,7 +247,9 @@ describe(ctx.label, () => {
             .having(ctx.conn.min(tIssue.priority).greaterOrEqual(2))
             .orderBy('projectId')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, count(id) as total from issue group by project_id having sum(issue.priority) >= ? and avg(cast(issue.priority as double)) > ? and min(issue.priority) >= ? order by projectId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, count(id) as total from issue group by project_id having sum(issue.priority) >= ? and avg(cast(issue.priority as double)) > ? and min(issue.priority) >= ? order by projectId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             3,
@@ -254,16 +274,19 @@ describe(ctx.label, () => {
             { projectId: 2, total: 1 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 projectId: tIssue.projectId,
-                total:     ctx.conn.count(tIssue.id),
+                total: ctx.conn.count(tIssue.id),
             })
             .groupBy('projectId')
             .having(ctx.conn.stringConcat(tIssue.status).contains('open'))
             .orderBy('projectId')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, count(id) as total from issue group by project_id having group_concat(issue.status) like concat('%', ?, '%') order by projectId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, count(id) as total from issue group by project_id having group_concat(issue.status) like concat('%', ?, '%') order by projectId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -298,5 +321,4 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
     */
-
 })

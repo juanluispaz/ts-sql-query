@@ -31,7 +31,7 @@ const adapter: TypeAdapter = {
         assertType<Exact<typeof next, DefaultTypeAdapter>>()
         context.setMetadata(personal, true)
         context.setQueryMetadata(personal, true)
-        context.forceTypeCast = context.forceTypeCast
+        context.forceTypeCast = !context.forceTypeCast
         context.setRequestedType('string')
         context.setRequestedSqlDataType(context.originalSqlDataType)
         return next.transformValueToDB(value, context)

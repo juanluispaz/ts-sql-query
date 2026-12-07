@@ -205,6 +205,11 @@ function _typeNegatives() {
     void connection.update(tIssue).from(tProject).set({ title: 'x' }).where(tIssue.projectId.equals(tProject.id)).returning({ n: tProject.name })
     // @ts-expect-error the from(...) table tProject is not readable in returningOneColumn
     void connection.update(tIssue).from(tProject).set({ title: 'x' }).where(tIssue.projectId.equals(tProject.id)).returningOneColumn(tProject.name)
+
+    // Rule: returningOneColumn(...) takes a column, never a text, even the name the types give
+    // to the old values of the table (SQLite can't return them).
+    // @ts-expect-error a text is not a column
+    void connection.update(tIssue).set({ title: 'x' }).where(tIssue.id.equals(1)).returningOneColumn('sqlite:DBConnection/oldValues:TIssue/')
 }
 
 test('update-negative-types', () => {

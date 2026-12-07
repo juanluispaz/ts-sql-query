@@ -655,7 +655,7 @@ type ReturningOneColumnFnType<TABLE extends HasSource<any>, USING extends HasSou
               column: COLUMN,
           ) => CustomizableExecutableUpdateReturning<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
         : TABLE extends OfDB<'sqlite'>
-          ? <COLUMN extends ValueSourceOf<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>> | NOldValuesFrom<TABLE[typeof source]>>(
+          ? <COLUMN extends ValueSourceOf<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>>>(
                 column: COLUMN,
             ) => CustomizableExecutableUpdateReturning<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
           : NotOnThisDatabase<TABLE, 'returningOneColumn in an update', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>

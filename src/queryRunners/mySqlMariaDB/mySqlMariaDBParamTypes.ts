@@ -127,7 +127,8 @@ export function bunSqlMySqlDriverParams(params: readonly unknown[], context: Que
         const value = driverParams[i]
         if (bunSqlMySqlSendsAsText(value)) {
             if (!result) {
-                result = driverParams.slice()
+                // A copy only when mySqlMariaDBDriverParams gave the params themselves
+                result = driverParams === params ? driverParams.slice() : driverParams
             }
             result[i] = value.toString()
         }

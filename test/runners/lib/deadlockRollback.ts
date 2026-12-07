@@ -9,7 +9,7 @@ import { waitForTheEngine } from './errorScenarios.js'
 export interface DeadlockRunners {
     readonly runner: QueryRunner
     /** Runs a statement on another connection */
-    other(sql: string): Promise<unknown>
+    readonly other: (sql: string) => Promise<unknown>
     close(): Promise<void>
 }
 

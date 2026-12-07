@@ -23,7 +23,7 @@ function settledNow(promise: Promise<unknown>): Settled {
 // by console.log for ConsoleLogQueryRunner (its second argument is the query)
 let loggedQueries: string[] = []
 
-const wrappers: readonly { label: string, wrap(runner: QueryRunner): QueryRunner }[] = [
+const wrappers: readonly { label: string, readonly wrap: (runner: QueryRunner) => QueryRunner }[] = [
     {
         label: 'LoggingQueryRunner',
         wrap: (runner) => new LoggingQueryRunner({ onQuery: (_type, query) => { loggedQueries.push(query) } }, runner),

@@ -246,7 +246,7 @@ export interface TestContextOptions<CONN> {
      * pool/connection, replacing the memoised one so later cells get it too.
      * Engines wire it straight through to `memoizeSharedRunner(..., forceNew)`.
      */
-    createRealRunner?: ((forceNew?: boolean) => Promise<{ runner: QueryRunner; shutdown(): Promise<void> }>) | undefined
+    createRealRunner?: ((forceNew?: boolean) => Promise<{ runner: QueryRunner; shutdown: () => Promise<void> }>) | undefined
     /**
      * The query runner of the cell, which the mock imitates (`MockQueryRunnerConfig.queryRunner`): its parameters get
      * the placeholder, the cast and the value the real one gives them, so the mock pass captures the same SQL and

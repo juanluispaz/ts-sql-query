@@ -159,16 +159,16 @@ function spread(value: Stats): number {
     return value.median ? (value.max - value.min) / value.median * 50 : 0
 }
 
-let sink: unknown
+const sink: { value: unknown } = { value: undefined }
 
 async function runOps(op: () => unknown, isAsync: boolean, count: number): Promise<void> {
     if (isAsync) {
         for (let i = 0; i < count; i++) {
-            sink = await op()
+            sink.value = await op()
         }
     } else {
         for (let i = 0; i < count; i++) {
-            sink = op()
+            sink.value = op()
         }
     }
 }
@@ -462,8 +462,6 @@ async function main(): Promise<void> {
         }
         results.push(result)
     }
-    void sink
-
     const report: BenchReport = {
         runtime: probe.runtime,
         runtimeVersion: probe.runtimeVersion,

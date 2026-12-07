@@ -18,7 +18,7 @@ export type ResultShape = 'row' | 'rows' | 'value' | 'values' | 'count' | 'none'
 export interface RunnerCall {
     readonly type: QueryType
     readonly shape: ResultShape
-    call(runner: QueryRunner, query: string, params: any[]): Promise<unknown>
+    readonly call: (runner: QueryRunner, query: string, params: any[]) => Promise<unknown>
 }
 
 export const QUERY_CALLS: readonly RunnerCall[] = [

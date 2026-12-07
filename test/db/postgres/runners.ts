@@ -420,7 +420,7 @@ export interface PgTestSpec {
     canonicalForDocs?: boolean
     compatibilityVersion?: number
     /** Build the real runner for this connector against the given URI. */
-    createRealRunner(uri: string): Promise<{ runner: QueryRunner; shutdown(): Promise<void> }>
+    createRealRunner(uri: string): Promise<{ runner: QueryRunner; shutdown: () => Promise<void> }>
     /**
      * Build a real runner with `allowNestedTransactions` enabled, over the
      * same backing database (URI), for `ctx.nestedTransactionConn()`. Only
@@ -428,7 +428,7 @@ export interface PgTestSpec {
      * omitting it makes `nestedTransactionConn()` throw in real mode (the
      * connector's nesting-works test is NOT-APPLICABLE).
      */
-    createNestedTxRunner?: (uri: string) => { runner: QueryRunner; shutdown(): Promise<void> }
+    createNestedTxRunner?: (uri: string) => { runner: QueryRunner; shutdown: () => Promise<void> }
     /** The query runner of the connector, which the mock imitates; PgPoolQueryRunner when omitted */
     mockQueryRunner?: QueryRunnerName
 }

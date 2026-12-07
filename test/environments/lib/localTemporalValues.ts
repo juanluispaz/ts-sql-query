@@ -85,7 +85,7 @@ export interface TemporalValuesOptions {
     readonly dialect: TemporalDialect
     readonly probe: string
     readonly runners: readonly TemporalRunner[]
-    acquire(): Promise<ProbeConnection>
+    readonly acquire: () => Promise<ProbeConnection>
 }
 
 export function describeLocalTemporalValuesInAnyZone(opts: TemporalValuesOptions): void {
@@ -146,7 +146,7 @@ export interface RunnerRequirementsOptions {
     readonly probe: string
     readonly enabled: boolean
     readonly requirements: readonly RunnerRequirement[]
-    acquire(): Promise<ProbeConnection>
+    readonly acquire: () => Promise<ProbeConnection>
 }
 
 const REJECTED = 'TsSqlProcessingError INVALID_CONFIGURATION'

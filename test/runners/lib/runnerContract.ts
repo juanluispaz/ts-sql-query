@@ -296,7 +296,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
         test.skipIf(!dialect.updateReturningId)('update-returning-one-column-many-rows', async () => {
             const p: any[] = []
             const ids = await r().executeQuery('updateReturningOneColumnManyRows', dialect.updateReturningId!(r(), p, 'X', 2), p)
-            expect(ids.map(Number).sort()).toEqual([2, 3])
+            expect(ids.map(Number).sort((a, b) => a - b)).toEqual([2, 3])
         })
 
         test.skipIf(!dialect.updateReturningRow)('update-returning-one-column-one-row-with-two-columns-fails', async () => {
@@ -413,7 +413,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             const p1: any[] = []
             expect(Number(await r().executeQuery('deleteReturningOneColumnOneRow', dialect.deleteReturningId!(r(), p1, 3), p1))).toBe(3)
             const p2: any[] = []
-            expect((await r().executeQuery('deleteReturningOneColumnManyRows', dialect.deleteReturningId!(r(), p2, 1), p2)).map(Number).sort()).toEqual([1, 2])
+            expect((await r().executeQuery('deleteReturningOneColumnManyRows', dialect.deleteReturningId!(r(), p2, 1), p2)).map(Number).sort((a, b) => a - b)).toEqual([1, 2])
         })
 
         test.skipIf(!dialect.deleteReturningRow)('delete-returning-shape-errors', async () => {

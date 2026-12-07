@@ -182,9 +182,9 @@ export const VALIDATE_LOCK_NAME = 'tssqlquery_validate'
  * `recreateRealRunnerIfPoisoned` in `testContext.ts`.
  */
 export function memoizeSharedRunner<ARG, RUNNER>(
-    factory: (arg: ARG) => Promise<{ runner: RUNNER; shutdown(): Promise<void> }>,
-): (arg: ARG, forceNew?: boolean) => Promise<{ runner: RUNNER; shutdown(): Promise<void> }> {
-    let cached: { runner: RUNNER; shutdown(): Promise<void> } | null = null
+    factory: (arg: ARG) => Promise<{ runner: RUNNER; shutdown: () => Promise<void> }>,
+): (arg: ARG, forceNew?: boolean) => Promise<{ runner: RUNNER; shutdown: () => Promise<void> }> {
+    let cached: { runner: RUNNER; shutdown: () => Promise<void> } | null = null
     return async (arg: ARG, forceNew = false) => {
         if (cached === null || forceNew) {
             const built = await factory(arg)

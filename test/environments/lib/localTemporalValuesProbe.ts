@@ -577,7 +577,7 @@ export async function creationOutcome(create: () => Promise<QueryRunner>, select
 function describeRejection(error: unknown): string {
     if (error instanceof Error) {
         const reason = (error as { errorReason?: { reason?: unknown } }).errorReason?.reason
-        return reason === undefined ? `${error.name} ${error.message.split('\n')[0]}` : `${error.name} ${String(reason)}`
+        return typeof reason === 'string' ? `${error.name} ${reason}` : `${error.name} ${error.message.split('\n')[0]}`
     }
     return String(error)
 }

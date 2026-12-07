@@ -602,7 +602,6 @@ describe('The operations of the data types', () => {
         // Outside the class the receiver is still the only value source of its type it takes besides another of its data type
         // @ts-expect-error a value source of another table is not the receiver nor of its data type
         tStock.stock.minValue(tFirst.anInt)
-        expect([tStock.stock.plusADouble, tStock.gauge.plusAnInt].length).toBe(2)
     })
 
     test('a-dynamic-condition-gives-each-column-the-filter-of-its-data-type', () => {

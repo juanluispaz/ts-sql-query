@@ -22,6 +22,4 @@ export type Extends<A, B> = A extends B ? true : false
  * the call site fails to compile with "Argument of type 'false' is not
  * assignable to parameter of type 'true'".
  */
-export function assertType<T extends true>(_value?: T): void {
-    void _value
-}
+export function assertType<T extends true>(_value?: T): void {}

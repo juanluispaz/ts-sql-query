@@ -21,7 +21,7 @@ export interface RunnerDialect {
     /** Suffix that makes a select without a table valid (` from dual` on Oracle). */
     readonly fromNoTable: string
     /** A selected column under its own lower-case name (Oracle upper-cases an unquoted one). */
-    column(name: string): string
+    readonly column: (name: string) => string
     /** A harmless session setting for executeConnectionConfiguration. */
     readonly connectionConfiguration: string
     /** `executeInsertReturningLastInsertedId` SQL inserting one rt_auto row. */

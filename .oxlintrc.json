@@ -144,19 +144,18 @@
         },
         {
             // The tooling, the query-runner tests and the environment tests, with types only under `bun run lint:types`:
-            // a promise is awaited, returned or handled, never left floating nor silenced with void. The other rules
-            // with types of the category correctness weren't chosen for them: their reports there are a review of
-            // their own, not this rule
+            // a promise is awaited, returned or handled, never left floating nor silenced with void; the rules with
+            // types of the category correctness apply as they come
             "files": ["test/lib/**/*.ts", "test/runners/**/*.ts", "test/environments/**/*.ts", "test/bench/**/*.ts"],
             "rules": {
-                "typescript/no-floating-promises": ["error", { "ignoreVoid": false }],
-                "typescript/await-thenable": "off",
-                "typescript/no-base-to-string": "off",
-                "typescript/no-meaningless-void-operator": "off",
-                "typescript/no-misused-spread": "off",
-                "typescript/require-array-sort-compare": "off",
-                "typescript/unbound-method": "off"
+                "typescript/no-floating-promises": ["error", { "ignoreVoid": false }]
             }
+        },
+        {
+            // A spread of a value source loses its class: what the test checks is that the library takes the copy as
+            // a value of the user, not as one of its objects
+            "files": ["test/runners/general/UserValuesAreNeverLibraryObjects.test.ts"],
+            "rules": { "typescript/no-misused-spread": "off" }
         },
         {
             // The cells of the matrix and the templates of the doc-code blocks: a minimal profile. The audit

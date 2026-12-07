@@ -11,11 +11,16 @@ import { IntegersType, IntType, Table, MockQueryRunner, type DefaultTypeAdapter,
 // What each conversion of the user received: its JavaScript type and the value
 const received: string[] = []
 
+// An object is written as its JSON, not as [object Object]
+function described(value: unknown): string {
+    return typeof value + ' ' + (typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value))
+}
+
 abstract class UnitsType extends IntegersType<number, 'Units'> {
     static override readonly type = 'Units'
 
     static override transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown {
-        received.push(typeof value + ' ' + String(value))
+        received.push(described(value))
         return next.transformValueFromDB(value, context)
     }
 }
@@ -25,7 +30,7 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 class ConnectionThatConverts extends PostgreSqlConnection<'DBConnection'> {
     protected override transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext): unknown {
         if (context.requestedType === IntType && value !== null && value !== undefined) {
-            received.push(typeof value + ' ' + String(value))
+            received.push(described(value))
         }
         return super.transformValueFromDB(value, context)
     }
@@ -36,7 +41,7 @@ class SqliteDBConnection extends SqliteConnection<'DBConnection'> {}
 class SqliteConnectionThatConverts extends SqliteConnection<'DBConnection'> {
     protected override transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext): unknown {
         if (context.requestedType === IntType && value !== null && value !== undefined) {
-            received.push(typeof value + ' ' + String(value))
+            received.push(described(value))
         }
         return super.transformValueFromDB(value, context)
     }

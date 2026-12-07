@@ -151,7 +151,7 @@ export async function openProgram(api: API, tsconfig: string, keep?: (fileName: 
  * are read from there and not from the disk: a text not yet written, or a file that doesn't exist. Dispose
  * it when done.
  */
-export async function openProgramOverTexts(api: API, tsconfig: string, roots: readonly string[], texts: ReadonlyMap<string, string>): Promise<{ program: Program, checker: Checker, dispose(): Promise<void> }> {
+export async function openProgramOverTexts(api: API, tsconfig: string, roots: readonly string[], texts: ReadonlyMap<string, string>): Promise<{ program: Program, checker: Checker, dispose: () => Promise<void> }> {
     const parsed = await api.parseConfigFile(resolve(tsconfig))
     const snapshot = await api.createSnapshot({
         createPrograms: [{ rootFiles: roots.map(f => resolve(f)), compilerOptions: { ...parsed.options, skipLibCheck: true, noEmit: true } }],

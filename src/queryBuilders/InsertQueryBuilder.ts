@@ -43,7 +43,9 @@ import type { ValueSourceNode } from '../nodes/ValueSourceNode.js'
 import { valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type Discovery, hasAggregationIn, isAllowedIn, addWithsOf } from '../nodes/queryPart.js'
-import { type HasImpl, impl } from '../nodes/impl.js'
+import { impl } from '../nodes/impl.js'
+import { selectDataOf } from '../nodes/inlineSelect.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 import { noParamsWritten } from '../nodes/QueryData.js'
 
 /** The data of an insert */
@@ -955,8 +957,15 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> {
         return this.values(columns)
     }
     from(select: ExecutableSelectQueryLike<any, any, any>): InsertQueryBuilder {
+        const from = selectDataOf(select)
+        if (!from) {
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: select, typeName: 'select' },
+                'Invalid query to insert from, which must be a select: ' + valueForMessage(select),
+            )
+        }
         const result = this[impl].derive()
-        result.from = (select as unknown as HasImpl<SelectData>)[impl]
+        result.from = from
         return new InsertQueryBuilderOf(result)
     }
 

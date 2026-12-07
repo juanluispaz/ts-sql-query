@@ -54,8 +54,9 @@
                 "ts-sql-query/no-array-callback": "error",
                 "ts-sql-query/indexed-loops": "error",
                 "ts-sql-query/no-temporary-spread": "error",
-                // Functions of the library that only build a value from their arguments
-                "ts-sql-query/module-without-side-effects": ["error", { "allowCalls": ["reservedWordsOf", "facadeConstructorOf", "exposeFilterOperations"] }],
+                // Functions of the library that only build a value from their arguments (read each body before adding one:
+                // the rule doesn't read it)
+                "ts-sql-query/module-without-side-effects": ["error", { "allowCalls": ["reservedWordsOf", "facadeConstructorOf", "exposeFilterOperations", "createUnambiguousErrorCodeNumbers", "createUnambiguousErrorNumberCodes"] }],
                 "ts-sql-query/no-field-initializer": "error",
                 "ts-sql-query/no-hash-private": "error",
                 "ts-sql-query/no-dunder-names": "error",

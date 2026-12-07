@@ -41,6 +41,7 @@ interface Node {
     readonly typeAnnotation?: Node | null
     readonly elementType?: Node
     readonly typeName?: Node
+    readonly superClass?: Node | null
 }
 
 interface Definition {
@@ -254,7 +255,8 @@ const CONSTRUCTORS_OF_VALUES = ['Map', 'Set', 'Array', 'RegExp', 'Error', 'TypeE
 
 interface ModuleCheck {
     readonly context: RuleContext
-    // Functions of other modules that only build a value from their arguments, named in the options of the rule
+    // Functions that only build a value from their arguments, named in the options of the rule: a call to any other
+    // function, of this module too, may do anything (its body isn't read)
     readonly allowCalls: readonly string[]
 }
 
@@ -303,7 +305,6 @@ function isCallAllowed(check: ModuleCheck, call: Node): boolean {
     const args = call.arguments!
     if (callee.type === 'Identifier') {
         return (callee.name === 'Symbol' && !variableOf(check.context, callee))
-            || isOfThisModule(check.context, callee, 'function')
             || check.allowCalls.includes(callee.name!)
     }
     const method = memberName(callee)
@@ -411,6 +412,11 @@ function effectOfStaticBlock(check: ModuleCheck, block: Node): Node | undefined 
 }
 
 function effectOfClass(check: ModuleCheck, node: Node): Node | undefined {
+    // `class C extends mixin(Base)` runs the call when the module is loaded
+    const effectOfSuperClass = effectOf(check, node.superClass)
+    if (effectOfSuperClass) {
+        return effectOfSuperClass
+    }
     const members = (node.body as Node).body as readonly Node[]
     for (let i = 0, length = members.length; i < length; i++) {
         const member = members[i]!
@@ -480,7 +486,7 @@ const moduleWithoutSideEffects: Rule = {
                 for (let i = 0, length = statements.length; i < length; i++) {
                     const effect = effectOfStatement(check, statements[i]!)
                     if (effect) {
-                        context.report({ node: effect, message: 'A module does nothing when it is loaded: `sideEffects` of package.json lets a bundler drop a module whose exports aren\'t used. At the top level only declare and create values of its own (constants, `Symbol(…)`, `new Map(…)`, classes and what they define on themselves, functions, calls to a function of the same module or of the `allowCalls` of this rule); patch, register, configure or read the environment in a function, at call time. The one exception is src/typeSystem/registerDataTypes.ts (CLAUDE.md, "A module does nothing when it is loaded").' })
+                        context.report({ node: effect, message: 'A module does nothing when it is loaded: `sideEffects` of package.json lets a bundler drop a module whose exports aren\'t used. At the top level only declare and create values of its own (constants, `Symbol(…)`, `new Map(…)`, classes and what they define on themselves, functions, calls to the functions of the `allowCalls` of this rule, which only build a value from their arguments: a call to another function, of this module too, is reported, since what it does is not read); patch, register, configure or read the environment in a function, at call time. The one exception is src/typeSystem/registerDataTypes.ts (CLAUDE.md, "A module does nothing when it is loaded").' })
                     }
                 }
             },

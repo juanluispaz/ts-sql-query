@@ -166,12 +166,14 @@ run('module-without-side-effects', {
          export function g() { return process.env.X }
          export class C { static readonly a = 1; static { Object.defineProperty(this, 'b', { value: 2 }) } }
          class D { static { D.prototype.x = 1 } }
-         function build() { return 1 }
-         const built = build()
+         class E extends D {}
+         class F extends (D) {}
          void function (_a: number) {}
          export type T = number
          declare const mark: unique symbol`,
         { code: `const words = reservedWordsOf({ select: true })`, options: [{ allowCalls: ['reservedWordsOf'] }] },
+        { code: `function build(a: number) { return new Map([[a, 1]]) }\nconst built = build(1)`, options: [{ allowCalls: ['build'] }] },
+        { code: `import { mixin } from './m.js'\nclass C extends mixin(Base) {}`, options: [{ allowCalls: ['mixin'] }] },
     ],
     invalid: [
         { code: `register('a')`, errors: 1 },
@@ -186,6 +188,11 @@ run('module-without-side-effects', {
         { code: `import { Other } from './o.js'\nclass C { static { Other.x = 1 } }`, errors: 1 },
         { code: `class C { static readonly x = compute() }`, errors: 1 },
         { code: `const x = await f()`, errors: 1 },
+        { code: `function build() { register('a'); return 1 }\nconst built = build()`, errors: 1 },
+        { code: `const build = () => 1\nexport const built = build()`, errors: 1 },
+        { code: `import { mixin } from './m.js'\nclass C extends mixin(Base) {}`, errors: 1 },
+        { code: `import { mixin } from './m.js'\nexport const C = class extends mixin(Base) {}`, errors: 1 },
+        { code: `import { Base } from './b.js'\nclass C extends Base.configure() {}`, errors: 1 },
     ],
 })
 

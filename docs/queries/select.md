@@ -871,7 +871,7 @@ The executed query is:
 
 The parameters are: `[]`
 
-MySQL and MariaDB take only a number there: their `limit` and `offset` accept a number or a parameter, but not an expression nor a subquery, so a value of the query doesn't compile on them. A value that can be null, a column of a table of the query or a `double` doesn't compile on any database. `limitIfValue` and `offsetIfValue` take only a number.
+MySQL and MariaDB accept in their `limit` and `offset` a number or a parameter, but not an expression nor a subquery: there the value of the query can only be a `const`, like `.limit(connection.const(10, 'int'))`, sent as a parameter as a number is, and an operation or a subquery doesn't compile. A value that can be null, a column of a table of the query or a `double` doesn't compile on any database. `limitIfValue` and `offsetIfValue` take only a number.
 
 [Select page](select-page.md#limit-and-offset) explains how to use them to read a list page by page, together with the total of rows.
 

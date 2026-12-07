@@ -102,7 +102,7 @@ interface SelectExpression {
 
     /**
      * Specifies the maximum number of rows returned by the query; once. A number, or an integer of the query (int,
-     * bigint or an integer of the user) of no table, never null; MySQL and MariaDB take only a number
+     * bigint or an integer of the user) of no table, never null; MySQL and MariaDB take only a number or a `const`
      */
     limit(limit: number | NumberValueSource | BigintValueSource): this
     limitIfValue(limit: number | null | undefined): this

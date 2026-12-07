@@ -75,6 +75,20 @@ entry says under *Current workaround in the suite* why the matrix can't see it.
 A `none` there is not "nothing to do": it means no test would notice a
 regression either.
 
+## SQL written by hand is checked against a database in UTC when the connection declares another zone
+
+**Where**: `rejectSessionNotInDatabaseZone` (`src/queryRunners/processTimeZone.ts`) reads `databaseTimeZone` from the
+`connectionConfiguration` of the context, `'UTC'` when it has none; the context of `createQueryContext()` has none, and
+nothing public gives it one. The same check runs in `PgQueryRunner`, `PgPoolQueryRunner`, `PostgresQueryRunner` and the
+Oracle runners.
+**Reproduction**: `test/runners/postgres/DriverConfiguration.test.ts`,
+`sql-written-by-hand-of-a-session-in-the-zone-of-the-database` (PG18, `--docker`): a pool whose session is in
+`Europe/Madrid` and a connection with `databaseTimeZone = 'Europe/Madrid'`; a query the library builds runs, and
+`connection.queryRunner.executeQuery('selectOneRow', "select current_setting('TimeZone') as tz", [], createQueryContext())`
+rejects with `INVALID_CONFIGURATION` (`name: 'options'`).
+**Current workaround in the suite**: the test asserts the rejection, with `// TODO[BUG]` on the assertion. Waiting for
+the maintainer's decision on how a context for SQL written by hand gets the configuration of the connection.
+
 ## Coverage gaps carried over (not bugs — no entry to fix)
 
 These are **not** defects and there is nothing in `src/` to change. They are the

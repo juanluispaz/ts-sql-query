@@ -16,7 +16,7 @@ import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 import { reasonOf } from '../lib/runnerContract.js'
 import { resultOfOwnProcess } from '../../lib/ownProcess.js'
-import { createQueryContext } from '#ts-sql-query'
+import { TsSqlProcessingError, createQueryContext } from '#ts-sql-query'
 
 const ownProcess = (script: string): string => fileURLToPath(new URL('./ownProcess/' + script, import.meta.url))
 
@@ -199,6 +199,35 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('pg: the
             await connection.beginTransaction()
             expect(await one.executeSelectOne()).toEqual({ one: 1 })
             await connection.commit()
+        } finally {
+            await pool.end()
+        }
+    })
+
+    test('sql-written-by-hand-of-a-session-in-the-zone-of-the-database', async () => {
+        // The same session, accepted for a query the library builds; SQL written by hand runs with the context of
+        // createQueryContext(), which carries no configuration of the connection
+        const uri = db!.uri + (db!.uri.includes('?') ? '&' : '?') + 'options=' + encodeURIComponent('-c TimeZone=Europe/Madrid')
+        const pool = new pg.Pool({ connectionString: uri, max: 1 })
+        class MadridConnection extends PostgreSqlConnection<'MadridConnection'> {
+            protected override databaseTimeZone = 'Europe/Madrid'
+        }
+        try {
+            const connection = new MadridConnection(new PgPoolQueryRunner(pool))
+            expect(
+                await connection
+                    .selectFromNoTable()
+                    .select({ one: connection.const(1, 'int') })
+                    .executeSelectOne(),
+            ).toEqual({ one: 1 })
+            const byHand = connection.queryRunner.executeQuery('selectOneRow', "select current_setting('TimeZone') as tz", [], createQueryContext())
+            // TODO[BUG]: SQL written by hand is checked against a database in UTC, the default of a context without the configuration of the connection; it should give { tz: 'Europe/Madrid' }
+            const error = await rejectionOf(byHand)
+            expect(error instanceof TsSqlProcessingError && error.errorReason).toEqual({
+                reason: 'INVALID_CONFIGURATION',
+                name: 'options',
+                value: '-c TimeZone=Europe/Madrid',
+            })
         } finally {
             await pool.end()
         }

@@ -37,7 +37,7 @@ export abstract class AbstractMutationQueryBuilder<DATA extends MutationData = M
         if (!data.query) {
             data.buildQuery()
         }
-        return data.params!
+        return data.params
     }
 
     customizeQuery(customization: any): any {

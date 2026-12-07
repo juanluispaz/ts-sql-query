@@ -915,10 +915,10 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             return undefined
         }
         const node = column[impl]
-        if (!node.distinct || !node.allowed) {
+        if (!node.distinct || node.notAllowedError !== undefined) {
             return undefined
         }
-        const aggregatedArrayColumns = node.aggregatedArray!.columns
+        const aggregatedArrayColumns = node.aggregatedArray.columns
         const values: FlatQueryColumns = {}
         if (isValueSource(aggregatedArrayColumns)) {
             values['result'] = aggregatedArrayColumns

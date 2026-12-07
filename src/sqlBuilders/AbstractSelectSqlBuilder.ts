@@ -1757,7 +1757,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         }
     }
     _aggregateValueAsArray(node: AggregateValueAsArrayNode, context: SqlBuildContext): string {
-        const aggregatedArrayColumns = node.aggregatedArray!.columns
+        const aggregatedArrayColumns = node.aggregatedArray.columns
         const aggregatedArrayDistinct = node.distinct
         return this._appendAggregateArrayColumns(aggregatedArrayColumns, aggregatedArrayDistinct, context, undefined)
     }

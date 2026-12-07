@@ -7,13 +7,19 @@ import { SqlPart } from './queryPart.js'
  * the layer of the nodes asks whether a value is a select (inlineSelect.ts), and the execution and the reading of the
  * rows, which need the data types, are functions of queryBuilders/AbstractQueryBuilder.ts
  */
+/** The parameters of a query whose SQL isn't written yet: shared, and nothing is added to it */
+export const noParamsWritten: any[] = []
+
 export abstract class QueryData extends SqlPart {
     sqlBuilder: SqlBuilder
     columns: QueryColumns | undefined
     projectOptionalValuesAsNullable: boolean | undefined
     query: string
-    /** Created when the SQL is written, the only time the SQL builder adds parameters to it */
-    params: any[] | undefined
+    /**
+     * The parameters of its SQL: created when the SQL is written, the only time the SQL builder adds parameters to it;
+     * until then `noParamsWritten`
+     */
+    params: any[]
     withsGenerated: boolean
 
     constructor(sqlBuilder: SqlBuilder) {
@@ -22,7 +28,7 @@ export abstract class QueryData extends SqlPart {
         this.columns = undefined
         this.projectOptionalValuesAsNullable = undefined
         this.query = ''
-        this.params = undefined
+        this.params = noParamsWritten
         this.withsGenerated = false
     }
 

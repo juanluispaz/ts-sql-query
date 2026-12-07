@@ -50,6 +50,7 @@ import { asNodeValueSource, type ValueSourceNode } from '../nodes/ValueSourceNod
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type Discovery, hasAggregationIn, isAllowedIn, addWithsOf } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
+import { noParamsWritten } from '../nodes/QueryData.js'
 
 /** The data of an update */
 export class UpdateData extends MutationData {
@@ -123,7 +124,7 @@ export class UpdateData extends MutationData {
         this.columns = source.columns
         this.projectOptionalValuesAsNullable = source.projectOptionalValuesAsNullable
         this.query = ''
-        this.params = undefined
+        this.params = noParamsWritten
         this.withsGenerated = false
         this.table = source.table
         this.shape = source.shape
@@ -303,7 +304,7 @@ export class UpdateQueryBuilder
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, [], this[impl].customization)
+            const executionParams = executionParamsOf(source, this[impl].params, this[impl].sqlBuilder, [], this[impl].customization)
             let result: Promise<number>
             if (!this[impl].hasColumnsToSet()) {
                 // See README.md, "Executing a query and reading its rows" (nothing to send)
@@ -331,7 +332,7 @@ export class UpdateQueryBuilder
             this.query()
             const executionParams = executionParamsOf(
                 source,
-                this[impl].params!,
+                this[impl].params,
                 this[impl].sqlBuilder,
                 resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
                 this[impl].customization,
@@ -350,7 +351,7 @@ export class UpdateQueryBuilder
             this.query()
             const executionParams = executionParamsOf(
                 source,
-                this[impl].params!,
+                this[impl].params,
                 this[impl].sqlBuilder,
                 resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
                 this[impl].customization,
@@ -371,7 +372,7 @@ export class UpdateQueryBuilder
             this.query()
             const executionParams = executionParamsOf(
                 source,
-                this[impl].params!,
+                this[impl].params,
                 this[impl].sqlBuilder,
                 resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
                 this[impl].customization,

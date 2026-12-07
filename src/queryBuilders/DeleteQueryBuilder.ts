@@ -31,6 +31,7 @@ import type { ValueSourceNode } from '../nodes/ValueSourceNode.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type Discovery, addWithsOf, hasAggregationIn, isAllowedIn } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
+import { noParamsWritten } from '../nodes/QueryData.js'
 
 /** The data of a delete */
 export class DeleteData extends MutationData {
@@ -80,7 +81,7 @@ export class DeleteData extends MutationData {
         this.columns = source.columns
         this.projectOptionalValuesAsNullable = source.projectOptionalValuesAsNullable
         this.query = ''
-        this.params = undefined
+        this.params = noParamsWritten
         this.withsGenerated = false
         this.table = source.table
         this.where = source.where
@@ -213,7 +214,7 @@ export class DeleteQueryBuilder
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, [], this[impl].customization)
+            const executionParams = executionParamsOf(source, this[impl].params, this[impl].sqlBuilder, [], this[impl].customization)
             let result = this[impl].sqlBuilder.queryRunner.executeQuery('delete', this[impl].query, executionParams).catch((e) => {
                 throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(e), e)
             })
@@ -234,7 +235,7 @@ export class DeleteQueryBuilder
             this.query()
             const executionParams = executionParamsOf(
                 source,
-                this[impl].params!,
+                this[impl].params,
                 this[impl].sqlBuilder,
                 resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
                 this[impl].customization,
@@ -250,7 +251,7 @@ export class DeleteQueryBuilder
             this.query()
             const executionParams = executionParamsOf(
                 source,
-                this[impl].params!,
+                this[impl].params,
                 this[impl].sqlBuilder,
                 resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
                 this[impl].customization,
@@ -266,7 +267,7 @@ export class DeleteQueryBuilder
             this.query()
             const executionParams = executionParamsOf(
                 source,
-                this[impl].params!,
+                this[impl].params,
                 this[impl].sqlBuilder,
                 resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
                 this[impl].customization,

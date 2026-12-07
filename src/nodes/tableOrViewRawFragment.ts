@@ -13,19 +13,18 @@ import type { Discovery } from './queryPart.js'
 export class TableOrViewRawFragmentNode extends ValueSourceNode {
     readonly tableOrView: AnyTableOrView
     readonly operation: '_rawFragmentTableName' | '_rawFragmentTableAlias'
-    readonly allowed: boolean
-    readonly error: Error | undefined
+    /** The error of `allowWhen` / `disallowWhen` when it doesn't allow it; undefined when it is allowed */
+    readonly notAllowedError: Error | undefined
 
-    constructor(tableOrView: AnyTableOrView, operation: '_rawFragmentTableName' | '_rawFragmentTableAlias', allowed: boolean, error: Error | undefined) {
+    constructor(tableOrView: AnyTableOrView, operation: '_rawFragmentTableName' | '_rawFragmentTableAlias', notAllowedError: Error | undefined) {
         super('required')
         this.tableOrView = tableOrView
         this.operation = operation
-        this.allowed = allowed
-        this.error = error
+        this.notAllowedError = notAllowedError
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        if (!this.allowed) {
-            throw this.error!
+        if (this.notAllowedError !== undefined) {
+            throw this.notAllowedError
         }
         return sqlBuilder[this.operation](context, this.tableOrView)
     }
@@ -33,10 +32,10 @@ export class TableOrViewRawFragmentNode extends ValueSourceNode {
         return this.operation as keyof SqlOperation
     }
     override isAllowed(_discovery: Discovery): boolean {
-        return this.allowed
+        return this.notAllowedError === undefined
     }
     override allowWhen(allowed: boolean, error: Error): NodeValueSource {
-        return newValueSourceLike(this.valueSource, new TableOrViewRawFragmentNode(this.tableOrView, this.operation, allowed, error))
+        return newValueSourceLike(this.valueSource, new TableOrViewRawFragmentNode(this.tableOrView, this.operation, allowed ? undefined : error))
     }
 }
 
@@ -46,5 +45,5 @@ export function newTableOrViewRawFragment(
     tableOrView: AnyTableOrView,
     operation: '_rawFragmentTableName' | '_rawFragmentTableAlias',
 ): NodeValueSource {
-    return newValueSource(rootClass, new TableOrViewRawFragmentNode(tableOrView, operation, true, undefined))
+    return newValueSource(rootClass, new TableOrViewRawFragmentNode(tableOrView, operation, undefined))
 }

@@ -46,7 +46,7 @@ import {
     rejectExecution,
     transformValueFromDB,
 } from './AbstractQueryBuilder.js'
-import { SelectQueryData } from '../nodes/QueryData.js'
+import { SelectQueryData, noParamsWritten } from '../nodes/QueryData.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { AnyValueSource, ExecutableSelectQueryLike } from '../typeSystem/valueSource.js'
 import type { LogicalValueSourceLike, ValueSourceLike } from '../typeSystem/base.js'
@@ -112,7 +112,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
     executeSelectOneRow(source: QueryExecutionSource, required: boolean): Promise<any> {
         try {
             this.buildQuery()
-            const executionParams = executionParamsOf(source, this.params!, this.sqlBuilder, resultColumnsOf(this.columns, this.sqlBuilder), this.customization)
+            const executionParams = executionParamsOf(source, this.params, this.sqlBuilder, resultColumnsOf(this.columns, this.sqlBuilder), this.customization)
             return executeOneRow(this, source, executionParams, this.oneColumn, 'selectOneColumnOneRow', 'selectOneRow', required)
         } catch (e) {
             return rejectExecution(this, source, e)
@@ -121,7 +121,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
     executeSelectMany(source: QueryExecutionSource): Promise<any> {
         try {
             this.buildQuery()
-            const executionParams = executionParamsOf(source, this.params!, this.sqlBuilder, resultColumnsOf(this.columns, this.sqlBuilder), this.customization)
+            const executionParams = executionParamsOf(source, this.params, this.sqlBuilder, resultColumnsOf(this.columns, this.sqlBuilder), this.customization)
             return executeManyRows(this, source, executionParams, this.oneColumn, 'selectOneColumnManyRows', 'selectManyRows')
         } catch (e) {
             return rejectExecution(this, source, e)
@@ -402,7 +402,7 @@ abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectDa
         if (!data.query) {
             data.buildQuery()
         }
-        return data.params!
+        return data.params
     }
 
     executeSelectNoneOrOne(): Promise<any> {
@@ -644,7 +644,7 @@ export class PlainSelectData extends AbstractSelectData {
         this.columns = source.columns
         this.projectOptionalValuesAsNullable = source.projectOptionalValuesAsNullable
         this.query = ''
-        this.params = undefined
+        this.params = noParamsWritten
         this.withsGenerated = false
         this.orderBy = source.orderBy
         this.orderingSiblingsOnly = source.orderingSiblingsOnly
@@ -1561,7 +1561,7 @@ export class CompoundSelectData extends AbstractSelectData {
         this.columns = source.columns
         this.projectOptionalValuesAsNullable = source.projectOptionalValuesAsNullable
         this.query = ''
-        this.params = undefined
+        this.params = noParamsWritten
         this.withsGenerated = false
         this.orderBy = source.orderBy
         this.orderingSiblingsOnly = source.orderingSiblingsOnly

@@ -75,6 +75,7 @@ import { valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type Discovery, hasAggregationIn, isAllowedIn, addWithsOf } from '../nodes/queryPart.js'
 import { type HasImpl, impl } from '../nodes/impl.js'
+import { noParamsWritten } from '../nodes/QueryData.js'
 
 /** The data of an insert */
 export class InsertData extends MutationData {
@@ -130,7 +131,7 @@ export class InsertData extends MutationData {
         this.columns = source.columns
         this.projectOptionalValuesAsNullable = source.projectOptionalValuesAsNullable
         this.query = ''
-        this.params = undefined
+        this.params = noParamsWritten
         this.withsGenerated = false
         this.table = source.table
         this.shape = source.shape
@@ -589,7 +590,7 @@ export class InsertQueryBuilder
             this.query()
             const executionParams = executionParamsOf(
                 source,
-                this[impl].params!,
+                this[impl].params,
                 this[impl].sqlBuilder,
                 this[impl].idColumn ? unnamedResultColumn(this[impl].idColumn) : [],
                 this[impl].customization,
@@ -698,7 +699,7 @@ export class InsertQueryBuilder
             this.query()
             const executionParams = executionParamsOf(
                 source,
-                this[impl].params!,
+                this[impl].params,
                 this[impl].sqlBuilder,
                 resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
                 this[impl].customization,
@@ -718,7 +719,7 @@ export class InsertQueryBuilder
             this.query()
             const executionParams = executionParamsOf(
                 source,
-                this[impl].params!,
+                this[impl].params,
                 this[impl].sqlBuilder,
                 resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
                 this[impl].customization,
@@ -741,7 +742,7 @@ export class InsertQueryBuilder
             this.query()
             const executionParams = executionParamsOf(
                 source,
-                this[impl].params!,
+                this[impl].params,
                 this[impl].sqlBuilder,
                 resultColumnsOf(this[impl].columns, this[impl].sqlBuilder),
                 this[impl].customization,

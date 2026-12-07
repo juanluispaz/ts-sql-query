@@ -397,7 +397,7 @@ export class TransactionState {
                         const throwError = this.executionErrorOf(source, e, false)
                         const onRollback = this.onRollback
                         this.onRollback = null
-                        return callDeferredFunctions('after next rollback', onRollback, undefined, source, e, throwError)
+                        return callDeferredFunctionsThenThrow('after next rollback', onRollback, source, e, throwError)
                     },
                 )
                 .then(

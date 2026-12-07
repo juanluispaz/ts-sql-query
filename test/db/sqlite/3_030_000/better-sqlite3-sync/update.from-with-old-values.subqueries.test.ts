@@ -417,7 +417,7 @@ describe(ctx.label, () => {
     //             taggedAssignee:   'Grace Hopper',
     //         }
     //         ctx.mockNext(expected)
-    //
+
     //         await ctx.withRollback(async () => {
     //             const oldProject = tProject.oldValues()
     //             const statusLabels = Values.create(VStatusLabel, 'statusLabel', [
@@ -429,7 +429,7 @@ describe(ctx.label, () => {
     //                 .select({ id: tAppUser.id, fullName: tAppUser.fullName })
     //                 .forUseInQueryAs('verifiedUser')
     //             const hintedUser = ctx.conn.withSqlHint(tAppUser, 'hintedUser')
-    //
+
     //             const orgName = ctx.conn.subSelectUsing(tIssue).from(vProjectOverview)
     //                 .where(vProjectOverview.id.equals(tIssue.projectId))
     //                 .selectOneColumn(vProjectOverview.organizationName)
@@ -451,7 +451,7 @@ describe(ctx.label, () => {
     //                 .selectOneColumn(tAppUser.fullName)
     //                 .customizeQuery({ afterQuery: ctx.conn.rawFragment` /* priority ${tIssue.priority} */` })
     //                 .forUseAsInlineQueryValue()
-    //
+
     //             const row = sync(ctx.conn.update(tProject)
     //                 .from(tIssue)
     //                 .set({ name: 'Marketing site v2' })
@@ -467,7 +467,7 @@ describe(ctx.label, () => {
     //                     taggedAssignee,
     //                 })
     //                 .executeUpdateOne())
-    //
+
     //             expect(ctx.lastSql).toMatchInlineSnapshot(`"with statusLabel(status, label) as (values ($1::text, $2::text), ($3::text, $4::text)), verifiedUser as (select id as id, full_name as fullName from app_user where (verified = 'Y') = $5) update project as _new_ set name = $6 from (select _old_.*, issue.assignee_id as issue__assignee_id, issue.priority as issue__priority, issue.project_id as issue__project_id, issue.status as issue__status from project as _old_, issue where issue.id = $7 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", (select organization_name as result from project_overview where id = _old_.issue__project_id) as "orgName", (select label as result from statusLabel where status = _old_.issue__status) as "statusLabel", (select fullName as result from verifiedUser where id = _old_.issue__assignee_id) as "verifiedAssignee", (select email as result from /*+ hint */ app_user  where id = _old_.issue__assignee_id) as "hintedAssignee", (select full_name as result from app_user where id = _old_.issue__assignee_id  /* priority _old_.issue__priority */) as "taggedAssignee""`)
     //             expect(ctx.lastParams).toMatchInlineSnapshot(`
     //               [
@@ -709,7 +709,7 @@ describe(ctx.label, () => {
     //         ctx.mockOnlyConnection()
     //         const expected = { id: 1, oldSlug: 'mktg-site' }
     //         ctx.mockNext(expected)
-    //
+
     //         await ctx.withRollback(async () => {
     //             const purge = ctx.conn.deleteFrom(tIssueWorklog).where(tIssueWorklog.issueId.equals(2))
     //             const reopen = ctx.conn.update(tIssue).set({ status: 'open' }).where(tIssue.id.equals(2))
@@ -726,7 +726,7 @@ describe(ctx.label, () => {
     //                 .where(tProject.id.equals(tIssue.projectId))
     //                 .returning({ id: tProject.id, oldSlug: tProject.oldValues().slug })
     //                 .executeUpdateOne())
-    //
+
     //             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project as _new_ set slug = ifnull((select email as result from app_user where id = _old_.issue__assignee_id  /* delete from issue_worklog where issue_id = ? | update issue set status = ? where id = ? | insert into webhook_event (issue_id, event_type) values (?, ?) */), ?) from (select _old_.*, issue.assignee_id as issue__assignee_id from project as _old_, issue where issue.id = ? and _old_.id = issue.project_id) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.slug as oldSlug"`)
     //             expect(ctx.lastParams).toMatchInlineSnapshot(`
     //               [

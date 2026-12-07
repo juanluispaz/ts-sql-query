@@ -745,7 +745,6 @@ describe(ctx.label, () => {
     })
 
     // NOT-APPLICABLE: SQLite has no ON CONFLICT ON CONSTRAINT
-
     //     test('on-conflict-on-constraint-do-update-returning-one-column', async () => {
     //         // `onConflictOnConstraint(rawFragment`name`).doUpdateSet({...}).returningOneColumn(col)`
     //         // — the single-column RETURNING tail off a named-constraint DO UPDATE.
@@ -776,7 +775,6 @@ describe(ctx.label, () => {
     //     })
     //
     // NOT-APPLICABLE: SQLite has no ON CONFLICT ON CONSTRAINT
-
     //     test('on-conflict-on-constraint-do-update-returning-object', async () => {
     //         // Object-form RETURNING off the named-constraint DO UPDATE. The upsert
     //         // always writes a row, so RETURNING is required (`{id, fullName}`).
@@ -807,7 +805,6 @@ describe(ctx.label, () => {
     //     })
     //
     // NOT-APPLICABLE: SQLite has no ON CONFLICT ON CONSTRAINT
-
     //     test('on-conflict-on-constraint-do-nothing-returning-object', async () => {
     //         // Object-form RETURNING off a named-constraint DO NOTHING — the None arm.
     //         // A DO NOTHING may suppress the insert, so RETURNING is None-or-One

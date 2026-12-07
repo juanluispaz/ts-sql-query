@@ -386,7 +386,6 @@ describe(ctx.label, () => {
     })
 
     // NOT-APPLICABLE: SQLite has no ON CONFLICT ON CONSTRAINT
-
     //     test('customize-insert-on-conflict-on-constraint-do-update-with-hooks', async () => {
     //         // `onConflictOnConstraint(rawFragment`name`).doUpdateSet({...}).customizeQuery({afterInsertKeyword})`
     //         // — the customize hook on a named-constraint DO UPDATE upsert (the other

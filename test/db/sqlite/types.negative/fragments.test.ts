@@ -23,6 +23,32 @@ class ConnWithRequiredValueArg extends DBConnection {
     ).as((a, b) => this.fragmentWithType('boolean', 'required').sql`${a} = ${b}`)
 }
 
+// A connection with fragments of five arguments of each builder: a required argument, an optional one, a required one
+// that takes only a value, an optional one that takes only a value and a required one.
+class ConnWithFiveArgs extends DBConnection {
+    plusFive = this.buildFragmentWithArgs(
+        this.arg('int', 'required'),
+        this.arg('int', 'optional'),
+        this.valueArg('int', 'required'),
+        this.valueArg('int', 'optional'),
+        this.arg('int', 'required'),
+    ).as((a1, a2, a3, a4, a5) => this.fragmentWithType('int', 'required').sql`${a1} + ${a2} + ${a3} + ${a4} + ${a5}`)
+    equalsFiveIfValue = this.buildFragmentWithArgsIfValue(
+        this.arg('int', 'required'),
+        this.arg('int', 'optional'),
+        this.valueArg('int', 'required'),
+        this.valueArg('int', 'optional'),
+        this.arg('int', 'required'),
+    ).as((a1, a2, a3, a4, a5) => this.fragmentWithType('boolean', 'required').sql`${a1} = ${a2} + ${a3} + ${a4} + ${a5}`)
+    plusFiveMaybeOptional = this.buildFragmentWithMaybeOptionalArgs(
+        this.arg('int', 'required'),
+        this.arg('int', 'optional'),
+        this.valueArg('int', 'required'),
+        this.valueArg('int', 'optional'),
+        this.arg('int', 'required'),
+    ).as((a1, a2, a3, a4, a5) => this.fragmentWithType('int', 'optional').sql`${a1} + ${a2} + ${a3} + ${a4} + ${a5}`)
+}
+
 // A table carrying a well-formed virtual column (a positive control for the
 // `virtualColumnFromFragment` rules below).
 const tLocal = new class TLocal extends Table<DBConnection, 'TLocal'> {
@@ -92,6 +118,7 @@ const tIssueDuration = new class TIssueDuration extends Table<DBConnection, 'TIs
 // runtime, so the throw paths inside ts-sql-query are not triggered.
 declare const conn: ConnWithRequiredValueArg
 declare const connection: DBConnection
+declare const five: ConnWithFiveArgs
 
 function _typeNegatives() {
     // Positive control: a concrete int value for the required valueArg compiles.
@@ -227,6 +254,62 @@ function _typeNegatives() {
     // @ts-expect-error assigneeId is optional, so the result is optional in the row
     const plusOptional: Promise<{ x: number }> = connection.selectFrom(tIssue).select({ x: connection.intPlus(tIssue.assigneeId, 1) }).executeSelectOne()
     void plusRequired; void plusOptional
+
+    // ---- A fragment of five arguments ---------------------------------------
+
+    // Rule: in each of the three builders, each argument keeps its data type, its optionality and whether it takes a
+    // value source, in any position.
+    void five.plusFive(1, null, 3, undefined, 5)
+    void five.plusFive(tIssue.id, tIssue.assigneeId, 3, 4, tIssue.priority)
+    // @ts-expect-error a required argument rejects null
+    void five.plusFive(null, null, 3, undefined, 5)
+    // @ts-expect-error a required argument rejects an optional value source
+    void five.plusFive(tIssue.assigneeId, null, 3, undefined, 5)
+    // @ts-expect-error a string column where an int argument is declared
+    void five.plusFive(1, tIssue.title, 3, undefined, 5)
+    // @ts-expect-error an argument that takes only a value takes no value source
+    void five.plusFive(1, null, tIssue.id, undefined, 5)
+    // @ts-expect-error a required argument that takes only a value rejects null
+    void five.plusFive(1, null, null, undefined, 5)
+    // @ts-expect-error a string where the last int argument is declared
+    void five.plusFive(1, null, 3, undefined, 'a')
+    // @ts-expect-error a string column where the last int argument is declared
+    void five.plusFive(1, null, 3, undefined, tIssue.title)
+    // @ts-expect-error the fragment declares five arguments
+    void five.plusFive(1, null, 3, undefined)
+    void five.equalsFiveIfValue(1, null, 3, undefined, 5)
+    void five.equalsFiveIfValue(tIssue.id, tIssue.assigneeId, 3, 4, tIssue.priority)
+    // @ts-expect-error a required argument rejects null
+    void five.equalsFiveIfValue(null, null, 3, undefined, 5)
+    // @ts-expect-error a required argument rejects an optional value source
+    void five.equalsFiveIfValue(tIssue.assigneeId, null, 3, undefined, 5)
+    // @ts-expect-error an argument that takes only a value takes no value source
+    void five.equalsFiveIfValue(1, null, 3, tIssue.id, 5)
+    // @ts-expect-error a string column where the last int argument is declared
+    void five.equalsFiveIfValue(1, null, 3, undefined, tIssue.title)
+    // @ts-expect-error the fragment declares five arguments
+    void five.equalsFiveIfValue(1, null, 3, undefined, 5, 6)
+    void five.plusFiveMaybeOptional(1, null, 3, undefined, 5)
+    void five.plusFiveMaybeOptional(tIssue.id, tIssue.assigneeId, 3, 4, tIssue.priority)
+    // @ts-expect-error a required argument rejects undefined
+    void five.plusFiveMaybeOptional(undefined, null, 3, undefined, 5)
+    // @ts-expect-error a required argument rejects an optional value source
+    void five.plusFiveMaybeOptional(1, null, 3, undefined, tIssue.assigneeId)
+    // @ts-expect-error an argument that takes only a value takes no value source
+    void five.plusFiveMaybeOptional(1, null, tIssue.id, undefined, 5)
+    // @ts-expect-error a string column where an int argument is declared
+    void five.plusFiveMaybeOptional(1, tIssue.title, 3, undefined, 5)
+    // @ts-expect-error the fragment declares five arguments
+    void five.plusFiveMaybeOptional(1, null, 3, undefined)
+
+    // Rule: the result of a fragment of five arguments carries the tables of its value-source arguments, in any position.
+    void connection.selectFrom(tProject).select({ x: five.plusFive(1, null, 3, undefined, tProject.id) })
+    // @ts-expect-error tIssue is not in the FROM of a query over tProject
+    void connection.selectFrom(tProject).select({ x: five.plusFive(1, null, 3, undefined, tIssue.id) })
+    // @ts-expect-error tIssue is not in the FROM of a query over tProject
+    void connection.selectFrom(tProject).select({ x: five.plusFiveMaybeOptional(1, tIssue.assigneeId, 3, undefined, tProject.id) })
+    // @ts-expect-error tIssue is not in the FROM of a query over tProject
+    void connection.selectFrom(tProject).where(five.equalsFiveIfValue(1, null, 3, undefined, tIssue.id)).select({ x: tProject.id })
 }
 
 test('fragments-negative-types', () => {

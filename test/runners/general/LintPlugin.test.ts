@@ -570,7 +570,7 @@ run('one-spelling', {
         `if (typeof value === 'string' && value !== null) { f() }`,
         {
             code: `export function isObjectLike(value: unknown) { return typeof value === 'object' && value !== null }\nconst p = Object.getPrototypeOf(value) === Object.prototype`,
-            filename: 'src/values/plainObjects.ts',
+            filename: 'src/errors/plainObjects.ts',
         },
         `if (value instanceof Date) { f() }`,
         `if (error instanceof TsSqlError) { f() }`,

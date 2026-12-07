@@ -427,6 +427,9 @@ Narrowing flags (runtime-agnostic — translated for you)
         and/or --test-name-pattern to refresh just the tests you mean —
         unscoped over the full matrix it rewrites every snapshot (the
         script warns in that case but still proceeds).
+        When the run ends, the script formats (bun run fmt) the code files
+        of test/ the run changed, and lists them: a file already changed
+        before the run and not written by it is left as it is.
   --test-name-pattern <regex>
         Run only the tests whose name matches <regex>, composed with
         the path filter. Translated to bun's `--test-name-pattern` or
@@ -1045,12 +1048,37 @@ fi
 NARROWING_FLAGS=()
 # The runner writes the snapshots it updates without the format of the
 # repository (an inline snapshot on the line of its call): fmt puts it back
-# when the script ends, whatever path it ends by.
+# when the script ends, whatever path it ends by. Only on the files of test/
+# that changed during the run (new to `git status`, or with another content
+# than before it), so a file someone else is editing, already changed when the
+# run began and not written by it, is left as it is; the files are listed.
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+FMT_SCRIPT="$REPO_ROOT/scripts/fmt.sh"
+# Each file of test/ that git sees changed or new, as `<hash> <path>`
+__changed_test_files_with_hash() {
+    local files
+    files="$({ git -C "$REPO_ROOT" diff --name-only -- test && git -C "$REPO_ROOT" ls-files --others --exclude-standard -- test; } | sort -u)" || return 1
+    [ -n "$files" ] || return 0
+    paste -d ' ' <(cd "$REPO_ROOT" && printf '%s\n' "$files" | while IFS= read -r f; do if [ -f "$f" ]; then git hash-object -- "$f"; else echo deleted; fi; done) <(printf '%s\n' "$files")
+}
+SNAPSHOTS_BEFORE=
+if [ "$UPDATE_SNAPSHOTS" = "on" ]; then
+    SNAPSHOTS_BEFORE="$(__changed_test_files_with_hash | sort)" || SNAPSHOTS_BEFORE=unknown
+fi
 __format_updated_snapshots() {
     [ "$UPDATE_SNAPSHOTS" = "on" ] || return 0
-    bash "$FMT_SCRIPT" test > /dev/null || echo "Warning: fmt after --update-snapshots failed; run bun run fmt." >&2
+    local after written
+    if [ "$SNAPSHOTS_BEFORE" = unknown ] || ! after="$(__changed_test_files_with_hash | sort)"; then
+        echo "Warning: git can't tell which files --update-snapshots wrote; run bun run fmt on them." >&2
+        return 0
+    fi
+    written="$(comm -13 <(printf '%s\n' "$SNAPSHOTS_BEFORE") <(printf '%s\n' "$after") | cut -d ' ' -f 2- | grep -E '\.(ts|mts|cts|js|mjs|cjs)$')"
+    [ -n "$written" ] || return 0
+    echo "--update-snapshots: formatting the files of test/ the run changed:" >&2
+    printf '  %s\n' $written >&2
+    # shellcheck disable=SC2086
+    (cd "$REPO_ROOT" && bash "$FMT_SCRIPT" $written > /dev/null) || echo "Warning: fmt after --update-snapshots failed; run bun run fmt on them." >&2
 }
-FMT_SCRIPT="$(cd "$(dirname "$0")" && pwd)/fmt.sh"
 trap __format_updated_snapshots EXIT
 if [ "$UPDATE_SNAPSHOTS" = "on" ] || [ -n "$TEST_NAME_PATTERN" ]; then
     NARROW_OUT="$(narrowing_runner_flags "$runtime" "$UPDATE_SNAPSHOTS" "$TEST_NAME_PATTERN")" || exit 2

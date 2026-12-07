@@ -157,6 +157,18 @@
             }
         },
         {
+            // Promise.all takes values that aren't promises as they are: a symbol that resolves to nothing gives null
+            // without a promise of its own
+            "files": ["test/lib/codeIndexer/resolve.ts"],
+            "rules": { "typescript/await-thenable": "off" }
+        },
+        {
+            // `void sink` reads the result of the operations measured, so that the runtime can't drop them: keeping it
+            // in a property instead would add work to the loop the bench measures
+            "files": ["test/bench/bench.ts"],
+            "rules": { "typescript/no-meaningless-void-operator": "off" }
+        },
+        {
             // A spread of a value source loses its class: what the test checks is that the library takes the copy as
             // a value of the user, not as one of its objects
             "files": ["test/runners/general/UserValuesAreNeverLibraryObjects.test.ts"],

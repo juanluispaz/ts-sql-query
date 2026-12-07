@@ -16,6 +16,7 @@ import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import type { QueryParamContext } from '../QueryContext.js'
 import { isObjectLike } from '../../values/plainObjects.js'
+import { postgresJsSettingSent } from './postgresJsSettings.js'
 
 /** The options of PostgresQueryRunner */
 export interface PostgresQueryRunnerConfig {
@@ -230,7 +231,7 @@ function requirePostgresJsOptions(connection: unknown): void {
  * The zone postgres.js gives the session (see rejectSessionNotInDatabaseZone): it sends the entries of `connection`
  * (with the parameters of the URL that aren't its own options) as settings of the session when it connects; the names
  * of the settings in any case, and `options` as the command-line options of the server (-c TimeZone=…). The last one
- * that sets it; undefined when none does.
+ * that sets it; undefined when none does. A setting postgres.js doesn't send (a falsy value) sets nothing.
  */
 function postgresJsSessionTimeZone(connection: unknown): SessionTimeZone | undefined {
     const options = isObjectLike(connection) && 'options' in connection ? connection.options : undefined
@@ -243,13 +244,7 @@ function postgresJsSessionTimeZone(connection: unknown): SessionTimeZone | undef
             const value: unknown = Reflect.get(connectionSettings, key)
             const name = key.toLowerCase()
             const timeZone =
-                name === 'timezone'
-                    ? value === undefined || value === null
-                        ? undefined
-                        : String(value)
-                    : name === 'options'
-                      ? postgreSqlOptionsTimeZone(value)
-                      : undefined
+                name === 'timezone' ? postgresJsSettingSent(value) : name === 'options' ? postgreSqlOptionsTimeZone(postgresJsSettingSent(value)) : undefined
             if (timeZone !== undefined) {
                 session = {
                     queryRunner: 'PostgresQueryRunner',

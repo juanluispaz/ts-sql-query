@@ -171,6 +171,30 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('pg: the
     })
 })
 
+describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('postgres.js: the zone of the session', () => {
+    let db: Awaited<ReturnType<typeof acquireRunnerTestDatabase>> | undefined
+    beforeAll(async () => {
+        db = await acquireRunnerTestDatabase()
+    }, 300_000)
+    afterAll(async () => {
+        await db?.release()
+    }, 300_000)
+
+    test('a-setting-postgres-js-does-not-send-leaves-the-session-in-the-zone-of-the-database', async () => {
+        // postgres.js sends a setting of the session only when its value isn't falsy: an empty zone leaves
+        // the session as the database has it, and the runner accepts it
+        for (const connection of [{ timezone: '' }, { TimeZone: '' }, { options: '' }]) {
+            const sql = postgres(db!.uri, { connection, max: 1 })
+            try {
+                const row = await new PostgresQueryRunner(sql).executeQuery('selectOneRow', "select current_setting('TimeZone') as tz", [])
+                expect({ connection, row }).toEqual({ connection, row: { tz: 'UTC' } })
+            } finally {
+                await sql.end()
+            }
+        }
+    })
+})
+
 describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('pg: a client in binary mode given by a pool', () => {
     let db: Awaited<ReturnType<typeof acquireRunnerTestDatabase>> | undefined
     beforeAll(async () => {

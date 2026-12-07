@@ -233,7 +233,7 @@ For AI agents, the package includes the documentation of its version (`AGENTS.md
 
 ## Working on ts-sql-query
 
-The project runs on Node.js 22 or newer and on Bun. After cloning:
+The project runs on Node.js 22 or newer and on Bun; its linter needs Node.js 22.18 or newer, which loads the plugin of the project, a `.ts` file, by stripping its types. After cloning:
 
 ```sh
 $ bun install && bun run codegen

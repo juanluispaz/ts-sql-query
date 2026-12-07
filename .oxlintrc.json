@@ -75,7 +75,7 @@
                 "ts-sql-query/no-dunder-names": "error",
                 "ts-sql-query/impl-written-in-constructor": "error",
                 "ts-sql-query/no-underscore-import": "error",
-                // With types, only under `bun run lint:types` (oxlint --type-aware: a heavy job)
+                // With types, only under `bun run lint:types` (oxlint --type-aware, tsrs as its engine)
                 "typescript/no-floating-promises": ["error", { "ignoreVoid": false }],
                 "typescript/no-misused-promises": "error",
                 "typescript/no-base-to-string": "error",

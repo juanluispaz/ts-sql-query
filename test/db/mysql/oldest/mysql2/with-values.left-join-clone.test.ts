@@ -247,4 +247,4 @@ describe(ctx.label, () => {
 // Tests referencing these are commented out above with NOT-SUPPORTED
 // markers; keep the bindings referenced so noUnusedLocals stays green.
 void VProjectPatch; void VProjectPatchDoubled; void VProjectPatchVirtual; void assertType; void expect; void tProject; void test
-void function (_exact: Exact<unknown, unknown>) {}
+void function (_exact: Exact<true, true>) {}

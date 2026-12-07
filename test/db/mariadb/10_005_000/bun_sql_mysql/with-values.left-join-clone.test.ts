@@ -237,4 +237,4 @@ describe(ctx.label, () => {
     void VProjectPatch; void VProjectPatchDoubled; void VProjectPatchVirtual; void assertType; void expect; void tProject; void test
 })
 
-void function (_exact: Exact<unknown, unknown>) {}
+void function (_exact: Exact<true, true>) {}

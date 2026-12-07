@@ -76,13 +76,19 @@ type RequiredArgumentWhenValueMode<ARG> =
 /** The value source an argument is inside the fragment of an if-value builder */
 export type ArgForBuilderIfValue<SOURCE extends NSource, ARG> = MapArgumentToValueSource<SOURCE, RequiredArgumentWhenValueMode<ARG>>
 
-/** The source of what a call of the function of a fragment gives for an argument: none for a value (also one typed `any`) */
-export type SourceOfArgumentGiven<VALUE> = 0 extends 1 & VALUE ? never : [VALUE] extends [{ [source]: infer SOURCE extends NSource }] ? SOURCE : never
+/**
+ * The source of what a call of the function of a fragment gives for an argument: the source of each value source of a
+ * union, none for a value (also one typed `any`)
+ */
+export type SourceOfArgumentGiven<VALUE> = 0 extends 1 & VALUE ? never : VALUE extends { [source]: infer SOURCE extends NSource } ? SOURCE : never
 
-/** The optionality of what a call of the function of a fragment gives for an argument: a value without a type (`any`) is optional */
+/**
+ * The optionalities of what a call of the function of a fragment gives for an argument, one for each member of a union:
+ * `CombinedOptionalityOfUnion` combines them; a value without a type (`any`) is optional
+ */
 export type OptionalityOfArgumentGiven<VALUE> = 0 extends 1 & VALUE
     ? 'optional'
-    : [VALUE] extends [{ [optionalType]: infer OPTIONAL_TYPE extends OptionalType }]
+    : VALUE extends { [optionalType]: infer OPTIONAL_TYPE extends OptionalType }
       ? OPTIONAL_TYPE
       : OptionalTypeOfValue<VALUE>
 

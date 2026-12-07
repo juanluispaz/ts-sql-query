@@ -366,7 +366,11 @@ export interface FragmentFunctionMaybeOptional1<NO_SOURCE extends NSource, A1, R
      */
     <V1 extends TypeOfArgument<A1> | ArgBaseTypeForFn<A1>>(
         a1: V1,
-    ): RemapValueSourceTypeWithOptionalType<SourceOfFragmentCall<NO_SOURCE, SourceOfArgumentGiven<V1>> | EXTRA_SOURCE, RESULT, OptionalityOfArgumentGiven<V1>>
+    ): RemapValueSourceTypeWithOptionalType<
+        SourceOfFragmentCall<NO_SOURCE, SourceOfArgumentGiven<V1>> | EXTRA_SOURCE,
+        RESULT,
+        CombinedOptionalityOfUnion<OptionalityOfArgumentGiven<V1>>
+    >
 }
 
 export interface FragmentFunctionMaybeOptional2<NO_SOURCE extends NSource, A1, A2, RESULT, EXTRA_SOURCE extends NSource = never> {

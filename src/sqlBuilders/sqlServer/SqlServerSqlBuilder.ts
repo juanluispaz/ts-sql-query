@@ -1489,18 +1489,18 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return fields === 'timestamp' ? 'dbo.tsq_datetime_plus_duration' : fields === 'instant' ? 'dbo.tsq_instant_plus_duration' : undefined
     }
-    protected override _appendWithDuration(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass, sign: 1 | -1): string {
+    protected override _appendWithDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass, sign: 1 | -1): string {
         const fields = this._temporalFieldsOfDurationOperation(typeClass)
-        const constant = value instanceof ValueSourceNode ? undefined : this._constantDurationParts(value, typeClass, fields, sign)
-        if (constant && isZeroDuration(constant)) {
-            return this._appendSql(valueSource, context, false)
-        }
         let result = this._appendSql(valueSource, context, false)
         let months: string | undefined
         let days: string | undefined
         let seconds: string | undefined
         let nanoseconds: string | undefined
-        if (constant) {
+        if (!(value instanceof ValueSourceNode)) {
+            const constant = this._constantDurationParts(value, typeClass, fields, sign)
+            if (isZeroDuration(constant)) {
+                return result
+            }
             const int = registeredDataType('int')
             const wholeDays = constant.days + Math.trunc(constant.seconds / 86400)
             const restOfSeconds = constant.seconds % 86400

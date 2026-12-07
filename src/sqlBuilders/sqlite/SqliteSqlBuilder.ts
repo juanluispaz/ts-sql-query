@@ -1698,16 +1698,16 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         // The text the function gives, in the format of the dates of the connection
         return sum === undefined ? undefined : this._sqliteTemporalIn(fields === 'date' ? 'date' : 'dateTime', sum)
     }
-    protected override _appendWithDuration(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass, sign: 1 | -1): string {
+    protected override _appendWithDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass, sign: 1 | -1): string {
         const fields = this._temporalFieldsOfDurationOperation(typeClass)
-        const constant = value instanceof ValueSourceNode ? undefined : this._constantDurationParts(value, typeClass, fields, sign)
-        if (constant && isZeroDuration(constant)) {
-            return this._appendSql(valueSource, context, false)
-        }
         let months: string | undefined
         let days: string | undefined
         let seconds: string | undefined
-        if (constant) {
+        if (!(value instanceof ValueSourceNode)) {
+            const constant = this._constantDurationParts(value, typeClass, fields, sign)
+            if (isZeroDuration(constant)) {
+                return this._appendSql(valueSource, context, false)
+            }
             const text = registeredDataType('string')
             months = constant.months === 0 ? undefined : this._appendValue(constant.months + ' months', context, text, false)
             days = constant.days === 0 ? undefined : this._appendValue(constant.days + ' days', context, text, false)

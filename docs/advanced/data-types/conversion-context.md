@@ -121,7 +121,9 @@ Only the query runners of PostgreSQL read it: `pg` and Bun SQL write the cast in
 
 ## Telling the query runner
 
-What a conversion knows of a parameter, and the query runner needs to send it, goes in its metadata: `setMetadata(key, value)` in `transformValueToDB` or `transformPlaceholder`, under a `symbol` of its own, and the query runner reads it in the context of the query it receives. `setQueryMetadata` does the same for the whole query. See [Metadata of a query and its parameters](../running-queries/metadata.md).
+What a conversion knows of a parameter, and the query runner needs to send it, goes in its metadata: `setMetadata(key, value)` in `transformValueToDB` or `transformPlaceholder`, under a `symbol` of its own, and the query runner reads it in the context of the query it receives. In `transformProjection`, `setMetadata` keeps it for the column of the result, which the query runner reads in that column and `transformValueFromDB` in its context (`getMetadata(key)`), for each value of the column. `setQueryMetadata` does the same for the whole query. See [Metadata of a query and its parameters](../running-queries/metadata.md).
+
+The order of the calls: a parameter goes through `transformValueToDB`, then the query runner writes its placeholder (`addParam`), which `transformPlaceholder` receives; a column of the result goes through `transformProjection` when the query is built, then the query runner writes its alias (`addResultColumn`); and each value read goes through `transformValueFromDB`, with the requested type and the metadata its column already has. An adapter never writes the alias of a column: it is the key the library reads the row by.
 
 ## Calls that change nothing
 

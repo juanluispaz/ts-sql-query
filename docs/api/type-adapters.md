@@ -107,7 +107,7 @@ Each transformation receives the context of what it works on. What each one has,
 | `setRequestedSqlDataType`, `resetRequestedSqlDataType` | changes | — | changes | changes |
 | `forceTypeCast` | reads and changes | reads | — | — |
 | `index`, `valueSentToDB` | — | reads | — | — |
-| `setMetadata`, `getMetadata`, of the parameter | writes and reads | writes and reads | — | — |
+| `setMetadata`, `getMetadata`, of the parameter or the column of the result | writes and reads | writes and reads | writes and reads | reads (`getMetadata`) |
 | `setQueryMetadata`, `getQueryMetadata`, of the query | writes and reads | writes and reads | writes and reads | — |
 | `output` | — | — | reads | reads |
 | `comparison` | — | — | reads and changes | — |
@@ -130,6 +130,7 @@ Each transformation receives the context of what it works on. What each one has,
 
 ### Of a projection
 
+- `setMetadata(key, value)` keeps, for the query runner, what the adapter knows of the column of the result, under a `symbol` of its own; `getMetadata(key)` reads it back, also in `transformValueFromDB`, for each value of the column. It is kept from the call that resolves the column when the query is built, which has an empty `sql`, and discarded for a value inside an aggregated array. See [Metadata of a query and its parameters](../advanced/running-queries/metadata.md).
 - `output` is where the value leaves the database: `'resultColumn'` or `'aggregatedArrayValue'` (see above). `transformValueFromDB` has it too, for the value it reads.
 - `comparison` says how the SQL returned compares with the value: `'value'` (the default) compares and orders like the value; `'equality'` compares like it but orders otherwise; `'columnEquality'`, as `'equality'` but only among the values of one column; `'none'` neither compares nor orders like it. The conversion of the library says `'columnEquality'` for a decimal of a column of the result on SQL Server. It's read only when the SQL is converted. See [How the converted SQL compares](../advanced/data-types/type-adapters.md#how-the-converted-sql-compares).
 - `setRequestedType` says the SQL returned gives a value of another type, like `setRequestedType('string')` for the text of a date: the query runner receives it in the [context of the query](../advanced/running-queries/query-execution-metadata.md#get-the-type-of-each-column-of-the-result), and on Oracle the out parameter of the `returning` of the column is of that type.
@@ -180,6 +181,8 @@ interface TypeAdapterProjectionContext extends TypeAdapterContext {
     resetRequestedSqlDataType(): void
     readonly output: ProjectionOutput
     comparison: ProjectionComparison
+    setMetadata(key: symbol, value: unknown): void
+    getMetadata(key: symbol): unknown
     setQueryMetadata(key: symbol, value: unknown): void
     getQueryMetadata(key: symbol): unknown
 }
@@ -192,6 +195,7 @@ interface TypeAdapterValueFromDBContext extends TypeAdapterContext {
     resetRequestedType(): void
     setRequestedSqlDataType(sqlDataType: SqlDataType | undefined): void
     resetRequestedSqlDataType(): void
+    getMetadata(key: symbol): unknown
 }
 ```
 

@@ -168,9 +168,12 @@ the other.
   in a `QueryParamImpl` of its own.
 - **The requested type of a value read** is the one its projection requests: it is resolved only when an adapter asks
   for it (`requestedType`, `requestedSqlDataType`), through the SQL builder (`_resolveRequestedTypeOfProjection`).
-- **The metadata.** `setMetadata` writes only in a parameter being prepared, and `setQueryMetadata` only in the
-  context of the query being built: a value only looked at, or a projection called only to learn what it says, writes
-  nothing.
+- **The metadata.** `setMetadata` writes only in a parameter being prepared or in the column of the result being
+  resolved (`_resolveResultColumn`, which `_declareResultColumns` and `unnamedResultColumn` call), and
+  `setQueryMetadata` only in the context of the query being built: a value only looked at, or a projection called
+  only to learn what it says, writes nothing. A value read (`prepareRead`) takes the requested types of its column,
+  resolved when the query was built, and reads its metadata (`getMetadata`); a value without a column (inside an
+  aggregated array) resolves its requested type with its projection when an adapter asks for it.
 
 ### The chain of a conversion: `NextTypeAdapter`
 

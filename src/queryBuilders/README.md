@@ -298,6 +298,13 @@ The insert counts what it got: the length of the rows or ids, 1 or 0 for one id,
   (`_lowerCaseUuidTextReceived`), then the `transformValueFromDB` of the type adapter chain, with the context prepared by the SQL builder
   (`_prepareTypeAdapterReadContext`). A null for a required value throws `MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE`;
   an error of the conversion gets the index of the row and the path of the column.
+- **Each value with its column.** A value of a column of the result is read with the `QueryResultColumnImpl` its
+  construction declared: its requested type, its SQL data type and its metadata are already resolved, so the reading
+  calls no `transformProjection`. A row is read synchronously and its values in the order the columns were declared
+  (the order of `flattenQueryColumns`: `transformRootObject` and `transformProjectedObject` visit the same usable
+  properties, a nested object in place), so the next column is a counter of the module (`readingColumns`,
+  `readingColumn`, set by `transformRow`; a query of one column reads column 0). A value inside an aggregated array
+  has no column: its requested type is resolved by its projection when an adapter asks for it.
 - `transformProjectedObject` reads a nested object of the projection and decides whether the object exists, by the
   projection rules of [`projectionRules.ts`](../complexProjections/projectionRules.ts): the same rules the types apply,
   so a change to one is a change to the other, and in the same order: rule 2 is checked only for an object without a

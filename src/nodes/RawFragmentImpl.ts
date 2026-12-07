@@ -11,9 +11,10 @@ import type {
     ExecutableSelectQueryLike,
     ExecutableUpdateQueryLike,
 } from '../typeSystem/valueSource.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 import { impl } from './impl.js'
 import { type Discovery, LibraryObject, SqlPart, operandOf } from './queryPart.js'
-import { expectSqlPart } from './ValueSourceNode.js'
 
 export type RawFragmentParam =
     | AnyValueSource
@@ -22,10 +23,21 @@ export type RawFragmentParam =
     | ExecutableUpdateQueryLike<any, any>
     | ExecutableDeleteQueryLike<any, any>
 
-/** Each value replaced in place by its part (`operandOf`): a value that isn't a part of the query is an internal error */
+/**
+ * Each value replaced in place by its part (`operandOf`): a value that isn't a value source nor a query of the library
+ * (which the types of rawFragment don't take) is rejected
+ */
 function classifyAsSqlParts(values: unknown[]): asserts values is SqlPart[] {
     for (let i = 0, length = values.length; i < length; i++) {
-        values[i] = expectSqlPart(operandOf(values[i]))
+        const value = values[i]
+        const operand = operandOf(value)
+        if (!(operand instanceof SqlPart)) {
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: 'rawFragment' },
+                'Invalid value in a raw fragment, which takes only value sources and queries: ' + valueForMessage(value),
+            )
+        }
+        values[i] = operand
     }
 }
 

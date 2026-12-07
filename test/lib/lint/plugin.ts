@@ -807,8 +807,8 @@ const sqlLiteralInRunner: Rule = {
             TemplateLiteral(node) {
                 const quasis = node.quasis!
                 let text = ''
-                // A template that starts with an expression (`${prefix}select …`): the SQL may start after it, so the
-                // text from there is checked too
+                // A template that starts with an expression (`${prefix}select …`): the SQL may start after it, so only
+                // the text after that expression is checked
                 let afterTheFirstExpression = ''
                 for (let i = 0, length = quasis.length; i < length; i++) {
                     const piece = String((quasis[i]!.value as { cooked?: string } | undefined)?.cooked ?? '')

@@ -503,9 +503,9 @@ export interface PgLiteTestSpec {
 // inside one worker drops that to a single startup; per-file `up()` just
 // re-applies the schema + seed, which is cheap.
 //
-// We never explicitly close it: it's tied to the process lifetime, and
-// `bun test` exits when the matrix is done so the WASM heap goes away
-// with it. Same pattern as the docker `createContainerHandle` keep-alive.
+// It lives as long as the process: it is closed in `beforeExit`, when
+// the run is done, not after each file. Same pattern as the docker
+// `createContainerHandle` keep-alive.
 let pgliteSharedDb: import('@electric-sql/pglite').PGlite | null = null
 let pgliteSharedSchemaSql: string | null = null
 let pgliteSharedSeedSql: string | null = null

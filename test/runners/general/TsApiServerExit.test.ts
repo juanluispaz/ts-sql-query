@@ -3,7 +3,7 @@
 // Node and on Bun, even when the tool catches the error. And when the client of typescript/async lacks an
 // internal the module reads, opening the API fails saying which, with no server left running.
 
-import { spawnSync } from 'node:child_process'
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, normalize } from 'node:path'
@@ -46,6 +46,7 @@ proto.connect = async function (this: { process: { pid: number }, connection?: u
 try { await openTsApi(); console.log('opened') } catch (error) { console.log('error: ' + (error as Error).message) }
 const isAlive = (): boolean => { try { process.kill(pid, 0); return true } catch { return false } }
 for (let i = 0; i < 50 && isAlive(); i++) await new Promise(resolve => setTimeout(resolve, 100))
+console.log('server pid: ' + pid)
 console.log('server alive: ' + isAlive())
 `)
     return file
@@ -91,9 +92,20 @@ describe('TsApiServerExit', () => {
             expect(run.status).toBe(1)
         })
 
-        test.skipIf(runtime.missing)(name('a-client-without-the-internals-read-once-the-server-runs-fails-saying-which-and-closes-the-server'), () => {
-            const run = spawnSync(runtime.command, [...runtime.args, scriptWithoutConnection()], { cwd: ROOT, encoding: 'utf8', timeout: 60_000 })
+        // One run for the two tests below: the message and the close are checked apart, so that a change of the
+        // message doesn't hide whether the server was closed
+        let withoutConnection: SpawnSyncReturns<string> | undefined
+        const runWithoutConnection = () => withoutConnection ??= spawnSync(runtime.command, [...runtime.args, scriptWithoutConnection()], { cwd: ROOT, encoding: 'utf8', timeout: 60_000 })
+
+        test.skipIf(runtime.missing)(name('a-client-without-the-internals-read-once-the-server-runs-fails-saying-which'), () => {
+            const run = runWithoutConnection()
             expect(run.stdout).toMatch(/^error: test\/lib\/tsApi\.ts: the client of typescript\/async no longer has the internals this module reads once the server runs \(client\.process, client\.connection\)/m)
+            expect(run.status).toBe(0)
+        })
+
+        test.skipIf(runtime.missing)(name('a-client-without-the-internals-read-once-the-server-runs-closes-the-server'), () => {
+            const run = runWithoutConnection()
+            expect(run.stdout).toMatch(/^server pid: [1-9]\d*$/m)
             expect(run.stdout).toMatch(/^server alive: false$/m)
             expect(run.status).toBe(0)
         })

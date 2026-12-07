@@ -31,6 +31,18 @@ export function abs(rel: string): string {
     return join(REPO_ROOT, rel)
 }
 
+/**
+ * Formats the files a tool wrote with `bun run fmt` (scripts/fmt.sh: oxfmt with .oxfmtrc.json, twice), so that what
+ * the tool leaves passes `fmt:check`. A file of an ignored folder (.oxfmtrc.json) stays as it was written.
+ */
+export function formatFiles(rels: readonly string[]): void {
+    // In chunks, so that the command line stays within the limit of the system
+    for (let i = 0; i < rels.length; i += 500) {
+        const r = spawnSync('bash', [join(REPO_ROOT, 'scripts', 'fmt.sh'), ...rels.slice(i, i + 500)], { cwd: REPO_ROOT, encoding: 'utf8' })
+        if (r.status !== 0) throw new Error(`fmt failed (exit ${r.status}): ${r.stderr || r.stdout}`)
+    }
+}
+
 /** Whether the module is the entry point (bun and Node ≥ 24 set `import.meta.main`; tsx needs the argv fallback). */
 export function isEntryPoint(metaUrl: string, metaMain: boolean | undefined): boolean {
     const entryArg = process.argv[1]

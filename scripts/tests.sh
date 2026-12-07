@@ -1043,6 +1043,15 @@ fi
 # branch's COV_FLAGS and the non-coverage RUNNER_TAIL (which covers both
 # the WASM and main phases).
 NARROWING_FLAGS=()
+# The runner writes the snapshots it updates without the format of the
+# repository (an inline snapshot on the line of its call): fmt puts it back
+# when the script ends, whatever path it ends by.
+__format_updated_snapshots() {
+    [ "$UPDATE_SNAPSHOTS" = "on" ] || return 0
+    bash "$FMT_SCRIPT" test > /dev/null || echo "Warning: fmt after --update-snapshots failed; run bun run fmt." >&2
+}
+FMT_SCRIPT="$(cd "$(dirname "$0")" && pwd)/fmt.sh"
+trap __format_updated_snapshots EXIT
 if [ "$UPDATE_SNAPSHOTS" = "on" ] || [ -n "$TEST_NAME_PATTERN" ]; then
     NARROW_OUT="$(narrowing_runner_flags "$runtime" "$UPDATE_SNAPSHOTS" "$TEST_NAME_PATTERN")" || exit 2
     while IFS= read -r flag; do
@@ -1370,6 +1379,7 @@ MAIN_LOG=
 __cleanup_test_logs() {
     [ -n "${WASM_LOG:-}" ] && rm -f "$WASM_LOG"
     [ -n "${MAIN_LOG:-}" ] && rm -f "$MAIN_LOG"
+    __format_updated_snapshots
 }
 trap __cleanup_test_logs EXIT
 

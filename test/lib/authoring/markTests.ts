@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 
 import {
-    REFERENCE_CELLS, abs, blankLines, cellOfFile, gitHead, isEntryPoint, isSyncCell, mergeImports, parseTests, renderTest,
+    REFERENCE_CELLS, abs, blankLines, cellOfFile, formatFiles, gitHead, isEntryPoint, isSyncCell, mergeImports, parseTests, renderTest,
     resolveTestFiles, testsByName, MARKER_LINE, INDENT, type TestBlock,
 } from './testFile.js'
 import { syncFile } from './syncTransform.js'
@@ -169,6 +169,7 @@ async function main(argv: readonly string[]): Promise<number> {
     if (argv.length === 0 || argv.includes('-h') || argv.includes('--help')) { process.stdout.write(HELP); return argv.length ? 0 : 2 }
     const a = parseArgs(argv)
     const bake: string[] = []
+    const written: string[] = []
     let changed = 0
     for (const rel of resolveTestFiles(a.targets)) {
         const text = readFileSync(abs(rel), 'utf8')
@@ -178,8 +179,9 @@ async function main(argv: readonly string[]): Promise<number> {
         if (out === text) continue
         changed++
         if (a.unmark && !a.keepSnapshots) bake.push(tag)
-        if (!a.dryRun) writeFileSync(abs(rel), out)
+        if (!a.dryRun) { writeFileSync(abs(rel), out); written.push(rel) }
     }
+    formatFiles(written)
     console.log(`${changed} files ${a.dryRun ? 'to change' : 'changed'}`)
     if (bake.length) console.log(`to bake:\n  bun run tests ${bake.map(c => `'${c}'`).join(' ')} --update-snapshots`)
     return 0

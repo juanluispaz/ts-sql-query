@@ -1,0 +1,21 @@
+// The formatter of the repository (`bun run fmt` writes, `bun run fmt:check` checks; both only over
+// {src,test,scripts}/**/*.{ts,mts,cts,js,mjs,cjs}). Only the options of the style of the repository differ from the
+// defaults of oxfmt; anything else is not a decision to discuss, it is what oxfmt writes.
+{
+    "$schema": "./node_modules/oxfmt/configuration_schema.json",
+    "printWidth": 160,
+    "tabWidth": 4,
+    "semi": false,
+    "singleQuote": true,
+    "ignorePatterns": [
+        // The numbered levels of the projection types are aligned by hand: each `: X extends … ? …` of a ladder is one
+        // line, which is how its rules are read; oxfmt turns each ladder into a staircase
+        "src/complexProjections/**",
+        // The public surface keeps one name per line, each with its own `/** @deprecated … */` in v1: a name added or
+        // removed is one line of the diff, and test/runners/general/PackageExports.test.ts reads that layout
+        "src/exports/**",
+        // Each `@ts-expect-error` there must sit on the line where the compiler reports the error it expects: oxfmt
+        // splits a chain over several lines and moves the error away from its directive
+        "test/db/*/types.negative/**"
+    ]
+}

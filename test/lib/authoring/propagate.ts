@@ -7,7 +7,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { coordMatch } from '../coords.js'
 import {
     REFERENCE_CELLS, abs, blankLines, blankSnapshots, cellOf, cellOfFile, describeNonTestLines, diffLines,
-    gitHead, isEntryPoint, isSyncCell, listCells, mergeImports, parseTests, renameTest, renderTest, repoRel, sameTest,
+    formatFiles, gitHead, isEntryPoint, isSyncCell, listCells, mergeImports, parseTests, renameTest, renderTest, repoRel, sameTest,
     testFileName, testsByName, topLevel, type Cell, type TestBlock, type TestShape,
 } from './testFile.js'
 import { syncFile } from './syncTransform.js'
@@ -95,6 +95,8 @@ interface Options {
 
 interface Report {
     changed: string[]
+    /** The files written, formatted at the end */
+    written: string[]
     bake: Set<string>
     warnings: string[]
 }
@@ -192,7 +194,7 @@ async function propagateTo(srcRel: string, srcText: string, headText: string | u
     if (!existsSync(abs(rel))) {
         let text = blankSnapshots(srcText)
         if (isSyncCell(cell)) text = (await syncFile(text, rel)).text
-        if (!opts.dryRun) writeFileSync(abs(rel), text)
+        if (!opts.dryRun) { writeFileSync(abs(rel), text); report.written.push(rel) }
         report.changed.push(`${opts.dryRun ? 'would create' : 'created'} ${tag}`)
         report.bake.add(tag)
         return
@@ -240,7 +242,7 @@ async function propagateTo(srcRel: string, srcText: string, headText: string | u
     // The -sync form is decided over the whole file, with the checker (syncTransform.ts).
     if (isSyncCell(cell)) text = (await syncFile(text, rel)).text
     if (text === original) return
-    if (!opts.dryRun) writeFileSync(abs(rel), text)
+    if (!opts.dryRun) { writeFileSync(abs(rel), text); report.written.push(rel) }
     const imports = [...merged.added.map(n => '+' + n), ...merged.removed.map(n => '-' + n)]
     report.changed.push(`${opts.dryRun ? 'would change' : 'changed'} ${tag}: ${touched.join(', ') || 'top level'}${imports.length ? ` (imports ${imports.join(' ')})` : ''}`)
     if (live) report.bake.add(tag)
@@ -307,7 +309,7 @@ async function main(argv: readonly string[]): Promise<number> {
     if (argv.length === 0 || argv.includes('-h') || argv.includes('--help')) { process.stdout.write(HELP); return argv.length ? 0 : 2 }
     const { positional, opts } = parseArgs(argv)
     const [cmd, ...rest] = positional
-    const report: Report = { changed: [], bake: new Set(), warnings: [] }
+    const report: Report = { changed: [], written: [], bake: new Set(), warnings: [] }
     const cells = listCells()
     if (cmd === 'seed' || cmd === 'all') {
         if (rest.length !== 1) throw new Error(`${cmd} takes one file`)
@@ -346,12 +348,13 @@ async function main(argv: readonly string[]): Promise<number> {
             if (testsByName(parseTests(text)).has(newName)) report.warnings.push(`${fileCoord(rel)} already has a test '${newName}'`)
             const out = renameTest(text, oldName, newName)
             if (out === undefined) continue
-            if (!opts.dryRun) writeFileSync(abs(rel), out)
+            if (!opts.dryRun) { writeFileSync(abs(rel), out); report.written.push(rel) }
             report.changed.push(`${opts.dryRun ? 'would rename' : 'renamed'} in ${fileCoord(rel)}`)
         }
     } else {
         throw new Error(`unknown command '${cmd}' (seed, all, from, rename; --help)`)
     }
+    formatFiles(report.written)
     printReport(report)
     return 0
 }

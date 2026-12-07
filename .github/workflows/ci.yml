@@ -32,6 +32,10 @@ jobs:
       - name: Build
         run: npm run build
 
+      # The format of the code: oxfmt with .oxfmtrc.json, which writes nothing here
+      - name: Format
+        run: npm run fmt:check
+
       # The linter: oxlint with the rules of the project (.oxlintrc.json), then the rules with types (src/ and the tooling)
       - name: Lint
         run: npm run lint -- -f github
@@ -118,6 +122,10 @@ jobs:
       # Type check of src/ with tsrs, without emitting dist.
       - name: Bun build
         run: bun run validate
+
+      # The format of the code: oxfmt with .oxfmtrc.json, which writes nothing here
+      - name: Bun format
+        run: bun run fmt:check
 
       # The linter: oxlint with the rules of the project (.oxlintrc.json), then the rules with types (src/ and the tooling)
       - name: Bun lint

@@ -46,7 +46,7 @@ import type { Symbol as TsSymbol } from 'typescript/async'
 import * as ts from 'typescript/ast'
 
 import {
-    abs, cellOfFile, isEntryPoint, isSyncCell, lastImportEnd, localName, namedImports, parseSource,
+    abs, cellOfFile, formatFiles, isEntryPoint, isSyncCell, lastImportEnd, localName, namedImports, parseSource,
     parseTests, REPO_ROOT, resolveTestFiles, INDENT, type TextEdit,
 } from './testFile.js'
 import { closeSharedTsApi, openProgramOverTexts, sharedTsApi, type Checker } from '../tsApi.js'
@@ -766,6 +766,7 @@ async function main(argv: readonly string[]): Promise<number> {
     if (!targets.length) { process.stdout.write(HELP); return 2 }
     const all = resolveTestFiles(targets)
     const files = all.filter(rel => { const cell = cellOfFile(rel); return anyCell || (!!cell && isSyncCell(cell)) })
+    const written: string[] = []
     let changed = 0, rewrites = 0, warnings = 0
     await syncFilesOnDisk(files, (rel, text, r) => {
         for (const w of r.warnings) console.log(`warning ${rel}: ${w}`)
@@ -774,8 +775,9 @@ async function main(argv: readonly string[]): Promise<number> {
         changed++
         rewrites += r.rewrites
         console.log(`${dryRun ? 'would change' : 'changed'} ${rel} (${r.rewrites} rewrites)`)
-        if (!dryRun) writeFileSync(abs(rel), r.text)
+        if (!dryRun) { writeFileSync(abs(rel), r.text); written.push(rel) }
     })
+    formatFiles(written)
     const skipped = all.length - files.length
     console.log(`${all.length} files, ${changed} ${dryRun ? 'to change' : 'changed'}, ${rewrites} rewrites, ${warnings} warnings${skipped ? `, ${skipped} skipped (not in a -sync cell; --any-cell to include them)` : ''}`)
     return 0

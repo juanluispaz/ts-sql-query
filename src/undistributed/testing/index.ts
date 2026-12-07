@@ -62,3 +62,5 @@ export type {
     CustomizableExecutableUpdateReturning,
     CustomizableExecutableUpdateProjectableAsNullable,
 } from '../../expressions/update.js'
+export type { CompoundSelectQueryBuilder, SelectQueryBuilder } from '../../queryBuilders/SelectQueryBuilder.js'
+export type { CompoundSelectExpression, ConnectByExpression, SelectExpression, SubSelectExpression } from '../../expressions/select.js'

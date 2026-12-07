@@ -1,6 +1,6 @@
 // The process of the ConsoleLogQueryRunner cases of LoggingQueryRunner.test.ts: it replaces console.log of its own
 // process with one that keeps the arguments of each call, runs each case over a MockQueryRunner, and prints, for each
-// case, what was written (an error as `{ error: <message> }`).
+// case, what was written (an error as `{ isError: true, name, message }`).
 
 import { NoopQueryRunner, ConsoleLogQueryRunner, type ConsoleLogQueryRunnerOpts, MockQueryRunner, type QueryRunner, TsSqlError } from '#ts-sql-query'
 import { QUERY_CALLS, sampleResult } from '../../lib/queryRunnerCalls.js'
@@ -18,7 +18,7 @@ function mock(fail = false): MockQueryRunner {
 }
 
 function described(value: unknown): unknown {
-    if (value instanceof Error) return { error: value.message }
+    if (value instanceof Error) return { isError: true, name: value.name, message: value.message }
     if (Array.isArray(value)) return value.map(described)
     if (typeof value === 'object' && value !== null) return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, described(inner)]))
     return value

@@ -68,7 +68,7 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
         const connection = JSON.stringify({ user: db!.user, password: db!.password, connectString: db!.connectString })
         expect(resultOfOwnProcess(fileURLToPath(new URL('./ownProcess/globalSettingsOfOracleDB.ts', import.meta.url)), { args: [connection] })).toEqual({
             row: { amount: '12345678901234567890.1234567891', price: -0.25, plain: 1.5 },
-            dates: { d: '2024-01-14T00:00:00.000Z', ts: '2024-01-14T09:15:30.123Z' },
+            dates: { d: { isDate: true, iso: '2024-01-14T00:00:00.000Z' }, ts: { isDate: true, iso: '2024-01-14T09:15:30.123Z' } },
             rows: [{ n: 1 }, { n: 2 }, { n: 3 }],
         })
     }, 60_000)

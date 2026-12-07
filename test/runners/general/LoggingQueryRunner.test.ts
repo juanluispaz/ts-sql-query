@@ -179,11 +179,11 @@ describe('LoggingQueryRunner', () => {
 })
 
 // ConsoleLogQueryRunner writes with console.log, replaced in a process of its own to read what it writes, never in the
-// process of the tests (ownProcess/consoleLogQueryRunner.ts); an error is read as `{ error: <message> }`
+// process of the tests (ownProcess/consoleLogQueryRunner.ts); an error is read as `{ isError: true, name, message }`
 const consoleLogScript = fileURLToPath(new URL('./ownProcess/consoleLogQueryRunner.ts', import.meta.url))
 let consoleLogResult: Record<string, unknown> | undefined
 const loggedIn = (name: string): unknown => (consoleLogResult ??= resultOfOwnProcess<Record<string, unknown>>(consoleLogScript))[name]
-const failureLogged = { error: failure.message }
+const failureLogged = { isError: true, name: failure.name, message: failure.message }
 
 describe('ConsoleLogQueryRunner', () => {
     test('logs-the-query', () => {

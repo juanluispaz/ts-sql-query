@@ -155,7 +155,7 @@ export function deepPick<TYPE extends object, PATHS extends DeepPickPaths<TYPE>>
         }
         const segments = path.split('.')
         let src: unknown = obj
-        let dst = result
+        let dst: object = result
         let reachable = true
 
         for (let s = 0, last = segments.length - 1; s < last; s++) {
@@ -163,16 +163,16 @@ export function deepPick<TYPE extends object, PATHS extends DeepPickPaths<TYPE>>
             src = propertyOf(src, segment)
             if (src === undefined || src === null) {
                 if (src === null) {
-                    dst[segment] = null
+                    Reflect.set(dst, segment, null)
                 }
                 reachable = false
                 break
             }
             if (!Object.hasOwn(dst, segment)) {
-                dst[segment] = {}
+                Reflect.set(dst, segment, {})
             }
-            const next = dst[segment]
-            if (!isPropertyBag(next)) {
+            const next = propertyOf(dst, segment)
+            if (!isObjectLike(next)) {
                 reachable = false
                 break
             }
@@ -185,7 +185,7 @@ export function deepPick<TYPE extends object, PATHS extends DeepPickPaths<TYPE>>
 
         const leaf = segments[segments.length - 1]!
         if (isObjectLike(src) && leaf in src) {
-            dst[leaf] = propertyOf(src, leaf)
+            Reflect.set(dst, leaf, propertyOf(src, leaf))
         }
     }
 
@@ -255,11 +255,6 @@ function omitPaths(obj: object, paths: readonly string[] | undefined): Record<st
         }
     }
     return result
-}
-
-/** Whether the value is an object, whose properties can be read and written by their names */
-function isPropertyBag(value: unknown): value is Record<string, unknown> {
-    return isObjectLike(value)
 }
 
 /**

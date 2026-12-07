@@ -236,7 +236,7 @@ export class Resolver {
     async resolveMany(tokens: readonly ts.Node[]): Promise<(RowRef | null)[]> {
         if (!resolveEnabled || tokens.length === 0) return tokens.map(() => null)
         const syms = await this.checker.getSymbolAtLocation(tokens)
-        return Promise.all(syms.map((s) => (s ? this.rowOfSymbol(s) : null)))
+        return Promise.all(syms.map((s) => (s ? this.rowOfSymbol(s) : Promise.resolve(null))))
     }
 
     async resolveOne(token: ts.Node): Promise<RowRef | null> {

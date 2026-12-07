@@ -402,7 +402,7 @@ sees it on each statement of the transaction.
 A pool runner holds no connection outside a transaction: each query takes one with `createQueryRunner`, runs on the
 child and gives it back in `connectionUseEnded`. When the driver gives it back with a promise (mariadb's `release()`,
 oracledb's `close()`), a failure is ignored (`ignoreReleaseFailure`): the query already ended, and an unhandled
-rejection would end the process on Node.js. pg and mysql2 give it back synchronously.
+rejection would end the process on Node.js (and on Bun). pg and mysql2 give it back synchronously.
 
 `executeBeginTransaction` takes no connection: it validates the options (so a wrong one fails there, as on the other
 runners), sets the level to 1 and keeps the options. The first statement of the transaction takes the connection and
@@ -459,7 +459,7 @@ transaction begun apart runs on a reserved connection:
   `lowLevelTransaction` until the commit or the rollback, which release it. A connection the caller reserved is never
   released by the runner. Each driver gives a reserved connection back with `releaseReservedConnection`, as the pool
   runners do with `releaseQueryRunner`, and nothing waits for it (`execute` neither): both drivers take the
-  connection back, or close it, inside `release()`. postgres.js's `release()` is synchronous and returns nothing; Bun
+  connection back, or close it, inside `release()` (Bun, once no query still runs on it). postgres.js's `release()` is synchronous and returns nothing; Bun
   SQL's returns a promise that is already resolved (its types: "the returned promise resolves right away"), handled
   with `ignoreReleaseFailure` as the promise of a driver it types, not as a known failure.
 - A runner created over a transaction of the driver rejects any begin (`NESTED_TRANSACTION_NOT_SUPPORTED`).

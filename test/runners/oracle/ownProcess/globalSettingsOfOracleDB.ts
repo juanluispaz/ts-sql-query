@@ -37,7 +37,8 @@ const connection = await oracledb.getConnection(JSON.parse(process.argv[2]!) as 
 try {
     const runner = new OracleDBQueryRunner(connection)
     const sql = 'select cast(12345678901234567890.1234567891 as number(38, 10)) as "amount", cast(-0.25 as number(10, 2)) as "price", 1.5 as "plain" from dual'
-    const row = await runner.executeQuery('selectOneRow', sql, paramsExpecting([decimal('amount'), double('price'), double('plain')]), createQueryContext())
+    const params = paramsExpecting([decimal('amount'), double('price'), double('plain')])
+    const row = await runner.executeQuery('selectOneRow', sql, params, contextOf(params))
     const dates = (await runner.executeQuery(
         'selectOneRow',
         `select date '2024-01-14' as "d", timestamp '2024-01-14 09:15:30.123' as "ts" from dual`,

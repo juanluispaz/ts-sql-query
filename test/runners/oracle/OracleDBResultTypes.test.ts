@@ -1,4 +1,4 @@
-// OracleDBQueryRunner reads the expected type of each result column on the params: a column expected as a
+// OracleDBQueryRunner reads the expected type of each result column from the context of the query: a column expected as a
 // exact decimal or a bigint is fetched as text, with every digit, where oracledb would give a JavaScript number. The
 // fetch type handler of the runner answers for every column, so the global settings of oracledb of the application
 // (oracledb.fetchTypeHandler, fetchAsString, fetchAsBuffer, maxRows) don't change what the library receives; a DATE or
@@ -45,12 +45,8 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
     }
 
     test('a-own-decimal-column-is-fetched-as-text', async () => {
-        const row = await runner!.executeQuery(
-            'selectOneRow',
-            sql,
-            paramsExpecting([decimal('amount'), decimal('price'), double('plain')]),
-            createQueryContext(),
-        )
+        const params = paramsExpecting([decimal('amount'), decimal('price'), double('plain')])
+        const row = await runner!.executeQuery('selectOneRow', sql, params, contextOf(params))
         expect(row).toEqual({ amount: '12345678901234567890.1234567891', price: '-.25', plain: 1.5 })
     })
 

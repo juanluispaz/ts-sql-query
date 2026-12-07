@@ -1,6 +1,6 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { EqualableType } from './equalable.js'
-import type { IntOfQuery, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
+import type { AnyValueSource, IntOfQuery, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
 import type {
     TemporalDurationLikeOfQuery,
     TemporalDayOrTimeUnit,
@@ -109,7 +109,7 @@ function totalOf(valueSource: AnyType, options: unknown): any {
     return newSqlOperation2ValueSource(
         '_durationTotal',
         valueSource,
-        total.relativeTo satisfies SqlOperationValues['_durationTotal'] | object | undefined,
+        total.relativeTo satisfies SqlOperationValues['_durationTotal'] | AnyValueSource | undefined,
         total.unit satisfies SqlOperationOptions['_durationTotal'],
         DoubleType,
         getOptionalType2(valueSource, total.relativeTo),

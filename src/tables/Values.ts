@@ -227,7 +227,7 @@ export class Values<
         for (let i = 0, length = values.length; i < length; i++) {
             const row: unknown = values[i]
             if (!isObjectLike(row) || typeof row === 'function' || Array.isArray(row)) {
-                // A row of code without types or read from JSON: each column would read nothing from it
+                // A row of code without types or read from JSON: a column can't read its value from it
                 throw new TsSqlProcessingError(
                     { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: row, typeName: 'row', rowIndex: i, tableName: name },
                     'Invalid row ' + i + ' of the values ' + name + ', which must be an object with the value of each column: ' + valueForMessage(row),

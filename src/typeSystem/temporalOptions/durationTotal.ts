@@ -9,6 +9,7 @@ import { classOf } from '../../nodes/adaptedTypeClass.js'
 import { isPlainDateClass, isPlainDateTimeClass } from '../familyQuestions.js'
 import { temporalIfAvailable } from '../../values/temporal/temporal.js'
 import type { TemporalPlainDate } from '../../vocabulary/temporalTypes.js'
+import type { AnyValueSource } from '../valueSource.js'
 import { isObjectLike } from '../../objects/plainObjects.js'
 
 /** A unit of a total, from the largest */
@@ -28,7 +29,7 @@ export interface DurationTotalDate {
 interface DurationTotal {
     readonly unit: DurationTotalUnit
     /** The date of reference: undefined without it, its parts when given as a value, the value source otherwise */
-    readonly relativeTo: DurationTotalDate | object | undefined
+    readonly relativeTo: DurationTotalDate | AnyValueSource | undefined
 }
 
 const units: Readonly<Record<DurationTotalUnitName, DurationTotalUnit>> = {

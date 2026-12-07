@@ -568,12 +568,13 @@ MySQL `using <table>, …`), the where and the returning (or SQL Server's `outpu
 
 **[`temporalSql.ts`](./temporalSql.ts)**: functions without state and types for the SQL of the temporal operations,
 imported by the base and the dialects: `groupedSql` and `negatedSql` (parentheses only where needed; never `--`), the
-nanoseconds of the fields of a duration (their names, in order, are `durationFieldNames` of `nodes/durationOfFields.ts`),
-the operand `ZonedTextInstantOperand` (a `SqlPart`) (the instant of a zoned date and time kept as text), the shapes of a
-difference, `constOperandOf` (the node of an operand that is a const), and `operationOptionOf` and `operationValueOf`,
-which read the option and the first value of an operation reached by its name (see below), today all temporal. The temporal hooks themselves are methods of
-`AbstractSqlBuilder` (`_addDuration`, `_until`, `_zoned…`, `_duration…`) overridden per dialect. What the values mean,
-and the rules on zones, are in [CONTRACT.md § 7](../queryRunners/CONTRACT.md#7-dates-and-times).
+nanoseconds of the fields of a duration (their names, in order, are `durationFieldNames` of
+`nodes/durationOfFields.ts`), the operand `ZonedTextInstantOperand` (a `SqlPart`) (the instant of a zoned date and time
+kept as text), the shapes of a difference, `constOperandOf` (the node of an operand that is a const), and
+`operationOptionOf` and `operationValueOf`, which read the option and the first value of an operation reached by its
+name (see below), today all temporal. The temporal hooks themselves are methods of `AbstractSqlBuilder` (`_addDuration`,
+`_until`, `_zoned…`, `_duration…`) overridden per dialect. What the values mean, and the rules on zones, are in
+[CONTRACT.md § 7](../queryRunners/CONTRACT.md#7-dates-and-times).
 
 A conversion between a data type read as a `Date` and a Temporal one (`toPlainDate`, `toLocalDateTime`, ...; the
 hooks `_toTemporalValue` and `_toDateValue`, the SQL as it is in every dialect) gives what the same column gives

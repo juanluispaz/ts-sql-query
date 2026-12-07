@@ -2,6 +2,7 @@ import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { isPlainMonthDayClass, isPlainYearMonthClass, valuesOfEnumClass } from '../typeSystem/familyQuestions.js'
+import type { TemporalInstant, TemporalPlainDate, TemporalPlainDateTime, TemporalPlainTime } from '../vocabulary/temporalTypes.js'
 import { temporalFor } from '../values/temporal/temporal.js'
 import { zonedDateTimeText } from '../values/temporal/plainDateTimeText.js'
 import { isDnumValue, textOfDnum, textOfScaledDigits } from '../values/exactDecimalValues.js'
@@ -158,7 +159,7 @@ export function localDateTimeToDB(value: unknown, type: string): Date {
     )
 }
 
-export function plainDateToDB(value: unknown, type: string): unknown {
+export function plainDateToDB(value: unknown, type: string): TemporalPlainDate {
     // A Temporal value is sent as it is: each query runner gives its driver the form it needs
     if (value instanceof temporalFor(type).PlainDate) {
         return value
@@ -175,7 +176,7 @@ export function plainYearMonthOrMonthDayToDB(
     type: string,
     dayOfStoredYearMonths: number,
     yearOfStoredMonthDays: number,
-): unknown {
+): TemporalPlainDate {
     // Stored in the date of the day of a month of a year (dayOfStoredYearMonths), or of the year of a day of a
     // month (yearOfStoredMonthDays). A Temporal.PlainDate, which each query runner gives its driver as a date
     const temporal = temporalFor(type)
@@ -191,7 +192,7 @@ export function plainYearMonthOrMonthDayToDB(
     )
 }
 
-export function plainTimeToDB(value: unknown, type: string): unknown {
+export function plainTimeToDB(value: unknown, type: string): TemporalPlainTime {
     if (value instanceof temporalFor(type).PlainTime) {
         return value
     }
@@ -201,7 +202,7 @@ export function plainTimeToDB(value: unknown, type: string): unknown {
     )
 }
 
-export function plainDateTimeToDB(value: unknown, type: string): unknown {
+export function plainDateTimeToDB(value: unknown, type: string): TemporalPlainDateTime {
     if (value instanceof temporalFor(type).PlainDateTime) {
         return value
     }
@@ -211,7 +212,7 @@ export function plainDateTimeToDB(value: unknown, type: string): unknown {
     )
 }
 
-export function instantToDB(value: unknown, type: string): unknown {
+export function instantToDB(value: unknown, type: string): TemporalInstant {
     if (value instanceof temporalFor(type).Instant) {
         return value
     }

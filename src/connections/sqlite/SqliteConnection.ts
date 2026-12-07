@@ -21,7 +21,19 @@ import type {
     TypeAdapterValueToDBContext,
 } from '../../typeAdapters/TypeAdapter.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
-import { isBigintClass, isInstantClass, isLocalDateClass, isLocalDateTimeClass, isLocalTimeClass, isPlainTimeClass } from '../../typeSystem/familyQuestions.js'
+import {
+    isBigintClass,
+    isInstantClass,
+    isLocalDateClass,
+    isLocalDateTimeClass,
+    isLocalTimeClass,
+    isPlainDateClass,
+    isPlainDateTimeClass,
+    isPlainMonthDayClass,
+    isPlainTimeClass,
+    isPlainYearMonthClass,
+} from '../../typeSystem/familyQuestions.js'
+import { instantToDB, plainDateTimeToDB, plainDateToDB, plainTimeToDB, plainYearMonthOrMonthDayToDB } from '../valuesToDB.js'
 import { isKeptInADateClass, isPlainTemporalClass } from '../../queryRunners/plainTemporalValues.js'
 import { parseInstantText, plainDateText } from '../../values/temporal/plainDateTimeText.js'
 import { temporalFor } from '../../values/temporal/temporal.js'
@@ -392,28 +404,30 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                 'Invalid bigint value to send to the db: ' + valueForMessage(value),
             )
         }
-        if (isInstantClass(context.requestedType)) {
-            // Checked by the connection: an instant, kept in the format of a localDateTime (getDateTimeFormat('dateTime')):
-            // a text of its wall clock in UTC, or in the zone of the process for a localdate format, or its number
-            const checked = super.transformValueToDB(value, context) as { toZonedDateTimeISO(zone: string): { toPlainDateTime(): TemporalPlainDateTime } }
+        const requestedType = context.requestedType
+        const type = requestedType.type
+        if (isInstantClass(requestedType)) {
+            // An instant, kept in the format of a localDateTime (getDateTimeFormat('dateTime')): a text of its wall clock
+            // in UTC, or in the zone of the process for a localdate format, or its number
             const format = this.getDateTimeFormat('dateTime')
-            const zone = format.startsWith('localdate') ? temporalFor(context.requestedType.type).Now.timeZoneId() : 'UTC'
-            return sqlitePlainTemporalValue(checked.toZonedDateTimeISO(zone).toPlainDateTime(), 'dateTime', format, context.requestedType.type)
+            const zone = format.startsWith('localdate') ? temporalFor(type).Now.timeZoneId() : 'UTC'
+            const dateTime = instantToDB(value, type).toZonedDateTimeISO(zone).toPlainDateTime()
+            return sqlitePlainTemporalValue(dateTime, dateTime, format, type)
         }
-        if (isPlainTemporalClass(context.requestedType)) {
-            // Checked by the connection: a Temporal value of the type, kept in the format of its type (getDateTimeFormat)
-            const checked = super.transformValueToDB(value, context)
-            const kind: SqliteDateTimeFormatType = isKeptInADateClass(context.requestedType)
-                ? 'date'
-                : isPlainTimeClass(context.requestedType)
-                  ? 'time'
-                  : 'dateTime'
-            return sqlitePlainTemporalValue(
-                checked as TemporalPlainDate | TemporalPlainTime | TemporalPlainDateTime,
-                kind,
-                this.getDateTimeFormat(kind),
-                context.requestedType.type,
-            )
+        // A Temporal value without zone of the type, kept in the format of its type (getDateTimeFormat)
+        if (isPlainDateClass(requestedType)) {
+            return sqlitePlainTemporalValue(plainDateToDB(value, type), undefined, this.getDateTimeFormat('date'), type)
+        }
+        if (isPlainYearMonthClass(requestedType) || isPlainMonthDayClass(requestedType)) {
+            const date = plainYearMonthOrMonthDayToDB(value, requestedType, type, this.dayOfStoredYearMonths, this.yearOfStoredMonthDays)
+            return sqlitePlainTemporalValue(date, undefined, this.getDateTimeFormat('date'), type)
+        }
+        if (isPlainTimeClass(requestedType)) {
+            return sqlitePlainTemporalValue(undefined, plainTimeToDB(value, type), this.getDateTimeFormat('time'), type)
+        }
+        if (isPlainDateTimeClass(requestedType)) {
+            const dateTime = plainDateTimeToDB(value, type)
+            return sqlitePlainTemporalValue(dateTime, dateTime, this.getDateTimeFormat('dateTime'), type)
         }
         if (isLocalDateClass(context.requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
@@ -833,20 +847,19 @@ function sqliteFamilyOf(nativeName: string): SqlDataType {
 }
 
 /**
- * A Temporal value without zone in the format SQLite keeps its type in (getDateTimeFormat): its digits as text, with
- * the seconds or the milliseconds the format says (the digits below are dropped), the `T` separator and the `Z` of the
- * format (a value without zone has the same digits in every zone); or the number of the instant its digits give in UTC:
- * a Julian day (of a time, the fraction of a day since midnight), or a Unix time in seconds or milliseconds. A value
- * whose digits in UTC are no instant (the ends of the range of a Temporal value without zone) can't be a number.
+ * A Temporal value without zone, given as its date, its time or both (a date and time), in the format SQLite keeps its
+ * type in (getDateTimeFormat): its digits as text, with the seconds or the milliseconds the format says (the digits
+ * below are dropped), the `T` separator and the `Z` of the format (a value without zone has the same digits in every
+ * zone); or the number of the instant its digits give in UTC: a Julian day (of a time, the fraction of a day since
+ * midnight), or a Unix time in seconds or milliseconds. A value whose digits in UTC are no instant (the ends of the
+ * range of a Temporal value without zone) can't be a number.
  */
 function sqlitePlainTemporalValue(
-    value: TemporalPlainDate | TemporalPlainTime | TemporalPlainDateTime,
-    kind: SqliteDateTimeFormatType,
+    date: TemporalPlainDate | TemporalPlainDateTime | undefined,
+    time: TemporalPlainTime | TemporalPlainDateTime | undefined,
     dateTimeFormat: SqliteDateTimeFormat,
     typeName: string,
 ): string | number {
-    const date = kind === 'time' ? undefined : (value as TemporalPlainDate | TemporalPlainDateTime)
-    const time = kind === 'date' ? undefined : (value as TemporalPlainTime | TemporalPlainDateTime)
     const flags = sqliteFormatFlagsOf(dateTimeFormat)
     if ((flags & numberFormat) !== 0) {
         // A time counts from 1970-01-01
@@ -855,12 +868,12 @@ function sqlitePlainTemporalValue(
             (time ? ((time.hour * 60 + time.minute) * 60 + time.second) * 1000 + time.millisecond : 0)
         if (!(milliseconds >= -8.64e15 && milliseconds <= 8.64e15)) {
             throw new TsSqlProcessingError(
-                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName },
-                `Invalid ${typeName} value to send to the db: ${valueForMessage(value)} (no instant in UTC to keep as ${dateTimeFormat})`,
+                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: date ?? time, typeName },
+                `Invalid ${typeName} value to send to the db: ${valueForMessage(date ?? time)} (no instant in UTC to keep as ${dateTimeFormat})`,
             )
         }
         if (dateTimeFormat === 'Julian day as real number') {
-            return kind === 'time' ? millisecondsToJulian(milliseconds) - 2440587.5 /* 1970-01-01 */ : millisecondsToJulian(milliseconds)
+            return date ? millisecondsToJulian(milliseconds) : millisecondsToJulian(milliseconds) - 2440587.5 /* 1970-01-01 */
         }
         return dateTimeFormat === 'Unix time seconds as integer' ? Math.trunc(milliseconds / 1000) : milliseconds
     }

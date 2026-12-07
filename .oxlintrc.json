@@ -203,7 +203,7 @@
                 // of a for…in over the same object); each one that stays, by its file, the function and the expression, with its reason
                 "ts-sql-query/non-null-where-proven": ["error", { "allow": [
                     { "file": "src/connections/mySqlMariaDB/mySqlMariaDBSqlDataTypes.ts", "function": "nameOfLength", "expression": "types[types.length - 1]", "reason": "Its callers pass the constant lists of the text and blob types of MySQL and MariaDB, none of them empty: the last one is the largest type" },
-                    { "file": "src/connections/sqlite/SqliteConnection.ts", "function": "sqlitePlainTemporalValue", "expression": "date", "reason": "date is undefined only when kind is 'time', and then time is the value: past `if (!time)` kind is 'date' and date is the value" },
+                    { "file": "src/connections/sqlite/SqliteConnection.ts", "function": "sqlitePlainTemporalValue", "expression": "date", "reason": "Its callers give the date, the time or both, never neither: past `if (!time)` the date is given" },
                     { "file": "src/exports/v1/extras/IDEncrypter.ts", "function": "IDEncrypter.decrypt", "expression": "DEC[c]", "reason": "The regular expression /[-_.]/g only gives '-', '_' or '.', the three keys of DEC" },
                     { "file": "src/exports/v1/extras/IDEncrypter.ts", "function": "IDEncrypter.encrypt", "expression": "ENC[c]", "reason": "The regular expression /[+/=]/g only gives '+', '/' or '=', the three keys of ENC" },
                     { "file": "src/extras/deepUtilities.ts", "function": "deepPick", "expression": "segments[s]", "reason": "The loop goes while s < segments.length - 1, an index of segments" },

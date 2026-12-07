@@ -22,7 +22,8 @@ interface Specifier {
     exported: string
     /** The module it comes from, relative to src, without extension */
     from: string
-    deprecated: boolean
+    /** The text after `@deprecated` in its JSDoc, `undefined` when it isn't deprecated */
+    deprecated: string | undefined
 }
 
 function filesOf(dir: string): string[] {
@@ -41,8 +42,10 @@ function specifiersOf(file: string, sf: SourceFile): Specifier[] {
     const text = sf.text
     const isV1 = file.startsWith(join(exportsDir, 'v1') + '/')
     const self = relative(join(root, 'src'), file).replace(/\.ts$/, '')
-    /** The JSDoc before a node says it is deprecated */
-    const isDeprecated = (node: ts.Node) => /\/\*\*[\s\S]*?@deprecated[\s\S]*?\*\//.test(text.slice(node.pos, node.getStart(sf)))
+    const deprecatedText = (node: ts.Node) => {
+        const tag = /\/\*\*(?:(?!\*\/)[\s\S])*?@deprecated((?:(?!\*\/)[\s\S])*)\*\//.exec(text.slice(node.pos, node.getStart(sf)))
+        return tag ? tag[1]!.replace(/\s*\n\s*\*\s*/g, ' ').trim() : undefined
+    }
     const result: Specifier[] = []
     const unexpected: string[] = []
     for (const st of sf.statements) {
@@ -56,7 +59,7 @@ function specifiersOf(file: string, sf: SourceFile): Specifier[] {
             const from = relative(join(root, 'src'), resolve(dirname(file), st.moduleSpecifier.text)).replace(/\.js$/, '')
             for (const el of st.exportClause.elements) {
                 const name = (el.propertyName ?? el.name).text
-                result.push({ name, exported: el.name.text, from, deprecated: isDeprecated(el) })
+                result.push({ name, exported: el.name.text, from, deprecated: deprecatedText(el) })
             }
             continue
         }
@@ -70,7 +73,7 @@ function specifiersOf(file: string, sf: SourceFile): Specifier[] {
                 (ts.isFunctionDeclaration(st) || ts.isClassDeclaration(st) || ts.isInterfaceDeclaration(st) || ts.isTypeAliasDeclaration(st)) &&
                 st.name
             ) {
-                result.push({ name: st.name.text, exported: st.name.text, from: self, deprecated: isDeprecated(st) })
+                result.push({ name: st.name.text, exported: st.name.text, from: self, deprecated: deprecatedText(st) })
                 continue
             }
             if (!exported && (ts.isTypeAliasDeclaration(st) || ts.isVariableStatement(st) || ts.isFunctionDeclaration(st))) {
@@ -86,11 +89,15 @@ function specifiersOf(file: string, sf: SourceFile): Specifier[] {
 
 /** The names version 2 keeps, changed so that the code of version 1 no longer compiles with them: version 1 has its form */
 const changedInVersion2 = ['DynamicCondition']
+/** The names version 2 dropped with nothing to use instead: their deprecation says why */
+const droppedWithoutReplacement = ['IDEncrypter', 'isValidEncryptedID']
 
 const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { exports: Record<string, { types: string; default: string }> }
 const entryPaths = Object.keys(packageJson.exports).filter((key) => key !== './package.json' && key !== './__UNSUPPORTED__/*')
 /** The entry file in src of a path of the exports map */
 const sourceOf = (key: string) => join(root, 'src', packageJson.exports[key]!.default.replace(/\.js$/, '.ts'))
+/** The key of the exports map of a path a user imports: `ts-sql-query/postgresql` is `./postgresql` */
+const packagePathKey = (path: string) => '.' + path.slice('ts-sql-query'.length)
 const v2Entries = entryPaths.filter((key) => sourceOf(key).startsWith(join(exportsDir, 'v2') + '/'))
 const v1Entries = entryPaths.filter((key) => sourceOf(key).startsWith(join(exportsDir, 'v1') + '/'))
 afterAll(closeSharedTsApi)
@@ -127,18 +134,31 @@ describe('The exports of the package', () => {
             expect(
                 specifiers
                     .get(key)!
-                    .filter((spec) => spec.deprecated)
+                    .filter((spec) => spec.deprecated !== undefined)
                     .map((spec) => spec.exported),
             ).toEqual([])
         }
         for (const key of v1Entries) {
             for (const spec of specifiers.get(key)!) {
-                expect({ key, name: spec.exported, deprecated: spec.deprecated }).toEqual({ key, name: spec.exported, deprecated: true })
+                // It says where to import it from in version 2, or what to use instead (why, for a name dropped with
+                // nothing to use instead), and every path it names exists
+                const text = spec.deprecated ?? ''
+                const paths = [...text.matchAll(/'(ts-sql-query[^']*)'/g)].map((m) => m[1]!)
+                const says = droppedWithoutReplacement.includes(spec.exported) ? text.length > 0 : /^(Import it from 'ts-sql-query[^']*'$|Use \S)/.test(text)
+                expect({ key, name: spec.exported, says, pathsExist: paths.every((path) => entryPaths.includes(packagePathKey(path))) }).toEqual({
+                    key,
+                    name: spec.exported,
+                    says: true,
+                    pathsExist: true,
+                })
                 if (spec.from.startsWith('exports/v2/')) {
                     // It comes from a path of version 2, so it is the same object or type
-                    expect(
-                        specifiers.get(v2Entries.find((v2) => sourceOf(v2) === join(root, 'src', spec.from + '.ts'))!)!.some((v2) => v2.exported === spec.name),
-                    ).toBe(true)
+                    const v2Key = v2Entries.find((v2) => sourceOf(v2) === join(root, 'src', spec.from + '.ts'))!
+                    expect(specifiers.get(v2Key)!.some((v2) => v2.exported === spec.name)).toBe(true)
+                    if (text.startsWith('Import it from ')) {
+                        // The path it names is the one that exports it
+                        expect({ key, name: spec.exported, path: packagePathKey(paths[0]!) }).toEqual({ key, name: spec.exported, path: v2Key })
+                    }
                 } else {
                     // A name version 2 dropped, kept for the code of version 1: no path of version 2 exports it; or one
                     // version 2 changed so that the code of version 1 no longer compiles with it, with its form of

@@ -84,6 +84,8 @@ These returned a wrong value in v1, or depended on something they shouldn't. If 
 
 **A value that isn't a raw fragment where one goes:** in a customization of a query, a value that `rawFragment` didn't make (code without types, a value read from JSON) is rejected with `INVALID_VALUE_TO_SEND_TO_DATABASE` (`typeName` `'rawFragment'`); v1 failed with a `TypeError`.
 
+**A row of `Values` that isn't an object:** a `null` in the rows given to `Values.create` (code without types, rows read from JSON) is rejected with `INVALID_VALUE_TO_SEND_TO_DATABASE` (`typeName` `'row'`) when the values are created; v1 failed with a `TypeError` when the query was written.
+
 **An object or an array as the value of a data type of yours without a conversion (MySQL, MariaDB, Oracle):** in a query the library builds, on MySQL and MariaDB it is sent as its JSON text; mysql2 sent an object as `'[object Object]'`, an array was written as a list of values, and the mariadb driver turned an object with the shape of GeoJSON into a geometry. On Oracle it is sent as a value, never read as a bind descriptor of oracledb (`{ val, dir, type }`): bind a type of oracledb with `driverTypeOf`. The params of SQL you write by hand with the query runner go to the driver as in v1.
 
 **The stack of the execution source:** `executionStack`, `QueryExecutionSource.stack` and the `Source:` part of the stack of a `TsSqlQueryExecutionError` start with `QueryExecutionSource: Query executed at` instead of `Query executed at`.

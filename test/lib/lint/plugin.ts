@@ -823,6 +823,130 @@ const sqlLiteralInRunner: Rule = {
     },
 }
 
+// What isn't ours: a global, the runtime, a driver
+
+/** Whether an import is of a package (a driver, `node:*`, `bun:*`…): not relative, not an alias of the repository (`#…`) */
+function isImportOfAPackage(definition: Definition): boolean {
+    if (definition.type !== 'ImportBinding') {
+        return false
+    }
+    let declaration: Node | null | undefined = definition.node
+    while (declaration && declaration.type !== 'ImportDeclaration') {
+        declaration = declaration.parent
+    }
+    const source = declaration ? String((declaration as { source?: Node }).source?.value) : '.'
+    return !source.startsWith('.') && !source.startsWith('#')
+}
+
+/**
+ * Whether the value an expression reaches is not ours: a global of the environment (a name without a declaration), an
+ * import of a package, or a name declared with one of them (`const defaults = pg.defaults`). What a call or a `new`
+ * gives is a value of its own (`new pg.Client()`), and so is a parameter
+ */
+function isForeign(context: RuleContext, node: Node, depth = 0): boolean {
+    let current = unwrap(node)
+    while (current.type === 'MemberExpression') {
+        current = unwrap(current.object!)
+    }
+    if (current.type !== 'Identifier' || depth > 5) {
+        return false
+    }
+    let scope: Scope | null = context.sourceCode.getScope(current)
+    while (scope) {
+        const variable = scope.set.get(current.name!)
+        if (variable) {
+            if (variable.defs.length === 0) {
+                return true
+            }
+            for (let i = 0, length = variable.defs.length; i < length; i++) {
+                const definition = variable.defs[i]!
+                if (isImportOfAPackage(definition)) {
+                    return true
+                }
+                // An alias: a `const` that holds what isn't ours (`const defaults = pg.defaults`)
+                if (definition.type === 'Variable' && definition.node.init && definition.node.parent?.kind === 'const'
+                    && isForeign(context, definition.node.init, depth + 1)) {
+                    return true
+                }
+            }
+            return false
+        }
+        scope = scope.upper
+    }
+    return true
+}
+
+/** `a.b.c` of a member written with names; '' for anything else */
+function pathOf(node: Node): string {
+    const current = unwrap(node)
+    if (current.type === 'Identifier') {
+        return current.name!
+    }
+    const name = memberName(current)
+    const object = name === undefined ? '' : pathOf(current.object!)
+    return object === '' ? '' : object + '.' + name
+}
+
+const MUTATING_CALLS: Readonly<Record<string, readonly string[]>> = {
+    Object: ['defineProperty', 'defineProperties', 'assign', 'setPrototypeOf'],
+    Reflect: ['set', 'defineProperty', 'deleteProperty', 'setPrototypeOf'],
+}
+const LISTENING_CALLS = ['on', 'once', 'addListener', 'prependListener', 'prependOnceListener']
+const PROCESS_EVENTS = ['unhandledRejection', 'uncaughtException']
+
+const FOREIGN_MUTATION_MESSAGE = 'Not ours (a global, the runtime or a driver): changed here, any other test of the same worker sees it through an `await`, and the one that fails is not the one that changed it. Test the observable behaviour, use what the API lets inject, or run the case in a process of its own (test/lib/ownProcess.ts, with its script in an `ownProcess/` folder next to the test). An installation that gives the runtime what it lacks goes in .oxlintrc.json with its reason (test/lib/lint/README.md).'
+
+const noForeignMutation: Rule = {
+    meta: {
+        type: 'problem',
+        docs: { description: 'No change of a global, of the runtime or of a driver, nor a listener of the unhandled errors of the process' },
+        schema: [{ type: 'object', properties: { allow: { type: 'array', items: { type: 'string' } } }, additionalProperties: false }],
+    },
+    create(context) {
+        // Members that the files of an override may change, written as a path (`process.exitCode`)
+        const allow = ((context.options[0] as { allow?: readonly string[] } | undefined)?.allow) ?? []
+        const report = (node: Node): void => { context.report({ node, message: FOREIGN_MUTATION_MESSAGE }) }
+        const isForeignMember = (node: Node | null | undefined): boolean => !!node && unwrap(node).type === 'MemberExpression'
+            && !allow.includes(pathOf(node)) && isForeign(context, node)
+        return {
+            AssignmentExpression(node) {
+                if (isForeignMember(node.left)) {
+                    report(node)
+                }
+            },
+            UpdateExpression(node) {
+                if (isForeignMember(node.argument)) {
+                    report(node)
+                }
+            },
+            UnaryExpression(node) {
+                if (node.operator === 'delete' && isForeignMember(node.argument)) {
+                    report(node)
+                }
+            },
+            CallExpression(node) {
+                const callee = unwrap(node.callee!)
+                const name = memberName(callee)
+                if (name === undefined) {
+                    return
+                }
+                const object = unwrap(callee.object!)
+                const first = node.arguments![0]
+                if (object.type === 'Identifier' && MUTATING_CALLS[object.name!]?.includes(name) && isForeign(context, object)) {
+                    if (first && isForeign(context, first)) {
+                        report(node)
+                    }
+                    return
+                }
+                if (LISTENING_CALLS.includes(name) && first && first.type === 'Literal' && PROCESS_EVENTS.includes(String(first.value))
+                    && rootOf(object).type === 'Identifier' && rootOf(object).name === 'process' && isForeign(context, object)) {
+                    report(node)
+                }
+            },
+        }
+    },
+}
+
 const plugin = {
     meta: { name: 'ts-sql-query' },
     rules: {
@@ -838,6 +962,7 @@ const plugin = {
         'no-underscore-import': noUnderscoreImport,
         'sql-literal-in-runner': sqlLiteralInRunner,
         'no-void-call': noVoidCall,
+        'no-foreign-mutation': noForeignMutation,
     },
 }
 

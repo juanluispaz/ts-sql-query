@@ -24,7 +24,12 @@
         "unicorn/no-new-array": "off",
         // A void doesn't silence a promise: without types, void only on a name or a function written in place, which
         // calls nothing (lint:types also checks no-floating-promises with ignoreVoid: false)
-        "ts-sql-query/no-void-call": "error"
+        "ts-sql-query/no-void-call": "error",
+        // What isn't ours (a global, the runtime, a driver) isn't changed: a test that needs it runs in a process of its
+        // own (CLAUDE.md, Testing strategy; test/lib/ownProcess.ts)
+        "ts-sql-query/no-foreign-mutation": "error",
+        "no-global-assign": "error",
+        "no-extend-native": "error"
     },
     "overrides": [
         {
@@ -156,6 +161,29 @@
             // a value of the user, not as one of its objects
             "files": ["test/runners/general/UserValuesAreNeverLibraryObjects.test.ts"],
             "rules": { "typescript/no-misused-spread": "off" }
+        },
+        {
+            // The code of exit of the process of a tool is its own
+            "files": ["test/lib/**/*.ts", "test/bench/**/*.ts", "scripts/**/*.ts"],
+            "rules": { "ts-sql-query/no-foreign-mutation": ["error", { "allow": ["process.exitCode"] }] }
+        },
+        {
+            // The script of a process of its own, started by its test (test/lib/ownProcess.ts): what it changes, nobody
+            // else sees
+            "files": ["test/**/ownProcess/*.ts"],
+            "rules": { "ts-sql-query/no-foreign-mutation": "off" }
+        },
+        {
+            // The preload of the tests (bunfig.toml, setupFiles of vitest): it sets TZ=UTC, the environment the whole
+            // suite is written in, once per process before any test is loaded
+            "files": ["test/lib/setupTimezone.ts"],
+            "rules": { "ts-sql-query/no-foreign-mutation": "off" }
+        },
+        {
+            // Gives the runtime what it lacks, before monocart is imported: a global.gc only when there is none (under
+            // Bun monocart's own setting of --expose_gc panics), in the process of the tool that converts the coverage
+            "files": ["test/lib/coverage/lcovToMonocart.ts"],
+            "rules": { "ts-sql-query/no-foreign-mutation": ["error", { "allow": ["globalThis.gc", "process.exitCode"] }] }
         },
         {
             // The cells of the matrix and the templates of the doc-code blocks: a minimal profile. The audit

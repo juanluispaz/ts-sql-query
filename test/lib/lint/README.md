@@ -22,7 +22,7 @@ data types) and `RecursiveTypes` (no type alias refers to itself, and none that 
 
 | Files | Rules |
 |---|---|
-| everything | the category `correctness` of oxlint, `ts-sql-query/no-void-call` (`void` only before a name, `void query`, or a function written in place that only mentions types for the compiler, `void function (_c: Connection) {}`: before anything else it silences what the expression returns, and a promise is handled, not silenced; off in the `types.negative` cells and `test/templates/`, where the code only runs in the compiler), `eqeqeq` (no `==` nor `!=`, not even against `null`), `no-unused-vars` (it replaces the old `UnusedImports` test, with `no-underscore-import`), `consistent-type-imports`, `no-import-type-side-effects` |
+| everything | the category `correctness` of oxlint, `ts-sql-query/no-void-call` (`void` only before a name, `void query`, or a function written in place that only mentions types for the compiler, `void function (_c: Connection) {}`: before anything else it silences what the expression returns, and a promise is handled, not silenced; off in the `types.negative` cells and `test/templates/`, where the code only runs in the compiler), `ts-sql-query/no-foreign-mutation`, `no-global-assign` and `no-extend-native` (see [What isn't ours](#what-isnt-ours)), `eqeqeq` (no `==` nor `!=`, not even against `null`), `no-unused-vars` (it replaces the old `UnusedImports` test, with `no-underscore-import`), `consistent-type-imports`, `no-import-type-side-effects` |
 | `src/` | the rules of the library below, native and of the plugin; with `lint:types`, `no-floating-promises` (a `void` doesn't count as handling it: `ignoreVoid: false`), `no-misused-promises`, `no-base-to-string`, `restrict-template-expressions`, `only-throw-error`, `require-array-sort-compare` |
 | `test/`, `scripts/` (the tooling, the query-runner and environment tests) | no `.only` (`vitest/no-focused-tests`), no import of the root module `typescript` (TypeScript 7 has no API there: `test/lib/tsApi.ts`); with `lint:types`, in `test/lib`, `test/runners`, `test/environments` and `test/bench`, `no-floating-promises` with `ignoreVoid: false` (the other rules with types of the category `correctness` are off there: not chosen for the tooling) |
 | `test/db/`, `test/templates/` | a minimal profile: `correctness` and `vitest/valid-expect`, without the rules the audit (`tests:audit`) and the compiler (`validate:tests`) already apply with finer exemptions |
@@ -32,6 +32,32 @@ extends `test/tsconfig.json` with the folder as its `include`: the rules with ty
 each file (oxlint's `--tsconfig` doesn't change that), and through `test/tsconfig.json` they would load the whole matrix
 (measured: `lint:types` over `src/` alone 0.25 s and 0.33 GB; with the tooling through `test/tsconfig.json` 1.0 s and
 4.8 GB; with the tsconfig of each folder 0.32 s and 0.45 GB).
+
+## What isn't ours
+
+`ts-sql-query/no-foreign-mutation`, in the whole repository, reports a change of what isn't ours: an assignment
+(`=`, `??=`, …), a `++`/`--` or a `delete` of a member, and `Object.defineProperty`/`defineProperties`/`assign`/
+`setPrototypeOf` or `Reflect.set`/`defineProperty`/`deleteProperty`/`setPrototypeOf` on it, when the object is a global
+of the environment (a name without a declaration: `JSON`, `console`, `process`, `globalThis`, `Temporal`…), an import of
+a package (a driver, `node:*`, `bun:*`; not a relative path nor an alias `#…` of the repository), or a `const` that holds
+one of them (`const defaults = pg.defaults`); and a listener of `unhandledRejection` or `uncaughtException` on `process`.
+What a call or a `new` gives is a value of its own (`new pg.Client()`, the connection a runner holds), and so is a
+parameter: the rule reads the syntax, without types. In the workers of the tests (`bun test --parallel --no-isolate`,
+vitest `isolate: false`) a file runs after another in the same process, and what a test changes through an `await` is
+seen by any other work of the worker: the test that fails is not the one that changed it. What needs such a change to be
+tested runs in a process of its own ([`../ownProcess.ts`](../ownProcess.ts)). `no-global-assign` (`JSON = …`) and
+`no-extend-native` (`Array.prototype.x = …`) cover the rest.
+
+Its exceptions, in `.oxlintrc.json` with their reason:
+
+| Files | What they change |
+|---|---|
+| `test/**/ownProcess/*.ts` | the script of a process of its own, started by its test: nobody else sees what it changes |
+| `test/lib/setupTimezone.ts` | `TZ=UTC`, the preload of the tests: the environment the suite is written in, set before any test is loaded |
+| `test/lib/**`, `test/bench/**`, `scripts/**` | `process.exitCode`, the code of exit of the process of a tool (option `allow`) |
+| `test/lib/coverage/lcovToMonocart.ts` | `globalThis.gc` only when there is none, what monocart needs under Bun (option `allow`) |
+
+`test/lib/setupTemporal.ts` needs none: the polyfill it imports installs itself only where the runtime has no Temporal.
 
 ## The rules of the library (`src/`)
 

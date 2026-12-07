@@ -164,12 +164,13 @@ function stackOrValueOf(error: unknown): string {
             if (typeof stack === 'string') {
                 return stack
             }
+            // Written as Error.prototype.toString does, which would write a name or a message that isn't a text
+            // with String(), as [object Object]
+            const name: unknown = error.name
             const message: unknown = error.message
-            if (typeof message !== 'string') {
-                // Error.prototype.toString would write it with String(), as [object Object]
-                const name: unknown = error.name
-                return (typeof name === 'string' ? name : 'Error') + ': ' + valueForMessage(message)
-            }
+            const nameText = name === undefined ? 'Error' : valueForMessage(name)
+            const messageText = message === undefined ? '' : valueForMessage(message)
+            return nameText === '' ? messageText : messageText === '' ? nameText : nameText + ': ' + messageText
         }
     } catch {
         // instanceof reads the prototype and stack can be a getter, which a proxy or the error can make throw

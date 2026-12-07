@@ -197,6 +197,20 @@ describe('ErrorMessageValues', () => {
         expect(additionalErrorInTheStack(hostile)).toBe('Additional error: Error: {"b":2}')
     })
 
+    test('an-error-whose-stack-and-name-are-not-texts-writes-its-name-as-a-value-in-the-stack', () => {
+        const hostile = new Error('The cause')
+        Object.defineProperty(hostile, 'stack', { value: { a: 1 } })
+        Object.defineProperty(hostile, 'name', { value: { c: 3 } })
+        expect(additionalErrorInTheStack(hostile)).toBe('Additional error: {"c":3}: The cause')
+    })
+
+    test('an-error-whose-stack-is-not-a-text-and-message-is-undefined-is-written-by-its-name-in-the-stack', () => {
+        const hostile = new Error('The cause')
+        Object.defineProperty(hostile, 'stack', { value: { a: 1 } })
+        Object.defineProperty(hostile, 'message', { value: undefined })
+        expect(additionalErrorInTheStack(hostile)).toBe('Additional error: Error')
+    })
+
     test('an-error-without-stack-is-written-by-its-to-string-in-the-stack', () => {
         const hostile = new Error('The cause')
         Object.defineProperty(hostile, 'stack', { value: undefined })

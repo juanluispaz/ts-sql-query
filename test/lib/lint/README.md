@@ -42,7 +42,8 @@ of the environment (a name without a declaration: `JSON`, `console`, `process`, 
 a package (a driver, `node:*`, `bun:*`; not a relative path nor an alias `#…` of the repository), a `const` that holds
 one of them (`const defaults = pg.defaults`) or a `let`/`var` that nothing assigns again, or the prototype of a class
 reached from an instance (`x.__proto__`, `x.constructor.prototype`, `Object.getPrototypeOf(x)`,
-`Reflect.getPrototypeOf(x)`: every value of the class shares it). It also reports a listener of `unhandledRejection` or
+`Reflect.getPrototypeOf(x)`: every value of the class shares it), and `x.constructor.prototype` itself (`= …`: every
+later value of the class gets it). It also reports a listener of `unhandledRejection` or
 `uncaughtException` on the process and `process.setUncaughtExceptionCaptureCallback` (the process also through an alias,
 `globalThis.process` or an import of `node:process`), and the methods of a driver that change a setting of the whole
 process:
@@ -52,7 +53,7 @@ process:
 | `pg` | `types.setTypeParser` (the parsers of every client that has none of its own) |
 | `pg-types` | `setTypeParser` (the same registry) |
 | `mysql2`, `mysql2/promise` | `setMaxParserCache`, `clearParserCache` (the cache of the parsers of every connection) |
-| `mssql` | `map.register` (the SQL type of a JavaScript type, for every request) |
+| `mssql` | `map.register` (the SQL type of a JavaScript type, for every request), `valueHandler.set`, `delete`, `clear` (the conversion of the values of an SQL type, read on every request) |
 | `oracledb` | `initOracleClient` (the thick mode, once per process), `registerProcessConfigurationHook`, `registerConfigurationProviderHook`, `traceHandler.setTraceInstance` |
 | `bun:sqlite` | `Database.setCustomSQLite` (the SQLite library of the process) |
 | `synchronous-promise` | `SynchronousPromise.installGlobally`, `uninstallGlobally` (the global `Promise`) |

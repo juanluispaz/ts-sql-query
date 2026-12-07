@@ -1125,7 +1125,7 @@ const DRIVER_SETTINGS: Readonly<Record<string, readonly string[]>> = {
     'pg-types': ['setTypeParser'],
     mysql2: ['setMaxParserCache', 'clearParserCache'],
     'mysql2/promise': ['setMaxParserCache', 'clearParserCache'],
-    mssql: ['map.register'],
+    mssql: ['map.register', 'valueHandler.set', 'valueHandler.delete', 'valueHandler.clear'],
     oracledb: ['initOracleClient', 'registerProcessConfigurationHook', 'registerConfigurationProviderHook', 'traceHandler.setTraceInstance'],
     'bun:sqlite': ['Database.setCustomSQLite'],
     'synchronous-promise': ['SynchronousPromise.installGlobally', 'SynchronousPromise.uninstallGlobally'],
@@ -1149,8 +1149,13 @@ const noForeignMutation: Rule = {
         const report = (node: Node): void => {
             context.report({ node, message: FOREIGN_MUTATION_MESSAGE })
         }
+        // `x.constructor.prototype` itself (`= …`, `delete`) is the prototype every later instance of the class gets
         const isForeignMember = (node: Node | null | undefined): boolean =>
-            !!node && unwrap(node).type === 'MemberExpression' && !allow.includes(pathOf(node)) && isForeign(context, unwrap(node).object!)
+            !!node &&
+            unwrap(node).type === 'MemberExpression' &&
+            !allow.includes(pathOf(node)) &&
+            (isForeign(context, unwrap(node).object!) ||
+                (memberName(unwrap(node)) === 'prototype' && memberName(unwrap(unwrap(node).object!)) === 'constructor'))
         return {
             AssignmentExpression(node) {
                 if (isForeignMember(node.left)) {

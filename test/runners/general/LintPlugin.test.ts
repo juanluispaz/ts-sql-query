@@ -448,6 +448,7 @@ run('no-foreign-mutation', {
         { code: `Object.getPrototypeOf(new Map()).extra = 1`, errors: 1 },
         { code: `Reflect.getPrototypeOf(new Map())!.extra = 1`, errors: 1 },
         { code: `const date: any = new Date()\ndate.constructor.prototype.extra = 1`, errors: 1 },
+        { code: `const date: any = new Date()\ndate.constructor.prototype = {}`, errors: 1 },
         { code: `const proto = Object.getPrototypeOf(new Set())\nproto.extra = 1`, errors: 1 },
         { code: `Object.defineProperty(Object.getPrototypeOf(new Map()), 'extra', { value: 1 })`, errors: 1 },
         // A method that changes a setting of a driver for the whole process
@@ -459,6 +460,11 @@ run('no-foreign-mutation', {
         { code: `import mysql from 'mysql2'\nmysql.setMaxParserCache(1)\nmysql.clearParserCache()`, errors: 2 },
         { code: `import { clearParserCache } from 'mysql2/promise'\nclearParserCache()`, errors: 1 },
         { code: `import sql from 'mssql'\nsql.map.register(String, sql.NVarChar)`, errors: 1 },
+        {
+            code: `import sql from 'mssql'\nsql.valueHandler.set(sql.TYPES.Int, (value: number) => value + 1)\nsql.valueHandler.delete(sql.TYPES.Int)\nsql.valueHandler.clear()`,
+            errors: 3,
+        },
+        { code: `import { valueHandler } from 'mssql'\nvalueHandler.clear()`, errors: 1 },
         { code: `import oracledb from 'oracledb'\noracledb.initOracleClient()\noracledb.registerProcessConfigurationHook(() => {})`, errors: 2 },
         {
             code: `import oracledb from 'oracledb'\noracledb.registerConfigurationProviderHook('x', () => {})\noracledb.traceHandler.setTraceInstance()`,

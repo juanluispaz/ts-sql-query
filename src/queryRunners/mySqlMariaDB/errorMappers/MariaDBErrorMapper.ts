@@ -1,7 +1,7 @@
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import type { DatabaseType } from '../../QueryRunner.js'
 import { getMySqlMariaDBEngineErrorReason, getMySqlMariaDBErrorCodeName, getMySqlMariaDBErrorNumberFromCode, isMySqlMariaDBEngineError } from './MySqlMariaDBErrorMapper.js'
-import { withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
+import { reversedMap, withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
 
 /**
  * An error raised through the mariadb driver: an `Error` that may carry the error number, a code (the name of the error
@@ -77,7 +77,7 @@ const MARIADB_DRIVER_ERROR_CODE_NUMBERS = new Map<string, number>([
     ['ER_SELF_SIGNED_SHA256', 45063],
 ])
 
-const MARIADB_DRIVER_ERROR_NUMBER_CODES = new Map(Array.from(MARIADB_DRIVER_ERROR_CODE_NUMBERS, ([code, number]) => [number, code]))
+const MARIADB_DRIVER_ERROR_NUMBER_CODES = reversedMap(MARIADB_DRIVER_ERROR_CODE_NUMBERS)
 const MARIADB_DRIVER_ERROR_NUMBERS = new Set(MARIADB_DRIVER_ERROR_CODE_NUMBERS.values())
 
 const MARIADB_NETWORK_ERROR_CODES = new Set([

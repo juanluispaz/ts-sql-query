@@ -1,3 +1,5 @@
+import { reversedMap } from '../../errorMappers/errorReasonUtils.js'
+
 /**
  * The names of the SQLite result codes, primary and extended, by their number (`19` is `SQLITE_CONSTRAINT`, `2067` is
  * `SQLITE_CONSTRAINT_UNIQUE`). The mappers of the drivers that give only the number of the code read its name here, and
@@ -112,6 +114,4 @@ export const SQLITE_ERROR_CODE_NAMES = new Map<number, string>([
 ])
 
 /** The numbers of the SQLite result codes by their name; the reverse of `SQLITE_ERROR_CODE_NAMES`. */
-export const SQLITE_ERROR_CODE_NUMBERS = new Map<string, number>(
-    Array.from(SQLITE_ERROR_CODE_NAMES, ([number, name]) => [name, number])
-)
+export const SQLITE_ERROR_CODE_NUMBERS = reversedMap(SQLITE_ERROR_CODE_NAMES)

@@ -8,6 +8,15 @@ export function withDatabaseErrorNumber(reason: TsSqlErrorReason, databaseErrorN
     return { ...reason, databaseErrorNumber } as TsSqlErrorReason
 }
 
+/** Gives a map with the keys and the values of the one given swapped; of a value repeated, the last key is kept. */
+export function reversedMap<K, V>(map: ReadonlyMap<K, V>): Map<V, K> {
+    const result = new Map<V, K>()
+    for (const [key, value] of map) {
+        result.set(value, key)
+    }
+    return result
+}
+
 /** Gives the number written in the text, or `undefined` when there is no text or it isn't a finite number. */
 export function numberValue(value: string | undefined): number | undefined {
     if (value === undefined) {

@@ -164,6 +164,12 @@ function stackOrValueOf(error: unknown): string {
             if (typeof stack === 'string') {
                 return stack
             }
+            const message: unknown = error.message
+            if (typeof message !== 'string') {
+                // Error.prototype.toString would write it with String(), as [object Object]
+                const name: unknown = error.name
+                return (typeof name === 'string' ? name : 'Error') + ': ' + valueForMessage(message)
+            }
         }
     } catch {
         // instanceof reads the prototype and stack can be a getter, which a proxy or the error can make throw

@@ -1,6 +1,7 @@
 // The message of an error repeats the value it is about, cut to its first 100 characters followed by `…` and the
 // length of the whole value: a text as it is, an object or an array as its JSON. The stack of an error writes an
-// attached value that isn't an Error the same way. Building a message never throws, whatever the value. Over a MockQueryRunner: the error happens before the query is sent.
+// attached value that isn't an Error the same way. Building a message never throws, whatever the value. Over a
+// MockQueryRunner: the error happens before the query is sent.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
@@ -187,6 +188,13 @@ describe('ErrorMessageValues', () => {
         const hostile = new Error('The cause')
         Object.defineProperty(hostile, 'stack', { value: { a: 1 } })
         expect(additionalErrorInTheStack(hostile)).toBe('Additional error: Error: The cause')
+    })
+
+    test('an-error-whose-stack-and-message-are-not-texts-writes-its-message-as-a-value-in-the-stack', () => {
+        const hostile = new Error('The cause')
+        Object.defineProperty(hostile, 'stack', { value: { a: 1 } })
+        Object.defineProperty(hostile, 'message', { value: { b: 2 } })
+        expect(additionalErrorInTheStack(hostile)).toBe('Additional error: Error: {"b":2}')
     })
 
     test('an-error-without-stack-is-written-by-its-to-string-in-the-stack', () => {

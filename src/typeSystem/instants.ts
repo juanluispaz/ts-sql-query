@@ -27,7 +27,7 @@ import { BigintType } from './bigint.js'
 import { PlainDateTimeType, PlainDateType, PlainTimeType } from './plainDates.js'
 import { LocalDateTimeType } from './localDates.js'
 import { ZonedDateTimeType, zonedOfInstant, type OfDatabaseWithZoneRules } from './zonedDateTimes.js'
-import { isObjectLike, propertyOf } from '../values/plainObjects.js'
+import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 
 /**

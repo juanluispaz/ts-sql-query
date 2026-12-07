@@ -16,7 +16,7 @@ import { existingParamContextOf, existingQueryContextOf } from '../QueryContextI
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import type { QueryParamContext } from '../QueryContext.js'
-import { isObjectLike, propertyOf } from '../../values/plainObjects.js'
+import { isObjectLike, propertyOf } from '../../objects/plainObjects.js'
 import { valueForMessage } from '../../errors/valueForMessage.js'
 
 const { TYPES, ISOLATION_LEVEL } = mssql

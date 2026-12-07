@@ -14,7 +14,7 @@ import type {
 import type { DataTypeOf, AnyType, OperandOfType, OptionalityOf, SourceOf, ValueSource, DataTypeOfClass } from './base.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import { newSqlOperation2ValueSource, operation0, operation1 } from '../nodes/operations.js'
-import { isObjectLike } from '../values/plainObjects.js'
+import { isObjectLike } from '../objects/plainObjects.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 import { DoubleType, IntType } from './number.js'
 import { getOptionalType2 } from '../nodes/operands.js'

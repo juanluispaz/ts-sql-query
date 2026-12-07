@@ -4,7 +4,7 @@
 // ceil, halfFloor is halfTrunc and halfCeil is halfExpand.
 
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
-import { isObjectLike, propertyOf } from '../../values/plainObjects.js'
+import { isObjectLike, propertyOf } from '../../objects/plainObjects.js'
 import { isPlainTemporalDifferenceMode, type PlainTemporalDifferenceMode } from './plainTemporalDifference.js'
 
 /** How the time since midnight is rounded */

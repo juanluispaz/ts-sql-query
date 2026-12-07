@@ -16,7 +16,7 @@ import {
 } from '../typeSystem/familyQuestions.js'
 import { temporalIfAvailable } from '../values/temporal/temporal.js'
 import { plainDateText, plainTimeText } from '../values/temporal/plainDateTimeText.js'
-import { isObjectLike } from '../values/plainObjects.js'
+import { isObjectLike } from '../objects/plainObjects.js'
 
 /**
  * The text of a Temporal value without zone, as the databases read it: `YYYY-MM-DD`, `HH:MM:SS[.fffffffff]` and

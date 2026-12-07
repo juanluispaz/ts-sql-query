@@ -5,7 +5,7 @@
 
 import { SqlPart } from '../../nodes/queryPart.js'
 import { daysInMonth } from '../../values/calendar.js'
-import { isObjectLike } from '../../values/plainObjects.js'
+import { isObjectLike } from '../../objects/plainObjects.js'
 
 /**
  * A field of the query given to with (an int, like a column), as the node of its value source: its value is only known

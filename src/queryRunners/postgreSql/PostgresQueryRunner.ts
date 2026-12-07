@@ -15,7 +15,7 @@ import { existingParamContextOf } from '../QueryContextImpl.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import type { QueryParamContext } from '../QueryContext.js'
-import { isObjectLike } from '../../values/plainObjects.js'
+import { isObjectLike } from '../../objects/plainObjects.js'
 import { postgresJsSettingSent } from './postgresJsSettings.js'
 
 /** The options of PostgresQueryRunner */

@@ -33,7 +33,7 @@ import { operandOf } from '../nodes/queryPart.js'
 import { IntType } from './number.js'
 import { StringType } from './strings.js'
 import { BooleanConditionType, type BooleanType } from './logical.js'
-import { isObjectLike, propertyOf } from '../values/plainObjects.js'
+import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 
 /*

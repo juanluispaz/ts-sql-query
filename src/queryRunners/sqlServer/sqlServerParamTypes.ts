@@ -6,7 +6,7 @@ import { temporalIfAvailable } from '../../values/temporal/temporal.js'
 import type { TemporalPlainDateTime, TemporalPlainTime } from '../../vocabulary/temporalTypes.js'
 import { utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
 import { instantUtcDateTime } from '../../values/temporal/instantValues.js'
-import { isObjectLike } from '../../values/plainObjects.js'
+import { isObjectLike } from '../../objects/plainObjects.js'
 
 /**
  * The placeholder of a parameter on SQL Server, for every query runner of it. An exact number sent as its text (a

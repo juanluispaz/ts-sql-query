@@ -4,7 +4,7 @@
 // that wall clock, so a value in the hour a zone repeats stays in the same one; otherwise it disambiguates the wall
 // clock, as `toZonedDateTime` does.
 
-import { isObjectLike, propertyOf } from '../../values/plainObjects.js'
+import { isObjectLike, propertyOf } from '../../objects/plainObjects.js'
 
 /** How a wall clock is disambiguated in a zone, as Temporal's option `disambiguation` */
 export type ZonedDisambiguation = 'compatible' | 'earlier' | 'later' | 'reject'

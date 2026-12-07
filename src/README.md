@@ -14,7 +14,8 @@ methods. A query builder keeps what the user said; when the query is executed, t
 the SQL, the query runner sends it, and the query builder reads the rows with the conversions of the connection.
 
 The folders follow an order of layers, from the bottom up: a module imports a value only from its level or a lower
-one, and a type from a higher one only when it is a contract (a folder of types only, a module of public types, or the
+one, without a cycle between two folders of the same level (level 3 is coupled on purpose), and a type from a higher
+one only when it is a contract (a folder of types only, a module of public types, or the
 contract of the SQL builder). The rules of where each thing lives, and the reasons, are in
 [`CONVENTIONS.md` §7](./CONVENTIONS.md#7-where-each-thing-lives); `test/runners/general/FolderLayers.test.ts` checks
 them. The root of `src/` has no `.ts`: a file is in the folder of its concept, and what is public is said by
@@ -22,9 +23,10 @@ them. The root of `src/` has no `.ts`: a file is in the folder of its concept, a
 
 | Level | Folder | What lives there | Its document |
 |---|---|---|---|
+| 0 | [`objects/`](./objects/) | The questions every layer asks of a value of JavaScript (`plainObjects.ts`: `isObjectLike`, `isPlainObject`, `propertyOf`), the messages of the errors too | [objects/README.md](./objects/README.md) |
 | 1 | [`errors/`](./errors/) | The errors of the library and the union of their reasons (`TsSqlError`, `TsSqlErrorReason`, ...), and the value written in the message of an error (`valueForMessage.ts`) | [errors/README.md](./errors/README.md) |
 | 1 | [`vocabulary/`](./vocabulary/) | The types every layer speaks: the `N*` names of a source, the keys of the marks, the compile errors, the helpers over the type of an object | [vocabulary/README.md](./vocabulary/README.md) |
-| 1 | [`values/`](./values/) | The values of JavaScript without a query: the questions every layer asks of a value (`plainObjects.ts`: `isObjectLike`, `isPlainObject`, `propertyOf`), the calendar, the texts of a date, the exact decimals, and `temporal/` (how the library reaches Temporal, the texts of its values) | [values/README.md](./values/README.md) |
+| 1 | [`values/`](./values/) | The values of JavaScript without a query: the calendar, the texts of a date, the exact decimals, and `temporal/` (how the library reaches Temporal, the texts of its values) | [values/README.md](./values/README.md) |
 | 2 | [`sqlDataTypes/`](./sqlDataTypes/) | The public model of the SQL data types (`SqlDataType`), their native names, read and written, and the caches kept on them | [sqlDataTypes/README.md](./sqlDataTypes/README.md) |
 | 2 | [`typeAdapters/`](./typeAdapters/) | The public API of the type adapters and their contexts, and the adapters the library offers for every database | [typeAdapters/README.md](./typeAdapters/README.md) |
 | 3 | [`typeSystem/`](./typeSystem/) | The data types of the value sources as classes (`IntType`, the families the user extends), their methods, the gates of each position, the registry of data types, and the options of the Temporal methods (`temporalOptions/`) | [typeSystem/README.md](./typeSystem/README.md) |

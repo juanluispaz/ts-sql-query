@@ -1,4 +1,4 @@
-import { isObjectLike, isPlainObject, propertyOf } from '../values/plainObjects.js'
+import { isObjectLike, isPlainObject, propertyOf } from '../objects/plainObjects.js'
 
 /**
  * The value written for the message of an error: a text as it is; a number, a bigint, a boolean, null or undefined as

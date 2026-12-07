@@ -43,7 +43,7 @@ import { StringType } from './strings.js'
 import { InstantType } from './instants.js'
 import { PlainDateTimeType, PlainDateType, PlainTimeType, isRejectingOverflow } from './plainDates.js'
 import { LocalDateTimeType } from './localDates.js'
-import { isObjectLike, propertyOf } from '../values/plainObjects.js'
+import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 
 /*

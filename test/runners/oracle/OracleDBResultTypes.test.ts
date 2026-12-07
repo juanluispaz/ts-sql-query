@@ -9,14 +9,46 @@ import oracledb from 'oracledb'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import { OracleDBQueryRunner } from '#ts-sql-query/oracle/oracledb'
 import { isRealDbEnabled } from '../../lib/backends.js'
-import { BigintType, DoubleType, type QueryResultColumn, type QueryRunner, createQueryContext } from '#ts-sql-query'
+import {
+    BigintType,
+    DoubleType,
+    type ExecutableQueryType,
+    InterceptorQueryRunner,
+    type QueryContext,
+    type QueryResultColumn,
+    type QueryResultOf,
+    type QueryRunner,
+    createQueryContext,
+} from '#ts-sql-query'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 import { resultOfOwnProcess } from '../../lib/ownProcess.js'
 import { DecimalsType } from '#ts-sql-query'
-import { contextOf } from '../lib/params.js'
+import { addParam, contextOf } from '../lib/params.js'
 
 abstract class AmountType extends DecimalsType<string, 'Amount'> {
     static override readonly type = 'Amount'
+}
+
+/** A wrapper that gives the query runner a copy of the params, with the context it received */
+class CopyingParams extends InterceptorQueryRunner<undefined> {
+    override executeQuery<TYPE extends ExecutableQueryType>(
+        queryType: TYPE,
+        query: string,
+        params: readonly unknown[],
+        context: QueryContext,
+    ): Promise<QueryResultOf<TYPE>> {
+        return super.executeQuery(
+            queryType,
+            query,
+            params.map((param) => param),
+            context,
+        )
+    }
+    onQuery(): undefined {
+        return undefined
+    }
+    onQueryResult(): void {}
+    onQueryError(): void {}
 }
 
 describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('OracleDBQueryRunner: result types', () => {
@@ -76,6 +108,17 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
             contextOf(params),
         )
         expect(row).toEqual({ big: '123456789012345678901', plain: 1.5 })
+    })
+
+    test('a-wrapper-that-copies-the-params-and-passes-the-context-sends-and-reads-the-same', async () => {
+        // A decimal expected as text, and a localDateTime parameter: oracledb binds it with the type its context gives
+        const params = paramsExpecting([decimal('amount'), double('plain')])
+        const at = addParam(runner!, params, new Date(Date.UTC(2024, 0, 15, 10, 30, 15)), 'localDateTime', false)
+        const query = `select cast(12345678901234567890.1234567891 as number(38, 10)) as "amount", dump(${at}) as "sent", to_char(${at}, 'YYYY-MM-DD HH24:MI:SS') as "text", 1.5 as "plain" from dual`
+        const direct = await runner!.executeQuery('selectOneRow', query, params, contextOf(params))
+        const copied = await new CopyingParams(runner!).executeQuery('selectOneRow', query, params, contextOf(params))
+        expect(copied).toEqual(direct)
+        expect(copied).toMatchObject({ amount: '12345678901234567890.1234567891', text: '2024-01-15 10:30:15', plain: 1.5 })
     })
 
     test('the-global-settings-of-oracledb-are-not-applied', () => {

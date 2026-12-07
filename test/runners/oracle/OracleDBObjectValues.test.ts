@@ -3,15 +3,24 @@
 // oracledb inside a descriptor of its own (`{ val: value }`): `{"val":"x"}` isn't sent as 'x', `{"dir":3003}` isn't an
 // OUT bind, and the `type` of the object never reaches the comment of the types of the binds the statement is executed
 // with (`/* binds: … */`), which only has letters, numbers, names of Oracle and hashes. The OUT binds of a RETURNING the
-// library adds stay descriptors. A parameter of SQL written by hand, or of params a wrapper copied without the context of
-// the library, goes as it is, as oracledb reads it. Nothing connects: the connection of oracledb is a fake that keeps
-// what it receives.
+// library adds stay descriptors. A parameter of SQL written by hand goes as it is, as oracledb reads it; a wrapper that
+// copies the params and passes the context on changes nothing of what is sent. Nothing connects: the connection of
+// oracledb is a fake that keeps what it receives.
 
 import oracledb, { type Connection, type DbType } from 'oracledb'
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { OracleConnection } from '#ts-sql-query/oracle'
 import { OracleDBQueryRunner, type OracleDBQueryRunnerConfig } from '#ts-sql-query/oracle/oracledb'
-import { EqualableType, InterceptorQueryRunner, Table, type QueryType, createQueryContext } from '#ts-sql-query'
+import {
+    EqualableType,
+    type ExecutableQueryType,
+    InterceptorQueryRunner,
+    type QueryContext,
+    type QueryResultOf,
+    Table,
+    type QueryType,
+    createQueryContext,
+} from '#ts-sql-query'
 
 const Token = EqualableType.of<unknown, 'Token'>('Token')
 
@@ -207,12 +216,24 @@ describe('OracleDBQueryRunner: a parameter without the context of the library go
             },
         ])
     })
+})
 
+describe('OracleDBQueryRunner: a wrapper that copies the params', () => {
     test('a-wrapper-that-copies-the-params-keeps-the-returning', async () => {
-        /** A wrapper that gives the query runner a copy of the params, without the context the library keeps in them */
+        /** A wrapper that gives the query runner a copy of the params, with the context it received */
         class CopyingParams extends InterceptorQueryRunner<undefined> {
-            override executeQuery(queryType: Parameters<OracleDBQueryRunner['executeQuery']>[0], query: string, params: any[]): Promise<any> {
-                return super.executeQuery(queryType, query, [...params], createQueryContext())
+            override executeQuery<TYPE extends ExecutableQueryType>(
+                queryType: TYPE,
+                query: string,
+                params: readonly unknown[],
+                context: QueryContext,
+            ): Promise<QueryResultOf<TYPE>> {
+                return super.executeQuery(
+                    queryType,
+                    query,
+                    params.map((param) => param),
+                    context,
+                )
             }
             onQuery(): undefined {
                 return undefined
@@ -220,14 +241,22 @@ describe('OracleDBQueryRunner: a parameter without the context of the library go
             onQueryResult(): void {}
             onQueryError(): void {}
         }
+        // A token that is an object, as one taken from the JSON of a request: the copy of the params keeps the value
+        const token = { dir: oracledb.BIND_OUT }
+        const direct: Received[] = []
+        const directConnection = new DBConnection(new OracleDBQueryRunner(oracleConnection(direct, { 1: [7] })))
+        expect(await directConnection.insertInto(tUsers).set({ token }).returningLastInsertedId().executeInsert()).toBe(7)
         const received: Received[] = []
         const conn = new DBConnection(new CopyingParams(new OracleDBQueryRunner(oracleConnection(received, { 1: [7] }))))
-        const id = await conn.insertInto(tUsers).set({ token: 'x' }).returningLastInsertedId().executeInsert()
+        const id = await conn.insertInto(tUsers).set({ token }).returningLastInsertedId().executeInsert()
         expect(id).toBe(7)
+        // What the runner sends is what it sends without the wrapper: with the context, the token is a value in a
+        // descriptor of its own, not an OUT bind, and the OUT bind of the returning is the one the library added
+        expect(received).toEqual(direct)
         expect(received).toEqual([
             {
-                sql: 'insert into users (token) values (:0) returning id into :1 /* binds: t */',
-                binds: { 0: 'x', 1: { dir: oracledb.BIND_OUT, maxSize: 32767 } },
+                sql: 'insert into users (token) values (:0) returning id into :1 /* binds: j */',
+                binds: { 0: { val: { dir: oracledb.BIND_OUT } }, 1: { dir: oracledb.BIND_OUT, maxSize: 32767 } },
             },
         ])
     })

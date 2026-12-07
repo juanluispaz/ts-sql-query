@@ -4,7 +4,19 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { PassThroughQueryRunner } from '../../lib/PassThroughQueryRunner.js'
-import { InterceptorQueryRunner, MockQueryRunner, type QueryRunner, type QueryType, createQueryContext, type QueryContext } from '#ts-sql-query'
+import {
+    type ExecutableQueryType,
+    InterceptorQueryRunner,
+    LocalDateType,
+    MockQueryRunner,
+    type QueryRunner,
+    type QueryResultOf,
+    type QueryType,
+    Table,
+    createQueryContext,
+    type QueryContext,
+} from '#ts-sql-query'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { QUERY_CALLS, sampleResult } from '../lib/queryRunnerCalls.js'
 import { rejectionOf } from '../lib/runnerContract.js'
 import { addOutParam, addParam } from '../lib/params.js'
@@ -278,5 +290,67 @@ describe('InterceptorQueryRunner', () => {
             'query rollback  []',
             'result rollback undefined payload-rollback',
         ])
+    })
+})
+
+class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
+class TCustomer extends Table<DBConnection, 'TCustomer'> {
+    id = this.primaryKey('id', 'int')
+    birthday = this.column('birthday', 'localDate')
+    constructor() {
+        super('customer')
+    }
+}
+const tCustomer = new TCustomer()
+
+describe('The context of each execution of a query', () => {
+    test('a-query-executed-again-before-the-first-ends-keeps-the-context-of-each-and-shares-the-params', async () => {
+        const seen: { params: readonly unknown[]; context: QueryContext }[] = []
+        let release!: () => void
+        const gate = new Promise<void>((resolve) => {
+            release = resolve
+        })
+        /** The first execution answers only when the gate opens, after the second one ended */
+        class FirstWaits extends InterceptorQueryRunner<undefined> {
+            override executeQuery<TYPE extends ExecutableQueryType>(
+                queryType: TYPE,
+                query: string,
+                params: readonly unknown[],
+                context: QueryContext,
+            ): Promise<QueryResultOf<TYPE>> {
+                seen.push({ params, context })
+                const result = super.executeQuery(queryType, query, params, context)
+                return seen.length === 1 ? gate.then(() => result) : result
+            }
+            onQuery(): undefined {
+                return undefined
+            }
+            onQueryResult(): void {}
+            onQueryError(): void {}
+        }
+        const connection = new DBConnection(new FirstWaits(new MockQueryRunner(() => [], { database: 'postgreSql' })))
+        const query = connection
+            .selectFrom(tCustomer)
+            .where(tCustomer.birthday.equals(new Date(Date.UTC(2024, 0, 15))))
+            .select({ id: tCustomer.id })
+        let firstEnded = false
+        const first = query.executeSelectMany().then((rows) => {
+            firstEnded = true
+            return rows
+        })
+        expect(await query.executeSelectMany()).toEqual([])
+        expect(firstEnded).toBe(false)
+        release()
+        expect(await first).toEqual([])
+        const [one, two] = seen
+        // The same params, which no execution changes
+        expect(two!.params).toBe(one!.params)
+        // The context of each one, with where each was executed
+        expect(two!.context).not.toBe(one!.context)
+        expect(one!.context.executionStack).toBeDefined()
+        expect(two!.context.executionStack).not.toBe(one!.context.executionStack)
+        // What the construction wrote, shared by both: the type of the parameter
+        expect(one!.context.getParam(0)?.requestedType).toBe(LocalDateType)
+        expect(two!.context.getParam(0)).toBe(one!.context.getParam(0))
     })
 })

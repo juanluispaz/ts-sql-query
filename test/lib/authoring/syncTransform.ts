@@ -13,17 +13,23 @@
 // function (`transaction(async () => …)` resolves when the native promise of its function
 // does); `.then` / `.catch` / `.finally` of such a promise with no `async` function; a call
 // of a function of the file that isn't `async` and returns such a promise in every
-// `return`; a `const` that holds one. Never: a call of an `async` function, method or IIFE
-// of the file (its promise is one of the runtime, which sync() can't unwrap: an
-// `expect(() => sync(<it>)).toThrow()` would always pass), a helper of test/lib (the
-// `ctx.withRollback(…)` of the cells), `Promise.all` and the other functions of the runtime,
-// a parameter.
+// `return`; a `const` that holds one; any of them written `(p)`, `p as T`, `p satisfies T`
+// or `p!`. `await (c ? p : q)` gives each value to sync(). Never: a call of an `async`
+// function, method or IIFE of the file (its promise is one of the runtime, which sync()
+// can't unwrap: an `expect(() => sync(<it>)).toThrow()` would always pass), a helper of
+// test/lib (the `ctx.withRollback(…)` of the cells), `Promise.all` and the other functions
+// of the runtime, a parameter; nor the `commit()` / `rollback()` of a connection after an
+// `async` function given to `executeBeforeNextCommit`, `executeAfterNextCommit` or
+// `executeAfterNextRollback`, nor a `transaction(fn)` whose `fn` gives one: they wait for it.
+// The connection is known by its symbol (`const connection = ctx.conn` is `ctx.conn`).
 //
 // It also adds `import { sync } from '#ts-sql-query'`. A commented-out test is read by the
 // checker uncommented in place, in a copy of the file the program holds instead of the disk,
 // and only the edited characters of its lines change: blank lines and markers stay as they are.
 // A `.rejects.<matcher>` of a promise of the connection with no synchronous form is a warning,
-// and `--check` counts it as pending. `propagate.ts` and `mark.ts` use it on what they write to a
+// and so is an `await` of a value that holds one sync() can't take as it is written (in a
+// `let`, in `Promise.all([…])`, before a `.then` of an `async` function): `--check` counts
+// them as pending. `propagate.ts` and `mark.ts` use it on what they write to a
 // `-sync` cell. The code is read with the API of TypeScript 7 (test/lib/tsApi.ts).
 
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -58,6 +64,19 @@ function unparenthesized(e: ts.Expression): ts.Expression {
     return e
 }
 
+/** The value of `e` without what changes only its type or its grouping: `(p)`, `p as T`, `p satisfies T`, `p!`. */
+function transparent(e: ts.Expression): ts.Expression {
+    while (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isSatisfiesExpression(e) || ts.isNonNullExpression(e)) e = e.expression
+    return e
+}
+
+/** The values a conditional can give, through nested conditionals: `c ? p : d ? q : r` → p, q, r. */
+function leavesOf(e: ts.Expression, out: ts.Expression[] = []): ts.Expression[] {
+    const t = transparent(e)
+    if (ts.isConditionalExpression(t)) { leavesOf(t.whenTrue, out); leavesOf(t.whenFalse, out) } else out.push(e)
+    return out
+}
+
 /** The function a declaration gives (`function f`, `const f = () => …`, `{ f() {} }`, `{ f: () => … }`). */
 function functionOfDeclaration(d: ts.Node): FunctionLike | undefined {
     if (isFunctionLike(d)) return d
@@ -81,19 +100,6 @@ function returnedExpressions(body: ts.Node): { values: ts.Expression[], bare: bo
     return { values, bare }
 }
 
-/** What a call works on: `connection` of `connection.selectFrom(t).where(c).executeSelectMany()`, `ctx.conn` of `ctx.conn.commit()`. */
-function receiverOf(call: ts.CallExpression, sf: ts.SourceFile): string | undefined {
-    let e: ts.Expression = unparenthesized(call.expression)
-    if (!ts.isPropertyAccessExpression(e)) return undefined
-    e = e.expression
-    for (;;) {
-        e = unparenthesized(e)
-        if (ts.isCallExpression(e) && ts.isPropertyAccessExpression(unparenthesized(e.expression))) e = (unparenthesized(e.expression) as ts.PropertyAccessExpression).expression
-        else break
-    }
-    return e.getText(sf)
-}
-
 /** The function of the test (the callback of `test(…)` inside the `describe`), or of a helper of the file, around `n`. */
 function scopeOf(n: ts.Node): ts.Node {
     const functions: ts.Node[] = []
@@ -105,10 +111,22 @@ function scopeOf(n: ts.Node): ts.Node {
     return inDescribe ? functions[functions.length - 2] ?? outermost : outermost
 }
 
+/** The methods of the connection that take a function to run before or after the end of the transaction, and
+ *  the end each one waits for: `commit()` waits for an `async` function of the first two, `rollback()` for one
+ *  of the last; `transaction(fn)` for one given inside `fn`. */
+const HOOKS: ReadonlyMap<string, 'commit' | 'rollback'> = new Map([
+    ['executeBeforeNextCommit', 'commit'], ['executeAfterNextCommit', 'commit'], ['executeAfterNextRollback', 'rollback'],
+])
+
+/** A function given to a hook, in the test around it: on which connection, where, and whether it waits for the runtime. */
+interface Hook { receiver: string, at: number, end: 'commit' | 'rollback', waits: boolean }
+/** A commit, a rollback or a transaction of a connection, in the test around it. */
+interface End { receiver: string, at: number }
+
 /** Where the values of a file come from, asked to the checker of a program that holds it. */
 class Origins {
     private readonly symbols = new Map<ts.Node, Promise<TsSymbol | undefined>>()
-    private readonly waits = new Map<ts.Node, Map<string, Promise<boolean>>>()
+    private readonly hooks = new Map<ts.Node, Promise<{ hooks: Hook[], ends: End[] }>>()
     constructor(private readonly checker: Checker, private readonly file: string) {}
 
     private symbolOf(n: ts.Node): Promise<TsSymbol | undefined> {
@@ -179,46 +197,121 @@ class Origins {
         return true
     }
 
-    /** Whether, in the test (or helper) around `call`, the same receiver is given an `async` function
-     *  (`conn.executeBeforeNextCommit(async () => …)`): its next commit waits for it. */
-    private receiverWaitsForTheRuntime(call: ts.CallExpression): Promise<boolean> {
-        const sf = call.getSourceFile()
-        const receiver = receiverOf(call, sf)
-        if (receiver === undefined) return Promise.resolve(false)
-        const scope = scopeOf(call)
-        let byReceiver = this.waits.get(scope)
-        if (!byReceiver) { byReceiver = new Map(); this.waits.set(scope, byReceiver) }
-        let p = byReceiver.get(receiver)
-        if (!p) { p = this.someCallGivesAFunctionThatWaits(scope, receiver, sf); byReceiver.set(receiver, p) }
-        return p
+    /** The connection a call works on, by its symbol: `connection` of `const connection = ctx.conn` and
+     *  `ctx.conn` are the same one (the symbol of `conn`). */
+    private async receiverOf(call: ts.CallExpression, depth = 0): Promise<string | undefined> {
+        const callee = unparenthesized(call.expression)
+        return ts.isPropertyAccessExpression(callee) ? this.originOf(callee.expression, depth) : undefined
     }
 
-    // Only an `async` function written there or declared in the file is looked at: a call of the library given
-    // a function from elsewhere is rare in a test, asking the type of every argument of every query is slow,
-    // and following what a function returns would come back here.
-    private async someCallGivesAFunctionThatWaits(scope: ts.Node, receiver: string, sf: ts.SourceFile): Promise<boolean> {
-        const others: ts.CallExpression[] = []
+    private async originOf(e: ts.Expression, depth: number): Promise<string | undefined> {
+        e = transparent(e)
+        const name = ts.isPropertyAccessExpression(e) ? e.name : ts.isIdentifier(e) || e.kind === ts.SyntaxKind.ThisKeyword ? e : undefined
+        if (!name) return undefined
+        if (ts.isIdentifier(e) && depth < MAX_DEPTH) {
+            const { local } = await this.declarationsOf(e)
+            const d = local[0]
+            if (local.length === 1 && d !== undefined && ts.isVariableDeclaration(d) && ts.isIdentifier(d.name) && d.initializer
+                && (d.parent.flags & ts.NodeFlags.Const) !== 0) {
+                const origin = await this.originOf(d.initializer, depth + 1)
+                if (origin !== undefined) return origin
+            }
+        }
+        const symbol = await this.symbolOf(name)
+        return symbol ? 'symbol ' + symbol.id : undefined
+    }
+
+    /** Whether the function a hook is given waits for the runtime: an `async` one, or one that returns a promise
+     *  that isn't a call of the library. */
+    private async hookWaits(fn: FunctionLike): Promise<boolean> {
+        if (isAsync(fn)) return true
+        if (!fn.body) return false
+        const values = ts.isBlock(fn.body) ? returnedExpressions(fn.body).values : [fn.body]
+        for (const v of values) {
+            if (!await this.isPromiseType(v)) continue
+            const t = transparent(v)
+            const callee = ts.isCallExpression(t) ? unparenthesized(t.expression) : undefined
+            const name = callee && ts.isPropertyAccessExpression(callee) ? callee.name : callee && ts.isIdentifier(callee) ? callee : undefined
+            if (!name || !(await this.declarationsOf(name)).library) return true
+        }
+        return false
+    }
+
+    /** The calls of the library's `name` (when it is one of `names`) in `scope`. */
+    private libraryCallsIn(scope: ts.Node, names: (name: string) => boolean): ts.CallExpression[] {
+        const out: ts.CallExpression[] = []
         const visit = (n: ts.Node): void => {
-            if (ts.isCallExpression(n) && n.arguments.some(a => isFunctionLike(unparenthesized(a)) || ts.isIdentifier(unparenthesized(a)))
-                && receiverOf(n, sf) === receiver) others.push(n)
+            if (ts.isCallExpression(n)) {
+                const callee = unparenthesized(n.expression)
+                if (ts.isPropertyAccessExpression(callee) && names(callee.name.text)) out.push(n)
+            }
             n.forEachChild(visit)
         }
         visit(scope)
-        for (const other of others) {
-            const functions: FunctionLike[] = []
-            for (const raw of other.arguments) {
-                const a = unparenthesized(raw)
-                if (isFunctionLike(a)) functions.push(a)
-                else if (ts.isIdentifier(a)) {
-                    const { local } = await this.declarationsOf(a)
-                    const fn = local.length === 1 ? functionOfDeclaration(local[0]!) : undefined
-                    if (fn) functions.push(fn)
+        return out
+    }
+
+    // Only a function written there or declared in the file is looked at: a hook given a function from elsewhere
+    // is rare in a test.
+    private hooksIn(scope: ts.Node): Promise<{ hooks: Hook[], ends: End[] }> {
+        let p = this.hooks.get(scope)
+        if (!p) {
+            p = (async () => {
+                const sf = scope.getSourceFile()
+                const hooks: Hook[] = []
+                for (const call of this.libraryCallsIn(scope, name => HOOKS.has(name))) {
+                    const callee = unparenthesized(call.expression) as ts.PropertyAccessExpression
+                    if (!(await this.declarationsOf(callee.name)).library) continue
+                    const receiver = await this.receiverOf(call)
+                    if (receiver === undefined) continue
+                    let waits = false
+                    for (const raw of call.arguments) {
+                        const a = unparenthesized(raw)
+                        let fn: FunctionLike | undefined
+                        if (isFunctionLike(a)) fn = a
+                        else if (ts.isIdentifier(a)) {
+                            const { local } = await this.declarationsOf(a)
+                            fn = local.length === 1 ? functionOfDeclaration(local[0]!) : undefined
+                        }
+                        if (fn && await this.hookWaits(fn)) waits = true
+                    }
+                    hooks.push({ receiver, at: call.getStart(sf), end: HOOKS.get(callee.name.text)!, waits })
                 }
+                const ends: End[] = []
+                if (hooks.length) {
+                    for (const call of this.libraryCallsIn(scope, name => name === 'commit' || name === 'rollback' || name === 'transaction')) {
+                        const callee = unparenthesized(call.expression) as ts.PropertyAccessExpression
+                        if (!(await this.declarationsOf(callee.name)).library) continue
+                        const receiver = await this.receiverOf(call)
+                        // A transaction ends where its call does: a function given to a hook inside it is its own
+                        if (receiver !== undefined) ends.push({ receiver, at: callee.name.text === 'transaction' ? call.end : call.getStart(sf) })
+                    }
+                }
+                return { hooks, ends }
+            })()
+            this.hooks.set(scope, p)
+        }
+        return p
+    }
+
+    /** Whether a call of the library is a `commit()` or `rollback()` that waits for a function given to a hook
+     *  of its connection since the end before it, or a `transaction(fn)` whose `fn` gives one. */
+    private async waitsForAHook(call: ts.CallExpression, name: string): Promise<boolean> {
+        if (name !== 'commit' && name !== 'rollback' && name !== 'transaction') return false
+        const { hooks, ends } = await this.hooksIn(scopeOf(call))
+        if (!hooks.some(h => h.waits)) return false
+        const receiver = await this.receiverOf(call)
+        if (receiver === undefined) return false
+        const sf = call.getSourceFile()
+        const at = call.getStart(sf)
+        for (const h of hooks) {
+            if (!h.waits || h.receiver !== receiver) continue
+            if (name === 'transaction') {
+                if (h.at > at && h.at < call.end) return true
+                continue
             }
-            if (!functions.length) continue
-            const callee = unparenthesized(other.expression)
-            if (!ts.isPropertyAccessExpression(callee) || !(await this.declarationsOf(callee.name)).library) continue
-            if (functions.some(isAsync)) return true
+            if (h.end !== name || h.at > at) continue
+            if (!ends.some(e => e.receiver === receiver && e.at > h.at && e.at < at)) return true
         }
         return false
     }
@@ -232,14 +325,63 @@ class Origins {
 
     /** Whether `e` is a promise of the connection, by its type a `Promise` (what `sync()` takes) and by its origin. */
     async isConnectionPromiseValue(e: ts.Expression): Promise<boolean> {
-        const symbol = await (await this.checker.getTypeAtLocation(e)).getSymbol()
-        return symbol?.name === 'Promise' && this.isConnectionPromise(e)
+        return await this.isPromiseType(e) && this.isConnectionPromise(e)
+    }
+
+    /** The values of a conditional in parentheses to give to sync() one by one (`(c ? p : q)` → p, q), when each
+     *  one that is a promise is one of the connection; undefined otherwise. */
+    async connectionPromisesOfAConditional(e: ts.Expression): Promise<ts.Expression[] | undefined> {
+        if (!ts.isParenthesizedExpression(e) || !ts.isConditionalExpression(e.expression)) return undefined
+        const wrap: ts.Expression[] = []
+        for (const leaf of leavesOf(e)) {
+            if (!await this.isPromiseType(leaf)) continue
+            if (!await this.isConnectionPromise(leaf)) return undefined
+            wrap.push(leaf)
+        }
+        return wrap.length ? wrap : undefined
+    }
+
+    /** Whether `e` is the global `Promise` (`Promise.all(…)`, `Promise.resolve(…)`). */
+    private async isGlobalPromise(e: ts.Expression): Promise<boolean> {
+        if (!ts.isIdentifier(e) || e.text !== 'Promise') return false
+        const symbol = await this.symbolOf(e)
+        return !!symbol && symbol.declarations.length > 0 && symbol.declarations.every(d => d.path.toLowerCase() !== this.file && !d.path.toLowerCase().startsWith(LIBRARY))
+    }
+
+    /** Where the value of an `await` holds a promise of the connection that sync() can't take as it is written: in
+     *  a `let`, in a call of `Promise`, as the receiver of a `.then` of an `async` function, in a conditional
+     *  with another promise. Not in the functions written there nor in the arguments of another call: the promise
+     *  is handed to them. Undefined when it holds none; '' when the form has no name of its own. */
+    async connectionPromiseHeldIn(e: ts.Expression): Promise<string | undefined> {
+        const pending: { n: ts.Node, form: string }[] = [{ n: e, form: '' }]
+        while (pending.length) {
+            const { n, form } = pending.shift()!
+            if (isFunctionLike(n)) continue
+            if (ts.isIdentifier(n)) {
+                const { local } = await this.declarationsOf(n)
+                const d = local[0]
+                if (local.length === 1 && d !== undefined && ts.isVariableDeclaration(d) && d.initializer
+                    && (d.parent.flags & ts.NodeFlags.Const) === 0 && await this.isConnectionPromiseValue(d.initializer)) return form || 'a `let`'
+                continue
+            }
+            if (ts.isCallExpression(n)) {
+                if (await this.isConnectionPromiseValue(n)) return form
+                const callee = unparenthesized(n.expression)
+                pending.push({ n: callee, form })
+                if (ts.isPropertyAccessExpression(callee) && await this.isGlobalPromise(callee.expression)) {
+                    for (const a of n.arguments) pending.push({ n: a, form: 'in a call of Promise' })
+                }
+                continue
+            }
+            n.forEachChild(c => { pending.push({ n: c, form }) })
+        }
+        return undefined
     }
 
     /** Whether the value of `e` comes from the connection: in a -sync cell, a SynchronousPromise. */
     private async isConnectionPromise(e: ts.Expression, depth = 0): Promise<boolean> {
         if (depth > MAX_DEPTH) return false
-        e = unparenthesized(e)
+        e = transparent(e)
         if (ts.isIdentifier(e)) {
             const { local } = await this.declarationsOf(e)
             const d = local[0]
@@ -254,7 +396,7 @@ class Origins {
         const name = ts.isPropertyAccessExpression(callee) ? callee.name : ts.isIdentifier(callee) ? callee : undefined
         if (!name) return false
         const { library, local } = await this.declarationsOf(name)
-        if (library) return await this.argumentsKeepItSynchronous(e, depth) && !await this.receiverWaitsForTheRuntime(e)
+        if (library) return await this.argumentsKeepItSynchronous(e, depth) && !await this.waitsForAHook(e, name.text)
         if (local.length !== 1) return false
         const fn = functionOfDeclaration(local[0]!)
         return !!fn && this.returnsConnectionPromise(fn, depth)
@@ -290,7 +432,8 @@ interface Found { rewrites: TextEdit[][], warnings: { at: number, message: strin
 
 /** The rewrites of the live code of a source file of a program. */
 async function findRewrites(sf: ts.SourceFile, origins: Origins): Promise<Found> {
-    const candidates: { value: ts.Expression, edits: () => TextEdit[] | string }[] = []
+    // `awaited`: the value of an `await`, whose promise is a warning when it holds one of the connection sync() can't take
+    const candidates: { value: ts.Expression, awaited: boolean, edits: () => TextEdit[] | string, conditional?: (leaves: ts.Expression[]) => TextEdit[] }[] = []
     const at = (n: ts.Node): number => n.getStart(sf)
     const wrap = (value: ts.Expression, open = 'sync('): TextEdit[] =>
         [{ start: at(value), end: at(value), text: open }, { start: value.end, end: value.end, text: ')' }]
@@ -298,7 +441,7 @@ async function findRewrites(sf: ts.SourceFile, origins: Origins): Promise<Found>
         if (ts.isAwaitExpression(n)) {
             const pe = promiseExpectation(n.expression)
             if (pe) {
-                candidates.push({ value: pe.promise, edits: () => {
+                candidates.push({ value: pe.promise, awaited: true, edits: () => {
                     const awaitKeyword = { start: at(n), end: at(pe.expectCall), text: '' }
                     const modifier = { start: pe.expectCall.end, end: pe.modifier.end, text: '' }
                     if (pe.modifier.name.text === 'resolves') return [awaitKeyword, modifier, ...wrap(pe.promise)]
@@ -310,24 +453,44 @@ async function findRewrites(sf: ts.SourceFile, origins: Origins): Promise<Found>
                 return
             }
             const value = n.expression
-            candidates.push({ value, edits: () => ts.isParenthesizedExpression(value)
-                ? [{ start: at(n), end: at(value), text: 'sync' }]
-                : [{ start: at(n), end: at(value), text: 'sync(' }, { start: value.end, end: value.end, text: ')' }] })
+            candidates.push({
+                value,
+                awaited: true,
+                edits: () => ts.isParenthesizedExpression(value)
+                    ? [{ start: at(n), end: at(value), text: 'sync' }]
+                    : [{ start: at(n), end: at(value), text: 'sync(' }, { start: value.end, end: value.end, text: ')' }],
+                // A statement that began with `(` would continue the line before it (`x = 1\n(c ? …)` calls 1)
+                conditional: leaves => [
+                    ...ts.isExpressionStatement(n.parent) && ts.isParenthesizedExpression(value)
+                        ? [{ start: at(n), end: at(value.expression), text: '' }, { start: value.end - 1, end: value.end, text: '' }]
+                        : [{ start: at(n), end: at(value), text: '' }],
+                    ...leaves.flatMap(l => wrap(l)),
+                ],
+            })
         } else if (ts.isArrowFunction(n) && !ts.isBlock(n.body) && isExpectArgument(n)) {
             const body = n.body
-            candidates.push({ value: body, edits: () => wrap(body) })
+            candidates.push({ value: body, awaited: false, edits: () => wrap(body) })
         }
         n.forEachChild(visit)
     }
     visit(sf)
-    const decided = await Promise.all(candidates.map(c => origins.isConnectionPromiseValue(c.value)))
+    const decided = await Promise.all(candidates.map(async (c): Promise<TextEdit[] | string | undefined> => {
+        if (await origins.isConnectionPromiseValue(c.value)) return c.edits()
+        const leaves = c.conditional && await origins.connectionPromisesOfAConditional(c.value)
+        if (leaves) return c.conditional!(leaves)
+        if (!c.awaited) return undefined
+        const form = await origins.connectionPromiseHeldIn(c.value)
+        return form === undefined ? undefined
+            : `an \`await\` of a value that holds a promise of the connection where sync() can't take it${form ? ` (${form})` : ''}: rewrite it by hand`
+    }))
     const found: Found = { rewrites: [], warnings: [] }
     for (let i = 0; i < candidates.length; i++) {
-        if (!decided[i]) continue
+        const decision = decided[i]
+        if (decision === undefined) continue
         const value = candidates[i]!.value
-        const edits = await origins.syncIsShadowed(value)
+        const edits = typeof decision !== 'string' && await origins.syncIsShadowed(value)
             ? '`sync` is a name of the file here (a variable, a parameter), not the function: rename it, then run the tool again'
-            : candidates[i]!.edits()
+            : decision
         if (typeof edits === 'string') found.warnings.push({ at: at(value), message: edits })
         else found.rewrites.push(edits)
     }
@@ -495,7 +658,11 @@ isn't async and returns one, a const that holds one. Never rewritten: an await
 of a call of an async function, method or IIFE of the file, of
 \`ctx.withRollback(...)\` and the other helpers of test/lib, of
 \`transaction(async () => …)\`, of Promise.all and the other functions of the
-runtime, of a parameter: their promise isn't one sync() can unwrap.
+runtime, of a parameter: their promise isn't one sync() can unwrap. Nor the
+commit() / rollback() of a connection after an async function given to
+executeBeforeNextCommit / executeAfterNextCommit / executeAfterNextRollback,
+nor a transaction(fn) whose fn gives one: they wait for it. \`(p)\`, \`p as T\`,
+\`p satisfies T\` and \`p!\` are p; \`await (c ? p : q)\` gives each value to sync().
 
 The bodies of commented-out tests are rewritten too, read by the checker as if
 they were live; only the characters of the rewrite change. Running it twice
@@ -515,7 +682,9 @@ Arguments: a file, a folder (its *.test.ts), or a coord
 
 A warning, which --check counts as pending: \`.rejects.<matcher>\` other than
 toThrow / toThrowError of a promise of the connection, which has no synchronous
-form: rewrite it by hand.
+form; an \`await\` of a value that holds a promise of the connection sync() can't
+take as it is written (in a \`let\`, in \`Promise.all([…])\`, before a .then of an
+async function): rewrite it by hand.
 `
 
 /** The files of every -sync cell. */

@@ -103,7 +103,7 @@ describe('tests:sync-transform --check', () => {
 
     test('what-gives-a-promise-of-the-runtime-is-never-rewritten', async () => {
         // An async function, IIFE or method of the file, a helper of test/lib, a transaction of an async
-        // function, Promise.all, a parameter, a .then of an async function: sync() can't unwrap them.
+        // function, a function given the promise: sync() can't unwrap them, and the promise is handed over.
         const body = `        async function rows() {
             return sync(${select}.executeSelectMany())
         }
@@ -115,8 +115,6 @@ describe('tests:sync-transform --check', () => {
         await helpers.first()
         await ctx.withRollback(async () => { sync(${select}.executeSelectMany()) })
         await ctx.conn.transaction(async () => sync(${select}.executeSelectMany()))
-        await Promise.all([${select}.executeSelectMany()])
-        await ${select}.executeSelectMany().then(async rows => rows)
         const run = async (p: Promise<unknown>) => { await p }
         await run(${select}.executeSelectMany())`
         expect(await pending(body)).toBe(0)
@@ -138,6 +136,72 @@ describe('tests:sync-transform --check', () => {
         conn.executeBeforeNextCommit(async () => { /* resolves after the commit is asked */ })
         await conn.commit()`
         expect(await pending(body)).toBe(0)
+    })
+
+    test('the-receiver-of-a-hook-is-known-by-its-symbol-not-by-its-text', async () => {
+        const body = `        const connection = ctx.conn
+        sync(connection.beginTransaction())
+        ctx.conn.executeBeforeNextCommit(async () => { await Promise.resolve() })
+        await connection.commit()`
+        expect(await pending(body)).toBe(0)
+    })
+
+    test('only-the-commit-rollback-or-transaction-that-waits-for-an-async-hook-keeps-its-await', async () => {
+        const query = 'conn.selectFrom(tOrganization).select({ id: tOrganization.id })'
+        const body = (before: string, beforeRejects: string, after: string): string => `        const conn = ctx.conn
+        ${before}
+        conn.executeBeforeNextCommit(async () => {})
+        const rows = ${after.replace('X', `${query}.executeSelectMany()`)}
+        ${beforeRejects}
+        try {
+            await conn.commit()
+        } catch (e) {
+            ${after.replace('X', 'conn.rollback()')}
+            throw e
+        }
+        ${before}
+        ${after.replace('X', 'conn.commit()')}
+        ${before}
+        conn.executeAfterNextRollback(async () => {})
+        await conn.rollback()
+        await conn.transaction(() => { conn.executeAfterNextCommit(async () => {}); return 1 })`
+        const asynchronous = body('await conn.beginTransaction()', `await expect(${query}.executeSelectOne()).rejects.toThrow('NO_RESULT')`, 'await X')
+        expect(await pending(asynchronous, false)).toBe(7)
+        expect(await rewritten(asynchronous)).toBe(cellFile(body('sync(conn.beginTransaction())', `expect(() => sync(${query}.executeSelectOne())).toThrow('NO_RESULT')`, 'sync(X)'), true))
+    })
+
+    test('a-promise-of-the-connection-written-with-as-satisfies-non-null-or-in-a-conditional-is-rewritten', async () => {
+        const body = `        const b = Math.random() > 0.5
+        await (${select}.executeSelectMany() as Promise<unknown>)
+        await (${select}.executeSelectMany() satisfies Promise<unknown>)
+        await ${select}.executeSelectMany()!
+        await (b ? ${select}.executeSelectMany() : ${select}.executeSelectOne())
+        const rows = await (b ? ${select}.executeSelectMany() : undefined)`
+        expect(await rewritten(body)).toBe(cellFile(`        const b = Math.random() > 0.5
+        sync(${select}.executeSelectMany() as Promise<unknown>)
+        sync(${select}.executeSelectMany() satisfies Promise<unknown>)
+        sync(${select}.executeSelectMany()!)
+        b ? sync(${select}.executeSelectMany()) : sync(${select}.executeSelectOne())
+        const rows = (b ? sync(${select}.executeSelectMany()) : undefined)`, true))
+    })
+
+    test('an-await-that-holds-a-promise-of-the-connection-sync-cant-take-is-a-warning-and-pending', async () => {
+        const body = `        let p = ${select}.executeSelectMany()
+        await p
+        await Promise.all([${select}.executeSelectMany()])
+        await (Math.random() > 0.5 ? ${select}.executeSelectMany() : Promise.resolve([]))
+        await ${select}.executeSelectMany().then(async rows => rows)
+        await expect(Promise.all([${select}.executeSelectOne()])).rejects.toThrow('NO_RESULT')`
+        const r = await syncFile(cellFile(body, false), REL)
+        expect(r.text).toBe(cellFile(body, false))
+        expect(r.warnings).toEqual([
+            'line 8: an `await` of a value that holds a promise of the connection where sync() can\'t take it (a `let`): rewrite it by hand',
+            'line 9: an `await` of a value that holds a promise of the connection where sync() can\'t take it (in a call of Promise): rewrite it by hand',
+            'line 10: an `await` of a value that holds a promise of the connection where sync() can\'t take it: rewrite it by hand',
+            'line 11: an `await` of a value that holds a promise of the connection where sync() can\'t take it: rewrite it by hand',
+            'line 12: an `await` of a value that holds a promise of the connection where sync() can\'t take it (in a call of Promise): rewrite it by hand',
+        ])
+        expect(await pending(body, false)).toBe(5)
     })
 
     test('a-variable-named-sync-adds-no-import', async () => {

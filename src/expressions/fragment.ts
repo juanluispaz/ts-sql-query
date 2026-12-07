@@ -317,8 +317,9 @@ export interface FragmentBuilder5IfValue<NO_SOURCE extends NSource, A1, A2, A3, 
 
 export interface FragmentFunctionIfValue1<NO_SOURCE extends NSource, A1, OPTIONAL_TYPE extends OptionalType, EXTRA_SOURCE extends NSource = never> {
     /**
-     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
-     * expression)
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
      */
     <S1 extends NSource = never, O1 extends RequiredArgumentOptionalType = 'required', V1 extends ValueTypedAny = ValueTypedAny>(
         a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1> | V1,
@@ -333,8 +334,9 @@ export interface FragmentFunctionIfValue1<NO_SOURCE extends NSource, A1, OPTIONA
 
 export interface FragmentFunctionIfValue2<NO_SOURCE extends NSource, A1, A2, OPTIONAL_TYPE extends OptionalType, EXTRA_SOURCE extends NSource = never> {
     /**
-     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
-     * expression)
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
      */
     <
         S1 extends NSource = never,
@@ -359,8 +361,9 @@ export interface FragmentFunctionIfValue2<NO_SOURCE extends NSource, A1, A2, OPT
 
 export interface FragmentFunctionIfValue3<NO_SOURCE extends NSource, A1, A2, A3, OPTIONAL_TYPE extends OptionalType, EXTRA_SOURCE extends NSource = never> {
     /**
-     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
-     * expression)
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
      */
     <
         S1 extends NSource = never,
@@ -394,8 +397,9 @@ export interface FragmentFunctionIfValue3<NO_SOURCE extends NSource, A1, A2, A3,
 
 export interface FragmentFunctionIfValue4<NO_SOURCE extends NSource, A1, A2, A3, A4, OPTIONAL_TYPE extends OptionalType, EXTRA_SOURCE extends NSource = never> {
     /**
-     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
-     * expression)
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
      */
     <
         S1 extends NSource = never,
@@ -449,8 +453,9 @@ export interface FragmentFunctionIfValue5<
     EXTRA_SOURCE extends NSource = never,
 > {
     /**
-     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
-     * expression)
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
      */
     <
         S1 extends NSource = never,

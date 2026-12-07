@@ -347,12 +347,14 @@ inside a raw fragment is a value source of its own, in [`tableOrViewRawFragment.
 (`buildFragmentWithArgs`) makes a function whose arguments that aren't value sources become constants of the type of
 their `Argument`. A value source given to a required argument can be of any optionality but `optional` (a required
 column of a left join, a value required in an optional object): the result combines its optionality with the one of the
-fragment (`mergeOptional`), as an operation of the library does with its operand, here and in the `IfValue` form; an aggregate form gives the optionality it declares, as `count` of a column of a left join is required. `FragmentFunctionBuilderIfValue` (`buildFragmentWithArgsIfValue`) returns the neutral condition of
-the `*IfValue` operations when an optional argument in value mode has no value, with the optionality of the condition
-the function builds. `FragmentFunctionBuilderMaybeOptional` (`buildFragmentWithMaybeOptionalArgs`) gives the result the optionality its arguments give. The
-aggregate forms mark the result `isAggregate`. The function of the user can return one of its arguments, so what the
-builder changes on the result goes on a copy of its node, in a new value source of its class (`copyOfNode`,
-`newValueSourceLike`).
+fragment (`mergeOptional`), as an operation of the library does with its operand, here and in the `IfValue` form; an
+aggregate form gives the optionality it declares, as `count` of a column of a left join is required.
+`FragmentFunctionBuilderIfValue` (`buildFragmentWithArgsIfValue`) returns the neutral condition of the `*IfValue`
+operations when an optional argument in value mode has no value, with the optionality of the condition the function
+builds. `FragmentFunctionBuilderMaybeOptional` (`buildFragmentWithMaybeOptionalArgs`) gives the result the optionality
+its arguments give. The aggregate forms mark the result `isAggregate`. The function of the user can return one of its
+arguments, so what the builder changes on the result goes on a copy of its node, in a new value source of its class
+(`copyOfNode`, `newValueSourceLike`).
 
 ## Rules
 

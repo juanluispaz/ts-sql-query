@@ -143,7 +143,7 @@ export class QueryContextImpl implements QueryContext {
 
 export const emptyQueryContext: QueryContext = new QueryContextImpl()
 
-export function existingQueryContextOf(params: any[] | null | undefined): QueryContextImpl | undefined {
+export function existingQueryContextOf(params: readonly unknown[] | null | undefined): QueryContextImpl | undefined {
     return params ? (params as { [queryContextKey]?: QueryContextImpl })[queryContextKey] : undefined
 }
 

@@ -71,8 +71,11 @@ export interface QueryParamContext {
     getMetadata(key: symbol): unknown
 }
 
-/** The context of the query with these params; an empty one when the library didn't build the query */
-export function getQueryContext(query: string, params: any[]): QueryContext {
+/**
+ * The context of the query with these params; an empty one when the library didn't build the query. The context goes
+ * with the very array of params the query runner received: a copy of it (`[...params]`, `slice`, `map`) loses it.
+ */
+export function getQueryContext(query: string, params: readonly unknown[]): QueryContext {
     void query
     return existingQueryContextOf(params) ?? emptyQueryContext
 }

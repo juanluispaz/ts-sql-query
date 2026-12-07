@@ -49,7 +49,9 @@ its symbols and its types live in the server and every question is a request.
   one is gone it refuses to open with an error that names it, and closes the server it already started (but
   without `client.process`, a known limit: it has no handle, nor pid, of the server to close, and the tool hangs
   after that error instead of ending). A listener on the stdin of the server keeps a write to a dead server (EPIPE) from ending the process before
-  the exit is reported. [`TsApiServerExit.test.ts`](../runners/general/TsApiServerExit.test.ts) kills a server
+  the exit is reported. The pipe can also fail a request before the exit reaches the process (under load, a write
+  fails with EPIPE, or the connection is already closed): a request that loses its connection waits for the exit
+  (at most 5 s) and fails with the death of the server, its exit code already set. [`TsApiServerExit.test.ts`](../runners/general/TsApiServerExit.test.ts) kills a server
   on Bun and on Node (a runtime that isn't installed is skipped, and the name of the test says so).
 
 Differences of the syntax tree of TypeScript 7 a tool meets (the 6 → 7.1 port changed these and nothing else):

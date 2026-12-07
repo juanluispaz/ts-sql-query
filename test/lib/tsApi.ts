@@ -68,6 +68,21 @@ export function clientBeforeConnect(api: unknown): ClientInternals {
 // disposes the connection (which rejects them) and every request fails from then on with an error that
 // says what happened; a tool ends with a code other than 0 even if it swallows that error. In a worker of the
 // tests (bun test --parallel, vitest) that code doesn't reach the run: the rejected request fails the test.
+/** How long a request that lost its connection to the server waits for the exit of the server */
+const LOST_CONNECTION_WAIT_MS = 5_000
+
+/**
+ * The failure of a request because the connection to the server is gone, not an answer of the server: vscode-jsonrpc
+ * rejects with a ResponseError of a failed write, a failed read, a connection disposed with the request pending or
+ * inactive (-32099 to -32096), or throws a ConnectionError when the connection is closed or disposed (1, 2)
+ */
+function isLostConnection(error: unknown): boolean {
+    if (!(error instanceof Error)) return false
+    const code = (error as { code?: unknown }).code
+    if (typeof code !== 'number') return false
+    return (code <= -32096 && code >= -32099) || (error.constructor.name === 'ConnectionError' && (code === 1 || code === 2))
+}
+
 function watchServer(api: API, server: TsServer, client: ClientInternals): void {
     const child = client.process
     if (!child || !client.connection) {
@@ -83,7 +98,13 @@ function watchServer(api: API, server: TsServer, client: ClientInternals): void 
         death
             ? Promise.reject(death)
             : send(type, params).catch((e: unknown) => {
-                  throw death ?? e
+                  // The pipe to a server that died can fail a request before its exit reaches this process (under
+                  // load, a write fails with EPIPE first): wait for the exit, so that the request fails with the
+                  // death of the server and the exit code is set before the tool handles the error
+                  if (death || closing || !isLostConnection(e)) throw death ?? e
+                  return exited.then(() => {
+                      throw death ?? e
+                  })
               })
     child.once('exit', (code, signal) => {
         if (closing) return
@@ -93,6 +114,15 @@ function watchServer(api: API, server: TsServer, client: ClientInternals): void 
         process.exitCode = 1
         console.error(death.message)
         client.connection?.dispose()
+    })
+    // After the listener above, so that the death is known when it resolves; bounded, in case the pipe broke
+    // with the server still running
+    const exited = new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, LOST_CONNECTION_WAIT_MS)
+        child.once('exit', () => {
+            clearTimeout(timer)
+            resolve()
+        })
     })
     const close = api.close.bind(api)
     api.close = () => {

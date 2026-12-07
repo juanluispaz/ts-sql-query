@@ -34,6 +34,26 @@ ${
     return file
 }
 
+// Kills the server and makes its exit reach the process late, as under load: the next request loses its connection
+// (a write that fails with EPIPE, or the connection already closed) before the process sees the exit.
+function scriptWithLateExit(): string {
+    const file = join(work, 'late-exit.mts')
+    writeFileSync(
+        file,
+        `
+import { openProgram, openTsApi } from ${JSON.stringify(join(ROOT, 'test', 'lib', 'tsApi.ts'))}
+const api = await openTsApi()
+const child = (api as unknown as { client: { process: { kill(signal: string): void, emit(event: string, ...args: unknown[]): boolean } } }).client.process
+const emit = child.emit.bind(child)
+child.emit = (event, ...args) => event === 'exit' ? (setTimeout(() => emit(event, ...args), 300), true) : emit(event, ...args)
+child.kill('SIGKILL')
+await new Promise(resolve => setTimeout(resolve, 100))
+try { await openProgram(api, ${JSON.stringify(join(ROOT, 'tsconfig.json'))}); console.log('no error') } catch (error) { console.log('caught: ' + (error as Error).message) } finally { await api.close() }
+`,
+    )
+    return file
+}
+
 // A client whose connection is gone once the server runs: the check after `connect` fails.
 function scriptWithoutConnection(): string {
     const file = join(work, 'no-connection.mts')
@@ -97,6 +117,14 @@ describe('TsApiServerExit', () => {
 
         test.skipIf(runtime.missing)(name('the-process-ends-with-an-error-code-even-when-the-tool-catches-the-error'), () => {
             const run = spawnSync(runtime.command, [...runtime.args, script(true)], { cwd: ROOT, encoding: 'utf8', timeout: 60_000 })
+            expect(run.stdout).toMatch(
+                /^caught: The server of the TypeScript API \(tsrs, pid \d+\) exited during the work \(signal SIGKILL\); its pending requests are rejected$/m,
+            )
+            expect(run.status).toBe(1)
+        })
+
+        test.skipIf(runtime.missing)(name('a-request-that-loses-its-connection-before-the-exit-is-seen-fails-with-the-death-of-the-server'), () => {
+            const run = spawnSync(runtime.command, [...runtime.args, scriptWithLateExit()], { cwd: ROOT, encoding: 'utf8', timeout: 60_000 })
             expect(run.stdout).toMatch(
                 /^caught: The server of the TypeScript API \(tsrs, pid \d+\) exited during the work \(signal SIGKILL\); its pending requests are rejected$/m,
             )

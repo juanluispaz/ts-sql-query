@@ -1,5 +1,5 @@
 import type { TerminalValue } from '../vocabulary/objectTypes.js'
-import { isObjectLike } from '../objects/plainObjects.js'
+import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 
 /**
  * Union of every legal dotted path of `MODEL` (the deep analogue of `keyof MODEL`).
@@ -140,23 +140,23 @@ type DeepOmit5<MODEL, PATHS extends string> = {
  * or absent one is skipped.
  */
 export function deepPick<TYPE extends object, PATHS extends DeepPickPaths<TYPE>>(obj: TYPE, paths: readonly PATHS[]): DeepPick<TYPE, PATHS> {
-    const result: any = {}
     if (!obj) {
         return obj
     }
+    const result: Record<string, unknown> = {}
     if (!paths) {
-        return result
+        return deepPickedAs(result)
     }
 
     for (let i = 0, length = paths.length; i < length; i++) {
-        const segments = (paths[i] as string).split('.')
-        let src: any = obj
-        let dst: any = result
+        const segments = paths[i]!.split('.')
+        let src: unknown = obj
+        let dst = result
         let reachable = true
 
         for (let s = 0, last = segments.length - 1; s < last; s++) {
             const segment = segments[s]!
-            src = src[segment]
+            src = propertyOf(src, segment)
             if (src === undefined || src === null) {
                 if (src === null) {
                     dst[segment] = null
@@ -167,7 +167,12 @@ export function deepPick<TYPE extends object, PATHS extends DeepPickPaths<TYPE>>
             if (!Object.hasOwn(dst, segment)) {
                 dst[segment] = {}
             }
-            dst = dst[segment]
+            const next = dst[segment]
+            if (!isPropertyBag(next)) {
+                reachable = false
+                break
+            }
+            dst = next
         }
 
         if (!reachable) {
@@ -175,12 +180,12 @@ export function deepPick<TYPE extends object, PATHS extends DeepPickPaths<TYPE>>
         }
 
         const leaf = segments[segments.length - 1]!
-        if (leaf in src) {
-            dst[leaf] = src[leaf]
+        if (isObjectLike(src) && leaf in src) {
+            dst[leaf] = propertyOf(src, leaf)
         }
     }
 
-    return result
+    return deepPickedAs(result)
 }
 
 /**
@@ -193,38 +198,56 @@ export function deepOmit<TYPE extends object, PATHS extends DeepPickPaths<TYPE>>
     if (!obj) {
         return obj
     }
+    return deepPickedAs(omitPaths(obj, paths))
+}
 
-    const wholeKeys: any = Object.create(null)
-    const deeperTails: any = Object.create(null)
+function omitPaths(obj: object, paths: readonly string[] | undefined): Record<string, unknown> {
+    const wholeKeys: Record<string, true> = Object.create(null)
+    const deeperTails: Record<string, string[]> = Object.create(null)
     if (paths) {
         for (let i = 0, length = paths.length; i < length; i++) {
-            const path = paths[i] as string
+            const path = paths[i]!
             const dot = path.indexOf('.')
             if (dot < 0) {
                 wholeKeys[path] = true
             } else {
                 const head = path.slice(0, dot)
                 const tail = path.slice(dot + 1)
-                if (deeperTails[head] === undefined) {
-                    deeperTails[head] = []
+                let tails = deeperTails[head]
+                if (tails === undefined) {
+                    tails = []
+                    deeperTails[head] = tails
                 }
-                deeperTails[head].push(tail)
+                tails.push(tail)
             }
         }
     }
 
-    const o: any = obj
-    const result: any = {}
-    for (const key in o) {
+    const result: Record<string, unknown> = {}
+    for (const key in obj) {
         if (key in wholeKeys) {
             continue
         }
-        const value = o[key]
-        if (key in deeperTails && isObjectLike(value)) {
-            result[key] = deepOmit(value, deeperTails[key])
+        const value = propertyOf(obj, key)
+        const tails = deeperTails[key]
+        if (tails !== undefined && isObjectLike(value)) {
+            result[key] = omitPaths(value, tails)
         } else {
             result[key] = value
         }
     }
     return result
+}
+
+/** Whether the value is an object, whose properties can be read and written by their names */
+function isPropertyBag(value: unknown): value is Record<string, unknown> {
+    return isObjectLike(value)
+}
+
+/**
+ * The object built by `deepPick` or `deepOmit` as the type computed from the type of the object and the paths: the
+ * paths are followed at run time, and the type of the result only for TypeScript
+ */
+function deepPickedAs<T>(picked: Record<string, unknown>): T {
+    return picked as unknown as T
 }

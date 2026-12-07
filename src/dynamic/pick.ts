@@ -5,7 +5,7 @@ import type { ResultObjectValuesProjectedAsNullable } from '../complexProjection
 import type { Expand } from '../vocabulary/objectTypes.js'
 import type { DeepPick } from '../extras/deepUtilities.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
-import { isObjectLike } from '../objects/plainObjects.js'
+import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 
 /**
  * What a map of available fields of a dynamic pick must be: an object whose values are columns, expressions, or nested
@@ -72,55 +72,54 @@ export function dynamicPick<TYPE extends Pickable, MANDATORY extends PickablePat
     pick: DynamicPick<TYPE>,
     mandatory?: readonly MANDATORY[],
 ): PickWitOthersAsOptionals<TYPE, MANDATORY> {
-    const result: any = {}
-    const required: any = Object.create(null)
+    const required: Record<string, true> = Object.create(null)
 
     if (mandatory) {
         for (let i = 0, length = mandatory.length; i < length; i++) {
-            required[mandatory[i]] = true
+            required[mandatory[i]!] = true
         }
     }
 
-    const o: any = obj
-    const p: any = pick || {}
-
-    for (const prop in o) {
-        if (!o[prop]) {
+    const result: Record<string, unknown> = {}
+    for (const prop in obj) {
+        const value = propertyOf(obj, prop)
+        if (!value) {
             // Do nothing
         } else if (prop in required) {
-            result[prop] = o[prop]
+            result[prop] = value
         } else {
-            const isRequired = p[prop]
+            const isRequired = propertyOf(pick, prop)
             if (isRequired === true) {
-                result[prop] = o[prop]
-            } else if (!isValueSource(o[prop])) {
-                const content = internalDynamicPick(o[prop], isObjectLike(isRequired) ? isRequired : {}, required, prop)
+                result[prop] = value
+            } else if (!isValueSource(value) && isObjectLike(value)) {
+                const content = internalDynamicPick(value, isRequired, required, prop)
                 if (content !== undefined) {
                     result[prop] = content
                 }
             }
         }
     }
-    return result
+    return pickedAs(result)
 }
 
-function internalDynamicPick(o: any, p: any, required: any, prefix: string): any {
-    const result: any = {}
+function internalDynamicPick(o: object, p: unknown, required: Readonly<Record<string, true>>, prefix: string): Record<string, unknown> | undefined {
+    const result: Record<string, unknown> = {}
     let hasContent = false
 
     for (const prop in o) {
-        if (!o[prop]) {
+        const value = propertyOf(o, prop)
+        if (!value) {
             // Do nothing
         } else if (prefix + '.' + prop in required) {
             hasContent = true
-            result[prop] = o[prop]
+            result[prop] = value
         } else {
-            const isRequired = p[prop]
+            const isRequired = propertyOf(p, prop)
             if (isRequired === true) {
                 hasContent = true
-                result[prop] = o[prop]
-            } else if (!isValueSource(o[prop])) {
-                const content = internalDynamicPick(o[prop], isObjectLike(isRequired) ? isRequired : {}, required, prefix + '.' + prop)
+                result[prop] = value
+            } else if (!isValueSource(value) && isObjectLike(value)) {
+                const content = internalDynamicPick(value, isRequired, required, prefix + '.' + prop)
                 if (content !== undefined) {
                     hasContent = true
                     result[prop] = content
@@ -146,50 +145,50 @@ export function dynamicPickPaths<TYPE extends Pickable, MANDATORY extends Pickab
     pick: readonly DynamicPickPaths<TYPE>[],
     mandatory?: readonly MANDATORY[],
 ): PickWitOthersAsOptionals<TYPE, MANDATORY> {
-    const result: any = {}
-    const required: any = Object.create(null)
+    const required: Record<string, true> = Object.create(null)
 
     if (mandatory) {
         for (let i = 0, length = mandatory.length; i < length; i++) {
-            required[mandatory[i]] = true
+            required[mandatory[i]!] = true
         }
     }
 
     if (pick) {
         for (let i = 0, length = pick.length; i < length; i++) {
-            required[pick[i]] = true
+            required[pick[i]!] = true
         }
     }
 
-    const o: any = obj
-
-    for (const prop in o) {
-        if (!o[prop]) {
+    const result: Record<string, unknown> = {}
+    for (const prop in obj) {
+        const value = propertyOf(obj, prop)
+        if (!value) {
             // Do nothing
         } else if (prop in required) {
-            result[prop] = o[prop]
-        } else if (!isValueSource(o[prop])) {
-            const content = internalDynamicPickPaths(o[prop], required, prop)
+            result[prop] = value
+        } else if (!isValueSource(value) && isObjectLike(value)) {
+            const content = internalDynamicPickPaths(value, required, prop)
             if (content !== undefined) {
                 result[prop] = content
             }
         }
     }
-    return result
+    return pickedAs(result)
 }
 
-function internalDynamicPickPaths(o: any, required: any, prefix: string): any {
-    const result: any = {}
+function internalDynamicPickPaths(o: object, required: Readonly<Record<string, true>>, prefix: string): Record<string, unknown> | undefined {
+    const result: Record<string, unknown> = {}
     let hasContent = false
 
     for (const prop in o) {
-        if (!o[prop]) {
+        const value = propertyOf(o, prop)
+        if (!value) {
             // Do nothing
         } else if (prefix + '.' + prop in required) {
             hasContent = true
-            result[prop] = o[prop]
-        } else if (!isValueSource(o[prop])) {
-            const content = internalDynamicPickPaths(o[prop], required, prefix + '.' + prop)
+            result[prop] = value
+        } else if (!isValueSource(value) && isObjectLike(value)) {
+            const content = internalDynamicPickPaths(value, required, prefix + '.' + prop)
             if (content !== undefined) {
                 hasContent = true
                 result[prop] = content
@@ -201,6 +200,14 @@ function internalDynamicPickPaths(o: any, required: any, prefix: string): any {
         return undefined
     }
     return result
+}
+
+/**
+ * The object picked by `dynamicPick` or `dynamicPickPaths` as the type computed from the available fields and the
+ * mandatory ones: what is picked is known at run time, and the type, with the rest optional, only for TypeScript
+ */
+function pickedAs<T>(picked: Record<string, unknown>): T {
+    return picked as unknown as T
 }
 
 /**

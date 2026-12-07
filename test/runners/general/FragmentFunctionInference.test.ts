@@ -1320,4 +1320,49 @@ describe('The calls of a fragment built with arguments', () => {
         }
         expect(typeof rejected).toBe('function')
     })
+
+    test('a-call-in-a-position-that-expects-a-type-infers-the-same', async () => {
+        // The type the position expects (a comparison, a condition, a column of a select) doesn't change what the call
+        // infers: with values, the call adds no table and no aggregate to the query
+        const query = conn
+            .selectFrom(t1)
+            .where(t1.req.equals(conn.args2(t1.req, 5)).and(conn.ifValue2(t1.req, aNumber)).and(conn.ifValue2(5, maybeNumber)))
+            .select({
+                plain: conn.args2(t1.req, 5),
+                values: conn.args2(1, 5),
+                maybe: conn.maybe2(t1.opt, maybeNumber),
+                maybeRequired: conn.maybe2(t1.req, aNumber),
+                maybeValues: conn.maybe2(1, 2),
+                compared: t1.req.equals(conn.args1(5)),
+                comparedMaybe: t1.req.equals(conn.maybe1(5)),
+            })
+        assertType<
+            Exact<
+                Awaited<ReturnType<typeof query.executeSelectMany>>,
+                Array<{ plain: number; values: number; maybe?: number; maybeRequired: number; maybeValues: number; compared: boolean; comparedMaybe: boolean }>
+            >
+        >()
+        const aggregated = conn
+            .selectFrom(t1)
+            .select({ name: t1.name, total: conn.argsAggregate2(t1.req, 1), highest: conn.maybeAggregate2(t1.opt, 1) })
+            .groupBy('name')
+            .having(conn.ifValueAggregate2(t1.req, 1))
+        assertType<Exact<Awaited<ReturnType<typeof aggregated.executeSelectMany>>, Array<{ name: string; total: number; highest?: number }>>>()
+        expect(query.query()).toContain('from t1')
+        expect(aggregated.query()).toContain('group by')
+        const multiplier = 2
+        const movements = 1
+        const rows = await conn
+            .selectFrom(t1)
+            .where(t1.req.multiply(multiplier).equals(conn.argsMixed(t1.req, null, 5, undefined, movements)))
+            .select({
+                req: t1.req,
+                name: t1.name,
+                shifted: conn.argsMixed(t1.req, null, 5, undefined, movements),
+                maybe: conn.maybeMixed(t1.req, null, 5, undefined, movements),
+            })
+            .executeSelectMany()
+        assertType<Exact<typeof rows, Array<{ req: number; name: string; shifted: number; maybe?: number }>>>()
+        expect(rows).toEqual([])
+    })
 })

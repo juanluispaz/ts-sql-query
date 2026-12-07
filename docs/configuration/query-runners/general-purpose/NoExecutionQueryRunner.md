@@ -23,7 +23,7 @@ const sqlDataType = connection.sqlDataTypeFrom('numeric(18,4)');
 // { family: 'exact numeric', precision: 18, scale: 4, native: { postgreSql: 'numeric(18,4)' } }
 ```
 
-An `execute…` method of a query, or a transaction, on that connection is rejected:
+An `execute…` method of a query, or a transaction, on that connection is rejected; so is `connection.queryRunner.execute(fn)`, without calling `fn`, as there is no connection of the driver to give it:
 
 ```ts
 import { NoExecutionQueryRunner } from "ts-sql-query";

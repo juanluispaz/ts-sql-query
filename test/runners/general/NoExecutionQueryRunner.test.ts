@@ -41,4 +41,17 @@ describe('NoExecutionQueryRunner', () => {
             'QUERY_NOT_ALLOWED',
         )
     })
+
+    test('execute-is-rejected-without-calling-its-function', async () => {
+        let called = false
+        const reason = await reasonOfRejection(() =>
+            conn.queryRunner.execute(() => {
+                called = true
+                return Promise.resolve('ran')
+            }),
+        )
+        expect(reason).toBe('QUERY_NOT_ALLOWED')
+        expect(called).toBe(false)
+        expect(conn.queryRunner.getNativeRunner()).toBe(null)
+    })
 })

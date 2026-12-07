@@ -92,7 +92,7 @@ The library covers what its queries need, and your code can reach the driver for
 | `execute(fn)` | Calls `fn` with a connection: the one of the transaction if there is one, and outside a transaction the connection you gave the query runner, or one taken from the pool for `fn` alone |
 | `isMocked` | Whether the query runner takes the place of the database: a `MockQueryRunner`, or a `NoopQueryRunner` or `NoExecutionQueryRunner`, which are made from it |
 
-A wrapper answers what the query runner it wraps answers. The ones that take the place of the database have no driver: `getNativeRunner()` returns `null`, and `execute(fn)` calls `fn` with `null`.
+A wrapper answers what the query runner it wraps answers. The ones that take the place of the database have no driver: `getNativeRunner()` returns `null`, and `execute(fn)` calls `fn` with `null`, except on a `NoExecutionQueryRunner`, which rejects it with `QUERY_NOT_ALLOWED` without calling `fn`.
 
 They return an `unknown`, because each driver has its own type: cast it to the one of your driver. For example, to use a feature of `pg` that the library doesn't offer:
 

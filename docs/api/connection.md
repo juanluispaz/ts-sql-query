@@ -2,7 +2,7 @@
 
 This interface exposes all the methods required to interact with the database via `ts-sql-query`. It allows creating, executing and customizing SQL expressions, managing transactions, using constants, aggregates and sequences, and composing raw or typed SQL fragments.
 
-To learn how to create and configure a connection and declare its tables, see [Connection](../configuration/connection.md) and [Mapping](../configuration/mapping.md); for transactions, [Transaction](../queries/transaction.md); for constants and fragments, [Basic query structure](../queries/basic-query-structure.md) and [SQL Fragments](../queries/sql-fragments.md); and for the conversion of the values, [Type adapters](../advanced/data-types/type-adapters.md).
+To learn how to create and configure a connection and declare its tables, see [Connection](../configuration/connection.md) and [Mapping](../configuration/mapping.md); for transactions, [Transaction](../queries/transaction.md); for constants and fragments, [Basic query structure](../queries/basic-query-structure.md) and [SQL Fragments](../queries/sql-fragments.md); for the conversion of the values, [Type adapters](../advanced/data-types/type-adapters.md); for a duration of fields of the query, [Durations](../configuration/durations.md#a-duration-of-fields-of-the-query); and for the types of the database, the [SQL data types API](sql-data-types.md#the-types-of-the-database-of-a-connection).
 
 A method that takes a type takes it by its class (`DataTypeClass`): the class of a built-in type, like `IntType`, or a class of yours that extends a family, like `UnitsType`, which extends `IntegersType<Units, 'Units'>`. It takes it by its name too (`DataTypeName`): the name of a built-in type (`'boolean'`, `'int'`, `'bigint'`, `'double'`, `'string'`, `'uuid'`, `'stringDecimal'`, `'localDate'`, `'localTime'` or `'localDateTime'`), or the type name of a class of yours [registered](../advanced/data-types/own-data-types.md#giving-your-type-by-its-name), like `'Units'`. The value source it gives has the methods of that type, and `T` is the type of its values: see [Data types](../configuration/data-types.md) and [Value expressions](value-expressions.md).
 
@@ -60,6 +60,12 @@ interface Connection {
     subSelectDistinctUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource, table4: Table | View | OuterJoinSource): SelectExpression
     subSelectDistinctUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource, table4: Table | View | OuterJoinSource, table5: Table | View | OuterJoinSource): SelectExpression
     
+    // The types of the database of the connection (see the SQL data types API)
+    /** The SQL data type of a type of this database, as its catalogue writes it, aliases accepted; native keeps the name */
+    sqlDataTypeFrom(nativeName: string): SqlDataType
+    /** The type of this database for a SQL data type, as this connection stores it; undefined when it can't hold it */
+    nativeSqlDataTypeOf(sqlDataType: SqlDataType): string | undefined
+
     // Default value of a column, for inserts and updates. Not available on SQLite
     default(): Default
 
@@ -79,6 +85,11 @@ interface Connection {
     instantFromEpochMilliseconds(epochMilliseconds: number | NumberValueSource | BigintValueSource): InstantValueSource
     /** The instant of the nanoseconds since 1970-01-01T00:00Z, as Temporal's Instant.fromEpochNanoseconds: a bigint is sent as the instant */
     instantFromEpochNanoseconds(epochNanoseconds: bigint | BigintValueSource | NumberValueSource): InstantValueSource
+    /**
+     * The duration of the fields given, as Temporal's Duration.from: each field is an integer, or an int of the query,
+     * like a column; its type is optional when one of them is. See Durations
+     */
+    duration(fields: { [field in 'years' | 'months' | 'weeks' | 'days' | 'hours' | 'minutes' | 'seconds' | 'milliseconds' | 'microseconds' | 'nanoseconds']?: number | NumberValueSource }): DurationValueSource
     true(): BooleanValueSource
     false(): BooleanValueSource
 
@@ -281,6 +292,9 @@ interface Connection {
      * 'columnEquality' (as 'equality', only among the values of one column) or 'none'
      */
     transformProjection(sql: string, context: TypeAdapterProjectionContext): string
+
+    /** Protected method that builds what nativeSqlDataTypeOf gives; called once for each SQL data type and class of connection */
+    buildNativeSqlDataTypeOf(sqlDataType: SqlDataType): string | undefined
 
     /** Protected method that returns true if the provided string is a reserved keyword */
     isReservedKeyword(word: string): boolean

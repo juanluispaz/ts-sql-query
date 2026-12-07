@@ -368,6 +368,10 @@ const SUBSTITUTIONS: { from: string; to: string }[] = [
     },
     { from: `// NoExecutionQueryRunner's constructor implementation ...`, to: `constructor() { /* dummy implementation*/ }` },
     {
+        from: `// NoExecutionQueryRunner's execute implementation ...`,
+        to: `{ void fn; return Promise.reject(new Error('QUERY_NOT_ALLOWED')); /* dummy implementation*/ }`,
+    },
+    {
         from: `// ForceTypeCast's transformValueToDB implementation ...`,
         to: `{ context.forceTypeCast = true; return next.transformValueToDB(value, context); /* dummy implementation*/ }`,
     },

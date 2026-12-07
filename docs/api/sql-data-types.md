@@ -48,6 +48,9 @@ A connection only to use them takes a `NoExecutionQueryRunner`, which rejects ev
 class NoExecutionQueryRunner {
     constructor()
     // NoExecutionQueryRunner's constructor implementation ...
+    /** It has no connection of the driver to give: rejected with QUERY_NOT_ALLOWED, without calling fn */
+    execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT>
+    // NoExecutionQueryRunner's execute implementation ...
 }
 ```
 

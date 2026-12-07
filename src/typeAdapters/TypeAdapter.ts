@@ -158,7 +158,7 @@ export interface TypeAdapterProjectionContext extends TypeAdapterContext {
     comparison: ProjectionComparison
     /**
      * Keeps a value for the column of the result, under a symbol of the adapter's own, so it can't collide; the query
-     * runner reads it in the context of the query (`getResultColumn(name)?.getMetadata(key)`), and `transformValueFromDB`
+     * runner reads it in the context of the query (`getResultColumn(name)?.getMetadata?.(key)`), and `transformValueFromDB`
      * in its context (`getMetadata(key)`). It is kept from the call that resolves the column, which the library makes
      * with an empty `sql`, so the adapter writes the same whatever the `sql`; discarded in a call only to learn how the
      * SQL compares, and for a value inside an aggregated array, which isn't a column of the result

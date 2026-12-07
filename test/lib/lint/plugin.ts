@@ -42,6 +42,7 @@ interface Node {
     readonly elementType?: Node
     readonly typeName?: Node
     readonly superClass?: Node | null
+    readonly imported?: Node
 }
 
 interface Definition {
@@ -50,8 +51,14 @@ interface Definition {
     readonly node: Node
 }
 
+interface Reference {
+    readonly init?: boolean
+    isWrite(): boolean
+}
+
 interface Variable {
     readonly defs: readonly Definition[]
+    readonly references: readonly Reference[]
 }
 
 interface Scope {
@@ -839,41 +846,74 @@ function isImportOfAPackage(definition: Definition): boolean {
 }
 
 /**
+ * Whether a declaration holds always the value of its initializer: a `const`, or a `let`/`var` that nothing assigns
+ * again (`let defaults = pg.defaults` is an alias as much as a `const`)
+ */
+function isAliasDeclaration(variable: Variable, definition: Definition): boolean {
+    if (definition.type !== 'Variable' || !definition.node.init) {
+        return false
+    }
+    if (definition.node.parent?.kind === 'const') {
+        return true
+    }
+    for (let i = 0, length = variable.references.length; i < length; i++) {
+        const reference = variable.references[i]!
+        if (reference.isWrite() && !reference.init) {
+            return false
+        }
+    }
+    return true
+}
+
+/**
+ * Whether an object is the prototype of another reached from an instance: `x.__proto__`, `x.constructor.prototype`,
+ * `Object.getPrototypeOf(x)`, `Reflect.getPrototypeOf(x)`. That prototype is shared by every value of its class, a
+ * class of the runtime or of a driver as much as one of ours
+ */
+function isPrototypeOfAnInstance(context: RuleContext, node: Node): boolean {
+    if (node.type === 'CallExpression') {
+        const callee = unwrap(node.callee!)
+        return memberName(callee) === 'getPrototypeOf' && unwrap(callee.object!).type === 'Identifier'
+            && (unwrap(callee.object!).name === 'Object' || unwrap(callee.object!).name === 'Reflect') && isForeign(context, callee.object!)
+    }
+    const name = memberName(node)
+    return name === '__proto__' || (name === 'prototype' && memberName(unwrap(node.object!)) === 'constructor')
+}
+
+/**
  * Whether the value an expression reaches is not ours: a global of the environment (a name without a declaration), an
- * import of a package, or a name declared with one of them (`const defaults = pg.defaults`). What a call or a `new`
+ * import of a package, a name declared with one of them (`const defaults = pg.defaults`, or a `let` nothing assigns
+ * again), or the prototype of an instance (`x.__proto__`, `Object.getPrototypeOf(x)`). What another call or a `new`
  * gives is a value of its own (`new pg.Client()`), and so is a parameter
  */
 function isForeign(context: RuleContext, node: Node, depth = 0): boolean {
     let current = unwrap(node)
+    if (isPrototypeOfAnInstance(context, current)) {
+        return true
+    }
     while (current.type === 'MemberExpression') {
         current = unwrap(current.object!)
+        if (isPrototypeOfAnInstance(context, current)) {
+            return true
+        }
     }
     if (current.type !== 'Identifier' || depth > 5) {
         return false
     }
-    let scope: Scope | null = context.sourceCode.getScope(current)
-    while (scope) {
-        const variable = scope.set.get(current.name!)
-        if (variable) {
-            if (variable.defs.length === 0) {
-                return true
-            }
-            for (let i = 0, length = variable.defs.length; i < length; i++) {
-                const definition = variable.defs[i]!
-                if (isImportOfAPackage(definition)) {
-                    return true
-                }
-                // An alias: a `const` that holds what isn't ours (`const defaults = pg.defaults`)
-                if (definition.type === 'Variable' && definition.node.init && definition.node.parent?.kind === 'const'
-                    && isForeign(context, definition.node.init, depth + 1)) {
-                    return true
-                }
-            }
-            return false
-        }
-        scope = scope.upper
+    const variable = variableOf(context, current)
+    if (!variable) {
+        return true
     }
-    return true
+    for (let i = 0, length = variable.defs.length; i < length; i++) {
+        const definition = variable.defs[i]!
+        if (isImportOfAPackage(definition)) {
+            return true
+        }
+        if (isAliasDeclaration(variable, definition) && isForeign(context, definition.node.init!, depth + 1)) {
+            return true
+        }
+    }
+    return false
 }
 
 /** `a.b.c` of a member written with names; '' for anything else */
@@ -887,19 +927,110 @@ function pathOf(node: Node): string {
     return object === '' ? '' : object + '.' + name
 }
 
+interface Origin {
+    /** The package of the import, or undefined for a global of the environment */
+    readonly source: string | undefined
+    /** The names from the package (`types.setTypeParser` of `pg`) or from the global (`process.on`) */
+    readonly path: readonly string[]
+}
+
+/**
+ * Where a member written with names comes from, through the aliases: `pg.types.setTypeParser` with
+ * `import pg from 'pg'`, `import { types } from 'pg'` or `const t = pg.types` is `types.setTypeParser` of `pg`; `p.on`
+ * with `const p = process` is `process.on` of the environment. Undefined for what isn't a global nor an import of a
+ * package
+ */
+function originOf(context: RuleContext, node: Node, depth = 0): Origin | undefined {
+    const names: string[] = []
+    let current = unwrap(node)
+    while (current.type === 'MemberExpression') {
+        const name = current.computed ? (unwrap(current.property!).type === 'Literal' && typeof unwrap(current.property!).value === 'string' ? String(unwrap(current.property!).value) : undefined) : current.property!.name
+        if (name === undefined) {
+            return undefined
+        }
+        names.unshift(name)
+        current = unwrap(current.object!)
+    }
+    if (current.type !== 'Identifier' || depth > 5) {
+        return undefined
+    }
+    const variable = variableOf(context, current)
+    if (!variable) {
+        if (current.name === 'globalThis' && names.length > 0) {
+            return { source: undefined, path: names }
+        }
+        return { source: undefined, path: [current.name!, ...names] }
+    }
+    for (let i = 0, length = variable.defs.length; i < length; i++) {
+        const definition = variable.defs[i]!
+        if (isImportOfAPackage(definition)) {
+            let declaration: Node | null | undefined = definition.node
+            while (declaration && declaration.type !== 'ImportDeclaration') {
+                declaration = declaration.parent
+            }
+            const source = String((declaration as { source?: Node } | null | undefined)?.source?.value)
+            const imported = definition.node.type === 'ImportSpecifier' ? definition.node.imported : undefined
+            const importedName = imported ? String(imported.name ?? imported.value) : undefined
+            // A default import of a package of CommonJS is its whole module, as a namespace import
+            return { source, path: importedName === undefined || importedName === 'default' ? names : [importedName, ...names] }
+        }
+        if (isAliasDeclaration(variable, definition)) {
+            const origin = originOf(context, definition.node.init!, depth + 1)
+            if (!origin) {
+                return undefined
+            }
+            if (definition.node.id === definition.name) {
+                return { source: origin.source, path: [...origin.path, ...names] }
+            }
+            // `const { types } = pg`
+            const property = definition.name.parent
+            if (property?.type === 'Property' && property.parent === definition.node.id && !property.computed && property.key?.type === 'Identifier') {
+                return { source: origin.source, path: [...origin.path, property.key.name!, ...names] }
+            }
+            return undefined
+        }
+    }
+    return undefined
+}
+
+/** The process of `process`, `globalThis.process` or an import of `node:process` (`process`), as an origin */
+function processPathOf(origin: Origin): readonly string[] | undefined {
+    if (origin.source === undefined) {
+        return origin.path[0] === 'process' ? origin.path.slice(1) : undefined
+    }
+    return origin.source === 'node:process' || origin.source === 'process' ? origin.path : undefined
+}
+
 const MUTATING_CALLS: Readonly<Record<string, readonly string[]>> = {
     Object: ['defineProperty', 'defineProperties', 'assign', 'setPrototypeOf'],
     Reflect: ['set', 'defineProperty', 'deleteProperty', 'setPrototypeOf'],
 }
 const LISTENING_CALLS = ['on', 'once', 'addListener', 'prependListener', 'prependOnceListener']
 const PROCESS_EVENTS = ['unhandledRejection', 'uncaughtException']
+/** What changes, for the whole process, how the unhandled errors end it */
+const PROCESS_SETTINGS = ['setUncaughtExceptionCaptureCallback']
+
+/**
+ * The methods of the drivers (and the packages they use) that change a setting of the whole process: every connection
+ * of any code of the process sees it. By package, the path from its import
+ */
+const DRIVER_SETTINGS: Readonly<Record<string, readonly string[]>> = {
+    'pg': ['types.setTypeParser'],
+    'pg-types': ['setTypeParser'],
+    'mysql2': ['setMaxParserCache', 'clearParserCache'],
+    'mysql2/promise': ['setMaxParserCache', 'clearParserCache'],
+    'mssql': ['map.register'],
+    'oracledb': ['initOracleClient', 'registerProcessConfigurationHook', 'registerConfigurationProviderHook', 'traceHandler.setTraceInstance'],
+    'bun:sqlite': ['Database.setCustomSQLite'],
+    'synchronous-promise': ['SynchronousPromise.installGlobally', 'SynchronousPromise.uninstallGlobally'],
+}
 
 const FOREIGN_MUTATION_MESSAGE = 'Not ours (a global, the runtime or a driver): changed here, any other test of the same worker sees it through an `await`, and the one that fails is not the one that changed it. Test the observable behaviour, use what the API lets inject, or run the case in a process of its own (test/lib/ownProcess.ts, with its script in an `ownProcess/` folder next to the test). An installation that gives the runtime what it lacks goes in .oxlintrc.json with its reason (test/lib/lint/README.md).'
 
 const noForeignMutation: Rule = {
     meta: {
         type: 'problem',
-        docs: { description: 'No change of a global, of the runtime or of a driver, nor a listener of the unhandled errors of the process' },
+        docs: { description: 'No change of a global, of the runtime, of a prototype reached from an instance or of a setting of a driver for the whole process, nor a listener of the unhandled errors of the process' },
         schema: [{ type: 'object', properties: { allow: { type: 'array', items: { type: 'string' } } }, additionalProperties: false }],
     },
     create(context) {
@@ -907,7 +1038,7 @@ const noForeignMutation: Rule = {
         const allow = ((context.options[0] as { allow?: readonly string[] } | undefined)?.allow) ?? []
         const report = (node: Node): void => { context.report({ node, message: FOREIGN_MUTATION_MESSAGE }) }
         const isForeignMember = (node: Node | null | undefined): boolean => !!node && unwrap(node).type === 'MemberExpression'
-            && !allow.includes(pathOf(node)) && isForeign(context, node)
+            && !allow.includes(pathOf(node)) && isForeign(context, unwrap(node).object!)
         return {
             AssignmentExpression(node) {
                 if (isForeignMember(node.left)) {
@@ -926,20 +1057,29 @@ const noForeignMutation: Rule = {
             },
             CallExpression(node) {
                 const callee = unwrap(node.callee!)
-                const name = memberName(callee)
-                if (name === undefined) {
-                    return
-                }
-                const object = unwrap(callee.object!)
                 const first = node.arguments![0]
-                if (object.type === 'Identifier' && MUTATING_CALLS[object.name!]?.includes(name) && isForeign(context, object)) {
-                    if (first && isForeign(context, first)) {
-                        report(node)
+                const name = memberName(callee)
+                if (name !== undefined) {
+                    const object = unwrap(callee.object!)
+                    if (object.type === 'Identifier' && MUTATING_CALLS[object.name!]?.includes(name) && isForeign(context, object)) {
+                        if (first && isForeign(context, first)) {
+                            report(node)
+                        }
+                        return
                     }
+                }
+                const origin = originOf(context, callee)
+                if (!origin || origin.path.length === 0) {
                     return
                 }
-                if (LISTENING_CALLS.includes(name) && first && first.type === 'Literal' && PROCESS_EVENTS.includes(String(first.value))
-                    && rootOf(object).type === 'Identifier' && rootOf(object).name === 'process' && isForeign(context, object)) {
+                const ofProcess = processPathOf(origin)
+                const method = origin.path[origin.path.length - 1]!
+                if (ofProcess !== undefined && ofProcess.length === 1 && (PROCESS_SETTINGS.includes(method)
+                    || (LISTENING_CALLS.includes(method) && first && first.type === 'Literal' && PROCESS_EVENTS.includes(String(first.value))))) {
+                    report(node)
+                    return
+                }
+                if (origin.source !== undefined && DRIVER_SETTINGS[origin.source]?.includes(origin.path.join('.'))) {
                     report(node)
                 }
             },

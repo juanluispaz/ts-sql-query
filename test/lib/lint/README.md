@@ -39,10 +39,29 @@ each file (oxlint's `--tsconfig` doesn't change that), and through `test/tsconfi
 (`=`, `??=`, …), a `++`/`--` or a `delete` of a member, and `Object.defineProperty`/`defineProperties`/`assign`/
 `setPrototypeOf` or `Reflect.set`/`defineProperty`/`deleteProperty`/`setPrototypeOf` on it, when the object is a global
 of the environment (a name without a declaration: `JSON`, `console`, `process`, `globalThis`, `Temporal`…), an import of
-a package (a driver, `node:*`, `bun:*`; not a relative path nor an alias `#…` of the repository), or a `const` that holds
-one of them (`const defaults = pg.defaults`); and a listener of `unhandledRejection` or `uncaughtException` on `process`.
-What a call or a `new` gives is a value of its own (`new pg.Client()`, the connection a runner holds), and so is a
-parameter: the rule reads the syntax, without types. In the workers of the tests (`bun test --parallel --no-isolate`,
+a package (a driver, `node:*`, `bun:*`; not a relative path nor an alias `#…` of the repository), a `const` that holds
+one of them (`const defaults = pg.defaults`) or a `let`/`var` that nothing assigns again, or the prototype of a class
+reached from an instance (`x.__proto__`, `x.constructor.prototype`, `Object.getPrototypeOf(x)`,
+`Reflect.getPrototypeOf(x)`: every value of the class shares it). It also reports a listener of `unhandledRejection` or
+`uncaughtException` on the process and `process.setUncaughtExceptionCaptureCallback` (the process also through an alias,
+`globalThis.process` or an import of `node:process`), and the methods of a driver that change a setting of the whole
+process:
+
+| Package | Methods |
+|---|---|
+| `pg` | `types.setTypeParser` (the parsers of every client that has none of its own) |
+| `pg-types` | `setTypeParser` (the same registry) |
+| `mysql2`, `mysql2/promise` | `setMaxParserCache`, `clearParserCache` (the cache of the parsers of every connection) |
+| `mssql` | `map.register` (the SQL type of a JavaScript type, for every request) |
+| `oracledb` | `initOracleClient` (the thick mode, once per process), `registerProcessConfigurationHook`, `registerConfigurationProviderHook`, `traceHandler.setTraceInstance` |
+| `bun:sqlite` | `Database.setCustomSQLite` (the SQLite library of the process) |
+| `synchronous-promise` | `SynchronousPromise.installGlobally`, `uninstallGlobally` (the global `Promise`) |
+
+The settings that are properties (`pg.defaults`, `oracledb.fetchAsString`, `mssql.Promise`) are assignments, reported
+as any other. The other packages the tests use (`mariadb`, `postgres`, `better-sqlite3`, `@electric-sql/pglite`,
+`@sqlite.org/sqlite-wasm`, `node:sqlite`, `bun:sql`) have no such method: what they configure belongs to a connection
+or a pool. What a call or a `new` gives is a value of its own (`new pg.Client()`, the connection a runner holds), and so
+is a parameter: the rule reads the syntax, without types. In the workers of the tests (`bun test --parallel --no-isolate`,
 vitest `isolate: false`) a file runs after another in the same process, and what a test changes through an `await` is
 seen by any other work of the worker: the test that fails is not the one that changed it. What needs such a change to be
 tested runs in a process of its own ([`../ownProcess.ts`](../ownProcess.ts)). `no-global-assign` (`JSON = …`) and
@@ -54,7 +73,8 @@ Its exceptions, in `.oxlintrc.json` with their reason:
 |---|---|
 | `test/**/ownProcess/*.ts` | the script of a process of its own, started by its test: nobody else sees what it changes |
 | `test/lib/setupTimezone.ts` | `TZ=UTC`, the preload of the tests: the environment the suite is written in, set before any test is loaded |
-| `test/lib/**`, `test/bench/**`, `scripts/**` | `process.exitCode`, the code of exit of the process of a tool (option `allow`) |
+| `test/lib/tsApi.ts` | `process.exitCode` (option `allow`): when the server of the TypeScript API dies during the work, the process that opened it (a tool, or a worker of the tests that reads the syntax of `src/`) ends with a code other than 0 even if the error is swallowed |
+| `test/bench/bench.ts` | `process.exitCode` (option `allow`): the bench, a process of its own, fails when a case keeps more memory than its limit |
 | `test/lib/coverage/lcovToMonocart.ts` | `globalThis.gc` only when there is none, what monocart needs under Bun (option `allow`) |
 
 `test/lib/setupTemporal.ts` needs none: the polyfill it imports installs itself only where the runtime has no Temporal.

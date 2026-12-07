@@ -175,8 +175,16 @@
             "rules": { "typescript/no-misused-spread": "off" }
         },
         {
-            // The code of exit of the process of a tool is its own
-            "files": ["test/lib/**/*.ts", "test/bench/**/*.ts", "scripts/**/*.ts"],
+            // When the server of the TypeScript API dies during the work, the process that opened it (a tool, or the
+            // worker of the tests that read the syntax of src/) must end with a code other than 0 even if what called
+            // it swallows the error: the run fails instead of passing with its work half done (test/lib/TS_API.md)
+            "files": ["test/lib/tsApi.ts"],
+            "rules": { "ts-sql-query/no-foreign-mutation": ["error", { "allow": ["process.exitCode"] }] }
+        },
+        {
+            // The bench is a process of its own: it ends with a code other than 0 when a case keeps more memory than
+            // its limit, after printing the whole report
+            "files": ["test/bench/bench.ts"],
             "rules": { "ts-sql-query/no-foreign-mutation": ["error", { "allow": ["process.exitCode"] }] }
         },
         {
@@ -195,7 +203,7 @@
             // Gives the runtime what it lacks, before monocart is imported: a global.gc only when there is none (under
             // Bun monocart's own setting of --expose_gc panics), in the process of the tool that converts the coverage
             "files": ["test/lib/coverage/lcovToMonocart.ts"],
-            "rules": { "ts-sql-query/no-foreign-mutation": ["error", { "allow": ["globalThis.gc", "process.exitCode"] }] }
+            "rules": { "ts-sql-query/no-foreign-mutation": ["error", { "allow": ["globalThis.gc"] }] }
         },
         {
             // The cells of the matrix and the templates of the doc-code blocks: a minimal profile. The audit

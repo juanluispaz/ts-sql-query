@@ -17,6 +17,8 @@ import type {
 } from '../typeAdapters/TypeAdapter.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { QueryRunner } from '../queryRunners/QueryRunner.js'
+import type { QueryContext } from '../queryRunners/QueryContext.js'
+import { QueryContextImpl } from '../queryRunners/QueryContextImpl.js'
 import type {
     FragmentBuilder0,
     FragmentBuilder1,
@@ -415,6 +417,20 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     /** Whether a transaction is open in this connection, as its query runner says */
     isTransactionActive(): boolean {
         return this.queryRunner.isTransactionActive()
+    }
+    /**
+     * A context for SQL written by hand and run through the query runner of the connection, with the configuration of
+     * the connection, as a query the library builds has it (`connectionConfiguration`): the zone of the database, how a
+     * boolean or a date is stored. Give the same one to each `addParam` and `addResultColumn` of the query and to its
+     * `executeQuery`. It throws, as a query of the connection rejects, when the connection has a configuration its
+     * database can't honor (`INVALID_CONFIGURATION`)
+     */
+    createQueryContext(): QueryContext {
+        const sqlBuilder = connectionImplOf(this).sqlBuilder
+        sqlBuilder._checkConnectionConfiguration()
+        const context = new QueryContextImpl()
+        context.connectionConfiguration = sqlBuilder.connectionConfiguration
+        return context
     }
 
     /** Starts an insert into the table. Each method of the query returns a new query */

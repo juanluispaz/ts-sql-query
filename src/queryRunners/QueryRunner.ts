@@ -89,6 +89,16 @@ export interface QueryRunner {
     /** Adds an out parameter (only on Oracle), of the type given, as addParam */
     addOutParam(params: unknown[], name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string
     /**
+     * Adds a column of the result of SQL written by hand to the context, as addParam adds a parameter, and returns its
+     * alias as it is written in the SQL: quoted the way the database quotes a name, so the row has the column under that
+     * same key on every database (Oracle writes an alias without quotes in upper case). `type` is the type of the value
+     * the database returns for the column: its class, or the name of a built-in or registered data type; the query
+     * runner reads the column as the library reads a column of that type in a query it builds (an exact decimal as its
+     * text, a Temporal value without zone as its text). Undefined when it isn't known: the column goes as the driver
+     * gives it, and only the alias is written. A context the user implemented gets nothing written.
+     */
+    addResultColumn(name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string
+    /**
      * Resolves a value that may or may not already be a promise into a promise of the query runner's provider: like
      * `Promise.resolve`, it adopts a thenable and wraps a plain value. Keeping every result on the provider of the query
      * runner is what lets a synchronous one (like `SynchronousPromise`) drive the whole chain without deferring.

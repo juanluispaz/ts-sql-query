@@ -55,6 +55,9 @@ export class ChainedQueryRunner<T extends QueryRunner> implements QueryRunner {
     addOutParam(params: unknown[], name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
         return this.queryRunner.addOutParam(params, name, type, context)
     }
+    addResultColumn(name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return this.queryRunner.addResultColumn(name, type, context)
+    }
     createResolvedPromise<RESULT>(result: RESULT | PromiseLike<RESULT>): Promise<RESULT> {
         return this.queryRunner.createResolvedPromise(result)
     }

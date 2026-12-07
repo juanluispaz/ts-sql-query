@@ -2,7 +2,8 @@
  * The context of a query: what the library knows of a query it built, for whoever executes it (a query runner, an
  * interceptor, a logger, a mock). It is the last argument of each method of a query runner that executes or adds to a
  * query, next to the params: it is never sent to the database. A query the library didn't build, like a statement run
- * through the query runner by hand, has an empty context, made by createQueryContext.
+ * through the query runner by hand, has the context made by createQueryContext of the connection, or by the one of this
+ * module, empty.
  */
 
 import type { QueryExecutionSource } from '../errors/TsSqlError.js'
@@ -30,12 +31,15 @@ export interface QueryContext {
     readonly isSelectPageCount: boolean
     /**
      * The columns of the result, in the order of the select list; an empty array when the query returns no columns,
-     * undefined when the library didn't build the query
+     * undefined when the library didn't build the query and no column was given to addResultColumn
      */
     readonly resultColumns: readonly QueryResultColumn[] | undefined
     /** The column of the result with that key in a row returned by the database, or undefined */
     getResultColumn(name: string): QueryResultColumn | undefined
-    /** The configuration of the connection that executes the query, or undefined when the library didn't build it */
+    /**
+     * The configuration of the connection that executes the query, or undefined when the library didn't build it and its
+     * context wasn't made by createQueryContext of the connection
+     */
     readonly connectionConfiguration: ConnectionConfiguration | undefined
     /** What the library knows of the parameter at that index of the params, or undefined */
     getParam(index: number): QueryParamContext | undefined
@@ -72,8 +76,10 @@ export interface QueryParamContext {
 }
 
 /**
- * An empty context, for SQL written by hand and run through the query runner: give the same one to each addParam of
- * the query and to its executeQuery, so the query runner sends each parameter with the type given to addParam.
+ * An empty context, for SQL written by hand and run through a query runner used without a connection: give the same one
+ * to each addParam and addResultColumn of the query and to its executeQuery, so the query runner sends each parameter
+ * with the type given to addParam and reads each column with the type given to addResultColumn. With a connection, its
+ * `createQueryContext()` gives one with the configuration of the connection, which the query runner reads too.
  */
 export function createQueryContext(): QueryContext {
     return new QueryContextImpl()

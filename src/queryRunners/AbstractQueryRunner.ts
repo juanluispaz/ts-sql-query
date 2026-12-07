@@ -6,6 +6,7 @@ import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 import type { QueryContext } from './QueryContext.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
+import { addResultColumnOf } from './queryRunnerResultColumns.js'
 
 /**
  * The base of every query runner of the library: what all of them do the same way. The promises of the provider
@@ -36,6 +37,10 @@ export abstract class AbstractQueryRunner implements QueryRunner {
     /** Out parameters only exist on Oracle: a query runner of another database rejects them */
     addOutParam(_params: unknown[], _name: string, _type: DataTypeName | DataTypeClass | undefined, _context: QueryContext): string {
         throw new TsSqlProcessingError({ reason: 'OUT_PARAMS_NOT_SUPPORTED' }, 'Unsupported output parameters')
+    }
+    /** See QueryRunner: the alias quoted the way the database of the query runner quotes a name */
+    addResultColumn(name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
+        return addResultColumnOf(this.database, name, type, context)
     }
 
     /**

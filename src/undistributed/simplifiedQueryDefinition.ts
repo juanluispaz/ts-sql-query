@@ -1044,6 +1044,8 @@ interface Connection {
     sqlDataTypeFrom(nativeName: string): SqlDataType
     /** The type of the database of the connection for a SQL data type; undefined when it can't hold it */
     nativeSqlDataTypeOf(sqlDataType: SqlDataType): string | undefined
+    /** A context with the configuration of the connection, for SQL written by hand and run through its query runner */
+    createQueryContext(): QueryContext
 
     // Transaction management. A failure of beginTransaction, commit, rollback or transaction rejects the promise
     beginTransaction(isolationLevel?: TransactionIsolationLevel): Promise<void>
@@ -2923,6 +2925,7 @@ declare class ForceTypeCast implements TypeAdapter {
 type RESULT = any
 type Default = any
 type QueryRunner = any
+type QueryContext = any
 type OuterJoinSource = any
 type Argument<_T, _TYPE_NAME extends string = string> = any
 type RawFragment = any

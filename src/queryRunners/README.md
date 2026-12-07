@@ -71,6 +71,7 @@ config or to a member offered for override is a change of the public surface.
 | [`QueryContext.ts`](./QueryContext.ts) | The public types `QueryContext` and `QueryParamContext`, and `createQueryContext` (the empty context of SQL written by hand): what a runner receives besides the SQL and the params |
 | [`QueryContextImpl.ts`](./QueryContextImpl.ts) | `QueryContextImpl` and `QueryParamContextImpl`, their implementation, and `libraryQueryContextOf`, the context of the library behind a `QueryContext` (see [The context of the query](#the-context-of-the-query)) |
 | [`queryRunnerParams.ts`](./queryRunnerParams.ts) | `ParamBinding`, the `addParam` of each runner (`queryRunnerParamBindings`), the databases of each one (`queryRunnerDatabases`), the binding of a database without a driver (`databaseParamBinding`), `oracleOutParam`, and whether a parameter is a value of a data type of the user without a conversion (`isUnconvertedValueOfUser`, which decides what MySQL, MariaDB and Oracle send as its JSON or inside a bind descriptor) |
+| [`queryRunnerResultColumns.ts`](./queryRunnerResultColumns.ts) | `addResultColumnOf`, the `addResultColumn` of every runner of the library: the column of SQL written by hand in the context, and its alias quoted (see [The columns of SQL written by hand](#the-columns-of-sql-written-by-hand)) |
 | [`plainTemporalValues.ts`](./plainTemporalValues.ts) | The text of a Temporal value without zone (`plainTemporalText`), whether a value or a data type class is one, and the result columns a runner reads as text; the connections and the SQL builders use it too |
 | [`processTimeZone.ts`](./processTimeZone.ts) | Whether the process runs in UTC (`isProcessInUtc`), whether a zone is UTC (`isUtcTimeZoneName`, `isUtcSessionTimeZone`), and the check that the session of a connection is in the zone of the database (`rejectSessionNotInDatabaseZone`) |
 | [`givenSqlConnection.ts`](./givenSqlConnection.ts) | Whether the `Sql` a postgres.js or Bun SQL runner received is a pool, a reserved connection or a transaction |
@@ -321,11 +322,27 @@ nothing of what the runner reads.
   (where it was executed, its name and metadata, the result columns, the configuration of the connection, whether it is
   the count of a page). The params aren't copied: every execution shares them and only reads them. A query executed
   again before an execution ends doesn't change what the first one reads.
-- **A query the library didn't build** has the context the caller gives: `createQueryContext()`, empty, for SQL written
-  by hand.
+- **A query the library didn't build** has the context the caller gives, for SQL written by hand: the one of
+  `createQueryContext()` of the connection, with its configuration (`connectionConfiguration`, after the check of
+  `_checkConnectionConfiguration` a query of the connection passes), or the one of the loose `createQueryContext()`,
+  empty, for a query runner used without a connection.
 - **Who reads it.** The user's runner reads the public part. The library's query runners and the per-database modules
   of parameters read also the fields the public type doesn't have, through `libraryQueryContextOf(context)`, which gives
   `undefined` for a context the user implemented.
+
+### The columns of SQL written by hand
+
+`addResultColumn(name, type, context)` is the `addParam` of the result: it adds the column to the `resultColumns` of the
+context (`addResultColumn` of `QueryContextImpl`, a new array each time, so an array the library built is never
+changed), with the type given as its original and requested type, and returns its alias quoted, so the key of the column
+in the row is the name given on every database. The runners then read the column as one of a query the library builds.
+Every runner of the library gives the same answer for a database, so it lives in `AbstractQueryRunner` over its
+`database` ([`queryRunnerResultColumns.ts`](./queryRunnerResultColumns.ts)), and `ChainedQueryRunner` passes it on.
+
+The quotes are written here, not taken from the SQL builder of the database (`_forceAsIdentifier`): the runners are below
+the SQL builders and can't reach them, and a context of the loose `createQueryContext()` has no connection to ask. The
+quotes are the ones every SQL builder writes for a name that must keep its case: `"` on Oracle, PostgreSQL and SQLite, a
+backtick on MariaDB and MySQL, `[` and `]` on SQL Server, with the closing one doubled inside the name.
 
 `QueryParamContextImpl` is also used where a type must be resolved without a parameter: as the state of a
 `TypeAdapterContextImpl` that points at no parameter, and to compute the type of each result column

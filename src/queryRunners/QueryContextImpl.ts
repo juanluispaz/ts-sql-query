@@ -118,6 +118,11 @@ export class QueryContextImpl implements QueryContext {
         }
         return undefined
     }
+    /** Adds a column at the end of the columns of the result (SQL written by hand, through addResultColumn) */
+    addResultColumn(column: QueryResultColumn): void {
+        const resultColumns = this.resultColumns
+        this.resultColumns = resultColumns ? resultColumns.concat(column) : [column]
+    }
     getParam(index: number): QueryParamContextImpl | undefined {
         return this.params[index]
     }

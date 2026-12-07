@@ -109,7 +109,7 @@ export function rejectSessionNotInDatabaseZone(session: SessionTimeZone | undefi
                     ? "Set the session to UTC or leave it unset; if the database isn't in UTC, declare its zone in the databaseTimeZone of the connection instead of moving the session to UTC"
                     : (session.howToSet
                           ? session.howToSet.replace('{zone}', valueForMessage(databaseTimeZone))
-                          : "Set the session to '" + databaseTimeZone + "' or leave it unset") +
+                          : "Set the session to '" + valueForMessage(databaseTimeZone) + "' or leave it unset") +
                       ': in another zone, what the database produces in it (now(), a default) is not in the zone of its data'),
         ),
     )

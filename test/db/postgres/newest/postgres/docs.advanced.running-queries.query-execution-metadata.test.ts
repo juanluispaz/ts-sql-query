@@ -177,6 +177,13 @@ describe(ctx.label, () => {
         expect(context.getParam(0)?.requestedType?.type).toBe('localDate')
         expect(params).toEqual([new Date(Date.UTC(2024, 2, 4))])
         expect(rows).toEqual([{ id: 1 }])
+        // The SQL and the parameters sent, as the query runner of the connection writes them
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where work_date = $1"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            2024-03-04T00:00:00.000Z,
+          ]
+        `)
         // The column, with the type given to addResultColumn; the configuration of the connection, which an empty context
         // doesn't have
         expect(context.getResultColumn('id')?.requestedType.type).toBe('int')

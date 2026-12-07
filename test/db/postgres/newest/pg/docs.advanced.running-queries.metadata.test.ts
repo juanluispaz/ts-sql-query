@@ -41,7 +41,7 @@ function logged() {
 function loggedRows(rows: readonly { [key: string]: unknown }[]) {
     const context = ctx.lastContext
     return rows.map((row) =>
-        Object.fromEntries(Object.entries(row).map(([key, value]) => [key, context.getResultColumn(key)?.getMetadata(personalData) ? '***' : value])),
+        Object.fromEntries(Object.entries(row).map(([key, value]) => [key, context.getResultColumn(key)?.getMetadata?.(personalData) ? '***' : value])),
     )
 }
 
@@ -106,7 +106,7 @@ describe(ctx.label, () => {
         expect(organizations).toEqual([{ id: 1, name: 'Acme Corp' }])
         // The column of the personal data is marked, the other isn't
         expect(loggedRows(organizations)).toEqual([{ id: 1, name: '***' }])
-        expect(ctx.lastContext.getResultColumn('id')?.getMetadata(personalData)).toBeUndefined()
+        expect(ctx.lastContext.getResultColumn('id')?.getMetadata?.(personalData)).toBeUndefined()
     })
 
     test('docs:metadata/a-query-without-the-column-has-no-mark', async () => {

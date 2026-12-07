@@ -35,7 +35,7 @@ const tCustomer = new (class TCustomer extends Table<DBConnection, 'TCustomer'> 
 })()
 
 function personalColumns(context: QueryContext): string[] {
-    return (context.resultColumns ?? []).filter((column) => column.getMetadata(personal) === true).map((column) => column.name)
+    return (context.resultColumns ?? []).filter((column) => column.getMetadata?.(personal) === true).map((column) => column.name)
 }
 
 describe('ResultColumnMetadata', () => {
@@ -60,7 +60,7 @@ describe('ResultColumnMetadata', () => {
             { id: 2, name: 'Bob', last: 'Ray' },
         ])
         expect(personalColumns(contexts[0]!)).toEqual(['name'])
-        expect(contexts[0]!.getResultColumn('last')?.getMetadata(personal)).toBeUndefined()
+        expect(contexts[0]!.getResultColumn('last')?.getMetadata?.(personal)).toBeUndefined()
         // The value of each row of the column the adapter marked reads the mark
         expect(readMetadata).toEqual([true, true])
 

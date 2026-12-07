@@ -1,4 +1,13 @@
-import type { QueryRunner, DatabaseType, BeginTransactionOpts, CommitOpts, RollbackOpts, ExecutableQueryType, PromiseProvider } from './QueryRunner.js'
+import type {
+    QueryRunner,
+    DatabaseType,
+    BeginTransactionOpts,
+    CommitOpts,
+    RollbackOpts,
+    ExecutableQueryType,
+    PromiseProvider,
+    QueryResultOf,
+} from './QueryRunner.js'
 import { TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from '../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../errors/TsSqlErrorReason.js'
 import { databaseIsolationLevel } from './transactionIsolationLevel.js'
@@ -27,7 +36,12 @@ export abstract class AbstractQueryRunner implements QueryRunner {
     abstract getNativeRunner(): unknown
     abstract getCurrentNativeConnection(): unknown
     abstract execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT>
-    abstract executeQuery(queryType: ExecutableQueryType, query: string, params: readonly unknown[], context: QueryContext): Promise<any>
+    abstract executeQuery<TYPE extends ExecutableQueryType>(
+        queryType: TYPE,
+        query: string,
+        params: readonly unknown[],
+        context: QueryContext,
+    ): Promise<QueryResultOf<TYPE>>
     abstract executeBeginTransaction(opts: BeginTransactionOpts, context: QueryContext): Promise<void>
     abstract executeCommit(opts: CommitOpts, context: QueryContext): Promise<void>
     abstract executeRollback(opts: RollbackOpts, context: QueryContext): Promise<void>

@@ -1,5 +1,5 @@
 import type { TsSqlErrorReason } from '../errors/TsSqlErrorReason.js'
-import type { QueryRunner, DatabaseType, BeginTransactionOpts, CommitOpts, RollbackOpts, ExecutableQueryType } from './QueryRunner.js'
+import type { QueryRunner, DatabaseType, BeginTransactionOpts, CommitOpts, RollbackOpts, ExecutableQueryType, QueryResultOf } from './QueryRunner.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 import type { QueryContext } from './QueryContext.js'
@@ -31,7 +31,12 @@ export class ChainedQueryRunner<T extends QueryRunner> implements QueryRunner {
     execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {
         return this.queryRunner.execute(fn)
     }
-    executeQuery(queryType: ExecutableQueryType, query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+    executeQuery<TYPE extends ExecutableQueryType>(
+        queryType: TYPE,
+        query: string,
+        params: readonly unknown[],
+        context: QueryContext,
+    ): Promise<QueryResultOf<TYPE>> {
         return this.queryRunner.executeQuery(queryType, query, params, context)
     }
     executeBeginTransaction(opts: BeginTransactionOpts = [], context: QueryContext): Promise<void> {

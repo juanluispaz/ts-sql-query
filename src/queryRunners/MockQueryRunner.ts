@@ -1,4 +1,13 @@
-import type { BeginTransactionOpts, CommitOpts, DatabaseType, ExecutableQueryType, PromiseProvider, QueryType, RollbackOpts } from './QueryRunner.js'
+import type {
+    BeginTransactionOpts,
+    CommitOpts,
+    DatabaseType,
+    ExecutableQueryType,
+    PromiseProvider,
+    QueryType,
+    RollbackOpts,
+    QueryResultOf,
+} from './QueryRunner.js'
 import { TsSqlError, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { AbstractQueryRunner } from './AbstractQueryRunner.js'
 import { isPlainObject } from '../objects/plainObjects.js'
@@ -201,7 +210,13 @@ export class MockQueryRunner extends AbstractQueryRunner {
         return this.queryExecutor(type, query, params, index, context)
     }
 
-    executeQuery(queryType: ExecutableQueryType, query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+    executeQuery<TYPE extends ExecutableQueryType>(
+        queryType: TYPE,
+        query: string,
+        params: readonly unknown[],
+        context: QueryContext,
+    ): Promise<QueryResultOf<TYPE>>
+    executeQuery(queryType: ExecutableQueryType, query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
         let result
         try {
             const index = this.count++

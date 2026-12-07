@@ -1,5 +1,5 @@
 import { AbstractQueryRunner } from './AbstractQueryRunner.js'
-import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, RollbackOpts } from './QueryRunner.js'
+import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, RollbackOpts, QueryResultOf } from './QueryRunner.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { TransactionOutcome } from './transactionOutcome.js'
 import { libraryQueryContextOf } from './QueryContextImpl.js'
@@ -30,7 +30,13 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
         return new TransactionOutcome()
     }
 
-    executeQuery(queryType: ExecutableQueryType, query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+    executeQuery<TYPE extends ExecutableQueryType>(
+        queryType: TYPE,
+        query: string,
+        params: readonly unknown[],
+        context: QueryContext,
+    ): Promise<QueryResultOf<TYPE>>
+    executeQuery(queryType: ExecutableQueryType, query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
         switch (queryType) {
             case 'selectOneRow':
                 return this.executeQueryReturning(query, params, context).then(oneRowOf)

@@ -1,4 +1,4 @@
-import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, QueryRunner, RollbackOpts } from './QueryRunner.js'
+import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, QueryRunner, RollbackOpts, QueryResultOf } from './QueryRunner.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { AbstractQueryRunner } from './AbstractQueryRunner.js'
 import { createQueryContext, type QueryContext } from './QueryContext.js'
@@ -36,7 +36,12 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
             return executed.finally(use.ended)
         })
     }
-    executeQuery(queryType: ExecutableQueryType, query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+    executeQuery<TYPE extends ExecutableQueryType>(
+        queryType: TYPE,
+        query: string,
+        params: readonly unknown[],
+        context: QueryContext,
+    ): Promise<QueryResultOf<TYPE>> {
         if (queryType === 'executeConnectionConfiguration' && !this.isTransactionActive()) {
             return this.createRejectedPromise(
                 new TsSqlProcessingError(

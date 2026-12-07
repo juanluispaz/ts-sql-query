@@ -1,4 +1,4 @@
-import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, QueryRunner, QueryType, RollbackOpts } from './QueryRunner.js'
+import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, QueryRunner, QueryType, RollbackOpts, QueryResultOf } from './QueryRunner.js'
 import { ChainedQueryRunner } from './ChainedQueryRunner.js'
 import type { QueryContext } from './QueryContext.js'
 
@@ -21,7 +21,12 @@ export abstract class InterceptorQueryRunner<PAYLOAD, T extends QueryRunner = Qu
     /** Called when the query fails, with its error; the error reaches the caller afterwards */
     abstract onQueryError(queryType: QueryType, query: string, params: readonly unknown[], error: unknown, payload: PAYLOAD, context: QueryContext): void
 
-    override executeQuery(queryType: ExecutableQueryType, query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+    override executeQuery<TYPE extends ExecutableQueryType>(
+        queryType: TYPE,
+        query: string,
+        params: readonly unknown[],
+        context: QueryContext,
+    ): Promise<QueryResultOf<TYPE>> {
         const payload = this.onQuery(queryType, query, params, context)
         return intercepted(this, queryType, query, params, context, payload, this.queryRunner.executeQuery(queryType, query, params, context))
     }

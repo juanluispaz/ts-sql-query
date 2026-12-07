@@ -148,6 +148,10 @@ v2 refuses, when your code compiles, queries that the database rejects or that a
 - PostgreSQL: `.onConflictDoUpdateSet(...)`, `.onConflictDoUpdateSetIfValue(...)` and `.onConflictDoUpdateDynamicSet()` without a target are gone (deprecated in v1.69.0; PostgreSQL requires a target for `do update`). Use [`.onConflictOn(column).doUpdateSet(...)`](../../queries/insert-on-conflict.md#update-the-existing-row-upsert).
 - `insertInto(table).from(select)` with a column the table doesn't have.
 
+**Limit and offset:**
+
+- MariaDB, MySQL: an operation or a subquery in `limit` or `offset`. Their `limit` takes only a number or a parameter, so only a number or an integer given with `const` compiles there.
+
 **Per database.** v1.69.0 deprecates them on those databases:
 
 | Database | No longer available | Use |

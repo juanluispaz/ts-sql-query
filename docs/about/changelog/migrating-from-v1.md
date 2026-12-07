@@ -212,7 +212,7 @@ See [grouping by every non-aggregated column](../../queries/aggregate-and-group-
 
 **`ceil()`, `floor()` and `round()` of an integer.** A `bigint` and an integer of yours (`IntegersType`) don't have them: on an integer they gave the same value. Remove the call.
 
-**A value of the query in `limit` or `offset`.** On MySQL and MariaDB only a `const` compiles: their `limit` takes only a number or a parameter, so an operation or a subquery, which they reject, doesn't compile; give the number itself. On the other databases it is an integer (`int`, `bigint` or an integer of yours) that refers to no table and is never null: a `double` doesn't compile, convert it with `asInt()`.
+**A value of the query in `limit` or `offset`.** On Oracle, PostgreSQL, SQLite and SQL Server it is an integer (`int`, `bigint` or an integer of yours) that refers to no table and is never null: a `double` doesn't compile, convert it with `asInt()`. On MariaDB and MySQL it is an integer given with `const` (see [Queries that never worked no longer compile](behavior-changes-from-v1.md#queries-that-never-worked-no-longer-compile)).
 
 **`executeInsertOne()` on a multi-row insert with `onConflictDoNothing()`.** It is not offered, since the conflict can skip every row: use `executeInsert()`.
 

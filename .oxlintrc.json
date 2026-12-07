@@ -101,6 +101,13 @@
                     { "object": "Error", "property": "isError", "message": "Node 22, supported, has no Error.isError: use instanceof Error (src/CONVENTIONS.md §5)." }
                 ],
                 "typescript/parameter-properties": ["error", { "prefer": "class-property" }],
+                // The types of Bun declare its globals for the whole program of the library, which runs on Node too: what
+                // a runner uses of Bun is declared in the library (src/queryRunners/README.md, "The types of Bun")
+                "no-restricted-imports": ["error", { "paths": [
+                    { "name": "bun", "message": "The types of bun declare the globals of Bun for the whole program of the library: declare what the runner uses (src/queryRunners/bunSqlDriver.ts) and read a class of Bun from the global Bun when it is used (src/queryRunners/README.md, \"The types of Bun\")." },
+                    { "name": "bun:sqlite", "message": "The types of bun:sqlite declare the globals of Bun for the whole program of the library: declare what the runner uses (as BunSqliteQueryRunner.ts does) (src/queryRunners/README.md, \"The types of Bun\")." }
+                ] }],
+                "typescript/triple-slash-reference": ["error", { "lib": "never", "path": "never", "types": "never" }],
                 // The one module with effects when it is loaded, listed in `sideEffects` of package.json, imported for them
                 // by the modules a user always starts from (CLAUDE.md, "A module does nothing when it is loaded")
                 "import/no-unassigned-import": ["error", { "allow": ["**/typeSystem/registerDataTypes.js"] }],

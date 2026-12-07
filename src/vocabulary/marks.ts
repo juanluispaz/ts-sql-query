@@ -34,5 +34,10 @@ export declare const scale: unique symbol
 export declare const dontCallConstructor: unique symbol
 /** A value no one has: the type of the arguments of a signature that is there only to be compatible, never called */
 export declare const notCallable: unique symbol
+/**
+ * A value no one has: what a fragment takes for an argument besides its value and its value source, so that only a value
+ * typed any is inferred there (typeSystem/arguments.ts, ValueTypedAny)
+ */
+export declare const valueTypedAny: unique symbol
 
 export declare const transactionIsolationLevel: unique symbol

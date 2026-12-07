@@ -3,7 +3,7 @@ import type { CombinedOptionality, CombinedOptionalityOfUnion, OptionalType, Opt
 import type { DataTypeClass } from './dataTypeClass.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { NSource } from '../vocabulary/sourceName.js'
-import type { optionalType, source, valueSourceType } from '../vocabulary/marks.js'
+import type { optionalType, source, valueSourceType, valueTypedAny } from '../vocabulary/marks.js'
 
 /** Whether an argument of a fragment can be null: `'optional'`, or never: `'required'` */
 type ArgumentOptionalType = 'required' | 'optional'
@@ -74,15 +74,29 @@ export type ResultOfFragmentCall<SOURCE extends NSource, RESULT, ARGUMENTS_OPTIO
         : never
 
 /**
- * The optionality what a call gives for an argument adds to the result: the one of a required argument, as an operand
- * of an operation of the library adds its own (`OptionalityOfArgumentGiven`, so a value without a type, `any`, is
- * optional); an optional argument adds none, the fragment says what it gives for a null
+ * What a fragment takes for an argument besides its value and its value source, with its own type parameter (`V1`…):
+ * no value has it, so only a value typed `any` is inferred there; any other value gives the type parameter no inference
+ * or one this type rejects, and it stays this type. A symbol, so that comparing a value source with it fails at once,
+ * named for the errors of a wrong argument, which list it among the types the argument takes
  */
-export type OptionalityOfRequiredArgumentGiven<ARG, VALUE> = ARG extends { readonly optionalType: infer ARG_OPTIONAL_TYPE }
-    ? 'required' extends ARG_OPTIONAL_TYPE
-        ? OptionalityOfArgumentGiven<VALUE>
-        : 'required'
-    : 'required'
+export type ValueTypedAny = symbol & { readonly [valueTypedAny]: never }
+
+/**
+ * The optionality a value typed `any` given to an argument of `FragmentFunctionN` and `FragmentFunctionIfValueN` adds to
+ * the result, next to the optionality inferred from its value source (`O1`…): `'optional'` for a required argument, as
+ * an operation of the library with an `any` operand is, none (never) for an optional one, the fragment says what it
+ * gives for a null, and none when the value isn't typed `any`. VALUE is the type parameter of ValueTypedAny: `0 extends
+ * VALUE` asks whether it is `any` (`1 & VALUE` would be reduced to never by its constraint, a symbol). A union member
+ * apart from `O1`…, so a call without `any` instantiates it with ValueTypedAny, one instantiation per argument of the
+ * fragment for every call (src/COMPILER.md)
+ */
+export type OptionalityOfArgumentTypedAny<ARG, VALUE> = 0 extends VALUE
+    ? ARG extends { readonly optionalType: infer ARG_OPTIONAL_TYPE }
+        ? 'required' extends ARG_OPTIONAL_TYPE
+            ? 'optional'
+            : never
+        : never
+    : never
 
 /**
  * The optionality the value sources given to the required arguments add to the result of a call: none for an

@@ -48,6 +48,51 @@ export class QueryParamContextImpl implements QueryParamContext {
 }
 
 /**
+ * A column of the result of a query: what the library knows of it before it gives it to addResultColumn (its path, its
+ * types), and its name, the key in the row, which addResultColumn gives it
+ */
+export class QueryResultColumnImpl implements QueryResultColumn {
+    name: string
+    path: string
+    originalType: DataTypeClass
+    requestedType: DataTypeClass
+    // Set only when one of them is known (setSqlDataTypes)
+    declare originalSqlDataType?: SqlDataType | undefined
+    declare requestedSqlDataType?: SqlDataType | undefined
+
+    constructor(path: string, originalType: DataTypeClass) {
+        this.name = ''
+        this.path = path
+        this.originalType = originalType
+        this.requestedType = originalType
+    }
+
+    /** Sets the SQL data types of the column, when one of them is known */
+    setSqlDataTypes(originalSqlDataType: SqlDataType | undefined, requestedSqlDataType: SqlDataType | undefined): void {
+        if (originalSqlDataType !== undefined || requestedSqlDataType !== undefined) {
+            this.originalSqlDataType = originalSqlDataType
+            this.requestedSqlDataType = requestedSqlDataType
+        }
+    }
+}
+
+function copyOfResultColumn(column: QueryResultColumn): QueryResultColumnImpl {
+    const result = new QueryResultColumnImpl(column.path, column.originalType)
+    result.name = column.name
+    result.requestedType = column.requestedType
+    result.setSqlDataTypes(column.originalSqlDataType, column.requestedSqlDataType)
+    return result
+}
+
+/**
+ * What writes the alias of a column of the result as the library writes it in a query it builds: the SQL builder of the
+ * connection, for the queries it builds and the contexts of SQL written by hand that the connection creates
+ */
+export interface ResultColumnAliasWriter {
+    _resultColumnAlias(name: string): string
+}
+
+/**
  * The context of a query: what its query runner reads (QueryContext), and what the library writes for its own query
  * runners (the fields below it)
  */
@@ -69,6 +114,12 @@ export class QueryContextImpl implements QueryContext {
 
     /** What the type adapters kept of the query, under a symbol of their own */
     private metadata: Map<symbol, unknown> | undefined
+    /** The columns of the result this context declares, the array of resultColumns; undefined until the first one */
+    private declaredColumns: QueryResultColumnImpl[] | undefined
+    /** How many of declaredColumns addResultColumn gave a name */
+    private namedColumns: number
+    /** The SQL builder that writes the alias of a column of the result, when the library knows the connection */
+    resultColumnAliasWriter: ResultColumnAliasWriter | undefined
 
     /**
      * An empty context; with the context of the construction of a query, the context of one of its executions: what the
@@ -80,13 +131,16 @@ export class QueryContextImpl implements QueryContext {
         this.executionMetadata = undefined
         this.executionSource = undefined
         this.isSelectPageCount = false
-        this.resultColumns = undefined
+        this.resultColumns = built?.resultColumns
         this.connectionConfiguration = undefined
         this.params = built ? built.params : []
         this.containsInsertReturningClause = built?.containsInsertReturningClause
         this.containsMutationReturningClause = built?.containsMutationReturningClause
         this.forcedAffectedRowCount = built?.forcedAffectedRowCount
         this.metadata = built?.metadata
+        this.declaredColumns = undefined
+        this.namedColumns = 0
+        this.resultColumnAliasWriter = undefined
     }
 
     getMetadata(key: symbol): unknown {
@@ -118,10 +172,68 @@ export class QueryContextImpl implements QueryContext {
         }
         return undefined
     }
-    /** Adds a column at the end of the columns of the result (SQL written by hand, through addResultColumn) */
-    addResultColumn(column: QueryResultColumn): void {
-        const resultColumns = this.resultColumns
-        this.resultColumns = resultColumns ? resultColumns.concat(column) : [column]
+    /**
+     * Starts the columns of the result of a query the library builds: none until it declares them, each with
+     * resultColumnAt and then addResultColumn of the query runner
+     */
+    startResultColumns(): readonly QueryResultColumnImpl[] {
+        const columns: QueryResultColumnImpl[] = []
+        this.declaredColumns = columns
+        this.resultColumns = columns
+        this.namedColumns = 0
+        return columns
+    }
+    /**
+     * The column of the result at that index, created with its path and its original type when the library declares it,
+     * before it gives it to addResultColumn, as paramAt before addParam
+     */
+    resultColumnAt(index: number, path: string, originalType: DataTypeClass): QueryResultColumnImpl {
+        let columns = this.declaredColumns
+        if (!columns) {
+            columns = []
+            this.declaredColumns = columns
+            this.resultColumns = columns
+            this.namedColumns = 0
+        }
+        let result = columns[index]
+        if (!result) {
+            result = new QueryResultColumnImpl(path, originalType)
+            columns[index] = result
+        }
+        return result
+    }
+    /**
+     * Gives its name to the next column of the result (addResultColumn of a query runner): the one the library declared
+     * before, or, for SQL written by hand, a new one with the type given as its original and requested type and the
+     * name as its path; nothing for one of SQL written by hand without a type
+     */
+    addResultColumn(name: string, type: DataTypeClass | undefined): void {
+        let columns = this.declaredColumns
+        const index = this.namedColumns
+        let column = columns?.[index]
+        if (!column) {
+            if (type === undefined) {
+                return
+            }
+            if (!columns) {
+                // The columns of a context that has some it doesn't own (an execution of a query of the library) are copied
+                const existing = this.resultColumns
+                columns = []
+                if (existing) {
+                    for (let i = 0, length = existing.length; i < length; i++) {
+                        columns.push(copyOfResultColumn(existing[i]!))
+                    }
+                }
+                this.declaredColumns = columns
+                this.resultColumns = columns
+            }
+            column = new QueryResultColumnImpl(name, type)
+            columns.push(column)
+            this.namedColumns = columns.length
+        } else {
+            this.namedColumns = index + 1
+        }
+        column.name = name
     }
     getParam(index: number): QueryParamContextImpl | undefined {
         return this.params[index]

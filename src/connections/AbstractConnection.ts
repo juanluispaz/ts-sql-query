@@ -430,6 +430,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         sqlBuilder._checkConnectionConfiguration()
         const context = new QueryContextImpl()
         context.connectionConfiguration = sqlBuilder.connectionConfiguration
+        context.resultColumnAliasWriter = sqlBuilder
         return context
     }
 

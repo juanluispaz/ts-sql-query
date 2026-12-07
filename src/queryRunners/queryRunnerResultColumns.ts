@@ -17,42 +17,49 @@ function unsupportedName(name: string, why: string): TsSqlProcessingError {
 }
 
 /**
- * Adds the column of SQL written by hand to the context, with the type given as its original and requested type, and
- * returns its alias quoted the way the database quotes a name, with the closing quote doubled inside, as a query runner
- * does in addResultColumn (see README.md, "The columns of SQL written by hand")
+ * Gives its name to the next column of the result in the context and returns its alias, as a query runner does in
+ * addResultColumn: a column the library declared before, or one of SQL written by hand, with the type given as its
+ * original and requested type. The alias is the one the library writes when the context knows the connection,
+ * otherwise the name quoted the way the database quotes one, with the closing quote doubled inside (see README.md,
+ * "The columns of the result")
  */
 export function addResultColumnOf(database: DatabaseType, name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
-    let alias: string
+    const quote = quoteOf(database)
+    if (quote === '`' && !keptByMySqlMariaDBAsAlias(name)) {
+        throw unsupportedName(name, 'MariaDB and MySQL remove the spaces at the beginning of an alias')
+    }
+    if (database === 'postgreSql' && !fitsInPostgreSqlIdentifier(name)) {
+        throw unsupportedName(name, 'PostgreSQL keeps only the first 63 bytes of an alias')
+    }
+    const libraryContext = libraryQueryContextOf(context)
+    const writer = libraryContext?.resultColumnAliasWriter
+    const alias = writer ? writer._resultColumnAlias(name) : quotedName(quote, name)
+    if (libraryContext) {
+        libraryContext.addResultColumn(name, type === undefined ? undefined : dataTypeClassFrom(type))
+    }
+    return alias
+}
+
+/** The quote of a name the database keeps as it is: a backtick on MariaDB and MySQL, `[` on SQL Server, `"` elsewhere */
+function quoteOf(database: DatabaseType): '`' | '[' | '"' {
     switch (database) {
         case 'mariaDB':
         case 'mySql':
-            if (!keptByMySqlMariaDBAsAlias(name)) {
-                throw unsupportedName(name, 'MariaDB and MySQL remove the spaces at the beginning of an alias')
-            }
-            alias = '`' + name.replaceAll('`', '``') + '`'
-            break
-        case 'postgreSql':
-            if (!fitsInPostgreSqlIdentifier(name)) {
-                throw unsupportedName(name, 'PostgreSQL keeps only the first 63 bytes of an alias')
-            }
-            alias = '"' + name.replaceAll('"', '""') + '"'
-            break
-        case 'oracle':
-        case 'sqlite':
-            alias = '"' + name.replaceAll('"', '""') + '"'
-            break
+            return '`'
         case 'sqlServer':
-            alias = '[' + name.replaceAll(']', ']]') + ']'
-            break
+            return '['
+        case 'oracle':
+        case 'postgreSql':
+        case 'sqlite':
+            return '"'
         default:
             throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unknown database ' + valueForMessage(database))
     }
-    if (type !== undefined) {
-        const libraryContext = libraryQueryContextOf(context)
-        if (libraryContext) {
-            const typeClass = dataTypeClassFrom(type)
-            libraryContext.addResultColumn({ name, path: name, originalType: typeClass, requestedType: typeClass })
-        }
+}
+
+function quotedName(quote: '`' | '[' | '"', name: string): string {
+    if (quote === '[') {
+        return '[' + name.replaceAll(']', ']]') + ']'
     }
-    return alias
+    return quote + name.replaceAll(quote, quote + quote) + quote
 }

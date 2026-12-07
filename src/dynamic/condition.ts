@@ -20,7 +20,7 @@ import type { FilterOperationNamesOf } from '../typeSystem/filterOperations.js'
 
 export type { DynamicCondition }
 
-type ParameterOfOverloads<METHOD> = METHOD extends { (value: infer A1): any; (value: infer A2): any; (value: infer A3): any; (value: infer A4): any }
+type ParameterOfOverloads<METHOD> = METHOD extends { (value: infer A1): unknown; (value: infer A2): unknown; (value: infer A3): unknown; (value: infer A4): unknown }
     ? A1 | A2 | A3 | A4
     : never
 
@@ -28,7 +28,7 @@ type ParameterOfOverloads<METHOD> = METHOD extends { (value: infer A1): any; (va
  * The value a filter gives to an operation: without parameters, a boolean (true, the condition; false, its negation);
  * with one, what the method accepts that is not a value source (nor the data type, `this` in its class) nor a select
  */
-type FilterValueOf<METHOD> = METHOD extends () => any
+type FilterValueOf<METHOD> = METHOD extends () => unknown
     ? boolean
     : Exclude<ParameterOfOverloads<METHOD>, { [typeName]: string } | ExecutableSelectQueryLike<any, any, any>>
 

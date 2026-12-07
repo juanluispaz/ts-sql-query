@@ -15,6 +15,12 @@ import type {
     DeleteQueryBuilder,
     ExecutableDelete,
     ExecutableDeleteReturning,
+    CustomizableExecutableUpdateProjectableAsNullable,
+    CustomizableExecutableUpdateReturning,
+    ExecutableUpdate,
+    ExecutableUpdateReturning,
+    UpdateExpression,
+    UpdateQueryBuilder,
 } from '#testing'
 
 /** A member of the class with its parameters and an `any` return, compared with every overload of the public member */
@@ -96,5 +102,36 @@ describe('StatementConformance', () => {
         servesState<ServesState<typeof returningOne, DeleteQueryBuilder>>()
         const customized = returning.customizeQuery({ afterQuery: connection.rawFragment`for update` })
         servesState<ServesState<typeof customized, DeleteQueryBuilder>>()
+    })
+
+    test('the-update-serves-every-state-of-its-interfaces', () => {
+        servesState<ServesState<UpdateExpression<any, any, any, any, any, any>, UpdateQueryBuilder>>()
+        servesState<ServesState<ExecutableUpdate<any, any>, UpdateQueryBuilder>>()
+        servesState<ServesState<ExecutableUpdateReturning<any, any, any, any>, UpdateQueryBuilder>>()
+        servesState<ServesState<CustomizableExecutableUpdateReturning<any, any, any, any>, UpdateQueryBuilder>>()
+        servesState<ServesState<CustomizableExecutableUpdateProjectableAsNullable<any, any, any>, UpdateQueryBuilder>>()
+
+        const started = connection.update(tCustomer)
+        servesState<ServesState<typeof started, UpdateQueryBuilder>>()
+        const withoutWhere = connection.updateAllowingNoWhere(tCustomer)
+        servesState<ServesState<typeof withoutWhere, UpdateQueryBuilder>>()
+        const shaped = started.shapedAs({ customerName: 'name' })
+        servesState<ServesState<typeof shaped, UpdateQueryBuilder>>()
+        const withSets = started.set({ name: 'Ann' })
+        servesState<ServesState<typeof withSets, UpdateQueryBuilder>>()
+        const withFrom = withSets.from(tCompany)
+        servesState<ServesState<typeof withFrom, UpdateQueryBuilder>>()
+        const withJoin = withFrom.leftJoin(tCompanyForLeftJoin)
+        servesState<ServesState<typeof withJoin, UpdateQueryBuilder>>()
+        const withOn = withJoin.on(tCompanyForLeftJoin.id.equals(tCustomer.companyId))
+        servesState<ServesState<typeof withOn, UpdateQueryBuilder>>()
+        const withWhere = withOn.where(tCustomer.id.equals(1))
+        servesState<ServesState<typeof withWhere, UpdateQueryBuilder>>()
+        const returning = withWhere.returning({ id: tCustomer.id, name: tCustomer.name })
+        servesState<ServesState<typeof returning, UpdateQueryBuilder>>()
+        const returningOne = withWhere.returningOneColumn(tCustomer.id)
+        servesState<ServesState<typeof returningOne, UpdateQueryBuilder>>()
+        const customized = returning.customizeQuery({ afterQuery: connection.rawFragment`for update` })
+        servesState<ServesState<typeof customized, UpdateQueryBuilder>>()
     })
 })

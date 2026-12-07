@@ -664,3 +664,42 @@ run('non-null-where-proven', {
         },
     ],
 })
+
+run('casts-only-in-bridges', {
+    valid: [
+        `const x = value as string`,
+        `const x = value as unknown`,
+        `function f(a: any) { return a }`,
+        {
+            code: `export function nodeOf(v: object) { return (v as unknown as Node).impl }`,
+            filename: 'src/nodes/Bridge.ts',
+            options: [{ bridges: [{ file: 'src/nodes/Bridge.ts', function: 'nodeOf', reason: 'r' }] }],
+        },
+        {
+            code: `class A { m(v: object) { return [v].map((x) => x as any) } }`,
+            filename: 'src/nodes/Method.ts',
+            options: [{ bridges: [{ file: 'src/nodes/Method.ts', function: 'A.m', reason: 'r' }] }],
+        },
+        {
+            code: `const Root = Base as unknown as abstract new () => object`,
+            filename: 'src/nodes/Module.ts',
+            options: [{ bridges: [{ file: 'src/nodes/Module.ts', function: '<module>', reason: 'r' }] }],
+        },
+    ],
+    invalid: [
+        { code: `const x = value as any` },
+        { code: `const x = <any>value` },
+        { code: `const x = value as unknown as Row` },
+        { code: `function f(v: object) { return v as unknown as Row }` },
+        {
+            code: `export function other(v: object) { return v as unknown as Node }`,
+            filename: 'src/nodes/Other.ts',
+            options: [{ bridges: [{ file: 'src/nodes/Other.ts', function: 'nodeOf', reason: 'r' }] }],
+        },
+        {
+            code: `class A { n(v: object) { return v as any } }`,
+            filename: 'src/nodes/Method2.ts',
+            options: [{ bridges: [{ file: 'src/nodes/Method2.ts', function: 'A.m', reason: 'r' }] }],
+        },
+    ],
+})

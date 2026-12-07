@@ -1118,6 +1118,84 @@ const noAsAny: Rule = {
     },
 }
 
+// A cast that turns the compiler off (`as any`, `as unknown as`) only inside a named bridge of the allow list
+
+interface Bridge {
+    readonly file: string
+    readonly function: string
+    readonly reason: string
+}
+
+/** The name of the function a node is in: `name`, `Class.method` (also a field), or `<module>` */
+function enclosingFunctionName(node: Node): string {
+    for (let current = node.parent; current; current = current.parent) {
+        if (current.type === 'FunctionDeclaration' && current.id?.name) {
+            return current.id.name
+        }
+        if (current.type === 'MethodDefinition' || current.type === 'PropertyDefinition') {
+            const classNode = current.parent?.parent
+            const className = classNode?.id?.name ?? (classNode?.parent?.type === 'VariableDeclarator' ? classNode.parent.id?.name : undefined)
+            return (className ?? '<class>') + '.' + (current.key?.name ?? '<computed>')
+        }
+        if ((current.type === 'FunctionExpression' || current.type === 'ArrowFunctionExpression') && current.parent?.type === 'VariableDeclarator') {
+            return current.parent.id?.name ?? '<function>'
+        }
+    }
+    return '<module>'
+}
+
+const castsOnlyInBridges: Rule = {
+    meta: {
+        type: 'problem',
+        docs: { description: 'No `as any` nor `as unknown as` outside the named bridges of the allow list, each with its reason' },
+        schema: [
+            {
+                type: 'object',
+                properties: {
+                    bridges: {
+                        type: 'array',
+                        items: {
+                            type: 'object',
+                            properties: { file: { type: 'string' }, function: { type: 'string' }, reason: { type: 'string' } },
+                            required: ['file', 'function', 'reason'],
+                            additionalProperties: false,
+                        },
+                    },
+                },
+                additionalProperties: false,
+            },
+        ],
+    },
+    create(context) {
+        const bridges = (context.options[0] as { bridges?: readonly Bridge[] } | undefined)?.bridges ?? []
+        const filename = normalizedPath(context.filename)
+        const check = (node: Node): void => {
+            const target = node.typeAnnotation
+            const inner = node.expression as Node
+            const isAny = target?.type === 'TSAnyKeyword'
+            const isThroughUnknown = (inner.type === 'TSAsExpression' || inner.type === 'TSTypeAssertion') && inner.typeAnnotation?.type === 'TSUnknownKeyword'
+            if (!isAny && !isThroughUnknown) {
+                return
+            }
+            const name = enclosingFunctionName(node)
+            for (let i = 0, length = bridges.length; i < length; i++) {
+                if (filename.endsWith(bridges[i]!.file) && bridges[i]!.function === name) {
+                    return
+                }
+            }
+            context.report({
+                node,
+                message:
+                    (isAny ? '`as any`' : '`as unknown as`') +
+                    ' in `' +
+                    name +
+                    '`, which is not a bridge: give the value the type it has, or call a named bridge (nodeOf, asNodeValueSource, asPublicValueSource, startedIn, tableOrViewOfLeftJoin…); a cast that stays goes in a function listed in the `bridges` of this rule in .oxlintrc.json, by its file and its name, with its reason (CLAUDE.md, "Lint").',
+            })
+        }
+        return { TSAsExpression: check, TSTypeAssertion: check }
+    },
+}
+
 // A non-null assertion only where the code around it proves it: the element of an indexed loop over the same array,
 // or the property of a for…in over the same object
 
@@ -1837,6 +1915,7 @@ const plugin = {
         'no-object-create': noObjectCreate,
         'no-as-any': noAsAny,
         'non-null-where-proven': nonNullWhereProven,
+        'casts-only-in-bridges': castsOnlyInBridges,
     },
 }
 

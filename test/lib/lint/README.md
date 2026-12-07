@@ -74,7 +74,7 @@ Its exceptions, in `.oxlintrc.json` with their reason:
 |---|---|
 | `test/**/ownProcess/*.ts` | the script of a process of its own, started by its test: nobody else sees what it changes |
 | `test/lib/setupTimezone.ts` | `TZ=UTC`, the preload of the tests: the environment the suite is written in, set before any test is loaded |
-| `test/lib/tsApi.ts` | `process.exitCode` (option `allow`): when the server of the TypeScript API dies during the work, the process that opened it (a tool, or a worker of the tests that reads the syntax of `src/`) ends with a code other than 0 even if the error is swallowed |
+| `test/lib/tsApi.ts` | `process.exitCode` (option `allow`): when the server of the TypeScript API dies during the work, a tool that opened it ends with a code other than 0 even if the error is swallowed (in a worker of the tests, `bun test --parallel` or vitest, that code doesn't reach the run: the rejected request fails the test) |
 | `test/bench/bench.ts` | `process.exitCode` (option `allow`): the bench, a process of its own, fails when a case keeps more memory than its limit |
 | `test/lib/coverage/lcovToMonocart.ts` | `globalThis.gc` only when there is none, what monocart needs under Bun (option `allow`) |
 

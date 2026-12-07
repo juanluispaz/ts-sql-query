@@ -66,7 +66,8 @@ export function clientBeforeConnect(api: unknown): ClientInternals {
 // When the server exits before `close()`, the pipe closes without rejecting the requests in flight, and a
 // tool would wait for ever, or end with exit code 0 with its work half done. So the exit of the server
 // disposes the connection (which rejects them) and every request fails from then on with an error that
-// says what happened; the process ends with a code other than 0 even if a tool swallows that error.
+// says what happened; a tool ends with a code other than 0 even if it swallows that error. In a worker of the
+// tests (bun test --parallel, vitest) that code doesn't reach the run: the rejected request fails the test.
 function watchServer(api: API, server: TsServer, client: ClientInternals): void {
     const child = client.process
     if (!child || !client.connection) {

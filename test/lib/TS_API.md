@@ -43,7 +43,8 @@ its symbols and its types live in the server and every question is a request.
   ever, on Node it may end with code 0 and its work half done. `openTsApi` starts the server at once and
   watches it: its exit rejects every pending and later request with `The server of the TypeScript API (tsrs,
   pid N) exited during the work (signal …)`, and sets the exit code of the process to 1, so a tool that
-  catches the error still fails. It reads internals of the client: `client`, `connect` and
+  catches the error still fails (in a worker of the tests, `bun test --parallel` or vitest, that code stays in the
+  worker and doesn't reach the run: there the rejected request fails the test that made it). It reads internals of the client: `client`, `connect` and
   `sendRequestWithTiming` before it starts the server, `process` and `connection` once the server runs; when
   one is gone it refuses to open with an error that names it, and closes the server it already started (but
   without `client.process`, a known limit: it has no handle, nor pid, of the server to close, and the tool hangs

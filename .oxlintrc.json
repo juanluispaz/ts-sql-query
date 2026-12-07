@@ -175,9 +175,11 @@
             "rules": { "typescript/no-misused-spread": "off" }
         },
         {
-            // When the server of the TypeScript API dies during the work, the process that opened it (a tool, or the
-            // worker of the tests that read the syntax of src/) must end with a code other than 0 even if what called
-            // it swallows the error: the run fails instead of passing with its work half done (test/lib/TS_API.md)
+            // When the server of the TypeScript API dies during the work, a tool that opened it (the audit, the
+            // indexer, an authoring tool) must end with a code other than 0 even if what called it swallows the error:
+            // it fails instead of passing with its work half done (test/lib/TS_API.md). In a worker of the tests
+            // (bun test --parallel, vitest) that code stays in the worker and doesn't reach the run: there the
+            // rejected request fails the test that made it
             "files": ["test/lib/tsApi.ts"],
             "rules": { "ts-sql-query/no-foreign-mutation": ["error", { "allow": ["process.exitCode"] }] }
         },

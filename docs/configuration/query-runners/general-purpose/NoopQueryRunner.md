@@ -47,7 +47,7 @@ const connection = new DBConnection(new ConsoleLogQueryRunner(new NoopQueryRunne
 | `executeInsert`, `executeUpdate`, `executeDelete` | `0`, so with a minimum of rows (`executeUpdate(1)`) they reject with `MINIMUM_ROWS_NOT_REACHED` |
 | `executeSelectPage` | No rows, and a count of `0` |
 
-`noopQueryExecutor`, exported from `ts-sql-query`, is that function, the one of a `MockQueryRunner` created without a function: call it from a function of yours for the queries your test doesn't care about.
+`noopQueryExecutor`, exported from `ts-sql-query`, is that function, the one of a `MockQueryRunner` created without a function: call it from a function of yours, with the arguments your function received (the context of the query included), for the queries your test doesn't care about.
 
 As a `MockQueryRunner`, `isMocked` is `true`, and only a `TsSqlError` is an error of the database: an error your code throws in a transaction reaches you as it is, not wrapped.
 

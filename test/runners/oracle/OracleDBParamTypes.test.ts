@@ -18,7 +18,7 @@ import {
     IntegersType,
     LocalDateTimesType,
     type QueryRunner,
-    type QueryParamContext,
+    type QueryParam,
     TsSqlError,
     Table,
     type DataTypeClass,
@@ -57,7 +57,7 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
         [MomentType, oracledb.DB_TYPE_TIMESTAMP],
         [CounterType, oracledb.DB_TYPE_NUMBER],
     ])
-    const driverTypeOf = (param: QueryParamContext) => driverTypes.get(param.requestedType)
+    const driverTypeOf = (param: QueryParam) => driverTypes.get(param.requestedType)
 
     beforeAll(async () => {
         db = await acquireRunnerTestDatabase()

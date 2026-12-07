@@ -63,7 +63,7 @@ import {
 } from '#ts-sql-query'
 import { type OrderByForModel, type OrderByMode } from '#ts-sql-query'
 import { deepPick, deepOmit, type DeepPick, type DeepOmit, type DeepPickPaths } from '#ts-sql-query'
-import { createQueryContext, type QueryContext, type QueryParamContext } from '#ts-sql-query'
+import { createQueryContext, type QueryContext, type QueryParam } from '#ts-sql-query'
 import { fromRef, type TableOrViewLeftJoinOf, type TableOrViewOf, type UpdatableValuesShapedAs } from '#ts-sql-query'
 import { EnumType } from '#ts-sql-query'
 import { ComparableType, DecimalsType, scaledBigInt, type ScaledBigInt } from '#ts-sql-query'
@@ -323,7 +323,7 @@ void extractColumnsFrom
 void extractWritableColumnsFrom
 void extractWritableShapeFrom
 void createQueryContext
-void function (_qc: QueryContext, _qpc: QueryParamContext) {}
+void function (_qc: QueryContext, _qpc: QueryParam) {}
 void expandTypeProjectedAsNullableFromDynamicPickPaths
 void (null as unknown as [
     OrderByMode,

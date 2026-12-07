@@ -57,7 +57,7 @@ import {
 } from '#ts-sql-query'
 
 import { InterceptorQueryRunner } from '#ts-sql-query'
-import { createQueryContext, type QueryContext, type QueryParamContext } from '#ts-sql-query'
+import { createQueryContext, type QueryContext, type QueryParam } from '#ts-sql-query'
 import { type QueryResultColumn, type ConnectionConfiguration, type FunctionExecutingQueryInformation, type QueryRunner, type QueryType } from '#ts-sql-query'
 import { type DynamicCondition, type DynamicConditionForModel, type DynamicDefinitionForModel } from '#ts-sql-query'
 import type { FilterOf, StringType } from '#ts-sql-query'
@@ -446,7 +446,7 @@ void InterceptorQueryRunner
 
 void createQueryContext
 void function (_tapc: TypeAdapterPlaceholderContext) {}
-void function (_qc: QueryContext, _qpc: QueryParamContext, _sdt: SqlDataType) {}
+void function (_qc: QueryContext, _qpc: QueryParam, _sdt: SqlDataType) {}
 ;(void dynamicPick, void dynamicPickPaths, void fromRef)
 void availableFields
 void expandTypeFromDynamicPickPaths

@@ -8,7 +8,7 @@
 
 import { readFile } from 'node:fs/promises'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
-import { Table, withSqlDataType, type QueryRunner, type QueryParamContext } from '#ts-sql-query'
+import { Table, withSqlDataType, type QueryRunner, type QueryParam } from '#ts-sql-query'
 import { printResult, probeConfig } from '../../lib/localTemporalValuesProbe.js'
 import { reasonOf } from '../../../runners/lib/runnerContract.js'
 
@@ -27,7 +27,7 @@ const zone = config.options.utc ? 'UTC' : 'Europe/Madrid'
 // The types of the runner, with declaredTypes: the OID of a timestamp and of a time
 const oidTypes = config.options.declaredTypes
     ? {
-          driverTypeOf: (param: QueryParamContext) =>
+          driverTypeOf: (param: QueryParam) =>
               param.requestedType?.type === 'localDateTime' ? 1114 : param.requestedType?.type === 'localTime' ? 1083 : undefined,
       }
     : undefined

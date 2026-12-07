@@ -78,7 +78,7 @@ import type {
     ProvidedIdColumnKeys,
     QueryContext,
     QueryLogger,
-    QueryParamContext,
+    QueryParam,
     QueryResultColumn,
     QueryResultOf,
     QueryRunner,
@@ -283,7 +283,7 @@ describe('PublicSurface', () => {
         assertType<Exact<DataTypes, root.DataTypes>>()
         assertType<Exact<Dnum, root.Dnum>>()
         assertType<Exact<QueryContext, root.QueryContext>>()
-        assertType<Exact<QueryParamContext, root.QueryParamContext>>()
+        assertType<Exact<QueryParam, root.QueryParam>>()
         assertType<Exact<OpaqueValues, root.OpaqueValues>>()
         assertType<Exact<TsSqlDatabaseErrorCode, root.TsSqlDatabaseErrorCode>>()
         assertType<Exact<TsSqlDatabaseErrorNumber, root.TsSqlDatabaseErrorNumber>>()

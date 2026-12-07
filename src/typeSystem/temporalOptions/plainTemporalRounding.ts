@@ -10,7 +10,7 @@ import { isPlainTemporalDifferenceMode, type PlainTemporalDifferenceMode } from 
 /** How the time since midnight is rounded */
 export type PlainTemporalRoundingMode = 'trunc' | 'ceil' | 'halfExpand' | 'halfTrunc' | 'halfEven'
 
-/** The mode of rounding an operation reached by its name receives as its operand (see expectSqlPart) */
+/** The mode of rounding an operation reached by its name receives as its operand */
 export function expectPlainTemporalRoundingMode(value: unknown): PlainTemporalRoundingMode {
     if (value === 'trunc' || value === 'ceil' || value === 'halfExpand' || value === 'halfTrunc' || value === 'halfEven') {
         return value

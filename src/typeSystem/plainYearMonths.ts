@@ -28,6 +28,8 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { plainTemporalFieldsOf } from './temporalOptions/plainTemporalFields.js'
 import { type DurationType, durationArgument, yearMonthDurationFieldNames } from './durations.js'
 import { PlainDateType, isRejectingOverflow, plainTemporalDifference, withFieldsArgument } from './plainDates.js'
+import { withFieldsOf } from '../nodes/durationOfFields.js'
+import { operandOf } from '../nodes/queryPart.js'
 import { IntType } from './number.js'
 import { StringType } from './strings.js'
 import { BooleanConditionType, type BooleanType } from './logical.js'
@@ -188,16 +190,12 @@ export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> 
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     with(fields: unknown, options?: unknown): unknown {
         const reject = isRejectingOverflow(options)
-        const given = plainTemporalFieldsOf(fields, 'date', reject)
+        const argument = withFieldsArgument(fields, computedTypeClassOf(this))
+        const given = plainTemporalFieldsOf(withFieldsOf(operandOf(argument)) ?? argument, 'date', reject)
         if (!given || given.day !== undefined || (given.year === undefined && given.month === undefined)) {
             throw invalid(typeClassOf(this).type, fields, 'Invalid fields of a month of a year')
         }
-        return operation1(
-            this,
-            reject ? '_yearMonthWithRejecting' : '_yearMonthWith',
-            withFieldsArgument(fields, computedTypeClassOf(this)),
-            computedTypeClassOf(this),
-        )
+        return operation1(this, reject ? '_yearMonthWithRejecting' : '_yearMonthWith', argument, computedTypeClassOf(this))
     }
     /**
      * The duration from this month of the year to the other one, as Temporal's `until`: in years and months by default;
@@ -289,11 +287,11 @@ export abstract class PlainMonthDaysType<VALUE_TYPE, TYPE_NAME extends string> e
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     with(fields: unknown, options?: unknown): unknown {
         const reject = isRejectingOverflow(options)
-        const given = plainTemporalFieldsOf(fields, 'date', reject)
+        const argument = withFieldsArgument(fields, computedTypeClassOf(this))
+        const given = plainTemporalFieldsOf(withFieldsOf(operandOf(argument)) ?? argument, 'date', reject)
         if (!given) {
             throw invalid(typeClassOf(this).type, fields, 'Invalid fields of a day of a month')
         }
-        const argument = withFieldsArgument(fields, computedTypeClassOf(this))
         if (given.year === undefined) {
             // The date in the reference year, a leap year, with the fields
             return operation1(this, reject ? '_monthDayWithRejecting' : '_monthDayWith', argument, computedTypeClassOf(this))

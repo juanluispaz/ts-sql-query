@@ -110,9 +110,12 @@ value operand (`valuePart`, from `queryPartOf` of [`queryPart.ts`](./queryPart.t
 library, or nothing for a value of the user). Its walks ask those parts, never the value source nor the value: a walk
 doesn't read the `[impl]` of a value source of many classes (a slow read in V8), nor asks `instanceof` of a value
 again. An operand that is always a value source (the one of an aggregate function) is kept as its node, typed so from
-its creation. An operation reached by its name receives its operands as `unknown`; where one of them is always a part
-(the other value of a difference, a field of the query of a duration), the SQL builder reads it with `expectSqlPart`
-([`ValueSourceNode.ts`](./ValueSourceNode.ts)), an internal error for anything else, never with a cast.
+its creation; so is the first operand of the operations of two operands whose first one is always a value source (the
+other value of a difference, the zoned date and time a wall clock refers to): `SqlOperationOfPart2Node` of
+[`operations.ts`](./operations.ts), which the SQL builder receives typed as a part (`SqlOperationOfPart2`). Another
+operation reached by its name receives its operands as `unknown`, and the SQL builder asks `instanceof SqlPart` where it
+writes one (a field of the query of a duration, an operand that may be null when the query runs), never a cast
+([CONVENTIONS §1.4](../CONVENTIONS.md#1-library-objects-and-their-protocol)).
 
 Every node with a receiver extends `ReceiverNode`; a node with operands besides its receiver (the operations of one or
 two operands, `in`, `valueWhenNoValue`) overrides how it reaches both. The operations that disappear without a value

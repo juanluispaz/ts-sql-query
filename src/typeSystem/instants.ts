@@ -13,7 +13,7 @@ import type {
 import type { IntOfQuery, AnyValueSource, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
 import type { DataTypeOf, AnyType, OperandOfType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { NSource } from '../vocabulary/sourceName.js'
-import { newSqlOperation2ValueSource, operation0, operation1 } from '../nodes/operations.js'
+import { newSqlOperationOfPart2ValueSource, operation0, operation1 } from '../nodes/operations.js'
 import { newSqlOperationConstValueSource } from '../nodes/constants.js'
 import { getOptionalType2 } from '../nodes/operands.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
@@ -78,7 +78,14 @@ function difference(valueSource: AnyType, operation: '_until' | '_since', other:
         )
     }
     const operand = isValueSource(other) ? other : newSqlOperationConstValueSource(other, computedTypeClassOf(valueSource), 'required')
-    return newSqlOperation2ValueSource(operation, inUtcOf(valueSource), inUtcOf(operand), normalized, DurationType, getOptionalType2(valueSource, operand))
+    return newSqlOperationOfPart2ValueSource(
+        operation,
+        inUtcOf(valueSource),
+        inUtcOf(operand),
+        normalized,
+        DurationType,
+        getOptionalType2(valueSource, operand),
+    )
 }
 
 /**

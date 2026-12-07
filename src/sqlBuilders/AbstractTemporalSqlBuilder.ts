@@ -5,7 +5,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { isUtcTimeZoneName } from '../queryRunners/processTimeZone.js'
 import { durationSqlDataTypeOf, temporalFieldsOf } from '../typeSystem/sqlFamilyQuestions.js'
 import type { DurationTotalDate, DurationTotalUnit } from '../typeSystem/temporalOptions/durationTotal.js'
-import { SqlOperation2Node } from '../nodes/operations.js'
+import { SqlOperationOfPart2Node } from '../nodes/operations.js'
 import { temporalIfAvailable } from '../values/temporal/temporal.js'
 import { dateOfCalendarPart } from '../nodes/dateOfCalendarValue.js'
 import {
@@ -55,9 +55,9 @@ import {
     type ZonedDurationPartsSql,
 } from './temporalSql.js'
 import { AbstractExpressionsSqlBuilder } from './AbstractExpressionsSqlBuilder.js'
-import type { SqlPart } from '../nodes/queryPart.js'
+import { SqlPart } from '../nodes/queryPart.js'
 import { ColumnNode } from '../nodes/column.js'
-import { ValueSourceNode, expectSqlPart, nodeOf } from '../nodes/ValueSourceNode.js'
+import { ValueSourceNode, nodeOf } from '../nodes/ValueSourceNode.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 
@@ -528,14 +528,13 @@ export abstract class AbstractTemporalSqlBuilder<
      * _zonedOperandReference), so it is written in each place it is used, inside the scalar subquery that computes the
      * value once
      */
-    _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
+    _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, _typeClass: DataTypeClass): string {
         const interpretation = value2 as ZonedInterpretation
         if (!this._supportZonedDateTimes() || (interpretation.offset !== 'use' && interpretation.offset !== 'reject')) {
             return this._zonedDateTimeUnsupported()
         }
-        const operand = expectSqlPart(value)
-        const zoned = this._zonedOperandSql(context, operand, 'x')
-        const zone = this._zonedZoneOf(context, operand, zoned)
+        const zoned = this._zonedOperandSql(context, value, 'x')
+        const zone = this._zonedZoneOf(context, value, zoned)
         const wall = this._zonedWallClockOfPlain(this._appendSql(valueSource, context, false))
         const offset =
             interpretation.offsetNanoseconds === undefined
@@ -564,10 +563,10 @@ export abstract class AbstractTemporalSqlBuilder<
     protected _appendZonedWithDuration(_context: SqlBuildContext, _valueSource: SqlPart, _value: unknown, _sign: 1 | -1, _reject: boolean): string {
         return this._zonedDateTimeUnsupported()
     }
-    _zonedUntil(_context: SqlBuildContext, _valueSource: SqlPart, _value: unknown, _value2: unknown, _typeClass: DataTypeClass): string {
+    _zonedUntil(_context: SqlBuildContext, _valueSource: SqlPart, _value: SqlPart, _value2: unknown, _typeClass: DataTypeClass): string {
         return this._zonedDateTimeUnsupported()
     }
-    _zonedSince(_context: SqlBuildContext, _valueSource: SqlPart, _value: unknown, _value2: unknown, _typeClass: DataTypeClass): string {
+    _zonedSince(_context: SqlBuildContext, _valueSource: SqlPart, _value: SqlPart, _value2: unknown, _typeClass: DataTypeClass): string {
         return this._zonedDateTimeUnsupported()
     }
     /** The instant of a wall clock in UTC (see _instantInUtc) */
@@ -789,22 +788,22 @@ export abstract class AbstractTemporalSqlBuilder<
      */
     protected _appendWithDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass, sign: 1 | -1): string {
         const fields = this._temporalFieldsOfDurationOperation(typeClass)
-        const parts = this._constantDurationParts(value, typeClass, fields, sign)
         // A const is written with its type: next to an interval PostgreSQL can't tell a date, a time or a timestamp
         const typed = this._isConstOperand(valueSource)
-        if (parts) {
+        if (!(value instanceof ValueSourceNode)) {
+            const parts = this._constantDurationParts(value, typeClass, fields, sign)
             if (isZeroDuration(parts)) {
                 return this._appendSql(valueSource, context, false)
             }
-            const value = this._appendSqlParenthesis(valueSource, context, typed)
+            const written = this._appendSqlParenthesis(valueSource, context, typed)
             if (fields === 'date' && parts.months === 0) {
                 // A date plus a number of days is a date
-                return value + ' + ' + this._appendValue(parts.days, context, registeredDataType('int'), true)
+                return written + ' + ' + this._appendValue(parts.days, context, registeredDataType('int'), true)
             }
             const interval = this._appendValue(durationOfParts(parts, 'duration'), context, registeredDataType('duration'), true)
-            return fields === 'date' ? 'cast(' + value + ' + ' + interval + ' as date)' : value + ' + ' + interval
+            return fields === 'date' ? 'cast(' + written + ' + ' + interval + ' as date)' : written + ' + ' + interval
         }
-        const duration = expectSqlPart(value)
+        const duration = value
         const operator = sign < 0 ? ' - ' : ' + '
         if (durationFieldsOf(duration)) {
             // Written by the parts its fields give, however the database keeps a duration
@@ -911,12 +910,12 @@ export abstract class AbstractTemporalSqlBuilder<
         sign: 1 | -1,
         timeInMicroseconds: boolean = false,
     ): DurationPartsSql | undefined {
-        const parts = this._constantDurationParts(value, typeClass, fields, sign)
-        const int = registeredDataType('int')
-        if (parts) {
+        if (!(value instanceof ValueSourceNode)) {
+            const parts = this._constantDurationParts(value, typeClass, fields, sign)
             if (isZeroDuration(parts)) {
                 return undefined
             }
+            const int = registeredDataType('int')
             return {
                 months: parts.months === 0 ? undefined : this._appendValue(parts.months, context, int, false),
                 days: parts.days === 0 ? undefined : this._appendValue(parts.days, context, int, false),
@@ -936,7 +935,7 @@ export abstract class AbstractTemporalSqlBuilder<
                 constant: parts,
             }
         }
-        const duration = expectSqlPart(value)
+        const duration = value
         if (durationFieldsOf(duration)) {
             return this._durationOfFieldsPartsSql(context, duration, fields, sign, timeInMicroseconds)
         }
@@ -1057,10 +1056,10 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** A field of a duration as an argument: a number as it is, 0 when it isn't given, a field of the query written here */
     protected _durationFieldArgument(context: SqlBuildContext, field: unknown): string {
-        if (field === undefined) {
-            return '0'
+        if (typeof field === 'number') {
+            return String(field)
         }
-        return typeof field === 'number' ? String(field) : this._appendSqlParenthesis(expectSqlPart(field), context, false)
+        return field instanceof SqlPart ? this._appendSqlParenthesis(field, context, false) : '0'
     }
     /** The nanoseconds of the seconds and the fraction of the fields of a duration, a bigint (a number when they are numbers) */
     private _durationNanosecondsOfFields(context: SqlBuildContext, fields: DurationFieldsGiven): string {
@@ -1076,10 +1075,10 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** The sum of nanoseconds given plus a field of the query in its unit (a bigint), or the sum as it is for another field */
     private _durationNanosecondsTerm(context: SqlBuildContext, sql: string, field: unknown, factor: string): string {
-        if (field === undefined || typeof field === 'number') {
+        if (!(field instanceof SqlPart)) {
             return sql
         }
-        const term = this._bigintOfDurationField(this._appendSqlParenthesis(expectSqlPart(field), context, false))
+        const term = this._bigintOfDurationField(this._appendSqlParenthesis(field, context, false))
         return (sql === '' ? '' : sql + ' + ') + (factor === '' ? term : term + ' * ' + factor)
     }
     /** An int of the query given as a field of a duration, as a bigint the nanoseconds of the duration are computed with */
@@ -1130,19 +1129,19 @@ export abstract class AbstractTemporalSqlBuilder<
         let terms = 0
         if (typeof a === 'number') {
             constant += a * factorA
-        } else if (a !== undefined) {
+        } else if (a instanceof SqlPart) {
             sql += this._durationFieldTerm(context, a, factorA)
             terms++
         }
         if (typeof b === 'number') {
             constant += b * factorB
-        } else if (b !== undefined) {
+        } else if (b instanceof SqlPart) {
             sql += (terms > 0 ? ' + ' : '') + this._durationFieldTerm(context, b, factorB)
             terms++
         }
         if (typeof c === 'number') {
             constant += c * factorC
-        } else if (c !== undefined) {
+        } else if (c instanceof SqlPart) {
             sql += (terms > 0 ? ' + ' : '') + this._durationFieldTerm(context, c, factorC)
             terms++
         }
@@ -1177,8 +1176,8 @@ export abstract class AbstractTemporalSqlBuilder<
         return days === undefined || sign > 0 ? days : negatedSql(days)
     }
     /** A field of the query multiplied by its factor */
-    private _durationFieldTerm(context: SqlBuildContext, field: unknown, factor: number): string {
-        const sql = this._appendSqlParenthesis(expectSqlPart(field), context, false)
+    private _durationFieldTerm(context: SqlBuildContext, field: SqlPart, factor: number): string {
+        const sql = this._appendSqlParenthesis(field, context, false)
         return factor === 1 ? sql : sql + ' * ' + factor
     }
     /**
@@ -1194,25 +1193,25 @@ export abstract class AbstractTemporalSqlBuilder<
         const ns = fields.nanoseconds
         let constant = 0
         let ofTheQuery = 0
-        let field: unknown = undefined
+        let field: SqlPart | undefined = undefined
         let unit = 1
         if (typeof ms === 'number') {
             constant += ms * 1_000_000
-        } else if (ms !== undefined) {
+        } else if (ms instanceof SqlPart) {
             ofTheQuery++
             field = ms
             unit = 1000
         }
         if (typeof us === 'number') {
             constant += us * 1000
-        } else if (us !== undefined) {
+        } else if (us instanceof SqlPart) {
             ofTheQuery++
             field = us
             unit = 1_000_000
         }
         if (typeof ns === 'number') {
             constant += ns
-        } else if (ns !== undefined) {
+        } else if (ns instanceof SqlPart) {
             ofTheQuery++
             field = ns
             unit = 1_000_000_000
@@ -1224,9 +1223,9 @@ export abstract class AbstractTemporalSqlBuilder<
             const rest = constant % 1_000_000_000
             return rest === 0 ? undefined : String(rest)
         }
-        if (ofTheQuery === 1 && constant === 0) {
+        if (field !== undefined && ofTheQuery === 1 && constant === 0) {
             // Its whole seconds, and the rest in nanoseconds
-            const sql = this._appendSqlParenthesis(expectSqlPart(field), context, false)
+            const sql = this._appendSqlParenthesis(field, context, false)
             if (seconds) {
                 return this._truncatedDivision(sql, String(unit))
             }
@@ -1235,14 +1234,14 @@ export abstract class AbstractTemporalSqlBuilder<
         }
         // Their nanoseconds, as a bigint: its whole seconds, and the rest
         let total = ''
-        if (ms !== undefined && typeof ms !== 'number') {
-            total += this._bigintOfInteger(this._appendSqlParenthesis(expectSqlPart(ms), context, false)) + ' * 1000000'
+        if (ms instanceof SqlPart) {
+            total += this._bigintOfInteger(this._appendSqlParenthesis(ms, context, false)) + ' * 1000000'
         }
-        if (us !== undefined && typeof us !== 'number') {
-            total += (total === '' ? '' : ' + ') + this._bigintOfInteger(this._appendSqlParenthesis(expectSqlPart(us), context, false)) + ' * 1000'
+        if (us instanceof SqlPart) {
+            total += (total === '' ? '' : ' + ') + this._bigintOfInteger(this._appendSqlParenthesis(us, context, false)) + ' * 1000'
         }
-        if (ns !== undefined && typeof ns !== 'number') {
-            total += (total === '' ? '' : ' + ') + this._bigintOfInteger(this._appendSqlParenthesis(expectSqlPart(ns), context, false))
+        if (ns instanceof SqlPart) {
+            total += (total === '' ? '' : ' + ') + this._bigintOfInteger(this._appendSqlParenthesis(ns, context, false))
         }
         if (constant !== 0) {
             total += ' + ' + constant
@@ -1284,10 +1283,10 @@ export abstract class AbstractTemporalSqlBuilder<
         let negative = ''
         for (let i = 0, length = durationFieldNamesInOrder.length; i < length; i++) {
             const field = given[durationFieldNamesInOrder[i]!]
-            if (field === undefined || typeof field === 'number' || isFieldGivenBefore(given, field, i)) {
+            if (!(field instanceof SqlPart) || isFieldGivenBefore(given, field, i)) {
                 continue
             }
-            const part = expectSqlPart(field)
+            const part = field
             if (numberSign <= 0) {
                 positive += (positive === '' ? '' : ' or ') + this._appendSqlParenthesis(part, context, false) + ' > 0'
             }
@@ -1652,7 +1651,7 @@ export abstract class AbstractTemporalSqlBuilder<
         if (typeof field === 'number') {
             return String(field)
         }
-        const sql = this._appendSqlParenthesis(expectSqlPart(field), context, false)
+        const sql = this._appendSqlParenthesis(field, context, false)
         if (reject || name === 'year' || name === 'day') {
             return sql
         }
@@ -1670,14 +1669,14 @@ export abstract class AbstractTemporalSqlBuilder<
     private _withFieldsOfTheQueryCondition(context: SqlBuildContext, given: PlainTemporalFields, reject: boolean): string | undefined {
         let condition = ''
         if (isFieldOfTheQuery(given.month)) {
-            const month = expectSqlPart(given.month)
+            const month = given.month
             condition +=
                 this._appendSqlParenthesis(month, context, false) +
                 ' < 1' +
                 (reject ? ' or ' + this._appendSqlParenthesis(month, context, false) + ' > 12' : '')
         }
         if (isFieldOfTheQuery(given.day)) {
-            condition += (condition === '' ? '' : ' or ') + this._appendSqlParenthesis(expectSqlPart(given.day), context, false) + ' < 1'
+            condition += (condition === '' ? '' : ' or ') + this._appendSqlParenthesis(given.day, context, false) + ' < 1'
         }
         if (reject) {
             condition = this._withTimeFieldOutOfRange(context, condition, given.hour, 23)
@@ -1694,7 +1693,7 @@ export abstract class AbstractTemporalSqlBuilder<
         if (!isFieldOfTheQuery(field)) {
             return condition
         }
-        const part = expectSqlPart(field)
+        const part = field
         return (
             (condition === '' ? '' : condition + ' or ') +
             this._appendSqlParenthesis(part, context, false) +
@@ -1814,8 +1813,10 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** Whether the duration may have months: a constant with them, or a value source (an interval of days to seconds of Oracle has none) */
     protected _hasDurationMonths(value: unknown, typeClass: DataTypeClass, fields: 'date' | 'time' | 'timestamp', sign: 1 | -1): boolean {
-        const parts = this._constantDurationParts(value, typeClass, fields, sign)
-        return parts ? parts.months !== 0 : this._durationHasPart(expectSqlPart(value), 'M')
+        if (value instanceof ValueSourceNode) {
+            return this._durationHasPart(value, 'M')
+        }
+        return this._constantDurationParts(value, typeClass, fields, sign).months !== 0
     }
     /** The months of a duration (multiplied by sign), with its years */
     protected _durationMonthsSql(
@@ -1825,11 +1826,10 @@ export abstract class AbstractTemporalSqlBuilder<
         fields: 'date' | 'time' | 'timestamp',
         sign: 1 | -1,
     ): string {
-        const parts = this._constantDurationParts(value, typeClass, fields, sign)
-        if (parts) {
-            return this._appendValue(parts.months, context, registeredDataType('int'), false)
+        if (!(value instanceof ValueSourceNode)) {
+            return this._appendValue(this._constantDurationParts(value, typeClass, fields, sign).months, context, registeredDataType('int'), false)
         }
-        const duration = expectSqlPart(value)
+        const duration = value
         if (this._isDurationKeptAsText(duration) || durationFieldsOf(duration)) {
             return this._signedDurationTextPart(context, duration, 'M', sign)
         }
@@ -1847,11 +1847,11 @@ export abstract class AbstractTemporalSqlBuilder<
     protected _temporalFieldsOfDurationOperation(typeClass: DataTypeClass): 'date' | 'time' | 'timestamp' {
         return temporalFieldsOf(typeClass) ?? 'timestamp'
     }
-    _until(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
-        return this._appendDifference(context, valueSource, expectSqlPart(value), value2, false)
+    _until(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, _typeClass: DataTypeClass): string {
+        return this._appendDifference(context, valueSource, value, value2, false)
     }
-    _since(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
-        return this._appendDifference(context, valueSource, expectSqlPart(value), value2, true)
+    _since(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, _typeClass: DataTypeClass): string {
+        return this._appendDifference(context, valueSource, value, value2, true)
     }
     /**
      * The duration from one date, time or date and time to another, as Temporal's `until` (or `since`: `until` with the
@@ -2375,10 +2375,7 @@ export abstract class AbstractTemporalSqlBuilder<
      * The parts of a duration given as a value (a Temporal.Duration or its fields), multiplied by sign, as Temporal adds
      * it to a value of those fields; undefined for a value source, whose parts the SQL reads
      */
-    protected _constantDurationParts(value: unknown, typeClass: DataTypeClass, fields: 'date' | 'time' | 'timestamp', sign: 1 | -1): DurationParts | undefined {
-        if (value instanceof ValueSourceNode) {
-            return undefined
-        }
+    protected _constantDurationParts(value: unknown, typeClass: DataTypeClass, fields: 'date' | 'time' | 'timestamp', sign: 1 | -1): DurationParts {
         const duration = durationOfArgument(value, typeClass.type)
         if (!duration) {
             throw new TsSqlProcessingError(
@@ -2594,11 +2591,10 @@ export abstract class AbstractTemporalSqlBuilder<
      * fields as the difference computes them, not the duration made of them
      */
     private _differenceGivingItsFields(valueSource: SqlPart): PlainTemporalDifferenceSql | undefined {
-        const operation = valueSource instanceof ValueSourceNode ? valueSource : undefined
-        if (!(operation instanceof SqlOperation2Node) || (operation.operation !== '_until' && operation.operation !== '_since')) {
+        if (!(valueSource instanceof SqlOperationOfPart2Node) || (valueSource.operation !== '_until' && valueSource.operation !== '_since')) {
             return undefined
         }
-        const d = this._differenceSqlOf(operation.receiver, expectSqlPart(operation.value), operation.value2, operation.operation === '_since')
+        const d = this._differenceSqlOf(valueSource.receiver, valueSource.value, valueSource.value2, valueSource.operation === '_since')
         return this._differenceIsRoundedToTheCalendar(d) ? undefined : d
     }
     /**

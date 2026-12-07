@@ -3,14 +3,15 @@
 // range is taken to the last value it can have (the day, to the last day of its month, which only the database knows
 // for a month it computes), and a field of a time out of its range to the nearest value it can have.
 
+import { SqlPart } from '../../nodes/queryPart.js'
 import { daysInMonth } from '../../values/calendar.js'
 import { isObjectLike } from '../../values/plainObjects.js'
 
 /**
- * A field of the query given to with (an int, like a column): its value is only known by the database, which takes it
- * to its range or rejects it as Temporal does
+ * A field of the query given to with (an int, like a column), as the node of its value source: its value is only known
+ * by the database, which takes it to its range or rejects it as Temporal does
  */
-export type PlainTemporalFieldOfQuery = object
+export type PlainTemporalFieldOfQuery = SqlPart
 
 /**
  * The fields of a date and a time to put in place of the ones of a value, each an integer in its range, or a field of
@@ -31,7 +32,7 @@ export interface PlainTemporalFields {
 
 /** Whether a field given to with is of the query */
 export function isFieldOfTheQuery(field: unknown): field is PlainTemporalFieldOfQuery {
-    return isObjectLike(field)
+    return field instanceof SqlPart
 }
 
 /** Whether a field of the fields given to with is of the query */

@@ -13,9 +13,9 @@ import { arithmeticOperandClassOf, valueOperandClassOf } from '../typeSystem/dat
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { ZonedTextInstantOperand, zonedTextInstantValue } from './temporalSql.js'
 import { AbstractSqlBuilderCore } from './AbstractSqlBuilderCore.js'
-import type { SqlPart } from '../nodes/queryPart.js'
+import { SqlPart } from '../nodes/queryPart.js'
 import { ColumnNode } from '../nodes/column.js'
-import { ValueSourceNode, expectSqlPart, nodeOf } from '../nodes/ValueSourceNode.js'
+import { ValueSourceNode, nodeOf } from '../nodes/ValueSourceNode.js'
 import { SqlOperation1Node, type SqlOperation1BaseNode } from '../nodes/operations.js'
 import { SqlOperation1IfValueNode } from '../nodes/ifValue.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
@@ -1429,19 +1429,15 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
             return this._asNullValue(context, argumentClass)
         }
         const receiverOptional = this._canBeNullWhenTheQueryRuns(valueSource)
-        const operandOptional = this._canBeNullWhenTheQueryRuns(value)
+        const operandOptional = value instanceof SqlPart && this._canBeNullWhenTheQueryRuns(value)
         if (!receiverOptional && !operandOptional) {
             // Nothing can be null, emit the bare native form.
             return this._minAndMaxValueSelection(context, valueSource, value, argumentClass, functionName, argumentNeedsTypeCast)
         }
         // Build the null check first so its parameters are appended before the inner's.
-        let nullCheck: string
-        if (receiverOptional && operandOptional) {
-            nullCheck = this._isNull(context, valueSource) + ' or ' + this._isNull(context, expectSqlPart(value))
-        } else if (receiverOptional) {
-            nullCheck = this._isNull(context, valueSource)
-        } else {
-            nullCheck = this._isNull(context, expectSqlPart(value))
+        let nullCheck = receiverOptional ? this._isNull(context, valueSource) : ''
+        if (operandOptional) {
+            nullCheck += (nullCheck === '' ? '' : ' or ') + this._isNull(context, value)
         }
         return (
             'case when ' +

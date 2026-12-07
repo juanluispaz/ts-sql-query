@@ -1278,7 +1278,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
     }
     protected override _appendWithDuration(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass, sign: 1 | -1): string {
         const fields = this._temporalFieldsOfDurationOperation(typeClass)
-        const constant = this._constantDurationParts(value, typeClass, fields, sign)
+        const constant = value instanceof ValueSourceNode ? undefined : this._constantDurationParts(value, typeClass, fields, sign)
         if (constant && isZeroDuration(constant)) {
             return this._appendSql(valueSource, context, false)
         }

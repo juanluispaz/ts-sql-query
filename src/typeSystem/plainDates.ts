@@ -26,7 +26,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { DataTypeOf, AnyType, OperandOfType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { SqlFunction0 } from '../sqlBuilders/SqlBuilder.js'
-import { newSqlOperation2ValueSource, operation0, operation1 } from '../nodes/operations.js'
+import { newSqlOperationOfPart2ValueSource, operation0, operation1 } from '../nodes/operations.js'
 import { newSqlOperationConstValueSource } from '../nodes/constants.js'
 import { getOptionalType2 } from '../nodes/operands.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
@@ -97,7 +97,7 @@ function rounded(valueSource: AnyType, options: unknown): any {
  */
 export function plainTemporalDifference(valueSource: AnyType, operation: '_until' | '_since', other: unknown, options: unknown): any {
     const operand = isValueSource(other) ? other : newSqlOperationConstValueSource(other, computedTypeClassOf(valueSource), 'required')
-    return newSqlOperation2ValueSource(operation, valueSource, operand, options, DurationType, getOptionalType2(valueSource, operand))
+    return newSqlOperationOfPart2ValueSource(operation, valueSource, operand, options, DurationType, getOptionalType2(valueSource, operand))
 }
 
 /** A part of a date or a time (its month, its microseconds, ...): an int */

@@ -24,7 +24,7 @@ import type { IntOfQuery, AnyValueSource, CombinedOptionality, CombinedOptionali
 import type { DataTypeOf, AnyType, OperandOfType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { NSource, NDBWithType } from '../vocabulary/sourceName.js'
 import type { HasSource } from '../vocabulary/sources.js'
-import { newSqlOperation2ValueSource, operation0, operation1 } from '../nodes/operations.js'
+import { newSqlOperation2ValueSource, newSqlOperationOfPart2ValueSource, operation0, operation1 } from '../nodes/operations.js'
 import { newSqlOperationConstValueSource } from '../nodes/constants.js'
 import { getOptionalType2 } from '../nodes/operands.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
@@ -81,7 +81,14 @@ function referenceOf(zoned: AnyType): any {
  * in the zone of the zoned date and time, as Temporal interprets it
  */
 function wallClockIn(wallClock: AnyType, zoned: AnyType, interpretation: unknown): any {
-    return newSqlOperation2ValueSource('_zonedOfWallClockIn', wallClock, zoned, interpretation, computedTypeClassOf(zoned), getOptionalType2(wallClock, zoned))
+    return newSqlOperationOfPart2ValueSource(
+        '_zonedOfWallClockIn',
+        wallClock,
+        zoned,
+        interpretation,
+        computedTypeClassOf(zoned),
+        getOptionalType2(wallClock, zoned),
+    )
 }
 
 /** The zoned date and time plus or minus a duration, as Temporal's `add` and `subtract` */
@@ -111,9 +118,16 @@ function difference(valueSource: AnyType, operation: '_until' | '_since', other:
     const optionalType = getOptionalType2(valueSource, operand)
     const largestUnit = settings.largestUnit
     if (largestUnit === 'year' || largestUnit === 'month' || largestUnit === 'week' || largestUnit === 'day') {
-        return newSqlOperation2ValueSource(operation === '_until' ? '_zonedUntil' : '_zonedSince', valueSource, operand, options, DurationType, optionalType)
+        return newSqlOperationOfPart2ValueSource(
+            operation === '_until' ? '_zonedUntil' : '_zonedSince',
+            valueSource,
+            operand,
+            options,
+            DurationType,
+            optionalType,
+        )
     }
-    return newSqlOperation2ValueSource(
+    return newSqlOperationOfPart2ValueSource(
         operation,
         inUtcOf(valueSource),
         inUtcOf(operand),

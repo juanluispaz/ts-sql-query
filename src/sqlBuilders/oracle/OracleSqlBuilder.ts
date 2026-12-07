@@ -16,7 +16,7 @@ import { type DBColumn, getColumnOfObject } from '../../tables/Column.js'
 import { columnPathsOf } from '../../tables/columnPaths.js'
 import { isColumn, isCondition } from '../../nodes/nodeQuestions.js'
 import { asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
-import { asNodeValueSource, ValueSourceNode, expectSqlPart, nodeOf } from '../../nodes/ValueSourceNode.js'
+import { asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import {
@@ -41,7 +41,7 @@ import { isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
 import { zonedDateTimeText } from '../../values/temporal/plainDateTimeText.js'
 import { arithmeticOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
-import type { SqlPart } from '../../nodes/queryPart.js'
+import { SqlPart } from '../../nodes/queryPart.js'
 import { impl } from '../../nodes/impl.js'
 import type { SqlOperation1BaseNode } from '../../nodes/operations.js'
 import { ConstNode } from '../../nodes/constants.js'
@@ -199,8 +199,8 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         let right: string
         if (this._isConcatOfOneOperand(value)) {
             right = this._appendConcatNullCheck(context, value.receiver, value.value, this._concatChainDropsValue(value))
-        } else if (this._canBeNullWhenTheQueryRuns(value)) {
-            right = this._isNull(context, expectSqlPart(value))
+        } else if (value instanceof SqlPart && this._canBeNullWhenTheQueryRuns(value)) {
+            right = this._isNull(context, value)
         } else {
             right = ''
         }
@@ -377,11 +377,11 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
             return this._asNullValue(context, typeClass)
         }
         let nullCheck = ''
-        if (this._canBeNullWhenTheQueryRuns(value)) {
-            nullCheck = this._isNull(context, expectSqlPart(value))
+        if (value instanceof SqlPart && this._canBeNullWhenTheQueryRuns(value)) {
+            nullCheck = this._isNull(context, value)
         }
-        if (this._canBeNullWhenTheQueryRuns(value2)) {
-            const check = this._isNull(context, expectSqlPart(value2))
+        if (value2 instanceof SqlPart && this._canBeNullWhenTheQueryRuns(value2)) {
+            const check = this._isNull(context, value2)
             nullCheck = nullCheck ? nullCheck + ' or ' + check : check
         }
         const sql = super._replaceAllOrEmptyFind(context, valueSource, value, value2, typeClass, insensitive)
@@ -1314,7 +1314,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
      */
     protected override _zonedDurationParts(context: SqlBuildContext, value: unknown, sign: 1 | -1): ZonedDurationPartsSql | undefined {
         if (!(value instanceof ValueSourceNode)) {
-            const parts = this._constantDurationParts(value, registeredDataType('zonedDateTime'), 'timestamp', sign)!
+            const parts = this._constantDurationParts(value, registeredDataType('zonedDateTime'), 'timestamp', sign)
             if (isZeroDuration(parts)) {
                 return undefined
             }
@@ -1436,15 +1436,14 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         const zone = this._isComputedZonedOperand(value) ? 'tsq_z.z' : this._zonedTimeZoneSql(context, value)
         return this._zonedComputedOnce(context, this._oracleInstantOfWall(wall, zone, value2 as ZonedDisambiguation, undefined), undefined, 'w', value, 'z')
     }
-    override _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
+    override _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string {
         const interpretation = value2 as ZonedInterpretation
         if (interpretation.offset === 'use' || interpretation.offset === 'reject') {
             // The wall clock with the offset, without a disambiguation
             return super._zonedOfWallClockIn(context, valueSource, value, value2, typeClass)
         }
-        const operand = expectSqlPart(value)
-        const zoned = this._zonedOperandSql(context, operand, 'x')
-        const zone = this._zonedZoneOf(context, operand, zoned)
+        const zoned = this._zonedOperandSql(context, value, 'x')
+        const zone = this._zonedZoneOf(context, value, zoned)
         const wall = this._zonedWallClockOfPlain(this._appendSql(valueSource, context, false))
         let offset: string | undefined
         if (interpretation.offset === 'prefer') {
@@ -1541,11 +1540,11 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
      * with the function of the library tsq_zoned_until: the days of the calendar in their zone, which must be the same,
      * with the length each day has there (23 or 25 hours where the zone changes its offset), rounded as Temporal rounds
      */
-    override _zonedUntil(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
-        return this._oracleZonedDifference(context, valueSource, expectSqlPart(value), value2, false)
+    override _zonedUntil(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, _typeClass: DataTypeClass): string {
+        return this._oracleZonedDifference(context, valueSource, value, value2, false)
     }
-    override _zonedSince(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
-        return this._oracleZonedDifference(context, valueSource, expectSqlPart(value), value2, true)
+    override _zonedSince(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, _typeClass: DataTypeClass): string {
+        return this._oracleZonedDifference(context, valueSource, value, value2, true)
     }
     private _oracleZonedDifference(context: SqlBuildContext, valueSource: SqlPart, other: SqlPart, options: unknown, since: boolean): string {
         const difference = plainTemporalDifferenceOf(options, 'timestamp', since, 'hour')
@@ -1674,16 +1673,16 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
      */
     protected override _appendWithDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass, sign: 1 | -1): string {
         const fields = this._temporalFieldsOfDurationOperation(typeClass)
-        const constant = this._constantDurationParts(value, typeClass, fields, sign)
-        if (constant && isZeroDuration(constant)) {
-            return this._appendSql(valueSource, context, false)
-        }
         let months: string | undefined
         let days: string | undefined
         // The seconds with their fraction
         let seconds: string | undefined
         const negative = sign < 0 ? '-' : ''
-        if (constant) {
+        if (!(value instanceof ValueSourceNode)) {
+            const constant = this._constantDurationParts(value, typeClass, fields, sign)
+            if (isZeroDuration(constant)) {
+                return this._appendSql(valueSource, context, false)
+            }
             const int = registeredDataType('int')
             months = constant.months === 0 ? undefined : this._appendValue(constant.months, context, int, false)
             days = constant.days === 0 ? undefined : this._appendValue(constant.days, context, int, false)
@@ -1694,7 +1693,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
                 }
             }
         } else {
-            const duration = expectSqlPart(value)
+            const duration = value
             if (durationFieldsOf(duration)) {
                 const hasSeconds = this._durationHasPart(duration, 'S')
                 if (fields !== 'time') {
@@ -1763,7 +1762,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         if (fields === 'time') {
             // The seconds of the day, with their fraction, plus the ones of the duration, modulo a day
             const secondsOfTheDay = this._nanosecondsSinceMidnight(context, valueSource) + ' / 1000000000'
-            const ofTheDay = constant
+            const ofTheDay = !(value instanceof ValueSourceNode)
                 ? // Less than a day, either way
                   'mod(' + secondsOfTheDay + ' + ' + seconds + ' + 86400, 86400)'
                 : 'mod(mod(' + secondsOfTheDay + ' + ' + seconds + ', 86400) + 86400, 86400)'

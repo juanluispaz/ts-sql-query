@@ -446,15 +446,7 @@ export interface SqlFunction2 {
     // String
     _substr(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
     _substring(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
-    // The duration between two dates, times or dates and times, with the semantics of Temporal's until and since
-    _until(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
     _plainDateTimeToZoned(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
-    // A wall clock (the receiver) in the zone of a zoned date and time, as Temporal interprets it (see ZonedInterpretation)
-    _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
-    // The duration between two zoned dates and times in days or larger units, with the semantics of Temporal
-    _zonedUntil(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
-    _zonedSince(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
-    _since(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
     _durationTotal(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
     _replaceAll(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
     _replaceAllInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
@@ -500,6 +492,18 @@ export interface SqlOperation1 extends SqlComparator1, SqlBoolean1, SqlFunction1
 
 export interface SqlOperation2 extends SqlComparator2, SqlFunction2 {}
 
+/** The functions of two operands whose first one is always a value source, received as its node (SqlOperationOfPart2Node) */
+export interface SqlOperationOfPart2 {
+    // The duration between two dates, times or dates and times, with the semantics of Temporal's until and since
+    _until(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
+    _since(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
+    // The duration between two zoned dates and times in days or larger units, with the semantics of Temporal
+    _zonedUntil(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
+    _zonedSince(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
+    // A wall clock (the receiver) in the zone of a zoned date and time, as Temporal interprets it (see ZonedInterpretation)
+    _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
+}
+
 export interface SqlOperation
     extends
         SqlOperationStatic0,
@@ -507,6 +511,7 @@ export interface SqlOperation
         SqlOperation0,
         SqlOperation1,
         SqlOperation2,
+        SqlOperationOfPart2,
         SqlSequenceOperation,
         SqlFragmentOperation,
         AggregateFunctions0,

@@ -16,9 +16,9 @@ import { postgreSqlParamType } from '../../queryRunners/postgreSql/postgreSqlPar
 import { isPostgreSqlReservedWord } from './postgreSqlReservedWords.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
 import { asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
-import { asNodeValueSource, type ReceiverNode, ValueSourceNode, expectSqlPart, nodeOf } from '../../nodes/ValueSourceNode.js'
+import { asNodeValueSource, type ReceiverNode, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import { isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
-import { NoopNode, type SqlOperation1BaseNode, type SqlOperation2BaseNode } from '../../nodes/operations.js'
+import { NoopNode, type SqlOperation1BaseNode, type SqlOperation2BaseNode, SqlOperationOfPart2Node } from '../../nodes/operations.js'
 import { typedConstOf, ConstNode } from '../../nodes/constants.js'
 import { isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
 import { zonedDateTimeText } from '../../values/temporal/plainDateTimeText.js'
@@ -30,7 +30,7 @@ import { classOf } from '../../nodes/adaptedTypeClass.js'
 import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { arithmeticOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
-import type { SqlPart } from '../../nodes/queryPart.js'
+import { SqlPart } from '../../nodes/queryPart.js'
 import { impl } from '../../nodes/impl.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import type { database } from '../../vocabulary/marks.js'
@@ -607,15 +607,14 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
                 }
                 break
             }
+            if (node instanceof SqlOperationOfPart2Node && node.operation === '_zonedOfWallClockIn') {
+                node = node.value
+                continue
+            }
             switch (node.operationName()) {
                 case '_instantToZoned':
                 case '_plainDateTimeToZoned':
                     return this._zonedTimeZoneSql(context, (node as SqlOperation1BaseNode | SqlOperation2BaseNode).value)
-                case '_zonedOfWallClockIn': {
-                    const value = (node as SqlOperation2BaseNode).value
-                    node = value instanceof ValueSourceNode ? value : undefined
-                    continue
-                }
                 case '_zonedAddDuration':
                 case '_zonedSubtractDuration':
                 case '_zonedAddDurationRejecting':
@@ -649,7 +648,10 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             const id = new (temporalFor('zonedDateTime').ZonedDateTime)(0n, zone).timeZoneId
             return (id.startsWith('+') || id.startsWith('-') ? "interval '" : "'") + id.replaceAll("'", "''") + "'"
         }
-        return this._appendSqlParenthesis(expectSqlPart(value), context, false)
+        if (value instanceof SqlPart) {
+            return this._appendSqlParenthesis(value, context, false)
+        }
+        return this._appendValue(zone, context, registeredDataType('string'), false)
     }
     /** The text of a zone (see _zonedTimeZoneSql): its name, its offset, or the string of the query */
     private _pgZoneText(zone: string): string {
@@ -896,15 +898,14 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         const zone = this._isComputedZonedOperand(value) ? 'tsq_z.z' : this._zonedTimeZoneSql(context, value)
         return this._zonedComputedOnce(context, this._pgInstantOfWall(wall, zone, value2 as ZonedDisambiguation, undefined), undefined, 'w', value, 'z')
     }
-    override _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
+    override _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string {
         const interpretation = value2 as ZonedInterpretation
         if (interpretation.offset === 'use' || interpretation.offset === 'reject') {
             // The wall clock with the offset, without a disambiguation
             return super._zonedOfWallClockIn(context, valueSource, value, value2, typeClass)
         }
-        const operand = expectSqlPart(value)
-        const zoned = this._zonedOperandSql(context, operand, 'x')
-        const zone = this._pgZoneOf(context, operand)
+        const zoned = this._zonedOperandSql(context, value, 'x')
+        const zone = this._pgZoneOf(context, value)
         const wall = this._appendSqlParenthesis(valueSource, context, false)
         let offset: string | undefined
         if (interpretation.offset === 'prefer') {
@@ -1044,7 +1045,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     protected override _zonedDurationParts(context: SqlBuildContext, value: unknown, sign: 1 | -1): ZonedDurationPartsSql | undefined {
         const int = registeredDataType('int')
         if (!(value instanceof ValueSourceNode)) {
-            const parts = this._constantDurationParts(value, registeredDataType('zonedDateTime'), 'timestamp', sign)!
+            const parts = this._constantDurationParts(value, registeredDataType('zonedDateTime'), 'timestamp', sign)
             if (isZeroDuration(parts)) {
                 return undefined
             }
@@ -1242,11 +1243,11 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * The duration from one zoned date and time to another in days or larger units, as Temporal's `until` (or `since`),
      * with the function of the library tsq_zoned_until, which receives the instant and the zone of each one
      */
-    override _zonedUntil(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
-        return this._pgZonedDifference(context, valueSource, expectSqlPart(value), value2, false)
+    override _zonedUntil(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, _typeClass: DataTypeClass): string {
+        return this._pgZonedDifference(context, valueSource, value, value2, false)
     }
-    override _zonedSince(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
-        return this._pgZonedDifference(context, valueSource, expectSqlPart(value), value2, true)
+    override _zonedSince(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, _typeClass: DataTypeClass): string {
+        return this._pgZonedDifference(context, valueSource, value, value2, true)
     }
     private _pgZonedDifference(context: SqlBuildContext, valueSource: SqlPart, other: SqlPart, options: unknown, since: boolean): string {
         const difference = plainTemporalDifferenceOf(options, 'timestamp', since, 'hour')

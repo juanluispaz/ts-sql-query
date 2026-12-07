@@ -1,5 +1,14 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SqlOperation, SqlOperation1, SqlOperation2, SqlFunction0, SqlComparator0, SqlBoolean0 } from '../sqlBuilders/SqlBuilder.js'
+import type {
+    SqlBuilder,
+    SqlOperation,
+    SqlOperation1,
+    SqlOperation2,
+    SqlOperationOfPart2,
+    SqlFunction0,
+    SqlComparator0,
+    SqlBoolean0,
+} from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, WithViewLike } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
@@ -339,32 +348,15 @@ export function newSqlOperationInValueSource(
 }
 
 /** What a function of the receiver with two operands is and reaches, applied always or only when the operands have a value */
-export abstract class SqlOperation2BaseNode extends ReceiverNode {
-    readonly operation: keyof SqlOperation2
-    readonly value: unknown
-    readonly value2: unknown
+/** A node of a receiver and two operands: it reaches what its receiver and the parts of its operands reach */
+abstract class TwoOperandsNode extends ReceiverNode {
     readonly valuePart: QueryPart | undefined
     readonly value2Part: QueryPart | undefined
 
-    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: keyof SqlOperation2, value: unknown, value2: unknown) {
+    constructor(optionalType: OptionalType, receiver: NodeValueSource, valuePart: QueryPart | undefined, value2Part: QueryPart | undefined) {
         super(optionalType, receiver)
-        this.operation = operation
-        this.value = operandOf(value)
-        this.value2 = operandOf(value2)
-        this.valuePart = this.value instanceof QueryPart ? this.value : undefined
-        this.value2Part = this.value2 instanceof QueryPart ? this.value2 : undefined
-    }
-    toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[this.operation](
-            context,
-            sqlBuilder._typedOperand(this.receiver, this.operation, this.value, this.value2),
-            this.value,
-            this.value2,
-            argumentClassOf(this, this.receiver.valueSource, this.operation),
-        )
-    }
-    override operationName(): keyof SqlOperation {
-        return this.operation
+        this.valuePart = valuePart
+        this.value2Part = value2Part
     }
     override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         this.receiver.addWiths(discovery, withs)
@@ -403,6 +395,33 @@ export abstract class SqlOperation2BaseNode extends ReceiverNode {
     }
 }
 
+export abstract class SqlOperation2BaseNode extends TwoOperandsNode {
+    readonly operation: keyof SqlOperation2
+    readonly value: unknown
+    readonly value2: unknown
+
+    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: keyof SqlOperation2, value: unknown, value2: unknown) {
+        const operand = operandOf(value)
+        const operand2 = operandOf(value2)
+        super(optionalType, receiver, operand instanceof QueryPart ? operand : undefined, operand2 instanceof QueryPart ? operand2 : undefined)
+        this.operation = operation
+        this.value = operand
+        this.value2 = operand2
+    }
+    toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        return sqlBuilder[this.operation](
+            context,
+            sqlBuilder._typedOperand(this.receiver, this.operation, this.value, this.value2),
+            this.value,
+            this.value2,
+            argumentClassOf(this, this.receiver.valueSource, this.operation),
+        )
+    }
+    override operationName(): keyof SqlOperation {
+        return this.operation
+    }
+}
+
 /** A function of the receiver with two operands (between, substr, replaceAll, ...) */
 export class SqlOperation2Node extends SqlOperation2BaseNode {}
 
@@ -417,6 +436,49 @@ export function newSqlOperation2ValueSource(
     optionalType: OptionalType,
 ): SqlOperation2ValueSource {
     return newValueSource(typeClass, new SqlOperation2Node(optionalType, valueSource as NodeValueSource, operation, value, value2))
+}
+
+/**
+ * A function of the receiver with two operands whose first one is always a value source (the other value of a
+ * difference, the zoned date and time a wall clock refers to), which the SQL builder receives as its node, and whose
+ * second one is an option
+ */
+export class SqlOperationOfPart2Node extends TwoOperandsNode {
+    readonly operation: keyof SqlOperationOfPart2
+    readonly value: ValueSourceNode
+    readonly value2: unknown
+
+    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: keyof SqlOperationOfPart2, value: NodeValueSource, value2: unknown) {
+        const operand = value[impl]
+        const operand2 = operandOf(value2)
+        super(optionalType, receiver, operand, operand2 instanceof QueryPart ? operand2 : undefined)
+        this.operation = operation
+        this.value = operand
+        this.value2 = operand2
+    }
+    toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        return sqlBuilder[this.operation](
+            context,
+            sqlBuilder._typedOperand(this.receiver, this.operation, this.value, this.value2),
+            this.value,
+            this.value2,
+            argumentClassOf(this, this.receiver.valueSource, this.operation),
+        )
+    }
+    override operationName(): keyof SqlOperation {
+        return this.operation
+    }
+}
+
+export function newSqlOperationOfPart2ValueSource(
+    operation: keyof SqlOperationOfPart2,
+    valueSource: AnyType | NodeValueSource,
+    value: AnyType | AnyValueSource | NodeValueSource,
+    value2: unknown,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): ValueSourceOf<SqlOperationOfPart2Node> {
+    return newValueSource(typeClass, new SqlOperationOfPart2Node(optionalType, asNodeValueSource(valueSource), operation, asNodeValueSource(value), value2))
 }
 
 /** The SQL of the receiver as it is, with another optionality or class */

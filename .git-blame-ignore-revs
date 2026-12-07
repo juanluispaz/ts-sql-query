@@ -1,0 +1,29 @@
+# Commits of format only (bun run fmt, oxfmt): git blame skips them with
+# git config blame.ignoreRevsFile .git-blame-ignore-revs (GitHub reads this file by itself)
+
+# Format src/ with oxfmt
+2591136ff7f45aaff67d8ed2ac8aee9855421fef
+
+# Format test/lib, test/bench, test/templates and scripts with oxfmt
+67e89d027af1529ed7cccdb566cf21f05a764b9b
+
+# Format test/runners and test/environments with oxfmt
+453174ac4d0cf0529ae5a273342d953d24470f2c
+
+# Format test/db/postgres with oxfmt
+47fc426468ad5267a40a8c8d071e8183a9461e89
+
+# Format test/db/mysql with oxfmt
+6da8128a3d24b07a967ab2584f00d5aa2300a75a
+
+# Format test/db/mariadb with oxfmt
+2c626bbcc22e7f95628c5494ee4c6269614e514f
+
+# Format test/db/oracle with oxfmt
+1a185df9ac4c5c9cd098d93ff67f02a109ea2380
+
+# Format test/db/sqlserver with oxfmt
+685e99aa4587c03c3a80013c478edbb01baba04d
+
+# Format test/db/sqlite with oxfmt
+c297be9557194da662ad7d3a84704c28ea130d35

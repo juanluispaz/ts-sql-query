@@ -8,7 +8,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:cte-subqueries/subquery-and-dynamic-order-by', async () => {
         // Section "Subquery in a condition" — uses
@@ -23,30 +25,38 @@ describe(ctx.label, () => {
         // doc-start
         const orderBy = 'projectName asc nulls first, projectSlug'
 
-        const projectsInAcme = await connection.selectFrom(tProject)
-            .where(tProject.organizationId.in(
-                connection.selectFrom(tOrganization)
-                    .where(tOrganization.name.contains('Acme'))
-                    .selectOneColumn(tOrganization.id),
-            )).select({
-                projectId:   tProject.id,
+        const projectsInAcme = await connection
+            .selectFrom(tProject)
+            .where(
+                tProject.organizationId.in(connection.selectFrom(tOrganization).where(tOrganization.name.contains('Acme')).selectOneColumn(tOrganization.id)),
+            )
+            .select({
+                projectId: tProject.id,
                 projectName: tProject.name,
                 projectSlug: tProject.slug,
-            }).orderByFromString(orderBy)
+            })
+            .orderByFromString(orderBy)
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "projectId", name as "projectName", slug as "projectSlug" from project where organization_id in (select id as result from organization where name like ('%' || $1 || '%')) order by "projectName" asc nulls first, "projectSlug""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "projectId", name as "projectName", slug as "projectSlug" from project where organization_id in (select id as result from organization where name like ('%' || $1 || '%')) order by "projectName" asc nulls first, "projectSlug""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "Acme",
           ]
         `)
-        assertType<Exact<typeof projectsInAcme, Array<{
-            projectId:   number
-            projectName: string
-            projectSlug: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectsInAcme,
+                Array<{
+                    projectId: number
+                    projectName: string
+                    projectSlug: string
+                }>
+            >
+        >()
         expect(projectsInAcme.length).toBeGreaterThan(0)
     })
 
@@ -61,27 +71,30 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const projectsWithIssues = await connection.selectFrom(tProject)
-            .where(connection.exists(
-                connection.subSelectUsing(tProject)
-                    .from(tIssue)
-                    .where(tIssue.projectId.equals(tProject.id))
-                    .selectOneColumn(tIssue.id),
-            ))
+        const projectsWithIssues = await connection
+            .selectFrom(tProject)
+            .where(connection.exists(connection.subSelectUsing(tProject).from(tIssue).where(tIssue.projectId.equals(tProject.id)).selectOneColumn(tIssue.id)))
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
             })
             .orderBy('id')
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from project where exists(select id as result from issue where project_id = project.id) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name from project where exists(select id as result from issue where project_id = project.id) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof projectsWithIssues, Array<{
-            id:   number
-            name: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectsWithIssues,
+                Array<{
+                    id: number
+                    name: string
+                }>
+            >
+        >()
         expect(projectsWithIssues).toEqual(expected)
     })
 
@@ -100,7 +113,8 @@ describe(ctx.label, () => {
         // doc-start
         const otherIssue = tIssue.as('otherIssue')
 
-        const issuesWithOthersOfTheProject = await connection.selectFrom(tIssue)
+        const issuesWithOthersOfTheProject = await connection
+            .selectFrom(tIssue)
             .select({
                 id: tIssue.id,
                 otherIssuesOfTheProject: connection
@@ -115,12 +129,19 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select count(*) as result from issue as otherIssue where otherIssue.project_id = issue.project_id and otherIssue.id <> issue.id) as "otherIssuesOfTheProject" from issue order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (select count(*) as result from issue as otherIssue where otherIssue.project_id = issue.project_id and otherIssue.id <> issue.id) as "otherIssuesOfTheProject" from issue order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof issuesWithOthersOfTheProject, Array<{
-            id:                      number
-            otherIssuesOfTheProject: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof issuesWithOthersOfTheProject,
+                Array<{
+                    id: number
+                    otherIssuesOfTheProject: number
+                }>
+            >
+        >()
         expect(issuesWithOthersOfTheProject).toEqual(expected)
     })
 
@@ -136,22 +157,26 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const acmeOrgId = connection.selectFrom(tOrganization)
+        const acmeOrgId = connection
+            .selectFrom(tOrganization)
             .where(tOrganization.name.equals('Acme Corp'))
             .selectOneColumn(tOrganization.id)
             .forUseAsInlineQueryValue()
 
-        const acmeProjects = await connection.selectFrom(tProject)
+        const acmeProjects = await connection
+            .selectFrom(tProject)
             .where(tProject.organizationId.equals(acmeOrgId))
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
             })
             .orderBy('id')
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from project where organization_id = (select id as result from organization where name = $1) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name from project where organization_id = (select id as result from organization where name = $1) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "Acme Corp",
@@ -167,7 +192,7 @@ describe(ctx.label, () => {
         // `forUseAsInlineQueryValue` exposes the resulting scalar.
         const expected = [
             { id: 1, name: 'Acme Corp', projectCount: 2 },
-            { id: 2, name: 'Globex Ltd',    projectCount: 2 },
+            { id: 2, name: 'Globex Ltd', projectCount: 2 },
         ]
         ctx.mockNext(expected)
         const connection = ctx.conn
@@ -180,28 +205,37 @@ describe(ctx.label, () => {
             .selectCountAll()
             .forUseAsInlineQueryValue()
 
-        const organizationsWithProjectCount = await connection.selectFrom(tOrganization)
+        const organizationsWithProjectCount = await connection
+            .selectFrom(tOrganization)
             .select({
-                id:           tOrganization.id,
-                name:         tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 projectCount: projectCount,
-            }).orderBy('id')
+            })
+            .orderBy('id')
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, (select count(*) as result from project where organization_id = organization.id) as "projectCount" from organization order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name, (select count(*) as result from project where organization_id = organization.id) as "projectCount" from organization order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof organizationsWithProjectCount, Array<{
-            id:           number
-            name:         string
-            projectCount: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof organizationsWithProjectCount,
+                Array<{
+                    id: number
+                    name: string
+                    projectCount: number
+                }>
+            >
+        >()
         expect(organizationsWithProjectCount).toEqual(expected)
     })
 
     test('docs:cte-subqueries/inline-subquery-distinct', async () => {
         ctx.mockNext([
-            { id: 1, name: 'Acme Corp',  projectNames: JSON.stringify(['Marketing site', 'Internal tools']) },
+            { id: 1, name: 'Acme Corp', projectNames: JSON.stringify(['Marketing site', 'Internal tools']) },
             { id: 2, name: 'Globex Ltd', projectNames: JSON.stringify(['Public API', 'Legacy app']) },
         ])
         const connection = ctx.conn
@@ -214,28 +248,36 @@ describe(ctx.label, () => {
             .selectOneColumn(tProject.name)
             .forUseAsInlineAggregatedArrayValue()
 
-        const organizationsWithTheNamesOfTheirProjects = await connection.selectFrom(tOrganization)
+        const organizationsWithTheNamesOfTheirProjects = await connection
+            .selectFrom(tOrganization)
             .select({
-                id:           tOrganization.id,
-                name:         tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 projectNames: namesOfTheProjects,
             })
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, ((select json_agg(a_1_.result) from (select distinct name as result from project where organization_id = organization.id) as a_1_))::text as "projectNames" from organization"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name, ((select json_agg(a_1_.result) from (select distinct name as result from project where organization_id = organization.id) as a_1_))::text as "projectNames" from organization"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof organizationsWithTheNamesOfTheirProjects, Array<{
-            id:           number
-            name:         string
-            projectNames: string[]
-        }>>>()
+        assertType<
+            Exact<
+                typeof organizationsWithTheNamesOfTheirProjects,
+                Array<{
+                    id: number
+                    name: string
+                    projectNames: string[]
+                }>
+            >
+        >()
         // Neither the rows nor the aggregated array have an order by.
         const sorted = organizationsWithTheNamesOfTheirProjects
             .map((row) => ({ ...row, projectNames: [...row.projectNames].sort() }))
             .sort((a, b) => a.id - b.id)
         expect(sorted).toEqual([
-            { id: 1, name: 'Acme Corp',  projectNames: ['Internal tools', 'Marketing site'] },
+            { id: 1, name: 'Acme Corp', projectNames: ['Internal tools', 'Marketing site'] },
             { id: 2, name: 'Globex Ltd', projectNames: ['Legacy app', 'Public API'] },
         ])
     })
@@ -244,43 +286,52 @@ describe(ctx.label, () => {
         // Section "Using a select as a view in another select query (SQL
         // with clause)" — `forUseInQueryAs` returns a view-like
         // representation that emits a top-level WITH clause.
-        const expected = [
-            { acmeOrgId: 1, acmeOrgName: 'Acme Corp', acmeProjectCount: 2 },
-        ]
+        const expected = [{ acmeOrgId: 1, acmeOrgName: 'Acme Corp', acmeProjectCount: 2 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
         // doc-start
-        const projectCountPerOrgWith = connection.selectFrom(tOrganization)
-            .innerJoin(tProject).on(tProject.organizationId.equals(tOrganization.id))
+        const projectCountPerOrgWith = connection
+            .selectFrom(tOrganization)
+            .innerJoin(tProject)
+            .on(tProject.organizationId.equals(tOrganization.id))
             .select({
-                organizationId:   tOrganization.id,
+                organizationId: tOrganization.id,
                 organizationName: tOrganization.name,
-                projectCount:     connection.count(tProject.id),
-            }).groupBy('organizationId', 'organizationName')
+                projectCount: connection.count(tProject.id),
+            })
+            .groupBy('organizationId', 'organizationName')
             .forUseInQueryAs('projectCountPerOrg')
 
-        const acmeOrganizations = await connection.selectFrom(projectCountPerOrgWith)
+        const acmeOrganizations = await connection
+            .selectFrom(projectCountPerOrgWith)
             .where(projectCountPerOrgWith.organizationName.containsInsensitive('Acme'))
             .select({
-                acmeOrgId:        projectCountPerOrgWith.organizationId,
-                acmeOrgName:      projectCountPerOrgWith.organizationName,
+                acmeOrgId: projectCountPerOrgWith.organizationId,
+                acmeOrgName: projectCountPerOrgWith.organizationName,
                 acmeProjectCount: projectCountPerOrgWith.projectCount,
             })
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectCountPerOrg as (select organization.id as organizationId, organization.name as organizationName, count(project.id) as projectCount from organization inner join project on project.organization_id = organization.id group by organization.id, organization.name) select organizationId as "acmeOrgId", organizationName as "acmeOrgName", projectCount as "acmeProjectCount" from projectCountPerOrg where organizationName ilike ('%' || $1 || '%')"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectCountPerOrg as (select organization.id as organizationId, organization.name as organizationName, count(project.id) as projectCount from organization inner join project on project.organization_id = organization.id group by organization.id, organization.name) select organizationId as "acmeOrgId", organizationName as "acmeOrgName", projectCount as "acmeProjectCount" from projectCountPerOrg where organizationName ilike ('%' || $1 || '%')"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "Acme",
           ]
         `)
-        assertType<Exact<typeof acmeOrganizations, Array<{
-            acmeOrgId:        number
-            acmeOrgName:      string
-            acmeProjectCount: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof acmeOrganizations,
+                Array<{
+                    acmeOrgId: number
+                    acmeOrgName: string
+                    acmeProjectCount: number
+                }>
+            >
+        >()
         expect(acmeOrganizations).toEqual(expected)
     })
 
@@ -298,37 +349,47 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const projectWithOrganization = connection.selectFrom(tProject)
-            .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
+        const projectWithOrganization = connection
+            .selectFrom(tProject)
+            .innerJoin(tOrganization)
+            .on(tOrganization.id.equals(tProject.organizationId))
             .select({
                 id: tProject.id,
                 organization: {
-                    id:   tOrganization.id,
+                    id: tOrganization.id,
                     name: tOrganization.name,
                 },
             })
             .forUseInQueryAs('projectWithOrganization')
 
-        const projectsOfAcme = await connection.selectFrom(projectWithOrganization)
+        const projectsOfAcme = await connection
+            .selectFrom(projectWithOrganization)
             .where(projectWithOrganization.organization.name.contains('Acme'))
             .select({
-                id:           projectWithOrganization.id,
+                id: projectWithOrganization.id,
                 organization: projectWithOrganization.organization,
             })
             .orderBy('id')
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectWithOrganization as (select project.id as id, organization.id as "organization.id", organization.name as "organization.name" from project inner join organization on organization.id = project.organization_id) select id as id, "organization.id" as "organization.id", "organization.name" as "organization.name" from projectWithOrganization where "organization.name" like ('%' || $1 || '%') order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectWithOrganization as (select project.id as id, organization.id as "organization.id", organization.name as "organization.name" from project inner join organization on organization.id = project.organization_id) select id as id, "organization.id" as "organization.id", "organization.name" as "organization.name" from projectWithOrganization where "organization.name" like ('%' || $1 || '%') order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "Acme",
           ]
         `)
-        assertType<Exact<typeof projectsOfAcme, Array<{
-            id:           number
-            organization: { id: number; name: string }
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectsOfAcme,
+                Array<{
+                    id: number
+                    organization: { id: number; name: string }
+                }>
+            >
+        >()
         expect(projectsOfAcme).toEqual(expected)
     })
 
@@ -338,43 +399,54 @@ describe(ctx.label, () => {
         const expected = [
             { id: 1, name: 'Marketing site', issueCount: 2 },
             { id: 2, name: 'Internal tools', issueCount: 1 },
-            { id: 3, name: 'Public API',     issueCount: 1 },
-            { id: 4, name: 'Legacy app',     issueCount: 0 },
+            { id: 3, name: 'Public API', issueCount: 1 },
+            { id: 4, name: 'Legacy app', issueCount: 0 },
         ]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
         // doc-start
-        const issueCountPerProject = connection.selectFrom(tIssue)
+        const issueCountPerProject = connection
+            .selectFrom(tIssue)
             .select({
-                projectId:  tIssue.projectId,
+                projectId: tIssue.projectId,
                 issueCount: connection.count(tIssue.id),
-            }).groupBy('projectId')
+            })
+            .groupBy('projectId')
             .forUseInQueryAs('issueCountPerProject')
             .forUseInLeftJoin()
 
-        const projectsWithIssueCount = await connection.selectFrom(tProject)
-            .leftJoin(issueCountPerProject).on(issueCountPerProject.projectId.equals(tProject.id))
+        const projectsWithIssueCount = await connection
+            .selectFrom(tProject)
+            .leftJoin(issueCountPerProject)
+            .on(issueCountPerProject.projectId.equals(tProject.id))
             .select({
-                id:         tProject.id,
-                name:       tProject.name,
+                id: tProject.id,
+                name: tProject.name,
                 issueCount: issueCountPerProject.issueCount.valueWhenNull(0),
             })
             .orderBy('id')
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with issueCountPerProject as (select project_id as projectId, count(id) as issueCount from issue group by project_id) select project.id as id, project.name as name, coalesce(issueCountPerProject.issueCount, $1) as "issueCount" from project left join issueCountPerProject on issueCountPerProject.projectId = project.id order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with issueCountPerProject as (select project_id as projectId, count(id) as issueCount from issue group by project_id) select project.id as id, project.name as name, coalesce(issueCountPerProject.issueCount, $1) as "issueCount" from project left join issueCountPerProject on issueCountPerProject.projectId = project.id order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             0,
           ]
         `)
-        assertType<Exact<typeof projectsWithIssueCount, Array<{
-            id:         number
-            name:       string
-            issueCount: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectsWithIssueCount,
+                Array<{
+                    id: number
+                    name: string
+                    issueCount: number
+                }>
+            >
+        >()
         expect(projectsWithIssueCount).toEqual(expected)
     })
 
@@ -388,33 +460,42 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const projectOfOrganization = connection.selectFrom(tProject)
+        const projectOfOrganization = connection
+            .selectFrom(tProject)
             .select({
-                id:             tProject.id,
+                id: tProject.id,
                 organizationId: tProject.organizationId,
             })
             .forUseInQueryAs('projectOfOrganization')
 
         const otherProjectOfOrganization = projectOfOrganization.as('otherProjectOfOrganization')
 
-        const pairsOfProjects = await connection.selectFrom(projectOfOrganization)
+        const pairsOfProjects = await connection
+            .selectFrom(projectOfOrganization)
             .innerJoin(otherProjectOfOrganization)
-                .on(otherProjectOfOrganization.organizationId.equals(projectOfOrganization.organizationId))
-                .on(otherProjectOfOrganization.id.greaterThan(projectOfOrganization.id))
+            .on(otherProjectOfOrganization.organizationId.equals(projectOfOrganization.organizationId))
+            .on(otherProjectOfOrganization.id.greaterThan(projectOfOrganization.id))
             .select({
-                projectId:      projectOfOrganization.id,
+                projectId: projectOfOrganization.id,
                 otherProjectId: otherProjectOfOrganization.id,
             })
             .orderBy('projectId')
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectOfOrganization as (select id as id, organization_id as organizationId from project) select projectOfOrganization.id as "projectId", otherProjectOfOrganization.id as "otherProjectId" from projectOfOrganization inner join projectOfOrganization as otherProjectOfOrganization on otherProjectOfOrganization.organizationId = projectOfOrganization.organizationId and otherProjectOfOrganization.id > projectOfOrganization.id order by "projectId""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectOfOrganization as (select id as id, organization_id as organizationId from project) select projectOfOrganization.id as "projectId", otherProjectOfOrganization.id as "otherProjectId" from projectOfOrganization inner join projectOfOrganization as otherProjectOfOrganization on otherProjectOfOrganization.organizationId = projectOfOrganization.organizationId and otherProjectOfOrganization.id > projectOfOrganization.id order by "projectId""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof pairsOfProjects, Array<{
-            projectId:      number
-            otherProjectId: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof pairsOfProjects,
+                Array<{
+                    projectId: number
+                    otherProjectId: number
+                }>
+            >
+        >()
         expect(pairsOfProjects).toEqual(expected)
     })
 
@@ -425,21 +506,25 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const projectCountPerOrganization = connection.selectFrom(tProject)
+        const projectCountPerOrganization = connection
+            .selectFrom(tProject)
             .select({
                 organizationId: tProject.organizationId,
-                projectCount:   connection.count(tProject.id),
-            }).groupBy('organizationId')
+                projectCount: connection.count(tProject.id),
+            })
+            .groupBy('organizationId')
             .forUseInQueryAs('projectCountPerOrganization')
 
-        const bigOrganization = connection.selectFrom(projectCountPerOrganization)
+        const bigOrganization = connection
+            .selectFrom(projectCountPerOrganization)
             .where(projectCountPerOrganization.projectCount.greaterOrEqual(2))
             .select({
                 organizationId: projectCountPerOrganization.organizationId,
             })
             .forUseInQueryAs('bigOrganization')
 
-        const bigOrganizations = await connection.selectFrom(bigOrganization)
+        const bigOrganizations = await connection
+            .selectFrom(bigOrganization)
             .select({
                 organizationId: bigOrganization.organizationId,
             })
@@ -447,7 +532,9 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectCountPerOrganization as (select organization_id as organizationId, count(id) as projectCount from project group by organization_id), bigOrganization as (select organizationId as organizationId from projectCountPerOrganization where projectCount >= $1) select organizationId as "organizationId" from bigOrganization order by "organizationId""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectCountPerOrganization as (select organization_id as organizationId, count(id) as projectCount from project group by organization_id), bigOrganization as (select organizationId as organizationId from projectCountPerOrganization where projectCount >= $1) select organizationId as "organizationId" from bigOrganization order by "organizationId""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,

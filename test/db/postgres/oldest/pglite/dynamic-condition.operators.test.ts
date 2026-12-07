@@ -26,29 +26,32 @@ import { ctx } from './setup.js'
 // only spells out the property it cares about. The keys match the
 // `select` projection passed to `dynamicConditionFor`.
 type IssueFilter = DynamicCondition<{
-    id:       'int',
-    title:    'string',
-    body:     'string',
-    status:   'string',
-    priority: 'int',
+    id: 'int'
+    title: 'string'
+    body: 'string'
+    status: 'string'
+    priority: 'int'
 }>
 
 const selectFields = {
-    id:       tIssue.id,
-    title:    tIssue.title,
-    body:     tIssue.body,
-    status:   tIssue.status,
+    id: tIssue.id,
+    title: tIssue.title,
+    body: tIssue.body,
+    status: tIssue.status,
     priority: tIssue.priority,
 }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     async function run(filter: IssueFilter) {
         ctx.mockNext([])
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(ctx.conn.dynamicConditionFor(selectFields).withValues(filter))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -58,9 +61,9 @@ describe(ctx.label, () => {
 
     test('equals-and-not-equals-and-lt-gt', async () => {
         await run({
-            id:       { equals: 1 },
+            id: { equals: 1 },
             priority: { greaterThan: 1, lessThan: 5 },
-            status:   { notEquals: 'closed' },
+            status: { notEquals: 'closed' },
         })
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where id = $1 and priority > $2 and priority < $3 and status <> $4 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -89,7 +92,7 @@ describe(ctx.label, () => {
     test('in-and-not-in', async () => {
         await run({
             status: { in: ['open', 'in_progress'] },
-            id:     { notIn: [99, 100] },
+            id: { notIn: [99, 100] },
         })
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where status in ($1, $2) and id not in ($3, $4) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -141,7 +144,9 @@ describe(ctx.label, () => {
         await run({
             title: { startsWith: 'Re', endsWith: 'me', contains: 'esi' },
         })
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where title like ($1 || '%') and title like ('%' || $2) and title like ('%' || $3 || '%') order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where title like ($1 || '%') and title like ('%' || $2) and title like ('%' || $3 || '%') order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "Re",
@@ -155,11 +160,13 @@ describe(ctx.label, () => {
         await run({
             title: {
                 notStartsWith: 'Re',
-                notEndsWith:   'me',
-                notContains:   'esi',
+                notEndsWith: 'me',
+                notContains: 'esi',
             },
         })
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where title not like ($1 || '%') and title not like ('%' || $2) and title not like ('%' || $3 || '%') order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where title not like ($1 || '%') and title not like ('%' || $2) and title not like ('%' || $3 || '%') order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "Re",
@@ -196,9 +203,9 @@ describe(ctx.label, () => {
         // silently no-ops when the value is no value. With every
         // value here null/undefined, the WHERE clause comes out empty.
         const maybeId: number | null = null
-        const maybeP:  number | undefined = undefined
+        const maybeP: number | undefined = undefined
         const filter: IssueFilter = {
-            id:       { equalsIfValue: maybeId },
+            id: { equalsIfValue: maybeId },
             priority: { greaterThanIfValue: maybeP },
         }
         await run(filter)
@@ -210,15 +217,11 @@ describe(ctx.label, () => {
         // The boolean conjunctions are first-class filter keys. The
         // `not` key negates the inner filter result.
         await run({
-            and: [
-                { status: { equals: 'open' } },
-                { or: [
-                    { priority: { greaterThan: 5 } },
-                    { not: { title: { contains: 'draft' } } },
-                ] },
-            ],
+            and: [{ status: { equals: 'open' } }, { or: [{ priority: { greaterThan: 5 } }, { not: { title: { contains: 'draft' } } }] }],
         })
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where status = $1 and (priority > $2 or not (title like ('%' || $3 || '%'))) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where status = $1 and (priority > $2 or not (title like ('%' || $3 || '%'))) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",

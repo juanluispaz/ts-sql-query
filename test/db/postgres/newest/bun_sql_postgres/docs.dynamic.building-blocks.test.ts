@@ -9,7 +9,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:building-blocks/a-condition-that-may-not-apply', async () => {
         const expected = [
@@ -24,7 +26,8 @@ describe(ctx.label, () => {
         // doc-start
         const title: string | null = null
 
-        const issues = await connection.selectFrom(tIssue)
+        const issues = await connection
+            .selectFrom(tIssue)
             .where(tIssue.title.containsIfValue(title))
             .select({
                 id: tIssue.id,
@@ -36,7 +39,7 @@ describe(ctx.label, () => {
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof issues, Array<{ id: number, title: string }>>>()
+        assertType<Exact<typeof issues, Array<{ id: number; title: string }>>>()
         expect(issues).toEqual(expected)
     })
 
@@ -49,9 +52,10 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const request: { title?: string, order?: string, limit?: number, offset?: number } = { title: 'e', order: 'title desc', limit: 2 }
+        const request: { title?: string; order?: string; limit?: number; offset?: number } = { title: 'e', order: 'title desc', limit: 2 }
 
-        const issues = await connection.selectFrom(tIssue)
+        const issues = await connection
+            .selectFrom(tIssue)
             .where(tIssue.title.containsIfValue(request.title))
             .select({
                 id: tIssue.id,
@@ -63,14 +67,16 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue where title like ('%' || $1 || '%') order by title desc limit $2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, title as title from issue where title like ('%' || $1 || '%') order by title desc limit $2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "e",
             2,
           ]
         `)
-        assertType<Exact<typeof issues, Array<{ id: number, title: string }>>>()
+        assertType<Exact<typeof issues, Array<{ id: number; title: string }>>>()
         expect(issues).toEqual(expected)
     })
 
@@ -90,13 +96,11 @@ describe(ctx.label, () => {
 
         const projectOfTheUser = 1
         const filter: DynamicCondition<typeof filterableFields> = {
-            or: [
-                { title: { startsWithInsensitive: 'Update' } },
-                { body: { containsInsensitive: 'tokens' } },
-            ],
+            or: [{ title: { startsWithInsensitive: 'Update' } }, { body: { containsInsensitive: 'tokens' } }],
         }
 
-        const issues = await connection.selectFrom(tIssue)
+        const issues = await connection
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(projectOfTheUser))
             .where(connection.dynamicConditionFor(filterableFields).withValues(filter))
             .select({
@@ -107,7 +111,9 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue where project_id = $1 and (title ilike ($2 || '%') or body ilike ('%' || $3 || '%')) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, title as title from issue where project_id = $1 and (title ilike ($2 || '%') or body ilike ('%' || $3 || '%')) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -115,7 +121,7 @@ describe(ctx.label, () => {
             "tokens",
           ]
         `)
-        assertType<Exact<typeof issues, Array<{ id: number, title: string }>>>()
+        assertType<Exact<typeof issues, Array<{ id: number; title: string }>>>()
         expect(issues).toEqual(expected)
     })
 
@@ -132,8 +138,10 @@ describe(ctx.label, () => {
             projectName: tProject.name,
         }
 
-        const issues = await connection.selectFrom(tIssue)
-            .optionalJoin(tProject).on(tProject.id.equals(tIssue.projectId))
+        const issues = await connection
+            .selectFrom(tIssue)
+            .optionalJoin(tProject)
+            .on(tProject.id.equals(tIssue.projectId))
             .where(tIssue.id.equals(2))
             .select(dynamicPickPaths(availableFields, ['title'], ['id']))
             .executeSelectMany()
@@ -161,14 +169,18 @@ describe(ctx.label, () => {
             projectName: tProject.name,
         }
 
-        const issues = await connection.selectFrom(tIssue)
-            .optionalJoin(tProject).on(tProject.id.equals(tIssue.projectId))
+        const issues = await connection
+            .selectFrom(tIssue)
+            .optionalJoin(tProject)
+            .on(tProject.id.equals(tIssue.projectId))
             .where(tIssue.id.equals(2))
             .select(dynamicPickPaths(availableFields, ['projectName'], ['id']))
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, project.name as "projectName" from issue join project on project.id = issue.project_id where issue.id = $1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id, project.name as "projectName" from issue join project on project.id = issue.project_id where issue.id = $1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -193,9 +205,15 @@ describe(ctx.label, () => {
         type IssueFields = DynamicPickPaths<typeof availableFields, 'id'>
         type IssueFilter = DynamicCondition<typeof availableFields>
 
-        async function getIssues<FIELDS extends IssueFields>(fields: FIELDS[], filter: IssueFilter, order?: string): Promise<PickValuesPath<typeof availableFields, FIELDS | 'id'>[]> {
-            const issues = await connection.selectFrom(tIssue)
-                .optionalJoin(tProject).on(tProject.id.equals(tIssue.projectId))
+        async function getIssues<FIELDS extends IssueFields>(
+            fields: FIELDS[],
+            filter: IssueFilter,
+            order?: string,
+        ): Promise<PickValuesPath<typeof availableFields, FIELDS | 'id'>[]> {
+            const issues = await connection
+                .selectFrom(tIssue)
+                .optionalJoin(tProject)
+                .on(tProject.id.equals(tIssue.projectId))
                 .where(connection.dynamicConditionFor(availableFields).withValues(filter))
                 .select(dynamicPickPaths(availableFields, fields, ['id']))
                 .orderByFromStringIfValue(order)
@@ -213,7 +231,7 @@ describe(ctx.label, () => {
             "Redesign",
           ]
         `)
-        assertType<Exact<typeof issues, Array<{ id: number, title: string }>>>()
+        assertType<Exact<typeof issues, Array<{ id: number; title: string }>>>()
         expect(issues).toEqual(expected)
     })
 
@@ -227,9 +245,10 @@ describe(ctx.label, () => {
             const newTitle: string | null | undefined = 'Update hero copy (revised)'
             const newCreatedAt: Date | null | undefined = undefined
 
-            const updatedRows = await connection.update(tIssue)
+            const updatedRows = await connection
+                .update(tIssue)
                 .setIfValue({
-                    title:     newTitle,    // set
+                    title: newTitle, // set
                     createdAt: newCreatedAt, // skipped: undefined
                 })
                 .where(tIssue.id.equals(1))

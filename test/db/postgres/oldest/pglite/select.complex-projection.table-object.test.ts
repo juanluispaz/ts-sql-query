@@ -15,7 +15,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('select-whole-table-object-as-root-projection', async () => {
         const expected = [
@@ -23,19 +25,23 @@ describe(ctx.label, () => {
             { id: 2, name: 'Globex Ltd', plan: 'free', verified: false, createdAt: new Date(Date.UTC(2023, 8, 20, 14, 30, 0)) },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tOrganization)
-            .select(tOrganization)
-            .orderBy('id')
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, plan as plan, (verified = 'Y') as verified, created_at as "createdAt" from organization order by id"`)
+        const rows = await ctx.conn.selectFrom(tOrganization).select(tOrganization).orderBy('id').executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name, plan as plan, (verified = 'Y') as verified, created_at as "createdAt" from organization order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof rows, Array<{
-            id:        number
-            name:      string
-            plan:      string
-            verified:  boolean
-            createdAt: Date
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    name: string
+                    plan: string
+                    verified: boolean
+                    createdAt: Date
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -47,26 +53,35 @@ describe(ctx.label, () => {
             { projectId: 3, organization: globex },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
-            .join(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .join(tOrganization)
+            .on(tOrganization.id.equals(tProject.organizationId))
             .where(tProject.id.in([1, 3]))
             .select({
-                projectId:    tProject.id,
+                projectId: tProject.id,
                 organization: tOrganization,
             })
             .orderBy('projectId')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as "projectId", organization.id as "organization.id", organization.name as "organization.name", organization.plan as "organization.plan", (organization.verified = 'Y') as "organization.verified", organization.created_at as "organization.createdAt" from project join organization on organization.id = project.organization_id where project.id in ($1, $2) order by "projectId""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as "projectId", organization.id as "organization.id", organization.name as "organization.name", organization.plan as "organization.plan", (organization.verified = 'Y') as "organization.verified", organization.created_at as "organization.createdAt" from project join organization on organization.id = project.organization_id where project.id in ($1, $2) order by "projectId""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
             3,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            projectId:    number
-            organization: { id: number; name: string; plan: string; verified: boolean; createdAt: Date }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    projectId: number
+                    organization: { id: number; name: string; plan: string; verified: boolean; createdAt: Date }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -76,17 +91,12 @@ describe(ctx.label, () => {
         // join is optional, so it is kept only because the table object is
         // projected.
         const acme = { id: 1, name: 'Acme Corp', plan: 'pro', verified: true, createdAt: new Date(Date.UTC(2023, 5, 15, 8, 0, 0)) }
-        const expected = [
-            { projectId: 1, proOrganization: acme },
-            { projectId: 2, proOrganization: acme },
-            { projectId: 3 },
-            { projectId: 4 },
-        ]
+        const expected = [{ projectId: 1, proOrganization: acme }, { projectId: 2, proOrganization: acme }, { projectId: 3 }, { projectId: 4 }]
         const missingOrganization = {
-            'proOrganization.id':        null,
-            'proOrganization.name':      null,
-            'proOrganization.plan':      null,
-            'proOrganization.verified':  null,
+            'proOrganization.id': null,
+            'proOrganization.name': null,
+            'proOrganization.plan': null,
+            'proOrganization.verified': null,
             'proOrganization.createdAt': null,
         }
         ctx.mockNext([
@@ -96,24 +106,33 @@ describe(ctx.label, () => {
             { projectId: 4, ...missingOrganization },
         ])
         const proOrganization = tOrganization.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tProject)
-            .optionalLeftJoin(proOrganization).on(proOrganization.id.equals(tProject.organizationId).and(proOrganization.plan.equals('pro')))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .optionalLeftJoin(proOrganization)
+            .on(proOrganization.id.equals(tProject.organizationId).and(proOrganization.plan.equals('pro')))
             .select({
                 projectId: tProject.id,
                 proOrganization,
             })
             .orderBy('projectId')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as "projectId", organization.id as "proOrganization.id", organization.name as "proOrganization.name", organization.plan as "proOrganization.plan", (organization.verified = 'Y') as "proOrganization.verified", organization.created_at as "proOrganization.createdAt" from project left join organization on organization.id = project.organization_id and organization.plan = $1 order by "projectId""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as "projectId", organization.id as "proOrganization.id", organization.name as "proOrganization.name", organization.plan as "proOrganization.plan", (organization.verified = 'Y') as "proOrganization.verified", organization.created_at as "proOrganization.createdAt" from project left join organization on organization.id = project.organization_id and organization.plan = $1 order by "projectId""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "pro",
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            projectId:        number
-            proOrganization?: { id: number; name: string; plan: string; verified: boolean; createdAt: Date }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    projectId: number
+                    proOrganization?: { id: number; name: string; plan: string; verified: boolean; createdAt: Date }
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
         expect('proOrganization' in rows[2]!).toBe(false)
     })

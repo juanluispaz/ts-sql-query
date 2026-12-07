@@ -20,16 +20,19 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('optional-computed-column-projects-as-optional-and-is-non-writable', async () => {
-        const expected = [
+        const expected = [{ id: 1, label: 'CODING' }, { id: 2 }, { id: 3, label: 'MEETING' }]
+        ctx.mockNext([
             { id: 1, label: 'CODING' },
-            { id: 2 },
+            { id: 2, label: null },
             { id: 3, label: 'MEETING' },
-        ]
-        ctx.mockNext([{ id: 1, label: 'CODING' }, { id: 2, label: null }, { id: 3, label: 'MEETING' }])
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .select({ id: tIssueWorklog.id, label: tIssueWorklog.activityLabel })
             .orderBy('id')
             .executeSelectMany()
@@ -40,23 +43,66 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
 
         // activity_label appears in ColumnKeys (it is a column)…
-        assertType<Exact<ColumnKeys<typeof tIssueWorklog>,
-            'id' | 'issueId' | 'workDate' | 'startedAt' | 'minutes' | 'durationMs'
-            | 'billable' | 'approved' | 'activity'
-            | 'billedAmount' | 'invoiced' | 'costCents'
-            | 'activityUpper' | 'activityTagged' | 'activityLabel'
-            | 'tagLabel' | 'tagLabelOptional'
-            | 'centsFromId' | 'centsFromIdOptional' | 'activityCustomKind' | 'centsFromIdTagged' | 'centsFromIdOptionalTagged'
-            | 'booleanVirtual' | 'booleanVirtualOptional' | 'bigintVirtual' | 'bigintVirtualOptional'
-            | 'doubleVirtual' | 'doubleVirtualOptional' | 'localDateVirtual' | 'localDateVirtualOptional'
-            | 'localTimeVirtual' | 'localTimeVirtualOptional' | 'intVirtual' | 'intVirtualOptional'
-            | 'ownDoubleVirtual' | 'ownDoubleVirtualOptional'>>()
+        assertType<
+            Exact<
+                ColumnKeys<typeof tIssueWorklog>,
+                | 'id'
+                | 'issueId'
+                | 'workDate'
+                | 'startedAt'
+                | 'minutes'
+                | 'durationMs'
+                | 'billable'
+                | 'approved'
+                | 'activity'
+                | 'billedAmount'
+                | 'invoiced'
+                | 'costCents'
+                | 'activityUpper'
+                | 'activityTagged'
+                | 'activityLabel'
+                | 'tagLabel'
+                | 'tagLabelOptional'
+                | 'centsFromId'
+                | 'centsFromIdOptional'
+                | 'activityCustomKind'
+                | 'centsFromIdTagged'
+                | 'centsFromIdOptionalTagged'
+                | 'booleanVirtual'
+                | 'booleanVirtualOptional'
+                | 'bigintVirtual'
+                | 'bigintVirtualOptional'
+                | 'doubleVirtual'
+                | 'doubleVirtualOptional'
+                | 'localDateVirtual'
+                | 'localDateVirtualOptional'
+                | 'localTimeVirtual'
+                | 'localTimeVirtualOptional'
+                | 'intVirtual'
+                | 'intVirtualOptional'
+                | 'ownDoubleVirtual'
+                | 'ownDoubleVirtualOptional'
+            >
+        >()
         // …but NOT in WritableColumnKeys (computed/virtual columns are excluded
         // from the writable surface, which is otherwise non-empty).
-        assertType<Exact<WritableColumnKeys<typeof tIssueWorklog>,
-            'id' | 'issueId' | 'workDate' | 'startedAt' | 'minutes' | 'durationMs'
-            | 'billable' | 'approved' | 'activity'
-            | 'billedAmount' | 'invoiced' | 'costCents'>>()
+        assertType<
+            Exact<
+                WritableColumnKeys<typeof tIssueWorklog>,
+                | 'id'
+                | 'issueId'
+                | 'workDate'
+                | 'startedAt'
+                | 'minutes'
+                | 'durationMs'
+                | 'billable'
+                | 'approved'
+                | 'activity'
+                | 'billedAmount'
+                | 'invoiced'
+                | 'costCents'
+            >
+        >()
     })
 
     test('computed-column-with-type-adapter-brackets-the-read-value', async () => {
@@ -79,7 +125,8 @@ describe(ctx.label, () => {
             { id: 2, req: 'REVIEW', opt: null },
             { id: 3, req: 'MEETING', opt: 'meeting' },
         ])
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .select({ id: tIssueWorklog.id, req: tIssueWorklog.tagLabel, opt: tIssueWorklog.tagLabelOptional })
             .orderBy('id')
             .executeSelectMany()

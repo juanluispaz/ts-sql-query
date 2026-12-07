@@ -29,13 +29,13 @@ import { ComparableType, EqualableType, IntegersType, LocalDateTimesType, LocalD
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('const-int-forces-int4-cast', async () => {
         ctx.mockNext(1)
-        await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const(1, 'int'))
-            .executeSelectOne()
+        await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const(1, 'int')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -46,9 +46,7 @@ describe(ctx.label, () => {
 
     test('const-bigint-forces-int8-cast', async () => {
         ctx.mockNext(1n)
-        await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const(1n, 'bigint'))
-            .executeSelectOne()
+        await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const(1n, 'bigint')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -59,9 +57,7 @@ describe(ctx.label, () => {
 
     test('const-double-forces-float8-cast', async () => {
         ctx.mockNext(1.5)
-        await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const(1.5, 'double'))
-            .executeSelectOne()
+        await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const(1.5, 'double')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -72,9 +68,7 @@ describe(ctx.label, () => {
 
     test('const-string-forces-text-cast', async () => {
         ctx.mockNext('hello')
-        await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const('hello', 'string'))
-            .executeSelectOne()
+        await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const('hello', 'string')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -85,9 +79,7 @@ describe(ctx.label, () => {
 
     test('const-uuid-forces-uuid-cast', async () => {
         ctx.mockNext('c733575e-b5ba-400c-8803-3d3d4bbcd52f')
-        await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const('c733575e-b5ba-400c-8803-3d3d4bbcd52f', 'uuid'))
-            .executeSelectOne()
+        await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const('c733575e-b5ba-400c-8803-3d3d4bbcd52f', 'uuid')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -99,9 +91,7 @@ describe(ctx.label, () => {
     test('const-localdate-forces-date-cast', async () => {
         const d = new Date('2024-01-15T00:00:00Z')
         ctx.mockNext(d)
-        await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const(d, 'localDate'))
-            .executeSelectOne()
+        await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const(d, 'localDate')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -113,9 +103,7 @@ describe(ctx.label, () => {
     test('const-localtime-forces-time-cast', async () => {
         const t = new Date('1970-01-01T12:34:56Z')
         ctx.mockNext(t)
-        await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const(t, 'localTime'))
-            .executeSelectOne()
+        await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const(t, 'localTime')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -127,9 +115,7 @@ describe(ctx.label, () => {
     test('const-localdatetime-forces-timestamp-cast', async () => {
         const ts = new Date('2024-01-15T12:34:56Z')
         ctx.mockNext(ts)
-        await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const(ts, 'localDateTime'))
-            .executeSelectOne()
+        await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const(ts, 'localDateTime')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -142,12 +128,12 @@ describe(ctx.label, () => {
         // An `IntegersType` is cast as an `int`: `::int4`.
         // Realistic shape: a branded ID type tagged as `IssueId`.
         type IssueId = number & { readonly __brand: 'IssueId' }
-        abstract class IssueIdType extends IntegersType<IssueId, 'IssueId'> { static override readonly type = 'IssueId' }
+        abstract class IssueIdType extends IntegersType<IssueId, 'IssueId'> {
+            static override readonly type = 'IssueId'
+        }
         const id = 42 as IssueId
         ctx.mockNext(id)
-        await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const(id, IssueIdType))
-            .executeSelectOne()
+        await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const(id, IssueIdType)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -159,12 +145,12 @@ describe(ctx.label, () => {
     test('const-own-double-is-cast-as-float8', async () => {
         // A `RealsType` is cast as a `double`: `::float8`.
         type Money = number & { readonly __brand: 'Money' }
-        abstract class MoneyType extends RealsType<Money, 'Money'> { static override readonly type = 'Money' }
+        abstract class MoneyType extends RealsType<Money, 'Money'> {
+            static override readonly type = 'Money'
+        }
         const amount = 19.99 as Money
         ctx.mockNext(amount)
-        await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const(amount, MoneyType))
-            .executeSelectOne()
+        await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const(amount, MoneyType)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -178,12 +164,12 @@ describe(ctx.label, () => {
         // string: no cast. Realistic shape: a branded slug carried through
         // a domain helper.
         type Slug = string & { readonly __brand: 'Slug' }
-        abstract class SlugType extends EqualableType<Slug, 'Slug'> { static override readonly type = 'Slug' }
+        abstract class SlugType extends EqualableType<Slug, 'Slug'> {
+            static override readonly type = 'Slug'
+        }
         const s = 'marketing-site' as Slug
         ctx.mockNext(s)
-        await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const(s, SlugType))
-            .executeSelectOne()
+        await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const(s, SlugType)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -195,12 +181,12 @@ describe(ctx.label, () => {
     test('const-own-localdate-is-cast-as-date', async () => {
         // A `LocalDatesType` is cast as a `localDate`: `::date`.
         type SettlementDate = Date & { readonly __brand: 'SettlementDate' }
-        abstract class SettlementDateType extends LocalDatesType<SettlementDate, 'SettlementDate'> { static override readonly type = 'SettlementDate' }
+        abstract class SettlementDateType extends LocalDatesType<SettlementDate, 'SettlementDate'> {
+            static override readonly type = 'SettlementDate'
+        }
         const d = new Date('2024-02-20T00:00:00Z') as SettlementDate
         ctx.mockNext(d)
-        await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const(d, SettlementDateType))
-            .executeSelectOne()
+        await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const(d, SettlementDateType)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -213,12 +199,12 @@ describe(ctx.label, () => {
         // A `ComparableType` has no category to cast by, and its value is
         // a string: no cast.
         type SemVer = string & { readonly __brand: 'SemVer' }
-        abstract class SemVerType extends ComparableType<SemVer, 'SemVer'> { static override readonly type = 'SemVer' }
+        abstract class SemVerType extends ComparableType<SemVer, 'SemVer'> {
+            static override readonly type = 'SemVer'
+        }
         const v = '1.2.0' as SemVer
         ctx.mockNext(v)
-        await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const(v, SemVerType))
-            .executeSelectOne()
+        await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const(v, SemVerType)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -230,12 +216,12 @@ describe(ctx.label, () => {
     test('const-own-uuid-is-cast-as-uuid', async () => {
         // An `UuidsType` is cast as a `uuid`: `::uuid`.
         type ReleaseId = string & { readonly __brand: 'ReleaseId' }
-        abstract class ReleaseIdType extends UuidsType<ReleaseId, 'ReleaseId'> { static override readonly type = 'ReleaseId' }
+        abstract class ReleaseIdType extends UuidsType<ReleaseId, 'ReleaseId'> {
+            static override readonly type = 'ReleaseId'
+        }
         const id = 'c733575e-b5ba-400c-8803-3d3d4bbcd52f' as ReleaseId
         ctx.mockNext(id)
-        await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const(id, ReleaseIdType))
-            .executeSelectOne()
+        await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const(id, ReleaseIdType)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -247,12 +233,12 @@ describe(ctx.label, () => {
     test('const-own-localtime-is-cast-as-time', async () => {
         // A `LocalTimesType` is cast as a `localTime`: `::time`.
         type CutoffClock = Date & { readonly __brand: 'CutoffClock' }
-        abstract class CutoffClockType extends LocalTimesType<CutoffClock, 'CutoffClock'> { static override readonly type = 'CutoffClock' }
+        abstract class CutoffClockType extends LocalTimesType<CutoffClock, 'CutoffClock'> {
+            static override readonly type = 'CutoffClock'
+        }
         const t = new Date('1970-01-01T17:00:00Z') as CutoffClock
         ctx.mockNext(t)
-        await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const(t, CutoffClockType))
-            .executeSelectOne()
+        await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const(t, CutoffClockType)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -264,12 +250,12 @@ describe(ctx.label, () => {
     test('const-own-localdatetime-is-cast-as-timestamp', async () => {
         // A `LocalDateTimesType` is cast as a `localDateTime`: `::timestamp`.
         type SignOffStamp = Date & { readonly __brand: 'SignOffStamp' }
-        abstract class SignOffStampType extends LocalDateTimesType<SignOffStamp, 'SignOffStamp'> { static override readonly type = 'SignOffStamp' }
+        abstract class SignOffStampType extends LocalDateTimesType<SignOffStamp, 'SignOffStamp'> {
+            static override readonly type = 'SignOffStamp'
+        }
         const ts = new Date('2024-01-14T12:30:00Z') as SignOffStamp
         ctx.mockNext(ts)
-        await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const(ts, SignOffStampType))
-            .executeSelectOne()
+        await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const(ts, SignOffStampType)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -277,5 +263,4 @@ describe(ctx.label, () => {
           ]
         `)
     })
-
 })

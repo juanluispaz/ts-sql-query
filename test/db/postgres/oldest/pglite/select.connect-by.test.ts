@@ -14,7 +14,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error on PostgreSQL (`START WITH … CONNECT BY` is hierarchical-query syntax not supported here); the equivalent shape on PostgreSQL is a recursive CTE.
     /*

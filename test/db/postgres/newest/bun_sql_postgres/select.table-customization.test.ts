@@ -22,14 +22,14 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('table-customization: unaliased wrapper emits table name + empty alias slot', async () => {
         const tOrgCustom = ctx.conn.withSqlHint(tOrganization, 'tOrgCustom')
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tOrgCustom)
-            .select({ id: tOrgCustom.id })
-            .executeSelectMany()
+        await ctx.conn.selectFrom(tOrgCustom).select({ id: tOrgCustom.id }).executeSelectMany()
         // `${alias}` collapses to the empty string when the wrapped
         // table has no `.as(...)` — the SQL keeps the trailing space
         // that came from the template literal.
@@ -41,9 +41,7 @@ describe(ctx.label, () => {
         const tOrgAliased = tOrganization.as('o')
         const tOrgCustom = ctx.conn.withSqlHint(tOrgAliased, 'tOrgCustomAliased')
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tOrgCustom)
-            .select({ id: tOrgCustom.id })
-            .executeSelectMany()
+        await ctx.conn.selectFrom(tOrgCustom).select({ id: tOrgCustom.id }).executeSelectMany()
         // `${alias}` resolves to `as "o"` — the dialect-specific
         // alias emitter on the alias of a table in a raw fragment.
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select o.id as id from /*+ hint */ organization as o"`)
@@ -55,15 +53,18 @@ describe(ctx.label, () => {
         // plain joined `project` table stays unadorned.
         const tOrgCustom = ctx.conn.withSqlHint(tOrganization.as('o'), 'tOrgCustomJoin')
         ctx.mockNext([])
-        await ctx.conn.selectFrom(tOrgCustom)
-            .innerJoin(tProject).on(tProject.organizationId.equals(tOrgCustom.id))
+        await ctx.conn
+            .selectFrom(tOrgCustom)
+            .innerJoin(tProject)
+            .on(tProject.organizationId.equals(tOrgCustom.id))
             .select({ orgId: tOrgCustom.id, projectId: tProject.id })
             .orderBy('projectId')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select o.id as "orgId", project.id as "projectId" from /*+ hint */ organization as o inner join project on project.organization_id = o.id order by "projectId""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select o.id as "orgId", project.id as "projectId" from /*+ hint */ organization as o inner join project on project.organization_id = o.id order by "projectId""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
-
 
     test('table-customization: parameterized customization threads a runtime param into the raw fragment', async () => {
         // `withMinIdFilter` is the PARAMETERIZED overload of
@@ -78,10 +79,7 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
         const tOrgFiltered = ctx.conn.withMinIdFilter(tOrganization.as('o'), 'tOrgFiltered', 0)
-        const rows = await ctx.conn.selectFrom(tOrgFiltered)
-            .select({ id: tOrgFiltered.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tOrgFiltered).select({ id: tOrgFiltered.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select o.id as id from (select * from organization where $1 >= 0) as o order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -104,13 +102,17 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
         const tOrgFiltered = ctx.conn.withMinIdFilter(tOrganization.as('o'), 'tOrgFiltered', 0)
-        const rows = await ctx.conn.selectFrom(tProject)
-            .innerJoin(tOrgFiltered).on(tOrgFiltered.id.equals(tProject.organizationId))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .innerJoin(tOrgFiltered)
+            .on(tOrgFiltered.id.equals(tProject.organizationId))
             .where(tProject.organizationId.equals(1))
             .select({ projectId: tProject.id, orgName: tOrgFiltered.name })
             .orderBy('projectId')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as "projectId", o.name as "orgName" from project inner join (select * from organization where $1 >= 0) as o on o.id = project.organization_id where project.organization_id = $2 order by "projectId""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as "projectId", o.name as "orgName" from project inner join (select * from organization where $1 >= 0) as o on o.id = project.organization_id where project.organization_id = $2 order by "projectId""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             0,
@@ -128,7 +130,8 @@ describe(ctx.label, () => {
         const vProjCustom = ctx.conn.withSqlHint(vProjectOverview.as('v'), 'vProjCustom')
         const expected = [{ id: 1, name: 'Marketing site' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(vProjCustom)
+        const rows = await ctx.conn
+            .selectFrom(vProjCustom)
             .where(vProjCustom.id.equals(1))
             .select({ id: vProjCustom.id, name: vProjCustom.name })
             .orderBy('id')
@@ -152,10 +155,7 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
         const tOrgFiltered = ctx.conn.withTwoParams(tOrganization.as('o'), 'tOrgFiltered', 0, 0)
-        const rows = await ctx.conn.selectFrom(tOrgFiltered)
-            .select({ id: tOrgFiltered.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tOrgFiltered).select({ id: tOrgFiltered.id }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select o.id as id from (select * from organization where $1 >= 0 and $2 >= 0) as o order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -176,11 +176,10 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
         const tOrgFiltered = ctx.conn.withThreeParams(tOrganization.as('o'), 'tOrgFiltered', 0, 0, 0)
-        const rows = await ctx.conn.selectFrom(tOrgFiltered)
-            .select({ id: tOrgFiltered.id })
-            .orderBy('id')
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select o.id as id from (select * from organization where $1 >= 0 and $2 >= 0 and $3 >= 0) as o order by id"`)
+        const rows = await ctx.conn.selectFrom(tOrgFiltered).select({ id: tOrgFiltered.id }).orderBy('id').executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select o.id as id from (select * from organization where $1 >= 0 and $2 >= 0 and $3 >= 0) as o order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             0,
@@ -197,11 +196,10 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
         const tOrgFiltered = ctx.conn.withFourParams(tOrganization.as('o'), 'tOrgFiltered', 0, 0, 0, 0)
-        const rows = await ctx.conn.selectFrom(tOrgFiltered)
-            .select({ id: tOrgFiltered.id })
-            .orderBy('id')
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select o.id as id from (select * from organization where $1 >= 0 and $2 >= 0 and $3 >= 0 and $4 >= 0) as o order by id"`)
+        const rows = await ctx.conn.selectFrom(tOrgFiltered).select({ id: tOrgFiltered.id }).orderBy('id').executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select o.id as id from (select * from organization where $1 >= 0 and $2 >= 0 and $3 >= 0 and $4 >= 0) as o order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             0,
@@ -219,11 +217,10 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
         const tOrgFiltered = ctx.conn.withFiveParams(tOrganization.as('o'), 'tOrgFiltered', 0, 0, 0, 0, 0)
-        const rows = await ctx.conn.selectFrom(tOrgFiltered)
-            .select({ id: tOrgFiltered.id })
-            .orderBy('id')
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select o.id as id from (select * from organization where $1 >= 0 and $2 >= 0 and $3 >= 0 and $4 >= 0 and $5 >= 0) as o order by id"`)
+        const rows = await ctx.conn.selectFrom(tOrgFiltered).select({ id: tOrgFiltered.id }).orderBy('id').executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select o.id as id from (select * from organization where $1 >= 0 and $2 >= 0 and $3 >= 0 and $4 >= 0 and $5 >= 0) as o order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             0,

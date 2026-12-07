@@ -17,7 +17,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('rawfragment-embeds-delete-and-update-after-select-keyword', async () => {
         // An audit tag naming the clean-up a report is about to run: purge the
@@ -30,15 +32,12 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const purgeClosed = connection.deleteFrom(tIssue)
-            .where(tIssue.status.equals('closed'))
-            .returning({ id: tIssue.id })
+        const purgeClosed = connection.deleteFrom(tIssue).where(tIssue.status.equals('closed')).returning({ id: tIssue.id })
 
-        const reopen = connection.update(tIssue)
-            .set({ status: 'open' })
-            .where(tIssue.id.equals(2))
+        const reopen = connection.update(tIssue).set({ status: 'open' }).where(tIssue.id.equals(2))
 
-        const row = await connection.selectFrom(tProject)
+        const row = await connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(3))
             .select({ id: tProject.id })
             .customizeQuery({
@@ -46,7 +45,9 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select /* audit: delete from issue where status = $1 returning id as id | update issue set status = $2 where id = $3 */ id as id from project where id = $4"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select /* audit: delete from issue where status = $1 returning id as id | update issue set status = $2 where id = $3 */ id as id from project where id = $4"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "closed",
@@ -70,7 +71,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const closedIssue = connection.selectFrom(tIssue)
+        const closedIssue = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('closed'))
             .select({
                 id: tIssue.id,
@@ -81,23 +83,25 @@ describe(ctx.label, () => {
             })
             .forUseInQueryAs('closed_issue')
 
-        const purgeClosed = connection.deleteFrom(tIssue)
-            .where(tIssue.id.in(connection.selectFrom(closedIssue).selectOneColumn(closedIssue.id)))
+        const purgeClosed = connection.deleteFrom(tIssue).where(tIssue.id.in(connection.selectFrom(closedIssue).selectOneColumn(closedIssue.id)))
 
-        const reopenClosed = connection.update(tIssue)
+        const reopenClosed = connection
+            .update(tIssue)
             .set({ status: 'open' })
             .where(tIssue.id.in(connection.selectFrom(closedIssue).selectOneColumn(closedIssue.id)))
 
-        const copyClosed = connection.insertInto(tIssue)
-            .from(connection.selectFrom(closedIssue).select({
+        const copyClosed = connection.insertInto(tIssue).from(
+            connection.selectFrom(closedIssue).select({
                 projectId: closedIssue.projectId,
                 number: closedIssue.number.add(100),
                 title: closedIssue.title,
                 status: connection.const('open', 'string'),
                 priority: closedIssue.priority,
-            }))
+            }),
+        )
 
-        const row = await connection.selectFrom(tProject)
+        const row = await connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(3))
             .select({ id: tProject.id })
             .customizeQuery({
@@ -105,7 +109,9 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with closed_issue as (select id as id, project_id as projectId, number as number, title as title, priority as priority from issue where status = $1) select /* audit: delete from issue where id in (select id as result from closed_issue) | update issue set status = $2 where id in (select id as result from closed_issue) | insert into issue (project_id, number, title, status, priority) select projectId as "projectId", number + $3 as number, title as title, $4 as status, priority as priority from closed_issue */ id as id from project where id = $5"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with closed_issue as (select id as id, project_id as projectId, number as number, title as title, priority as priority from issue where status = $1) select /* audit: delete from issue where id in (select id as result from closed_issue) | update issue set status = $2 where id in (select id as result from closed_issue) | insert into issue (project_id, number, title, status, priority) select projectId as "projectId", number + $3 as number, title as title, $4 as status, priority as priority from closed_issue */ id as id from project where id = $5"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "closed",

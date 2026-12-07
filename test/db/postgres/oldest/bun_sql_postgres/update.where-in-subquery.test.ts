@@ -10,23 +10,22 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('update-where-in-subquery', async () => {
         ctx.mockNext(2)
 
         await ctx.withRollback(async () => {
             // Close every issue belonging to an unpublished project.
-            const unpublishedProjectIds = ctx.conn.selectFrom(tProject)
-                .where(tProject.published.equals(false))
-                .selectOneColumn(tProject.id)
+            const unpublishedProjectIds = ctx.conn.selectFrom(tProject).where(tProject.published.equals(false)).selectOneColumn(tProject.id)
 
-            const affected = await ctx.conn.update(tIssue)
-                .set({ status: 'closed' })
-                .where(tIssue.projectId.in(unpublishedProjectIds))
-                .executeUpdate()
+            const affected = await ctx.conn.update(tIssue).set({ status: 'closed' }).where(tIssue.projectId.in(unpublishedProjectIds)).executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = $1 where project_id in (select id as result from project where (published = 't') = $2)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue set status = $1 where project_id in (select id as result from project where (published = 't') = $2)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "closed",
@@ -45,7 +44,8 @@ describe(ctx.label, () => {
         // ids 3 (no assignee) and 4 (closed) → 2 rows, both changed.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tIssue)
+            const affected = await ctx.conn
+                .update(tIssue)
                 .set({ priority: 9 })
                 .where(tIssue.status.equals('closed').or(tIssue.assigneeId.isNull()))
                 .executeUpdate()
@@ -73,10 +73,7 @@ describe(ctx.label, () => {
             condition = condition.or(tIssue.status.equals('closed'))
             condition = condition.or(tIssue.assigneeId.isNull())
 
-            const affected = await ctx.conn.update(tIssue)
-                .set({ priority: 9 })
-                .where(condition)
-                .executeUpdate()
+            const affected = await ctx.conn.update(tIssue).set({ priority: 9 }).where(condition).executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set priority = $1 where status = $2 or assignee_id is null"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -97,7 +94,8 @@ describe(ctx.label, () => {
         // → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tIssue)
+            const affected = await ctx.conn
+                .update(tIssue)
                 .set({ status: 'closed' })
                 .where(tIssue.projectId.equals(1))
                 .where(tIssue.priority.greaterThan(1))
@@ -116,7 +114,6 @@ describe(ctx.label, () => {
         })
     })
 
-
     test('update-empty-where-condition-throws-missing-where', async () => {
         // A where whose condition ends up empty (built in a variable, nothing
         // added) carries no predicate. On UPDATE that does not run a
@@ -126,10 +123,7 @@ describe(ctx.label, () => {
         // same in mock and real mode.
         let caught: unknown
         try {
-            await ctx.conn.update(tIssue)
-                .set({ priority: 99 })
-                .where(ctx.conn.dynamicBooleanExpressionUsing(tIssue))
-                .executeUpdate()
+            await ctx.conn.update(tIssue).set({ priority: 99 }).where(ctx.conn.dynamicBooleanExpressionUsing(tIssue)).executeUpdate()
         } catch (e) {
             caught = e
         }

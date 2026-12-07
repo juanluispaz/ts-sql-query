@@ -12,14 +12,14 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('string-concat-no-separator', async () => {
         // Three seeded users; no explicit separator → the default ','.
         ctx.mockNext('Ada Lovelace,Grace Hopper,Alan Turing')
-        const row = await ctx.conn.selectFrom(tAppUser)
-            .selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName))
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tAppUser).selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select string_agg(full_name, ',') as result from app_user"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(row).not.toBeNull()
@@ -29,9 +29,7 @@ describe(ctx.label, () => {
 
     test('string-concat-empty-separator', async () => {
         ctx.mockNext('Ada LovelaceGrace HopperAlan Turing')
-        const row = await ctx.conn.selectFrom(tAppUser)
-            .selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName, ''))
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tAppUser).selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName, '')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select string_agg(full_name, '') as result from app_user"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         if (ctx.realDbEnabled) {
@@ -41,9 +39,7 @@ describe(ctx.label, () => {
 
     test('string-concat-string-separator', async () => {
         ctx.mockNext('Ada Lovelace | Grace Hopper | Alan Turing')
-        const row = await ctx.conn.selectFrom(tAppUser)
-            .selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName, ' | '))
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tAppUser).selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName, ' | ')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select string_agg(full_name, $1) as result from app_user"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -59,9 +55,7 @@ describe(ctx.label, () => {
         // Issue statuses in the seed: open, in_progress, open, closed —
         // three distinct values.
         ctx.mockNext('open,in_progress,closed')
-        const row = await ctx.conn.selectFrom(tIssue)
-            .selectOneColumn(ctx.conn.stringConcatDistinct(tIssue.status))
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tIssue).selectOneColumn(ctx.conn.stringConcatDistinct(tIssue.status)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select string_agg(distinct status, ',') as result from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(row).not.toBeNull()
@@ -71,9 +65,7 @@ describe(ctx.label, () => {
 
     test('string-concat-distinct-string-separator', async () => {
         ctx.mockNext('open|in_progress|closed')
-        const row = await ctx.conn.selectFrom(tIssue)
-            .selectOneColumn(ctx.conn.stringConcatDistinct(tIssue.status, '|'))
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tIssue).selectOneColumn(ctx.conn.stringConcatDistinct(tIssue.status, '|')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select string_agg(distinct status, $1) as result from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -88,9 +80,7 @@ describe(ctx.label, () => {
     test('string-concat-distinct-empty-separator', async () => {
         // Edge case: the empty-separator branch with distinct.
         ctx.mockNext('openin_progressclosed')
-        const row = await ctx.conn.selectFrom(tIssue)
-            .selectOneColumn(ctx.conn.stringConcatDistinct(tIssue.status, ''))
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tIssue).selectOneColumn(ctx.conn.stringConcatDistinct(tIssue.status, '')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select string_agg(distinct status, '') as result from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         if (ctx.realDbEnabled) {

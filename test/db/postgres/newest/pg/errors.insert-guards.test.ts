@@ -37,19 +37,21 @@ function reasonOf(e: unknown): string | undefined {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     const baseSet = { organizationId: 1, name: 'Ops', slug: 'ops' }
 
     test('insert-guards/where-without-on-conflict-throws-internal', () => {
         let caught: unknown
         try {
-            (ctx.conn.insertInto(tProject).set(baseSet) as any).where(tProject.id.equals(1))
-        } catch (e) { caught = e }
+            ;(ctx.conn.insertInto(tProject).set(baseSet) as any).where(tProject.id.equals(1))
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('INTERNAL')
     })
-
-
 
     test('insert-guards/double-on-conflict-do-update-set-throws-internal', () => {
         // Reaching the duplicate-clause guard requires misusing the
@@ -58,7 +60,9 @@ describe(ctx.label, () => {
         try {
             const b = ctx.conn.insertInto(tProject).set(baseSet) as any
             b.onConflictDoUpdateSet({ name: 'a' }).onConflictDoUpdateSet({ name: 'b' })
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('INTERNAL')
     })
 
@@ -67,7 +71,9 @@ describe(ctx.label, () => {
         try {
             const b = ctx.conn.insertInto(tProject).set(baseSet) as any
             b.onConflictOn(tProject.id).onConflictOn(tProject.slug)
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('INTERNAL')
     })
 
@@ -76,10 +82,11 @@ describe(ctx.label, () => {
         try {
             // `as any`: the override guard is reached by misusing the
             // post-`set` builder past its type guard.
-            const builder = ctx.conn.insertInto(tProject)
-                .shapedAs({ name: 'name' }).set({ name: 'x' }) as any
+            const builder = ctx.conn.insertInto(tProject).shapedAs({ name: 'name' }).set({ name: 'x' }) as any
             builder.extendShape({ name: 'slug' })
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('INVALID_SHAPE_OVERRIDE')
     })
 
@@ -91,8 +98,7 @@ describe(ctx.label, () => {
     })
 
     test('insert-guards/empty-values-returning-last-id-resolves-empty-array', async () => {
-        const r = await ctx.conn.insertInto(tProject)
-            .values([]).returningLastInsertedId().executeInsert()
+        const r = await ctx.conn.insertInto(tProject).values([]).returningLastInsertedId().executeInsert()
         expect(r).toEqual([])
     })
 
@@ -100,16 +106,14 @@ describe(ctx.label, () => {
         // The empty `values([])` short-circuit also covers the RETURNING
         // execute-shapes: no row to insert, so `executeInsertMany` resolves `[]`
         // without dispatching the empty SQL string the driver would reject.
-        const r = await ctx.conn.insertInto(tProject)
-            .values([]).returning({ id: tProject.id }).executeInsertMany()
+        const r = await ctx.conn.insertInto(tProject).values([]).returning({ id: tProject.id }).executeInsertMany()
         expect(r).toEqual([])
     })
 
     test('insert-guards/empty-values-returning-none-or-one-resolves-null', async () => {
         // Same short-circuit for `executeInsertNoneOrOne`: zero inserted rows is
         // the "none" case, so it resolves `null`.
-        const r = await ctx.conn.insertInto(tProject)
-            .values([]).returning({ id: tProject.id }).executeInsertNoneOrOne()
+        const r = await ctx.conn.insertInto(tProject).values([]).returning({ id: tProject.id }).executeInsertNoneOrOne()
         expect(r).toBeNull()
     })
 
@@ -119,17 +123,17 @@ describe(ctx.label, () => {
         // dispatching the empty SQL string.
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tProject)
-                .values([]).returning({ id: tProject.id }).executeInsertOne()
-        } catch (e) { caught = e }
+            await ctx.conn.insertInto(tProject).values([]).returning({ id: tProject.id }).executeInsertOne()
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('NO_RESULT')
     })
 
     test('insert-guards/empty-values-returning-one-column-none-or-one-resolves-null', async () => {
         // `values([])` with `returningOneColumn(...)`: the empty batch short-circuits,
         // so `executeInsertNoneOrOne()` resolves `null` without dispatching SQL.
-        const r = await ctx.conn.insertInto(tProject)
-            .values([]).returningOneColumn(tProject.id).executeInsertNoneOrOne()
+        const r = await ctx.conn.insertInto(tProject).values([]).returningOneColumn(tProject.id).executeInsertNoneOrOne()
         assertType<Exact<typeof r, number | null>>()
         expect(r).toBeNull()
     })
@@ -139,17 +143,17 @@ describe(ctx.label, () => {
         // exactly one row, so the empty batch rejects with NO_RESULT (no SQL dispatched).
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tProject)
-                .values([]).returningOneColumn(tProject.id).executeInsertOne()
-        } catch (e) { caught = e }
+            await ctx.conn.insertInto(tProject).values([]).returningOneColumn(tProject.id).executeInsertOne()
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('NO_RESULT')
     })
 
     test('insert-guards/empty-values-returning-one-column-many-resolves-empty-array', async () => {
         // `values([])` with `returningOneColumn(...)`: the empty batch short-circuits,
         // so `executeInsertMany()` resolves `[]` without dispatching SQL.
-        const r = await ctx.conn.insertInto(tProject)
-            .values([]).returningOneColumn(tProject.id).executeInsertMany()
+        const r = await ctx.conn.insertInto(tProject).values([]).returningOneColumn(tProject.id).executeInsertMany()
         assertType<Exact<typeof r, number[]>>()
         expect(r).toEqual([])
     })
@@ -162,7 +166,9 @@ describe(ctx.label, () => {
         let caught: unknown
         try {
             await ctx.conn.insertInto(tProject).values([]).executeInsert(1)
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('MINIMUM_ROWS_NOT_REACHED')
     })
 
@@ -173,9 +179,10 @@ describe(ctx.label, () => {
         // No SQL is dispatched.
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tProject)
-                .values([]).returningLastInsertedId().executeInsert(1)
-        } catch (e) { caught = e }
+            await ctx.conn.insertInto(tProject).values([]).returningLastInsertedId().executeInsert(1)
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('MINIMUM_ROWS_NOT_REACHED')
     })
 
@@ -186,9 +193,10 @@ describe(ctx.label, () => {
         // instead of resolving `[]`. No SQL is dispatched.
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tProject)
-                .values([]).returning({ id: tProject.id }).executeInsertMany(1)
-        } catch (e) { caught = e }
+            await ctx.conn.insertInto(tProject).values([]).returning({ id: tProject.id }).executeInsertMany(1)
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('MINIMUM_ROWS_NOT_REACHED')
     })
     test('insert-guards/returning-last-id-throws-when-id-is-null', async () => {
@@ -202,11 +210,10 @@ describe(ctx.label, () => {
         ctx.mockNext(null)
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tOrganization)
-                .values({ name: 'Ghost', plan: 'free' })
-                .returningLastInsertedId()
-                .executeInsert()
-        } catch (e) { caught = e }
+            await ctx.conn.insertInto(tOrganization).values({ name: 'Ghost', plan: 'free' }).returningLastInsertedId().executeInsert()
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE')
     })
 
@@ -222,14 +229,17 @@ describe(ctx.label, () => {
         ctx.mockNext([1, null])
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tOrganization)
+            await ctx.conn
+                .insertInto(tOrganization)
                 .values([
                     { name: 'Ghost A', plan: 'free' },
                     { name: 'Ghost B', plan: 'pro' },
                 ])
                 .returningLastInsertedId()
                 .executeInsert()
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         const reason = caught instanceof TsSqlError ? caught.errorReason : undefined
         expect(reason?.reason).toBe('MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE')
         expect(reason && reason.reason === 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE' ? reason.rowIndex : undefined).toBe(1)
@@ -249,14 +259,14 @@ describe(ctx.label, () => {
         ctx.mockNext([1, null])
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tLedgerEntry)
-                .values([
-                    { amount: 10 },
-                    { amount: 20 },
-                ])
+            await ctx.conn
+                .insertInto(tLedgerEntry)
+                .values([{ amount: 10 }, { amount: 20 }])
                 .returningLastInsertedId()
                 .executeInsert()
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         const reason = caught instanceof TsSqlError ? caught.errorReason : undefined
         expect(reason?.reason).toBe('MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE')
         expect(reason && reason.reason === 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE' ? reason.rowIndex : undefined).toBe(1)
@@ -274,11 +284,10 @@ describe(ctx.label, () => {
         ctx.mockNext(1.5)
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tOrganization)
-                .values({ name: 'Ghost', plan: 'free' })
-                .returningLastInsertedId()
-                .executeInsert()
-        } catch (e) { caught = e }
+            await ctx.conn.insertInto(tOrganization).values({ name: 'Ghost', plan: 'free' }).returningLastInsertedId().executeInsert()
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('INVALID_VALUE_RECEIVED_FROM_DATABASE')
     })
 
@@ -293,14 +302,17 @@ describe(ctx.label, () => {
         ctx.mockNext([1, 1.5])
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tOrganization)
+            await ctx.conn
+                .insertInto(tOrganization)
                 .values([
                     { name: 'Ghost A', plan: 'free' },
                     { name: 'Ghost B', plan: 'pro' },
                 ])
                 .returningLastInsertedId()
                 .executeInsert()
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         const reason = caught instanceof TsSqlError ? caught.errorReason : undefined
         expect(reason?.reason).toBe('INVALID_VALUE_RECEIVED_FROM_DATABASE')
         expect(reason && reason.reason === 'INVALID_VALUE_RECEIVED_FROM_DATABASE' ? reason.rowIndex : undefined).toBe(1)
@@ -319,14 +331,14 @@ describe(ctx.label, () => {
         ctx.mockNext([1, 1.5])
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tLedgerEntry)
-                .values([
-                    { amount: 10 },
-                    { amount: 20 },
-                ])
+            await ctx.conn
+                .insertInto(tLedgerEntry)
+                .values([{ amount: 10 }, { amount: 20 }])
                 .returningLastInsertedId()
                 .executeInsert()
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         const reason = caught instanceof TsSqlError ? caught.errorReason : undefined
         expect(reason?.reason).toBe('INVALID_VALUE_RECEIVED_FROM_DATABASE')
         expect(reason && reason.reason === 'INVALID_VALUE_RECEIVED_FROM_DATABASE' ? reason.rowIndex : undefined).toBe(1)
@@ -343,14 +355,17 @@ describe(ctx.label, () => {
         ctx.mockNext([1, 2 ** 53 + 2])
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tOrganization)
+            await ctx.conn
+                .insertInto(tOrganization)
                 .values([
                     { name: 'Ghost A', plan: 'free' },
                     { name: 'Ghost B', plan: 'pro' },
                 ])
                 .returningLastInsertedId()
                 .executeInsert()
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         const reason = caught instanceof TsSqlError ? caught.errorReason : undefined
         expect(reason?.reason).toBe('PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE')
         expect(reason && reason.reason === 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE' ? reason.rowIndex : undefined).toBe(1)
@@ -366,14 +381,14 @@ describe(ctx.label, () => {
         ctx.mockNext([1, 2 ** 53 + 2])
         let caught: unknown
         try {
-            await ctx.conn.insertInto(tLedgerEntry)
-                .values([
-                    { amount: 10 },
-                    { amount: 20 },
-                ])
+            await ctx.conn
+                .insertInto(tLedgerEntry)
+                .values([{ amount: 10 }, { amount: 20 }])
                 .returningLastInsertedId()
                 .executeInsert()
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         const reason = caught instanceof TsSqlError ? caught.errorReason : undefined
         expect(reason?.reason).toBe('PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE')
         expect(reason && reason.reason === 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE' ? reason.rowIndex : undefined).toBe(1)

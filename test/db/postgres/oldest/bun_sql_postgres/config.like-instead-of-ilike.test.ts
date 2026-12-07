@@ -8,22 +8,20 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('by-default-they-are-written-with-ilike', () => {
-        const unset = ctx.conn.selectFrom(tIssue)
-            .where(tIssue.title.containsInsensitive('HERO'))
-            .select({ id: tIssue.id })
-            .query()
+        const unset = ctx.conn.selectFrom(tIssue).where(tIssue.title.containsInsensitive('HERO')).select({ id: tIssue.id }).query()
         expect(unset).toMatchInlineSnapshot(`"select id as id from issue where title ilike ('%' || $1 || '%')"`)
 
-        const empty = ctx.withInsensitiveCollation('').selectFrom(tIssue)
-            .where(tIssue.title.containsInsensitive('HERO'))
-            .select({ id: tIssue.id })
-            .query()
+        const empty = ctx.withInsensitiveCollation('').selectFrom(tIssue).where(tIssue.title.containsInsensitive('HERO')).select({ id: tIssue.id }).query()
         expect(empty).toMatchInlineSnapshot(`"select id as id from issue where title ilike ('%' || $1 || '%')"`)
 
-        const named = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation).selectFrom(tIssue)
+        const named = ctx
+            .withInsensitiveCollation(ctx.exampleInsensitiveCollation)
+            .selectFrom(tIssue)
             .where(tIssue.title.containsInsensitive('HERO'))
             .select({ id: tIssue.id })
             .query()
@@ -31,7 +29,9 @@ describe(ctx.label, () => {
     })
 
     test('with-a-collation-they-are-written-with-like', () => {
-        const query = ctx.withLikeInsteadOfIlike(ctx.exampleInsensitiveCollation).selectFrom(tIssue)
+        const query = ctx
+            .withLikeInsteadOfIlike(ctx.exampleInsensitiveCollation)
+            .selectFrom(tIssue)
             .where(tIssue.title.likeInsensitive('A%'))
             .where(tIssue.title.notLikeInsensitive('B%'))
             .where(tIssue.title.startsWithInsensitive('C'))
@@ -43,11 +43,15 @@ describe(ctx.label, () => {
             .select({ id: tIssue.id })
             .query()
 
-        expect(query).toMatchInlineSnapshot(`"select id as id from issue where title like $1 collate "und-x-icu" and title not like $2 collate "und-x-icu" and title like ($3 || '%') collate "und-x-icu" and title not like ($4 || '%') collate "und-x-icu" and title like ('%' || $5) collate "und-x-icu" and title not like ('%' || $6) collate "und-x-icu" and title like ('%' || $7 || '%') collate "und-x-icu" and title not like ('%' || $8 || '%') collate "und-x-icu""`)
+        expect(query).toMatchInlineSnapshot(
+            `"select id as id from issue where title like $1 collate "und-x-icu" and title not like $2 collate "und-x-icu" and title like ($3 || '%') collate "und-x-icu" and title not like ($4 || '%') collate "und-x-icu" and title like ('%' || $5) collate "und-x-icu" and title not like ('%' || $6) collate "und-x-icu" and title like ('%' || $7 || '%') collate "und-x-icu" and title not like ('%' || $8 || '%') collate "und-x-icu""`,
+        )
     })
 
     test('with-an-empty-collation-they-are-written-with-like', () => {
-        const query = ctx.withLikeInsteadOfIlike('').selectFrom(tIssue)
+        const query = ctx
+            .withLikeInsteadOfIlike('')
+            .selectFrom(tIssue)
             .where(tIssue.title.likeInsensitive('A%'))
             .where(tIssue.title.notLikeInsensitive('B%'))
             .where(tIssue.title.startsWithInsensitive('C'))
@@ -59,11 +63,15 @@ describe(ctx.label, () => {
             .select({ id: tIssue.id })
             .query()
 
-        expect(query).toMatchInlineSnapshot(`"select id as id from issue where title like $1 and title not like $2 and title like ($3 || '%') and title not like ($4 || '%') and title like ('%' || $5) and title not like ('%' || $6) and title like ('%' || $7 || '%') and title not like ('%' || $8 || '%')"`)
+        expect(query).toMatchInlineSnapshot(
+            `"select id as id from issue where title like $1 and title not like $2 and title like ($3 || '%') and title not like ($4 || '%') and title like ('%' || $5) and title not like ('%' || $6) and title like ('%' || $7 || '%') and title not like ('%' || $8 || '%')"`,
+        )
     })
 
     test('without-a-collation-they-are-written-with-lower', () => {
-        const query = ctx.withLikeInsteadOfIlike(undefined).selectFrom(tIssue)
+        const query = ctx
+            .withLikeInsteadOfIlike(undefined)
+            .selectFrom(tIssue)
             .where(tIssue.title.likeInsensitive('A%'))
             .where(tIssue.title.notLikeInsensitive('B%'))
             .where(tIssue.title.startsWithInsensitive('C'))
@@ -75,7 +83,9 @@ describe(ctx.label, () => {
             .select({ id: tIssue.id })
             .query()
 
-        expect(query).toMatchInlineSnapshot(`"select id as id from issue where lower(title) like lower($1) and lower(title) not like lower($2) and lower(title) like lower($3 || '%') and lower(title) not like lower($4 || '%') and lower(title) like lower('%' || $5) and lower(title) not like lower('%' || $6) and lower(title) like lower('%' || $7 || '%') and lower(title) not like lower('%' || $8 || '%')"`)
+        expect(query).toMatchInlineSnapshot(
+            `"select id as id from issue where lower(title) like lower($1) and lower(title) not like lower($2) and lower(title) like lower($3 || '%') and lower(title) not like lower($4 || '%') and lower(title) like lower('%' || $5) and lower(title) not like lower('%' || $6) and lower(title) like lower('%' || $7 || '%') and lower(title) not like lower('%' || $8 || '%')"`,
+        )
     })
 
     test('without-a-collation-they-still-ignore-case', async () => {

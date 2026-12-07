@@ -16,7 +16,9 @@ export const ctx = createBunSqlPostgresTestContext({
         const sql = new SQL(uri, { max: 3 })
         return {
             runner: new BunSqlPostgresQueryRunner(sql),
-            shutdown: async () => { await sql.close() },
+            shutdown: async () => {
+                await sql.close()
+            },
         }
     },
 })

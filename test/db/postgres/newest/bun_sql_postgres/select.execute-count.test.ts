@@ -14,19 +14,16 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('count-after-distinct-wraps-query-in-result-for-count-cte', async () => {
         // DISTINCT triggers the CTE-wrap even without GROUP BY.
         ctx.mockNext([{ status: 'open' }, { status: 'closed' }])
         ctx.mockNext(3)
 
-        const page = await ctx.conn.selectDistinctFrom(tIssue)
-            .select({ status: tIssue.status })
-            .orderBy('status')
-            .limit(10)
-            .offset(0)
-            .executeSelectPage()
+        const page = await ctx.conn.selectDistinctFrom(tIssue).select({ status: tIssue.status }).orderBy('status').limit(10).offset(0).executeSelectPage()
 
         expect(ctx.history.length).toBe(2)
         expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"select distinct status as status from issue order by status limit $1 offset $2"`)
@@ -36,12 +33,19 @@ describe(ctx.label, () => {
             0,
           ]
         `)
-        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with result_for_count as (select distinct status as status from issue) select count(*) from result_for_count"`)
+        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
+            `"with result_for_count as (select distinct status as status from issue) select count(*) from result_for_count"`,
+        )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof page, {
-            data:  Array<{ status: string }>
-            count: number
-        }>>()
+        assertType<
+            Exact<
+                typeof page,
+                {
+                    data: Array<{ status: string }>
+                    count: number
+                }
+            >
+        >()
         // 3 distinct statuses in the seed: open, in_progress, closed.
         expect(page.count).toBe(3)
     })
@@ -50,15 +54,16 @@ describe(ctx.label, () => {
         // GROUP BY triggers the CTE-wrap; the outer count(*) totals the
         // groups, not the rows.
         ctx.mockNext([
-            { status: 'open',   total: 3 },
+            { status: 'open', total: 3 },
             { status: 'closed', total: 4 },
         ])
         ctx.mockNext(3)
 
-        const page = await ctx.conn.selectFrom(tIssue)
+        const page = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 status: tIssue.status,
-                total:  ctx.conn.count(tIssue.id),
+                total: ctx.conn.count(tIssue.id),
             })
             .groupBy('status')
             .orderBy('status')
@@ -67,19 +72,28 @@ describe(ctx.label, () => {
             .executeSelectPage()
 
         expect(ctx.history.length).toBe(2)
-        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"select status as status, count(id) as total from issue group by status order by status limit $1 offset $2"`)
+        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
+            `"select status as status, count(id) as total from issue group by status order by status limit $1 offset $2"`,
+        )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
           [
             10,
             0,
           ]
         `)
-        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with result_for_count as (select status as status, count(id) as total from issue group by status) select count(*) from result_for_count"`)
+        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
+            `"with result_for_count as (select status as status, count(id) as total from issue group by status) select count(*) from result_for_count"`,
+        )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof page, {
-            data:  Array<{ status: string; total: number }>
-            count: number
-        }>>()
+        assertType<
+            Exact<
+                typeof page,
+                {
+                    data: Array<{ status: string; total: number }>
+                    count: number
+                }
+            >
+        >()
         // 3 status groups: open, in_progress, closed.
         expect(page.count).toBe(3)
     })
@@ -87,14 +101,15 @@ describe(ctx.label, () => {
     test('count-after-distinct-and-group-by-still-wraps-in-cte', async () => {
         // DISTINCT and GROUP BY together still wrap once.
         ctx.mockNext([
-            { status: 'open',   priority: 1 },
+            { status: 'open', priority: 1 },
             { status: 'closed', priority: 2 },
         ])
         ctx.mockNext(4)
 
-        const page = await ctx.conn.selectDistinctFrom(tIssue)
+        const page = await ctx.conn
+            .selectDistinctFrom(tIssue)
             .select({
-                status:   tIssue.status,
+                status: tIssue.status,
                 priority: tIssue.priority,
             })
             .groupBy('status', 'priority')
@@ -104,19 +119,28 @@ describe(ctx.label, () => {
             .executeSelectPage()
 
         expect(ctx.history.length).toBe(2)
-        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"select distinct status as status, priority as priority from issue group by status, priority order by status limit $1 offset $2"`)
+        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
+            `"select distinct status as status, priority as priority from issue group by status, priority order by status limit $1 offset $2"`,
+        )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
           [
             10,
             0,
           ]
         `)
-        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with result_for_count as (select distinct status as status, priority as priority from issue group by status, priority) select count(*) from result_for_count"`)
+        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
+            `"with result_for_count as (select distinct status as status, priority as priority from issue group by status, priority) select count(*) from result_for_count"`,
+        )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof page, {
-            data:  Array<{ status: string; priority: number }>
-            count: number
-        }>>()
+        assertType<
+            Exact<
+                typeof page,
+                {
+                    data: Array<{ status: string; priority: number }>
+                    count: number
+                }
+            >
+        >()
         // 4 distinct (status, priority) combinations in the seed.
         expect(page.count).toBe(4)
     })
@@ -135,11 +159,13 @@ describe(ctx.label, () => {
         ])
         ctx.mockNext(4)
 
-        const page = await ctx.conn.selectFrom(tProject)
-            .innerJoin(tIssue).on(tIssue.projectId.equals(tProject.id))
+        const page = await ctx.conn
+            .selectFrom(tProject)
+            .innerJoin(tIssue)
+            .on(tIssue.projectId.equals(tProject.id))
             .where(tProject.id.greaterThan(0))
             .select({
-                id:    tProject.id,
+                id: tProject.id,
                 title: tIssue.title,
             })
             .orderBy('title')
@@ -148,7 +174,9 @@ describe(ctx.label, () => {
             .executeSelectPage()
 
         expect(ctx.history.length).toBe(2)
-        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"select project.id as id, issue.title as title from project inner join issue on issue.project_id = project.id where project.id > $1 order by title limit $2 offset $3"`)
+        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
+            `"select project.id as id, issue.title as title from project inner join issue on issue.project_id = project.id where project.id > $1 order by title limit $2 offset $3"`,
+        )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
           [
             0,
@@ -156,25 +184,27 @@ describe(ctx.label, () => {
             0,
           ]
         `)
-        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"select count(*) from project inner join issue on issue.project_id = project.id where project.id > $1"`)
+        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
+            `"select count(*) from project inner join issue on issue.project_id = project.id where project.id > $1"`,
+        )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
             0,
           ]
         `)
-        assertType<Exact<typeof page, {
-            data:  Array<{ id: number; title: string }>
-            count: number
-        }>>()
+        assertType<
+            Exact<
+                typeof page,
+                {
+                    data: Array<{ id: number; title: string }>
+                    count: number
+                }
+            >
+        >()
         // The inner join drops project 4 (no issues) and keeps one row per
         // issue: 4 issues over projects 1, 1, 2, 3.
         expect(page.count).toBe(4)
-        expect(page.data.map((r) => r.title)).toEqual([
-            'Document /v2/users',
-            'Migrate to ESM',
-            'Redesign navbar',
-            'Update hero copy',
-        ])
+        expect(page.data.map((r) => r.title)).toEqual(['Document /v2/users', 'Migrate to ESM', 'Redesign navbar', 'Update hero copy'])
     })
 
     test('count-over-left-join-counts-unmatched-rows', async () => {
@@ -195,11 +225,13 @@ describe(ctx.label, () => {
         // to carry the join's own nullability.
         const issueLJ = tIssue.forUseInLeftJoin()
 
-        const page = await ctx.conn.selectFrom(tProject)
-            .leftJoin(issueLJ).on(issueLJ.projectId.equals(tProject.id))
+        const page = await ctx.conn
+            .selectFrom(tProject)
+            .leftJoin(issueLJ)
+            .on(issueLJ.projectId.equals(tProject.id))
             .where(tProject.id.greaterThan(0))
             .select({
-                id:    tProject.id,
+                id: tProject.id,
                 title: issueLJ.title,
             })
             .orderBy('title')
@@ -208,7 +240,9 @@ describe(ctx.label, () => {
             .executeSelectPage()
 
         expect(ctx.history.length).toBe(2)
-        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"select project.id as id, issue.title as title from project left join issue on issue.project_id = project.id where project.id > $1 order by title limit $2 offset $3"`)
+        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
+            `"select project.id as id, issue.title as title from project left join issue on issue.project_id = project.id where project.id > $1 order by title limit $2 offset $3"`,
+        )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
           [
             0,
@@ -216,16 +250,23 @@ describe(ctx.label, () => {
             0,
           ]
         `)
-        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"select count(*) from project left join issue on issue.project_id = project.id where project.id > $1"`)
+        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
+            `"select count(*) from project left join issue on issue.project_id = project.id where project.id > $1"`,
+        )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
             0,
           ]
         `)
-        assertType<Exact<typeof page, {
-            data:  Array<{ id: number; title?: string }>
-            count: number
-        }>>()
+        assertType<
+            Exact<
+                typeof page,
+                {
+                    data: Array<{ id: number; title?: string }>
+                    count: number
+                }
+            >
+        >()
         expect(page.count).toBe(5)
         // Project 4 contributes a row whose `title` leaf is absent.
         expect(page.data.filter((r) => r.title === undefined)).toEqual([{ id: 4 }])

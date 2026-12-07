@@ -49,7 +49,7 @@ function reasonsInChain(e: unknown): string[] {
     const visit = (x: unknown): void => {
         if (!x || typeof x !== 'object' || seen.has(x)) return
         seen.add(x)
-        const err = x as { additionalErrors?: unknown[], transactionError?: unknown, cause?: unknown }
+        const err = x as { additionalErrors?: unknown[]; transactionError?: unknown; cause?: unknown }
         if (x instanceof TsSqlError && x.errorReason?.reason) out.push(x.errorReason.reason)
         err.additionalErrors?.forEach(visit)
         visit(err.transactionError)
@@ -62,7 +62,9 @@ function reasonsInChain(e: unknown): string[] {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('before-next-commit-inside-before-next-commit-throws-nested-deferring', async () => {
         const connection = ctx.conn
@@ -74,10 +76,14 @@ describe(ctx.label, () => {
                         // The before-commit list is nulled while draining,
                         // and the transaction is still active → the
                         // `beforeCommit === null` guard fires.
-                        connection.executeBeforeNextCommit(() => { /* unreachable */ })
+                        connection.executeBeforeNextCommit(() => {
+                            /* unreachable */
+                        })
                     })
                 })
-            } catch (e) { caught = e }
+            } catch (e) {
+                caught = e
+            }
         })
         expect(reasonsInChain(caught)).toContain('NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED')
         // The hook throws while the before-commit list is draining, so the
@@ -95,10 +101,14 @@ describe(ctx.label, () => {
                     connection.executeAfterNextCommit(() => {
                         // After-commit hooks run once the transaction has
                         // closed → no active transaction here.
-                        connection.executeAfterNextCommit(() => { /* unreachable */ })
+                        connection.executeAfterNextCommit(() => {
+                            /* unreachable */
+                        })
                     })
                 })
-            } catch (e) { caught = e }
+            } catch (e) {
+                caught = e
+            }
         })
         expect(reasonsInChain(caught)).toContain('NOT_IN_TRANSACTION')
     })
@@ -110,11 +120,15 @@ describe(ctx.label, () => {
             try {
                 await connection.transaction(async () => {
                     connection.executeAfterNextRollback(() => {
-                        connection.executeAfterNextRollback(() => { /* unreachable */ })
+                        connection.executeAfterNextRollback(() => {
+                            /* unreachable */
+                        })
                     })
                     throw bodyError('trigger-rollback')
                 })
-            } catch (e) { caught = e }
+            } catch (e) {
+                caught = e
+            }
         })
         expect(reasonsInChain(caught)).toContain('NOT_IN_TRANSACTION')
     })
@@ -130,12 +144,18 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             try {
                 await connection.transaction(async () => {
-                    connection.executeAfterNextCommit(() => { events.push('outer-after-commit') })
+                    connection.executeAfterNextCommit(() => {
+                        events.push('outer-after-commit')
+                    })
                     await connection.transaction(async () => {
-                        connection.executeAfterNextCommit(() => { events.push('inner-after-commit') })
+                        connection.executeAfterNextCommit(() => {
+                            events.push('inner-after-commit')
+                        })
                     })
                 })
-            } catch (e) { caught = e }
+            } catch (e) {
+                caught = e
+            }
         })
         if (ctx.realDbEnabled) {
             // The matrix runner is constructed without allowNestedTransactions,
@@ -164,14 +184,20 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             try {
                 await connection.transaction(async () => {
-                    connection.executeAfterNextCommit(() => { events.push('outer-after-commit') })
+                    connection.executeAfterNextCommit(() => {
+                        events.push('outer-after-commit')
+                    })
                     await connection.transaction(async () => {
                         connection.executeAfterNextCommit(() => {
-                            connection.executeAfterNextCommit(() => { events.push('unreachable') })
+                            connection.executeAfterNextCommit(() => {
+                                events.push('unreachable')
+                            })
                         })
                     })
                 })
-            } catch (e) { caught = e }
+            } catch (e) {
+                caught = e
+            }
         })
         if (ctx.realDbEnabled) {
             // The matrix runner is constructed without allowNestedTransactions,
@@ -247,8 +273,12 @@ describe(ctx.label, () => {
         const events: string[] = []
         await ctx.withReseed(async () => {
             await connection.transaction(async () => {
-                connection.executeBeforeNextCommit(() => { events.push('first') })
-                connection.executeBeforeNextCommit(() => { events.push('second') })
+                connection.executeBeforeNextCommit(() => {
+                    events.push('first')
+                })
+                connection.executeBeforeNextCommit(() => {
+                    events.push('second')
+                })
             })
         })
         expect(events).toEqual(['first', 'second'])
@@ -263,11 +293,17 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             try {
                 await connection.transaction(async () => {
-                    connection.executeAfterNextRollback(() => { events.push('first') })
-                    connection.executeAfterNextRollback(() => { events.push('second') })
+                    connection.executeAfterNextRollback(() => {
+                        events.push('first')
+                    })
+                    connection.executeAfterNextRollback(() => {
+                        events.push('second')
+                    })
                     throw bodyError('roll it back')
                 })
-            } catch (e) { caught = e }
+            } catch (e) {
+                caught = e
+            }
         })
         expect(events).toEqual(['first', 'second'])
         // The load-bearing part: the BODY's error propagated, so both hooks
@@ -375,16 +411,22 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             try {
                 await connection.transaction(async () => {
-                    connection.executeAfterNextCommit(() => { events.push('outer-after-commit') })
+                    connection.executeAfterNextCommit(() => {
+                        events.push('outer-after-commit')
+                    })
                     await connection.transaction(async () => {
                         connection.executeAfterNextCommit(() => {
                             // Never reached, and deliberately not a block comment
                             // so the whole test stays safe to comment out.
-                            connection.executeBeforeNextCommit(() => { events.push('unreachable') })
+                            connection.executeBeforeNextCommit(() => {
+                                events.push('unreachable')
+                            })
                         })
                     })
                 })
-            } catch (e) { caught = e }
+            } catch (e) {
+                caught = e
+            }
         })
         if (ctx.realDbEnabled) {
             // The matrix runner is constructed without allowNestedTransactions,
@@ -431,13 +473,17 @@ describe(ctx.label, () => {
                 connection.executeAfterNextCommit(async () => {
                     events.push('after-commit')
                     await connection.transaction(async () => {
-                        connection.executeAfterNextCommit(() => { events.push('after-commit of the transaction begun there') })
+                        connection.executeAfterNextCommit(() => {
+                            events.push('after-commit of the transaction begun there')
+                        })
                     })
                     events.push('transaction begun there finished')
                 })
             })
             await connection.transaction(async () => {
-                connection.executeAfterNextCommit(() => { events.push('after-commit of the next transaction') })
+                connection.executeAfterNextCommit(() => {
+                    events.push('after-commit of the next transaction')
+                })
             })
         })
         expect(events).toEqual([
@@ -461,19 +507,21 @@ describe(ctx.label, () => {
                     connection.executeAfterNextRollback(async () => {
                         events.push('after-rollback')
                         await connection.transaction(async () => {
-                            connection.executeBeforeNextCommit(() => { events.push('before-commit of the transaction begun there') })
-                            connection.executeAfterNextCommit(() => { events.push('after-commit of the transaction begun there') })
+                            connection.executeBeforeNextCommit(() => {
+                                events.push('before-commit of the transaction begun there')
+                            })
+                            connection.executeAfterNextCommit(() => {
+                                events.push('after-commit of the transaction begun there')
+                            })
                         })
                     })
                     throw bodyError('roll it back')
                 })
-            } catch (e) { caught = e }
+            } catch (e) {
+                caught = e
+            }
         })
-        expect(events).toEqual([
-            'after-rollback',
-            'before-commit of the transaction begun there',
-            'after-commit of the transaction begun there',
-        ])
+        expect(events).toEqual(['after-rollback', 'before-commit of the transaction begun there', 'after-commit of the transaction begun there'])
         expect(reasonsInChain(caught)).not.toContain('ERROR_EXECUTING_DEFERRED_IN_TRANSACTION')
         expect(reasonsInChain(caught)).not.toContain('NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED')
     })
@@ -487,12 +535,22 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             try {
                 await connection.transaction(async () => {
-                    connection.executeBeforeNextCommit(() => { throw bodyError('invalid state') })
-                    connection.executeBeforeNextCommit(() => { events.push('second before-commit') })
-                    connection.executeAfterNextCommit(() => { events.push('after-commit') })
-                    connection.executeAfterNextRollback(() => { events.push('after-rollback') })
+                    connection.executeBeforeNextCommit(() => {
+                        throw bodyError('invalid state')
+                    })
+                    connection.executeBeforeNextCommit(() => {
+                        events.push('second before-commit')
+                    })
+                    connection.executeAfterNextCommit(() => {
+                        events.push('after-commit')
+                    })
+                    connection.executeAfterNextRollback(() => {
+                        events.push('after-rollback')
+                    })
                 })
-            } catch (e) { caught = e }
+            } catch (e) {
+                caught = e
+            }
         })
         expect(events).toEqual(['after-rollback'])
         expect(reasonsInChain(caught)).toContain('ERROR_EXECUTING_DEFERRED_IN_TRANSACTION')
@@ -506,12 +564,22 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             try {
                 await connection.transaction(async () => {
-                    connection.executeBeforeNextCommit(async () => { throw bodyError('invalid state') })
-                    connection.executeBeforeNextCommit(() => { events.push('second before-commit') })
-                    connection.executeAfterNextCommit(() => { events.push('after-commit') })
-                    connection.executeAfterNextRollback(() => { events.push('after-rollback') })
+                    connection.executeBeforeNextCommit(async () => {
+                        throw bodyError('invalid state')
+                    })
+                    connection.executeBeforeNextCommit(() => {
+                        events.push('second before-commit')
+                    })
+                    connection.executeAfterNextCommit(() => {
+                        events.push('after-commit')
+                    })
+                    connection.executeAfterNextRollback(() => {
+                        events.push('after-rollback')
+                    })
                 })
-            } catch (e) { caught = e }
+            } catch (e) {
+                caught = e
+            }
         })
         expect(events).toEqual(['after-rollback'])
         expect(reasonsInChain(caught)).toContain('ERROR_EXECUTING_DEFERRED_IN_TRANSACTION')

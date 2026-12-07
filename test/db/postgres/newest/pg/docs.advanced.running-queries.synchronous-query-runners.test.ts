@@ -18,16 +18,16 @@ class NothingInterceptor extends InterceptorQueryRunner<boolean> {
     onQuery(): boolean {
         return true
     }
-    onQueryResult(): void {
-    }
-    onQueryError(): void {
-    }
+    onQueryResult(): void {}
+    onQueryError(): void {}
 }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs-extra:synchronous-query-runners/sync-unwraps-a-synchronously-resolved-promise', () => {
         // SynchronousPromise resolves without deferring `.then`, so `sync`
@@ -55,8 +55,7 @@ describe(ctx.label, () => {
             caught = e
         }
         expect(caught).toBeInstanceOf(TsSqlProcessingError)
-        expect(caught instanceof TsSqlProcessingError ? caught.errorReason.reason : undefined)
-            .toBe('SYNCHRONOUS_PROMISE_EXPECTED')
+        expect(caught instanceof TsSqlProcessingError ? caught.errorReason.reason : undefined).toBe('SYNCHRONOUS_PROMISE_EXPECTED')
     })
 
     // MOCK-ONLY: the synchronous promise comes from the option of the runner; a connector's own runner here may be asynchronous.
@@ -66,13 +65,14 @@ describe(ctx.label, () => {
 
         // doc-start
         const selectCompanies = sync(
-            connection.selectFrom(tOrganization)
+            connection
+                .selectFrom(tOrganization)
                 .where(tOrganization.id.equals(1))
                 .select({
-                    id:   tOrganization.id,
+                    id: tOrganization.id,
                     name: tOrganization.name,
                 })
-                .executeSelectMany()
+                .executeSelectMany(),
         )
         // doc-end
 
@@ -82,18 +82,15 @@ describe(ctx.label, () => {
 
     // MOCK-ONLY: the synchronous promise comes from the option of the runner; a connector's own runner here may be asynchronous.
     test('docs:synchronous-query-runners/transaction', () => {
-        const runner = new MockQueryRunner((type) => type === 'update' ? 1 : undefined, { promise: SynchronousPromise })
+        const runner = new MockQueryRunner((type) => (type === 'update' ? 1 : undefined), { promise: SynchronousPromise })
         const connection = new DBConnection(runner, Number.POSITIVE_INFINITY)
 
         // doc-start
-        const updatedOrganizations = sync(connection.transaction(() => {
-            return sync(
-                connection.update(tOrganization)
-                    .set({ name: 'Acme' })
-                    .where(tOrganization.id.equals(1))
-                    .executeUpdate()
-            )
-        }))
+        const updatedOrganizations = sync(
+            connection.transaction(() => {
+                return sync(connection.update(tOrganization).set({ name: 'Acme' }).where(tOrganization.id.equals(1)).executeUpdate())
+            }),
+        )
         // doc-end
 
         assertType<Exact<typeof updatedOrganizations, number>>()
@@ -102,14 +99,16 @@ describe(ctx.label, () => {
 
     // MOCK-ONLY: the synchronous promise comes from the option of the runner; a connector's own runner here may be asynchronous.
     test('docs-extra:synchronous-query-runners/transaction-rejected-throws-through-sync', () => {
-        const runner = new MockQueryRunner((type) => type === 'update' ? 1 : undefined, { promise: SynchronousPromise })
+        const runner = new MockQueryRunner((type) => (type === 'update' ? 1 : undefined), { promise: SynchronousPromise })
         const connection = new DBConnection(runner, Number.POSITIVE_INFINITY)
 
         let caught: unknown
         try {
-            sync(connection.transaction(() => {
-                throw new Error('boom')
-            }))
+            sync(
+                connection.transaction(() => {
+                    throw new Error('boom')
+                }),
+            )
         } catch (e) {
             caught = e
         }
@@ -120,12 +119,8 @@ describe(ctx.label, () => {
     // MOCK-ONLY: the wrapped runner is the mock so that the synchronous promise reaches the wrapper in every cell.
     test('docs-extra:synchronous-query-runners/general-purpose-runners-honour-synchronous-promise', () => {
         const mock = () => new MockQueryRunner(() => [{ id: 1 }], { promise: SynchronousPromise })
-        const select = (connection: DBConnection) => sync(
-            connection.selectFrom(tOrganization)
-                .where(tOrganization.id.equals(1))
-                .select({ id: tOrganization.id })
-                .executeSelectMany()
-        )
+        const select = (connection: DBConnection) =>
+            sync(connection.selectFrom(tOrganization).where(tOrganization.id.equals(1)).select({ id: tOrganization.id }).executeSelectMany())
 
         expect(select(new DBConnection(new NothingInterceptor(mock()), Number.POSITIVE_INFINITY))).toEqual([{ id: 1 }])
         expect(select(new DBConnection(new LoggingQueryRunner({}, mock()), Number.POSITIVE_INFINITY))).toEqual([{ id: 1 }])

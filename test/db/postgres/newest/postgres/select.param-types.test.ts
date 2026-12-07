@@ -16,11 +16,14 @@ function paramTypes(): Array<string | undefined> {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('param-types/each-parameter-has-the-type-of-its-column', async () => {
         ctx.mockNext([{ id: 1 }])
-        const rows = await ctx.conn.selectFrom(tProjectRelease)
+        const rows = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .where(tProjectRelease.version.equals('1.2.0'))
             .where(tProjectRelease.channel.equals('stable'))
@@ -32,7 +35,9 @@ describe(ctx.label, () => {
             .where(tProjectRelease.versionTag.substring(0, 1).equals('S'))
             .select({ id: tProjectRelease.id })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project_release where id = $1 and version = $2 and channel = $3 and signing_key = $4 and released_on = $5 and cutoff_time = $6 and signed_off_at = $7 and upper(channel) = $8 and substr(upper(channel), $9, $10) = $11"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from project_release where id = $1 and version = $2 and channel = $3 and signing_key = $4 and released_on = $5 and cutoff_time = $6 and signed_off_at = $7 and upper(channel) = $8 and substr(upper(channel), $9, $10) = $11"`,
+        )
         expect(paramTypes()).toEqual([
             'int',
             'Semver',
@@ -52,18 +57,15 @@ describe(ctx.label, () => {
 
     test('param-types/booleans-and-numbers', async () => {
         ctx.mockNext([{ id: 1 }])
-        const rows = await ctx.conn.selectFrom(vReleaseOverview)
+        const rows = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.isSigned.equals(true))
             .where(vReleaseOverview.downloadCount.equals(4200000042n))
             .where(vReleaseOverview.avgRating.equals(4.5))
             .select({ id: vReleaseOverview.id })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from release_overview where is_signed = $1 and download_count = $2 and avg_rating = $3"`)
-        expect(paramTypes()).toEqual([
-            'boolean',
-            'bigint',
-            'double',
-        ])
+        expect(paramTypes()).toEqual(['boolean', 'bigint', 'double'])
         assertType<Exact<typeof rows, { id: number }[]>>()
         expect(rows).toEqual([{ id: 1 }])
     })

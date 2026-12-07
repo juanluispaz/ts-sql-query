@@ -20,7 +20,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('dynamic-values-set-for-all-clears-missing-key-then-executes', async () => {
         // `setForAll({ plan })` supplies the missing `plan` for every row, clearing
@@ -28,11 +30,9 @@ describe(ctx.label, () => {
         // rows insert with the shared plan value.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
-                .dynamicValues([
-                    { name: 'Mk-A' },
-                    { name: 'Mk-B' },
-                ])
+            const inserted = await ctx.conn
+                .insertInto(tOrganization)
+                .dynamicValues([{ name: 'Mk-A' }, { name: 'Mk-B' }])
                 .setForAll({ plan: 'free' })
                 .executeInsert()
 
@@ -60,11 +60,9 @@ describe(ctx.label, () => {
         const plan: string | undefined = 'pro'
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
-                .dynamicValues([
-                    { name: 'Mk-C' },
-                    { name: 'Mk-D' },
-                ])
+            const inserted = await ctx.conn
+                .insertInto(tOrganization)
+                .dynamicValues([{ name: 'Mk-C' }, { name: 'Mk-D' }])
                 .setForAllIfValue({ plan })
                 .disallowIfNoValue('plan must have a value', 'plan')
                 .executeInsert()
@@ -90,7 +88,8 @@ describe(ctx.label, () => {
         // was pruned away.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
+            const inserted = await ctx.conn
+                .insertInto(tOrganization)
                 .dynamicValues([
                     { name: 'Mk-E', verified: true },
                     { name: 'Mk-F', verified: false },
@@ -120,7 +119,8 @@ describe(ctx.label, () => {
         // column list is (name, plan).
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
+            const inserted = await ctx.conn
+                .insertInto(tOrganization)
                 .dynamicValues([
                     { name: 'Mk-G', verified: true },
                     { name: 'Mk-H', verified: false },
@@ -153,7 +153,8 @@ describe(ctx.label, () => {
         // shared 'enterprise' from setForAll lands in the (name, plan) column list.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
+            const inserted = await ctx.conn
+                .insertInto(tOrganization)
                 .dynamicValues([
                     { name: 'Mk-RA', plan: 'free' },
                     { name: 'Mk-RB', plan: 'pro' },
@@ -183,7 +184,8 @@ describe(ctx.label, () => {
         // it. The per-row values are dropped; the shared 'enterprise' is emitted.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
+            const inserted = await ctx.conn
+                .insertInto(tOrganization)
                 .dynamicValues([
                     { name: 'Mk-RC', plan: 'free' },
                     { name: 'Mk-RD', plan: 'pro' },
@@ -211,12 +213,10 @@ describe(ctx.label, () => {
         // row, clearing it so the shaped multi-row insert becomes executable.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
+            const inserted = await ctx.conn
+                .insertInto(tOrganization)
                 .shapedAs({ orgName: 'name', orgPlan: 'plan' })
-                .dynamicValues([
-                    { orgName: 'Mk-SA' },
-                    { orgName: 'Mk-SB' },
-                ])
+                .dynamicValues([{ orgName: 'Mk-SA' }, { orgName: 'Mk-SB' }])
                 .setForAll({ orgPlan: 'free' })
                 .executeInsert()
 
@@ -242,12 +242,10 @@ describe(ctx.label, () => {
         const plan: string | undefined = 'pro'
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
+            const inserted = await ctx.conn
+                .insertInto(tOrganization)
                 .shapedAs({ orgName: 'name', orgPlan: 'plan' })
-                .dynamicValues([
-                    { orgName: 'Mk-SC' },
-                    { orgName: 'Mk-SD' },
-                ])
+                .dynamicValues([{ orgName: 'Mk-SC' }, { orgName: 'Mk-SD' }])
                 .setForAllIfValue({ orgPlan: plan })
                 .disallowIfNoValue('plan must have a value', 'orgPlan')
                 .executeInsert()
@@ -272,7 +270,8 @@ describe(ctx.label, () => {
         // `setForAll({ orgPlan })` then supplies it. Emitted column list is (name, plan).
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
+            const inserted = await ctx.conn
+                .insertInto(tOrganization)
                 .shapedAs({ orgName: 'name', orgPlan: 'plan', orgVerified: 'verified' })
                 .dynamicValues([
                     { orgName: 'Mk-SE', orgVerified: true },
@@ -302,7 +301,8 @@ describe(ctx.label, () => {
         // `setForAll({ orgPlan })` supplies it. Emitted column list is (name, plan).
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tOrganization)
+            const inserted = await ctx.conn
+                .insertInto(tOrganization)
                 .shapedAs({ orgName: 'name', orgPlan: 'plan', orgVerified: 'verified' })
                 .dynamicValues([
                     { orgName: 'Mk-SG', orgVerified: true },
@@ -325,5 +325,4 @@ describe(ctx.label, () => {
             expect(inserted).toBe(2)
         })
     })
-
 })

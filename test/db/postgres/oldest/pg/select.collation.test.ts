@@ -14,7 +14,9 @@ import { tAppUser, tIssue } from '../../domain/connection.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // ── .collate() ─────────────────────────────────────────────────────
     // PostgreSQL quotes the collation name (`collate "<name>"`); `"C"` is the
@@ -23,7 +25,8 @@ describe(ctx.label, () => {
     test('collate forces case-sensitive equality', async () => {
         const expected = [{ v: false }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ v: ctx.conn.const('ABC', 'string').collate('C').equals('abc') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ($1 collate "C") = $2 as v"`)
@@ -44,7 +47,8 @@ describe(ctx.label, () => {
     test('collate forces case-insensitive equality', async () => {
         const expected = [{ v: true }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ v: ctx.conn.const('ABC', 'string').collate('case_insensitive').equals('abc') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ($1 collate "case_insensitive") = $2 as v"`)
@@ -61,7 +65,8 @@ describe(ctx.label, () => {
     test('collate is usable as a projected value', async () => {
         const expected = [{ v: 'ABCabc' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ v: ctx.conn.const('ABCabc', 'string').collate('C') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 collate "C" as v"`)
@@ -80,7 +85,8 @@ describe(ctx.label, () => {
     test('replaceAll on cased data', async () => {
         const expected = [{ v: 'ABCX' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ v: ctx.conn.const('ABCabc', 'string').replaceAll('abc', 'X') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select replace($1, $2, $3) as v"`)
@@ -132,7 +138,8 @@ describe(ctx.label, () => {
         const s = tIssue.externalRef.asString()
         const expected = [{ id: 1, v: 'X' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, v: s.replaceAll(s, 'X') })
             .executeSelectMany()
@@ -150,11 +157,14 @@ describe(ctx.label, () => {
         const s = tIssue.externalRef.asString()
         const expected = [{ id: 1, v: 'X' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, v: s.replaceAllInsensitive(s, 'X') })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, regexp_replace(external_ref::text, replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(external_ref::text, '\\', '\\\\'), '.', '\\.'), '*', '\\*'), '+', '\\+'), '?', '\\?'), '^', '\\^'), '$', '\\$'), '{', '\\{'), '}', '\\}'), '(', '\\('), ')', '\\)'), '|', '\\|'), '[', '\\['), ']', '\\]'), $1, 'gi') as v from issue where id = $2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, regexp_replace(external_ref::text, replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(external_ref::text, '\\', '\\\\'), '.', '\\.'), '*', '\\*'), '+', '\\+'), '?', '\\?'), '^', '\\^'), '$', '\\$'), '{', '\\{'), '}', '\\}'), '(', '\\('), ')', '\\)'), '|', '\\|'), '[', '\\['), ']', '\\]'), $1, 'gi') as v from issue where id = $2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "X",
@@ -172,11 +182,14 @@ describe(ctx.label, () => {
         const s = tIssue.externalRef.asString()
         const expected = [{ id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, v: s.replaceAll(s, s) })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, replace(external_ref::text, external_ref::text, external_ref::text) as v from issue where id = $1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, replace(external_ref::text, external_ref::text, external_ref::text) as v from issue where id = $1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -192,7 +205,8 @@ describe(ctx.label, () => {
     test('replaceAllInsensitive on cased data', async () => {
         const expected = [{ v: 'XX' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ v: ctx.conn.const('ABCabc', 'string').replaceAllInsensitive('abc', 'X') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select regexp_replace($1, $2, $3, 'gi') as v"`)
@@ -223,7 +237,8 @@ describe(ctx.label, () => {
         // a wildcard and 'a.caXc' would collapse to 'ZZ'.
         const expected = [{ v: 'ZaXc' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ v: ctx.conn.const('a.caXc', 'string').replaceAllInsensitive('a.c', 'Z') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select regexp_replace($1, $2, $3, 'gi') as v"`)
@@ -245,7 +260,8 @@ describe(ctx.label, () => {
         // otherwise interpret them, so every 'mas' becomes the literal 'a\1$0b'.
         const expected = [{ v: 'Xa\\1$0bXa\\1$0b' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ v: ctx.conn.const('XmasXmas', 'string').replaceAllInsensitive('mas', 'a\\1$0b') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select regexp_replace($1, $2, $3, 'gi') as v"`)
@@ -264,7 +280,8 @@ describe(ctx.label, () => {
         const missing: string | undefined = undefined
         const expected = [{ v: 'ABCabc' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ v: ctx.conn.const('ABCabc', 'string').replaceAllInsensitiveIfValue(missing, 'X') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 as v"`)
@@ -285,7 +302,8 @@ describe(ctx.label, () => {
     test('chained replaceAll parenthesises the inner replace', async () => {
         const expected = [{ v: 'YCX' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ v: ctx.conn.const('ABCabc', 'string').replaceAll('abc', 'X').replaceAll('AB', 'Y') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select replace(replace($1, $2, $3), $4, $5) as v"`)
@@ -305,7 +323,8 @@ describe(ctx.label, () => {
     test('replaceAll then collate parenthesises the inner replace', async () => {
         const expected = [{ v: 'ABCX' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ v: ctx.conn.const('ABCabc', 'string').replaceAll('abc', 'X').collate('C') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select replace($1, $2, $3) collate "C" as v"`)
@@ -323,7 +342,8 @@ describe(ctx.label, () => {
     test('replaceAll then replaceAllInsensitive parenthesises the inner replace', async () => {
         const expected = [{ v: 'ABCX' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ v: ctx.conn.const('ABCabc', 'string').replaceAll('abc', 'X').replaceAllInsensitive('qz', 'Y') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select regexp_replace(replace($1, $2, $3), $4, $5, 'gi') as v"`)
@@ -343,7 +363,8 @@ describe(ctx.label, () => {
     test('replaceAllInsensitive then collate parenthesises the inner replace', async () => {
         const expected = [{ v: 'ABCabc' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ v: ctx.conn.const('ABCabc', 'string').replaceAllInsensitive('qz', 'X').collate('C') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select regexp_replace($1, $2, $3, 'gi') collate "C" as v"`)
@@ -361,7 +382,8 @@ describe(ctx.label, () => {
     test('collate on the right-hand operand of a comparison', async () => {
         const expected = [{ v: false }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ v: ctx.conn.const('abc', 'string').equals(ctx.conn.const('ABC', 'string').collate('C')) })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 = ($2 collate "C") as v"`)
@@ -375,26 +397,37 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
     test('collate operand under the comparison-operator family', async () => {
-        const expected = [{
-            ne: true, lt: false, gt: true, le: false, ge: true,
-            bt: true, i: false, ino: true,
-        }]
+        const expected = [
+            {
+                ne: true,
+                lt: false,
+                gt: true,
+                le: false,
+                ge: true,
+                bt: true,
+                i: false,
+                ino: true,
+            },
+        ]
         ctx.mockNext(expected)
         const lhs = () => ctx.conn.const('abc', 'string')
         const rhs = () => ctx.conn.const('ABC', 'string').collate('C')
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({
-                ne:    lhs().notEquals(rhs()),
-                lt:    lhs().lessThan(rhs()),
-                gt:    lhs().greaterThan(rhs()),
-                le:    lhs().lessOrEqual(rhs()),
-                ge:    lhs().greaterOrEqual(rhs()),
-                bt:    lhs().between(rhs(), ctx.conn.const('zzz', 'string')),
-                i:     lhs().is(rhs()),
-                ino:   lhs().isNot(rhs()),
+                ne: lhs().notEquals(rhs()),
+                lt: lhs().lessThan(rhs()),
+                gt: lhs().greaterThan(rhs()),
+                le: lhs().lessOrEqual(rhs()),
+                ge: lhs().greaterOrEqual(rhs()),
+                bt: lhs().between(rhs(), ctx.conn.const('zzz', 'string')),
+                i: lhs().is(rhs()),
+                ino: lhs().isNot(rhs()),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 <> ($2 collate "C") as ne, $3 < ($4 collate "C") as lt, $5 > ($6 collate "C") as gt, $7 <= ($8 collate "C") as le, $9 >= ($10 collate "C") as ge, $11 between ($12 collate "C") and $13 as bt, $14 is not distinct from ($15 collate "C") as i, $16 is distinct from ($17 collate "C") as ino"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select $1 <> ($2 collate "C") as ne, $3 < ($4 collate "C") as lt, $5 > ($6 collate "C") as gt, $7 <= ($8 collate "C") as le, $9 >= ($10 collate "C") as ge, $11 between ($12 collate "C") and $13 as bt, $14 is not distinct from ($15 collate "C") as i, $16 is distinct from ($17 collate "C") as ino"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "abc",
@@ -416,10 +449,21 @@ describe(ctx.label, () => {
             "ABC",
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            ne: boolean; lt: boolean; gt: boolean; le: boolean; ge: boolean
-            bt: boolean; i: boolean; ino: boolean
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    ne: boolean
+                    lt: boolean
+                    gt: boolean
+                    le: boolean
+                    ge: boolean
+                    bt: boolean
+                    i: boolean
+                    ino: boolean
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
     })
     test('collate as a group-by column', async () => {
@@ -429,12 +473,15 @@ describe(ctx.label, () => {
             { name: 'Grace Hopper', n: 1 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tAppUser)
+        const result = await ctx.conn
+            .selectFrom(tAppUser)
             .select({ name: tAppUser.fullName.collate('C'), n: ctx.conn.count(tAppUser.id) })
             .groupBy(tAppUser.fullName.collate('C'))
             .orderBy('name')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select full_name collate "C" as name, count(id) as n from app_user group by full_name collate "C" order by name"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select full_name collate "C" as name, count(id) as n from app_user group by full_name collate "C" order by name"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ name: string; n: number }>>>()
         expect(result).toEqual(expected)
@@ -446,7 +493,8 @@ describe(ctx.label, () => {
             { id: 2, fullName: 'Grace Hopper' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tAppUser)
+        const result = await ctx.conn
+            .selectFrom(tAppUser)
             .select({ id: tAppUser.id, fullName: tAppUser.fullName })
             .orderBy(tAppUser.fullName.collate('C'))
             .executeSelectMany()
@@ -462,7 +510,8 @@ describe(ctx.label, () => {
             { id: 3, v: 'alan@globex.test' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tAppUser)
+        const result = await ctx.conn
+            .selectFrom(tAppUser)
             .select({ id: tAppUser.id, v: tAppUser.email.replaceAll(tAppUser.fullName.collate('C'), 'X') })
             .orderBy('id')
             .executeSelectMany()
@@ -476,12 +525,13 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
     test('collate on an optional receiver stays optional', async () => {
-        const expected = [
-            { id: 1 },
+        const expected = [{ id: 1 }, { id: 2, v: 'Use new tokens' }]
+        ctx.mockNext([
+            { id: 1, v: null },
             { id: 2, v: 'Use new tokens' },
-        ]
-        ctx.mockNext([{ id: 1, v: null }, { id: 2, v: 'Use new tokens' }])
-        const result = await ctx.conn.selectFrom(tIssue)
+        ])
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
             .select({ id: tIssue.id, v: tIssue.body.collate('C') })
             .orderBy('id')
@@ -499,10 +549,13 @@ describe(ctx.label, () => {
     test('replaceAllInsensitive with a value-source find operand', async () => {
         const expected = [{ v: 'ZXZX' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ v: ctx.conn.const('ZabcZabc', 'string').replaceAllInsensitive(ctx.conn.const('abc', 'string'), 'X') })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select regexp_replace($1, replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace($2, '\\', '\\\\'), '.', '\\.'), '*', '\\*'), '+', '\\+'), '?', '\\?'), '^', '\\^'), '$', '\\$'), '{', '\\{'), '}', '\\}'), '(', '\\('), ')', '\\)'), '|', '\\|'), '[', '\\['), ']', '\\]'), $3, 'gi') as v"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select regexp_replace($1, replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace($2, '\\', '\\\\'), '.', '\\.'), '*', '\\*'), '+', '\\+'), '?', '\\?'), '^', '\\^'), '$', '\\$'), '{', '\\{'), '}', '\\}'), '(', '\\('), ')', '\\)'), '|', '\\|'), '[', '\\['), ']', '\\]'), $3, 'gi') as v"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "ZabcZabc",
@@ -516,7 +569,8 @@ describe(ctx.label, () => {
     test('replaceAllInsensitive with a value-source replacement operand', async () => {
         const expected = [{ v: 'ZYZY' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ v: ctx.conn.const('ZabcZabc', 'string').replaceAllInsensitive('abc', ctx.conn.const('Y', 'string')) })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select regexp_replace($1, $2, replace($3, '\\', '\\\\'), 'gi') as v"`)
@@ -533,10 +587,13 @@ describe(ctx.label, () => {
     test('replaceAllInsensitive with both operands value sources', async () => {
         const expected = [{ v: 'ZWZW' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ v: ctx.conn.const('ZabcZabc', 'string').replaceAllInsensitive(ctx.conn.const('abc', 'string'), ctx.conn.const('W', 'string')) })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select regexp_replace($1, replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace($2, '\\', '\\\\'), '.', '\\.'), '*', '\\*'), '+', '\\+'), '?', '\\?'), '^', '\\^'), '$', '\\$'), '{', '\\{'), '}', '\\}'), '(', '\\('), ')', '\\)'), '|', '\\|'), '[', '\\['), ']', '\\]'), replace($3, '\\', '\\\\'), 'gi') as v"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select regexp_replace($1, replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace($2, '\\', '\\\\'), '.', '\\.'), '*', '\\*'), '+', '\\+'), '?', '\\?'), '^', '\\^'), '$', '\\$'), '{', '\\{'), '}', '\\}'), '(', '\\('), ')', '\\)'), '|', '\\|'), '[', '\\['), ']', '\\]'), replace($3, '\\', '\\\\'), 'gi') as v"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "ZabcZabc",
@@ -550,13 +607,16 @@ describe(ctx.label, () => {
     test('replaceAllInsensitiveIfValue present-value arms with a value-source operand', async () => {
         const expected = [{ vfind: 'ZXZX', vrepl: 'ZYZY' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({
                 vfind: ctx.conn.const('ZabcZabc', 'string').replaceAllInsensitiveIfValue(ctx.conn.const('abc', 'string'), 'X'),
                 vrepl: ctx.conn.const('ZabcZabc', 'string').replaceAllInsensitiveIfValue('abc', ctx.conn.const('Y', 'string')),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select regexp_replace($1, replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace($2, '\\', '\\\\'), '.', '\\.'), '*', '\\*'), '+', '\\+'), '?', '\\?'), '^', '\\^'), '$', '\\$'), '{', '\\{'), '}', '\\}'), '(', '\\('), ')', '\\)'), '|', '\\|'), '[', '\\['), ']', '\\]'), $3, 'gi') as vfind, regexp_replace($4, $5, replace($6, '\\', '\\\\'), 'gi') as vrepl"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select regexp_replace($1, replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace($2, '\\', '\\\\'), '.', '\\.'), '*', '\\*'), '+', '\\+'), '?', '\\?'), '^', '\\^'), '$', '\\$'), '{', '\\{'), '}', '\\}'), '(', '\\('), ')', '\\)'), '|', '\\|'), '[', '\\['), ']', '\\]'), $3, 'gi') as vfind, regexp_replace($4, $5, replace($6, '\\', '\\\\'), 'gi') as vrepl"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "ZabcZabc",
@@ -573,7 +633,8 @@ describe(ctx.label, () => {
     test('collate on a like receiver', async () => {
         const expected = [{ v: false }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ v: ctx.conn.const('ABC', 'string').collate('C').like('abc%') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select ($1 collate "C") like $2 as v"`)
@@ -595,7 +656,8 @@ describe(ctx.label, () => {
     test('collate on a uuid receiver converts before collate', async () => {
         const expected = [{ id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, v: tIssue.externalRef.asString().collate('C') })
             .executeSelectMany()
@@ -615,12 +677,15 @@ describe(ctx.label, () => {
             { id: 2, ref: '7b3e9d20-2222-4c55-9b66-dddd00009999' },
         ]
         ctx.mockNext(expected)
-        const result = await collated.selectFrom(tIssue)
+        const result = await collated
+            .selectFrom(tIssue)
             .where(tIssue.externalRef.isNotNull())
             .select({ id: tIssue.id, ref: tIssue.externalRef.asString() })
             .orderBy('ref', 'insensitive')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, external_ref::text as ref from issue where external_ref is not null order by external_ref::text collate "und-x-icu""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, external_ref::text as ref from issue where external_ref is not null order by external_ref::text collate "und-x-icu""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; ref?: string }>>>()
         expect(result).toEqual(expected)
@@ -629,7 +694,8 @@ describe(ctx.label, () => {
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
         const expected = [{ eq: false, ne: true, lk: false, nl: true }]
         ctx.mockNext(expected)
-        const result = await collated.selectFrom(tIssue)
+        const result = await collated
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 eq: collated.const('x', 'string').equalsInsensitive(tIssue.externalRef.asString()),
@@ -638,7 +704,9 @@ describe(ctx.label, () => {
                 nl: collated.const('x', 'string').notLikeInsensitive(tIssue.externalRef.asString()),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 = external_ref::text collate "und-x-icu" as eq, $2 <> external_ref::text collate "und-x-icu" as ne, $3 ilike external_ref::text collate "und-x-icu" as lk, $4 not ilike external_ref::text collate "und-x-icu" as nl from issue where id = $5"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select $1 = external_ref::text collate "und-x-icu" as eq, $2 <> external_ref::text collate "und-x-icu" as ne, $3 ilike external_ref::text collate "und-x-icu" as lk, $4 not ilike external_ref::text collate "und-x-icu" as nl from issue where id = $5"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "x",
@@ -663,18 +731,21 @@ describe(ctx.label, () => {
         const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
         const expected = [{ starts: false, notStarts: true, ends: false, notEnds: true, contains: false, notContains: true }]
         ctx.mockNext(expected)
-        const result = await collated.selectFrom(tIssue)
+        const result = await collated
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                starts:      collated.const('x', 'string').startsWithInsensitive(tIssue.externalRef.asString()),
-                notStarts:   collated.const('x', 'string').notStartsWithInsensitive(tIssue.externalRef.asString()),
-                ends:        collated.const('x', 'string').endsWithInsensitive(tIssue.externalRef.asString()),
-                notEnds:     collated.const('x', 'string').notEndsWithInsensitive(tIssue.externalRef.asString()),
-                contains:    collated.const('x', 'string').containsInsensitive(tIssue.externalRef.asString()),
+                starts: collated.const('x', 'string').startsWithInsensitive(tIssue.externalRef.asString()),
+                notStarts: collated.const('x', 'string').notStartsWithInsensitive(tIssue.externalRef.asString()),
+                ends: collated.const('x', 'string').endsWithInsensitive(tIssue.externalRef.asString()),
+                notEnds: collated.const('x', 'string').notEndsWithInsensitive(tIssue.externalRef.asString()),
+                contains: collated.const('x', 'string').containsInsensitive(tIssue.externalRef.asString()),
                 notContains: collated.const('x', 'string').notContainsInsensitive(tIssue.externalRef.asString()),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 ilike (replace(replace(replace(external_ref::text, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') collate "und-x-icu" as starts, $2 not ilike (replace(replace(replace(external_ref::text, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') collate "und-x-icu" as "notStarts", $3 ilike ('%' || replace(replace(replace(external_ref::text, '\\', '\\\\'), '%', '\\%'), '_', '\\_')) collate "und-x-icu" as ends, $4 not ilike ('%' || replace(replace(replace(external_ref::text, '\\', '\\\\'), '%', '\\%'), '_', '\\_')) collate "und-x-icu" as "notEnds", $5 ilike ('%' || replace(replace(replace(external_ref::text, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') collate "und-x-icu" as contains, $6 not ilike ('%' || replace(replace(replace(external_ref::text, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') collate "und-x-icu" as "notContains" from issue where id = $7"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select $1 ilike (replace(replace(replace(external_ref::text, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') collate "und-x-icu" as starts, $2 not ilike (replace(replace(replace(external_ref::text, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') collate "und-x-icu" as "notStarts", $3 ilike ('%' || replace(replace(replace(external_ref::text, '\\', '\\\\'), '%', '\\%'), '_', '\\_')) collate "und-x-icu" as ends, $4 not ilike ('%' || replace(replace(replace(external_ref::text, '\\', '\\\\'), '%', '\\%'), '_', '\\_')) collate "und-x-icu" as "notEnds", $5 ilike ('%' || replace(replace(replace(external_ref::text, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') collate "und-x-icu" as contains, $6 not ilike ('%' || replace(replace(replace(external_ref::text, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') collate "und-x-icu" as "notContains" from issue where id = $7"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "x",
@@ -686,7 +757,9 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{ starts?: boolean; notStarts?: boolean; ends?: boolean; notEnds?: boolean; contains?: boolean; notContains?: boolean }>>>()
+        assertType<
+            Exact<typeof result, Array<{ starts?: boolean; notStarts?: boolean; ends?: boolean; notEnds?: boolean; contains?: boolean; notContains?: boolean }>>
+        >()
         expect(result).toEqual(expected)
     })
 })

@@ -16,7 +16,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('delete-where-id-in-subquery', async () => {
         // Standard idiom: delete every issue whose `project_id`
@@ -25,12 +27,9 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            const affected = await connection.deleteFrom(tIssue)
-                .where(tIssue.projectId.in(
-                    connection.selectFrom(tProject)
-                        .where(tProject.name.equals('does-not-exist'))
-                        .selectOneColumn(tProject.id),
-                ))
+            const affected = await connection
+                .deleteFrom(tIssue)
+                .where(tIssue.projectId.in(connection.selectFrom(tProject).where(tProject.name.equals('does-not-exist')).selectOneColumn(tProject.id)))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where project_id in (select id as result from project where name = $1)"`)
@@ -50,11 +49,9 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            await connection.deleteFrom(tIssue)
-                .where(tIssue.projectId.notIn(
-                    connection.selectFrom(tProject)
-                        .selectOneColumn(tProject.id),
-                ))
+            await connection
+                .deleteFrom(tIssue)
+                .where(tIssue.projectId.notIn(connection.selectFrom(tProject).selectOneColumn(tProject.id)))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where project_id not in (select id as result from project)"`)
@@ -71,13 +68,13 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            await connection.deleteFrom(tIssue)
-                .where(connection.notExists(
-                    connection.subSelectUsing(tIssue)
-                        .from(tProject)
-                        .where(tProject.id.equals(tIssue.projectId))
-                        .selectOneColumn(tProject.id),
-                ))
+            await connection
+                .deleteFrom(tIssue)
+                .where(
+                    connection.notExists(
+                        connection.subSelectUsing(tIssue).from(tProject).where(tProject.id.equals(tIssue.projectId)).selectOneColumn(tProject.id),
+                    ),
+                )
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where not exists(select id as result from project where id = issue.project_id)"`)
@@ -92,7 +89,8 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            await connection.deleteFrom(tIssue)
+            await connection
+                .deleteFrom(tIssue)
                 .where(tIssue.status.equals('archived').or(tIssue.priority.lessThan(0)))
                 .executeDelete()
 
@@ -119,9 +117,7 @@ describe(ctx.label, () => {
             condition = condition.or(tIssue.status.equals('closed'))
             condition = condition.or(tIssue.assigneeId.isNull())
 
-            const affected = await ctx.conn.deleteFrom(tIssue)
-                .where(condition)
-                .executeDelete()
+            const affected = await ctx.conn.deleteFrom(tIssue).where(condition).executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where status = $1 or assignee_id is null"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -141,10 +137,7 @@ describe(ctx.label, () => {
         // → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.projectId.equals(1))
-                .where(tIssue.priority.greaterThan(1))
-                .executeDelete()
+            const affected = await ctx.conn.deleteFrom(tIssue).where(tIssue.projectId.equals(1)).where(tIssue.priority.greaterThan(1)).executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where project_id = $1 and priority > $2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -167,9 +160,7 @@ describe(ctx.label, () => {
         // the same in mock and real mode.
         let caught: unknown
         try {
-            await ctx.conn.deleteFrom(tIssue)
-                .where(ctx.conn.dynamicBooleanExpressionUsing(tIssue))
-                .executeDelete()
+            await ctx.conn.deleteFrom(tIssue).where(ctx.conn.dynamicBooleanExpressionUsing(tIssue)).executeDelete()
         } catch (e) {
             caught = e
         }

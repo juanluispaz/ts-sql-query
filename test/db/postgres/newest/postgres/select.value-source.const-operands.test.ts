@@ -11,7 +11,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('const-operands-are-compared-and-combined-as-numbers', async () => {
         // 7 against a limit of 10: compared as text '7' would be greater than '10'.
@@ -20,19 +22,22 @@ describe(ctx.label, () => {
         const expected = { underLimit: true, overLimit: false, inRange: true, atLeastLimit: 10, atMostLimit: 7, total: 17, belowFraction: true }
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const row = await connection.selectFrom(tIssue)
+        const row = await connection
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                underLimit:    connection.const(quantity, 'int').lessThan(limit),
-                overLimit:     connection.const(quantity, 'int').greaterThan(limit),
-                inRange:       connection.const(quantity, 'int').between(5, limit),
-                atLeastLimit:  connection.const(quantity, 'int').minValue(limit),
-                atMostLimit:   connection.const(quantity, 'int').maxValue(limit),
-                total:         connection.const(quantity, 'int').add(limit),
+                underLimit: connection.const(quantity, 'int').lessThan(limit),
+                overLimit: connection.const(quantity, 'int').greaterThan(limit),
+                inRange: connection.const(quantity, 'int').between(5, limit),
+                atLeastLimit: connection.const(quantity, 'int').minValue(limit),
+                atMostLimit: connection.const(quantity, 'int').maxValue(limit),
+                total: connection.const(quantity, 'int').add(limit),
                 belowFraction: connection.const(2.5, 'double').lessThan(10.25),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1 < $2 as "underLimit", $3 > $4 as "overLimit", $5 between $6 and $7 as "inRange", greatest($8, $9) as "atLeastLimit", least($10, $11) as "atMostLimit", $12 + $13 as total, $14 < $15 as "belowFraction" from issue where id = $16"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select $1 < $2 as "underLimit", $3 > $4 as "overLimit", $5 between $6 and $7 as "inRange", greatest($8, $9) as "atLeastLimit", least($10, $11) as "atMostLimit", $12 + $13 as total, $14 < $15 as "belowFraction" from issue where id = $16"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             7,
@@ -53,15 +58,20 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            underLimit:    boolean
-            overLimit:     boolean
-            inRange:       boolean
-            atLeastLimit:  number
-            atMostLimit:   number
-            total:         number
-            belowFraction: boolean
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    underLimit: boolean
+                    overLimit: boolean
+                    inRange: boolean
+                    atLeastLimit: number
+                    atMostLimit: number
+                    total: number
+                    belowFraction: boolean
+                }
+            >
+        >()
         expect(row).toEqual(expected)
     })
 
@@ -72,14 +82,17 @@ describe(ctx.label, () => {
         const expected = { totalPoints: 8, counted: 4, withBonus: 4 }
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const row = await connection.selectFrom(tIssue)
+        const row = await connection
+            .selectFrom(tIssue)
             .select({
                 totalPoints: connection.sum(connection.const(pointsPerIssue, 'int')),
-                counted:     connection.count(connection.const(pointsPerIssue, 'int')),
-                withBonus:   connection.max(connection.optionalConst(bonus, 'int').valueWhenNull(3).add(1)),
+                counted: connection.count(connection.const(pointsPerIssue, 'int')),
+                withBonus: connection.max(connection.optionalConst(bonus, 'int').valueWhenNull(3).add(1)),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum($1) as "totalPoints", count($2) as counted, max(coalesce($3, $4) + $5) as "withBonus" from issue"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select sum($1) as "totalPoints", count($2) as counted, max(coalesce($3, $4) + $5) as "withBonus" from issue"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,

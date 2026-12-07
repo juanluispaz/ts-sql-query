@@ -19,14 +19,17 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('gate-on-on-conflict-do-update-set-rhs-fires-on-build', async () => {
         // `allowWhen(false, ...)` on the value-source RHS of the on-conflict
         // `doUpdateSet`. The introspection walker descends into the conflict
         // update-set node and reports the query disallowed; the build throws when
         // `.query()` runs inside `executeInsert`.
-        const query = ctx.conn.insertInto(tProject)
+        const query = ctx.conn
+            .insertInto(tProject)
             .values({ organizationId: 1, slug: 'mktg-site', name: 'x' })
             .onConflictOn(tProject.organizationId, tProject.slug)
             .doUpdateSet({ name: tProject.name.allowWhen(false, 'on-conflict update-set gate blocks') })
@@ -47,7 +50,8 @@ describe(ctx.label, () => {
         // `allowWhen(false, ...)` on the on-conflict `DO UPDATE … WHERE` condition.
         // The partial-update predicate is a distinct builder node; the walker
         // descends into it (query disallowed) and the build throws on execute.
-        const query = ctx.conn.insertInto(tProject)
+        const query = ctx.conn
+            .insertInto(tProject)
             .values({ organizationId: 1, slug: 'mktg-site', name: 'x' })
             .onConflictOn(tProject.organizationId, tProject.slug)
             .doUpdateSet({ name: 'Updated' })
@@ -68,7 +72,8 @@ describe(ctx.label, () => {
         // `allowWhen(false, ...)` on the ON CONFLICT (cols) WHERE <partial-index
         // predicate>, set via `onConflictOn(cols).where(cond)` BEFORE `doUpdateSet`.
         // The walker descends into it (query disallowed) and the build throws on execute.
-        const query = ctx.conn.insertInto(tProject)
+        const query = ctx.conn
+            .insertInto(tProject)
             .values({ organizationId: 1, slug: 'mktg-site', name: 'x' })
             .onConflictOn(tProject.organizationId, tProject.slug)
             .where(tProject.archivedAt.isNull().allowWhen(false, 'on-conflict partial-index where gate blocks'))
@@ -92,7 +97,8 @@ describe(ctx.label, () => {
         // The target list is the only walker limb that is an ARRAY of value
         // sources rather than a single one, so it needs its own iteration: the
         // walker must report the query disallowed here exactly as the build does.
-        const query = ctx.conn.insertInto(tProject)
+        const query = ctx.conn
+            .insertInto(tProject)
             .values({ organizationId: 1, slug: 'mktg-site', name: 'x' })
             .onConflictOn(tProject.organizationId, tProject.slug.allowWhen(false, 'on-conflict target-column gate blocks'))
             .doUpdateSet({ name: 'Updated' })
@@ -117,9 +123,12 @@ describe(ctx.label, () => {
         // is PostgreSQL's default name for the inline `UNIQUE (organization_id, slug)`.
         // The constraint fragment is table-independent, so the gate rides on a
         // constant embedded in it rather than on a column.
-        const query = ctx.conn.insertInto(tProject)
+        const query = ctx.conn
+            .insertInto(tProject)
             .values({ organizationId: 1, slug: 'mktg-site', name: 'x' })
-            .onConflictOnConstraint(ctx.conn.rawFragment`project_organization_id_slug_key /* ${ctx.conn.const(1, 'int').allowWhen(false, 'on-conflict constraint gate blocks')} */`)
+            .onConflictOnConstraint(
+                ctx.conn.rawFragment`project_organization_id_slug_key /* ${ctx.conn.const(1, 'int').allowWhen(false, 'on-conflict constraint gate blocks')} */`,
+            )
             .doUpdateSet({ name: 'Updated' })
 
         expect(isQueryAllowed(query)).toBe(false)
@@ -150,7 +159,8 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 1 })
         await ctx.withRollback(async () => {
             const connection = ctx.conn
-            const query = connection.insertInto(tProject)
+            const query = connection
+                .insertInto(tProject)
                 .values({
                     organizationId: 1,
                     slug: 'mktg-site',
@@ -170,7 +180,9 @@ describe(ctx.label, () => {
 
             const row = await query.executeInsertNoneOrOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* gated id */  insert  /* gated id */ into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = project.name || $4 where project.name <> $5 returning id as id  /* gated id */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* gated id */  insert  /* gated id */ into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = project.name || $4 where project.name <> $5 returning id as id  /* gated id */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,

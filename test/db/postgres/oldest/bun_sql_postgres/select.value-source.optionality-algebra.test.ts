@@ -23,7 +23,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('optional-plus-optional-stays-optional-and-realizes-both-inhabitants', async () => {
         // The `optional x optional -> optional` cell. `minutes.add(minutes)` has
@@ -32,11 +34,15 @@ describe(ctx.label, () => {
         // worklog 2 (minutes NULL) realizes the NULL inhabitant -> the leaf is
         // absent under the default projector.
         const expected = [{ id: 1, sum: 180 }, { id: 2 }]
-        ctx.mockNext([{ id: 1, sum: 180 }, { id: 2, sum: null }])
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        ctx.mockNext([
+            { id: 1, sum: 180 },
+            { id: 2, sum: null },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.in([1, 2]))
             .select({
-                id:  tIssueWorklog.id,
+                id: tIssueWorklog.id,
                 sum: tIssueWorklog.minutes.add(tIssueWorklog.minutes),
             })
             .orderBy('id')
@@ -59,11 +65,15 @@ describe(ctx.label, () => {
         // (required int) + minutes (optional int) -> optional int. worklog 1:
         // 1 + 90 = 91 (present); worklog 2: 2 + NULL = NULL -> absent.
         const expected = [{ id: 1, total: 91 }, { id: 2 }]
-        ctx.mockNext([{ id: 1, total: 91 }, { id: 2, total: null }])
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        ctx.mockNext([
+            { id: 1, total: 91 },
+            { id: 2, total: null },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.in([1, 2]))
             .select({
-                id:    tIssueWorklog.id,
+                id: tIssueWorklog.id,
                 total: tIssueWorklog.issueId.add(tIssueWorklog.minutes),
             })
             .orderBy('id')
@@ -87,10 +97,11 @@ describe(ctx.label, () => {
         // logic). The merged leaf is optional and the NULL result drops the key.
         const expected = [{ id: 3 }]
         ctx.mockNext([{ id: 3, flag: null }])
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(3))
             .select({
-                id:   tIssueWorklog.id,
+                id: tIssueWorklog.id,
                 flag: tIssueWorklog.activity.equals('meeting').and(tIssueWorklog.billable),
             })
             .executeSelectMany()
@@ -112,10 +123,11 @@ describe(ctx.label, () => {
         // a present `null` leaf instead of being dropped.
         const expected = [{ id: 3, flag: null }]
         ctx.mockNext([{ id: 3, flag: null }])
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(3))
             .select({
-                id:   tIssueWorklog.id,
+                id: tIssueWorklog.id,
                 flag: tIssueWorklog.activity.equals('meeting').and(tIssueWorklog.billable),
             })
             .projectingOptionalValuesAsNullable()
@@ -141,17 +153,23 @@ describe(ctx.label, () => {
         // operands are present -> false/true; worklog 2 (issueId 2, minutes NULL)
         // realizes the NULL inhabitant -> both leaves are absent.
         const expected = [{ id: 1, hit: false, miss: true }, { id: 2 }]
-        ctx.mockNext([{ id: 1, hit: false, miss: true }, { id: 2, hit: null, miss: null }])
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        ctx.mockNext([
+            { id: 1, hit: false, miss: true },
+            { id: 2, hit: null, miss: null },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.in([1, 2]))
             .select({
-                id:   tIssueWorklog.id,
-                hit:  tIssueWorklog.issueId.inN(99, tIssueWorklog.minutes),
+                id: tIssueWorklog.id,
+                hit: tIssueWorklog.issueId.inN(99, tIssueWorklog.minutes),
                 miss: tIssueWorklog.issueId.notInN(99, tIssueWorklog.minutes),
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, issue_id in ($1, minutes) as hit, issue_id not in ($2, minutes) as miss from issue_worklog where id in ($3, $4) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, issue_id in ($1, minutes) as hit, issue_id not in ($2, minutes) as miss from issue_worklog where id in ($3, $4) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             99,
@@ -173,21 +191,24 @@ describe(ctx.label, () => {
         // every row. worklog 1 (issueId 1, id 1) and worklog 2 (issueId 2, id 2)
         // match their own id -> true; worklog 3 (issueId 1, id 3) -> false.
         const expected = [
-            { id: 1, hit: true,  miss: false },
-            { id: 2, hit: true,  miss: false },
-            { id: 3, hit: false, miss: true  },
+            { id: 1, hit: true, miss: false },
+            { id: 2, hit: true, miss: false },
+            { id: 3, hit: false, miss: true },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.in([1, 2, 3]))
             .select({
-                id:   tIssueWorklog.id,
-                hit:  tIssueWorklog.issueId.inN(99, tIssueWorklog.id),
+                id: tIssueWorklog.id,
+                hit: tIssueWorklog.issueId.inN(99, tIssueWorklog.id),
                 miss: tIssueWorklog.issueId.notInN(99, tIssueWorklog.id),
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, issue_id in ($1, id) as hit, issue_id not in ($2, id) as miss from issue_worklog where id in ($3, $4, $5) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, issue_id in ($1, id) as hit, issue_id not in ($2, id) as miss from issue_worklog where id in ($3, $4, $5) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             99,
@@ -210,20 +231,23 @@ describe(ctx.label, () => {
         // (minutes NULL) -> the comparison still answers, same=false and
         // diff=true, both present.
         const expected = [
-            { id: 1, same: true,  diff: false },
-            { id: 2, same: false, diff: true  },
+            { id: 1, same: true, diff: false },
+            { id: 2, same: false, diff: true },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.in([1, 2]))
             .select({
-                id:   tIssueWorklog.id,
+                id: tIssueWorklog.id,
                 same: tIssueWorklog.minutes.is(90),
                 diff: tIssueWorklog.minutes.isNot(90),
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, minutes is not distinct from $1 as same, minutes is distinct from $2 as diff from issue_worklog where id in ($3, $4) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, minutes is not distinct from $1 as same, minutes is distinct from $2 as diff from issue_worklog where id in ($3, $4) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             90,
@@ -247,20 +271,23 @@ describe(ctx.label, () => {
         // `noOperand` got no operand at all, so it is the substituted true on
         // every row.
         const expected = [
-            { id: 1, same: true,  noOperand: true },
+            { id: 1, same: true, noOperand: true },
             { id: 2, same: false, noOperand: true },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.in([1, 2]))
             .select({
-                id:        tIssueWorklog.id,
-                same:      tIssueWorklog.minutes.isIfValue(90).trueWhenNoValue(),
+                id: tIssueWorklog.id,
+                same: tIssueWorklog.minutes.isIfValue(90).trueWhenNoValue(),
                 noOperand: tIssueWorklog.minutes.isNotIfValue(undefined).trueWhenNoValue(),
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, minutes is not distinct from $1 as same, true as "noOperand" from issue_worklog where id in ($2, $3) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, minutes is not distinct from $1 as same, true as "noOperand" from issue_worklog where id in ($2, $3) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             90,
@@ -289,15 +316,19 @@ describe(ctx.label, () => {
             { id: 4, 'note.text': 'Alan Turing: See ADR-014' },
         ])
         const assignee = tAppUser.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .leftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(assignee)
+            .on(assignee.id.equals(tIssue.assigneeId))
             .select({
-                id:   tIssue.id,
+                id: tIssue.id,
                 note: { text: assignee.fullName.concat(': ').concatIgnoringNull(tIssue.body.asRequiredInOptionalObject()) },
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, coalesce((app_user.full_name || $1), '') || coalesce(issue.body, '') as "note.text" from issue left join app_user on app_user.id = issue.assignee_id order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id, coalesce((app_user.full_name || $1), '') || coalesce(issue.body, '') as "note.text" from issue left join app_user on app_user.id = issue.assignee_id order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             ": ",
@@ -323,15 +354,19 @@ describe(ctx.label, () => {
             { id: 4, 'contact.line': 'Alan Turing alan@globex.test' },
         ])
         const assignee = tAppUser.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .leftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(assignee)
+            .on(assignee.id.equals(tIssue.assigneeId))
             .select({
-                id:      tIssue.id,
+                id: tIssue.id,
                 contact: { line: assignee.fullName.concat(' ').concatIgnoringNull(assignee.email) },
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, coalesce((app_user.full_name || $1), '') || coalesce(app_user.email, '') as "contact.line" from issue left join app_user on app_user.id = issue.assignee_id order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id, coalesce((app_user.full_name || $1), '') || coalesce(app_user.email, '') as "contact.line" from issue left join app_user on app_user.id = issue.assignee_id order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             " ",

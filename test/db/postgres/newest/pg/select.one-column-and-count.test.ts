@@ -23,7 +23,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('select-one-column-execute-many-returns-scalar-array', async () => {
         // The runner path is `executeSelectOneColumnManyRows`, not the
@@ -34,10 +36,7 @@ describe(ctx.label, () => {
         // The 4 seeded issues have priorities {2, 1, 3, 2}; sorting
         // ascending yields {1, 2, 2, 3}.
         ctx.mockNext([1, 2, 2, 3])
-        const result = await ctx.conn.selectFrom(tIssue)
-            .selectOneColumn(tIssue.priority)
-            .orderBy('result')
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).selectOneColumn(tIssue.priority).orderBy('result').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select priority as result from issue order by result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -49,10 +48,7 @@ describe(ctx.label, () => {
         // `executeSelectOne` on a one-column query routes through
         // `executeSelectOneColumnOneRow` and unwraps to a bare value.
         ctx.mockNext('open')
-        const result = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .selectOneColumn(tIssue.status)
-            .executeSelectOne()
+        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).selectOneColumn(tIssue.status).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as result from issue where id = $1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -69,10 +65,7 @@ describe(ctx.label, () => {
         // the driver returns no row. The mock returns the sentinel
         // value the runner uses to signal "no row".
         ctx.mockNext(undefined)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(9999))
-            .selectOneColumn(tIssue.status)
-            .executeSelectNoneOrOne()
+        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(9999)).selectOneColumn(tIssue.status).executeSelectNoneOrOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as result from issue where id = $1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -90,10 +83,7 @@ describe(ctx.label, () => {
         // `select-one-column-execute-none-or-one-can-return-null`. Issue 1's
         // status is 'open'.
         ctx.mockNext('open')
-        const result = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .selectOneColumn(tIssue.status)
-            .executeSelectNoneOrOne()
+        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).selectOneColumn(tIssue.status).executeSelectNoneOrOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as result from issue where id = $1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -111,10 +101,7 @@ describe(ctx.label, () => {
         // `selectOneColumn(tIssue.body).executeSelectOne()` returns a present-row
         // null (`string | null`), not a thrown NO_RESULT.
         ctx.mockNext(null)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(3))
-            .selectOneColumn(tIssue.body)
-            .executeSelectOne()
+        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(3)).selectOneColumn(tIssue.body).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select body as result from issue where id = $1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -132,9 +119,7 @@ describe(ctx.label, () => {
         // wrapped in the same scalar-result projection as
         // `selectOneColumn`.
         ctx.mockNext(4)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .selectCountAll()
-            .executeSelectOne()
+        const result = await ctx.conn.selectFrom(tIssue).selectCountAll().executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) as result from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -147,10 +132,7 @@ describe(ctx.label, () => {
         // the filtered subset. The snapshot shows the WHERE landing
         // before the limit clause.
         ctx.mockNext(2)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.equals('open'))
-            .selectCountAll()
-            .executeSelectOne()
+        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.status.equals('open')).selectCountAll().executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) as result from issue where status = $1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -168,9 +150,7 @@ describe(ctx.label, () => {
         // the runner unwraps the same way. Sort to keep the per-cell
         // result deterministic (mock vs real DB don't share row order).
         ctx.mockNext([12, 11, 13, 12])
-        const result = await ctx.conn.selectFrom(tIssue)
-            .selectOneColumn(tIssue.priority.add(10))
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).selectOneColumn(tIssue.priority.add(10)).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select priority + $1 as result from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -191,10 +171,7 @@ describe(ctx.label, () => {
         ctx.mockNext(undefined)
         let caught: unknown
         try {
-            await ctx.conn.selectFrom(tIssue)
-                .where(tIssue.id.equals(9999))
-                .selectOneColumn(tIssue.status)
-                .executeSelectOne()
+            await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(9999)).selectOneColumn(tIssue.status).executeSelectOne()
         } catch (e) {
             caught = e
         }
@@ -215,10 +192,7 @@ describe(ctx.label, () => {
         ctx.mockNext(undefined)
         let caught: unknown
         try {
-            await ctx.conn.selectFrom(tIssue)
-                .where(tIssue.id.equals(9999))
-                .select({ id: tIssue.id, status: tIssue.status })
-                .executeSelectOne()
+            await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(9999)).select({ id: tIssue.id, status: tIssue.status }).executeSelectOne()
         } catch (e) {
             caught = e
         }
@@ -242,10 +216,7 @@ describe(ctx.label, () => {
         let caught: unknown
         let result: string | undefined
         try {
-            result = await ctx.conn.selectFrom(tIssue)
-                .where(tIssue.projectId.equals(1))
-                .selectOneColumn(tIssue.status)
-                .executeSelectOne()
+            result = await ctx.conn.selectFrom(tIssue).where(tIssue.projectId.equals(1)).selectOneColumn(tIssue.status).executeSelectOne()
         } catch (e) {
             caught = e
         }
@@ -273,10 +244,7 @@ describe(ctx.label, () => {
         let caught: unknown
         let result: { id: number; status: string } | undefined
         try {
-            result = await ctx.conn.selectFrom(tIssue)
-                .where(tIssue.projectId.equals(1))
-                .select({ id: tIssue.id, status: tIssue.status })
-                .executeSelectOne()
+            result = await ctx.conn.selectFrom(tIssue).where(tIssue.projectId.equals(1)).select({ id: tIssue.id, status: tIssue.status }).executeSelectOne()
         } catch (e) {
             caught = e
         }
@@ -310,10 +278,7 @@ describe(ctx.label, () => {
         let caught: unknown
         let result: string | null | undefined
         try {
-            result = await ctx.conn.selectFrom(tIssue)
-                .where(tIssue.projectId.equals(1))
-                .selectOneColumn(tIssue.status)
-                .executeSelectNoneOrOne()
+            result = await ctx.conn.selectFrom(tIssue).where(tIssue.projectId.equals(1)).selectOneColumn(tIssue.status).executeSelectNoneOrOne()
         } catch (e) {
             caught = e
         }
@@ -346,7 +311,8 @@ describe(ctx.label, () => {
         let caught: unknown
         let result: { id: number; status: string } | null | undefined
         try {
-            result = await ctx.conn.selectFrom(tIssue)
+            result = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.projectId.equals(1))
                 .select({ id: tIssue.id, status: tIssue.status })
                 .executeSelectNoneOrOne()
@@ -376,12 +342,7 @@ describe(ctx.label, () => {
         // the first page of 2 is [1, 2] with count 4.
         ctx.mockNext([1, 2])
         ctx.mockNext(4)
-        const page = await ctx.conn.selectFrom(tIssue)
-            .selectOneColumn(tIssue.priority)
-            .orderBy('result')
-            .limit(2)
-            .offset(0)
-            .executeSelectPage()
+        const page = await ctx.conn.selectFrom(tIssue).selectOneColumn(tIssue.priority).orderBy('result').limit(2).offset(0).executeSelectPage()
 
         expect(ctx.history.length).toBe(2)
         expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"select priority as result from issue order by result limit $1 offset $2"`)
@@ -405,10 +366,7 @@ describe(ctx.label, () => {
         // dialects so the value stays deterministic (the two present bodies first,
         // then the two nulls).
         ctx.mockNext(['See ADR-014', 'Use new tokens', null, null])
-        const result = await ctx.conn.selectFrom(tIssue)
-            .selectOneColumn(tIssue.body)
-            .orderBy('result', 'asc nulls last')
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).selectOneColumn(tIssue.body).orderBy('result', 'asc nulls last').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select body as result from issue order by result asc nulls last"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -422,9 +380,7 @@ describe(ctx.label, () => {
         // accessors covered for the row-shape builder in select.basic, exercised
         // here on the one-column projection path). Executing the same builder emits
         // the identical SQL + params.
-        const built = ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .selectOneColumn(tIssue.status)
+        const built = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).selectOneColumn(tIssue.status)
 
         const sql = built.query()
         const params = built.params()
@@ -450,10 +406,7 @@ describe(ctx.label, () => {
         // matches one row and returns it; the type stays `{...} | null`.
         const expected = { id: 1, status: 'open' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({ id: tIssue.id, status: tIssue.status })
-            .executeSelectNoneOrOne()
+        const row = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id, status: tIssue.status }).executeSelectNoneOrOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, status as status from issue where id = $1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`

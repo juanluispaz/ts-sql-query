@@ -14,11 +14,24 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { DecimalsType, LocalDatesType, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext, type TypeAdapterProjectionContext, Table } from '#ts-sql-query'
+import {
+    DecimalsType,
+    LocalDatesType,
+    type DefaultTypeAdapter,
+    type TypeAdapter,
+    type TypeAdapterValueFromDBContext,
+    type TypeAdapterValueToDBContext,
+    type TypeAdapterProjectionContext,
+    Table,
+} from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class ReleaseDayType extends LocalDatesType<ReleaseDay, 'ReleaseDay'> { static override readonly type = 'ReleaseDay' }
-abstract class AmountType extends DecimalsType<Amount, 'Amount'> { static override readonly type = 'Amount' }
+abstract class ReleaseDayType extends LocalDatesType<ReleaseDay, 'ReleaseDay'> {
+    static override readonly type = 'ReleaseDay'
+}
+abstract class AmountType extends DecimalsType<Amount, 'Amount'> {
+    static override readonly type = 'Amount'
+}
 
 type ReleaseDay = Date & { readonly __brand: 'ReleaseDay' }
 type Amount = string & { readonly __brand: 'Amount' }
@@ -42,7 +55,7 @@ const dayMonthYear: TypeAdapter = {
     transformProjection(sql: string, context: TypeAdapterProjectionContext, next: DefaultTypeAdapter): string {
         context.comparison = 'equality'
         if (context.output === 'resultColumn') {
-            return "to_char(" + sql + ", 'DD/MM/YYYY')"
+            return 'to_char(' + sql + ", 'DD/MM/YYYY')"
         }
         return next.transformProjection(sql, context)
     },
@@ -62,7 +75,7 @@ const monthYear: TypeAdapter = {
     transformProjection(sql: string, context: TypeAdapterProjectionContext, next: DefaultTypeAdapter): string {
         context.comparison = 'none'
         if (context.output === 'resultColumn') {
-            return "to_char(" + sql + ", 'MM/YYYY')"
+            return 'to_char(' + sql + ", 'MM/YYYY')"
         }
         return next.transformProjection(sql, context)
     },
@@ -78,7 +91,7 @@ const isoDay: TypeAdapter = {
     },
     transformProjection(sql: string, context: TypeAdapterProjectionContext, next: DefaultTypeAdapter): string {
         if (context.output === 'resultColumn') {
-            return "to_char(" + sql + ", 'YYYY-MM-DD')"
+            return 'to_char(' + sql + ", 'YYYY-MM-DD')"
         }
         return next.transformProjection(sql, context)
     },
@@ -129,56 +142,70 @@ const lowered: TypeAdapter = {
 }
 
 // project_release: 1 released on 2024-01-15, 2 on 2024-02-20, 3 on 2024-03-01
-const tReleaseDay = new class TReleaseDay extends Table<DBConnection, 'TReleaseDay'> {
-    id         = this.primaryKey('id', 'int')
+const tReleaseDay = new (class TReleaseDay extends Table<DBConnection, 'TReleaseDay'> {
+    id = this.primaryKey('id', 'int')
     releasedOn = this.column('released_on', ReleaseDayType, dayMonthYear)
-    constructor() { super('project_release') }
-}()
+    constructor() {
+        super('project_release')
+    }
+})()
 
-const tReleaseIsoDay = new class TReleaseIsoDay extends Table<DBConnection, 'TReleaseIsoDay'> {
-    id         = this.primaryKey('id', 'int')
+const tReleaseIsoDay = new (class TReleaseIsoDay extends Table<DBConnection, 'TReleaseIsoDay'> {
+    id = this.primaryKey('id', 'int')
     releasedOn = this.column('released_on', ReleaseDayType, isoDay)
-    constructor() { super('project_release') }
-}()
+    constructor() {
+        super('project_release')
+    }
+})()
 
-const tReleaseDayOfColumn = new class TReleaseDayOfColumn extends Table<DBConnection, 'TReleaseDayOfColumn'> {
-    id         = this.primaryKey('id', 'int')
+const tReleaseDayOfColumn = new (class TReleaseDayOfColumn extends Table<DBConnection, 'TReleaseDayOfColumn'> {
+    id = this.primaryKey('id', 'int')
     releasedOn = this.column('released_on', ReleaseDayType, dayMonthYearOfColumn)
-    constructor() { super('project_release') }
-}()
+    constructor() {
+        super('project_release')
+    }
+})()
 
-const tReleaseDayDelegating = new class TReleaseDayDelegating extends Table<DBConnection, 'TReleaseDayDelegating'> {
-    id         = this.primaryKey('id', 'int')
+const tReleaseDayDelegating = new (class TReleaseDayDelegating extends Table<DBConnection, 'TReleaseDayDelegating'> {
+    id = this.primaryKey('id', 'int')
     releasedOn = this.column('released_on', ReleaseDayType, delegating)
-    constructor() { super('project_release') }
-}()
+    constructor() {
+        super('project_release')
+    }
+})()
 
-const tReleaseDayPlain = new class TReleaseDayPlain extends Table<DBConnection, 'TReleaseDayPlain'> {
-    id         = this.primaryKey('id', 'int')
+const tReleaseDayPlain = new (class TReleaseDayPlain extends Table<DBConnection, 'TReleaseDayPlain'> {
+    id = this.primaryKey('id', 'int')
     releasedOn = this.column('released_on', ReleaseDayType)
-    constructor() { super('project_release') }
-}()
+    constructor() {
+        super('project_release')
+    }
+})()
 
 // issue_worklog: 1 on 2024-03-04, 2 on 2024-03-05, 3 on 2024-03-06
-const tWorkMonth = new class TWorkMonth extends Table<DBConnection, 'TWorkMonth'> {
-    id       = this.primaryKey('id', 'int')
+const tWorkMonth = new (class TWorkMonth extends Table<DBConnection, 'TWorkMonth'> {
+    id = this.primaryKey('id', 'int')
     workDate = this.column('work_date', ReleaseDayType, monthYear)
-    constructor() { super('issue_worklog') }
-}()
+    constructor() {
+        super('issue_worklog')
+    }
+})()
 
 // exact_amount: 1 has the price 1.50
-const tPriceDelegating = new class TPriceDelegating extends Table<DBConnection, 'TPriceDelegating'> {
-    id    = this.primaryKey('id', 'int')
+const tPriceDelegating = new (class TPriceDelegating extends Table<DBConnection, 'TPriceDelegating'> {
+    id = this.primaryKey('id', 'int')
     price = this.optionalColumn('price', AmountType, delegating)
-    constructor() { super('exact_amount') }
-}()
+    constructor() {
+        super('exact_amount')
+    }
+})()
 
 // Every ReleaseDay of the connection, without a type adapter, given as the text DD/MM/YYYY and read back as the day
 class DayAsTextConnection extends DBConnection {
     protected override transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
         if (context.originalType.type === 'ReleaseDay' && context.output === 'resultColumn') {
             context.comparison = 'equality'
-            return "to_char(" + sql + ", 'DD/MM/YYYY')"
+            return 'to_char(' + sql + ", 'DD/MM/YYYY')"
         }
         return super.transformProjection(sql, context)
     }
@@ -200,7 +227,9 @@ class FunctionCallConnection extends DBConnection {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('transform-projection/converts-the-column-of-the-result', async () => {
         ctx.mockNext([
@@ -208,10 +237,7 @@ describe(ctx.label, () => {
             { id: 2, day: '20/02/2024' },
             { id: 3, day: '01/03/2024' },
         ])
-        const rows = await ctx.conn.selectFrom(tReleaseDay)
-            .select({ id: tReleaseDay.id, day: tReleaseDay.releasedOn })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tReleaseDay).select({ id: tReleaseDay.id, day: tReleaseDay.releasedOn }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, to_char(released_on, 'DD/MM/YYYY') as day from project_release order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, { id: number; day: ReleaseDay }[]>>()
@@ -228,11 +254,10 @@ describe(ctx.label, () => {
             { id: 2, day: '20/02/2024' },
             { id: 3, day: '01/03/2024' },
         ])
-        const rows = await ctx.conn.selectFrom(tReleaseDay)
-            .select({ id: tReleaseDay.id, day: tReleaseDay.releasedOn })
-            .orderBy('day')
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, to_char(released_on, 'DD/MM/YYYY') as day from project_release order by project_release.released_on"`)
+        const rows = await ctx.conn.selectFrom(tReleaseDay).select({ id: tReleaseDay.id, day: tReleaseDay.releasedOn }).orderBy('day').executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, to_char(released_on, 'DD/MM/YYYY') as day from project_release order by project_release.released_on"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, { id: number; day: ReleaseDay }[]>>()
         expect(rows).toEqual([
@@ -244,11 +269,10 @@ describe(ctx.label, () => {
 
     test('transform-projection/distinct-order-by-the-alias-orders-by-the-value', async () => {
         ctx.mockNext(['01/03/2024', '20/02/2024', '15/01/2024'])
-        const days = await ctx.conn.selectDistinctFrom(tReleaseDay)
-            .selectOneColumn(tReleaseDay.releasedOn)
-            .orderBy('result', 'desc')
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select to_char(o_1_.result, 'DD/MM/YYYY') as result from (select distinct released_on as result from project_release) as o_1_ order by o_1_.result desc"`)
+        const days = await ctx.conn.selectDistinctFrom(tReleaseDay).selectOneColumn(tReleaseDay.releasedOn).orderBy('result', 'desc').executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select to_char(o_1_.result, 'DD/MM/YYYY') as result from (select distinct released_on as result from project_release) as o_1_ order by o_1_.result desc"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof days, ReleaseDay[]>>()
         expect(days).toEqual([dayOf(2024, 3, 1), dayOf(2024, 2, 20), dayOf(2024, 1, 15)])
@@ -260,17 +284,21 @@ describe(ctx.label, () => {
             { id: 2, day: '20/02/2024' },
             { id: 3, day: '01/03/2024' },
         ])
-        const rows = await ctx.conn.selectFrom(tReleaseDay)
+        const rows = await ctx.conn
+            .selectFrom(tReleaseDay)
             .where(tReleaseDay.id.equals(3))
             .select({ id: tReleaseDay.id, day: tReleaseDay.releasedOn })
             .union(
-                ctx.conn.selectFrom(tReleaseDay)
+                ctx.conn
+                    .selectFrom(tReleaseDay)
                     .where(tReleaseDay.id.in([1, 2]))
-                    .select({ id: tReleaseDay.id, day: tReleaseDay.releasedOn })
+                    .select({ id: tReleaseDay.id, day: tReleaseDay.releasedOn }),
             )
             .orderBy('day')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select o_1_.id as id, to_char(o_1_.day, 'DD/MM/YYYY') as day from (select id as id, released_on as day from project_release where id = $1 union select id as id, released_on as day from project_release where id in ($2, $3)) as o_1_ order by o_1_.day"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select o_1_.id as id, to_char(o_1_.day, 'DD/MM/YYYY') as day from (select id as id, released_on as day from project_release where id = $1 union select id as id, released_on as day from project_release where id in ($2, $3)) as o_1_ order by o_1_.day"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             3,
@@ -289,16 +317,15 @@ describe(ctx.label, () => {
     test('transform-projection/union-compares-the-values', async () => {
         // 2024-03-04 and 2024-03-05 are two values with the same text 03/2024: the union keeps both
         ctx.mockNext(['03/2024', '03/2024'])
-        const months = await ctx.conn.selectFrom(tWorkMonth)
+        const months = await ctx.conn
+            .selectFrom(tWorkMonth)
             .where(tWorkMonth.id.equals(1))
             .selectOneColumn(tWorkMonth.workDate)
-            .union(
-                ctx.conn.selectFrom(tWorkMonth)
-                    .where(tWorkMonth.id.equals(2))
-                    .selectOneColumn(tWorkMonth.workDate)
-            )
+            .union(ctx.conn.selectFrom(tWorkMonth).where(tWorkMonth.id.equals(2)).selectOneColumn(tWorkMonth.workDate))
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select to_char(o_1_.result, 'MM/YYYY') as result from (select work_date as result from issue_worklog where id = $1 union select work_date as result from issue_worklog where id = $2) as o_1_"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select to_char(o_1_.result, 'MM/YYYY') as result from (select work_date as result from issue_worklog where id = $1 union select work_date as result from issue_worklog where id = $2) as o_1_"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -314,13 +341,16 @@ describe(ctx.label, () => {
             { day: '20/02/2024', releases: 1 },
             { day: '01/03/2024', releases: 1 },
         ])
-        const rows = await ctx.conn.selectFrom(tReleaseDay)
+        const rows = await ctx.conn
+            .selectFrom(tReleaseDay)
             .select({ day: tReleaseDay.releasedOn, releases: ctx.conn.countAll() })
             .groupBy('day')
             .having(tReleaseDay.releasedOn.greaterThan(dayOf(2024, 2, 1)))
             .orderBy('day')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select to_char(released_on, 'DD/MM/YYYY') as day, count(*) as releases from project_release group by released_on having released_on > $1 order by project_release.released_on"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select to_char(released_on, 'DD/MM/YYYY') as day, count(*) as releases from project_release group by released_on having released_on > $1 order by project_release.released_on"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2024-02-01T10:00:00.000Z,
@@ -334,23 +364,22 @@ describe(ctx.label, () => {
     })
 
     test('transform-projection/with-and-subquery-use-the-value', async () => {
-        const releaseDays = ctx.conn.selectFrom(tReleaseDay)
-            .select({ id: tReleaseDay.id, day: tReleaseDay.releasedOn })
-            .forUseInQueryAs('releaseDays')
-        const later = ctx.conn.selectFrom(tReleaseDay)
-            .where(tReleaseDay.id.notEquals(1))
-            .selectOneColumn(tReleaseDay.releasedOn)
+        const releaseDays = ctx.conn.selectFrom(tReleaseDay).select({ id: tReleaseDay.id, day: tReleaseDay.releasedOn }).forUseInQueryAs('releaseDays')
+        const later = ctx.conn.selectFrom(tReleaseDay).where(tReleaseDay.id.notEquals(1)).selectOneColumn(tReleaseDay.releasedOn)
         ctx.mockNext([
             { id: 2, day: '20/02/2024' },
             { id: 3, day: '01/03/2024' },
         ])
-        const rows = await ctx.conn.selectFrom(releaseDays)
+        const rows = await ctx.conn
+            .selectFrom(releaseDays)
             .where(releaseDays.day.in(later))
             .where(releaseDays.day.greaterThan(dayOf(2024, 2, 1)))
             .select({ id: releaseDays.id, day: releaseDays.day })
             .orderBy('day')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with releaseDays as (select id as id, released_on as day from project_release) select id as id, to_char(day, 'DD/MM/YYYY') as day from releaseDays where day in (select released_on as result from project_release where id <> $1) and day > $2 order by releaseDays.day"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with releaseDays as (select id as id, released_on as day from project_release) select id as id, to_char(day, 'DD/MM/YYYY') as day from releaseDays where day in (select released_on as result from project_release where id <> $1) and day > $2 order by releaseDays.day"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -366,14 +395,16 @@ describe(ctx.label, () => {
 
     test('transform-projection/an-adapter-that-delegates-changes-nothing', async () => {
         ctx.mockNext([{ id: 1, day: '2024-01-15' }])
-        const plain = await ctx.conn.selectFrom(tReleaseDayPlain)
+        const plain = await ctx.conn
+            .selectFrom(tReleaseDayPlain)
             .where(tReleaseDayPlain.id.equals(1))
             .select({ id: tReleaseDayPlain.id, day: tReleaseDayPlain.releasedOn })
             .orderBy('day')
             .executeSelectMany()
         const plainSql = ctx.lastSql
         ctx.mockNext([{ id: 1, day: '2024-01-15' }])
-        const rows = await ctx.conn.selectFrom(tReleaseDayDelegating)
+        const rows = await ctx.conn
+            .selectFrom(tReleaseDayDelegating)
             .where(tReleaseDayDelegating.id.equals(1))
             .select({ id: tReleaseDayDelegating.id, day: tReleaseDayDelegating.releasedOn })
             .orderBy('day')
@@ -397,11 +428,14 @@ describe(ctx.label, () => {
             { id: 2, day: '20/02/2024' },
             { id: 3, day: '01/03/2024' },
         ])
-        const rows = await connection.selectFrom(tReleaseDayPlain)
+        const rows = await connection
+            .selectFrom(tReleaseDayPlain)
             .select({ id: tReleaseDayPlain.id, day: tReleaseDayPlain.releasedOn })
             .orderBy('day')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, to_char(released_on, 'DD/MM/YYYY') as day from project_release order by project_release.released_on"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, to_char(released_on, 'DD/MM/YYYY') as day from project_release order by project_release.released_on"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, { id: number; day: ReleaseDay }[]>>()
         expect(rows).toEqual([
@@ -413,7 +447,8 @@ describe(ctx.label, () => {
 
     test('transform-projection/next-keeps-the-conversion-of-the-library', async () => {
         ctx.mockNext([{ id: 1, price: '1.50' }])
-        const rows = await ctx.conn.selectFrom(tPriceDelegating)
+        const rows = await ctx.conn
+            .selectFrom(tPriceDelegating)
             .where(tPriceDelegating.id.equals(1))
             .select({ id: tPriceDelegating.id, price: tPriceDelegating.price })
             .executeSelectMany()
@@ -448,7 +483,8 @@ describe(ctx.label, () => {
             { id: 2, day: '2024-02-20' },
             { id: 3, day: '2024-03-01' },
         ])
-        const rows = await ctx.conn.selectFrom(tReleaseIsoDay)
+        const rows = await ctx.conn
+            .selectFrom(tReleaseIsoDay)
             .select({ id: tReleaseIsoDay.id, day: tReleaseIsoDay.releasedOn })
             .orderBy('day')
             .executeSelectMany()
@@ -464,10 +500,7 @@ describe(ctx.label, () => {
 
     test('transform-projection/a-value-conversion-distinct-order-by-is-not-wrapped', async () => {
         ctx.mockNext(['2024-03-01', '2024-02-20', '2024-01-15'])
-        const days = await ctx.conn.selectDistinctFrom(tReleaseIsoDay)
-            .selectOneColumn(tReleaseIsoDay.releasedOn)
-            .orderBy('result', 'desc')
-            .executeSelectMany()
+        const days = await ctx.conn.selectDistinctFrom(tReleaseIsoDay).selectOneColumn(tReleaseIsoDay.releasedOn).orderBy('result', 'desc').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct to_char(released_on, 'YYYY-MM-DD') as result from project_release order by result desc"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof days, ReleaseDay[]>>()
@@ -481,17 +514,21 @@ describe(ctx.label, () => {
             { id: 2, day: '2024-02-20' },
             { id: 3, day: '2024-03-01' },
         ])
-        const rows = await ctx.conn.selectFrom(tReleaseIsoDay)
+        const rows = await ctx.conn
+            .selectFrom(tReleaseIsoDay)
             .where(tReleaseIsoDay.id.equals(3))
             .select({ id: tReleaseIsoDay.id, day: tReleaseIsoDay.releasedOn })
             .union(
-                ctx.conn.selectFrom(tReleaseIsoDay)
+                ctx.conn
+                    .selectFrom(tReleaseIsoDay)
                     .where(tReleaseIsoDay.id.in([1, 2]))
-                    .select({ id: tReleaseIsoDay.id, day: tReleaseIsoDay.releasedOn })
+                    .select({ id: tReleaseIsoDay.id, day: tReleaseIsoDay.releasedOn }),
             )
             .orderBy('day')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, to_char(released_on, 'YYYY-MM-DD') as day from project_release where id = $1 union select id as id, to_char(released_on, 'YYYY-MM-DD') as day from project_release where id in ($2, $3) order by day"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, to_char(released_on, 'YYYY-MM-DD') as day from project_release where id = $1 union select id as id, to_char(released_on, 'YYYY-MM-DD') as day from project_release where id in ($2, $3) order by day"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             3,
@@ -515,16 +552,20 @@ describe(ctx.label, () => {
             { id: 1, day: '15/01/2024' },
             { id: 2, day: '20/02/2024' },
         ])
-        const rows = await ctx.conn.selectFrom(tReleaseDay)
+        const rows = await ctx.conn
+            .selectFrom(tReleaseDay)
             .where(tReleaseDay.id.equals(3))
             .select({ id: tReleaseDay.id, day: tReleaseDay.releasedOn })
             .union(
-                ctx.conn.selectFrom(tReleaseDay)
+                ctx.conn
+                    .selectFrom(tReleaseDay)
                     .where(tReleaseDay.id.in([1, 2]))
-                    .select({ id: tReleaseDay.id, day: tReleaseDay.releasedOn })
+                    .select({ id: tReleaseDay.id, day: tReleaseDay.releasedOn }),
             )
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, to_char(released_on, 'DD/MM/YYYY') as day from project_release where id = $1 union select id as id, to_char(released_on, 'DD/MM/YYYY') as day from project_release where id in ($2, $3)"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, to_char(released_on, 'DD/MM/YYYY') as day from project_release where id = $1 union select id as id, to_char(released_on, 'DD/MM/YYYY') as day from project_release where id in ($2, $3)"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             3,
@@ -542,9 +583,7 @@ describe(ctx.label, () => {
 
     test('transform-projection/an-equality-conversion-distinct-is-not-wrapped', async () => {
         ctx.mockNext(['15/01/2024', '20/02/2024', '01/03/2024'])
-        const days = await ctx.conn.selectDistinctFrom(tReleaseDay)
-            .selectOneColumn(tReleaseDay.releasedOn)
-            .executeSelectMany()
+        const days = await ctx.conn.selectDistinctFrom(tReleaseDay).selectOneColumn(tReleaseDay.releasedOn).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct to_char(released_on, 'DD/MM/YYYY') as result from project_release"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof days, ReleaseDay[]>>()
@@ -554,10 +593,10 @@ describe(ctx.label, () => {
     test('transform-projection/distinct-compares-the-values', async () => {
         // 2024-03-04, 2024-03-05 and 2024-03-06 are three values with the same text 03/2024: the distinct keeps them
         ctx.mockNext(['03/2024', '03/2024', '03/2024'])
-        const months = await ctx.conn.selectDistinctFrom(tWorkMonth)
-            .selectOneColumn(tWorkMonth.workDate)
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select to_char(o_1_.result, 'MM/YYYY') as result from (select distinct work_date as result from issue_worklog) as o_1_"`)
+        const months = await ctx.conn.selectDistinctFrom(tWorkMonth).selectOneColumn(tWorkMonth.workDate).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select to_char(o_1_.result, 'MM/YYYY') as result from (select distinct work_date as result from issue_worklog) as o_1_"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof months, ReleaseDay[]>>()
         expect(months).toEqual([dayOf(2024, 3, 1), dayOf(2024, 3, 1), dayOf(2024, 3, 1)])
@@ -565,9 +604,7 @@ describe(ctx.label, () => {
 
     test('transform-projection/a-column-equality-conversion-distinct-is-not-wrapped', async () => {
         ctx.mockNext(['15/01/2024', '20/02/2024', '01/03/2024'])
-        const days = await ctx.conn.selectDistinctFrom(tReleaseDayOfColumn)
-            .selectOneColumn(tReleaseDayOfColumn.releasedOn)
-            .executeSelectMany()
+        const days = await ctx.conn.selectDistinctFrom(tReleaseDayOfColumn).selectOneColumn(tReleaseDayOfColumn.releasedOn).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct to_char(released_on, 'DD/MM/YYYY') as result from project_release"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof days, ReleaseDay[]>>()
@@ -581,16 +618,20 @@ describe(ctx.label, () => {
             { id: 1, day: '15/01/2024' },
             { id: 2, day: '20/02/2024' },
         ])
-        const rows = await ctx.conn.selectFrom(tReleaseDayOfColumn)
+        const rows = await ctx.conn
+            .selectFrom(tReleaseDayOfColumn)
             .where(tReleaseDayOfColumn.id.equals(3))
             .select({ id: tReleaseDayOfColumn.id, day: tReleaseDayOfColumn.releasedOn })
             .union(
-                ctx.conn.selectFrom(tReleaseDayOfColumn)
+                ctx.conn
+                    .selectFrom(tReleaseDayOfColumn)
                     .where(tReleaseDayOfColumn.id.in([1, 2]))
-                    .select({ id: tReleaseDayOfColumn.id, day: tReleaseDayOfColumn.releasedOn })
+                    .select({ id: tReleaseDayOfColumn.id, day: tReleaseDayOfColumn.releasedOn }),
             )
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select o_1_.id as id, to_char(o_1_.day, 'DD/MM/YYYY') as day from (select id as id, released_on as day from project_release where id = $1 union select id as id, released_on as day from project_release where id in ($2, $3)) as o_1_"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select o_1_.id as id, to_char(o_1_.day, 'DD/MM/YYYY') as day from (select id as id, released_on as day from project_release where id = $1 union select id as id, released_on as day from project_release where id in ($2, $3)) as o_1_"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             3,
@@ -612,11 +653,14 @@ describe(ctx.label, () => {
             { id: 2, day: '20/02/2024' },
             { id: 3, day: '01/03/2024' },
         ])
-        const rows = await ctx.conn.selectFrom(tReleaseDayOfColumn)
+        const rows = await ctx.conn
+            .selectFrom(tReleaseDayOfColumn)
             .select({ id: tReleaseDayOfColumn.id, day: tReleaseDayOfColumn.releasedOn })
             .orderBy('day')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, to_char(released_on, 'DD/MM/YYYY') as day from project_release order by project_release.released_on"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, to_char(released_on, 'DD/MM/YYYY') as day from project_release order by project_release.released_on"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, { id: number; day: ReleaseDay }[]>>()
         expect(rows).toEqual([

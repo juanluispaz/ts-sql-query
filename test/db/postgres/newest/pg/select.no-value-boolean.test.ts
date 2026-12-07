@@ -13,7 +13,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('no-value-boolean-collapses-inside-an-and-chain', async () => {
         // `id = 1 AND <neutral>` keeps only the real predicate.
@@ -21,7 +23,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expectedMock)
         const connection = ctx.conn
 
-        const rows = await connection.selectFrom(tOrganization)
+        const rows = await connection
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1).and(connection.noValueBoolean()))
             .select({ id: tOrganization.id, name: tOrganization.name })
             .executeSelectMany()
@@ -38,11 +41,15 @@ describe(ctx.label, () => {
 
     test('no-value-boolean-as-sole-where-emits-no-where-clause', async () => {
         // A WHERE made up entirely of the neutral mark emits no WHERE.
-        const expectedMock = [{ id: 1, name: 'Acme Corp' }, { id: 2, name: 'Globex Ltd' }]
+        const expectedMock = [
+            { id: 1, name: 'Acme Corp' },
+            { id: 2, name: 'Globex Ltd' },
+        ]
         ctx.mockNext(expectedMock)
         const connection = ctx.conn
 
-        const rows = await connection.selectFrom(tOrganization)
+        const rows = await connection
+            .selectFrom(tOrganization)
             .where(connection.noValueBoolean())
             .select({ id: tOrganization.id, name: tOrganization.name })
             .orderBy('id')
@@ -60,11 +67,15 @@ describe(ctx.label, () => {
         // WHERE it emits no WHERE clause at all. Two producers of the neutral
         // mark: `noValueBoolean()` directly, and an elided `equalsIfValue(
         // undefined)`.
-        const expectedMock = [{ id: 1, name: 'Acme Corp' }, { id: 2, name: 'Globex Ltd' }]
+        const expectedMock = [
+            { id: 1, name: 'Acme Corp' },
+            { id: 2, name: 'Globex Ltd' },
+        ]
         const connection = ctx.conn
 
         ctx.mockNext(expectedMock)
-        const viaNoValue = await connection.selectFrom(tOrganization)
+        const viaNoValue = await connection
+            .selectFrom(tOrganization)
             .where(connection.noValueBoolean().negate())
             .select({ id: tOrganization.id, name: tOrganization.name })
             .orderBy('id')
@@ -76,7 +87,8 @@ describe(ctx.label, () => {
 
         const noPlan: string | undefined = undefined
         ctx.mockNext(expectedMock)
-        const viaElidedIfValue = await connection.selectFrom(tOrganization)
+        const viaElidedIfValue = await connection
+            .selectFrom(tOrganization)
             .where(tOrganization.plan.equalsIfValue(noPlan).negate())
             .select({ id: tOrganization.id, name: tOrganization.name })
             .orderBy('id')

@@ -29,7 +29,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('custom-boolean-remap/a-column-with-the-same-literals-emits-the-raw-column-name', async () => {
         // organization.verified and app_user.verified are two different columns
@@ -40,14 +42,17 @@ describe(ctx.label, () => {
         // ('N') takes user 1's 'Y'.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tOrganization)
+            const affected = await ctx.conn
+                .update(tOrganization)
                 .from(tAppUser)
                 .set({ verified: tAppUser.verified })
                 .where(tOrganization.id.equals(2))
                 .where(tAppUser.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update organization set verified = app_user.verified from app_user where organization.id = $1 and app_user.id = $2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update organization set verified = app_user.verified from app_user where organization.id = $1 and app_user.id = $2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
@@ -67,12 +72,11 @@ describe(ctx.label, () => {
         // becomes 'A'.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tIssueWorklog)
-                .set({ approved: tIssueWorklog.invoiced })
-                .where(tIssueWorklog.id.equals(3))
-                .executeUpdate()
+            const affected = await ctx.conn.update(tIssueWorklog).set({ approved: tIssueWorklog.invoiced }).where(tIssueWorklog.id.equals(3)).executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog set approved = case when invoiced = 1 then 'A' when invoiced <> 1 then 'R' end where id = $1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue_worklog set approved = case when invoiced = 1 then 'A' when invoiced <> 1 then 'R' end where id = $1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 3,
@@ -92,14 +96,17 @@ describe(ctx.label, () => {
         // column. Its m_bool is true, so organization 2 goes from 'N' to 'Y'.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tOrganization)
+            const affected = await ctx.conn
+                .update(tOrganization)
                 .from(tColMatrixColumn)
                 .set({ verified: tColMatrixColumn.mBool })
                 .where(tOrganization.id.equals(2))
                 .where(tColMatrixColumn.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update organization set verified = case when col_matrix.m_bool then 'Y' else 'N' end from col_matrix where organization.id = $1 and col_matrix.id = $2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update organization set verified = case when col_matrix.m_bool then 'Y' else 'N' end from col_matrix where organization.id = $1 and col_matrix.id = $2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
@@ -122,14 +129,17 @@ describe(ctx.label, () => {
         // separates the rewritten rows from the untouched one.
         await ctx.withRollback(async () => {
             ctx.mockNext(2)
-            const affected = await ctx.conn.update(tIssueWorklog)
+            const affected = await ctx.conn
+                .update(tIssueWorklog)
                 .from(tColMatrixColumn)
                 .set({ approved: tColMatrixColumn.mBool })
                 .where(tIssueWorklog.id.in([2, 3]))
                 .where(tColMatrixColumn.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog set approved = case col_matrix.m_bool when true then 'A' when false then 'R' else null end from col_matrix where issue_worklog.id in ($1, $2) and col_matrix.id = $3"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue_worklog set approved = case col_matrix.m_bool when true then 'A' when false then 'R' else null end from col_matrix where issue_worklog.id in ($1, $2) and col_matrix.id = $3"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
@@ -146,7 +156,8 @@ describe(ctx.label, () => {
                 { id: 3, approved: true },
             ]
             ctx.mockNext(expected)
-            const rows = await ctx.conn.selectFrom(tIssueWorklog)
+            const rows = await ctx.conn
+                .selectFrom(tIssueWorklog)
                 .select({ id: tIssueWorklog.id, approved: tIssueWorklog.approved })
                 .orderBy('id')
                 .executeSelectMany()
@@ -167,12 +178,15 @@ describe(ctx.label, () => {
         // `else null` arm replaces the seeded 'R' with NULL.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tIssueWorklog)
+            const affected = await ctx.conn
+                .update(tIssueWorklog)
                 .set({ approved: tIssueWorklog.minutes.greaterThan(60) })
                 .where(tIssueWorklog.id.equals(2))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog set approved = case when minutes > $1 then 'A' when not (minutes > $2) then 'R' else null end where id = $3"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue_worklog set approved = case when minutes > $1 then 'A' when not (minutes > $2) then 'R' else null end where id = $3"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 60,
@@ -191,12 +205,15 @@ describe(ctx.label, () => {
         // duration_ms set, so the false arm wins and approved goes from 'A' to 'R'.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tIssueWorklog)
+            const affected = await ctx.conn
+                .update(tIssueWorklog)
                 .set({ approved: tIssueWorklog.durationMs.isNull() })
                 .where(tIssueWorklog.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog set approved = case when duration_ms is null then 'A' when not duration_ms is null then 'R' else null end where id = $1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue_worklog set approved = case when duration_ms is null then 'A' when not duration_ms is null then 'R' else null end where id = $1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -213,10 +230,7 @@ describe(ctx.label, () => {
         // itself is never rewritten into 'Y'. Organization 2 goes from 'N' to 'Y'.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tOrganization)
-                .set({ verified: true })
-                .where(tOrganization.id.equals(2))
-                .executeUpdate()
+            const affected = await ctx.conn.update(tOrganization).set({ verified: true }).where(tOrganization.id.equals(2)).executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update organization set verified = case when $1::boolean then 'Y' else 'N' end where id = $2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -237,12 +251,11 @@ describe(ctx.label, () => {
         // from 'A' to 'R'.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tIssueWorklog)
-                .set({ approved: false })
-                .where(tIssueWorklog.id.equals(1))
-                .executeUpdate()
+            const affected = await ctx.conn.update(tIssueWorklog).set({ approved: false }).where(tIssueWorklog.id.equals(1)).executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog set approved = case $1::boolean when true then 'A' when false then 'R' else null end where id = $2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue_worklog set approved = case $1::boolean when true then 'A' when false then 'R' else null end where id = $2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 false,
@@ -267,12 +280,15 @@ describe(ctx.label, () => {
         // where and keeps 'A'.
         await ctx.withRollback(async () => {
             ctx.mockNext(2)
-            const affected = await ctx.conn.update(tIssueWorklog)
+            const affected = await ctx.conn
+                .update(tIssueWorklog)
                 .set({ approved: tIssueWorklog.invoiced.negate() })
                 .where(tIssueWorklog.id.in([2, 3]))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog set approved = case when not invoiced = 1 then 'A' when not not invoiced = 1 then 'R' else null end where id in ($1, $2)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue_worklog set approved = case when not invoiced = 1 then 'A' when not not invoiced = 1 then 'R' else null end where id in ($1, $2)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
@@ -288,7 +304,8 @@ describe(ctx.label, () => {
                 { id: 3, approved: false },
             ]
             ctx.mockNext(expected)
-            const rows = await ctx.conn.selectFrom(tIssueWorklog)
+            const rows = await ctx.conn
+                .selectFrom(tIssueWorklog)
                 .select({ id: tIssueWorklog.id, approved: tIssueWorklog.approved })
                 .orderBy('id')
                 .executeSelectMany()
@@ -305,12 +322,15 @@ describe(ctx.label, () => {
         // false) becomes 'R', and worklog 3 (1 and NULL) is NULL, so it stays NULL.
         await ctx.withRollback(async () => {
             ctx.mockNext(3)
-            const affected = await ctx.conn.update(tIssueWorklog)
+            const affected = await ctx.conn
+                .update(tIssueWorklog)
                 .set({ approved: tIssueWorklog.invoiced.and(tIssueWorklog.billable) })
                 .where(tIssueWorklog.id.in([1, 2, 3]))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog set approved = case when invoiced = 1 and billable then 'A' when not (invoiced = 1 and billable) then 'R' else null end where id in ($1, $2, $3)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue_worklog set approved = case when invoiced = 1 and billable then 'A' when not (invoiced = 1 and billable) then 'R' else null end where id in ($1, $2, $3)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -321,13 +341,10 @@ describe(ctx.label, () => {
             assertType<Exact<typeof affected, number>>()
             expect(affected).toBe(3)
 
-            const expected = [
-                { id: 1, approved: true },
-                { id: 2, approved: false },
-                { id: 3 },
-            ]
+            const expected = [{ id: 1, approved: true }, { id: 2, approved: false }, { id: 3 }]
             ctx.mockNext(expected)
-            const rows = await ctx.conn.selectFrom(tIssueWorklog)
+            const rows = await ctx.conn
+                .selectFrom(tIssueWorklog)
                 .select({ id: tIssueWorklog.id, approved: tIssueWorklog.approved })
                 .orderBy('id')
                 .executeSelectMany()
@@ -343,12 +360,15 @@ describe(ctx.label, () => {
         // stays 1, worklog 2 ('R') stays 0 and worklog 3 (NULL) goes from 1 to 0.
         await ctx.withRollback(async () => {
             ctx.mockNext(3)
-            const affected = await ctx.conn.update(tIssueWorklog)
+            const affected = await ctx.conn
+                .update(tIssueWorklog)
                 .set({ invoiced: tIssueWorklog.approved.valueWhenNull(false) })
                 .where(tIssueWorklog.id.in([1, 2, 3]))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog set invoiced = case when coalesce((approved = 'A'), $1) then 1 else 0 end where id in ($2, $3, $4)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue_worklog set invoiced = case when coalesce((approved = 'A'), $1) then 1 else 0 end where id in ($2, $3, $4)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 false,
@@ -366,7 +386,8 @@ describe(ctx.label, () => {
                 { id: 3, invoiced: false },
             ]
             ctx.mockNext(expected)
-            const rows = await ctx.conn.selectFrom(tIssueWorklog)
+            const rows = await ctx.conn
+                .selectFrom(tIssueWorklog)
                 .select({ id: tIssueWorklog.id, invoiced: tIssueWorklog.invoiced })
                 .orderBy('id')
                 .executeSelectMany()
@@ -382,7 +403,8 @@ describe(ctx.label, () => {
         // to true; worklogs 1 (true) and 2 (false) already agreed with invoiced.
         await ctx.withRollback(async () => {
             ctx.mockNext(3)
-            const affected = await ctx.conn.update(tIssueWorklog)
+            const affected = await ctx.conn
+                .update(tIssueWorklog)
                 .set({ billable: tIssueWorklog.invoiced })
                 .where(tIssueWorklog.id.in([1, 2, 3]))
                 .executeUpdate()
@@ -404,7 +426,8 @@ describe(ctx.label, () => {
                 { id: 3, billable: true },
             ]
             ctx.mockNext(expected)
-            const rows = await ctx.conn.selectFrom(tIssueWorklog)
+            const rows = await ctx.conn
+                .selectFrom(tIssueWorklog)
                 .select({ id: tIssueWorklog.id, billable: tIssueWorklog.billable })
                 .orderBy('id')
                 .executeSelectMany()
@@ -421,14 +444,17 @@ describe(ctx.label, () => {
         // share no key: the rows are picked by id.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tColMatrixColumn)
+            const affected = await ctx.conn
+                .update(tColMatrixColumn)
                 .from(tOrganization)
                 .set({ mBool: tOrganization.verified })
                 .where(tColMatrixColumn.id.equals(1))
                 .where(tOrganization.id.equals(2))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update col_matrix set m_bool = (organization.verified = 'Y') from organization where col_matrix.id = $1 and organization.id = $2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update col_matrix set m_bool = (organization.verified = 'Y') from organization where col_matrix.id = $1 and organization.id = $2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -440,7 +466,8 @@ describe(ctx.label, () => {
 
             const expected = { mBool: false }
             ctx.mockNext(expected)
-            const row = await ctx.conn.selectFrom(tColMatrixColumn)
+            const row = await ctx.conn
+                .selectFrom(tColMatrixColumn)
                 .where(tColMatrixColumn.id.equals(1))
                 .select({ mBool: tColMatrixColumn.mBool })
                 .executeSelectOne()
@@ -459,12 +486,11 @@ describe(ctx.label, () => {
         // approved of worklog 1 goes from 'A' to NULL, read back as an absent key.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tIssueWorklog)
-                .set({ approved: null })
-                .where(tIssueWorklog.id.equals(1))
-                .executeUpdate()
+            const affected = await ctx.conn.update(tIssueWorklog).set({ approved: null }).where(tIssueWorklog.id.equals(1)).executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog set approved = case $1::boolean when true then 'A' when false then 'R' else null end where id = $2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue_worklog set approved = case $1::boolean when true then 'A' when false then 'R' else null end where id = $2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 null,
@@ -474,13 +500,10 @@ describe(ctx.label, () => {
             assertType<Exact<typeof affected, number>>()
             expect(affected).toBe(1)
 
-            const expected = [
-                { id: 1 },
-                { id: 2, approved: false },
-                { id: 3 },
-            ]
+            const expected = [{ id: 1 }, { id: 2, approved: false }, { id: 3 }]
             ctx.mockNext(expected)
-            const rows = await ctx.conn.selectFrom(tIssueWorklog)
+            const rows = await ctx.conn
+                .selectFrom(tIssueWorklog)
                 .select({ id: tIssueWorklog.id, approved: tIssueWorklog.approved })
                 .orderBy('id')
                 .executeSelectMany()

@@ -17,23 +17,29 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:custom-booleans-values/insert-maps-true-false-to-Y-N', async () => {
         await ctx.withRollback(async () => {
             ctx.mockNext(99)
 
             // doc-start
-            const id = await ctx.conn.insertInto(tOrganization).set({
-                    name:     'Demo Corp',
-                    plan:     'free',
+            const id = await ctx.conn
+                .insertInto(tOrganization)
+                .set({
+                    name: 'Demo Corp',
+                    plan: 'free',
                     verified: true,
                 })
                 .returningLastInsertedId()
                 .executeInsert()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into organization (name, plan, verified) values ($1, $2, case when $3::boolean then 'Y' else 'N' end) returning id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into organization (name, plan, verified) values ($1, $2, case when $3::boolean then 'Y' else 'N' end) returning id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Demo Corp",
@@ -47,9 +53,11 @@ describe(ctx.label, () => {
             else expect(typeof id).toBe('number')
 
             ctx.mockNext(100)
-            const falseId = await ctx.conn.insertInto(tOrganization).set({
-                    name:     'Other Corp',
-                    plan:     'free',
+            const falseId = await ctx.conn
+                .insertInto(tOrganization)
+                .set({
+                    name: 'Other Corp',
+                    plan: 'free',
                     verified: false,
                 })
                 .returningLastInsertedId()
@@ -62,13 +70,20 @@ describe(ctx.label, () => {
               ]
             `)
 
-            ctx.mockNext([{ name: 'Demo Corp', verified: true }, { name: 'Other Corp', verified: false }])
-            const rows = await ctx.conn.selectFrom(tOrganization)
+            ctx.mockNext([
+                { name: 'Demo Corp', verified: true },
+                { name: 'Other Corp', verified: false },
+            ])
+            const rows = await ctx.conn
+                .selectFrom(tOrganization)
                 .where(tOrganization.id.in([id, falseId]))
                 .select({ name: tOrganization.name, verified: tOrganization.verified })
                 .orderBy('name')
                 .executeSelectMany()
-            expect(rows).toEqual([{ name: 'Demo Corp', verified: true }, { name: 'Other Corp', verified: false }])
+            expect(rows).toEqual([
+                { name: 'Demo Corp', verified: true },
+                { name: 'Other Corp', verified: false },
+            ])
         })
     })
 
@@ -76,11 +91,12 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 1, name: 'Acme Corp', verified: true }])
 
         // doc-start
-        const rows = await ctx.conn.selectFrom(tOrganization)
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.verified)
             .select({
-                id:       tOrganization.id,
-                name:     tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 verified: tOrganization.verified,
             })
             .executeSelectMany()

@@ -20,14 +20,16 @@ import { ctx } from './setup.js'
 
 // A Values source used as the FROM target of an UPDATE.
 class VOrgNameList extends Values<DBConnection, 'orgNames'> {
-    id   = this.column('int')
+    id = this.column('int')
     name = this.column('string')
 }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('update-from-with-set-to-column-only', async () => {
         // The SET assigns a bare column reference from the FROM table
@@ -36,14 +38,17 @@ describe(ctx.label, () => {
         // table.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tOrganization)
                 .set({ name: tOrganization.name })
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .where(tOrganization.plan.equals('pro'))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = organization.name from organization where project.organization_id = organization.id and organization.plan = $1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = organization.name from organization where project.organization_id = organization.id and organization.plan = $1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "pro",
@@ -61,7 +66,8 @@ describe(ctx.label, () => {
         // wires the join conditions for both.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tIssue)
+            const affected = await ctx.conn
+                .update(tIssue)
                 .from(tProject)
                 .from(tOrganization)
                 .set({ status: ctx.conn.const('archived', 'string') })
@@ -70,7 +76,9 @@ describe(ctx.label, () => {
                 .where(tOrganization.id.equals(99999))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = $1 from project, organization where issue.project_id = project.id and project.organization_id = organization.id and organization.id = $2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue set status = $1 from project, organization where issue.project_id = project.id and project.organization_id = organization.id and organization.id = $2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "archived",
@@ -89,19 +97,23 @@ describe(ctx.label, () => {
         // bubbled up from the FROM clause through the walk of the `with`s.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const verifiedOrgs = ctx.conn.selectFrom(tOrganization)
+            const verifiedOrgs = ctx.conn
+                .selectFrom(tOrganization)
                 .where(tOrganization.verified.equals(true))
                 .select({ id: tOrganization.id, name: tOrganization.name })
                 .forUseInQueryAs('verified_orgs')
 
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(verifiedOrgs)
                 .set({ name: verifiedOrgs.name })
                 .where(tProject.organizationId.equals(verifiedOrgs.id))
                 .where(tProject.id.equals(99999))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"with verified_orgs as (select id as id, name as name from organization where (verified = 'Y') = $1) update project set name = verified_orgs.name from verified_orgs where project.organization_id = verified_orgs.id and project.id = $2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"with verified_orgs as (select id as id, name as name from organization where (verified = 'Y') = $1) update project set name = verified_orgs.name from verified_orgs where project.organization_id = verified_orgs.id and project.id = $2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 true,
@@ -124,29 +136,37 @@ describe(ctx.label, () => {
         const expectedMock = { id: 1, newName: 'Acme Corp', slug: 'mktg-site' }
         ctx.mockNext(expectedMock)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .from(tOrganization)
                 .set({ name: tOrganization.name })
                 .where(tProject.id.equals(1))
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
-                    id:      tProject.id,
+                    id: tProject.id,
                     newName: tProject.name,
-                    slug:    tProject.slug,
+                    slug: tProject.slug,
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = organization.name from organization where project.id = $1 and project.organization_id = organization.id returning project.id as id, project.name as "newName", project.slug as slug"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = organization.name from organization where project.id = $1 and project.organization_id = organization.id returning project.id as id, project.name as "newName", project.slug as slug"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:      number
-                newName: string
-                slug:    string
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        newName: string
+                        slug: string
+                    }
+                >
+            >()
             if (!ctx.realDbEnabled) expect(row).toEqual(expectedMock)
             else {
                 expect(row.id).toBe(1)
@@ -169,30 +189,38 @@ describe(ctx.label, () => {
         const expectedMock = { id: 1, newName: 'Acme Corp', slug: 'mktg-site' }
         ctx.mockNext(expectedMock)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .from(tOrganization)
                 .shapedAs({ projectName: 'name' })
                 .set({ projectName: tOrganization.name })
                 .where(tProject.id.equals(1))
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
-                    id:      tProject.id,
+                    id: tProject.id,
                     newName: tProject.name,
-                    slug:    tProject.slug,
+                    slug: tProject.slug,
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = organization.name from organization where project.id = $1 and project.organization_id = organization.id returning project.id as id, project.name as "newName", project.slug as slug"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = organization.name from organization where project.id = $1 and project.organization_id = organization.id returning project.id as id, project.name as "newName", project.slug as slug"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:      number
-                newName: string
-                slug:    string
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        newName: string
+                        slug: string
+                    }
+                >
+            >()
             if (!ctx.realDbEnabled) expect(row).toEqual(expectedMock)
             else {
                 expect(row.id).toBe(1)
@@ -211,7 +239,8 @@ describe(ctx.label, () => {
         // withRollback (tProjectReview is a leaf).
         await ctx.withRollback(async () => {
             ctx.mockNext({ score: 900 })
-            const row = await ctx.conn.update(tProjectReview)
+            const row = await ctx.conn
+                .update(tProjectReview)
                 .from(tProject)
                 .set({ score: 90 })
                 .where(tProjectReview.projectId.equals(tProject.id))
@@ -219,7 +248,9 @@ describe(ctx.label, () => {
                 .returning({ score: tProjectReview.score })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project_review set score = $1 from project where project_review.project_id = project.id and project_review.id = $2 returning project_review.score as score"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project_review set score = $1 from project where project_review.project_id = project.id and project_review.id = $2 returning project_review.score as score"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 900,
@@ -239,14 +270,17 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
             const orgs = Values.create(VOrgNameList, 'orgNames', [{ id: 1, name: 'Renamed via values' }])
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(orgs)
                 .set({ name: orgs.name })
                 .where(tProject.organizationId.equals(orgs.id))
                 .where(tProject.id.equals(99999))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"with orgNames(id, name) as (values ($1::int4, $2::text)) update project set name = orgNames.name from orgNames where project.organization_id = orgNames.id and project.id = $3"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"with orgNames(id, name) as (values ($1::int4, $2::text)) update project set name = orgNames.name from orgNames where project.organization_id = orgNames.id and project.id = $3"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -266,7 +300,8 @@ describe(ctx.label, () => {
         // columns. project 1 → org 1 (Acme Corp); the org name comes back.
         ctx.mockNext('Acme Corp')
         await ctx.withRollback(async () => {
-            const orgName = await ctx.conn.update(tProject)
+            const orgName = await ctx.conn
+                .update(tProject)
                 .from(tOrganization)
                 .set({ name: tOrganization.name })
                 .where(tProject.id.equals(1))
@@ -274,7 +309,9 @@ describe(ctx.label, () => {
                 .returningOneColumn(tOrganization.name)
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = organization.name from organization where project.id = $1 and project.organization_id = organization.id returning organization.name as result"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = organization.name from organization where project.id = $1 and project.organization_id = organization.id returning organization.name as result"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -284,5 +321,4 @@ describe(ctx.label, () => {
             expect(orgName).toBe('Acme Corp')
         })
     })
-
 })

@@ -5,7 +5,15 @@ import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 import { ComparableType, Table, getQueryContext } from '#ts-sql-query'
-import type { DefaultTypeAdapter, SqlDataType, TypeAdapter, TypeAdapterContext, TypeAdapterPlaceholderContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '#ts-sql-query'
+import type {
+    DefaultTypeAdapter,
+    SqlDataType,
+    TypeAdapter,
+    TypeAdapterContext,
+    TypeAdapterPlaceholderContext,
+    TypeAdapterValueFromDBContext,
+    TypeAdapterValueToDBContext,
+} from '#ts-sql-query'
 
 // What each step of the conversion of a value sees: its original and its requested type
 const seen: string[] = []
@@ -53,7 +61,8 @@ const columnAdapter: TypeAdapter = {
         const result = next.transformValueFromDB(value, context)
         seen.push('column reads after next ' + typesOf(context))
         return result
-    } }
+    },
+}
 
 // Sends the value with its type, written as a cast where the query runner writes one
 const withItsType: TypeAdapter = {
@@ -63,33 +72,41 @@ const withItsType: TypeAdapter = {
     },
     transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown {
         return next.transformValueFromDB(value, context)
-    } }
+    },
+}
 
 // exact_amount.price is a decimal(10, 2): row 1 has the price 1.50 and row 5 1234.56
-const tAmountMoney = new class TAmountMoney extends Table<DBConnection, 'TAmountMoney'> {
+const tAmountMoney = new (class TAmountMoney extends Table<DBConnection, 'TAmountMoney'> {
     id = this.primaryKey('id', 'int')
     price = this.column('price', MoneyType, columnAdapter)
     constructor() {
         super('exact_amount')
     }
-}()
+})()
 
-const tIssue = new class TIssue extends Table<DBConnection, 'TIssue'> {
+const tIssue = new (class TIssue extends Table<DBConnection, 'TIssue'> {
     id = this.primaryKey('id', 'int')
     priority = this.column('priority', 'int', withItsType)
     constructor() {
         super('issue')
     }
-}()
+})()
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset(); seen.length = 0 })
+    beforeEach(() => {
+        ctx.reset()
+        seen.length = 0
+    })
 
     test('docs:conversion-context/the-steps-and-what-each-one-sees', async () => {
-        ctx.mockNext([{ id: 1, price: '1.50' }, { id: 5, price: '1234.56' }])
-        const rows = await ctx.conn.selectFrom(tAmountMoney)
+        ctx.mockNext([
+            { id: 1, price: '1.50' },
+            { id: 5, price: '1234.56' },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tAmountMoney)
             .where(tAmountMoney.price.greaterOrEqual(new Money(150n)))
             .select({ id: tAmountMoney.id, price: tAmountMoney.price })
             .orderBy('id')
@@ -102,7 +119,10 @@ describe(ctx.label, () => {
           ]
         `)
         assertType<Exact<typeof rows, { id: number; price: Money }[]>>()
-        expect(rows).toEqual([{ id: 1, price: new Money(150n) }, { id: 5, price: new Money(123456n) }])
+        expect(rows).toEqual([
+            { id: 1, price: new Money(150n) },
+            { id: 5, price: new Money(123456n) },
+        ])
         expect(seen).toMatchInlineSnapshot(`
           [
             "column sends Money/Money",
@@ -122,10 +142,7 @@ describe(ctx.label, () => {
 
     test('docs:conversion-context/asking-the-database-for-the-type-of-a-parameter', async () => {
         ctx.mockNext([{ id: 2 }])
-        const urgentIssues = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.priority.equals(1))
-            .select({ id: tIssue.id })
-            .executeSelectMany()
+        const urgentIssues = await ctx.conn.selectFrom(tIssue).where(tIssue.priority.equals(1)).select({ id: tIssue.id }).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority = $1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`

@@ -13,21 +13,26 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('do-update-set-where-with-and-or-builds-compound-update-predicate', async () => {
         // `onConflictOn(cols).doUpdateSet(...).where(c1.and(c2).or(c3))`: the
         // DO UPDATE predicate is `(c1 and c2) or c3`, read left to right.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({ name: 'Marketing site v6' })
                 .where(tProject.name.notEquals('Marketing site v6').and(tProject.archivedAt.isNull()).or(tProject.published.equals(false)))
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4 where (project.name <> $5 and project.archived_at is null) or (project.published = 't') = $6"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4 where (project.name <> $5 and project.archived_at is null) or (project.published = 't') = $6"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -50,14 +55,17 @@ describe(ctx.label, () => {
         // columns and DO UPDATE, is `(c1 and c2) or c3`.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .where(tProject.published.equals(true).and(tProject.archivedAt.isNull()).or(tProject.name.equals('Marketing site')))
                 .doUpdateSet({ name: 'Marketing site v7' })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) where ((published = 't') = $4 and archived_at is null) or name = $5 do update set name = $6"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) where ((published = 't') = $4 and archived_at is null) or name = $5 do update set name = $6"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -87,7 +95,8 @@ describe(ctx.label, () => {
             updateCondition = updateCondition.and(tProject.archivedAt.isNull())
             updateCondition = updateCondition.or(tProject.published.equals(false))
 
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({ name: 'Marketing site v6' })
@@ -96,7 +105,8 @@ describe(ctx.label, () => {
             const dynamicSql = ctx.lastSql
             const dynamicParams = ctx.lastParams
 
-            const viaWhere = ctx.conn.insertInto(tProject)
+            const viaWhere = ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({ name: 'Marketing site v6' })
@@ -104,7 +114,9 @@ describe(ctx.label, () => {
             expect(viaWhere.query()).toBe(dynamicSql)
             expect(viaWhere.params()).toEqual(dynamicParams)
 
-            expect(dynamicSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4 where (project.name <> $5 and project.archived_at is null) or (project.published = 't') = $6"`)
+            expect(dynamicSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4 where (project.name <> $5 and project.archived_at is null) or (project.published = 't') = $6"`,
+            )
             expect(dynamicParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -134,7 +146,8 @@ describe(ctx.label, () => {
             arbiterCondition = arbiterCondition.and(tProject.archivedAt.isNull())
             arbiterCondition = arbiterCondition.or(tProject.name.equals('Marketing site'))
 
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .where(arbiterCondition)
@@ -143,7 +156,8 @@ describe(ctx.label, () => {
             const dynamicSql = ctx.lastSql
             const dynamicParams = ctx.lastParams
 
-            const viaWhere = ctx.conn.insertInto(tProject)
+            const viaWhere = ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .where(tProject.published.equals(true).and(tProject.archivedAt.isNull()).or(tProject.name.equals('Marketing site')))
@@ -151,7 +165,9 @@ describe(ctx.label, () => {
             expect(viaWhere.query()).toBe(dynamicSql)
             expect(viaWhere.params()).toEqual(dynamicParams)
 
-            expect(dynamicSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) where ((published = 't') = $4 and archived_at is null) or name = $5 do update set name = $6"`)
+            expect(dynamicSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) where ((published = 't') = $4 and archived_at is null) or name = $5 do update set name = $6"`,
+            )
             expect(dynamicParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -177,7 +193,8 @@ describe(ctx.label, () => {
         // updated and its id comes back.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const id = await ctx.conn.insertInto(tProject)
+            const id = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'Upd where col' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({ name: 'Upd where col' })
@@ -185,7 +202,9 @@ describe(ctx.label, () => {
                 .returningOneColumn(tProject.id)
                 .executeInsertNoneOrOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4 where project.name <> $5 returning id as result"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4 where project.name <> $5 returning id as result"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -208,7 +227,8 @@ describe(ctx.label, () => {
         const expected = { id: 1, name: 'Upd chain' }
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.insertInto(tProject)
+            const row = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'Upd chain' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({ name: 'Upd chain' })
@@ -216,7 +236,9 @@ describe(ctx.label, () => {
                 .returning({ id: tProject.id, name: tProject.name })
                 .executeInsertNoneOrOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4 where (project.name <> $5 and project.archived_at is null) or (project.published = 't') = $6 returning id as id, name as name"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4 where (project.name <> $5 and project.archived_at is null) or (project.published = 't') = $6 returning id as id, name as name"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -227,7 +249,7 @@ describe(ctx.label, () => {
                 false,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, name: string } | null>>()
+            assertType<Exact<typeof row, { id: number; name: string } | null>>()
             expect(row).toEqual(expected)
         })
     })
@@ -245,7 +267,8 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const rows = await ctx.conn.insertInto(tProject)
+            const rows = await ctx.conn
+                .insertInto(tProject)
                 .values([
                     { organizationId: 1, slug: 'mktg-site', name: 'Upd A' },
                     { organizationId: 1, slug: 'tools', name: 'Upd B' },
@@ -256,7 +279,9 @@ describe(ctx.label, () => {
                 .returning({ id: tProject.id, name: tProject.name })
                 .executeInsertMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3), ($4, $5, $6) on conflict (organization_id, slug) do update set name = excluded.name where project.archived_at is null returning id as id, name as name"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3), ($4, $5, $6) on conflict (organization_id, slug) do update set name = excluded.name where project.archived_at is null returning id as id, name as name"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -267,7 +292,7 @@ describe(ctx.label, () => {
                 "Upd B",
               ]
             `)
-            assertType<Exact<typeof rows, Array<{ id: number, name: string }>>>()
+            assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
             expect([...rows].sort((a, b) => a.id - b.id)).toEqual(expected)
         })
     })
@@ -282,7 +307,8 @@ describe(ctx.label, () => {
         // matches and the update fires because the name differs from the new value.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .where(tProject.archivedAt.isNull())
@@ -290,7 +316,9 @@ describe(ctx.label, () => {
                 .where(tProject.name.notEquals('Marketing site v8'))
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) where archived_at is null do update set name = $4 where project.name <> $5"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) where archived_at is null do update set name = $4 where project.name <> $5"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -306,7 +334,6 @@ describe(ctx.label, () => {
         })
     })
 
-
     test('do-update-set-where-condition-built-in-variable-starting-with-or', async () => {
         // The DO UPDATE predicate is built in a variable with
         // `dynamicBooleanExpressionUsing`, starting with `or`: the first `or` on
@@ -319,7 +346,8 @@ describe(ctx.label, () => {
             updateCondition = updateCondition.or(tProject.name.notEquals('Marketing site v9'))
             updateCondition = updateCondition.or(tProject.published.equals(false))
 
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({ name: 'Marketing site v9' })
@@ -328,7 +356,8 @@ describe(ctx.label, () => {
             const dynSql = ctx.lastSql
             const dynParams = ctx.lastParams
 
-            const viaWhere = ctx.conn.insertInto(tProject)
+            const viaWhere = ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({ name: 'Marketing site v9' })
@@ -336,7 +365,9 @@ describe(ctx.label, () => {
             expect(viaWhere.query()).toBe(dynSql)
             expect(viaWhere.params()).toEqual(dynParams)
 
-            expect(dynSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4 where project.name <> $5 or (project.published = 't') = $6"`)
+            expect(dynSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4 where project.name <> $5 or (project.published = 't') = $6"`,
+            )
             expect(dynParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -364,14 +395,17 @@ describe(ctx.label, () => {
             arbiterCondition = arbiterCondition.or(tProject.published.equals(true))
             arbiterCondition = arbiterCondition.or(tProject.name.equals('Marketing site'))
 
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .where(arbiterCondition)
                 .doUpdateSet({ name: 'Marketing site v10' })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) where (published = 't') = $4 or name = $5 do update set name = $6"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) where (published = 't') = $4 or name = $5 do update set name = $6"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,

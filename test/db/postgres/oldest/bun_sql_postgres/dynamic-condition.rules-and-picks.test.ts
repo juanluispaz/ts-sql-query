@@ -8,7 +8,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     const available = () => ({ id: tIssue.id, title: tIssue.title })
 
@@ -23,7 +25,8 @@ describe(ctx.label, () => {
             },
         }
         ctx.mockNext([{ id: 1 }])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(ctx.conn.dynamicConditionFor(available(), rules).withValues(JSON.parse('{"withTitle":{}}')))
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id })
@@ -35,7 +38,8 @@ describe(ctx.label, () => {
     test('a-group-can-be-picked-with-true', async () => {
         const fields = { id: tIssue.id, content: { title: tIssue.title, status: tIssue.status } }
         ctx.mockNext([{ id: 1, 'content.title': 'x', 'content.status': 'open' }])
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select(dynamicPick(fields, { content: true }, ['id']))
             .executeSelectMany()

@@ -25,14 +25,17 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('do-update-dynamic-set-then-set-builds-incremental-update', async () => {
         // `doUpdateDynamicSet()` opens an empty update-set, then two
         // chained `.set(...)` calls dispatch into the opened set
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet()
@@ -40,7 +43,9 @@ describe(ctx.label, () => {
                 .set({ slug: 'mktg-site-v2' })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4, slug = $5"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4, slug = $5"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -62,7 +67,8 @@ describe(ctx.label, () => {
         // `undefined` is no value.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet()
@@ -70,7 +76,9 @@ describe(ctx.label, () => {
                 .setIfValue({ slug: undefined })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -91,14 +99,17 @@ describe(ctx.label, () => {
         // is purely the entry point.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ name: 'Initial dynamic' })
                 .setIfValue({ slug: undefined })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -117,17 +128,20 @@ describe(ctx.label, () => {
         // two real values survive.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSetIfValue({
-                    name:       'kept-1',
-                    slug:       'kept-2',
+                    name: 'kept-1',
+                    slug: 'kept-2',
                     archivedAt: undefined,
                 })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4, slug = $5"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4, slug = $5"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -150,14 +164,17 @@ describe(ctx.label, () => {
         // exists, so the conflict fires and the row is updated → 1 affected.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ name: 'Reactivated', archivedAt: null })
                 .ignoreIfHasNoValue('archivedAt')
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -185,14 +202,17 @@ describe(ctx.label, () => {
         // overwritten; `slug` was never staged so it is skipped.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ name: 'Reactivated' })
                 .setIfSet({ name: 'Renamed', slug: 'mktg-site-v2' })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -213,14 +233,17 @@ describe(ctx.label, () => {
         // `undefined`, so the staged 'mktg-site-keep' is kept untouched.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-keep' })
                 .setIfSetIfValue({ name: 'Renamed', slug: undefined })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4, slug = $5"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4, slug = $5"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -241,14 +264,17 @@ describe(ctx.label, () => {
         // was never staged so it is added.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ name: 'Reactivated' })
                 .setIfNotSet({ name: 'ignored', slug: 'mktg-site-v2' })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4, slug = $5"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4, slug = $5"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -270,14 +296,17 @@ describe(ctx.label, () => {
         // dropped before the SET clause.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ name: 'Reactivated' })
                 .setIfNotSetIfValue({ slug: 'mktg-site-v2', archivedAt: undefined })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4, slug = $5"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4, slug = $5"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -298,14 +327,17 @@ describe(ctx.label, () => {
         // `name` survives.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
                 .ignoreIfSet('slug')
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -324,14 +356,17 @@ describe(ctx.label, () => {
         // Only `name` is kept; the staged `slug` is removed.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
                 .keepOnly('name')
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -351,14 +386,17 @@ describe(ctx.label, () => {
         // overwritten; `slug` was never staged (no value) so it is skipped.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ name: 'Reactivated' })
                 .setIfHasValue({ name: 'Renamed', slug: 'mktg-site-v2' })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -379,14 +417,17 @@ describe(ctx.label, () => {
         // `undefined`, so the staged 'mktg-site-keep' survives.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-keep' })
                 .setIfHasValueIfValue({ name: 'Renamed', slug: undefined })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4, slug = $5"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4, slug = $5"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -407,14 +448,17 @@ describe(ctx.label, () => {
         // unchanged; `slug` was never staged (no value) so it is filled.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ name: 'Reactivated' })
                 .setIfHasNoValue({ name: 'ignored', slug: 'mktg-site-v2' })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4, slug = $5"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4, slug = $5"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -436,14 +480,17 @@ describe(ctx.label, () => {
         // fails the value gate and is dropped.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ name: 'Reactivated' })
                 .setIfHasNoValueIfValue({ slug: 'mktg-site-v2', archivedAt: undefined })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4, slug = $5"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4, slug = $5"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -464,14 +511,17 @@ describe(ctx.label, () => {
         // `name` survives.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ name: 'Reactivated', slug: 'mktg-site-v2' })
                 .ignoreIfHasValue('slug')
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -493,14 +543,17 @@ describe(ctx.label, () => {
         // sweeps the whole set.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ name: 'Reactivated', archivedAt: null })
                 .ignoreAnySetWithNoValue()
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -523,14 +576,17 @@ describe(ctx.label, () => {
         // conflict fires and nothing is inserted or updated → 0 affected.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ archivedAt: null })
                 .ignoreAnySetWithNoValue()
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -556,7 +612,8 @@ describe(ctx.label, () => {
         // and the row is updated → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ name: 'Reactivated' })
@@ -567,7 +624,9 @@ describe(ctx.label, () => {
                 .disallowAnyOtherSet('only name may change on conflict', 'name')
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -591,14 +650,15 @@ describe(ctx.label, () => {
         // row is updated → 1 affected.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
                 })
                 .set({
-                    orgId:       1,
+                    orgId: 1,
                     projectName: 'ignored',
                     projectSlug: 'mktg-site',
                 })
@@ -607,7 +667,9 @@ describe(ctx.label, () => {
                 .set({ projectName: 'Renamed via shape' })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -633,7 +695,8 @@ describe(ctx.label, () => {
         // row is updated.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tAppUser)
+            const affected = await ctx.conn
+                .insertInto(tAppUser)
                 .values({ email: 'ada@acme.test', fullName: 'ignored' })
                 .onConflictOnConstraint(ctx.conn.rawFragment`app_user_email_key`)
                 .doUpdateSetIfValue({
@@ -642,7 +705,9 @@ describe(ctx.label, () => {
                 })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values ($1, $2) on conflict on constraint app_user_email_key do update set full_name = $3, verified = case when $4::boolean then 'Y' else 'N' end"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into app_user (email, full_name) values ($1, $2) on conflict on constraint app_user_email_key do update set full_name = $3, verified = case when $4::boolean then 'Y' else 'N' end"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "ada@acme.test",
@@ -666,14 +731,17 @@ describe(ctx.label, () => {
         // row is updated.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tAppUser)
+            const affected = await ctx.conn
+                .insertInto(tAppUser)
                 .values({ email: 'ada@acme.test', fullName: 'ignored' })
                 .onConflictOnConstraint(ctx.conn.rawFragment`app_user_email_key`)
                 .doUpdateDynamicSet()
                 .set({ fullName: 'Ada Lovelace v2' })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values ($1, $2) on conflict on constraint app_user_email_key do update set full_name = $3"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into app_user (email, full_name) values ($1, $2) on conflict on constraint app_user_email_key do update set full_name = $3"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "ada@acme.test",
@@ -686,7 +754,6 @@ describe(ctx.label, () => {
         })
     })
 
-
     test('one-shot-do-update-set-if-value-emptying-the-on-conflict-update-set-degrades-to-conflict-noop', async () => {
         // The one-shot `doUpdateSetIfValue({archivedAt: undefined})` form: its only property
         // fails the value gate and is dropped, leaving no column to assign. Rather than
@@ -696,13 +763,16 @@ describe(ctx.label, () => {
         // inserted or updated → 0 affected.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSetIfValue({ archivedAt: undefined })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -730,7 +800,8 @@ describe(ctx.label, () => {
         // `executeInsertNoneOrOne()` resolve to null.
         ctx.mockNext(null)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.insertInto(tProject)
+            const row = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ archivedAt: null })
@@ -738,7 +809,9 @@ describe(ctx.label, () => {
                 .returning({ id: tProject.id })
                 .executeInsertNoneOrOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing returning id as id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing returning id as id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -758,17 +831,20 @@ describe(ctx.label, () => {
         // slug})` still renders after the no-op. Seed (org 1, 'mktg-site') exists,
         // so the conflict fires, the row is suppressed, and `executeInsertMany()`
         // resolves to an empty array.
-        const expected: Array<{ id: number, name: string, slug: string }> = []
+        const expected: Array<{ id: number; name: string; slug: string }> = []
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const rows = await ctx.conn.insertInto(tProject)
+            const rows = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSetIfValue({ archivedAt: undefined })
                 .returning({ id: tProject.id, name: tProject.name, slug: tProject.slug })
                 .executeInsertMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing returning id as id, name as name, slug as slug"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing returning id as id, name as name, slug as slug"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -776,7 +852,7 @@ describe(ctx.label, () => {
                 "ignored",
               ]
             `)
-            assertType<Exact<typeof rows, Array<{ id: number, name: string, slug: string }>>>()
+            assertType<Exact<typeof rows, Array<{ id: number; name: string; slug: string }>>>()
             expect(rows).toEqual(expected)
         })
     })
@@ -788,7 +864,8 @@ describe(ctx.label, () => {
         // proving the RETURNING id survives the degrade on the inserted path.
         ctx.mockNext(1001)
         await ctx.withRollback(async () => {
-            const id = await ctx.conn.insertInto(tProject)
+            const id = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'degrade-fresh-slug', name: 'Degrade fresh' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ archivedAt: null })
@@ -796,7 +873,9 @@ describe(ctx.label, () => {
                 .returningLastInsertedId()
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing returning id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing returning id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -821,13 +900,16 @@ describe(ctx.label, () => {
         // with the seed, so the conflict fires and nothing is inserted or updated → 0.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOnConstraint(ctx.conn.rawFragment`project_organization_id_slug_key`)
                 .doUpdateSetIfValue({ archivedAt: undefined })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict on constraint project_organization_id_slug_key do nothing"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict on constraint project_organization_id_slug_key do nothing"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -847,14 +929,17 @@ describe(ctx.label, () => {
         // onConflictDoNothing (the control twin below).
         ctx.mockNext(null)
         await ctx.withRollback(async () => {
-            const id = await ctx.conn.insertInto(tProject)
+            const id = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ archivedAt: null })
                 .ignoreAnySetWithNoValue()
                 .returningLastInsertedId()
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing returning id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing returning id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -873,14 +958,17 @@ describe(ctx.label, () => {
         // the type says `number | null`.
         ctx.mockNext(null)
         await ctx.withRollback(async () => {
-            const id = await ctx.conn.insertInto(tProject)
+            const id = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({ archivedAt: null })
                 .ignoreAnySetWithNoValue()
                 .returningLastInsertedId()
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing returning id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing returning id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -900,12 +988,15 @@ describe(ctx.label, () => {
         // rather than throwing.
         ctx.mockNext(null)
         await ctx.withRollback(async () => {
-            const id = await ctx.conn.insertInto(tProject)
+            const id = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictDoNothing()
                 .returningLastInsertedId()
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict do nothing returning id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict do nothing returning id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -927,13 +1018,16 @@ describe(ctx.label, () => {
         // 'mktg-site') collides with the seed → nothing inserted → 0.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSetIfValue({ archivedAt: undefined })
                 .where(tProject.name.equals('whatever'))
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -955,7 +1049,8 @@ describe(ctx.label, () => {
         // (org 1, 'mktg-site') collides, so the conflict fires and nothing is inserted → 0.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.insertInto(tProject)
+            const affected = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .where(tProject.archivedAt.isNull())
@@ -963,7 +1058,9 @@ describe(ctx.label, () => {
                 .ignoreAnySetWithNoValue()
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) where archived_at is null do nothing"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) where archived_at is null do nothing"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -983,7 +1080,8 @@ describe(ctx.label, () => {
         // collides, so the row is suppressed and `executeInsertNoneOrOne()` resolves null.
         ctx.mockNext(undefined)
         await ctx.withRollback(async () => {
-            const id = await ctx.conn.insertInto(tProject)
+            const id = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ archivedAt: null })
@@ -991,7 +1089,9 @@ describe(ctx.label, () => {
                 .returningOneColumn(tProject.id)
                 .executeInsertNoneOrOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing returning id as result"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing returning id as result"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1010,7 +1110,8 @@ describe(ctx.label, () => {
         const expected: number[] = []
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const ids = await ctx.conn.insertInto(tProject)
+            const ids = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateDynamicSet({ archivedAt: null })
@@ -1018,7 +1119,9 @@ describe(ctx.label, () => {
                 .returningOneColumn(tProject.id)
                 .executeInsertMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing returning id as result"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict (organization_id, slug) do nothing returning id as result"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1039,15 +1142,16 @@ describe(ctx.label, () => {
         // executeInsertNoneOrOne resolves null.
         ctx.mockNext(null)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.insertInto(tProject)
+            const row = await ctx.conn
+                .insertInto(tProject)
                 .shapedAs({
-                    orgId:       'organizationId',
+                    orgId: 'organizationId',
                     projectName: 'name',
                     projectSlug: 'slug',
-                    arch:        'archivedAt',
+                    arch: 'archivedAt',
                 })
                 .set({
-                    orgId:       1,
+                    orgId: 1,
                     projectName: 'ignored',
                     projectSlug: 'mktg-site',
                 })
@@ -1056,7 +1160,9 @@ describe(ctx.label, () => {
                 .returning({ id: tProject.id })
                 .executeInsertNoneOrOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values ($1, $2, $3) on conflict (organization_id, slug) do nothing returning id as id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, name, slug) values ($1, $2, $3) on conflict (organization_id, slug) do nothing returning id as id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1078,14 +1184,17 @@ describe(ctx.label, () => {
         // 'mktg-site') collides → suppressed → executeInsertNoneOrOne resolves null.
         ctx.mockNext(null)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.insertInto(tProject)
+            const row = await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOnConstraint(ctx.conn.rawFragment`project_organization_id_slug_key`)
                 .doUpdateSetIfValue({ archivedAt: undefined })
                 .returning({ id: tProject.id })
                 .executeInsertNoneOrOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict on constraint project_organization_id_slug_key do nothing returning id as id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into project (organization_id, slug, name) values ($1, $2, $3) on conflict on constraint project_organization_id_slug_key do nothing returning id as id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1097,5 +1206,4 @@ describe(ctx.label, () => {
             expect(row).toBeNull()
         })
     })
-
 })

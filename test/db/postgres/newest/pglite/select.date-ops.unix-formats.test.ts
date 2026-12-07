@@ -13,7 +13,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: PostgreSQL has no Unix-epoch date format
     /*
@@ -118,5 +120,4 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
     */
-
 })

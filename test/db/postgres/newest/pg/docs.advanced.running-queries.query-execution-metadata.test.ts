@@ -11,7 +11,14 @@
 // receives in `onQuery(...)`).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { type FunctionExecutingQueryInformation, getQueryContext, type QueryContext, InterceptorQueryRunner, type QueryRunner, type QueryType } from '#ts-sql-query'
+import {
+    type FunctionExecutingQueryInformation,
+    getQueryContext,
+    type QueryContext,
+    InterceptorQueryRunner,
+    type QueryRunner,
+    type QueryType,
+} from '#ts-sql-query'
 import { DBConnection, tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
@@ -39,10 +46,8 @@ class MetadataReadingQueryRunner extends InterceptorQueryRunner<boolean> {
         })
         return true
     }
-    onQueryResult(): void {
-    }
-    onQueryError(): void {
-    }
+    onQueryResult(): void {}
+    onQueryError(): void {}
 }
 
 class MetadataReadingConnection extends DBConnection {
@@ -52,7 +57,8 @@ class MetadataReadingConnection extends DBConnection {
 }
 
 async function functionRequestingTheQuery(connection: DBConnection) {
-    return await connection.selectFrom(tProject)
+    return await connection
+        .selectFrom(tProject)
         .where(tProject.id.equals(1))
         .select({ id: tProject.id, name: tProject.name })
         .customizeQuery({
@@ -65,14 +71,13 @@ async function functionRequestingTheQuery(connection: DBConnection) {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:query-execution-metadata/get-query-execution-stack', async () => {
         ctx.mockNext({ id: 1, name: 'Marketing site' })
-        await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, name: tProject.name })
-            .executeSelectOne()
+        await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, name: tProject.name }).executeSelectOne()
 
         // doc-start
         const stack: string | undefined = getQueryContext(ctx.lastSql, ctx.lastParams).executionStack
@@ -84,10 +89,7 @@ describe(ctx.label, () => {
 
     test('docs:query-execution-metadata/get-query-execution-source', async () => {
         ctx.mockNext({ id: 1, name: 'Marketing site' })
-        await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, name: tProject.name })
-            .executeSelectOne()
+        await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, name: tProject.name }).executeSelectOne()
 
         // doc-start
         const source: Error | undefined = getQueryContext(ctx.lastSql, ctx.lastParams).executionSource
@@ -101,8 +103,7 @@ describe(ctx.label, () => {
         await functionRequestingTheQuery(ctx.conn)
 
         // doc-start
-        const info: FunctionExecutingQueryInformation | undefined =
-            getQueryContext(ctx.lastSql, ctx.lastParams).functionExecutingQuery
+        const info: FunctionExecutingQueryInformation | undefined = getQueryContext(ctx.lastSql, ctx.lastParams).functionExecutingQuery
         // doc-end
         expect(info?.functionName).toBe('functionRequestingTheQuery')
         expect(info?.fileName?.split('/').at(-1)).toBe('docs.advanced.running-queries.query-execution-metadata.test.ts')
@@ -112,10 +113,7 @@ describe(ctx.label, () => {
 
     test('docs:query-execution-metadata/is-select-page-count-query', async () => {
         ctx.mockNext({ id: 1, name: 'Marketing site' })
-        await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, name: tProject.name })
-            .executeSelectOne()
+        await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, name: tProject.name }).executeSelectOne()
 
         // doc-start
         const isCount: boolean = getQueryContext(ctx.lastSql, ctx.lastParams).isSelectPageCount
@@ -127,12 +125,14 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 1, name: 'Marketing site' })
 
         // doc-start
-        await ctx.conn.selectFrom(tProject)
+        await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
-            }).customizeQuery({
+            })
+            .customizeQuery({
                 queryExecutionName: 'My query name',
             })
             .executeSelectOne()
@@ -146,12 +146,14 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 1, name: 'Marketing site' })
 
         // doc-start
-        await ctx.conn.selectFrom(tProject)
+        await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
-            }).customizeQuery({
+            })
+            .customizeQuery({
                 queryExecutionMetadata: { myMetadataProp: 'my metadata value' },
             })
             .executeSelectOne()
@@ -166,11 +168,8 @@ describe(ctx.label, () => {
         // place the context of the query says `isSelectPageCount`. The
         // page promises this in prose; lock the contract in.
         ctx.mockNext([{ id: 1, name: 'Marketing site' }])
-        ctx.mockNext(1)  // count: single int value
-        await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, name: tProject.name })
-            .executeSelectPage()
+        ctx.mockNext(1) // count: single int value
+        await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, name: tProject.name }).executeSelectPage()
         // After executeSelectPage the LAST query is the count query.
         const isCount = getQueryContext(ctx.lastSql, ctx.lastParams).isSelectPageCount
         expect(isCount).toBe(true)
@@ -180,10 +179,7 @@ describe(ctx.label, () => {
         // The page declares these helpers return `undefined` when the
         // matching customizeQuery field was not provided.
         ctx.mockNext({ id: 1, name: 'Marketing site' })
-        await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, name: tProject.name })
-            .executeSelectOne()
+        await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, name: tProject.name }).executeSelectOne()
 
         expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionName).toBeUndefined()
         expect(getQueryContext(ctx.lastSql, ctx.lastParams).executionMetadata).toBeUndefined()
@@ -193,11 +189,12 @@ describe(ctx.label, () => {
         // Both can be provided in the same customizeQuery({…}) call.
         ctx.mockNext({ id: 1, name: 'Marketing site' })
 
-        await ctx.conn.selectFrom(tProject)
+        await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id, name: tProject.name })
             .customizeQuery({
-                queryExecutionName:     'find-project',
+                queryExecutionName: 'find-project',
                 queryExecutionMetadata: { tag: 'hot-path' },
             })
             .executeSelectOne()
@@ -213,10 +210,11 @@ describe(ctx.label, () => {
         // (before it reverts) so ctx.lastSql/lastParams still reflect the insert.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.insertInto(tProject)
+            await ctx.conn
+                .insertInto(tProject)
                 .values({ organizationId: 1, name: 'Metadata demo', slug: 'meta-demo' })
                 .customizeQuery({
-                    queryExecutionName:     'insert-project',
+                    queryExecutionName: 'insert-project',
                     queryExecutionMetadata: { tag: 'insert-path' },
                 })
                 .executeInsert()
@@ -232,11 +230,12 @@ describe(ctx.label, () => {
         // rollback so the seed survives; the metadata is read before the revert.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .set({ name: 'Renamed' })
                 .where(tProject.id.equals(1))
                 .customizeQuery({
-                    queryExecutionName:     'update-project',
+                    queryExecutionName: 'update-project',
                     queryExecutionMetadata: { tag: 'update-path' },
                 })
                 .executeUpdate()
@@ -253,10 +252,11 @@ describe(ctx.label, () => {
         // identical (0 rows) in mock and real modes.
         await ctx.withRollback(async () => {
             ctx.mockNext(0)
-            await ctx.conn.deleteFrom(tProject)
+            await ctx.conn
+                .deleteFrom(tProject)
                 .where(tProject.id.equals(9999))
                 .customizeQuery({
-                    queryExecutionName:     'delete-project',
+                    queryExecutionName: 'delete-project',
                     queryExecutionMetadata: { tag: 'delete-path' },
                 })
                 .executeDelete()
@@ -276,13 +276,14 @@ describe(ctx.label, () => {
         // plain page's count is routed through the customization path.
         ctx.mockNext([{ id: 1, name: 'Marketing site' }])
         ctx.mockNext(3)
-        await ctx.conn.selectFrom(tProject)
+        await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.lessOrEqual(3))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
             .limit(2)
             .customizeQuery({
-                queryExecutionName:     'projects-page',
+                queryExecutionName: 'projects-page',
                 queryExecutionMetadata: { tag: 'page-path' },
             })
             .executeSelectPage()
@@ -307,10 +308,13 @@ describe(ctx.label, () => {
         // metadata is non-SQL, so the union snapshot is unchanged. The second branch
         // matches nothing, so the mock returns just the first branch's row.
         ctx.mockNext([{ label: 'Marketing site' }])
-        await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ label: tProject.name })
+        await ctx.conn
+            .selectFrom(tProject)
+            .where(tProject.id.equals(1))
+            .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(99999)).select({ label: tIssue.title }))
             .customizeQuery({
-                queryExecutionName:     'compound-select',
+                queryExecutionName: 'compound-select',
                 queryExecutionMetadata: { tag: 'compound-path' },
             })
             .executeSelectMany()
@@ -364,10 +368,7 @@ describe(ctx.label, () => {
 
     test('docs-extra:query-execution-metadata/function-executing-query-with-the-caller-in-the-last-frame', async () => {
         ctx.mockNext({ id: 1, name: 'Marketing site' })
-        await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, name: tProject.name })
-            .executeSelectOne()
+        await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, name: tProject.name }).executeSelectOne()
 
         const info = getQueryContext(ctx.lastSql, ctx.lastParams).functionExecutingQuery
         expect(info?.fileName?.split('/').at(-1)).toBe('docs.advanced.running-queries.query-execution-metadata.test.ts')
@@ -380,11 +381,7 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 1, name: 'Marketing site' }])
         ctx.mockNext(4)
 
-        const page = await connection.selectFrom(tProject)
-            .select({ id: tProject.id, name: tProject.name })
-            .orderBy('id')
-            .limit(1)
-            .executeSelectPage()
+        const page = await connection.selectFrom(tProject).select({ id: tProject.id, name: tProject.name }).orderBy('id').limit(1).executeSelectPage()
 
         expect(page).toEqual({ data: [{ id: 1, name: 'Marketing site' }], count: 4 })
         expect(observed.map((seen) => seen.isCount)).toEqual([false, true])

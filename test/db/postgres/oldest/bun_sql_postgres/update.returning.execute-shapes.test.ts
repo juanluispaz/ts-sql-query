@@ -31,7 +31,9 @@ function reasonOf(e: unknown): string | undefined {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('update-returning-none-or-one-row-shape-null-on-no-match', async () => {
         // `returning({ ... })` + `executeUpdateNoneOrOne()` lands on the
@@ -42,11 +44,12 @@ describe(ctx.label, () => {
         // the `| null` inhabitant.
         ctx.mockNext(undefined)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.update(tIssue)
+            const row = await ctx.conn
+                .update(tIssue)
                 .set({ priority: 5 })
                 .where(tIssue.id.equals(99999))
                 .returning({
-                    id:     tIssue.id,
+                    id: tIssue.id,
                     status: tIssue.status,
                 })
                 .executeUpdateNoneOrOne()
@@ -58,10 +61,15 @@ describe(ctx.label, () => {
                 99999,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:     number
-                status: string
-            } | null>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        status: string
+                    } | null
+                >
+            >()
             expect(row).toBeNull()
         })
     })
@@ -75,11 +83,12 @@ describe(ctx.label, () => {
         ctx.mockNext(undefined)
         let caught: unknown
         try {
-            await ctx.conn.update(tIssue)
+            await ctx.conn
+                .update(tIssue)
                 .set({ priority: 5 })
                 .where(tIssue.id.equals(99999))
                 .returning({
-                    id:     tIssue.id,
+                    id: tIssue.id,
                     status: tIssue.status,
                 })
                 .executeUpdateOne()
@@ -104,11 +113,7 @@ describe(ctx.label, () => {
         ctx.mockNext(undefined)
         let caught: unknown
         try {
-            await ctx.conn.update(tIssue)
-                .set({ priority: 5 })
-                .where(tIssue.id.equals(99999))
-                .returningOneColumn(tIssue.status)
-                .executeUpdateOne()
+            await ctx.conn.update(tIssue).set({ priority: 5 }).where(tIssue.id.equals(99999)).returningOneColumn(tIssue.status).executeUpdateOne()
         } catch (e) {
             caught = e
         }
@@ -130,11 +135,12 @@ describe(ctx.label, () => {
         const expected = { id: 1, status: 'open' }
         ctx.mockNext(expected)
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.update(tIssue)
+            const row = await ctx.conn
+                .update(tIssue)
                 .set({ priority: 5 })
                 .where(tIssue.id.equals(1))
                 .returning({
-                    id:     tIssue.id,
+                    id: tIssue.id,
                     status: tIssue.status,
                 })
                 .executeUpdateNoneOrOne()
@@ -146,10 +152,15 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:     number
-                status: string
-            } | null>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        status: string
+                    } | null
+                >
+            >()
             expect(row).toEqual(expected)
         })
     })
@@ -174,11 +185,7 @@ describe(ctx.label, () => {
         ctx.mockNext(1.5)
         let caught: unknown
         try {
-            await ctx.conn.update(tIssue)
-                .set({ priority: 5 })
-                .where(tIssue.id.equals(1))
-                .returningOneColumn(tIssue.priority)
-                .executeUpdateOne()
+            await ctx.conn.update(tIssue).set({ priority: 5 }).where(tIssue.id.equals(1)).returningOneColumn(tIssue.priority).executeUpdateOne()
         } catch (e) {
             caught = e
         }
@@ -198,11 +205,7 @@ describe(ctx.label, () => {
         ctx.mockNext(null)
         let caught: unknown
         try {
-            await ctx.conn.update(tIssue)
-                .set({ priority: 5 })
-                .where(tIssue.id.equals(1))
-                .returningOneColumn(tIssue.status)
-                .executeUpdateOne()
+            await ctx.conn.update(tIssue).set({ priority: 5 }).where(tIssue.id.equals(1)).returningOneColumn(tIssue.status).executeUpdateOne()
         } catch (e) {
             caught = e
         }

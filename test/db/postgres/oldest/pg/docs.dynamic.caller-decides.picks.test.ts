@@ -9,22 +9,24 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:picks/dynamic-pick', async () => {
         const expected = [
-            { name: 'Marketing site', slug: 'mktg-site',  id: 1 },
-            { name: 'Internal tools', slug: 'tools',      id: 2 },
-            { name: 'Public API',     slug: 'public-api', id: 3 },
-            { name: 'Legacy app',     slug: 'legacy',     id: 4 },
+            { name: 'Marketing site', slug: 'mktg-site', id: 1 },
+            { name: 'Internal tools', slug: 'tools', id: 2 },
+            { name: 'Public API', slug: 'public-api', id: 3 },
+            { name: 'Legacy app', slug: 'legacy', id: 4 },
         ]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
         // doc-start
         const availableFields = {
-            name:       tProject.name,
-            slug:       tProject.slug,
+            name: tProject.name,
+            slug: tProject.slug,
             archivedAt: tProject.archivedAt,
         }
 
@@ -35,7 +37,8 @@ describe(ctx.label, () => {
 
         const pickedFields = dynamicPick(availableFields, fieldsToPick)
 
-        const projectsWithIdPicking = await connection.selectFrom(tProject)
+        const projectsWithIdPicking = await connection
+            .selectFrom(tProject)
             .select({
                 ...pickedFields,
                 id: tProject.id, // always include the id field in the result
@@ -45,12 +48,17 @@ describe(ctx.label, () => {
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as name, slug as slug, id as id from project"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof projectsWithIdPicking, Array<{
-            id:          number
-            name?:       string
-            slug?:       string
-            archivedAt?: Date
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectsWithIdPicking,
+                Array<{
+                    id: number
+                    name?: string
+                    slug?: string
+                    archivedAt?: Date
+                }>
+            >
+        >()
         // The query has no order by.
         expect([...projectsWithIdPicking].sort((a, b) => a.id - b.id)).toEqual(expected)
     })
@@ -60,27 +68,29 @@ describe(ctx.label, () => {
 
         // doc-start
         const availableFields = {
-            id:    tProject.id,
-            name:  tProject.name,
-            slug:  tProject.slug,
+            id: tProject.id,
+            name: tProject.name,
+            slug: tProject.slug,
         }
 
         const fieldsToPickList = ['name' as const, 'slug' as const]
         const pickedFields = dynamicPickPaths(availableFields, fieldsToPickList, ['id'])
 
-        const rows = await connection.selectFrom(tProject)
-            .select(pickedFields)
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await connection.selectFrom(tProject).select(pickedFields).orderBy('id').executeSelectMany()
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, slug as slug from project order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof rows, Array<{
-            id:    number
-            name?: string
-            slug?: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    name?: string
+                    slug?: string
+                }>
+            >
+        >()
         if (ctx.realDbEnabled) {
             for (const r of rows) {
                 expect(typeof r.id).toBe('number')
@@ -100,7 +110,7 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         const availableFields = {
-            id:   tProject.id,
+            id: tProject.id,
             name: tProject.name,
             slug: tProject.slug,
         }
@@ -110,10 +120,7 @@ describe(ctx.label, () => {
         // required, so it is dropped.
         const fields = dynamicPick(availableFields, { name: true }, ['id'])
 
-        const rows = await connection.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select(fields)
-            .executeSelectMany()
+        const rows = await connection.selectFrom(tProject).where(tProject.id.equals(1)).select(fields).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from project where id = $1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -133,8 +140,8 @@ describe(ctx.label, () => {
 
         // doc-start
         const availableFields = {
-            id:     tIssue.id,
-            title:  tIssue.title,
+            id: tIssue.id,
+            title: tIssue.title,
             status: tIssue.status,
         }
 
@@ -143,7 +150,8 @@ describe(ctx.label, () => {
         const isIssueField = (field: string): field is IssueField => field in availableFields
         const requestedFields = req.query.fields.split(',').filter(isIssueField)
 
-        const issues = await connection.selectFrom(tIssue)
+        const issues = await connection
+            .selectFrom(tIssue)
             .select(dynamicPickPaths(availableFields, requestedFields, ['id']))
             .where(tIssue.id.equals(2))
             .executeSelectMany()
@@ -155,24 +163,31 @@ describe(ctx.label, () => {
             2,
           ]
         `)
-        assertType<Exact<typeof issues, Array<{
-            id:      number
-            title?:  string
-            status?: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    title?: string
+                    status?: string
+                }>
+            >
+        >()
         expect(issues).toEqual(expected)
     })
 
     test('docs-extra:picks/order-by-a-column-not-picked-throws', () => {
         const connection = ctx.conn
         const availableFields = {
-            id:    tIssue.id,
+            id: tIssue.id,
             title: tIssue.title,
         }
 
-        expect(() => connection.selectFrom(tIssue)
-            .select(dynamicPick(availableFields, {}, ['id']))
-            .orderByFromString('title desc')
+        expect(() =>
+            connection
+                .selectFrom(tIssue)
+                .select(dynamicPick(availableFields, {}, ['id']))
+                .orderByFromString('title desc'),
         ).toThrow('ORDER_BY_COLUMN_NOT_IN_SELECT')
     })
 
@@ -183,11 +198,11 @@ describe(ctx.label, () => {
 
         // doc-start
         const availableFields = {
-            id:               tProject.id,
-            name:             tProject.name,
-            slug:             tProject.slug,
-            archivedAt:       tProject.archivedAt,
-            organizationId:   tOrganization.id,
+            id: tProject.id,
+            name: tProject.name,
+            slug: tProject.slug,
+            archivedAt: tProject.archivedAt,
+            organizationId: tOrganization.id,
             organizationName: tOrganization.name,
         }
 
@@ -199,8 +214,10 @@ describe(ctx.label, () => {
         // always include id field as required
         const pickedFields = dynamicPick(availableFields, fieldsToPick, ['id'])
 
-        const projectWithOptionalOrganization = await connection.selectFrom(tProject)
-            .optionalInnerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
+        const projectWithOptionalOrganization = await connection
+            .selectFrom(tProject)
+            .optionalInnerJoin(tOrganization)
+            .on(tOrganization.id.equals(tProject.organizationId))
             .select(pickedFields)
             .where(tProject.id.equals(1))
             .executeSelectMany()
@@ -212,14 +229,19 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof projectWithOptionalOrganization, Array<{
-            id:                number
-            name?:             string
-            slug?:             string
-            archivedAt?:       Date
-            organizationId?:   number
-            organizationName?: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectWithOptionalOrganization,
+                Array<{
+                    id: number
+                    name?: string
+                    slug?: string
+                    archivedAt?: Date
+                    organizationId?: number
+                    organizationName?: string
+                }>
+            >
+        >()
         expect(projectWithOptionalOrganization).toEqual(expected)
     })
 
@@ -230,51 +252,60 @@ describe(ctx.label, () => {
 
         // doc-start
         const availableFields = {
-            id:               tProject.id,
-            name:             tProject.name,
-            slug:             tProject.slug,
-            archivedAt:       tProject.archivedAt,
-            organizationId:   tOrganization.id,
+            id: tProject.id,
+            name: tProject.name,
+            slug: tProject.slug,
+            archivedAt: tProject.archivedAt,
+            organizationId: tOrganization.id,
             organizationName: tOrganization.name,
         }
 
         // CHANGED: fieldsToPick requiring more information
         const fieldsToPick = {
-            name:             true,
-            slug:             true,
+            name: true,
+            slug: true,
             organizationName: true,
         }
 
         // always include id field as required
         const pickedFields = dynamicPick(availableFields, fieldsToPick, ['id'])
 
-        const projectWithOptionalOrganization = await connection.selectFrom(tProject)
-            .optionalInnerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
+        const projectWithOptionalOrganization = await connection
+            .selectFrom(tProject)
+            .optionalInnerJoin(tOrganization)
+            .on(tOrganization.id.equals(tProject.organizationId))
             .select(pickedFields)
             .where(tProject.id.equals(1))
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as id, project.name as name, project.slug as slug, organization.name as "organizationName" from project inner join organization on organization.id = project.organization_id where project.id = $1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as id, project.name as name, project.slug as slug, organization.name as "organizationName" from project inner join organization on organization.id = project.organization_id where project.id = $1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof projectWithOptionalOrganization, Array<{
-            id:                number
-            name?:             string
-            slug?:             string
-            archivedAt?:       Date
-            organizationId?:   number
-            organizationName?: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectWithOptionalOrganization,
+                Array<{
+                    id: number
+                    name?: string
+                    slug?: string
+                    archivedAt?: Date
+                    organizationId?: number
+                    organizationName?: string
+                }>
+            >
+        >()
         expect(projectWithOptionalOrganization).toEqual(expected)
     })
 
     test('docs:picks/dynamic-pick-complex-projection', async () => {
         const expected = [{ id: 1, name: { projectName: 'Marketing site', projectSlug: 'mktg-site' } }]
-        ctx.mockNext([{ 'id': 1, 'name.projectName': 'Marketing site', 'name.projectSlug': 'mktg-site' }])
+        ctx.mockNext([{ id: 1, 'name.projectName': 'Marketing site', 'name.projectSlug': 'mktg-site' }])
         const connection = ctx.conn
 
         // doc-start
@@ -286,7 +317,7 @@ describe(ctx.label, () => {
             },
             archivedAt: tProject.archivedAt,
             organization: {
-                id:   tOrganization.id,
+                id: tOrganization.id,
                 name: tOrganization.name,
             },
         }
@@ -301,8 +332,10 @@ describe(ctx.label, () => {
         // include allways id field as required
         const pickedFields = dynamicPick(availableFields, fieldsToPick, ['id'])
 
-        const projectWithOptionalOrganization = await connection.selectFrom(tProject)
-            .optionalInnerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
+        const projectWithOptionalOrganization = await connection
+            .selectFrom(tProject)
+            .optionalInnerJoin(tOrganization)
+            .on(tOrganization.id.equals(tProject.organizationId))
             .select(pickedFields)
             .where(tProject.id.equals(1))
             .executeSelectMany()
@@ -314,28 +347,35 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof projectWithOptionalOrganization, Array<{
-            id: number
-            name?: {
-                projectName?: string
-                projectSlug?: string
-            }
-            archivedAt?: Date
-            organization?: {
-                id?:   number
-                name?: string
-            }
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectWithOptionalOrganization,
+                Array<{
+                    id: number
+                    name?: {
+                        projectName?: string
+                        projectSlug?: string
+                    }
+                    archivedAt?: Date
+                    organization?: {
+                        id?: number
+                        name?: string
+                    }
+                }>
+            >
+        >()
         expect(projectWithOptionalOrganization).toEqual(expected)
     })
 
     test('docs:picks/dynamic-pick-complex-projection-with-join', async () => {
-        const expected = [{
-            id:           1,
-            name:         { projectName: 'Marketing site', projectSlug: 'mktg-site' },
-            organization: { name: 'Acme Corp' },
-        }]
-        ctx.mockNext([{ 'id': 1, 'name.projectName': 'Marketing site', 'name.projectSlug': 'mktg-site', 'organization.name': 'Acme Corp' }])
+        const expected = [
+            {
+                id: 1,
+                name: { projectName: 'Marketing site', projectSlug: 'mktg-site' },
+                organization: { name: 'Acme Corp' },
+            },
+        ]
+        ctx.mockNext([{ id: 1, 'name.projectName': 'Marketing site', 'name.projectSlug': 'mktg-site', 'organization.name': 'Acme Corp' }])
         const connection = ctx.conn
 
         // doc-start
@@ -347,7 +387,7 @@ describe(ctx.label, () => {
             },
             archivedAt: tProject.archivedAt,
             organization: {
-                id:   tOrganization.id,
+                id: tOrganization.id,
                 name: tOrganization.name,
             },
         }
@@ -366,31 +406,40 @@ describe(ctx.label, () => {
         // include allways id field as required
         const pickedFields = dynamicPick(availableFields, fieldsToPick, ['id'])
 
-        const projectWithOptionalOrganization = await connection.selectFrom(tProject)
-            .optionalInnerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
+        const projectWithOptionalOrganization = await connection
+            .selectFrom(tProject)
+            .optionalInnerJoin(tOrganization)
+            .on(tOrganization.id.equals(tProject.organizationId))
             .select(pickedFields)
             .where(tProject.id.equals(1))
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as id, project.name as "name.projectName", project.slug as "name.projectSlug", organization.name as "organization.name" from project inner join organization on organization.id = project.organization_id where project.id = $1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as id, project.name as "name.projectName", project.slug as "name.projectSlug", organization.name as "organization.name" from project inner join organization on organization.id = project.organization_id where project.id = $1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof projectWithOptionalOrganization, Array<{
-            id: number
-            name?: {
-                projectName?: string
-                projectSlug?: string
-            }
-            archivedAt?: Date
-            organization?: {
-                id?:   number
-                name?: string
-            }
-        }>>>()
+        assertType<
+            Exact<
+                typeof projectWithOptionalOrganization,
+                Array<{
+                    id: number
+                    name?: {
+                        projectName?: string
+                        projectSlug?: string
+                    }
+                    archivedAt?: Date
+                    organization?: {
+                        id?: number
+                        name?: string
+                    }
+                }>
+            >
+        >()
         expect(projectWithOptionalOrganization).toEqual(expected)
     })
 })

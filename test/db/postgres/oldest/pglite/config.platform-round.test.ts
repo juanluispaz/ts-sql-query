@@ -22,7 +22,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('platform-round: round emits the bare round(...) without ::numeric', async () => {
         // With the flag on, `round()` drops the `::numeric` cast: the divided
@@ -31,7 +33,8 @@ describe(ctx.label, () => {
         const conn = ctx.withUsePlatformDependentRound()
         const expected = [{ id: 1, dr: 1 }]
         ctx.mockNext(expected)
-        const rows = await conn.selectFrom(tIssue)
+        const rows = await conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
@@ -55,7 +58,8 @@ describe(ctx.label, () => {
         // portable.
         const expected = [{ id: 1, dr: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
@@ -77,7 +81,8 @@ describe(ctx.label, () => {
         // The scale 1.6 reaches the database as it is: the database rounds it to 2 decimals, so 2.345 gives 2.35.
         const conn = ctx.withUsePlatformDependentRound()
         ctx.mockNext({ r: 2.35 })
-        const row = await conn.selectFromNoTable()
+        const row = await conn
+            .selectFromNoTable()
             .select({ r: conn.const(2.345, 'double').roundn(1.6) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select round(($1)::numeric, ($2)::int4) as r"`)
@@ -96,7 +101,8 @@ describe(ctx.label, () => {
         // 2.345 gives 2.35.
         const conn = ctx.withUsePlatformDependentRound()
         ctx.mockNext({ r: 2.35 })
-        const row = await conn.selectFromNoTable()
+        const row = await conn
+            .selectFromNoTable()
             .select({ r: conn.const(2.345, 'double').roundn(conn.const(3.2, 'double').divide(2)) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select round(($1)::numeric, ($2 / $3)::int4) as r"`)

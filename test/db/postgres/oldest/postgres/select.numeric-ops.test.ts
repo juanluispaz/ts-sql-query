@@ -11,12 +11,15 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('add', async () => {
         const expected = [{ id: 1, p2: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
@@ -37,10 +40,11 @@ describe(ctx.label, () => {
     test('subtract', async () => {
         const expected = [{ id: 3, p_minus_1: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(3))
             .select({
-                id:        tIssue.id,
+                id: tIssue.id,
                 p_minus_1: tIssue.priority.subtract(1),
             })
             .executeSelectMany()
@@ -58,10 +62,11 @@ describe(ctx.label, () => {
     test('multiply', async () => {
         const expected = [{ id: 1, doubled: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:      tIssue.id,
+                id: tIssue.id,
                 doubled: tIssue.priority.multiply(2),
             })
             .executeSelectMany()
@@ -78,13 +83,17 @@ describe(ctx.label, () => {
 
     test('modulo', async () => {
         const expected = [
-            { id: 1, m: 0 }, { id: 2, m: 1 }, { id: 3, m: 1 }, { id: 4, m: 0 },
+            { id: 1, m: 0 },
+            { id: 2, m: 1 },
+            { id: 3, m: 1 },
+            { id: 4, m: 0 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 id: tIssue.id,
-                m:  tIssue.priority.modulo(2),
+                m: tIssue.priority.modulo(2),
             })
             .orderBy('id')
             .executeSelectMany()
@@ -105,13 +114,17 @@ describe(ctx.label, () => {
         // pinned by the snapshot. Seeded priorities are {2,1,3,2}; `x % 2.5`
         // yields {2,1,0.5,2}.
         const expected = [
-            { id: 1, m: 2 }, { id: 2, m: 1 }, { id: 3, m: 0.5 }, { id: 4, m: 2 },
+            { id: 1, m: 2 },
+            { id: 2, m: 1 },
+            { id: 3, m: 0.5 },
+            { id: 4, m: 2 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 id: tIssue.id,
-                m:  tIssue.priority.modulo(2.5),
+                m: tIssue.priority.modulo(2.5),
             })
             .orderBy('id')
             .executeSelectMany()
@@ -128,11 +141,12 @@ describe(ctx.label, () => {
     test('floor', async () => {
         const expected = [{ id: 1, f: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                f:  tIssue.priority.divide(2).floor(),
+                f: tIssue.priority.divide(2).floor(),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, floor(priority::float / $1) as f from issue where id = $2"`)
@@ -149,11 +163,12 @@ describe(ctx.label, () => {
     test('ceil', async () => {
         const expected = [{ id: 1, c: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                c:  tIssue.priority.divide(3).ceil(),
+                c: tIssue.priority.divide(3).ceil(),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ceil(priority::float / $1) as c from issue where id = $2"`)
@@ -174,11 +189,12 @@ describe(ctx.label, () => {
         // snapshot.
         const expected = [{ id: 2, r: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({
                 id: tIssue.id,
-                r:  tIssue.priority.divide(2).round(),
+                r: tIssue.priority.divide(2).round(),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, round((priority::float / $1)::numeric) as r from issue where id = $2"`)
@@ -196,11 +212,12 @@ describe(ctx.label, () => {
         const expected = [{ id: 3, s: 3 }]
         ctx.mockNext(expected)
         // priority of issue 3 is 3 → sqrt(3) ≈ 1.732
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(3))
             .select({
                 id: tIssue.id,
-                s:  tIssue.priority.multiply(3).sqrt(),  // sqrt(9) = 3
+                s: tIssue.priority.multiply(3).sqrt(), // sqrt(9) = 3
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, sqrt(priority * $1) as s from issue where id = $2"`)
@@ -218,11 +235,12 @@ describe(ctx.label, () => {
         const expected = [{ id: 4, c: 2 }]
         ctx.mockNext(expected)
         // priority(id=4) is 2 → multiply by 4 = 8, cbrt(8) = 2
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(4))
             .select({
                 id: tIssue.id,
-                c:  tIssue.priority.multiply(4).cbrt(),
+                c: tIssue.priority.multiply(4).cbrt(),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cbrt(priority * $1) as c from issue where id = $2"`)
@@ -237,20 +255,21 @@ describe(ctx.label, () => {
     })
 
     test('sign', async () => {
-        const expected = [
-            { id: 1, sPos: 1, sNeg: -1, sZero: 0 },
-        ]
+        const expected = [{ id: 1, sPos: 1, sNeg: -1, sZero: 0 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:    tIssue.id,
-                sPos:  tIssue.priority.sign(),                 // priority=2 → 1
-                sNeg:  tIssue.priority.multiply(-1).sign(),    // → -1
-                sZero: tIssue.priority.multiply(0).sign(),     // → 0
+                id: tIssue.id,
+                sPos: tIssue.priority.sign(), // priority=2 → 1
+                sNeg: tIssue.priority.multiply(-1).sign(), // → -1
+                sZero: tIssue.priority.multiply(0).sign(), // → 0
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, sign(priority) as "sPos", sign(priority * $1) as "sNeg", sign(priority * $2) as "sZero" from issue where id = $3"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, sign(priority) as "sPos", sign(priority * $1) as "sNeg", sign(priority * $2) as "sZero" from issue where id = $3"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             -1,
@@ -258,9 +277,17 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id: number; sPos: number; sNeg: number; sZero: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    sPos: number
+                    sNeg: number
+                    sZero: number
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
     })
 
@@ -268,11 +295,12 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, p: 8 }]
         ctx.mockNext(expected)
         // priority(id=1) is 2 → 2^3 = 8
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                p:  tIssue.priority.power(3),
+                p: tIssue.priority.power(3),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, power(priority, $1) as p from issue where id = $2"`)
@@ -292,11 +320,12 @@ describe(ctx.label, () => {
         // required — `power(1, 0.5)` = 1 whether or not the fraction survives.
         const expected = [{ id: 1, r: Math.SQRT2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                r:  tIssue.priority.power(0.5),
+                r: tIssue.priority.power(0.5),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, power(priority, $1) as r from issue where id = $2"`)
@@ -317,7 +346,8 @@ describe(ctx.label, () => {
     test('a-double-keeps-every-digit', async () => {
         // 982.3500870738889 has 16 digits, and comes back as the same double, not the one next to it
         ctx.mockNext({ r: 982.3500870738889 })
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ r: ctx.conn.const(982.3500870738889, 'double').power(1) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select power($1, $2) as r"`)
@@ -335,10 +365,11 @@ describe(ctx.label, () => {
         // exp + ln are inverses; ln(exp(2)) should be 2.
         const expected = [{ id: 1, lnExp: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:    tIssue.id,
+                id: tIssue.id,
                 lnExp: tIssue.priority.exp().ln(),
             })
             .executeSelectMany()
@@ -360,11 +391,12 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, l: 2 }]
         ctx.mockNext(expected)
         // log10(100) = 2; using priority(id=1)=2 → 10^2 = 100
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                l:  tIssue.priority.power(2).multiply(25).log10(), // log10(2^2*25)=log10(100)=2
+                l: tIssue.priority.power(2).multiply(25).log10(), // log10(2^2*25)=log10(100)=2
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, log(power(priority, $1) * $2) as l from issue where id = $3"`)
@@ -390,11 +422,12 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, l: 3 }]
         ctx.mockNext(expected)
         // log base 2 of 8 = 3
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                l:  tIssue.priority.power(3).logn(2), // log_2(2^3) = 3
+                l: tIssue.priority.power(3).logn(2), // log_2(2^3) = 3
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, log(($1)::numeric, (power(priority, $2))::numeric) as l from issue where id = $3"`)
@@ -418,12 +451,13 @@ describe(ctx.label, () => {
         // delegates to `round(x, n)` or the equivalent.
         const expected = [{ id: 1, r: 0.67 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
                 // priority(id=1)=2 → 2/3 = 0.6666… → roundn(2) → 0.67
-                r:  tIssue.priority.divide(3).roundn(2),
+                r: tIssue.priority.divide(3).roundn(2),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, round((priority::float / $1)::numeric, $2) as r from issue where id = $3"`)
@@ -447,7 +481,8 @@ describe(ctx.label, () => {
         // (ties away from zero) before it is sent, so 1.6 is 2 decimals and
         // 2.345 rounds to 2.35 on every database.
         ctx.mockNext({ r: 2.35 })
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({ r: ctx.conn.const(2.345, 'double').roundn(1.6) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select round(($1)::numeric, $2) as r"`)
@@ -465,7 +500,8 @@ describe(ctx.label, () => {
         // A scale computed as a double (3.2 / 2 = 1.6) is rounded too, to 2
         // decimals, so 2.345 rounds to 2.35 on every database.
         ctx.mockNext({ r: 2.35 })
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({ r: ctx.conn.const(2.345, 'double').roundn(ctx.conn.const(3.2, 'double').divide(2)) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select round(($1)::numeric, ($2 / $3)::int4) as r"`)
@@ -485,11 +521,12 @@ describe(ctx.label, () => {
         // priority(id=1)=2 and atan2(2, 2) = π/4 ≈ 0.7854.
         const expected = [{ id: 1, a: Math.PI / 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                a:  tIssue.priority.atan2(2),
+                a: tIssue.priority.atan2(2),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, atan2(priority, $1) as a from issue where id = $2"`)
@@ -510,11 +547,12 @@ describe(ctx.label, () => {
     test('asDouble', async () => {
         const expected = [{ id: 1, d: 2.0 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                d:  tIssue.priority.asDouble(),
+                d: tIssue.priority.asDouble(),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority::float as d from issue where id = $1"`)
@@ -538,10 +576,11 @@ describe(ctx.label, () => {
             { id: 3, p: null },
             { id: 4, p: 2 },
         ])
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 id: tIssue.id,
-                p:  tIssue.priority.nullIfValue(3),
+                p: tIssue.priority.nullIfValue(3),
             })
             .orderBy('id')
             .executeSelectMany()
@@ -555,12 +594,7 @@ describe(ctx.label, () => {
         // surface as `p?: number` and null rows come back as the
         // property simply being absent.
         assertType<Exact<typeof result, Array<{ id: number; p?: number }>>>()
-        expect(result).toEqual([
-            { id: 1, p: 2 },
-            { id: 2, p: 1 },
-            { id: 3 },
-            { id: 4, p: 2 },
-        ])
+        expect(result).toEqual([{ id: 1, p: 2 }, { id: 2, p: 1 }, { id: 3 }, { id: 4, p: 2 }])
     })
 
     test('abs-and-arithmetic-negation', async () => {
@@ -569,11 +603,12 @@ describe(ctx.label, () => {
         // NOT on booleans) — `multiply(-1)` is the documented workaround.
         const expected = [{ id: 1, neg: -2, absNeg: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:     tIssue.id,
-                neg:    tIssue.priority.multiply(-1),
+                id: tIssue.id,
+                neg: tIssue.priority.multiply(-1),
                 absNeg: tIssue.priority.multiply(-1).abs(),
             })
             .executeSelectMany()
@@ -585,11 +620,16 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id:     number
-            neg:    number
-            absNeg: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    neg: number
+                    absNeg: number
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
     })
     test('optional-double-receiver-math', async () => {
@@ -608,18 +648,21 @@ describe(ctx.label, () => {
 
             const expected = [{ id: 1, d: 8, p: 256, s: 4, r: 16 }]
             ctx.mockNext(expected)
-            const result = await ctx.conn.selectFrom(tIssue)
+            const result = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .select({
                     id: tIssue.id,
-                    d:  tIssue.estimatedHours.divide(2),
-                    p:  tIssue.estimatedHours.power(2),
-                    s:  tIssue.estimatedHours.sqrt(),
-                    r:  tIssue.estimatedHours.round(),
+                    d: tIssue.estimatedHours.divide(2),
+                    p: tIssue.estimatedHours.power(2),
+                    s: tIssue.estimatedHours.sqrt(),
+                    r: tIssue.estimatedHours.round(),
                 })
                 .executeSelectMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, estimated_hours / $1 as d, power(estimated_hours, $2) as p, sqrt(estimated_hours) as s, round((estimated_hours)::numeric) as r from issue where id = $3"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, estimated_hours / $1 as d, power(estimated_hours, $2) as p, sqrt(estimated_hours) as s, round((estimated_hours)::numeric) as r from issue where id = $3"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
@@ -627,17 +670,21 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof result, Array<{
-                id: number
-                d?: number
-                p?: number
-                s?: number
-                r?: number
-            }>>>()
+            assertType<
+                Exact<
+                    typeof result,
+                    Array<{
+                        id: number
+                        d?: number
+                        p?: number
+                        s?: number
+                        r?: number
+                    }>
+                >
+            >()
             expect(result).toEqual(expected)
         })
     })
-
 
     test('double-column-receiver-overloaded-arithmetic-threads-optional-and-emits-uncast', async () => {
         // The 6 overloaded-arithmetic ops (add/subtract/multiply/modulo/minValue/
@@ -649,19 +696,17 @@ describe(ctx.label, () => {
         // modulo(3)=1, minValue(5)=greatest(4,5)=5, maxValue(3)=least(4,3)=3.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.update(tIssue)
-                .set({ estimatedHours: 4 })
-                .where(tIssue.id.equals(1))
-                .executeUpdate()
+            await ctx.conn.update(tIssue).set({ estimatedHours: 4 }).where(tIssue.id.equals(1)).executeUpdate()
 
             const expected = { id: 1, a: 5.5, s: 2.5, mu: 8, mo: 1, mn: 5, mx: 3 }
             ctx.mockNext(expected)
-            const row = await ctx.conn.selectFrom(tIssue)
+            const row = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .select({
                     id: tIssue.id,
-                    a:  tIssue.estimatedHours.add(1.5),
-                    s:  tIssue.estimatedHours.subtract(1.5),
+                    a: tIssue.estimatedHours.add(1.5),
+                    s: tIssue.estimatedHours.subtract(1.5),
                     mu: tIssue.estimatedHours.multiply(2),
                     mo: tIssue.estimatedHours.modulo(3),
                     mn: tIssue.estimatedHours.minValue(5),
@@ -669,7 +714,9 @@ describe(ctx.label, () => {
                 })
                 .executeSelectOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, estimated_hours + $1 as a, estimated_hours - $2 as s, estimated_hours * $3 as mu, mod((estimated_hours)::numeric, ($4)::numeric) as mo, case when estimated_hours is null then null else greatest(estimated_hours, $5) end as mn, case when estimated_hours is null then null else least(estimated_hours, $6) end as mx from issue where id = $7"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, estimated_hours + $1 as a, estimated_hours - $2 as s, estimated_hours * $3 as mu, mod((estimated_hours)::numeric, ($4)::numeric) as mo, case when estimated_hours is null then null else greatest(estimated_hours, $5) end as mn, case when estimated_hours is null then null else least(estimated_hours, $6) end as mx from issue where id = $7"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1.5,
@@ -681,9 +728,20 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id: number; a?: number; s?: number; mu?: number; mo?: number; mn?: number; mx?: number
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        a?: number
+                        s?: number
+                        mu?: number
+                        mo?: number
+                        mn?: number
+                        mx?: number
+                    }
+                >
+            >()
             expect(row).toEqual(expected)
         })
     })
@@ -697,12 +755,13 @@ describe(ctx.label, () => {
         // 5400000, no adapter). abs keeps the bigint leaf; sign returns a number.
         const expected = { id: 1, a: 5400000n, s: 1 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 id: tIssueWorklog.id,
-                a:  tIssueWorklog.durationMs.abs(),
-                s:  tIssueWorklog.durationMs.sign(),
+                a: tIssueWorklog.durationMs.abs(),
+                s: tIssueWorklog.durationMs.sign(),
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, abs(duration_ms) as a, sign(duration_ms) as s from issue_worklog where id = $1"`)
@@ -723,15 +782,18 @@ describe(ctx.label, () => {
         // the adapter, so it reads back as 1.
         const expected = { id: 1, a: 1001 as ReleaseTag, s: 1 }
         ctx.mockNext({ id: 1, a: 1, s: 1 })
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({
                 id: vReleaseOverview.id,
-                a:  vReleaseOverview.optionalReleaseOrdinal.abs(),
-                s:  vReleaseOverview.optionalReleaseOrdinal.sign(),
+                a: vReleaseOverview.optionalReleaseOrdinal.abs(),
+                s: vReleaseOverview.optionalReleaseOrdinal.sign(),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, abs(optional_release_ordinal) as a, sign(optional_release_ordinal) as s from release_overview where id = $1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, abs(optional_release_ordinal) as a, sign(optional_release_ordinal) as s from release_overview where id = $1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -747,12 +809,13 @@ describe(ctx.label, () => {
         // (?: Money); sign returns a number leaf.
         const expected = { id: 1, a: 200, s: 1 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 id: tIssueWorklog.id,
-                a:  tIssueWorklog.billedAmount.asOptional().abs(),
-                s:  tIssueWorklog.billedAmount.asOptional().sign(),
+                a: tIssueWorklog.billedAmount.asOptional().abs(),
+                s: tIssueWorklog.billedAmount.asOptional().sign(),
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, abs(billed_amount) as a, sign(billed_amount) as s from issue_worklog where id = $1"`)
@@ -775,11 +838,12 @@ describe(ctx.label, () => {
     test('ceil-int-receiver', async () => {
         const expected = [{ id: 1, c: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                c:  tIssue.priority.ceil(),
+                c: tIssue.priority.ceil(),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ceil(priority) as c from issue where id = $1"`)
@@ -795,11 +859,12 @@ describe(ctx.label, () => {
     test('floor-int-receiver', async () => {
         const expected = [{ id: 1, f: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                f:  tIssue.priority.floor(),
+                f: tIssue.priority.floor(),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, floor(priority) as f from issue where id = $1"`)
@@ -815,11 +880,12 @@ describe(ctx.label, () => {
     test('round-int-receiver', async () => {
         const expected = [{ id: 1, r: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                r:  tIssue.priority.round(),
+                r: tIssue.priority.round(),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, round((priority)::numeric) as r from issue where id = $1"`)
@@ -836,11 +902,12 @@ describe(ctx.label, () => {
         // Two-arg logarithm on a bare int receiver: log base 2 of priority(id=1)=2 = 1.
         const expected = [{ id: 1, l: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                l:  tIssue.priority.logn(2),
+                l: tIssue.priority.logn(2),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, log(($1)::numeric, (priority)::numeric) as l from issue where id = $2"`)
@@ -862,11 +929,12 @@ describe(ctx.label, () => {
         // `.roundn(n)` on a bare int receiver: round(priority(id=1)=2, 2) = 2.
         const expected = [{ id: 1, r: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                r:  tIssue.priority.roundn(2),
+                r: tIssue.priority.roundn(2),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, round((priority)::numeric, $1) as r from issue where id = $2"`)
@@ -902,34 +970,48 @@ describe(ctx.label, () => {
             await ctx.conn.update(tIssue).set({ estimatedHours: 8 }).where(tIssue.id.equals(1)).executeUpdate()
 
             const expected = {
-                id: 1, ab: 8, ce: 8, fl: 8, sg: 1, cb: 2,
-                ex: Math.exp(8), ln: Math.log(8), l10: Math.log10(8),
-                lgn: 3, rn: 8, at: Math.atan2(8, 2),
-                ai: 8, abi: 8n, ad: 8,
+                id: 1,
+                ab: 8,
+                ce: 8,
+                fl: 8,
+                sg: 1,
+                cb: 2,
+                ex: Math.exp(8),
+                ln: Math.log(8),
+                l10: Math.log10(8),
+                lgn: 3,
+                rn: 8,
+                at: Math.atan2(8, 2),
+                ai: 8,
+                abi: 8n,
+                ad: 8,
             }
             ctx.mockNext(expected)
-            const row = await ctx.conn.selectFrom(tIssue)
+            const row = await ctx.conn
+                .selectFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .select({
-                    id:  tIssue.id,
-                    ab:  tIssue.estimatedHours.abs(),
-                    ce:  tIssue.estimatedHours.ceil(),
-                    fl:  tIssue.estimatedHours.floor(),
-                    sg:  tIssue.estimatedHours.sign(),
-                    cb:  tIssue.estimatedHours.cbrt(),
-                    ex:  tIssue.estimatedHours.exp(),
-                    ln:  tIssue.estimatedHours.ln(),
+                    id: tIssue.id,
+                    ab: tIssue.estimatedHours.abs(),
+                    ce: tIssue.estimatedHours.ceil(),
+                    fl: tIssue.estimatedHours.floor(),
+                    sg: tIssue.estimatedHours.sign(),
+                    cb: tIssue.estimatedHours.cbrt(),
+                    ex: tIssue.estimatedHours.exp(),
+                    ln: tIssue.estimatedHours.ln(),
                     l10: tIssue.estimatedHours.log10(),
                     lgn: tIssue.estimatedHours.logn(2),
-                    rn:  tIssue.estimatedHours.roundn(2),
-                    at:  tIssue.estimatedHours.atan2(2),
-                    ai:  tIssue.estimatedHours.asInt(),
+                    rn: tIssue.estimatedHours.roundn(2),
+                    at: tIssue.estimatedHours.atan2(2),
+                    ai: tIssue.estimatedHours.asInt(),
                     abi: tIssue.estimatedHours.asBigint(),
-                    ad:  tIssue.estimatedHours.asDouble(),
+                    ad: tIssue.estimatedHours.asDouble(),
                 })
                 .executeSelectOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, abs(estimated_hours) as ab, ceil(estimated_hours) as ce, floor(estimated_hours) as fl, sign(estimated_hours) as sg, cbrt(estimated_hours) as cb, exp(estimated_hours) as ex, ln(estimated_hours) as ln, log(estimated_hours) as l10, log(($1)::numeric, (estimated_hours)::numeric) as lgn, round((estimated_hours)::numeric, $2) as rn, atan2(estimated_hours, $3) as at, round((estimated_hours)::numeric)::bigint as ai, round((estimated_hours)::numeric)::bigint as abi, estimated_hours as ad from issue where id = $4"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, abs(estimated_hours) as ab, ceil(estimated_hours) as ce, floor(estimated_hours) as fl, sign(estimated_hours) as sg, cbrt(estimated_hours) as cb, exp(estimated_hours) as ex, ln(estimated_hours) as ln, log(estimated_hours) as l10, log(($1)::numeric, (estimated_hours)::numeric) as lgn, round((estimated_hours)::numeric, $2) as rn, atan2(estimated_hours, $3) as at, round((estimated_hours)::numeric)::bigint as ai, round((estimated_hours)::numeric)::bigint as abi, estimated_hours as ad from issue where id = $4"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
@@ -938,24 +1020,43 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id: number
-                ab?: number; ce?: number; fl?: number; sg?: number; cb?: number
-                ex?: number; ln?: number; l10?: number
-                lgn?: number; rn?: number; at?: number
-                ai?: number; abi?: bigint; ad?: number
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        ab?: number
+                        ce?: number
+                        fl?: number
+                        sg?: number
+                        cb?: number
+                        ex?: number
+                        ln?: number
+                        l10?: number
+                        lgn?: number
+                        rn?: number
+                        at?: number
+                        ai?: number
+                        abi?: bigint
+                        ad?: number
+                    }
+                >
+            >()
             if (ctx.realDbEnabled) {
                 expect(row.id).toBe(1)
-                expect(row.ab).toBe(8); expect(row.ce).toBe(8); expect(row.fl).toBe(8)
-                expect(row.sg).toBe(1); expect(Number(row.cb)).toBeCloseTo(2, 5)
+                expect(row.ab).toBe(8)
+                expect(row.ce).toBe(8)
+                expect(row.fl).toBe(8)
+                expect(row.sg).toBe(1)
+                expect(Number(row.cb)).toBeCloseTo(2, 5)
                 expect(row.ex).toBeCloseTo(Math.exp(8), 3)
                 expect(row.ln).toBeCloseTo(Math.log(8), 5)
                 expect(row.l10).toBeCloseTo(Math.log10(8), 5)
                 expect(Number(row.lgn)).toBeCloseTo(3, 5)
                 expect(Number(row.rn)).toBeCloseTo(8, 5)
                 expect(row.at).toBeCloseTo(Math.atan2(8, 2), 5)
-                expect(Number(row.ai)).toBe(8); expect(BigInt(row.abi!)).toBe(8n)
+                expect(Number(row.ai)).toBe(8)
+                expect(BigInt(row.abi!)).toBe(8n)
                 expect(Number(row.ad)).toBeCloseTo(8, 5)
             } else {
                 expect(row).toEqual(expected)
@@ -972,33 +1073,48 @@ describe(ctx.label, () => {
         // cbrt/exp/ln/log10/atan2 are irrational floats (toBeCloseTo).
         const base = () => tIssue.priority.asDouble()
         const expected = {
-            id: 1, ab: 2, ce: 2, fl: 2, sg: 1,
-            cb: Math.cbrt(2), ex: Math.exp(2), ln: Math.log(2), l10: Math.log10(2),
-            pw: 4, lgn: 1, rn: 2, at: Math.PI / 4, mn: 2, mx: 2,
+            id: 1,
+            ab: 2,
+            ce: 2,
+            fl: 2,
+            sg: 1,
+            cb: Math.cbrt(2),
+            ex: Math.exp(2),
+            ln: Math.log(2),
+            l10: Math.log10(2),
+            pw: 4,
+            lgn: 1,
+            rn: 2,
+            at: Math.PI / 4,
+            mn: 2,
+            mx: 2,
         }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssue)
+        const row = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:  tIssue.id,
-                ab:  base().abs(),
-                ce:  base().ceil(),
-                fl:  base().floor(),
-                sg:  base().sign(),
-                cb:  base().cbrt(),
-                ex:  base().exp(),
-                ln:  base().ln(),
+                id: tIssue.id,
+                ab: base().abs(),
+                ce: base().ceil(),
+                fl: base().floor(),
+                sg: base().sign(),
+                cb: base().cbrt(),
+                ex: base().exp(),
+                ln: base().ln(),
                 l10: base().log10(),
-                pw:  base().power(2),
+                pw: base().power(2),
                 lgn: base().logn(2),
-                rn:  base().roundn(2),
-                at:  base().atan2(2),
-                mn:  base().minValue(1),
-                mx:  base().maxValue(3),
+                rn: base().roundn(2),
+                at: base().atan2(2),
+                mn: base().minValue(1),
+                mx: base().maxValue(3),
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, abs(priority::float) as ab, ceil(priority::float) as ce, floor(priority::float) as fl, sign(priority::float) as sg, cbrt(priority::float) as cb, exp(priority::float) as ex, ln(priority::float) as ln, log(priority::float) as l10, power(priority::float, $1) as pw, log(($2)::numeric, (priority::float)::numeric) as lgn, round((priority::float)::numeric, $3) as rn, atan2(priority::float, $4) as at, greatest(priority::float, $5) as mn, least(priority::float, $6) as mx from issue where id = $7"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, abs(priority::float) as ab, ceil(priority::float) as ce, floor(priority::float) as fl, sign(priority::float) as sg, cbrt(priority::float) as cb, exp(priority::float) as ex, ln(priority::float) as ln, log(priority::float) as l10, power(priority::float, $1) as pw, log(($2)::numeric, (priority::float)::numeric) as lgn, round((priority::float)::numeric, $3) as rn, atan2(priority::float, $4) as at, greatest(priority::float, $5) as mn, least(priority::float, $6) as mx from issue where id = $7"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -1010,15 +1126,34 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id: number
-            ab: number; ce: number; fl: number; sg: number
-            cb: number; ex: number; ln: number; l10: number
-            pw: number; lgn: number; rn: number; at: number; mn: number; mx: number
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    ab: number
+                    ce: number
+                    fl: number
+                    sg: number
+                    cb: number
+                    ex: number
+                    ln: number
+                    l10: number
+                    pw: number
+                    lgn: number
+                    rn: number
+                    at: number
+                    mn: number
+                    mx: number
+                }
+            >
+        >()
         if (ctx.realDbEnabled) {
             expect(row.id).toBe(1)
-            expect(row.ab).toBe(2); expect(row.ce).toBe(2); expect(row.fl).toBe(2); expect(row.sg).toBe(1)
+            expect(row.ab).toBe(2)
+            expect(row.ce).toBe(2)
+            expect(row.fl).toBe(2)
+            expect(row.sg).toBe(1)
             expect(row.cb).toBeCloseTo(Math.cbrt(2), 10)
             expect(row.ex).toBeCloseTo(Math.exp(2), 5)
             expect(row.ln).toBeCloseTo(Math.log(2), 5)
@@ -1027,7 +1162,8 @@ describe(ctx.label, () => {
             expect(Number(row.lgn)).toBeCloseTo(1, 5)
             expect(Number(row.rn)).toBeCloseTo(2, 5)
             expect(row.at).toBeCloseTo(Math.PI / 4, 5)
-            expect(row.mn).toBeCloseTo(2, 5); expect(row.mx).toBeCloseTo(2, 5)
+            expect(row.mn).toBeCloseTo(2, 5)
+            expect(row.mx).toBeCloseTo(2, 5)
         } else {
             expect(row).toEqual(expected)
         }
@@ -1041,21 +1177,27 @@ describe(ctx.label, () => {
         // minValue(6000000n)=greatest=6000000n, maxValue(6000000n)=least=5400000n.
         const expected = {
             id: 1,
-            s: 5000000n, mo: 400000n, mn: 6000000n, mx: 5400000n,
+            s: 5000000n,
+            mo: 400000n,
+            mn: 6000000n,
+            mx: 5400000n,
         }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 id: tIssueWorklog.id,
-                s:  tIssueWorklog.durationMs.subtract(400000n),
+                s: tIssueWorklog.durationMs.subtract(400000n),
                 mo: tIssueWorklog.durationMs.modulo(1000000n),
                 mn: tIssueWorklog.durationMs.minValue(6000000n),
                 mx: tIssueWorklog.durationMs.maxValue(6000000n),
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, duration_ms - $1 as s, duration_ms % $2 as mo, case when duration_ms is null then null else greatest(duration_ms, $3) end as mn, case when duration_ms is null then null else least(duration_ms, $4) end as mx from issue_worklog where id = $5"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, duration_ms - $1 as s, duration_ms % $2 as mo, case when duration_ms is null then null else greatest(duration_ms, $3) end as mn, case when duration_ms is null then null else least(duration_ms, $4) end as mx from issue_worklog where id = $5"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             400000n,
@@ -1065,10 +1207,18 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id: number;
-            s?: bigint; mo?: bigint; mn?: bigint; mx?: bigint
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    s?: bigint
+                    mo?: bigint
+                    mn?: bigint
+                    mx?: bigint
+                }
+            >
+        >()
         if (ctx.realDbEnabled) {
             expect(row.id).toBe(1)
             expect(BigInt(row.s!)).toBe(5000000n)
@@ -1087,35 +1237,50 @@ describe(ctx.label, () => {
         // abs/ceil/floor=3, sign=1, power(2)=9, logn base-3=1, roundn(2)=3, asDouble=3,
         // asBigint=3n; sqrt/cbrt/exp/ln/log10/atan2 are irrational floats (toBeCloseTo).
         const expected = {
-            id: 4, ab: 3, ce: 3, fl: 3, sg: 1,
-            sq: Math.sqrt(3), cb: Math.cbrt(3), ex: Math.exp(3), ln: Math.log(3), l10: Math.log10(3),
-            pw: 9, lgn: 1, rn: 3, at: Math.atan2(3, 2),
-            ad: 3, abi: 3n,
+            id: 4,
+            ab: 3,
+            ce: 3,
+            fl: 3,
+            sg: 1,
+            sq: Math.sqrt(3),
+            cb: Math.cbrt(3),
+            ex: Math.exp(3),
+            ln: Math.log(3),
+            l10: Math.log10(3),
+            pw: 9,
+            lgn: 1,
+            rn: 3,
+            at: Math.atan2(3, 2),
+            ad: 3,
+            abi: 3n,
         }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssue)
+        const row = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(4))
             .select({
-                id:  tIssue.id,
-                ab:  tIssue.assigneeId.abs(),
-                ce:  tIssue.assigneeId.ceil(),
-                fl:  tIssue.assigneeId.floor(),
-                sg:  tIssue.assigneeId.sign(),
-                sq:  tIssue.assigneeId.sqrt(),
-                cb:  tIssue.assigneeId.cbrt(),
-                ex:  tIssue.assigneeId.exp(),
-                ln:  tIssue.assigneeId.ln(),
+                id: tIssue.id,
+                ab: tIssue.assigneeId.abs(),
+                ce: tIssue.assigneeId.ceil(),
+                fl: tIssue.assigneeId.floor(),
+                sg: tIssue.assigneeId.sign(),
+                sq: tIssue.assigneeId.sqrt(),
+                cb: tIssue.assigneeId.cbrt(),
+                ex: tIssue.assigneeId.exp(),
+                ln: tIssue.assigneeId.ln(),
                 l10: tIssue.assigneeId.log10(),
-                pw:  tIssue.assigneeId.power(2),
+                pw: tIssue.assigneeId.power(2),
                 lgn: tIssue.assigneeId.logn(3),
-                rn:  tIssue.assigneeId.roundn(2),
-                at:  tIssue.assigneeId.atan2(2),
-                ad:  tIssue.assigneeId.asDouble(),
+                rn: tIssue.assigneeId.roundn(2),
+                at: tIssue.assigneeId.atan2(2),
+                ad: tIssue.assigneeId.asDouble(),
                 abi: tIssue.assigneeId.asBigint(),
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, abs(assignee_id) as ab, ceil(assignee_id) as ce, floor(assignee_id) as fl, sign(assignee_id) as sg, sqrt(assignee_id) as sq, cbrt(assignee_id) as cb, exp(assignee_id) as ex, ln(assignee_id) as ln, log(assignee_id) as l10, power(assignee_id, $1) as pw, log(($2)::numeric, (assignee_id)::numeric) as lgn, round((assignee_id)::numeric, $3) as rn, atan2(assignee_id, $4) as at, assignee_id::float as ad, assignee_id as abi from issue where id = $5"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, abs(assignee_id) as ab, ceil(assignee_id) as ce, floor(assignee_id) as fl, sign(assignee_id) as sg, sqrt(assignee_id) as sq, cbrt(assignee_id) as cb, exp(assignee_id) as ex, ln(assignee_id) as ln, log(assignee_id) as l10, power(assignee_id, $1) as pw, log(($2)::numeric, (assignee_id)::numeric) as lgn, round((assignee_id)::numeric, $3) as rn, atan2(assignee_id, $4) as at, assignee_id::float as ad, assignee_id as abi from issue where id = $5"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -1125,16 +1290,35 @@ describe(ctx.label, () => {
             4,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id: number
-            ab?: number; ce?: number; fl?: number; sg?: number
-            sq?: number; cb?: number; ex?: number; ln?: number; l10?: number
-            pw?: number; lgn?: number; rn?: number; at?: number
-            ad?: number; abi?: bigint
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    ab?: number
+                    ce?: number
+                    fl?: number
+                    sg?: number
+                    sq?: number
+                    cb?: number
+                    ex?: number
+                    ln?: number
+                    l10?: number
+                    pw?: number
+                    lgn?: number
+                    rn?: number
+                    at?: number
+                    ad?: number
+                    abi?: bigint
+                }
+            >
+        >()
         if (ctx.realDbEnabled) {
             expect(row.id).toBe(4)
-            expect(row.ab).toBe(3); expect(row.ce).toBe(3); expect(row.fl).toBe(3); expect(row.sg).toBe(1)
+            expect(row.ab).toBe(3)
+            expect(row.ce).toBe(3)
+            expect(row.fl).toBe(3)
+            expect(row.sg).toBe(1)
             expect(row.sq).toBeCloseTo(Math.sqrt(3), 5)
             expect(row.cb).toBeCloseTo(Math.cbrt(3), 10)
             expect(row.ex).toBeCloseTo(Math.exp(3), 5)
@@ -1160,15 +1344,18 @@ describe(ctx.label, () => {
         // add(1)=3. Required receiver → required `number` leaves.
         const expected = [{ id: 1, m: 0, a: 3 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                m:  tIssue.priority.asDouble().asInt().modulo(2),
-                a:  tIssue.priority.asDouble().asInt().add(1),
+                m: tIssue.priority.asDouble().asInt().modulo(2),
+                a: tIssue.priority.asDouble().asInt().add(1),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, round((priority::float)::numeric)::bigint % $1 as m, round((priority::float)::numeric)::bigint + $2 as a from issue where id = $3"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, round((priority::float)::numeric)::bigint % $1 as m, round((priority::float)::numeric)::bigint + $2 as a from issue where id = $3"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -1188,12 +1375,13 @@ describe(ctx.label, () => {
         // receiver → required `bigint` leaves.
         const expected = [{ id: 1, a: 4n, m: 0n }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                a:  tIssue.priority.asBigint().add(2n),
-                m:  tIssue.priority.asBigint().modulo(2n),
+                a: tIssue.priority.asBigint().add(2n),
+                m: tIssue.priority.asBigint().modulo(2n),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority + $1 as a, priority % $2 as m from issue where id = $3"`)

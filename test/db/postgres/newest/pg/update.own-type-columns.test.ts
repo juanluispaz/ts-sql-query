@@ -12,12 +12,16 @@ import { ctx } from './setup.js'
 import { ComparableType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class SemverType extends ComparableType<string, 'Semver'> { static override readonly type = 'Semver' }
+abstract class SemverType extends ComparableType<string, 'Semver'> {
+    static override readonly type = 'Semver'
+}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('update-project-release-own-type-column-with-value-source-rhs', async () => {
         // The RHS is a VALUE SOURCE (`const(...)`), not a plain value, so the
@@ -26,7 +30,8 @@ describe(ctx.label, () => {
         // version is set to '1.2.1'.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const updated = await ctx.conn.update(tProjectRelease)
+            const updated = await ctx.conn
+                .update(tProjectRelease)
                 .set({ version: ctx.conn.const('1.2.1', SemverType) })
                 .where(tProjectRelease.id.equals(1))
                 .executeUpdate()
@@ -49,10 +54,7 @@ describe(ctx.label, () => {
         // itself, so `set min_version = min_version` is a valid no-op that touches one row.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const updated = await ctx.conn.update(tReleaseDraft)
-                .set({ minVersion: tReleaseDraft.minVersion })
-                .where(tReleaseDraft.id.equals(1))
-                .executeUpdate()
+            const updated = await ctx.conn.update(tReleaseDraft).set({ minVersion: tReleaseDraft.minVersion }).where(tReleaseDraft.id.equals(1)).executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update release_draft set min_version = min_version where id = $1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -72,7 +74,8 @@ describe(ctx.label, () => {
         // because `Semver` collapses to `string` structurally.
         await ctx.withRollback(async () => {
             ctx.mockNext('beta')
-            const channel = await ctx.conn.update(tProjectRelease)
+            const channel = await ctx.conn
+                .update(tProjectRelease)
                 .set({ channel: 'beta' })
                 .where(tProjectRelease.id.equals(1))
                 .returningOneColumn(tProjectRelease.channel)
@@ -99,7 +102,8 @@ describe(ctx.label, () => {
         // upper(activity) = 'CODING' -> '[CODING]'.
         await ctx.withRollback(async () => {
             ctx.mockNext('CODING')
-            const tagged = await ctx.conn.update(tIssueWorklog)
+            const tagged = await ctx.conn
+                .update(tIssueWorklog)
                 .set({ minutes: 95 })
                 .where(tIssueWorklog.id.equals(1))
                 .returningOneColumn(tIssueWorklog.activityTagged)
@@ -122,10 +126,7 @@ describe(ctx.label, () => {
         // `tCountry.code` (no autogeneration). Exactly one row matches.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const updated = await ctx.conn.update(tCountry)
-                .set({ name: 'United States of America' })
-                .where(tCountry.code.equals('US'))
-                .executeUpdate()
+            const updated = await ctx.conn.update(tCountry).set({ name: 'United States of America' }).where(tCountry.code.equals('US')).executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update country set name = $1 where code = $2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -144,9 +145,7 @@ describe(ctx.label, () => {
         // `tCountry.code`. Exactly one row matches.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const deleted = await ctx.conn.deleteFrom(tCountry)
-                .where(tCountry.code.equals('JP'))
-                .executeDelete()
+            const deleted = await ctx.conn.deleteFrom(tCountry).where(tCountry.code.equals('JP')).executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from country where code = $1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -165,10 +164,7 @@ describe(ctx.label, () => {
         // reviewerCode's bracketAdapter passes through unchanged on write.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const updated = await ctx.conn.update(tProjectReview)
-                .set({ score: 9.2, reviewerCode: 'R-X' })
-                .where(tProjectReview.id.equals(1))
-                .executeUpdate()
+            const updated = await ctx.conn.update(tProjectReview).set({ score: 9.2, reviewerCode: 'R-X' }).where(tProjectReview.id.equals(1)).executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project_review set score = $1, reviewer_code = $2 where id = $3"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -190,12 +186,15 @@ describe(ctx.label, () => {
         // billedAmount (Money -> double) literals marshal through baseTypeForCustom.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const updated = await ctx.conn.update(tIssueWorklog)
+            const updated = await ctx.conn
+                .update(tIssueWorklog)
                 .set({ invoiced: true, costCents: 999, billedAmount: 42.5 })
                 .where(tIssueWorklog.id.equals(2))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog set invoiced = case when $1::boolean then 1 else 0 end, cost_cents = $2, billed_amount = $3 where id = $4"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue_worklog set invoiced = case when $1::boolean then 1 else 0 end, cost_cents = $2, billed_amount = $3 where id = $4"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 true,
@@ -219,7 +218,8 @@ describe(ctx.label, () => {
             const stamp = new Date(Date.UTC(2025, 0, 15, 12, 0, 0))
             const count = 8000n
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tReleaseDraft)
+            const affected = await ctx.conn
+                .update(tReleaseDraft)
                 .set({ shiftedStamp: stamp, shiftedCount: count })
                 .where(tReleaseDraft.id.equals(1))
                 .executeUpdate()
@@ -234,7 +234,8 @@ describe(ctx.label, () => {
             if (!ctx.realDbEnabled) expect(affected).toBe(1)
 
             ctx.mockNext({ stamp: new Date(Date.UTC(2025, 0, 15, 11, 0, 0)), count: 7000n })
-            const row = await ctx.conn.selectFrom(tReleaseDraft)
+            const row = await ctx.conn
+                .selectFrom(tReleaseDraft)
                 .where(tReleaseDraft.id.equals(1))
                 .select({ stamp: tReleaseDraft.shiftedStamp, count: tReleaseDraft.shiftedCount })
                 .executeSelectOne()
@@ -260,10 +261,7 @@ describe(ctx.label, () => {
         // +1000), round-tripping to the original 1 and 5.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tReleaseDraft)
-                .set({ scaledCost: 1, shiftedAmount: 5 })
-                .where(tReleaseDraft.id.equals(1))
-                .executeUpdate()
+            const affected = await ctx.conn.update(tReleaseDraft).set({ scaledCost: 1, shiftedAmount: 5 }).where(tReleaseDraft.id.equals(1)).executeUpdate()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update release_draft set scaled_cost = $1, shifted_amount = $2 where id = $3"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -275,7 +273,8 @@ describe(ctx.label, () => {
             if (!ctx.realDbEnabled) expect(affected).toBe(1)
 
             ctx.mockNext({ cost: 10, amount: -995 })
-            const row = await ctx.conn.selectFrom(tReleaseDraft)
+            const row = await ctx.conn
+                .selectFrom(tReleaseDraft)
                 .where(tReleaseDraft.id.equals(1))
                 .select({ cost: tReleaseDraft.scaledCost, amount: tReleaseDraft.shiftedAmount })
                 .executeSelectOne()

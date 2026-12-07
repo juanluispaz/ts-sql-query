@@ -38,7 +38,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('table-optional-virtual-column-and-adapter', async () => {
         // Worklog 1 has activity 'coding'. `activityUpper` (optional virtual)
@@ -47,16 +49,19 @@ describe(ctx.label, () => {
         // applied on the way out, so only `activityTagged` gets the brackets.
         ctx.mockNext({ id: 1, activityUpper: 'CODING', activityTagged: 'CODING' })
         const expected = { id: 1, activityUpper: 'CODING', activityTagged: '[CODING]' }
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
-                id:            tIssueWorklog.id,
-                activityUpper:  tIssueWorklog.activityUpper,
+                id: tIssueWorklog.id,
+                activityUpper: tIssueWorklog.activityUpper,
                 activityTagged: tIssueWorklog.activityTagged,
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, upper(activity) as "activityUpper", upper(activity) as "activityTagged" from issue_worklog where id = $1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, upper(activity) as "activityUpper", upper(activity) as "activityTagged" from issue_worklog where id = $1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -71,10 +76,11 @@ describe(ctx.label, () => {
         // the View upper-cases it → '1.3.0-BETA.1'.
         const expected = { id: 2, versionUpperOptional: '1.3.0-BETA.1' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(2))
             .select({
-                id:                  vReleaseOverview.id,
+                id: vReleaseOverview.id,
                 versionUpperOptional: vReleaseOverview.versionUpperOptional,
             })
             .executeSelectOne()
@@ -103,10 +109,7 @@ describe(ctx.label, () => {
         const expected = { nameUpper: 'MARKETING SITE' }
         ctx.mockNext(expected)
 
-        const row = await ctx.conn.selectFrom(vpo)
-            .where(vpo.id.equals(1))
-            .select({ nameUpper: vpo.nameUpper })
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(vpo).where(vpo.id.equals(1)).select({ nameUpper: vpo.nameUpper }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select upper(po.name) as "nameUpper" from project_overview as po where po.id = $1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -125,10 +128,11 @@ describe(ctx.label, () => {
         // branded IntegersType projects as a plain `number`.
         const expected = { id: 1, cents: 100 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
-                id:    tIssueWorklog.id,
+                id: tIssueWorklog.id,
                 cents: tIssueWorklog.centsFromId,
             })
             .executeSelectOne()
@@ -150,10 +154,11 @@ describe(ctx.label, () => {
         // optional branded IntegersType projects as `cents?: number`.
         const expected = { id: 1, cents: 100 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
-                id:    tIssueWorklog.id,
+                id: tIssueWorklog.id,
                 cents: tIssueWorklog.centsFromIdOptional,
             })
             .executeSelectOne()
@@ -176,10 +181,11 @@ describe(ctx.label, () => {
         // string-literal union `WorklogActivity`.
         const expected = { id: 1, act: 'coding' as WorklogActivity }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
-                id:  tIssueWorklog.id,
+                id: tIssueWorklog.id,
                 act: tIssueWorklog.activityCustomKind,
             })
             .executeSelectOne()
@@ -202,10 +208,11 @@ describe(ctx.label, () => {
         // form — the adapter only transforms the value on read.
         ctx.mockNext({ id: 1, cents: 100 })
         const expected = { id: 1, cents: 1100 }
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
-                id:    tIssueWorklog.id,
+                id: tIssueWorklog.id,
                 cents: tIssueWorklog.centsFromIdTagged,
             })
             .executeSelectOne()
@@ -227,10 +234,11 @@ describe(ctx.label, () => {
         // as a plain `number`.
         const expected = { id: 2, cents: 20 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(2))
             .select({
-                id:    vReleaseOverview.id,
+                id: vReleaseOverview.id,
                 cents: vReleaseOverview.centsFromId,
             })
             .executeSelectOne()
@@ -252,10 +260,11 @@ describe(ctx.label, () => {
         // Projects as `cents?: number`.
         const expected = { id: 2, cents: 20 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(2))
             .select({
-                id:    vReleaseOverview.id,
+                id: vReleaseOverview.id,
                 cents: vReleaseOverview.centsFromIdOptional,
             })
             .executeSelectOne()
@@ -279,10 +288,11 @@ describe(ctx.label, () => {
         // as `cents?: number`.
         ctx.mockNext({ id: 1, cents: 100 })
         const expected = { id: 1, cents: 1100 }
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
-                id:    tIssueWorklog.id,
+                id: tIssueWorklog.id,
                 cents: tIssueWorklog.centsFromIdOptionalTagged,
             })
             .executeSelectOne()
@@ -310,7 +320,8 @@ describe(ctx.label, () => {
     test('worklog-boolean-virtual-required', async () => {
         const expected = { id: 1, v: true }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({ id: tIssueWorklog.id, v: tIssueWorklog.booleanVirtual })
             .executeSelectOne()
@@ -328,7 +339,8 @@ describe(ctx.label, () => {
     test('worklog-boolean-virtual-optional', async () => {
         const expected = { id: 1, v: true }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({ id: tIssueWorklog.id, v: tIssueWorklog.booleanVirtualOptional })
             .executeSelectOne()
@@ -346,7 +358,8 @@ describe(ctx.label, () => {
     test('worklog-bigint-virtual-required', async () => {
         const expected = { id: 1, v: 1n }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({ id: tIssueWorklog.id, v: tIssueWorklog.bigintVirtual })
             .executeSelectOne()
@@ -364,7 +377,8 @@ describe(ctx.label, () => {
     test('worklog-bigint-virtual-optional', async () => {
         const expected = { id: 1, v: 5400000n }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({ id: tIssueWorklog.id, v: tIssueWorklog.bigintVirtualOptional })
             .executeSelectOne()
@@ -382,7 +396,8 @@ describe(ctx.label, () => {
     test('worklog-double-virtual-required', async () => {
         const expected = { id: 1, v: 200 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({ id: tIssueWorklog.id, v: tIssueWorklog.doubleVirtual })
             .executeSelectOne()
@@ -400,7 +415,8 @@ describe(ctx.label, () => {
     test('worklog-double-virtual-optional', async () => {
         const expected = { id: 1, v: 5400000 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({ id: tIssueWorklog.id, v: tIssueWorklog.doubleVirtualOptional })
             .executeSelectOne()
@@ -418,7 +434,8 @@ describe(ctx.label, () => {
     test('worklog-local-date-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 2, 4, 10, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({ id: tIssueWorklog.id, v: tIssueWorklog.localDateVirtual })
             .executeSelectOne()
@@ -436,7 +453,8 @@ describe(ctx.label, () => {
     test('worklog-local-date-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 2, 4, 10, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({ id: tIssueWorklog.id, v: tIssueWorklog.localDateVirtualOptional })
             .executeSelectOne()
@@ -454,7 +472,8 @@ describe(ctx.label, () => {
     test('worklog-local-time-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(1970, 0, 1, 9, 15, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({ id: tIssueWorklog.id, v: tIssueWorklog.localTimeVirtual })
             .executeSelectOne()
@@ -472,7 +491,8 @@ describe(ctx.label, () => {
     test('worklog-local-time-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(1970, 0, 1, 9, 15, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({ id: tIssueWorklog.id, v: tIssueWorklog.localTimeVirtualOptional })
             .executeSelectOne()
@@ -490,7 +510,8 @@ describe(ctx.label, () => {
     test('worklog-int-virtual-required', async () => {
         const expected = { id: 1, v: 2 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({ id: tIssueWorklog.id, v: tIssueWorklog.intVirtual })
             .executeSelectOne()
@@ -508,7 +529,8 @@ describe(ctx.label, () => {
     test('worklog-int-virtual-optional', async () => {
         const expected = { id: 1, v: 90 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({ id: tIssueWorklog.id, v: tIssueWorklog.intVirtualOptional })
             .executeSelectOne()
@@ -526,7 +548,8 @@ describe(ctx.label, () => {
     test('worklog-own-double-virtual-required', async () => {
         const expected = { id: 1, v: 200 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({ id: tIssueWorklog.id, v: tIssueWorklog.ownDoubleVirtual })
             .executeSelectOne()
@@ -544,7 +567,8 @@ describe(ctx.label, () => {
     test('worklog-own-double-virtual-optional', async () => {
         const expected = { id: 1, v: 200 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssueWorklog)
+        const row = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({ id: tIssueWorklog.id, v: tIssueWorklog.ownDoubleVirtualOptional })
             .executeSelectOne()
@@ -562,7 +586,8 @@ describe(ctx.label, () => {
     test('release-own-comparable-virtual-required', async () => {
         const expected = { id: 1, v: '1.2.0' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, v: tProjectRelease.ownComparableVirtual })
             .executeSelectOne()
@@ -580,7 +605,8 @@ describe(ctx.label, () => {
     test('release-own-comparable-virtual-optional', async () => {
         const expected = { id: 1, v: '1.2.0' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, v: tProjectRelease.ownComparableVirtualOptional })
             .executeSelectOne()
@@ -598,7 +624,8 @@ describe(ctx.label, () => {
     test('release-own-virtual-required', async () => {
         const expected = { id: 1, v: 'stable' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, v: tProjectRelease.ownVirtual })
             .executeSelectOne()
@@ -616,7 +643,8 @@ describe(ctx.label, () => {
     test('release-own-virtual-optional', async () => {
         const expected = { id: 1, v: 'stable' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, v: tProjectRelease.ownVirtualOptional })
             .executeSelectOne()
@@ -634,7 +662,8 @@ describe(ctx.label, () => {
     test('release-own-uuid-virtual-required', async () => {
         const expected = { id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, v: tProjectRelease.ownUuidVirtual })
             .executeSelectOne()
@@ -652,7 +681,8 @@ describe(ctx.label, () => {
     test('release-own-uuid-virtual-optional', async () => {
         const expected = { id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, v: tProjectRelease.ownUuidVirtualOptional })
             .executeSelectOne()
@@ -670,7 +700,8 @@ describe(ctx.label, () => {
     test('release-own-local-date-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalDateVirtual })
             .executeSelectOne()
@@ -688,7 +719,8 @@ describe(ctx.label, () => {
     test('release-own-local-date-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalDateVirtualOptional })
             .executeSelectOne()
@@ -706,7 +738,8 @@ describe(ctx.label, () => {
     test('release-own-local-time-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalTimeVirtual })
             .executeSelectOne()
@@ -724,7 +757,8 @@ describe(ctx.label, () => {
     test('release-own-local-time-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalTimeVirtualOptional })
             .executeSelectOne()
@@ -742,7 +776,8 @@ describe(ctx.label, () => {
     test('release-own-local-date-time-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalDateTimeVirtual })
             .executeSelectOne()
@@ -760,7 +795,8 @@ describe(ctx.label, () => {
     test('release-own-local-date-time-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 14, 12, 30, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, v: tProjectRelease.ownLocalDateTimeVirtualOptional })
             .executeSelectOne()
@@ -778,7 +814,8 @@ describe(ctx.label, () => {
     test('release-uuid-virtual-required', async () => {
         const expected = { id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, v: tProjectRelease.uuidVirtual })
             .executeSelectOne()
@@ -796,7 +833,8 @@ describe(ctx.label, () => {
     test('release-uuid-virtual-optional', async () => {
         const expected = { id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, v: tProjectRelease.uuidVirtualOptional })
             .executeSelectOne()
@@ -814,7 +852,8 @@ describe(ctx.label, () => {
     test('release-local-date-time-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, v: tProjectRelease.localDateTimeVirtual })
             .executeSelectOne()
@@ -832,7 +871,8 @@ describe(ctx.label, () => {
     test('release-local-date-time-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 14, 12, 30, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({ id: tProjectRelease.id, v: tProjectRelease.localDateTimeVirtualOptional })
             .executeSelectOne()
@@ -850,7 +890,8 @@ describe(ctx.label, () => {
     test('view-boolean-virtual-required', async () => {
         const expected = { id: 1, v: true }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.booleanVirtual })
             .executeSelectOne()
@@ -868,7 +909,8 @@ describe(ctx.label, () => {
     test('view-boolean-virtual-optional', async () => {
         const expected = { id: 1, v: true }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.booleanVirtualOptional })
             .executeSelectOne()
@@ -886,7 +928,8 @@ describe(ctx.label, () => {
     test('view-bigint-virtual-required', async () => {
         const expected = { id: 1, v: 1n }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.bigintVirtual })
             .executeSelectOne()
@@ -904,7 +947,8 @@ describe(ctx.label, () => {
     test('view-bigint-virtual-optional', async () => {
         const expected = { id: 1, v: 4200000042n }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.bigintVirtualOptional })
             .executeSelectOne()
@@ -922,7 +966,8 @@ describe(ctx.label, () => {
     test('view-double-virtual-required', async () => {
         const expected = { id: 1, v: 4.5 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.doubleVirtual })
             .executeSelectOne()
@@ -940,7 +985,8 @@ describe(ctx.label, () => {
     test('view-double-virtual-optional', async () => {
         const expected = { id: 1, v: 4.5 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.doubleVirtualOptional })
             .executeSelectOne()
@@ -958,7 +1004,8 @@ describe(ctx.label, () => {
     test('view-uuid-virtual-required', async () => {
         const expected = { id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.uuidVirtual })
             .executeSelectOne()
@@ -976,7 +1023,8 @@ describe(ctx.label, () => {
     test('view-uuid-virtual-optional', async () => {
         const expected = { id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.uuidVirtualOptional })
             .executeSelectOne()
@@ -994,7 +1042,8 @@ describe(ctx.label, () => {
     test('view-local-date-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.localDateVirtual })
             .executeSelectOne()
@@ -1012,7 +1061,8 @@ describe(ctx.label, () => {
     test('view-local-date-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.localDateVirtualOptional })
             .executeSelectOne()
@@ -1030,7 +1080,8 @@ describe(ctx.label, () => {
     test('view-local-time-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.localTimeVirtual })
             .executeSelectOne()
@@ -1048,7 +1099,8 @@ describe(ctx.label, () => {
     test('view-local-time-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.localTimeVirtualOptional })
             .executeSelectOne()
@@ -1066,7 +1118,8 @@ describe(ctx.label, () => {
     test('view-local-date-time-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.localDateTimeVirtual })
             .executeSelectOne()
@@ -1084,7 +1137,8 @@ describe(ctx.label, () => {
     test('view-local-date-time-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 14, 12, 30, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.localDateTimeVirtualOptional })
             .executeSelectOne()
@@ -1102,7 +1156,8 @@ describe(ctx.label, () => {
     test('view-int-virtual-required', async () => {
         const expected = { id: 1, v: 2 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.intVirtual })
             .executeSelectOne()
@@ -1120,7 +1175,8 @@ describe(ctx.label, () => {
     test('view-int-virtual-optional', async () => {
         const expected = { id: 1, v: 1 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.intVirtualOptional })
             .executeSelectOne()
@@ -1138,7 +1194,8 @@ describe(ctx.label, () => {
     test('view-own-comparable-virtual-required', async () => {
         const expected = { id: 1, v: '1.2.0' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownComparableVirtual })
             .executeSelectOne()
@@ -1156,7 +1213,8 @@ describe(ctx.label, () => {
     test('view-own-comparable-virtual-optional', async () => {
         const expected = { id: 1, v: '1.2.0' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownComparableVirtualOptional })
             .executeSelectOne()
@@ -1174,7 +1232,8 @@ describe(ctx.label, () => {
     test('view-own-uuid-virtual-required', async () => {
         const expected = { id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownUuidVirtual })
             .executeSelectOne()
@@ -1192,7 +1251,8 @@ describe(ctx.label, () => {
     test('view-own-uuid-virtual-optional', async () => {
         const expected = { id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownUuidVirtualOptional })
             .executeSelectOne()
@@ -1210,7 +1270,8 @@ describe(ctx.label, () => {
     test('view-own-local-date-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalDateVirtual })
             .executeSelectOne()
@@ -1228,7 +1289,8 @@ describe(ctx.label, () => {
     test('view-own-local-date-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 15, 10, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalDateVirtualOptional })
             .executeSelectOne()
@@ -1246,7 +1308,8 @@ describe(ctx.label, () => {
     test('view-own-local-time-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalTimeVirtual })
             .executeSelectOne()
@@ -1264,7 +1327,8 @@ describe(ctx.label, () => {
     test('view-own-local-time-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(1970, 0, 1, 17, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalTimeVirtualOptional })
             .executeSelectOne()
@@ -1282,7 +1346,8 @@ describe(ctx.label, () => {
     test('view-own-local-date-time-virtual-required', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalDateTimeVirtual })
             .executeSelectOne()
@@ -1300,7 +1365,8 @@ describe(ctx.label, () => {
     test('view-own-local-date-time-virtual-optional', async () => {
         const expected = { id: 1, v: new Date(Date.UTC(2024, 0, 14, 12, 30, 0)) }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownLocalDateTimeVirtualOptional })
             .executeSelectOne()
@@ -1318,7 +1384,8 @@ describe(ctx.label, () => {
     test('view-own-double-virtual-required', async () => {
         const expected = { id: 1, v: 4.5 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownDoubleVirtual })
             .executeSelectOne()
@@ -1336,7 +1403,8 @@ describe(ctx.label, () => {
     test('view-own-double-virtual-optional', async () => {
         const expected = { id: 1, v: 4.5 }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(vReleaseOverview)
+        const row = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.ownDoubleVirtualOptional })
             .executeSelectOne()
@@ -1350,5 +1418,4 @@ describe(ctx.label, () => {
         assertType<Exact<typeof row, { id: number; v?: number }>>()
         expect(row).toEqual(expected)
     })
-
 })

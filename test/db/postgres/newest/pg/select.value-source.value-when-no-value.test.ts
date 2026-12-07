@@ -31,7 +31,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('equals-if-value-true-when-no-value-elided-emits-true-literal', async () => {
         // `tIssue.status.equalsIfValue(undefined).trueWhenNoValue()` —
@@ -42,7 +44,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.status.equalsIfValue(filter).trueWhenNoValue())
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -64,7 +67,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = 'open'
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.status.equalsIfValue(filter).trueWhenNoValue())
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -89,7 +93,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.status.equalsIfValue(filter).falseWhenNoValue())
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -111,7 +116,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.status.equalsIfValue(filter).valueWhenNoValue(true))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -136,7 +142,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.status.equalsIfValue(filter).valueWhenNoValue(tIssue.priority.greaterThan(1)))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -161,7 +168,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = 'open'
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.status.equalsIfValue(filter).valueWhenNoValue(tIssue.priority.greaterThan(99)))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -190,10 +198,11 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:            tIssue.id,
+                id: tIssue.id,
                 statusMatches: tIssue.status.equalsIfValue(filter).valueWhenNoValue(false),
             })
             .executeSelectMany()
@@ -204,10 +213,15 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:            number
-            statusMatches: boolean
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    statusMatches: boolean
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
     test('value-when-no-value-false-as-selected-column-fires-uses-primary-sql', async () => {
@@ -219,10 +233,11 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = 'open'
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:            tIssue.id,
+                id: tIssue.id,
                 statusMatches: tIssue.status.equalsIfValue(filter).valueWhenNoValue(false),
             })
             .executeSelectMany()
@@ -234,10 +249,15 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:            number
-            statusMatches: boolean
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    statusMatches: boolean
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -253,9 +273,9 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.equalsIfValue(filter).trueWhenNoValue()
-                .and(tIssue.priority.greaterThan(1)))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.status.equalsIfValue(filter).trueWhenNoValue().and(tIssue.priority.greaterThan(1)))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
@@ -280,10 +300,11 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:            tIssue.id,
+                id: tIssue.id,
                 statusMatches: tIssue.status.equalsIfValue(filter).valueWhenNoValue(tIssue.priority.greaterThan(1)),
             })
             .executeSelectMany()
@@ -295,13 +316,17 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:            number
-            statusMatches: boolean
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    statusMatches: boolean
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
-
 
     test('value-when-no-value-boolean-value-source-as-selected-column-fires-keeps-primary', async () => {
         // The twin of the test above with the IfValue PRESENT. `valueWhenNoValue`
@@ -315,7 +340,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string | undefined = 'open'
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
@@ -330,7 +356,7 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{ id: number, statusMatches: boolean }>>>()
+        assertType<Exact<typeof rows, Array<{ id: number; statusMatches: boolean }>>>()
         expect(rows).toEqual(expected)
     })
 })

@@ -10,7 +10,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('any-value-of-a-column-that-is-not-grouped', async () => {
         // Every issue of a project joins the same project row, so the name is
@@ -22,17 +24,21 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssue)
-            .innerJoin(tProject).on(tProject.id.equals(tIssue.projectId))
+        const rows = await connection
+            .selectFrom(tIssue)
+            .innerJoin(tProject)
+            .on(tProject.id.equals(tIssue.projectId))
             .select({
-                projectId:   tIssue.projectId,
+                projectId: tIssue.projectId,
                 projectName: connection.anyValue(tProject.name),
-                issues:      connection.countAll(),
+                issues: connection.countAll(),
             })
             .groupBy('projectId')
             .orderBy('projectId')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.project_id as "projectId", any_value(project.name) as "projectName", count(*) as issues from issue inner join project on project.id = issue.project_id group by issue.project_id order by "projectId""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.project_id as "projectId", any_value(project.name) as "projectName", count(*) as issues from issue inner join project on project.id = issue.project_id group by issue.project_id order by "projectId""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ projectId: number; projectName?: string; issues: number }>>>()
         expect(rows).toEqual(expected)
@@ -47,16 +53,19 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rows = await connection.selectFrom(tIssue)
+        const rows = await connection
+            .selectFrom(tIssue)
             .select({
                 priority: tIssue.priority,
-                doubled:  connection.anyValue(tIssue.priority.add(1)).multiply(2),
-                issues:   connection.countAll(),
+                doubled: connection.anyValue(tIssue.priority.add(1)).multiply(2),
+                issues: connection.countAll(),
             })
             .groupBy('priority')
             .orderBy('priority')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select priority as priority, any_value(priority + $1) * $2 as doubled, count(*) as issues from issue group by priority order by priority"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select priority as priority, any_value(priority + $1) * $2 as doubled, count(*) as issues from issue group by priority order by priority"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -71,10 +80,11 @@ describe(ctx.label, () => {
         const expected = { total: 4, five: 5 }
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const row = await connection.selectFrom(tIssue)
+        const row = await connection
+            .selectFrom(tIssue)
             .select({
                 total: connection.countAll(),
-                five:  connection.anyValue(connection.const(5, 'int')),
+                five: connection.anyValue(connection.const(5, 'int')),
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) as total, any_value($1::int4) as five from issue"`)

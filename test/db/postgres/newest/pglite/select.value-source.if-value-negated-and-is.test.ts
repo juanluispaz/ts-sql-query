@@ -26,24 +26,19 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('not-equals-if-value-fires-when-value-present', async () => {
         // `notEqualsIfValue('open')` fires — the WHERE excludes the two
         // 'open' rows (ids 1 and 3). Seeded statuses:
         // 1='open', 2='in_progress', 3='open', 4='closed'.
-        const expected = [
-            { id: 2 },
-            { id: 4 },
-        ]
+        const expected = [{ id: 2 }, { id: 4 }]
         ctx.mockNext(expected)
 
         const filter: string | undefined = 'open'
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.notEqualsIfValue(filter))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.status.notEqualsIfValue(filter)).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where status <> $1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -59,20 +54,11 @@ describe(ctx.label, () => {
     test('not-equals-if-value-skips-on-undefined', async () => {
         // The undefined RHS elides — the WHERE clause carries no
         // predicate, every row returns.
-        const expected = [
-            { id: 1 },
-            { id: 2 },
-            { id: 3 },
-            { id: 4 },
-        ]
+        const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
 
         const filter: string | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.notEqualsIfValue(filter))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.status.notEqualsIfValue(filter)).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -88,11 +74,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const filter: string[] | undefined = ['open', 'closed']
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.notInIfValue(filter))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.status.notInIfValue(filter)).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where status not in ($1, $2) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -112,20 +94,11 @@ describe(ctx.label, () => {
         // (every row matches; covered in `select.where.empty-in.test.ts`).
         // Here the elide path means the predicate is dropped entirely,
         // same emitted SQL as no WHERE at all.
-        const expected = [
-            { id: 1 },
-            { id: 2 },
-            { id: 3 },
-            { id: 4 },
-        ]
+        const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
 
         const filter: string[] = []
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.notInIfValue(filter))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.status.notInIfValue(filter)).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -146,14 +119,16 @@ describe(ctx.label, () => {
 
         const wanted: number | undefined = 3
         const exclude: number | undefined = 2
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.assigneeId.isIfValue(wanted)
-                .and(tIssue.assigneeId.isNotIfValue(exclude)))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.assigneeId.isIfValue(wanted).and(tIssue.assigneeId.isNotIfValue(exclude)))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where assignee_id is not distinct from $1 and assignee_id is distinct from $2 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where assignee_id is not distinct from $1 and assignee_id is distinct from $2 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             3,
@@ -169,19 +144,14 @@ describe(ctx.label, () => {
         // Both elide — the WHERE clause is empty. NULL-safe IfValue
         // operators behave like the rest of the IfValue family on the
         // missing-value path.
-        const expected = [
-            { id: 1 },
-            { id: 2 },
-            { id: 3 },
-            { id: 4 },
-        ]
+        const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
 
         const wanted: number | undefined = undefined
         const exclude: number | undefined = undefined
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.assigneeId.isIfValue(wanted)
-                .and(tIssue.assigneeId.isNotIfValue(exclude)))
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.assigneeId.isIfValue(wanted).and(tIssue.assigneeId.isNotIfValue(exclude)))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
@@ -203,11 +173,7 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 4 }]
         ctx.mockNext(expected)
 
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.priority.notInN(1, 3))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.priority.notInN(1, 3)).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority not in ($1, $2) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -228,11 +194,7 @@ describe(ctx.label, () => {
         const expected = [{ id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
 
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.priority.inN(1, 3))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.priority.inN(1, 3)).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority in ($1, $2) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`

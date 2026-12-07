@@ -38,7 +38,9 @@ type ProjectBag = typeof projectCols
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('write-side-row-aliases-else-arm-accept-a-column-bag', () => {
         // The non-`TableLike` else arm of the write-side Row aliases produces a
@@ -69,12 +71,34 @@ describe(ctx.label, () => {
         // to `Date | null` (present-null) instead of the `?: Date` the plain
         // `SelectedRow` uses; the required leaves stay required.
         // `SelectedValuesProjectedAsNullable` has the identical resolution.
-        assertType<Exact<SelectedRow<ProjectBag>, {
-            id: number; organizationId: number; name: string; slug: string; published: boolean; archivedAt?: Date; createdAt: Date
-        }>>()
-        assertType<Exact<SelectedRowProjectedAsNullable<ProjectBag>, {
-            id: number; organizationId: number; name: string; slug: string; published: boolean; archivedAt: Date | null; createdAt: Date
-        }>>()
+        assertType<
+            Exact<
+                SelectedRow<ProjectBag>,
+                {
+                    id: number
+                    organizationId: number
+                    name: string
+                    slug: string
+                    published: boolean
+                    archivedAt?: Date
+                    createdAt: Date
+                }
+            >
+        >()
+        assertType<
+            Exact<
+                SelectedRowProjectedAsNullable<ProjectBag>,
+                {
+                    id: number
+                    organizationId: number
+                    name: string
+                    slug: string
+                    published: boolean
+                    archivedAt: Date | null
+                    createdAt: Date
+                }
+            >
+        >()
         assertType<Exact<SelectedValuesProjectedAsNullable<ProjectBag>, SelectedRowProjectedAsNullable<ProjectBag>>>()
         // runtime witness: the bag projects the project columns.
         expect('archivedAt' in projectCols).toBe(true)
@@ -117,26 +141,20 @@ describe(ctx.label, () => {
         // `DynamicDefinitionForModel` maps a `boolean` field to the `'boolean'`
         // descriptor.
         interface BillingModel {
-            id:       number
+            id: number
             billable: boolean
         }
-        assertType<Exact<
-            DynamicDefinitionForModel<BillingModel>,
-            { id: 'int'; billable: 'boolean' }
-        >>()
+        assertType<Exact<DynamicDefinitionForModel<BillingModel>, { id: 'int'; billable: 'boolean' }>>()
     })
 
     test('dynamic-definition-for-model-maps-non-filterable-fields-to-never', () => {
         // Non-filterable fields (arrays, binary, RegExp, Map) map to `never`.
         interface MixedModel {
-            tags:   string[]
-            blob:   Uint8Array
-            pat:    RegExp
+            tags: string[]
+            blob: Uint8Array
+            pat: RegExp
             lookup: Map<string, number>
         }
-        assertType<Exact<
-            DynamicDefinitionForModel<MixedModel>,
-            { tags: never; blob: never; pat: never; lookup: never }
-        >>()
+        assertType<Exact<DynamicDefinitionForModel<MixedModel>, { tags: never; blob: never; pat: never; lookup: never }>>()
     })
 })

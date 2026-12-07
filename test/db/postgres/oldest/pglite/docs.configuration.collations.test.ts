@@ -8,14 +8,17 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:collations/collate-a-value', async () => {
         ctx.mockNext([{ id: 1 }])
         const connection = ctx.conn
 
         // doc-start
-        const users = await connection.selectFrom(tAppUser)
+        const users = await connection
+            .selectFrom(tAppUser)
             .where(tAppUser.fullName.collate(ctx.exampleInsensitiveCollation).equals('Ada Lovelace'))
             .select({ id: tAppUser.id })
             .executeSelectMany()

@@ -27,7 +27,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('allow-when-true-emits-sql-transparently', async () => {
         // `allowWhen(true, ...)` permits the column to render. SQL is
@@ -37,7 +39,8 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
 
-        const query = ctx.conn.selectFrom(tIssue)
+        const query = ctx.conn
+            .selectFrom(tIssue)
             .select({ id: tIssue.id.allowWhen(true, 'id column disabled') })
             .orderBy('id')
 
@@ -57,8 +60,7 @@ describe(ctx.label, () => {
         // walker reports the query as disallowed (non-destructive,
         // no throw); the throw fires when `.query()` actually runs
         // inside `executeSelectMany`.
-        const query = ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id.allowWhen(false, 'id column disabled') })
+        const query = ctx.conn.selectFrom(tIssue).select({ id: tIssue.id.allowWhen(false, 'id column disabled') })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -85,7 +87,8 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
 
-        const query = ctx.conn.selectFrom(tIssue)
+        const query = ctx.conn
+            .selectFrom(tIssue)
             .select({ id: tIssue.id.disallowWhen(false, 'never blocked') })
             .orderBy('id')
 
@@ -102,8 +105,7 @@ describe(ctx.label, () => {
 
     test('disallow-when-true-throws-when-building', async () => {
         // `disallowWhen(true, ...)` blocks. Inverse of allowWhen(false).
-        const query = ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id.disallowWhen(true, 'feature flag blocks reads') })
+        const query = ctx.conn.selectFrom(tIssue).select({ id: tIssue.id.disallowWhen(true, 'feature flag blocks reads') })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -126,9 +128,7 @@ describe(ctx.label, () => {
         // on the RHS of `equals`; gating wraps the equals result.
         // `false` blocks the where expression from rendering — the
         // build throws when the condition is appended.
-        const query = ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.equals('open').allowWhen(false, 'where-gate blocks query'))
-            .select({ id: tIssue.id })
+        const query = ctx.conn.selectFrom(tIssue).where(tIssue.status.equals('open').allowWhen(false, 'where-gate blocks query')).select({ id: tIssue.id })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -148,8 +148,7 @@ describe(ctx.label, () => {
         // object — useful for callers that already raise a typed
         // application error elsewhere.
         const customError = new Error('app-level: caller is not authorised')
-        const query = ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id.allowWhen(false, customError) })
+        const query = ctx.conn.selectFrom(tIssue).select({ id: tIssue.id.allowWhen(false, customError) })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -168,8 +167,7 @@ describe(ctx.label, () => {
         // object verbatim rather than minting a `TsSqlError`, and
         // rethrows that exact instance.
         const customError = new Error('app-level: title is redacted for this caller')
-        const query = ctx.conn.selectFrom(tIssue)
-            .select({ title: tIssue.title.disallowWhen(true, customError) })
+        const query = ctx.conn.selectFrom(tIssue).select({ title: tIssue.title.disallowWhen(true, customError) })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -190,8 +188,7 @@ describe(ctx.label, () => {
         // nested-object recursion was never exercised on a disallowed column.
         // `isQueryAllowed` therefore reports false (walking the nested object);
         // building/executing then throws DISALLOWED.
-        const query = ctx.conn.selectFrom(tIssue)
-            .select({ meta: { id: tIssue.id.allowWhen(false, 'id column disabled') } })
+        const query = ctx.conn.selectFrom(tIssue).select({ meta: { id: tIssue.id.allowWhen(false, 'id column disabled') } })
 
         expect(isQueryAllowed(query)).toBe(false)
 

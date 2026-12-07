@@ -26,7 +26,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('shaped-payload-of-only-out-of-shape-keys-updates-nothing', async () => {
         // The degenerate case, and the one that proves the skip is real: a payload
@@ -39,12 +41,7 @@ describe(ctx.label, () => {
         const body = { notInShape: 'csrf-token-from-the-request-body' }
 
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tIssue)
-                .shapedAs({ heading: 'title' })
-                .dynamicSet()
-                .set(body)
-                .where(tIssue.id.equals(2))
-                .executeUpdate()
+            const affected = await ctx.conn.update(tIssue).shapedAs({ heading: 'title' }).dynamicSet().set(body).where(tIssue.id.equals(2)).executeUpdate()
 
             expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`""`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -72,29 +69,30 @@ describe(ctx.label, () => {
         // `notInShape` never reaches the SET clause, so the emitted SQL assigns only
         // shape-mapped columns. Issue 2 is the target, so `parent: 1` is a real
         // parent link and not a self-reference.
-        const basePayload            = { heading: 'Base heading', summary: 'Base body', state: 'open', rank: 1, notInShape: 'csrf-token-from-the-request-body' }
-        const ifValuePayload         = { state: 'triage', notInShape: 'ignored' }
-        const ifSetPayload           = { rank: 2, notInShape: 'ignored' }
-        const ifSetIfValuePayload    = { rank: 3, notInShape: 'ignored' }
-        const ifNotSetPayload        = { assignee: 2, notInShape: 'ignored' }
+        const basePayload = { heading: 'Base heading', summary: 'Base body', state: 'open', rank: 1, notInShape: 'csrf-token-from-the-request-body' }
+        const ifValuePayload = { state: 'triage', notInShape: 'ignored' }
+        const ifSetPayload = { rank: 2, notInShape: 'ignored' }
+        const ifSetIfValuePayload = { rank: 3, notInShape: 'ignored' }
+        const ifNotSetPayload = { assignee: 2, notInShape: 'ignored' }
         const ifNotSetIfValuePayload = { parent: 1, notInShape: 'ignored' }
-        const ifHasValuePayload      = { summary: 'Body via setIfHasValue', notInShape: 'ignored' }
-        const ifHasValueIfValueP     = { summary: 'Body via setIfHasValueIfValue', notInShape: 'ignored' }
-        const ifHasNoValuePayload    = { hours: 4.5, notInShape: 'ignored' }
-        const ifHasNoValueIfValueP   = { ref: '0a8f9c1e-2222-4222-8333-444455556666', notInShape: 'ignored' }
+        const ifHasValuePayload = { summary: 'Body via setIfHasValue', notInShape: 'ignored' }
+        const ifHasValueIfValueP = { summary: 'Body via setIfHasValueIfValue', notInShape: 'ignored' }
+        const ifHasNoValuePayload = { hours: 4.5, notInShape: 'ignored' }
+        const ifHasNoValueIfValueP = { ref: '0a8f9c1e-2222-4222-8333-444455556666', notInShape: 'ignored' }
 
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tIssue)
+            const affected = await ctx.conn
+                .update(tIssue)
                 .shapedAs({
-                    heading:  'title',
-                    summary:  'body',
-                    state:    'status',
-                    rank:     'priority',
+                    heading: 'title',
+                    summary: 'body',
+                    state: 'status',
+                    rank: 'priority',
                     assignee: 'assigneeId',
-                    parent:   'parentId',
-                    hours:    'estimatedHours',
-                    ref:      'externalRef',
+                    parent: 'parentId',
+                    hours: 'estimatedHours',
+                    ref: 'externalRef',
                 })
                 .dynamicSet()
                 .set(basePayload)
@@ -110,7 +108,9 @@ describe(ctx.label, () => {
                 .where(tIssue.id.equals(2))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = $1, body = $2, status = $3, priority = $4, assignee_id = $5, parent_id = $6, estimated_hours = $7, external_ref = $8 where id = $9"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue set title = $1, body = $2, status = $3, priority = $4, assignee_id = $5, parent_id = $6, estimated_hours = $7, external_ref = $8 where id = $9"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Base heading",

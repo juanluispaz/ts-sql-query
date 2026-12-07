@@ -17,7 +17,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('minValue-floors-column-with-literal', async () => {
         // Seed priorities (id → priority): 1→2, 2→1, 3→3, 4→2.
@@ -29,9 +31,10 @@ describe(ctx.label, () => {
             { id: 4, floored: 2 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
-                id:      tIssue.id,
+                id: tIssue.id,
                 floored: tIssue.priority.minValue(2),
             })
             .orderBy('id')
@@ -56,9 +59,10 @@ describe(ctx.label, () => {
             { id: 4, capped: 2 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
-                id:     tIssue.id,
+                id: tIssue.id,
                 capped: tIssue.priority.maxValue(2),
             })
             .orderBy('id')
@@ -87,9 +91,10 @@ describe(ctx.label, () => {
             { id: 4, atLeastNumber: 2 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
-                id:            tIssue.id,
+                id: tIssue.id,
                 atLeastNumber: tIssue.priority.minValue(tIssue.number),
             })
             .orderBy('id')
@@ -119,16 +124,19 @@ describe(ctx.label, () => {
             { id: 4, capped: 3 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.assigneeId.isNotNull())
             .select({
-                id:     tIssue.id,
+                id: tIssue.id,
                 capped: tIssue.assigneeId.maxValue(99),
             })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, case when assignee_id is null then null else least(assignee_id, $1) end as capped from issue where assignee_id is not null order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, case when assignee_id is null then null else least(assignee_id, $1) end as capped from issue where assignee_id is not null order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             99,
@@ -147,22 +155,25 @@ describe(ctx.label, () => {
         // This dialect's native least/greatest ignores a NULL operand, so the builder
         // wraps it in a NULL-poisoning CASE (the snapshot) to honour the declared type.
         const expected = [
-            { id: 1, floored: 5,         capped: 1 },
-            { id: 2, floored: 5,         capped: 2 },
+            { id: 1, floored: 5, capped: 1 },
+            { id: 2, floored: 5, capped: 2 },
             { id: 3, floored: undefined, capped: undefined },
-            { id: 4, floored: 5,         capped: 3 },
+            { id: 4, floored: 5, capped: 3 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
-                id:      tIssue.id,
+                id: tIssue.id,
                 floored: tIssue.assigneeId.minValue(5),
-                capped:  tIssue.assigneeId.maxValue(5),
+                capped: tIssue.assigneeId.maxValue(5),
             })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, case when assignee_id is null then null else greatest(assignee_id, $1) end as floored, case when assignee_id is null then null else least(assignee_id, $2) end as capped from issue order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, case when assignee_id is null then null else greatest(assignee_id, $1) end as floored, case when assignee_id is null then null else least(assignee_id, $2) end as capped from issue order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             5,
@@ -178,14 +189,10 @@ describe(ctx.label, () => {
         // (`case when a is null or b is null then null else greatest(a,b) end`). The
         // result stays optional (`?: number`). parent_id is NULL for every seeded issue,
         // so both operators poison to NULL on every row (each `mn`/`mx` key is absent).
-        const expected = [
-            { id: 1 },
-            { id: 2 },
-            { id: 3 },
-            { id: 4 },
-        ]
+        const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 id: tIssue.id,
                 mn: tIssue.assigneeId.minValue(tIssue.parentId),
@@ -194,7 +201,9 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, case when assignee_id is null or parent_id is null then null else greatest(assignee_id, parent_id) end as mn, case when assignee_id is null or parent_id is null then null else least(assignee_id, parent_id) end as mx from issue order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, case when assignee_id is null or parent_id is null then null else greatest(assignee_id, parent_id) end as mn, case when assignee_id is null or parent_id is null then null else least(assignee_id, parent_id) end as mx from issue order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; mn?: number; mx?: number }>>>()
         expect(result).toEqual(expected)
@@ -208,13 +217,10 @@ describe(ctx.label, () => {
         // bigint virtual sibling are both optionalColumn bigint, so the result carries
         // `bigint` (not number) and the guard checks both operands. worklog 2 has NULL
         // duration_ms → poison NULL there; worklogs 1 and 3 clamp to their own value.
-        const expected = [
-            { id: 1, mn: 5400000n, mx: 5400000n },
-            { id: 2 },
-            { id: 3, mn: 1800000n, mx: 1800000n },
-        ]
+        const expected = [{ id: 1, mn: 5400000n, mx: 5400000n }, { id: 2 }, { id: 3, mn: 1800000n, mx: 1800000n }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .select({
                 id: tIssueWorklog.id,
                 mn: tIssueWorklog.durationMs.minValue(tIssueWorklog.bigintVirtualOptional),
@@ -223,7 +229,9 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, case when duration_ms is null or duration_ms is null then null else greatest(duration_ms, duration_ms) end as mn, case when duration_ms is null or duration_ms is null then null else least(duration_ms, duration_ms) end as mx from issue_worklog order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, case when duration_ms is null or duration_ms is null then null else greatest(duration_ms, duration_ms) end as mn, case when duration_ms is null or duration_ms is null then null else least(duration_ms, duration_ms) end as mx from issue_worklog order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; mn?: bigint; mx?: bigint }>>>()
         expect(result).toEqual(expected)
@@ -233,13 +241,10 @@ describe(ctx.label, () => {
         // double virtual sibling are both optional double, so the result carries
         // `number` and the guard checks both operands. release 2 has NULL avg_rating →
         // poison NULL there; releases 1 and 3 clamp to their own value.
-        const expected = [
-            { id: 1, mn: 4.5, mx: 4.5 },
-            { id: 2 },
-            { id: 3, mn: 3, mx: 3 },
-        ]
+        const expected = [{ id: 1, mn: 4.5, mx: 4.5 }, { id: 2 }, { id: 3, mn: 3, mx: 3 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(vReleaseOverview)
+        const result = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .select({
                 id: vReleaseOverview.id,
                 mn: vReleaseOverview.avgRating.minValue(vReleaseOverview.doubleVirtualOptional),
@@ -248,7 +253,9 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, case when avg_rating is null or avg_rating is null then null else greatest(avg_rating, avg_rating) end as mn, case when avg_rating is null or avg_rating is null then null else least(avg_rating, avg_rating) end as mx from release_overview order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, case when avg_rating is null or avg_rating is null then null else greatest(avg_rating, avg_rating) end as mn, case when avg_rating is null or avg_rating is null then null else least(avg_rating, avg_rating) end as mx from release_overview order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; mn?: number; mx?: number }>>>()
         expect(result).toEqual(expected)
@@ -260,14 +267,10 @@ describe(ctx.label, () => {
         // both-optional `or` form above. The result is optional because the operand is.
         // Seeded (priority, assignee_id): (2,1), (1,2), (3,NULL), (2,3). minValue floors
         // priority at assignee → 2,2,NULL,3; maxValue caps → 1,1,NULL,2.
-        const expected = [
-            { id: 1, mn: 2, mx: 1 },
-            { id: 2, mn: 2, mx: 1 },
-            { id: 3 },
-            { id: 4, mn: 3, mx: 2 },
-        ]
+        const expected = [{ id: 1, mn: 2, mx: 1 }, { id: 2, mn: 2, mx: 1 }, { id: 3 }, { id: 4, mn: 3, mx: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 id: tIssue.id,
                 mn: tIssue.priority.minValue(tIssue.assigneeId),
@@ -276,7 +279,9 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, case when assignee_id is null then null else greatest(priority, assignee_id) end as mn, case when assignee_id is null then null else least(priority, assignee_id) end as mx from issue order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, case when assignee_id is null then null else greatest(priority, assignee_id) end as mn, case when assignee_id is null then null else least(priority, assignee_id) end as mx from issue order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; mn?: number; mx?: number }>>>()
         expect(result).toEqual(expected)

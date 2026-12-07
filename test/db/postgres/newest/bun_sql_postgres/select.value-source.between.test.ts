@@ -20,7 +20,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('between-literal-literal-priority', async () => {
         // Seed priorities (id → priority): 1→2, 2→1, 3→3, 4→2.
@@ -31,7 +33,8 @@ describe(ctx.label, () => {
             { id: 4, priority: 2 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.priority.between(2, 3))
             .select({ id: tIssue.id, priority: tIssue.priority })
             .orderBy('id')
@@ -52,7 +55,8 @@ describe(ctx.label, () => {
         // `.notBetween(2, 3)` matches the rows excluded above: only id=2 (priority=1).
         const expected = [{ id: 2, priority: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.priority.notBetween(2, 3))
             .select({ id: tIssue.id, priority: tIssue.priority })
             .orderBy('id')
@@ -82,7 +86,8 @@ describe(ctx.label, () => {
             { id: 4, priority: 2 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.priority.between(tIssue.number, tIssue.id))
             .select({ id: tIssue.id, priority: tIssue.priority })
             .orderBy('id')
@@ -105,7 +110,8 @@ describe(ctx.label, () => {
         //   id=4: 2 between 1 and 1 → false
         const expected = [{ id: 2, priority: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.priority.between(1, tIssue.number))
             .select({ id: tIssue.id, priority: tIssue.priority })
             .orderBy('id')
@@ -136,7 +142,8 @@ describe(ctx.label, () => {
             { id: 4, priority: 2 },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.priority.notBetween(1, tIssue.number))
             .select({ id: tIssue.id, priority: tIssue.priority })
             .orderBy('id')
@@ -163,7 +170,8 @@ describe(ctx.label, () => {
         //   id=4: 2 not between 1 and 3 → false
         const expected = [{ id: 2, priority: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.priority.notBetween(tIssue.number, 3))
             .select({ id: tIssue.id, priority: tIssue.priority })
             .orderBy('id')
@@ -179,7 +187,6 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
-
     test('between-on-nullable-column-keeps-optional', async () => {
         // `assigneeId` is `optionalColumn`. The `between` operator
         // produces a boolean — NULL on the left in `NULL between …`
@@ -187,16 +194,9 @@ describe(ctx.label, () => {
         // false. Seeded `(id, assignee_id)`: (1,1), (2,2), (3,null),
         // (4,3). `.between(1, 2)` matches ids 1 and 2 — id=3 (null)
         // is excluded by NULL semantics, id=4 (3) is out of range.
-        const expected = [
-            { id: 1 },
-            { id: 2 },
-        ]
+        const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.assigneeId.between(1, 2))
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.assigneeId.between(1, 2)).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where assignee_id between $1 and $2 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -215,7 +215,8 @@ describe(ctx.label, () => {
         // assignee_id=1, number=1 → 2 between 1 and 1 → false. SQL param-free.
         const expected = [{ b: false }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ b: tIssue.priority.between(tIssue.assigneeId, tIssue.number) })
             .executeSelectMany()
@@ -237,7 +238,8 @@ describe(ctx.label, () => {
         // leaf is omitted at runtime.
         const expected = [{}]
         ctx.mockNext([{ b: null }])
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(3))
             .select({ b: tIssue.priority.between(tIssue.number, tIssue.assigneeId) })
             .executeSelectMany()
@@ -257,7 +259,8 @@ describe(ctx.label, () => {
         // optional boolean is omitted at runtime.
         const expected = [{}]
         ctx.mockNext([{ b: null }])
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(3))
             .select({ b: tIssue.priority.notBetween(tIssue.number, tIssue.assigneeId) })
             .executeSelectMany()

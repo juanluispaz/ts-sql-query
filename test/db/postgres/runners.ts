@@ -35,7 +35,6 @@ import type { QueryRunnerName, QueryRunner } from '#ts-sql-query'
 import { CaptureInterceptor } from '../../lib/captureInterceptor.js'
 import { DBConnection } from './domain/connection.js'
 
-
 /**
  * `TestContext<DBConnection>` extended with Postgres-specific connection
  * factories. Each `withXxx(...)` returns a `DBConnection` (subclass)
@@ -97,10 +96,7 @@ export interface PostgresTestContext extends TestContext<DBConnection> {
  * `ctx.conn.queryRunner` (the shared interceptor) — `ctx.up()` must
  * have run before any helper is called.
  */
-function decoratePostgresContext(
-    base: TestContext<DBConnection>,
-    getNestedTxConn: () => DBConnection | null,
-): PostgresTestContext {
+function decoratePostgresContext(base: TestContext<DBConnection>, getNestedTxConn: () => DBConnection | null): PostgresTestContext {
     return Object.assign(base, {
         // PostgreSqlSqlBuilder wraps the collation name in double
         // quotes itself (`collate "<name>"`) — pass the unquoted
@@ -157,7 +153,6 @@ function decoratePostgresContext(
 
 const DATABASE = 'postgres'
 
-
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const SCHEMA_PATH = resolve(__dirname, './domain/schema.sql')
 const SEED_PATH = resolve(__dirname, './domain/seed.sql')
@@ -200,10 +195,7 @@ function uriForDb(uri: string, dbName: string): string {
 }
 
 async function validateOrResetForReuse(uri: string): Promise<void> {
-    const [schemaSql, seedSql] = await Promise.all([
-        readFile(SCHEMA_PATH, 'utf8'),
-        readFile(SEED_PATH, 'utf8'),
-    ])
+    const [schemaSql, seedSql] = await Promise.all([readFile(SCHEMA_PATH, 'utf8'), readFile(SEED_PATH, 'utf8')])
     const currentHash = await hashSqlFiles(schemaSql, seedSql)
 
     // Maintenance client against the default `postgres` DB: from here
@@ -245,13 +237,8 @@ async function validateOrResetForReuse(uri: string): Promise<void> {
 
                 const metaPool = new Pool({ connectionString: uriForDb(uri, META_DB_NAME) })
                 try {
-                    await metaPool.query(
-                        `CREATE TABLE ${SCHEMA_HASH_META_TABLE} (hash TEXT NOT NULL)`,
-                    )
-                    await metaPool.query(
-                        `INSERT INTO ${SCHEMA_HASH_META_TABLE} (hash) VALUES ($1)`,
-                        [currentHash],
-                    )
+                    await metaPool.query(`CREATE TABLE ${SCHEMA_HASH_META_TABLE} (hash TEXT NOT NULL)`)
+                    await metaPool.query(`INSERT INTO ${SCHEMA_HASH_META_TABLE} (hash) VALUES ($1)`, [currentHash])
                 } finally {
                     await metaPool.end()
                 }
@@ -271,17 +258,12 @@ async function readStoredHash(uri: string, admin: import('pg').PoolClient): Prom
     // from the meta DB without opening a connection against it. Probe
     // the catalog first to avoid the cost of an extra pool when the
     // meta DB is missing on a fresh container.
-    const exists = await admin.query<{ exists: boolean }>(
-        `SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1) AS exists`,
-        [META_DB_NAME],
-    )
+    const exists = await admin.query<{ exists: boolean }>(`SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1) AS exists`, [META_DB_NAME])
     if (!exists.rows[0]?.exists) return null
 
     const metaPool = new Pool({ connectionString: uriForDb(uri, META_DB_NAME) })
     try {
-        const res = await metaPool.query<{ hash: string }>(
-            `SELECT hash FROM ${SCHEMA_HASH_META_TABLE} LIMIT 1`,
-        )
+        const res = await metaPool.query<{ hash: string }>(`SELECT hash FROM ${SCHEMA_HASH_META_TABLE} LIMIT 1`)
         return res.rows[0]?.hash ?? null
     } catch {
         // Meta DB exists but the table is missing — treat as mismatch.
@@ -308,10 +290,7 @@ let resetSql: string | null = null
  */
 async function ensureSchemaAndSeedLoaded(): Promise<{ schema: string; seed: string }> {
     if (schemaSql === null || seedSql === null) {
-        [schemaSql, seedSql] = await Promise.all([
-            readFile(SCHEMA_PATH, 'utf8'),
-            readFile(SEED_PATH, 'utf8'),
-        ])
+        ;[schemaSql, seedSql] = await Promise.all([readFile(SCHEMA_PATH, 'utf8'), readFile(SEED_PATH, 'utf8')])
     }
     return { schema: schemaSql, seed: seedSql }
 }
@@ -323,10 +302,7 @@ async function ensureSchemaAndSeedLoaded(): Promise<{ schema: string; seed: stri
  */
 async function ensureResetAndSeedLoaded(): Promise<{ reset: string; seed: string }> {
     if (resetSql === null || seedSql === null) {
-        [resetSql, seedSql] = await Promise.all([
-            readFile(RESET_PATH, 'utf8'),
-            readFile(SEED_PATH, 'utf8'),
-        ])
+        ;[resetSql, seedSql] = await Promise.all([readFile(RESET_PATH, 'utf8'), readFile(SEED_PATH, 'utf8')])
     }
     return { reset: resetSql, seed: seedSql }
 }
@@ -384,10 +360,7 @@ async function bootstrapWorkerDbSchemaAndSeed(uri: string): Promise<string> {
     if (!workerDbEnsured) {
         const adminPool = new Pool({ connectionString: uri })
         try {
-            const exists = await adminPool.query<{ exists: boolean }>(
-                `SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1) AS exists`,
-                [workerDb],
-            )
+            const exists = await adminPool.query<{ exists: boolean }>(`SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1) AS exists`, [workerDb])
             if (!exists.rows[0]?.exists) {
                 // Two workers racing to CREATE DATABASE the first
                 // time would otherwise crash with 23505. Catch the
@@ -453,39 +426,45 @@ export function createPgTestContext(spec: PgTestSpec): PostgresTestContext {
     let nestedTxConn: DBConnection | null = null
     let nestedTxShutdown: (() => Promise<void>) | null = null
 
-    return decoratePostgresContext(createTestContext<DBConnection>({
-        label: spec.label,
-        canonicalForDocs: spec.canonicalForDocs,
-        compatibilityVersion: spec.compatibilityVersion,
-        database: 'postgreSql',
-        realDbEnabled,
-        mockQueryRunner: spec.mockQueryRunner ?? 'PgPoolQueryRunner',
-        async createRealRunner(forceNew = false) {
-            const container = await containers.getFor(image).acquire()
-            const adminUri = container.getConnectionUri()
-            workerUri = await bootstrapWorkerDbSchemaAndSeed(adminUri)
-            // `forceNew` rebuilds a fresh runner (clean transaction state) when
-            // the harness discards a connection poisoned by a failed commit.
-            return await buildRunner(workerUri, forceNew)
-        },
-        async onUp() {
-            if (spec.createNestedTxRunner && workerUri) {
-                const built = spec.createNestedTxRunner(workerUri)
-                nestedTxShutdown = built.shutdown
-                nestedTxConn = new DBConnection(new CaptureInterceptor(built.runner), spec.compatibilityVersion)
-            }
-        },
-        onReseed: reseedAgainstNativePostgresHandle,
-        async onDown() {
-            if (nestedTxShutdown) { await nestedTxShutdown(); nestedTxShutdown = null }
-            nestedTxConn = null
-            workerUri = null
-            await containers.getFor(image).release()
-        },
-        buildConnection(interceptor, compatibilityVersion) {
-            return new DBConnection(interceptor, compatibilityVersion)
-        },
-    }), () => nestedTxConn)
+    return decoratePostgresContext(
+        createTestContext<DBConnection>({
+            label: spec.label,
+            canonicalForDocs: spec.canonicalForDocs,
+            compatibilityVersion: spec.compatibilityVersion,
+            database: 'postgreSql',
+            realDbEnabled,
+            mockQueryRunner: spec.mockQueryRunner ?? 'PgPoolQueryRunner',
+            async createRealRunner(forceNew = false) {
+                const container = await containers.getFor(image).acquire()
+                const adminUri = container.getConnectionUri()
+                workerUri = await bootstrapWorkerDbSchemaAndSeed(adminUri)
+                // `forceNew` rebuilds a fresh runner (clean transaction state) when
+                // the harness discards a connection poisoned by a failed commit.
+                return await buildRunner(workerUri, forceNew)
+            },
+            async onUp() {
+                if (spec.createNestedTxRunner && workerUri) {
+                    const built = spec.createNestedTxRunner(workerUri)
+                    nestedTxShutdown = built.shutdown
+                    nestedTxConn = new DBConnection(new CaptureInterceptor(built.runner), spec.compatibilityVersion)
+                }
+            },
+            onReseed: reseedAgainstNativePostgresHandle,
+            async onDown() {
+                if (nestedTxShutdown) {
+                    await nestedTxShutdown()
+                    nestedTxShutdown = null
+                }
+                nestedTxConn = null
+                workerUri = null
+                await containers.getFor(image).release()
+            },
+            buildConnection(interceptor, compatibilityVersion) {
+                return new DBConnection(interceptor, compatibilityVersion)
+            },
+        }),
+        () => nestedTxConn,
+    )
 }
 
 // ---- PgLite (in-process) test context -----------------------------------
@@ -538,10 +517,7 @@ async function getOrCreatePglite(): Promise<import('@electric-sql/pglite').PGlit
 
 async function applyPgliteSchemaAndSeed(db: import('@electric-sql/pglite').PGlite): Promise<void> {
     if (pgliteSharedSchemaSql === null || pgliteSharedSeedSql === null) {
-        [pgliteSharedSchemaSql, pgliteSharedSeedSql] = await Promise.all([
-            readFile(SCHEMA_PATH, 'utf8'),
-            readFile(SEED_PATH, 'utf8'),
-        ])
+        ;[pgliteSharedSchemaSql, pgliteSharedSeedSql] = await Promise.all([readFile(SCHEMA_PATH, 'utf8'), readFile(SEED_PATH, 'utf8')])
     }
     await db.exec(pgliteSharedSchemaSql)
     await db.exec(pgliteSharedSeedSql)
@@ -560,42 +536,44 @@ export function createPgLiteTestContext(spec: PgLiteTestSpec): PostgresTestConte
     // with `allowNestedTransactions`. The db is shared (no shutdown).
     let nestedTxConn: DBConnection | null = null
 
-    return decoratePostgresContext(createTestContext<DBConnection>({
-        label: spec.label,
-        canonicalForDocs: spec.canonicalForDocs,
-        compatibilityVersion: spec.compatibilityVersion,
-        database: 'postgreSql',
-        realDbEnabled,
-        timeoutMs: 30_000,
-        mockQueryRunner: 'PgLiteQueryRunner',
-        async createRealRunner() {
-            const { PgLiteQueryRunner } = await import('#ts-sql-query/postgresql/pglite')
-            const db = await getOrCreatePglite()
-            await applyPgliteSchemaAndSeed(db)
-            return {
-                runner: new PgLiteQueryRunner(db),
-                // Don't close the db — the shared instance survives
-                // until the worker process exits (see comment on
-                // pgliteSharedDb).
-                shutdown: async () => { /* shared instance, intentional no-op */ },
-            }
-        },
-        async onUp() {
-            const { PgLiteQueryRunner } = await import('#ts-sql-query/postgresql/pglite')
-            const db = await getOrCreatePglite()
-            nestedTxConn = new DBConnection(
-                new CaptureInterceptor(new PgLiteQueryRunner(db, { allowNestedTransactions: true })),
-                spec.compatibilityVersion,
-            )
-        },
-        async onDown() {
-            nestedTxConn = null
-        },
-        onReseed: reseedAgainstNativePostgresHandle,
-        buildConnection(interceptor, compatibilityVersion) {
-            return new DBConnection(interceptor, compatibilityVersion)
-        },
-    }), () => nestedTxConn)
+    return decoratePostgresContext(
+        createTestContext<DBConnection>({
+            label: spec.label,
+            canonicalForDocs: spec.canonicalForDocs,
+            compatibilityVersion: spec.compatibilityVersion,
+            database: 'postgreSql',
+            realDbEnabled,
+            timeoutMs: 30_000,
+            mockQueryRunner: 'PgLiteQueryRunner',
+            async createRealRunner() {
+                const { PgLiteQueryRunner } = await import('#ts-sql-query/postgresql/pglite')
+                const db = await getOrCreatePglite()
+                await applyPgliteSchemaAndSeed(db)
+                return {
+                    runner: new PgLiteQueryRunner(db),
+                    // Don't close the db — the shared instance survives
+                    // until the worker process exits (see comment on
+                    // pgliteSharedDb).
+                    shutdown: async () => {
+                        /* shared instance, intentional no-op */
+                    },
+                }
+            },
+            async onUp() {
+                const { PgLiteQueryRunner } = await import('#ts-sql-query/postgresql/pglite')
+                const db = await getOrCreatePglite()
+                nestedTxConn = new DBConnection(new CaptureInterceptor(new PgLiteQueryRunner(db, { allowNestedTransactions: true })), spec.compatibilityVersion)
+            },
+            async onDown() {
+                nestedTxConn = null
+            },
+            onReseed: reseedAgainstNativePostgresHandle,
+            buildConnection(interceptor, compatibilityVersion) {
+                return new DBConnection(interceptor, compatibilityVersion)
+            },
+        }),
+        () => nestedTxConn,
+    )
 }
 
 // ---- bun:sql for postgres (docker-backed, bun-only) ---------------------
@@ -617,29 +595,32 @@ export function createBunSqlPostgresTestContext(spec: PgTestSpec): PostgresTestC
     let workerUri: string | null = null
     const buildRunner = memoizeSharedRunner(spec.createRealRunner)
 
-    return decoratePostgresContext(createTestContext<DBConnection>({
-        label: spec.label,
-        canonicalForDocs: spec.canonicalForDocs,
-        compatibilityVersion: spec.compatibilityVersion,
-        database: 'postgreSql',
-        realDbEnabled,
-        mockQueryRunner: 'BunSqlPostgresQueryRunner',
-        async createRealRunner() {
-            const container = await containers.getFor(image).acquire()
-            workerUri = await bootstrapWorkerDbSchemaAndSeed(container.getConnectionUri())
-            return await buildRunner(workerUri)
-        },
-        onReseed: reseedAgainstNativePostgresHandle,
-        async onDown() {
-            workerUri = null
-            await containers.getFor(image).release()
-        },
-        buildConnection(interceptor, compatibilityVersion) {
-            return new DBConnection(interceptor, compatibilityVersion)
-        },
-        // bun:sql's runner does not support allowNestedTransactions — the
-        // nesting-works test is NOT-APPLICABLE on this connector (commented out).
-    }), () => null)
+    return decoratePostgresContext(
+        createTestContext<DBConnection>({
+            label: spec.label,
+            canonicalForDocs: spec.canonicalForDocs,
+            compatibilityVersion: spec.compatibilityVersion,
+            database: 'postgreSql',
+            realDbEnabled,
+            mockQueryRunner: 'BunSqlPostgresQueryRunner',
+            async createRealRunner() {
+                const container = await containers.getFor(image).acquire()
+                workerUri = await bootstrapWorkerDbSchemaAndSeed(container.getConnectionUri())
+                return await buildRunner(workerUri)
+            },
+            onReseed: reseedAgainstNativePostgresHandle,
+            async onDown() {
+                workerUri = null
+                await containers.getFor(image).release()
+            },
+            buildConnection(interceptor, compatibilityVersion) {
+                return new DBConnection(interceptor, compatibilityVersion)
+            },
+            // bun:sql's runner does not support allowNestedTransactions — the
+            // nesting-works test is NOT-APPLICABLE on this connector (commented out).
+        }),
+        () => null,
+    )
 }
 
 // ---- Direct query-runner tests (test/runners/) --------------------------
@@ -648,7 +629,10 @@ export function createBunSqlPostgresTestContext(spec: PgTestSpec): PostgresTestC
 // connect their own driver to: the newest image, with the worker database
 // bootstrapped exactly as the cells get it. With a `failure`, the parameters
 // of a connection that fails that way (nothing is held: release() is a no-op).
-export async function acquireRunnerTestDatabase(failure?: RunnerConnectionFailure, version: string = 'newest'): Promise<{ uri: string, release(): Promise<void> }> {
+export async function acquireRunnerTestDatabase(
+    failure?: RunnerConnectionFailure,
+    version: string = 'newest',
+): Promise<{ uri: string; release(): Promise<void> }> {
     const image = version === 'newest' ? newestImage(DATABASE) : closestImage(DATABASE, version)
     const container = await containers.getFor(image).acquire()
     const uri = await bootstrapWorkerDbSchemaAndSeed(container.getConnectionUri())

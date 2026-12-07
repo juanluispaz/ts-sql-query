@@ -30,13 +30,15 @@ import { ctx } from './setup.js'
 // required (inner-join) side and as a nested inline-query-value source.
 class VProjectCode extends Values<DBConnection, 'projectCode'> {
     projectId = this.column('int')
-    code      = this.column('string')
+    code = this.column('string')
 }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('inner-join-view-keeps-columns-required', async () => {
         // INNER join a base table to a VIEW. Inner join keeps the view's
@@ -49,17 +51,21 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
 
-        const rows = await ctx.conn.selectFrom(tProject)
-            .innerJoin(vReleaseOverview).on(vReleaseOverview.projectId.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .innerJoin(vReleaseOverview)
+            .on(vReleaseOverview.projectId.equals(tProject.id))
             .where(tProject.id.equals(1))
             .select({
                 projectName: tProject.name,
-                version:     vReleaseOverview.version,
+                version: vReleaseOverview.version,
             })
             .orderBy('version')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.name as "projectName", release_overview.version as version from project inner join release_overview on release_overview.project_id = project.id where project.id = $1 order by version"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.name as "projectName", release_overview.version as version from project inner join release_overview on release_overview.project_id = project.id where project.id = $1 order by version"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -76,12 +82,12 @@ describe(ctx.label, () => {
         // inner join yields exactly that one project.
         const expected = [{ name: 'Marketing site', code: 'MKTG' }]
         ctx.mockNext(expected)
-        const codes = Values.create(VProjectCode, 'projectCode', [
-            { projectId: 1, code: 'MKTG' },
-        ])
+        const codes = Values.create(VProjectCode, 'projectCode', [{ projectId: 1, code: 'MKTG' }])
 
-        const rows = await ctx.conn.selectFrom(tProject)
-            .innerJoin(codes).on(codes.projectId.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .innerJoin(codes)
+            .on(codes.projectId.equals(tProject.id))
             .select({
                 name: tProject.name,
                 code: codes.code,
@@ -89,7 +95,9 @@ describe(ctx.label, () => {
             .orderBy('name')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectCode(projectId, code) as (values ($1::int4, $2::text)) select project.name as name, projectCode.code as code from project inner join projectCode on projectCode.projectId = project.id order by name"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectCode(projectId, code) as (values ($1::int4, $2::text)) select project.name as name, projectCode.code as code from project inner join projectCode on projectCode.projectId = project.id order by name"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -109,20 +117,15 @@ describe(ctx.label, () => {
         // single code row, so the inline value is 'MKTG'.
         const expected = [{ pickedCode: 'MKTG' }]
         ctx.mockNext(expected)
-        const codes = Values.create(VProjectCode, 'projectCode', [
-            { projectId: 1, code: 'MKTG' },
-        ])
+        const codes = Values.create(VProjectCode, 'projectCode', [{ projectId: 1, code: 'MKTG' }])
 
-        const pickedCode = ctx.conn.selectFrom(codes)
-            .where(codes.projectId.equals(1))
-            .selectOneColumn(codes.code)
-            .forUseAsInlineQueryValue()
+        const pickedCode = ctx.conn.selectFrom(codes).where(codes.projectId.equals(1)).selectOneColumn(codes.code).forUseAsInlineQueryValue()
 
-        const rows = await ctx.conn.selectFromNoTable()
-            .select({ pickedCode })
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFromNoTable().select({ pickedCode }).executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectCode(projectId, code) as (values ($1::int4, $2::text)) select (select code as result from projectCode where projectId = $3) as "pickedCode""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectCode(projectId, code) as (values ($1::int4, $2::text)) select (select code as result from projectCode where projectId = $3) as "pickedCode""`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -143,14 +146,13 @@ describe(ctx.label, () => {
         const expected = [{ firstVersion: '1.2.0' }]
         ctx.mockNext(expected)
 
-        const firstVersion = ctx.conn.selectFrom(vReleaseOverview)
+        const firstVersion = ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .selectOneColumn(vReleaseOverview.version)
             .forUseAsInlineQueryValue()
 
-        const rows = await ctx.conn.selectFromNoTable()
-            .select({ firstVersion })
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFromNoTable().select({ firstVersion }).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select (select version as result from release_overview where id = $1) as "firstVersion""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -170,25 +172,27 @@ describe(ctx.label, () => {
         // The single code row survives, so the projected row is that code.
         const expected = [{ code: 'MKTG', projectId: 1 }]
         ctx.mockNext(expected)
-        const codes = Values.create(VProjectCode, 'projectCode', [
-            { projectId: 1, code: 'MKTG' },
-        ])
+        const codes = Values.create(VProjectCode, 'projectCode', [{ projectId: 1, code: 'MKTG' }])
 
-        const sub = ctx.conn.selectFrom(codes)
+        const sub = ctx.conn
+            .selectFrom(codes)
             .select({
-                code:      codes.code,
+                code: codes.code,
                 projectId: codes.projectId,
             })
             .forUseInQueryAs('sub')
 
-        const rows = await ctx.conn.selectFrom(sub)
+        const rows = await ctx.conn
+            .selectFrom(sub)
             .select({
-                code:      sub.code,
+                code: sub.code,
                 projectId: sub.projectId,
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectCode(projectId, code) as (values ($1::int4, $2::text)), sub as (select code as code, projectId as projectId from projectCode) select code as code, projectId as "projectId" from sub"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectCode(projectId, code) as (values ($1::int4, $2::text)), sub as (select code as code, projectId as projectId from projectCode) select code as code, projectId as "projectId" from sub"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -211,23 +215,27 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
 
-        const sub = ctx.conn.selectFrom(vReleaseOverview)
+        const sub = ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.projectId.equals(1))
             .select({
                 projectName: vReleaseOverview.projectName,
-                version:     vReleaseOverview.version,
+                version: vReleaseOverview.version,
             })
             .forUseInQueryAs('sub')
 
-        const rows = await ctx.conn.selectFrom(sub)
+        const rows = await ctx.conn
+            .selectFrom(sub)
             .select({
                 projectName: sub.projectName,
-                version:     sub.version,
+                version: sub.version,
             })
             .orderBy('version')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with sub as (select project_name as projectName, version as version from release_overview where project_id = $1) select projectName as "projectName", version as version from sub order by version"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with sub as (select project_name as projectName, version as version from release_overview where project_id = $1) select projectName as "projectName", version as version from sub order by version"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -246,7 +254,8 @@ describe(ctx.label, () => {
         const expected = [{ x: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)) }]
         ctx.mockNext(expected)
 
-        const rows = await ctx.conn.selectFrom(vReleaseOverview)
+        const rows = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ x: vReleaseOverview.publishStampPlain })
             .executeSelectMany()
@@ -269,7 +278,8 @@ describe(ctx.label, () => {
         const expected = [{ x: new Date(Date.UTC(2024, 0, 16, 9, 0, 0)) }]
         ctx.mockNext(expected)
 
-        const rows = await ctx.conn.selectFrom(vReleaseOverview)
+        const rows = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({ x: vReleaseOverview.publishStamp })
             .executeSelectMany()
@@ -299,15 +309,16 @@ describe(ctx.label, () => {
             { projectId: 2, code: 'TOOLS' },
         ])
 
-        const rows = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.in(
-                ctx.conn.selectFrom(codes).selectOneColumn(codes.projectId)
-            ))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .where(tProject.id.in(ctx.conn.selectFrom(codes).selectOneColumn(codes.projectId)))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectCode(projectId, code) as (values ($1::int4, $2::text), ($3::int4, $4::text)) select id as id, name as name from project where id in (select projectId as result from projectCode) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectCode(projectId, code) as (values ($1::int4, $2::text), ($3::int4, $4::text)) select id as id, name as name from project where id in (select projectId as result from projectCode) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -335,17 +346,16 @@ describe(ctx.label, () => {
             { projectId: 2, code: 'TOOLS' },
         ])
 
-        const rows = await ctx.conn.selectFrom(tProject)
-            .where(ctx.conn.exists(
-                ctx.conn.subSelectUsing(tProject).from(codes)
-                    .where(codes.projectId.equals(tProject.id))
-                    .selectOneColumn(codes.projectId)
-            ))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .where(ctx.conn.exists(ctx.conn.subSelectUsing(tProject).from(codes).where(codes.projectId.equals(tProject.id)).selectOneColumn(codes.projectId)))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectCode(projectId, code) as (values ($1::int4, $2::text), ($3::int4, $4::text)) select id as id, name as name from project where exists(select projectId as result from projectCode where projectId = project.id) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectCode(projectId, code) as (values ($1::int4, $2::text), ($3::int4, $4::text)) select id as id, name as name from project where exists(select projectId as result from projectCode where projectId = project.id) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

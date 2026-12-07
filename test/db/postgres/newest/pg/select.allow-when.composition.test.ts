@@ -46,7 +46,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('subquery-as-value-allow-when-true-passes', async () => {
         // Subquery used as the RHS of `IN(...)` — the inner SELECT
@@ -58,11 +60,9 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
-            .where(tIssue.projectId.in(
-                connection.selectFrom(tProject)
-                    .selectOneColumn(tProject.id.allowWhen(true, 'project-id gated')),
-            ))
+        const query = connection
+            .selectFrom(tIssue)
+            .where(tIssue.projectId.in(connection.selectFrom(tProject).selectOneColumn(tProject.id.allowWhen(true, 'project-id gated'))))
             .select({ id: tIssue.id })
             .orderBy('id')
 
@@ -82,11 +82,9 @@ describe(ctx.label, () => {
         // the select used as a value and the outer select before
         // any SQL is dispatched.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
-            .where(tIssue.projectId.in(
-                connection.selectFrom(tProject)
-                    .selectOneColumn(tProject.id.allowWhen(false, 'subquery-as-value gate blocks')),
-            ))
+        const query = connection
+            .selectFrom(tIssue)
+            .where(tIssue.projectId.in(connection.selectFrom(tProject).selectOneColumn(tProject.id.allowWhen(false, 'subquery-as-value gate blocks'))))
             .select({ id: tIssue.id })
 
         expect(isQueryAllowed(query)).toBe(false)
@@ -107,13 +105,17 @@ describe(ctx.label, () => {
         // correlated body; its SQL is written during the outer
         // the select's walk over the WHERE expression.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
-            .where(connection.exists(
-                connection.subSelectUsing(tIssue)
-                    .from(tProject)
-                    .where(tProject.id.equals(tIssue.projectId))
-                    .selectOneColumn(tProject.id.allowWhen(false, 'correlated subquery gate blocks')),
-            ))
+        const query = connection
+            .selectFrom(tIssue)
+            .where(
+                connection.exists(
+                    connection
+                        .subSelectUsing(tIssue)
+                        .from(tProject)
+                        .where(tProject.id.equals(tIssue.projectId))
+                        .selectOneColumn(tProject.id.allowWhen(false, 'correlated subquery gate blocks')),
+                ),
+            )
             .select({ id: tIssue.id })
 
         expect(isQueryAllowed(query)).toBe(false)
@@ -137,13 +139,12 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const openIssues = connection.selectFrom(tIssue)
+        const openIssues = connection
+            .selectFrom(tIssue)
             .select({ id: tIssue.id.allowWhen(true, 'cte gate') })
             .forUseInQueryAs('open_issues')
 
-        const query = connection.selectFrom(openIssues)
-            .select({ id: openIssues.id })
-            .orderBy('id')
+        const query = connection.selectFrom(openIssues).select({ id: openIssues.id }).orderBy('id')
 
         expect(isQueryAllowed(query)).toBe(true)
 
@@ -161,12 +162,12 @@ describe(ctx.label, () => {
         // outer query.
         const connection = ctx.conn
 
-        const openIssues = connection.selectFrom(tIssue)
+        const openIssues = connection
+            .selectFrom(tIssue)
             .select({ id: tIssue.id.allowWhen(false, 'cte body gate blocks') })
             .forUseInQueryAs('open_issues')
 
-        const query = connection.selectFrom(openIssues)
-            .select({ id: openIssues.id })
+        const query = connection.selectFrom(openIssues).select({ id: openIssues.id })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -188,8 +189,10 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tIssue)
-            .innerJoin(tProject).on(tProject.id.equals(tIssue.projectId).allowWhen(true, 'join gate'))
+        const query = connection
+            .selectFrom(tIssue)
+            .innerJoin(tProject)
+            .on(tProject.id.equals(tIssue.projectId).allowWhen(true, 'join gate'))
             .select({ id: tIssue.id })
             .orderBy('id')
 
@@ -207,8 +210,10 @@ describe(ctx.label, () => {
         // Closed gate on the join's ON expression. The build throws
         // when the SqlBuilder renders the FROM/JOIN section.
         const connection = ctx.conn
-        const query = connection.selectFrom(tIssue)
-            .innerJoin(tProject).on(tProject.id.equals(tIssue.projectId).allowWhen(false, 'join-on gate blocks'))
+        const query = connection
+            .selectFrom(tIssue)
+            .innerJoin(tProject)
+            .on(tProject.id.equals(tIssue.projectId).allowWhen(false, 'join-on gate blocks'))
             .select({ id: tIssue.id })
 
         expect(isQueryAllowed(query)).toBe(false)
@@ -229,7 +234,8 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
             .groupBy('id')
             .having(connection.count(tProject.id).greaterThan(0).allowWhen(true, 'having gate'))
@@ -253,7 +259,8 @@ describe(ctx.label, () => {
         // Closed gate on HAVING; throw fires when the HAVING expression
         // is appended during render.
         const connection = ctx.conn
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
             .groupBy('id')
             .having(connection.count(tProject.id).greaterThan(0).allowWhen(false, 'having gate blocks'))
@@ -274,7 +281,8 @@ describe(ctx.label, () => {
         // GROUP BY entry is itself a value source. A gated column there
         // throws when the GROUP BY clause is rendered.
         const connection = ctx.conn
-        const query = connection.selectFrom(tProject)
+        const query = connection
+            .selectFrom(tProject)
             .groupBy(tProject.organizationId.allowWhen(false, 'group-by gate blocks'))
             .select({ orgId: tProject.organizationId })
 
@@ -295,9 +303,7 @@ describe(ctx.label, () => {
         // throws on render. (The string-name overload sidesteps the
         // gate because it never sees the value source.)
         const connection = ctx.conn
-        const query = connection.selectFrom(tProject)
-            .select({ id: tProject.id })
-            .orderBy(tProject.organizationId.allowWhen(false, 'order-by gate blocks'))
+        const query = connection.selectFrom(tProject).select({ id: tProject.id }).orderBy(tProject.organizationId.allowWhen(false, 'order-by gate blocks'))
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -323,10 +329,11 @@ describe(ctx.label, () => {
         const isAdmin = false // imagine: req.user.role !== 'admin'
 
         const availableFields = {
-            id:    tProject.id,
+            id: tProject.id,
             // The 'sensitiveCount' projection is gated; when the caller
             // is not admin and asks for it, the build refuses.
-            sensitiveCount: connection.subSelectUsing(tProject)
+            sensitiveCount: connection
+                .subSelectUsing(tProject)
                 .from(tIssue)
                 .where(tIssue.projectId.equals(tProject.id))
                 .selectOneColumn(connection.count(tIssue.id).allowWhen(isAdmin, 'admin-only metric'))
@@ -334,13 +341,12 @@ describe(ctx.label, () => {
         }
 
         const fieldsToPick = {
-            id:             true,
+            id: true,
             sensitiveCount: true, // attacker / misbehaving caller picks the gated column
         }
         const pickedFields = dynamicPick(availableFields, fieldsToPick, ['id'])
 
-        const query = connection.selectFrom(tProject)
-            .select(pickedFields)
+        const query = connection.selectFrom(tProject).select(pickedFields)
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -366,8 +372,9 @@ describe(ctx.label, () => {
         const isAdmin = false
 
         const availableFields = {
-            id:    tProject.id,
-            sensitiveCount: connection.subSelectUsing(tProject)
+            id: tProject.id,
+            sensitiveCount: connection
+                .subSelectUsing(tProject)
                 .from(tIssue)
                 .where(tIssue.projectId.equals(tProject.id))
                 .selectOneColumn(connection.count(tIssue.id).allowWhen(isAdmin, 'admin-only metric'))
@@ -377,9 +384,7 @@ describe(ctx.label, () => {
         const fieldsToPick = { id: true } // caller did not request sensitiveCount
         const pickedFields = dynamicPick(availableFields, fieldsToPick, ['id'])
 
-        const query = connection.selectFrom(tProject)
-            .select(pickedFields)
-            .orderBy('id')
+        const query = connection.selectFrom(tProject).select(pickedFields).orderBy('id')
 
         expect(isQueryAllowed(query)).toBe(true)
 
@@ -396,13 +401,12 @@ describe(ctx.label, () => {
         // The subquery cannot run on its own, so only the walker is asserted:
         // it visits the `subSelectUsing` CTE.
         const connection = ctx.conn
-        const visibleProjects = connection.selectFrom(tProject)
+        const visibleProjects = connection
+            .selectFrom(tProject)
             .select({ id: tProject.id.allowWhen(false, 'visible-projects gate blocks') })
             .forUseInQueryAs('visible_projects')
 
-        const query = connection.subSelectUsing(visibleProjects).from(tIssue)
-            .where(tIssue.projectId.equals(visibleProjects.id))
-            .selectOneColumn(tIssue.title)
+        const query = connection.subSelectUsing(visibleProjects).from(tIssue).where(tIssue.projectId.equals(visibleProjects.id)).selectOneColumn(tIssue.title)
 
         expect(isQueryAllowed(query)).toBe(false)
     })
@@ -411,12 +415,15 @@ describe(ctx.label, () => {
         // The CTE is JOINED rather than selected from: the walker visits the
         // join's table, and rendering the CTE body throws.
         const connection = ctx.conn
-        const visibleProjects = connection.selectFrom(tProject)
+        const visibleProjects = connection
+            .selectFrom(tProject)
             .select({ organizationId: tProject.organizationId.allowWhen(false, 'joined cte gate blocks') })
             .forUseInQueryAs('visible_projects')
 
-        const query = connection.selectFrom(tOrganization)
-            .join(visibleProjects).on(visibleProjects.organizationId.equals(tOrganization.id))
+        const query = connection
+            .selectFrom(tOrganization)
+            .join(visibleProjects)
+            .on(visibleProjects.organizationId.equals(tOrganization.id))
             .select({ id: tOrganization.id })
 
         expect(isQueryAllowed(query)).toBe(false)
@@ -435,9 +442,7 @@ describe(ctx.label, () => {
         // A join never given an `on` carries no condition for the walker to
         // visit; the query is reported as allowed.
         const connection = ctx.conn
-        const query = connection.selectFrom(tOrganization)
-            .join(tAppUser)
-            .select({ organizationId: tOrganization.id, userId: tAppUser.id })
+        const query = connection.selectFrom(tOrganization).join(tAppUser).select({ organizationId: tOrganization.id, userId: tAppUser.id })
 
         expect(isQueryAllowed(query)).toBe(true)
     })

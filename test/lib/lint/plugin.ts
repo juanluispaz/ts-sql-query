@@ -69,7 +69,7 @@ interface Scope {
 interface RuleContext {
     readonly filename: string
     readonly options: readonly unknown[]
-    readonly sourceCode: { getScope(node: Node): Scope }
+    readonly sourceCode: { getScope(node: Node): Scope; getText(node: Node): string }
     report(diagnostic: { node: Node; message: string }): void
 }
 
@@ -1063,6 +1063,59 @@ const noObjectCreate: Rule = {
     },
 }
 
+// as any
+
+interface AllowedCast {
+    readonly file: string
+    readonly expression: string
+    readonly reason: string
+}
+
+const noAsAny: Rule = {
+    meta: {
+        type: 'problem',
+        docs: { description: 'No `as any`: a cast to any only with its reason, in the allow list of the rule' },
+        schema: [
+            {
+                type: 'object',
+                properties: {
+                    allow: {
+                        type: 'array',
+                        items: {
+                            type: 'object',
+                            properties: { file: { type: 'string' }, expression: { type: 'string' }, reason: { type: 'string' } },
+                            required: ['file', 'expression', 'reason'],
+                            additionalProperties: false,
+                        },
+                    },
+                },
+                additionalProperties: false,
+            },
+        ],
+    },
+    create(context) {
+        const allowed = (context.options[0] as { allow?: readonly AllowedCast[] } | undefined)?.allow ?? []
+        const filename = normalizedPath(context.filename)
+        const check = (node: Node): void => {
+            if (node.typeAnnotation?.type !== 'TSAnyKeyword') {
+                return
+            }
+            const expression = context.sourceCode.getText(node.expression as Node).replace(/\s+/g, ' ')
+            for (let i = 0, length = allowed.length; i < length; i++) {
+                if (filename.endsWith(allowed[i]!.file) && allowed[i]!.expression === expression) {
+                    return
+                }
+            }
+            context.report({
+                node,
+                message:
+                    '`as any` turns the compiler off for this value and for everything computed from it. Give the value its type, or cast to the type it really has (`as unknown as T` only when T is what it is at run time); a cast to any that stays goes in the `allow` list of this rule in .oxlintrc.json, with the file, the expression cast and its reason (CLAUDE.md, "Lint").',
+            })
+        }
+        return { TSAsExpression: check, TSTypeAssertion: check }
+    },
+}
+
 // The tests: what the rules of the vitest plugin of oxlint would check, if they saw a `test` or an `expect` imported
 // from another module than vitest (the tests import them from test/lib/testRunner.ts)
 
@@ -1562,6 +1615,7 @@ const plugin = {
         'marks-in-vocabulary': marksInVocabulary,
         'one-spelling': oneSpelling,
         'no-object-create': noObjectCreate,
+        'no-as-any': noAsAny,
     },
 }
 

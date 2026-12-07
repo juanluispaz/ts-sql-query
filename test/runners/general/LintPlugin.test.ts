@@ -595,3 +595,36 @@ run('no-object-create', {
         { code: `const empty = Object.create({})`, errors: 1 },
     ],
 })
+
+run('no-as-any', {
+    valid: [
+        `const x = value as unknown as Row`,
+        `const x = value as string`,
+        `function f(a: any) { return a }`,
+        {
+            code: `const copy = this.forUseInLeftJoinAs('') as any`,
+            filename: 'src/tables/Table.ts',
+            options: [{ allow: [{ file: 'src/tables/Table.ts', expression: "this.forUseInLeftJoinAs('')", reason: 'r' }] }],
+        },
+        {
+            code: `const copy = this.forUseInLeftJoinAs(\n    '',\n) as any`,
+            filename: 'src/tables/View.ts',
+            options: [{ allow: [{ file: 'src/tables/View.ts', expression: "this.forUseInLeftJoinAs( '', )", reason: 'r' }] }],
+        },
+    ],
+    invalid: [
+        { code: `const x = value as any`, errors: 1 },
+        { code: `const x = <any>value`, errors: 1 },
+        { code: `f(a as any, b as any)`, errors: 2 },
+        {
+            code: `const copy = this.forUseInLeftJoinAs('x') as any`,
+            filename: 'src/tables/Values.ts',
+            options: [{ allow: [{ file: 'src/tables/Values.ts', expression: "this.forUseInLeftJoinAs('')", reason: 'r' }] }],
+        },
+        {
+            code: `const copy = this.forUseInLeftJoinAs('') as any`,
+            filename: 'src/tables/Other.ts',
+            options: [{ allow: [{ file: 'src/tables/Values.ts', expression: "this.forUseInLeftJoinAs('')", reason: 'r' }] }],
+        },
+    ],
+})

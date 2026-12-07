@@ -6,7 +6,10 @@
 
 # write_cell_slice_config <cfg> <db> [<include>…]: a slice of the cells of one
 # database: the shared infrastructure, that database's runners.ts,
-# types.negative and domain, the given cell includes, and src.
+# types.negative and domain, the given cell includes, and src. Without
+# src/undistributed/statementConformance.ts, which no test imports: `bun run
+# validate` checks it with src, and in every slice it would cost the compiler
+# its comparisons again.
 write_cell_slice_config() {
     local cfg="$1" db="$2" includes="" path
     shift 2
@@ -25,7 +28,8 @@ write_cell_slice_config() {
         "db/$db/types.negative/**/*.ts",
         "db/$db/domain/**/*.ts",
 $includes        "../src/**/*.ts"
-    ]
+    ],
+    "exclude": ["../src/undistributed/statementConformance.ts"]
 }
 EOF
 }

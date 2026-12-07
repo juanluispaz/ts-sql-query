@@ -1,5 +1,5 @@
-import type { AnyType, ValueSourceLike, ValueSource, ValueTypeOf } from './base.js'
-import type { OptionalType, OptionalTypeOfValue, OptionalValueType } from './valueSource.js'
+import type { AnyType, ValueSourceLike, ValueSource, ValueSourceOfType, ValueTypeOf } from './base.js'
+import type { CombinedOptionality, CombinedOptionalityOfUnion, OptionalType, OptionalTypeOfValue, OptionalValueType } from './valueSource.js'
 import type { DataTypeClass } from './dataTypeClass.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { NSource } from '../vocabulary/sourceName.js'
@@ -41,32 +41,36 @@ export type TypeOfArgument<ARG> = ARG extends Argument<infer TYPE, infer OPTIONA
 export type MapArgumentToValueSource<SOURCE extends NSource, ARG> =
     ARG extends Argument<infer TYPE, infer OPTIONAL_TYPE, any> ? ValueSource<SOURCE, TYPE, OPTIONAL_TYPE> : never
 
-/** What an argument accepts as a value source */
-type MapArgumentToValueSourceLike<SOURCE extends NSource, ARG> =
-    ARG extends Argument<infer TYPE, infer OPTIONAL_TYPE, any> ? ValueSourceLike<SOURCE, TYPE, OPTIONAL_TYPE> : never
+/**
+ * The optionalities of the value source a required argument takes: any but optional, as an operand of an operation of
+ * the library (a required column of a left join, a value required in an optional object)
+ */
+export type RequiredArgumentOptionalType = 'required' | 'requiredInOptionalObject' | 'originallyRequired'
 
-/** What an optional argument accepts as a value source: one of any optionality */
-type MapArgumentToValueSourceLikeAsAnyOptionalType<SOURCE extends NSource, ARG> =
-    ARG extends Argument<infer TYPE, any, any> ? ValueSourceLike<SOURCE, TYPE, any> : never
-
-/** What the function of a fragment takes for an argument as a value source; an argument that takes only a value, none */
-export type ArgForFn<SOURCE extends NSource, ARG> =
-    ARG extends Argument<any, infer OPTIONAL_TYPE, infer MODE>
+/**
+ * What the function of a fragment takes for an argument as a value source: of the optionality given for a required
+ * argument, of any optionality for an optional one; an argument that takes only a value, none
+ */
+export type ArgForFn<SOURCE extends NSource, ARG, OPTIONAL_TYPE extends RequiredArgumentOptionalType = RequiredArgumentOptionalType> =
+    ARG extends Argument<infer TYPE, infer ARG_OPTIONAL_TYPE, infer MODE>
         ? MODE extends 'value'
             ? never
-            : 'required' extends OPTIONAL_TYPE
-              ? MapArgumentToValueSourceLike<SOURCE, ARG>
-              : MapArgumentToValueSourceLikeAsAnyOptionalType<SOURCE, ARG>
+            : 'required' extends ARG_OPTIONAL_TYPE
+              ? ValueSourceLike<SOURCE, TYPE, OPTIONAL_TYPE>
+              : ValueSourceLike<SOURCE, TYPE, any>
         : never
 
 /** What the function of a fragment takes for an argument as a value source, of any source */
-export type ArgBaseTypeForFn<ARG> =
-    ARG extends Argument<any, infer OPTIONAL_TYPE, infer MODE>
-        ? MODE extends 'value'
-            ? never
-            : 'required' extends OPTIONAL_TYPE
-              ? MapArgumentToValueSourceLike<any, ARG>
-              : MapArgumentToValueSourceLikeAsAnyOptionalType<any, ARG>
+export type ArgBaseTypeForFn<ARG> = ArgForFn<any, ARG>
+
+/**
+ * The value source a call of the function of a fragment gives: the data type of the fragment, and its optionality
+ * combined with the one of the value sources given to its required arguments, as an operation of the library combines
+ * the optionality of its operands
+ */
+export type ResultOfFragmentCall<SOURCE extends NSource, RESULT, ARGUMENTS_OPTIONAL_TYPE extends OptionalType> =
+    RESULT extends ValueSourceOfType<any, infer TYPE, infer OPTIONAL_TYPE>
+        ? ValueSource<SOURCE, TYPE, CombinedOptionality<OPTIONAL_TYPE, CombinedOptionalityOfUnion<ARGUMENTS_OPTIONAL_TYPE>>>
         : never
 
 /** An argument that takes only a value is required inside the fragment of an if-value builder: it is there only with a value */

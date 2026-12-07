@@ -40,18 +40,22 @@ export class FragmentFunctionBuilder {
 
     as(implementation: (...vs: AnyValueSource[]) => AnyValueSource): (...args: any[]) => AnyValueSource {
         return (...args: any[]): AnyValueSource => {
+            let requiredArgumentsOptionalType: OptionalType = 'required'
             const newArgs: AnyValueSource[] = []
             for (let i = 0, length = args.length; i < length; i++) {
                 const arg = args[i]
+                const definition = this.definitions[i]!
                 if (isValueSource(arg)) {
+                    if (definition.optionalType === 'required') {
+                        requiredArgumentsOptionalType = mergeOptional(requiredArgumentsOptionalType, asNodeValueSource(arg)[impl].optionalType)
+                    }
                     newArgs.push(arg)
                 } else {
-                    const definition = this.definitions[i]!
                     const newArg = newSqlOperationConstValueSource(arg, adaptedTypeClassOf(definition.typeClass, definition.adapter), definition.optionalType)
                     newArgs.push(newArg)
                 }
             }
-            const result = implementation(...newArgs)
+            const result = withRequiredArgumentsOptionalType(implementation(...newArgs), requiredArgumentsOptionalType)
             return this.isAggregate ? asAggregate(result) : result
         }
     }
@@ -70,14 +74,18 @@ export class FragmentFunctionBuilderIfValue {
 
     as(implementation: (...vs: AnyValueSource[]) => AnyValueSource): (...args: any[]) => AnyValueSource {
         return (...args: any[]): AnyValueSource => {
+            let requiredArgumentsOptionalType: OptionalType = 'required'
             const newArgs: AnyValueSource[] = []
             let noValue = false
             for (let i = 0, length = args.length; i < length; i++) {
                 const arg = args[i]
+                const definition = this.definitions[i]!
                 if (isValueSource(arg)) {
+                    if (definition.optionalType === 'required') {
+                        requiredArgumentsOptionalType = mergeOptional(requiredArgumentsOptionalType, asNodeValueSource(arg)[impl].optionalType)
+                    }
                     newArgs.push(arg)
                 } else {
-                    const definition = this.definitions[i]!
                     const optional = definition.optionalType !== 'required'
                     const valueMode = definition.mode === 'value'
                     if (optional && valueMode) {
@@ -89,7 +97,7 @@ export class FragmentFunctionBuilderIfValue {
                     newArgs.push(newArg)
                 }
             }
-            const result = implementation(...newArgs)
+            const result = withRequiredArgumentsOptionalType(implementation(...newArgs), requiredArgumentsOptionalType)
             if (noValue) {
                 // The fragment is ignored, but the neutral boolean that takes its place keeps the optional type of the
                 // boolean expression the fragment builds, the same one returned when the value is provided. The
@@ -140,6 +148,14 @@ export class FragmentFunctionBuilderMaybeOptional {
             return this.isAggregate ? asAggregate(resultWithOptionalType) : resultWithOptionalType
         }
     }
+}
+
+// See README.md, "The builders of fragments"
+function withRequiredArgumentsOptionalType(valueSource: AnyValueSource, requiredArgumentsOptionalType: OptionalType): AnyValueSource {
+    if (requiredArgumentsOptionalType === 'required') {
+        return valueSource
+    }
+    return withOptionalType(valueSource, mergeOptional(asNodeValueSource(valueSource)[impl].optionalType, requiredArgumentsOptionalType))
 }
 
 // See README.md, "The other builders"

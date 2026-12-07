@@ -111,6 +111,8 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {
         this.valueArg('int', 'optional'),
         this.arg('int', 'required'),
     ).as((a1, a2, a3, a4, a5) => this.fragmentWithType('int', 'optional').sql`${a1} + ${a2} + ${a3} + ${a4} + ${a5}`)
+    argsRequiredOptional = this.buildFragmentWithArgs(this.arg('int', 'required')).as((a1) => this.fragmentWithType('int', 'optional').sql`${a1}`)
+    ifValueRequiredOptional = this.buildFragmentWithArgsIfValue(this.arg('int', 'required')).as((a1) => this.fragmentWithType('boolean', 'optional').sql`${a1}`)
     argsText1 = this.buildFragmentWithArgs(this.arg('string', 'optional')).as((a1) => this.fragmentWithType('string', 'required').sql`${a1}`)
     ifValueText1 = this.buildFragmentWithArgsIfValue(this.arg('string', 'optional')).as((a1) => this.fragmentWithType('boolean', 'required').sql`${a1}`)
     maybeText1 = this.buildFragmentWithMaybeOptionalArgs(this.arg('string', 'optional')).as((a1) => this.fragmentWithType('string', 'optional').sql`${a1}`)
@@ -1315,6 +1317,66 @@ describe('The calls of a fragment built with arguments', () => {
         expect([r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25].length).toBe(25)
     })
 
+    test('a-required-argument-takes-a-value-source-of-a-left-join-or-required-in-an-optional-object', () => {
+        // A required argument takes a value source of any optionality but optional, as an operand of an operation of the
+        // library: the result combines it with the optionality of the fragment, as the operation does (t1.req.add(lj1.req)
+        // is originallyRequired); an optional argument adds nothing, the fragment says what it gives for a null
+        const reference = t1.req.add(lj1.req)
+        assertType<Exact<typeof reference, ValueSource<S1 | L1, IntType, 'originallyRequired'>>>()
+        const r1 = conn.argsMixed(lj1.req, null, 5, undefined, 1)
+        assertType<Exact<typeof r1, ValueSource<L1, IntType, 'originallyRequired'>>>()
+        const r2 = conn.argsMixed(t1.req.asRequiredInOptionalObject(), null, 5, undefined, 1)
+        assertType<Exact<typeof r2, ValueSource<S1, IntType, 'requiredInOptionalObject'>>>()
+        const r3 = conn.argsMixed(t1.req.asRequiredInOptionalObject(), null, 5, undefined, lj5.req)
+        assertType<Exact<typeof r3, ValueSource<S1 | L5, IntType, 'originallyRequired'>>>()
+        const r4 = conn.argsMixed(t1.req, lj2.req, 5, undefined, t5.req)
+        assertType<Exact<typeof r4, ValueSource<S1 | L2 | S5, IntType, 'required'>>>()
+        const r5 = conn.argsMixed(5, lj2.opt, 5, undefined, lj5.req)
+        assertType<Exact<typeof r5, ValueSource<L2 | L5, IntType, 'originallyRequired'>>>()
+        const r6 = conn.argsMixed(flag ? lj1.req : 5, null, 5, undefined, 1)
+        assertType<Exact<typeof r6, ValueSource<L1, IntType, 'originallyRequired'>>>()
+        const r7 = conn.argsRequiredOptional(lj1.req)
+        assertType<Exact<typeof r7, ValueSource<L1, IntType, 'optional'>>>()
+        const r8 = conn.argsRequiredOptional(t1.req.asRequiredInOptionalObject())
+        assertType<Exact<typeof r8, ValueSource<S1, IntType, 'optional'>>>()
+        const r9 = conn.ifValueMixed(lj1.req, null, 5, undefined, 1)
+        assertType<Exact<typeof r9, IfValueSource<L1, 'originallyRequired'>>>()
+        const r10 = conn.ifValueMixed(t1.req.asRequiredInOptionalObject(), null, 5, undefined, 1)
+        assertType<Exact<typeof r10, IfValueSource<S1, 'requiredInOptionalObject'>>>()
+        const r11 = conn.ifValueMixed(t1.req.asRequiredInOptionalObject(), null, 5, undefined, lj5.req)
+        assertType<Exact<typeof r11, IfValueSource<S1 | L5, 'originallyRequired'>>>()
+        const r12 = conn.ifValueMixed(t1.req, lj2.req, 5, undefined, t5.req)
+        assertType<Exact<typeof r12, IfValueSource<S1 | L2 | S5, 'required'>>>()
+        const r13 = conn.ifValueRequiredOptional(lj1.req)
+        assertType<Exact<typeof r13, IfValueSource<L1, 'optional'>>>()
+        const r14 = conn.maybeMixed(lj1.req, 5, 5, 5, 1)
+        assertType<Exact<typeof r14, ValueSource<L1, IntType, 'originallyRequired'>>>()
+        const r15 = conn.maybeMixed(t1.req.asRequiredInOptionalObject(), 5, 5, 5, 1)
+        assertType<Exact<typeof r15, ValueSource<S1, IntType, 'requiredInOptionalObject'>>>()
+        const r16 = conn.maybeMixed(lj1.req, null, 5, undefined, 1)
+        assertType<Exact<typeof r16, ValueSource<L1, IntType, 'optional'>>>()
+        expect([reference, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16].length).toBe(17)
+    })
+
+    test('a-call-with-a-required-argument-of-a-left-join-gives-what-an-operation-gives', async () => {
+        // In a select, the result of the fragment over a required column of a left join is optional, as t1.req.add(lj2.req)
+        const query = conn
+            .selectFrom(t1)
+            .leftJoin(lj2)
+            .on(lj2.req.equals(t1.req))
+            .select({
+                operation: t1.req.add(lj2.req),
+                fragment: conn.argsMixed(lj2.req, null, 5, undefined, 1),
+                maybe: conn.maybeMixed(lj2.req, 5, 5, 5, 1),
+                inside: conn.argsMixed(t1.req, null, 5, undefined, 1),
+            })
+            .where(conn.ifValueMixed(lj2.req, null, 5, undefined, 1).or(lj2.req.isNull()))
+        assertType<
+            Exact<Awaited<ReturnType<typeof query.executeSelectMany>>, Array<{ operation?: number; fragment?: number; maybe?: number; inside: number }>>
+        >()
+        expect(await query.executeSelectMany()).toEqual([])
+    })
+
     test('a-call-rejects-an-argument-of-another-data-type-or-optionality', () => {
         // Only for the compiler: never called
         const rejected = () => {
@@ -1322,10 +1384,6 @@ describe('The calls of a fragment built with arguments', () => {
             conn.argsMixed(null, null, 5, undefined, 1)
             // @ts-expect-error a required argument rejects an optional value source
             conn.argsMixed(t1.opt, null, 5, undefined, 1)
-            // @ts-expect-error a required argument rejects a value source of a left join
-            conn.argsMixed(lj1.req, null, 5, undefined, 1)
-            // @ts-expect-error a required argument rejects a value source required in an optional object
-            conn.argsMixed(t1.req.asRequiredInOptionalObject(), null, 5, undefined, 1)
             // @ts-expect-error a text is not an int
             conn.argsMixed('1', null, 5, undefined, 1)
             // @ts-expect-error a text value source is not an int
@@ -1352,10 +1410,6 @@ describe('The calls of a fragment built with arguments', () => {
             conn.ifValueMixed(null, null, 5, undefined, 1)
             // @ts-expect-error a required argument rejects an optional value source
             conn.ifValueMixed(t1.opt, null, 5, undefined, 1)
-            // @ts-expect-error a required argument rejects a value source of a left join
-            conn.ifValueMixed(lj1.req, null, 5, undefined, 1)
-            // @ts-expect-error a required argument rejects a value source required in an optional object
-            conn.ifValueMixed(t1.req.asRequiredInOptionalObject(), null, 5, undefined, 1)
             // @ts-expect-error a text is not an int
             conn.ifValueMixed('1', null, 5, undefined, 1)
             // @ts-expect-error a text value source is not an int
@@ -1382,10 +1436,6 @@ describe('The calls of a fragment built with arguments', () => {
             conn.maybeMixed(null, null, 5, undefined, 1)
             // @ts-expect-error a required argument rejects an optional value source
             conn.maybeMixed(t1.opt, null, 5, undefined, 1)
-            // @ts-expect-error a required argument rejects a value source of a left join
-            conn.maybeMixed(lj1.req, null, 5, undefined, 1)
-            // @ts-expect-error a required argument rejects a value source required in an optional object
-            conn.maybeMixed(t1.req.asRequiredInOptionalObject(), null, 5, undefined, 1)
             // @ts-expect-error a text is not an int
             conn.maybeMixed('1', null, 5, undefined, 1)
             // @ts-expect-error a text value source is not an int

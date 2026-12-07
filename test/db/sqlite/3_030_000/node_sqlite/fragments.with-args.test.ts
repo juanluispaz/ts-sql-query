@@ -251,6 +251,75 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
+    test('build-fragment-with-args-takes-a-required-column-of-a-left-join', async () => {
+        // The id of the assignee is required in app_user and reached with a left join: a required argument takes it, and
+        // the result is optional, as assignee.id.add(1) is; issue 3 has no assignee. Inside the object of the assignee,
+        // both stay required, and the object is absent for issue 3.
+        const assignee = tAppUser.forUseInLeftJoinAs('assignee')
+        const expected = [
+            { id: 1, shifted: 2, operation: 2, assignee: { id: 1, shifted: 2 } },
+            { id: 2, shifted: 4, operation: 3, assignee: { id: 2, shifted: 4 } },
+            { id: 3 },
+            { id: 4, shifted: 6, operation: 4, assignee: { id: 3, shifted: 6 } },
+        ]
+        ctx.mockNext([
+            { id: 1, shifted: 2, operation: 2, 'assignee.id': 1, 'assignee.shifted': 2 },
+            { id: 2, shifted: 4, operation: 3, 'assignee.id': 2, 'assignee.shifted': 4 },
+            { id: 3, shifted: null, operation: null, 'assignee.id': null, 'assignee.shifted': null },
+            { id: 4, shifted: 6, operation: 4, 'assignee.id': 3, 'assignee.shifted': 6 },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(assignee)
+            .on(assignee.id.equals(tIssue.assigneeId))
+            .select({
+                id: tIssue.id,
+                shifted: ctx.conn.intLeftShift(assignee.id, 1),
+                operation: assignee.id.add(1),
+                assignee: { id: assignee.id, shifted: ctx.conn.intLeftShift(assignee.id, 1) },
+            })
+            .orderBy('id')
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id, assignee.id << ?1 as shifted, assignee.id + ?2 as operation, assignee.id as "assignee.id", assignee.id << ?3 as "assignee.shifted" from issue left join app_user as assignee on assignee.id = issue.assignee_id order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            1,
+            1,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; shifted?: number; operation?: number; assignee?: { id: number; shifted: number } }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('build-fragment-with-args-if-value-takes-a-required-column-of-a-left-join', async () => {
+        // The condition over the id of the assignee, reached with a left join, keeps the issue assigned to user 2
+        ctx.mockNext([{ id: 2 }])
+        const assignee = tAppUser.forUseInLeftJoinAs('assignee')
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(assignee)
+            .on(assignee.id.equals(tIssue.assigneeId))
+            .where(ctx.conn.intEqualsIfValue(assignee.id, 2))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id from issue left join app_user as assignee on assignee.id = issue.assignee_id where assignee.id = ?1 order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            2,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number }>>>()
+        expect(rows).toEqual([{ id: 2 }])
+    })
+
     test('build-fragment-with-args-arity-1-over-bigint-arg', async () => {
         // A 1-ary `buildFragmentWithArgs` whose single arg is a `bigint` —
         // exercises the bigint arg coercion. abs(-5) = 5n.

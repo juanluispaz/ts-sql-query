@@ -303,6 +303,24 @@ function _typeNegatives() {
     // @ts-expect-error the fragment declares five arguments
     void five.plusFiveMaybeOptional(1, null, 3, undefined)
 
+    // Rule: a required argument takes a value source of any optionality but optional, as an operand of an operation
+    // of the library: a required column of a left join and a value required in an optional object compile, an optional
+    // column of the left join doesn't; the required column of a left join makes the result optional in the row.
+    const tIssueJoined = tIssue.forUseInLeftJoin()
+    void five.plusFive(tIssueJoined.id, null, 3, undefined, tIssue.id.asRequiredInOptionalObject())
+    void five.equalsFiveIfValue(tIssueJoined.id, null, 3, undefined, tIssue.id.asRequiredInOptionalObject())
+    void five.plusFiveMaybeOptional(tIssueJoined.id, null, 3, undefined, tIssue.id.asRequiredInOptionalObject())
+    // @ts-expect-error an optional column of a left join in a required argument
+    void five.plusFive(tIssueJoined.assigneeId, null, 3, undefined, 5)
+    // @ts-expect-error an optional column of a left join in a required argument
+    void five.equalsFiveIfValue(1, null, 3, undefined, tIssueJoined.assigneeId)
+    // @ts-expect-error an optional column of a left join in a required argument
+    void five.plusFiveMaybeOptional(tIssueJoined.assigneeId, null, 3, undefined, 5)
+    const joinedQuery = connection.selectFrom(tProject).leftJoin(tIssueJoined).on(tIssueJoined.projectId.equals(tProject.id))
+    // @ts-expect-error the required column of a left join makes the result optional in the row
+    const joinedRow: Promise<{ x: number }> = joinedQuery.select({ x: five.plusFive(tIssueJoined.id, null, 3, undefined, 5) }).executeSelectOne()
+    void joinedRow
+
     // Rule: the result of a fragment of five arguments carries the tables of its value-source arguments, in any position.
     void connection.selectFrom(tProject).select({ x: five.plusFive(1, null, 3, undefined, tProject.id) })
     // @ts-expect-error tIssue is not in the FROM of a query over tProject

@@ -88,8 +88,8 @@ export function uuidV7(): string {
     if (runtimeUuidV7 === undefined) {
         const bun: unknown = 'Bun' in globalThis ? globalThis.Bun : undefined
         if (isObjectLike(bun) && 'randomUUIDv7' in bun && typeof bun.randomUUIDv7 === 'function') {
-            const randomUUIDv7 = bun.randomUUIDv7
-            runtimeUuidV7 = () => String(randomUUIDv7())
+            // Bun.randomUUIDv7() gives the text of the UUID, in hexadecimal by default
+            runtimeUuidV7 = bun.randomUUIDv7 as () => string
         } else {
             runtimeUuidV7 = null
         }

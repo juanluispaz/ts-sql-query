@@ -1,5 +1,5 @@
 import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
-import type { QueryContext, QueryParamContext } from '../QueryContext.js'
+import type { QueryContext, QueryParam } from '../QueryContext.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { AbstractReservingSqlQueryRunner, countOf, resultItself } from '../AbstractReservingSqlQueryRunner.js'
@@ -27,7 +27,7 @@ export interface PostgresQueryRunnerConfig {
      * of the parameter (its type, its SQL data type, ...) and the value as it would be sent. A localDateTime or a
      * localTime of a database outside UTC is always sent as a timestamptz.
      */
-    driverTypeOf?: ((param: QueryParamContext, value: unknown) => number | Parameter<any> | undefined) | undefined
+    driverTypeOf?: ((param: QueryParam, value: unknown) => number | Parameter<any> | undefined) | undefined
 }
 
 /**

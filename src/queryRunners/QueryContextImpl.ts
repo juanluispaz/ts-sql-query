@@ -1,11 +1,11 @@
-import type { QueryContext, QueryParamContext } from './QueryContext.js'
+import type { QueryContext, QueryParam } from './QueryContext.js'
 import type { QueryExecutionSource } from '../errors/TsSqlError.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { ConnectionConfiguration, FunctionExecutingQueryInformation, QueryResultColumn } from './QueryRunner.js'
 
 /** What the library knows of a parameter; what the library writes for its own query runners has a key of its own */
-export class QueryParamContextImpl implements QueryParamContext {
+export class QueryParamImpl implements QueryParam {
     originalType: DataTypeClass | undefined
     requestedType: DataTypeClass | undefined
     forceTypeCast: boolean | undefined
@@ -103,7 +103,7 @@ export class QueryContextImpl implements QueryContext {
     isSelectPageCount: boolean
     resultColumns: readonly QueryResultColumn[] | undefined
     connectionConfiguration: ConnectionConfiguration | undefined
-    private readonly params: (QueryParamContextImpl | undefined)[]
+    private readonly params: (QueryParamImpl | undefined)[]
 
     /** The query has an insert with a returning clause (the SQL builder writes it, the query runner reads it) */
     containsInsertReturningClause: boolean | undefined
@@ -235,13 +235,13 @@ export class QueryContextImpl implements QueryContext {
         }
         column.name = name
     }
-    getParam(index: number): QueryParamContextImpl | undefined {
+    getParam(index: number): QueryParamImpl | undefined {
         return this.params[index]
     }
-    paramAt(index: number): QueryParamContextImpl {
+    paramAt(index: number): QueryParamImpl {
         let result = this.params[index]
         if (!result) {
-            result = new QueryParamContextImpl()
+            result = new QueryParamImpl()
             this.params[index] = result
         }
         return result

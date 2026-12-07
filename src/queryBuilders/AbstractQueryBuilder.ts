@@ -1,6 +1,6 @@
 import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { isUsableValue, isUsableValueSource } from '../tables/queryColumns.js'
-import { libraryQueryContextOf, QueryContextImpl, QueryParamContextImpl, QueryResultColumnImpl } from '../queryRunners/QueryContextImpl.js'
+import { libraryQueryContextOf, QueryContextImpl, QueryParamImpl, QueryResultColumnImpl } from '../queryRunners/QueryContextImpl.js'
 import type { QueryContext } from '../queryRunners/QueryContext.js'
 import type { QueryResultColumn, QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
@@ -78,7 +78,7 @@ export function facadeConstructorOf<DATA extends QueryData, QUERY extends Abstra
  * of a function, not the id of an inserted row.
  */
 export function unnamedResultColumn(valueSource: AnyValueSource, projectedBy?: SqlBuilder): QueryResultColumn[] {
-    return [resultColumnOf('', '', valueSource, projectedBy, new QueryParamContextImpl())]
+    return [resultColumnOf('', '', valueSource, projectedBy, new QueryParamImpl())]
 }
 
 /**
@@ -90,7 +90,7 @@ function resultColumnOf(
     path: string,
     valueSource: AnyValueSource,
     projectedBy: SqlBuilder | undefined,
-    types: QueryParamContextImpl,
+    types: QueryParamImpl,
 ): QueryResultColumn {
     const valueClass = classOf(asNodeValueSource(valueSource))
     const originalType = unadaptedClassOf(valueClass)

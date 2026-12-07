@@ -1,5 +1,5 @@
 import type { DatabaseType } from '../QueryRunner.js'
-import type { QueryContext, QueryParamContext } from '../QueryContext.js'
+import type { QueryContext, QueryParam } from '../QueryContext.js'
 import type { PGlite, QueryOptions, Results, Transaction } from '@electric-sql/pglite'
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
 import { nothing } from '../ManagedTransactionQueryRunner.js'
@@ -25,7 +25,7 @@ export interface PgLiteQueryRunnerConfig {
      * parameter (its type, its SQL data type, ...) and the value. A localDateTime or a localTime of a database outside UTC
      * is always sent as a timestamptz.
      */
-    driverTypeOf?: ((param: QueryParamContext, value: unknown) => number | undefined) | undefined
+    driverTypeOf?: ((param: QueryParam, value: unknown) => number | undefined) | undefined
     /** The connection is in a transaction that something else began, and that something else ends: none begins on it */
     forUseInTransaction?: boolean | undefined
 }

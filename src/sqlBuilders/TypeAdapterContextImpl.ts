@@ -11,7 +11,7 @@ import type {
 } from '../typeAdapters/TypeAdapter.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
-import { QueryParamContextImpl, type QueryContextImpl } from '../queryRunners/QueryContextImpl.js'
+import { QueryParamImpl, type QueryContextImpl } from '../queryRunners/QueryContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 import { dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
@@ -20,7 +20,7 @@ import { typeAdapterOf, unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
 /** Who gives the type a `transformProjection` requests for a value (the SQL builder) */
 interface RequestedTypeOfProjection {
     /** Writes in `into` the requested type of the value that leaves the database in `output` */
-    _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryParamContextImpl): void
+    _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryParamImpl): void
 }
 
 /** The context the type adapters receive, pointed at what is processed: see README.md, "The context of the type adapters" */
@@ -30,11 +30,11 @@ export class TypeAdapterContextImpl
     readonly connectionConfiguration: ConnectionConfiguration
 
     /** The types and forceTypeCast of what is processed when it isn't a parameter */
-    private readonly own: QueryParamContextImpl = new QueryParamContextImpl()
+    private readonly own: QueryParamImpl = new QueryParamImpl()
     /** Where the types and forceTypeCast of what is processed are: the parameter, or the own state */
-    private state: QueryParamContextImpl = this.own
+    private state: QueryParamImpl = this.own
     /** The parameter being prepared, or undefined when a value is transformed only to look at it */
-    private param: QueryParamContextImpl | undefined = undefined
+    private param: QueryParamImpl | undefined = undefined
     private paramIndex: number | undefined = undefined
     /** The value read whose requested type is the one its projection requests, not resolved yet */
     private pendingProjection: AnyValueSource | undefined = undefined
@@ -76,7 +76,7 @@ export class TypeAdapterContextImpl
      * at the own state of the context
      */
     prepareParam(
-        param: QueryParamContextImpl | undefined,
+        param: QueryParamImpl | undefined,
         index: number | undefined,
         forceTypeCast: boolean,
         originalType: DataTypeClass,
@@ -202,7 +202,7 @@ export class TypeAdapterContextImpl
         this.state.requestedSqlDataType = this.state.originalSqlDataType
     }
     /** Copies the requested type and the SQL data type of what the context processes into `into` */
-    copyRequestedTypeTo(into: QueryParamContextImpl): void {
+    copyRequestedTypeTo(into: QueryParamImpl): void {
         this.resolvePendingProjection()
         into.requestedType = this.state.requestedType
         into.requestedSqlDataType = this.state.requestedSqlDataType

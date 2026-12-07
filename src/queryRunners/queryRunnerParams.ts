@@ -3,7 +3,7 @@ import type { QueryRunnerName } from './MockQueryRunner.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 import { libraryQueryContextOf } from './QueryContextImpl.js'
-import type { QueryContext, QueryParamContext } from './QueryContext.js'
+import type { QueryContext, QueryParam } from './QueryContext.js'
 import { dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 import {
     isAggregatedArrayClass,
@@ -68,7 +68,7 @@ function paramContextWithType(
     index: number,
     type: DataTypeName | DataTypeClass | undefined,
     mark?: (param: MarkableParam, configuration: ConnectionConfiguration | undefined) => void,
-): QueryParamContext | undefined {
+): QueryParam | undefined {
     const existing = context.getParam(index)
     if (existing || type === undefined) {
         return existing

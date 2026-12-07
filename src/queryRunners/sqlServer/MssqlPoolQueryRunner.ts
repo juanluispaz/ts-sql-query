@@ -15,7 +15,7 @@ import { temporalIfAvailable } from '../../values/temporal/temporal.js'
 import { sqlDataTypeDescribes, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
-import type { QueryParamContext } from '../QueryContext.js'
+import type { QueryParam } from '../QueryContext.js'
 import { isObjectLike, propertyOf } from '../../objects/plainObjects.js'
 import { valueForMessage } from '../../errors/valueForMessage.js'
 
@@ -36,7 +36,7 @@ export interface MssqlPoolQueryRunnerConfig {
      * `TYPES.Money`: a type factory, or a type with its arguments; undefined to bind it as the library does. It receives
      * what the library knows of the parameter (its type, its SQL data type, ...) and the value.
      */
-    driverTypeOf?: ((param: QueryParamContext, value: unknown) => ISqlTypeFactory | ISqlType | undefined) | undefined
+    driverTypeOf?: ((param: QueryParam, value: unknown) => ISqlTypeFactory | ISqlType | undefined) | undefined
 }
 
 /**

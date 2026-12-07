@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
 import { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
-import { QueryParamContextImpl } from '../queryRunners/QueryContextImpl.js'
+import { QueryParamImpl } from '../queryRunners/QueryContextImpl.js'
 import { operationsThatNeedParenthesis, type OperationsThatNeedParenthesis } from './operationsThatNeedParenthesis.js'
 import type { DeleteData, InsertData, UpdateData, SelectData, SqlOperation, FlatQueryColumns, OrderByEntry, QueryColumns } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn } from '../tables/queryColumns.js'
@@ -720,7 +720,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         const flat: FlatQueryColumns = {}
         flattenQueryColumns(columns, flat, '')
-        const types = new QueryParamContextImpl()
+        const types = new QueryParamImpl()
         const aliases: string[] = []
         let index = 0
         for (const path in flat) {
@@ -823,7 +823,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * `transformProjection` requests when it converts the value, otherwise the original one; and the SQL data type it
      * requests, also when it doesn't convert the SQL
      */
-    _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryParamContextImpl): void {
+    _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryParamImpl): void {
         const adapterContext = this._typeAdapterContextOf(undefined)
         if (this._appendValueProjection(value, '', output) === '') {
             into.requestedType = into.originalType

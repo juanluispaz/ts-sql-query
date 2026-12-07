@@ -42,7 +42,7 @@ export interface QueryContext {
      */
     readonly connectionConfiguration: ConnectionConfiguration | undefined
     /** What the library knows of the parameter at that index of the params, or undefined */
-    getParam(index: number): QueryParamContext | undefined
+    getParam(index: number): QueryParam | undefined
     /** What a type adapter kept of the query under that key, or undefined */
     getMetadata(key: symbol): unknown
 }
@@ -52,7 +52,7 @@ export interface QueryContext {
  * library, and the one requested for it, the type the query runner sends it with (by default the original one; a type
  * adapter can request another in its `transformValueToDB`).
  */
-export interface QueryParamContext {
+export interface QueryParam {
     /** The original type of the parameter, its class (`IntType`, or the class of a type of the user) */
     readonly originalType: DataTypeClass | undefined
     /** The type the parameter is sent with, its class */

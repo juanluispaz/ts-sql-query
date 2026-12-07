@@ -9,7 +9,7 @@ import type { UpdateCustomization } from '../expressions/update.js'
 import type { DeleteCustomization } from '../expressions/delete.js'
 import type { InsertCustomization } from '../expressions/insert.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
-import type { QueryParamContextImpl } from '../queryRunners/QueryContextImpl.js'
+import type { QueryParamImpl } from '../queryRunners/QueryContextImpl.js'
 import type { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { Discovery, SqlPart } from '../nodes/queryPart.js'
@@ -175,7 +175,7 @@ export interface SqlBuilder extends SqlOperation {
      * Writes in `into` the type of the value the converted SQL of the value gives for output (the one its
      * transformProjection requests), or the original one when it isn't converted
      */
-    _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryParamContextImpl): void
+    _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryParamImpl): void
     /**
      * Prepares the context for the transformValueFromDB of the value, read where it leaves the database in output, or
      * as it is without output

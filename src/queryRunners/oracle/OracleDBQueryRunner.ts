@@ -25,7 +25,7 @@ import { decimalsOfSqlDataType, exactDecimalTextWithDecimals } from '../../value
 import { isPlainTemporalClass } from '../plainTemporalValues.js'
 import { isInstantClass, isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { oracleDateParam } from './oracleParamMetadata.js'
-import type { QueryContext, QueryParamContext } from '../QueryContext.js'
+import type { QueryContext, QueryParam } from '../QueryContext.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import { isObjectLike, propertyOf } from '../../objects/plainObjects.js'
 
@@ -39,7 +39,7 @@ export interface OracleDBQueryRunnerConfig {
      * OUT bind; undefined to bind it as the library does. It receives what the library knows of the parameter (its type,
      * its SQL data type, ...) and the value, undefined for a RETURNING OUT bind.
      */
-    driverTypeOf?: ((param: QueryParamContext, value: unknown) => DbType | OracleDBBindType | undefined) | undefined
+    driverTypeOf?: ((param: QueryParam, value: unknown) => DbType | OracleDBBindType | undefined) | undefined
     /**
      * The maxSize, in bytes, of a RETURNING OUT bind of a text: the longest text a RETURNING of the library can give
      * (oracledb gives 200 bytes, and fails with NJS-016 beyond it). By default 32767, the longest VARCHAR2.
@@ -809,7 +809,7 @@ function oracleFetchTypeHandler(metadata: Metadata<any>): FetchTypeResponse {
 }
 
 /** Whether the SQL data type requested for the parameter is a JSON document that describes its value */
-function isJsonSqlDataTypeOf(param: QueryParamContext | undefined): boolean {
+function isJsonSqlDataTypeOf(param: QueryParam | undefined): boolean {
     const sqlDataType = param?.requestedSqlDataType
     return (
         param !== undefined &&

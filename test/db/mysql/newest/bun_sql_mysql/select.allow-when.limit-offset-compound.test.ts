@@ -2,7 +2,7 @@
 // builder paths that `select.allow-when.composition.test.ts` does not
 // reach: the walk of the gates over a gated value source in
 //
-//   - `.limit(...)` and `.offset(...)` (they also accept an integer of the query),
+//   - `.limit(...)` and `.offset(...)` (they also accept an integer given with `const`),
 //   - a `customizeQuery({...})` raw-fragment hook, and
 //   - a COMPOUND query (`union`/`unionAll`/...) — a gated column in either
 //     member, members built with `subSelectUsing(...)` over an open or a

@@ -37,7 +37,6 @@ import { isDurationClass, isUuidTextClass, isZonedDateTimeClass } from '../typeS
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { ValuesImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractTemporalSqlBuilder } from './AbstractTemporalSqlBuilder.js'
-import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import { SqlPart, operandOf } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 
@@ -115,7 +114,7 @@ class OrderByEntryOperand extends SqlPart {
         this.query = query
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
-        return (sqlBuilder as AbstractSqlBuilder)._appendOrderByColumnForExpression(this.entry, this.query, context)
+        return sqlBuilder._appendOrderByColumnForExpression(this.entry, this.query, context)
     }
 }
 

@@ -91,8 +91,10 @@ are `abstract` and nothing outside this folder imports them. The rules of the ch
   `discoveryOfThisQueryOnly`, `discoveryOutsideAggregates`, see
   [the README of the nodes](../nodes/README.md#the-protocol-of-the-parts-of-a-query)), once per SQL builder.
 - **`AbstractSqlBuilder` `implements SqlBuilder`**, which checks that the chain is complete. The core is not a
-  `SqlBuilder` for TypeScript, so `_appendSql` and `_appendConditionSql` hand themselves to `toSql` as
-  `this as unknown as SqlBuilder`: every instance is an `AbstractSqlBuilder`.
+  `SqlBuilder` for TypeScript (to be one it would declare `abstract` the 221 members the later links write), so
+  `_appendSql`, `_appendConditionSql` and the raw fragments hand themselves to `toSql` as
+  `this as unknown as SqlBuilder`: every instance is an `AbstractSqlBuilder`. A part that calls a method of the SQL
+  builder finds it in the interface `SqlBuilder`, never through a cast to the class.
 
 ## `SqlBuildContext`: the state of one construction
 

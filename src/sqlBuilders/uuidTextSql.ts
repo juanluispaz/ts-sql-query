@@ -4,7 +4,6 @@ import { asNodeValueSource, nodeOf, ValueSourceNode } from '../nodes/ValueSource
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { classOf } from '../nodes/adaptedTypeClass.js'
 import { isUuidTextClass } from '../typeSystem/familyQuestions.js'
-import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import type { SelectData, SqlBuilder } from './SqlBuilder.js'
 import { selectDataOf } from '../nodes/inlineSelect.js'
 import { SqlPart } from '../nodes/queryPart.js'
@@ -17,7 +16,7 @@ export class UuidTextAsTextOperand extends SqlPart {
         this.valueSource = valueSource
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
-        return (sqlBuilder as AbstractSqlBuilder)._appendUuidTextAsText((sqlBuilder as AbstractSqlBuilder)._appendSql(this.valueSource, context, false))
+        return sqlBuilder._appendUuidTextAsText(sqlBuilder._appendSql(this.valueSource, context, false))
     }
 }
 

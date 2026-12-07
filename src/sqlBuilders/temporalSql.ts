@@ -9,7 +9,6 @@ import type {
     PlainTemporalDifferenceUnit,
 } from '../typeSystem/temporalOptions/plainTemporalDifference.js'
 import type { PlainTemporalFields } from '../typeSystem/temporalOptions/plainTemporalFields.js'
-import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import type { SqlBuilder } from './SqlBuilder.js'
 import { SqlPart } from '../nodes/queryPart.js'
 import { ValueSourceNode } from '../nodes/ValueSourceNode.js'
@@ -22,7 +21,7 @@ export class ZonedTextInstantOperand extends SqlPart {
         this.valueSource = valueSource
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
-        return (sqlBuilder as AbstractSqlBuilder)._zonedToInstant(context, this.valueSource)
+        return sqlBuilder._zonedToInstant(context, this.valueSource)
     }
 }
 

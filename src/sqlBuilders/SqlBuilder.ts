@@ -185,6 +185,7 @@ export interface SqlBuilder extends SqlOperation {
     _isQuotedIdentifier(identifier: string): boolean
     _isNameWrittenAsItIs(identifier: string): boolean
     _isPlainIdentifier(identifier: string): boolean
+    _appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
     _appendColumnName(column: DBColumn, context: SqlBuildContext): string
     _appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string
     _buildSelect(query: SelectData, context: SqlBuildContext): string
@@ -210,6 +211,10 @@ export interface SqlBuilder extends SqlOperation {
     _rawFragmentTableAlias(context: SqlBuildContext, tableOrView: AnyTableOrView): string
 
     _inlineSelectAsValueForCondition(query: SelectData, context: SqlBuildContext): string
+    /** The column an entry of the order by names, written where an expression uses it */
+    _appendOrderByColumnForExpression(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string
+    /** The text of a uuid written as text where it meets another text */
+    _appendUuidTextAsText(sql: string): string
     _aggregateValueAsArray(node: AggregateValueAsArrayNode, context: SqlBuildContext): string
 }
 

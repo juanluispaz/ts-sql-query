@@ -178,7 +178,7 @@ describe(ctx.label, () => {
         // milliseconds and the instant included.
         const conn = ctx.withDateTimeFormat('Julian day as real number')
         ctx.mockNext(REF_COMPONENTS)
-        const row = await selectAllComponents(conn)
+        const row = sync(selectAllComponents(conn))
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast(strftime('%Y', ?1) as integer) as y, cast(strftime('%m', ?2) as integer) - 1 as mo, cast(strftime('%d', ?3) as integer) as d, cast(strftime('%w',?4) as integer) as dow, cast(strftime('%H', ?5) as integer) as h, cast(strftime('%M', ?6) as integer) as mi, cast(strftime('%S', ?7) as integer) as s, cast(round(strftime('%f', ?8) * 1000) as integer) % 1000 as ms, round((julianday(?9) - 2440587.5) * 86400000.0) as t"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -202,7 +202,7 @@ describe(ctx.label, () => {
         // since 1970 (an integer).
         const conn = ctx.withDateTimeFormat('Unix time milliseconds as integer')
         ctx.mockNext(REF_COMPONENTS)
-        const row = await selectAllComponents(conn)
+        const row = sync(selectAllComponents(conn))
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast(strftime('%Y', cast(floor(?1 / 1000.0) as integer), 'unixepoch') as integer) as y, cast(strftime('%m', cast(floor(?2 / 1000.0) as integer), 'unixepoch') as integer) - 1 as mo, cast(strftime('%d', cast(floor(?3 / 1000.0) as integer), 'unixepoch') as integer) as d, cast(strftime('%w',cast(floor(?4 / 1000.0) as integer), 'unixepoch') as integer) as dow, cast(strftime('%H', cast(floor(?5 / 1000.0) as integer), 'unixepoch') as integer) as h, cast(strftime('%M', cast(floor(?6 / 1000.0) as integer), 'unixepoch') as integer) as mi, cast(strftime('%S', cast(floor(?7 / 1000.0) as integer), 'unixepoch') as integer) as s, ((?8 % 1000) + 1000) % 1000 as ms, ?9 as t"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -226,7 +226,7 @@ describe(ctx.label, () => {
         // '2024-01-15 10:30:45.123'.
         const conn = ctx.withDateTimeFormat('UTC milliseconds as text')
         ctx.mockNext(REF_COMPONENTS)
-        const row = await selectAllComponents(conn)
+        const row = sync(selectAllComponents(conn))
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast(strftime('%Y', ?1) as integer) as y, cast(strftime('%m', ?2) as integer) - 1 as mo, cast(strftime('%d', ?3) as integer) as d, cast(strftime('%w',?4) as integer) as dow, cast(strftime('%H', ?5) as integer) as h, cast(strftime('%M', ?6) as integer) as mi, cast(strftime('%S', ?7) as integer) as s, cast(round(strftime('%f', ?8) * 1000) as integer) % 1000 as ms, round((julianday(?9) - 2440587.5) * 86400000.0) as t"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

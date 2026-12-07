@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { ctx } from './setup.js'
 import { DBConnection } from '../../domain/connection.js'
 import { type Exact, assertType } from '../../../../lib/assertType.js'
+import { sync } from '#ts-sql-query'
 
 // `executeFunction` is protected; a subclass exposes a call with TWO parameters
 // through the engine's built-in `mod(n, m)`, so no schema function is needed.
@@ -605,7 +606,7 @@ describe(ctx.label, () => {
         // argument list: mod(17, 5) → 2.
         const conn = ctx.withConnection(FunctionCallConnection)
         ctx.mockNext(2)
-        const remainder = await conn.callMod(17, 5)
+        const remainder = sync(conn.callMod(17, 5))
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(?1, ?2)"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -622,7 +623,7 @@ describe(ctx.label, () => {
         // function ([upper](…) on SQL Server would be a function of the user without its schema)
         const conn = ctx.withConnection(FunctionCallConnection)
         ctx.mockNext('ABC')
-        const upper = await conn.callUpper('aBc')
+        const upper = sync(conn.callUpper('aBc'))
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select upper(?1)"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

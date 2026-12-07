@@ -52,14 +52,14 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
 
         await ctx.withReseed(async () => {
-            await connection.beginTransaction()
+            sync(connection.beginTransaction())
             try {
                 sync(connection.insertInto(tOrganization)
                     .values({ name: 'About to roll back', plan: 'free' })
                     .returningLastInsertedId()
                     .executeInsert())
             } finally {
-                await connection.rollback()
+                sync(connection.rollback())
             }
 
             const remaining = sync(connection.selectFrom(tOrganization)
@@ -84,12 +84,12 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         await ctx.withReseed(async () => {
-            await connection.beginTransaction()
-            await connection.commit()
+            sync(connection.beginTransaction())
+            sync(connection.commit())
 
             let caught: unknown
             try {
-                await connection.commit()
+                sync(connection.commit())
             } catch (e) {
                 caught = e
             }
@@ -97,7 +97,7 @@ describe(ctx.label, () => {
 
             let caught2: unknown
             try {
-                await connection.rollback()
+                sync(connection.rollback())
             } catch (e) {
                 caught2 = e
             }
@@ -116,7 +116,7 @@ describe(ctx.label, () => {
         const order: string[] = []
 
         await ctx.withReseed(async () => {
-            await connection.beginTransaction()
+            sync(connection.beginTransaction())
             try {
                 connection.executeBeforeNextCommit(() => {
                     order.push('beforeCommit')
@@ -124,10 +124,10 @@ describe(ctx.label, () => {
                 connection.executeAfterNextCommit(() => {
                     order.push('afterCommit')
                 })
-                await connection.commit()
+                sync(connection.commit())
                 order.push('commitReturned')
             } catch (e) {
-                await connection.rollback()
+                sync(connection.rollback())
                 throw e
             }
         })
@@ -148,11 +148,11 @@ describe(ctx.label, () => {
         const order: string[] = []
 
         await ctx.withReseed(async () => {
-            await connection.beginTransaction()
+            sync(connection.beginTransaction())
             connection.executeAfterNextRollback(() => {
                 order.push('afterRollback')
             })
-            await connection.rollback()
+            sync(connection.rollback())
             order.push('rollbackReturned')
         })
 
@@ -168,14 +168,14 @@ describe(ctx.label, () => {
         const order: string[] = []
 
         await ctx.withReseed(async () => {
-            await connection.beginTransaction()
+            sync(connection.beginTransaction())
             try {
                 connection.executeAfterNextCommit(() => { order.push('first') })
                 connection.executeAfterNextCommit(() => { order.push('second') })
                 connection.executeAfterNextCommit(() => { order.push('third') })
-                await connection.commit()
+                sync(connection.commit())
             } catch (e) {
-                await connection.rollback()
+                sync(connection.rollback())
                 throw e
             }
         })
@@ -194,14 +194,14 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             expect(connection.isTransactionActive()).toBe(false)
 
-            await connection.beginTransaction()
+            sync(connection.beginTransaction())
             expect(connection.isTransactionActive()).toBe(true)
-            await connection.commit()
+            sync(connection.commit())
             expect(connection.isTransactionActive()).toBe(false)
 
-            await connection.beginTransaction()
+            sync(connection.beginTransaction())
             expect(connection.isTransactionActive()).toBe(true)
-            await connection.rollback()
+            sync(connection.rollback())
             expect(connection.isTransactionActive()).toBe(false)
         })
     })
@@ -218,16 +218,16 @@ describe(ctx.label, () => {
         let caught: unknown
 
         await ctx.withReseed(async () => {
-            await connection.beginTransaction()
+            sync(connection.beginTransaction())
             try {
-                await connection.beginTransaction()
+                sync(connection.beginTransaction())
                 // Reached only when nesting is supported (mock): unwind the
                 // inner level so the outer commit below closes cleanly.
-                await connection.commit()
+                sync(connection.commit())
             } catch (e) {
                 caught = e
             }
-            await connection.commit()
+            sync(connection.commit())
         })
 
         if (ctx.realDbEnabled) {

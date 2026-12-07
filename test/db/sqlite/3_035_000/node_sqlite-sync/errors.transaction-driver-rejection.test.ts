@@ -32,6 +32,7 @@
 import { afterAll, ApplicationError, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { QueryExecutionSource, TsSqlProcessingError, TsSqlQueryExecutionError } from '#ts-sql-query'
 import { ctx } from './setup.js'
+import { sync } from '#ts-sql-query'
 
 // The three error classes that steer the classification ladder. `kind` is the
 // expected outcome: 'rethrown' -> the surfaced error IS the injected instance;
@@ -72,7 +73,7 @@ describe(ctx.label, () => {
 
                 faults.failBeginTransaction({ error: injected, sync: synchronously })
                 try {
-                    await conn.beginTransaction()
+                    sync(conn.beginTransaction())
                 } catch (e) {
                     caught = e
                 }
@@ -98,10 +99,10 @@ describe(ctx.label, () => {
                 const injected = steer.make()
                 let caught: unknown
 
-                await conn.beginTransaction()
+                sync(conn.beginTransaction())
                 faults.failCommit({ error: injected, sync: synchronously })
                 try {
-                    await conn.commit()
+                    sync(conn.commit())
                 } catch (e) {
                     caught = e
                 }
@@ -160,10 +161,10 @@ describe(ctx.label, () => {
                 const injected = steer.make()
                 let caught: unknown
 
-                await conn.beginTransaction()
+                sync(conn.beginTransaction())
                 faults.failRollback({ error: injected, sync: synchronously })
                 try {
-                    await conn.rollback()
+                    sync(conn.rollback())
                 } catch (e) {
                     caught = e
                 }
@@ -194,7 +195,7 @@ describe(ctx.label, () => {
 
             faults.failBeginTransaction({ error: injected, sync: true })
             try {
-                await conn.transaction(() => undefined)
+                sync(conn.transaction(() => undefined))
             } catch (e) {
                 caught = e
             }
@@ -226,7 +227,7 @@ describe(ctx.label, () => {
 
         faults.failBeginTransaction({ error: injected, sync: false })
         try {
-            await conn.transaction(() => undefined)
+            sync(conn.transaction(() => undefined))
         } catch (e) {
             caught = e
         }
@@ -249,9 +250,9 @@ describe(ctx.label, () => {
         const { conn } = ctx.withFaultInjection({ nestedTransactionsSupported: false })
         let caught: unknown
 
-        await conn.beginTransaction()
+        sync(conn.beginTransaction())
         try {
-            await conn.transaction(() => undefined)
+            sync(conn.transaction(() => undefined))
         } catch (e) {
             caught = e
         }
@@ -272,9 +273,9 @@ describe(ctx.label, () => {
         const { conn } = ctx.withFaultInjection({ nestedTransactionsSupported: false })
         let caught: unknown
 
-        await conn.beginTransaction()
+        sync(conn.beginTransaction())
         try {
-            await conn.beginTransaction()
+            sync(conn.beginTransaction())
         } catch (e) {
             caught = e
         }

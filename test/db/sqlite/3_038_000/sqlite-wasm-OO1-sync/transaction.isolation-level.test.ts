@@ -217,14 +217,14 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let result: number | null = null
 
-        await connection.beginTransaction(connection.isolationLevel('read committed'))
+        sync(connection.beginTransaction(connection.isolationLevel('read committed')))
         try {
             result = sync(connection.selectFromNoTable()
                 .selectOneColumn(connection.const(1, 'int'))
                 .executeSelectOne())
-            await connection.commit()
+            sync(connection.commit())
         } catch (e) {
-            await connection.rollback()
+            sync(connection.rollback())
             throw e
         }
 

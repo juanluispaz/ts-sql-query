@@ -70,11 +70,11 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
 
-        await issues.catch((e) => {
+        sync(issues.catch((e) => {
             if (e instanceof NoPermissionError) {
                 caught = e
             }
-        })
+        }))
         // doc-end
 
         expect(caught).toBeInstanceOf(NoPermissionError)
@@ -84,7 +84,7 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         let caught: unknown = null
 
-        await connection.selectFrom(tIssue)
+        sync(connection.selectFrom(tIssue)
             .select({
                 id:   tIssue.id,
                 body: tIssue.body.allowWhen(false, "You can't see the body"),
@@ -92,7 +92,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
             .catch((e) => {
                 caught = e
-            })
+            }))
 
         expect(caught).toBeInstanceOf(TsSqlQueryExecutionError)
         const error = caught as TsSqlQueryExecutionError

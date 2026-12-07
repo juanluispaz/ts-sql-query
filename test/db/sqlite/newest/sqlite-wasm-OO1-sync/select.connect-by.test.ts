@@ -432,10 +432,10 @@ describe(ctx.label, () => {
             await ctx.withRollback(async () => {
                 sync(ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate())
                 sync(ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate())
-                rows = await runQuery()
+                rows = sync(runQuery())
             })
         } else {
-            rows = await runQuery()
+            rows = sync(runQuery())
         }
 
         expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"with tree as (select id as id, parent_id as parentId from issue start with parent_id is null connect by prior id = parent_id) select id as "id", parentId as "parentId" from tree order by "id""`)
@@ -479,10 +479,10 @@ describe(ctx.label, () => {
             await ctx.withRollback(async () => {
                 sync(ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate())
                 sync(ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate())
-                rows = await runQuery()
+                rows = sync(runQuery())
             })
         } else {
-            rows = await runQuery()
+            rows = sync(runQuery())
         }
 
         expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select id as "id", (select json_arrayagg(id) from issue start with parent_id is null connect by prior id = parent_id) as "tree" from project where id = :0"`)
@@ -528,10 +528,10 @@ describe(ctx.label, () => {
             await ctx.withRollback(async () => {
                 sync(ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate())
                 sync(ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate())
-                rows = await runQuery()
+                rows = sync(runQuery())
             })
         } else {
-            rows = await runQuery()
+            rows = sync(runQuery())
         }
 
         expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select id as "id", (select id as "result" from issue start with id = :0 connect by prior id = parent_id) as "root" from project where id = :1"`)

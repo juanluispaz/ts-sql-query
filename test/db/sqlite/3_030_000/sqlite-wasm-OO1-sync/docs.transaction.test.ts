@@ -106,15 +106,15 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withReseed(async () => {
             // doc-start
-            await connection.beginTransaction()
+            sync(connection.beginTransaction())
             try {
                 sync(connection.insertInto(tOrganization)
                     .values({ name: 'Initech', plan: 'free' })
                     .returningLastInsertedId()
                     .executeInsert())
-                await connection.commit()
+                sync(connection.commit())
             } catch (e) {
-                await connection.rollback()
+                sync(connection.rollback())
                 throw e
             }
             // doc-end
@@ -224,8 +224,8 @@ describe(ctx.label, () => {
         // The calls don't throw: without a transaction, each one returns a rejected promise.
         let commitError: unknown
         let rollbackError: unknown
-        await connection.commit().catch((e: unknown) => { commitError = e })
-        await connection.rollback().catch((e: unknown) => { rollbackError = e })
+        sync(connection.commit().catch((e: unknown) => { commitError = e }))
+        sync(connection.rollback().catch((e: unknown) => { rollbackError = e }))
 
         expect(reasonOf(commitError)).toBe('NOT_IN_TRANSACTION')
         expect(reasonOf(rollbackError)).toBe('NOT_IN_TRANSACTION')
@@ -367,9 +367,9 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             // doc-start
-            await connection.beginTransaction(connection.isolationLevel('snapshot', 'read only'))
+            sync(connection.beginTransaction(connection.isolationLevel('snapshot', 'read only')))
             // doc-end
-            await connection.commit()
+            sync(connection.commit())
 
             expect(ctx.lastTransactionOpts).toEqual(['snapshot', 'read only'])
         })
@@ -1091,13 +1091,13 @@ describe(ctx.label, () => {
         let caught: unknown
 
         await ctx.withReseed(async () => {
-            await connection.beginTransaction()
+            sync(connection.beginTransaction())
             connection.executeBeforeNextCommit(() => {
                 throw hookError
             })
 
             try {
-                await connection.commit()
+                sync(connection.commit())
             } catch (e) {
                 caught = e
             }
@@ -1115,13 +1115,13 @@ describe(ctx.label, () => {
         let caught: unknown
 
         await ctx.withReseed(async () => {
-            await connection.beginTransaction()
+            sync(connection.beginTransaction())
             connection.executeAfterNextRollback(() => {
                 throw hookError
             })
 
             try {
-                await connection.rollback()
+                sync(connection.rollback())
             } catch (e) {
                 caught = e
             }

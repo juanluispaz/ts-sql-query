@@ -64,6 +64,7 @@ function bodyError(message: string): TsSqlQueryExecutionError {
 }
 import { ctx } from './setup.js'
 import { tIssue } from '../../domain/connection.js'
+import { sync } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -293,9 +294,9 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(() => {
+                sync(connection.transaction(() => {
                     throw bodyError('boom-sync-from-body')
-                })
+                }))
             } catch (e) {
                 caught = e
             }
@@ -321,16 +322,16 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(() => {
+                sync(connection.transaction(() => {
                     throw bodyError('boom-sync-leaves-transaction-open')
-                })
+                }))
             } catch {
                 // Which error surfaces is the sibling tests' contract, not this one's.
             }
 
             expect(connection.isTransactionActive()).toBe(false)
 
-            const reused = await connection.transaction(() => 'reused')
+            const reused = sync(connection.transaction(() => 'reused'))
             expect(reused).toBe('reused')
         })
     })
@@ -345,9 +346,9 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(() => {
+                sync(connection.transaction(() => {
                     throw thrown
-                })
+                }))
             } catch (e) {
                 caught = e
             }
@@ -591,10 +592,10 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(() => connection.selectFrom(tIssue)
+                sync(connection.transaction(() => connection.selectFrom(tIssue)
                     .where(tIssue.id.equals(1))
                     .select({ id: tIssue.id, title: tIssue.title.allowWhen(false, 'titles are restricted') })
-                    .executeSelectMany())
+                    .executeSelectMany()))
             } catch (e) {
                 caught = e
             }

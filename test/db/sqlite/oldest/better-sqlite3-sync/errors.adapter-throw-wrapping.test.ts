@@ -562,7 +562,7 @@ describe(ctx.label, () => {
         ctx.mockNext('hello')
         let caught: unknown
         try {
-            await connection.callCmStrRejected()
+            sync(connection.callCmStrRejected())
         } catch (e) { caught = e }
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select cm_str()"`)

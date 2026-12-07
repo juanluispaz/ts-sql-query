@@ -828,6 +828,16 @@ takes well under a minute with warm containers.
 `:with-matrix` adds `'*/newest'` (several minutes, around 5 GB plus the engines)
 to see what the cells add on top.
 
+What a test runs in a process of its own (`resultOfOwnProcess` of
+`test/lib/ownProcess.ts`, the scripts of the `ownProcess/` folders, and the
+cases of the environment tests) counts in no coverage report, of any scope:
+neither vitest's V8 coverage nor bun's follows a child process. Measured with
+`ReservedReleaseFailure` and `LoggingQueryRunner` under both: the code only
+their children run (the options `logTimestamps`, `logDurations` and
+`paramsAsObject` of `ConsoleLogQueryRunner`, a release of Bun SQL that
+rejects) shows 0 hits. A line uncovered there may be tested in a child: look
+for its case in an `ownProcess/` script before adding one.
+
 ### Coverage of the error mappers
 
 The error mappers (the `errorMappers/` folders of `src/queryRunners/`, one

@@ -89,6 +89,13 @@ the Bun runners are skipped. `--use-node` forces Node under `bun run`, and
 `--use-bun` forces Bun under `npm run`; Bun runs every runner, so the
 `coverage:runners*` scripts pass `--use-bun` to measure them all.
 
+A case that changes what isn't ours to change (a global, a setting of a
+driver, the unhandled rejections of the process) runs in a process of its
+own: a script in the `ownProcess/` folder next to its test, run with
+`resultOfOwnProcess` (`test/lib/ownProcess.ts`). What only those scripts run
+doesn't count in `coverage:runners` nor in any other coverage report (see
+[Coverage of the query runners](./CLI.md#coverage-of-the-query-runners)).
+
 ## The error scenarios
 
 The `error.*` tests check the error mappers (the `errorMappers/` folders of

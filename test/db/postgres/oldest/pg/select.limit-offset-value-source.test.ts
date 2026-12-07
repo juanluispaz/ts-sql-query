@@ -46,6 +46,28 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
+    // A bigint in limit and offset
+    test('limit-value-source/bigint-const', async () => {
+        const expected = [{ id: 2 }, { id: 3 }]
+        ctx.mockNext(expected)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .limit(ctx.conn.const(2n, 'bigint'))
+            .offset(ctx.conn.const(1n, 'bigint'))
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id limit $1 offset $2"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            2n,
+            1n,
+          ]
+        `)
+        assertType<Exact<typeof result, Array<{ id: number }>>>()
+        expect(result).toEqual(expected)
+    })
+
     test('limit-value-source/operation-of-consts', async () => {
         const expected = [{ id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)

@@ -46,6 +46,28 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
+    // A bigint in limit and offset
+    test('limit-value-source/bigint-const', async () => {
+        const expected = [{ id: 2 }, { id: 3 }]
+        ctx.mockNext(expected)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .limit(ctx.conn.const(2n, 'bigint'))
+            .offset(ctx.conn.const(1n, 'bigint'))
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id limit ? offset ?"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            2n,
+            1n,
+          ]
+        `)
+        assertType<Exact<typeof result, Array<{ id: number }>>>()
+        expect(result).toEqual(expected)
+    })
+
     // NOT-APPLICABLE: MySQL and MariaDB take only a number or a const in limit and offset: an operation or a subquery is not typed there
     /*
     test('limit-value-source/operation-of-consts', async () => {

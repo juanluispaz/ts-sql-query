@@ -57,8 +57,8 @@ describe(ctx.label, () => {
     beforeEach(() => { ctx.reset() })
 
     for (const steer of STEERS) {
-        for (const sync of [false, true]) {
-            const form = sync ? 'synchronous' : 'asynchronous'
+        for (const synchronously of [false, true]) {
+            const form = synchronously ? 'synchronous' : 'asynchronous'
 
             test(`begin-transaction-${form}-driver-rejection-classifies-${steer.key}`, async () => {
                 // MOCK-ONLY: the driver rejection is INJECTED by ctx.withFaultInjection() — a healthy engine
@@ -70,7 +70,7 @@ describe(ctx.label, () => {
                 const injected = steer.make()
                 let caught: unknown
 
-                faults.failBeginTransaction({ error: injected, sync })
+                faults.failBeginTransaction({ error: injected, sync: synchronously })
                 try {
                     await conn.beginTransaction()
                 } catch (e) {
@@ -99,7 +99,7 @@ describe(ctx.label, () => {
                 let caught: unknown
 
                 await conn.beginTransaction()
-                faults.failCommit({ error: injected, sync })
+                faults.failCommit({ error: injected, sync: synchronously })
                 try {
                     await conn.commit()
                 } catch (e) {
@@ -132,7 +132,7 @@ describe(ctx.label, () => {
 
                 await conn.beginTransaction()
                 conn.executeBeforeNextCommit(async () => { /* resolves, then the commit faults */ })
-                faults.failCommit({ error: injected, sync })
+                faults.failCommit({ error: injected, sync: synchronously })
                 try {
                     await conn.commit()
                 } catch (e) {
@@ -161,7 +161,7 @@ describe(ctx.label, () => {
                 let caught: unknown
 
                 await conn.beginTransaction()
-                faults.failRollback({ error: injected, sync })
+                faults.failRollback({ error: injected, sync: synchronously })
                 try {
                     await conn.rollback()
                 } catch (e) {

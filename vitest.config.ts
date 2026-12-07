@@ -117,6 +117,7 @@ export default defineConfig({
                               'src/queryRunners/sqlite/functions/**',
                               'src/queryRunners/postgreSql/pgConfiguration.ts',
                               'src/queryRunners/postgreSql/postgreSqlSessionTimeZone.ts',
+                              'src/queryRunners/postgreSql/postgresJsSettings.ts',
                               'src/queryRunners/postgreSql/postgresTransactionOutcome.ts',
                               'src/queryRunners/mySqlMariaDB/mySqlMariaDBTransactionRollback.ts',
                               'src/queryRunners/oracle/oracleSessionTimeZone.ts',

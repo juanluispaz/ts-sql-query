@@ -33,6 +33,11 @@ export { mySqlMariaDBDriverParams } from '../../queryRunners/mySqlMariaDB/mySqlM
 export { sqlServerTemporalDate } from '../../queryRunners/sqlServer/sqlServerParamTypes.js'
 export { oraclePlainTemporalForm } from '../../queryRunners/oracle/oracleParamTypes.js'
 
+// The duration of fields of the query as the SQL builders read it: DurationFieldsGuard.test.ts checks that a field
+// neither a number nor a value of the query is an internal error, which the public surface never gives (durationArgument
+// rejects such a field first) and only a new path that creates the duration without that check would reach
+export { newDurationOfFieldsValueSource } from '../../nodes/durationOfFields.js'
+
 // The ISO text of a duration (with and without weeks) and the parts a duration adds to a date, a time or a timestamp:
 // DurationValues.test.ts writes the expected rows with them (Temporal's toString is wrong on Node 26.1) and checks the
 // rule of the parts every SQL builder shares, which the public surface shows only in the SQL of each database

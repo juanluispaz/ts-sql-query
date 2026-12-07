@@ -1,3 +1,5 @@
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, WithViewLike } from '../tables/TableOrViewLike.js'
@@ -9,6 +11,7 @@ import { impl } from './impl.js'
 import { isValueSource } from './valueSourceRoot.js'
 import {
     type Discovery,
+    SqlPart,
     operandOf,
     addWithsOf,
     oldValuesOf,
@@ -44,7 +47,11 @@ class DurationOfFieldsNode extends ValueSourceNode {
         for (let i = 0, length = fieldNames.length; i < length; i++) {
             const name = fieldNames[i]!
             if (name in given) {
-                fields[name] = operandOf(given[name])
+                const operand = operandOf(given[name])
+                if (fieldNames === durationFieldNames && operand !== undefined && typeof operand !== 'number' && !(operand instanceof SqlPart)) {
+                    throw unexpectedDurationField(operand)
+                }
+                fields[name] = operand
             }
         }
         this.durationFields = fields
@@ -161,6 +168,18 @@ function newFieldsOfQuery(fields: DurationFieldsGiven, typeClass: DataTypeClass,
         }
     }
     return newValueSource(typeClass, new DurationOfFieldsNode(optionalType, fields, names))
+}
+
+/**
+ * The error of a field of a duration of fields of the query that is neither a number, nor a part of the query, nor
+ * absent: durationArgument, the one that creates such a duration, rejects any other value first, so only a new path that
+ * creates it without that check reaches it, where the SQL would otherwise take the field for 0
+ */
+export function unexpectedDurationField(field: unknown): TsSqlProcessingError {
+    return new TsSqlProcessingError(
+        { reason: 'INTERNAL', internalErrorType: 'unexpected value' },
+        'A field of a duration that is neither a number nor a value of the query: ' + valueForMessage(field),
+    )
 }
 
 /** The fields of a duration with fields of the query, or undefined for another value */

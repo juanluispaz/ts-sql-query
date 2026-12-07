@@ -31,7 +31,7 @@ import { plainTemporalDifferenceOf } from '../typeSystem/temporalOptions/plainTe
 import { reusedConstOf } from '../nodes/constants.js'
 import { classOf, sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
 import { isIntClass, isPlainYearMonthClass } from '../typeSystem/familyQuestions.js'
-import { durationFieldsOf, withFieldsOf, type DurationFieldsGiven } from '../nodes/durationOfFields.js'
+import { durationFieldsOf, unexpectedDurationField, withFieldsOf, type DurationFieldsGiven } from '../nodes/durationOfFields.js'
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import {
     durationComputedFrom,
@@ -1059,7 +1059,13 @@ export abstract class AbstractTemporalSqlBuilder<
         if (typeof field === 'number') {
             return String(field)
         }
-        return field instanceof SqlPart ? this._appendSqlParenthesis(field, context, false) : '0'
+        if (field instanceof SqlPart) {
+            return this._appendSqlParenthesis(field, context, false)
+        }
+        if (field === undefined) {
+            return '0'
+        }
+        throw unexpectedDurationField(field)
     }
     /** The nanoseconds of the seconds and the fraction of the fields of a duration, a bigint (a number when they are numbers) */
     private _durationNanosecondsOfFields(context: SqlBuildContext, fields: DurationFieldsGiven): string {
@@ -1075,8 +1081,11 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** The sum of nanoseconds given plus a field of the query in its unit (a bigint), or the sum as it is for another field */
     private _durationNanosecondsTerm(context: SqlBuildContext, sql: string, field: unknown, factor: string): string {
-        if (!(field instanceof SqlPart)) {
+        if (field === undefined || typeof field === 'number') {
             return sql
+        }
+        if (!(field instanceof SqlPart)) {
+            throw unexpectedDurationField(field)
         }
         const term = this._bigintOfDurationField(this._appendSqlParenthesis(field, context, false))
         return (sql === '' ? '' : sql + ' + ') + (factor === '' ? term : term + ' * ' + factor)
@@ -1132,18 +1141,24 @@ export abstract class AbstractTemporalSqlBuilder<
         } else if (a instanceof SqlPart) {
             sql += this._durationFieldTerm(context, a, factorA)
             terms++
+        } else if (a !== undefined) {
+            throw unexpectedDurationField(a)
         }
         if (typeof b === 'number') {
             constant += b * factorB
         } else if (b instanceof SqlPart) {
             sql += (terms > 0 ? ' + ' : '') + this._durationFieldTerm(context, b, factorB)
             terms++
+        } else if (b !== undefined) {
+            throw unexpectedDurationField(b)
         }
         if (typeof c === 'number') {
             constant += c * factorC
         } else if (c instanceof SqlPart) {
             sql += (terms > 0 ? ' + ' : '') + this._durationFieldTerm(context, c, factorC)
             terms++
+        } else if (c !== undefined) {
+            throw unexpectedDurationField(c)
         }
         if (typeof term === 'string') {
             sql += (terms > 0 ? ' + ' : '') + term
@@ -1201,6 +1216,8 @@ export abstract class AbstractTemporalSqlBuilder<
             ofTheQuery++
             field = ms
             unit = 1000
+        } else if (ms !== undefined) {
+            throw unexpectedDurationField(ms)
         }
         if (typeof us === 'number') {
             constant += us * 1000
@@ -1208,6 +1225,8 @@ export abstract class AbstractTemporalSqlBuilder<
             ofTheQuery++
             field = us
             unit = 1_000_000
+        } else if (us !== undefined) {
+            throw unexpectedDurationField(us)
         }
         if (typeof ns === 'number') {
             constant += ns
@@ -1215,6 +1234,8 @@ export abstract class AbstractTemporalSqlBuilder<
             ofTheQuery++
             field = ns
             unit = 1_000_000_000
+        } else if (ns !== undefined) {
+            throw unexpectedDurationField(ns)
         }
         if (ofTheQuery === 0) {
             if (seconds) {
@@ -2373,7 +2394,7 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /**
      * The parts of a duration given as a value (a Temporal.Duration or its fields), multiplied by sign, as Temporal adds
-     * it to a value of those fields; undefined for a value source, whose parts the SQL reads
+     * it to a value of those fields
      */
     protected _constantDurationParts(value: unknown, typeClass: DataTypeClass, fields: 'date' | 'time' | 'timestamp', sign: 1 | -1): DurationParts {
         const duration = durationOfArgument(value, typeClass.type)

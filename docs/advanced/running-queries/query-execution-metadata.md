@@ -2,7 +2,7 @@
 
 A query runner receives a query as its text and its parameters. To log or monitor it, you may want to know more: which query it is, where in your code it was executed, the type of each parameter or of each column of the result. The library keeps that for each query it builds in the **context of the query**, a `QueryContext`, which the query runner receives next to the parameters, as the last argument of each of its methods: it isn't sent to the database, and a copy of the parameters, to log them or to redact a value, changes nothing of it.
 
-You read it in a query runner of your own, typically an [`InterceptorQueryRunner`](../../configuration/query-runners/general-purpose/InterceptorQueryRunner.md), whose `onQuery`, `onQueryResult` and `onQueryError` receive it last; in the functions of the logger of a [`LoggingQueryRunner`](../../configuration/query-runners/general-purpose/LoggingQueryRunner.md); or in the function of a [`MockQueryRunner`](../../configuration/query-runners/general-purpose/MockQueryRunner.md), also its last argument. A statement you run through the query runner yourself has the context you give it: `createQueryContext()`, from `ts-sql-query`, gives an empty one, where every property is `undefined`, or `false`.
+You read it in a query runner of your own, typically an [`InterceptorQueryRunner`](../../configuration/query-runners/general-purpose/InterceptorQueryRunner.md), whose `onQuery`, `onQueryResult` and `onQueryError` receive it last; in the functions of the logger of a [`LoggingQueryRunner`](../../configuration/query-runners/general-purpose/LoggingQueryRunner.md); or in the function of a [`MockQueryRunner`](../../configuration/query-runners/general-purpose/MockQueryRunner.md), also its last argument. A statement you run through the query runner yourself has the context you give it: the one of `createQueryContext()` of the connection (see [SQL written by hand](#sql-written-by-hand)).
 
 | You want | Read | It gives |
 |---|---|---|
@@ -344,7 +344,7 @@ class MetadataLoggingQueryRunner extends InterceptorQueryRunner<void> {
 
 ## Get the type of each parameter
 
-`getParam(index)` gives what the library knows of the parameter at that index of the parameters, a `QueryParamContext`, or `undefined` for a parameter of a statement you run through the query runner yourself:
+`getParam(index)` gives what the library knows of the parameter at that index of the parameters, a `QueryParamContext`, or `undefined` for a parameter of a statement you run through the query runner yourself without a type (see [SQL written by hand](#sql-written-by-hand)):
 
 | Property | What it is |
 |---|---|
@@ -388,16 +388,7 @@ In `select $1::int4 as i from customer where id = $2`, with the parameters `[ 7,
 
 `getMetadata(key)` reads what a type adapter kept for the parameter with `context.setMetadata(key, value)`, in its `transformValueToDB`, under the `symbol` the adapter defines (see [Metadata of a query and its parameters](metadata.md)). The query runners of Oracle read the mark `OracleDateAsTimestampTypeAdapter` keeps to send its parameters as a `DATE`.
 
-The library keeps all of this before it asks the query runner to add the parameter, so a query runner of your own has it without doing anything: its `addParam(params, value, type, context)` adds the value to `params` and returns the placeholder as it is written in the SQL, with the cast of the requested type if it writes one, reading the parameter in the context of the query at the index the value takes, and `addOutParam(params, name, type, context)` does the same for an out parameter. `type` is the type requested for the parameter, which the context has too. A query runner that wraps another passes all four on to it.
-
-To add a parameter to SQL you write by hand, create its context with `createQueryContext()`, from `ts-sql-query`, and call `addParam` of the query runner with the type of the value: its class, or the name of a built-in or [registered](../data-types/own-data-types.md#giving-your-type-by-its-name) type. Give the same context to each `addParam` of the query and to `executeQuery`: the query runner keeps the type of each parameter in it and sends the parameter as a value of that type, as in a query of the library: a `localDate` on PostgreSQL goes as the text of the date, and a decimal on MySQL is cast to a decimal with its digits. With `undefined`, the query runner works the type out from the value, as the driver does. The cast a position needs is yours to write in the SQL. On SQLite, the format of a date or a time is the one of the date strategy of the connection, which converts the values of the queries it builds: in SQL you write by hand, give its text (`'2024-01-15'`), not a `Date`: the query runners of SQLite don't convert it.
-
-```typescriptreact
-const params: unknown[] = []
-const context = createQueryContext()
-const day = queryRunner.addParam(params, new Date(Date.UTC(2024, 0, 15)), 'localDate', context)
-const rows = await queryRunner.executeQuery('selectManyRows', `select id from customer where birthday = ${day}`, params, context)
-```
+The library keeps all of this before it asks the query runner to add the parameter, so a query runner of your own has it without doing anything: its `addParam(params, value, type, context)` adds the value to `params` and returns the placeholder as it is written in the SQL, with the cast of the requested type if it writes one, reading the parameter in the context of the query at the index the value takes, and `addOutParam(params, name, type, context)` does the same for an out parameter. `type` is the type requested for the parameter, which the context has too. A query runner that wraps another passes all four on to it. To add a parameter to SQL you write by hand, see [SQL written by hand](#sql-written-by-hand).
 
 ## Get the type of each column of the result
 
@@ -410,7 +401,7 @@ The context of each query the library builds also has the columns of its result,
 | `originalType` | The class of the original type of its value, the one declared in the library, like `IntType` or the class of a type of yours; its `type` is the name of the type, like `'int'`. For an aggregated array, whose JSON text the library converts value by value, its `type` is `'aggregatedArray'` |
 | `requestedType` | The class of the type of the value the database returns for the column: the one the `transformProjection` of its type adapter or of the connection requests with `setRequestedType`, like `StringType` for the text of a date (see [The original and the requested type](../data-types/type-adapters.md#the-original-and-the-requested-type)); otherwise the original one |
 
-The array is empty for a query that returns no columns: an insert, update or delete without returning, a procedure, and the statements of a transaction. `resultColumns` is `undefined` for a statement you run through the query runner yourself. `getResultColumn(name)` finds one column by its `name`.
+The array is empty for a query that returns no columns: an insert, update or delete without returning, a procedure, and the statements of a transaction. `resultColumns` is `undefined` for a statement you run through the query runner yourself, unless you declare its columns with `addResultColumn` (see [SQL written by hand](#sql-written-by-hand)), which gives each one its `name` as `path` and the type given as original and requested type. `getResultColumn(name)` finds one column by its `name`.
 
 ```ts
 import { InterceptorQueryRunner } from "ts-sql-query";
@@ -440,7 +431,7 @@ A row can have more keys than the columns, when a `customizeQuery({ beforeColumn
 
 ## Get the configuration of the connection
 
-The context of each query the library builds also has the connection that executes it, so a query runner can read its configuration. `connectionConfiguration` gives that connection, typed as `ConnectionConfiguration` (from `ts-sql-query`), or `undefined` for a statement you run through the query runner yourself. `ConnectionConfiguration` has every setting of the connection, like `allowEmptyString` or `insensitiveCollation`; a setting a database doesn't have is `undefined` on its connections. The ones that say what the database receives and returns are:
+The context of each query the library builds also has the connection that executes it, so a query runner can read its configuration. `connectionConfiguration` gives that connection, typed as `ConnectionConfiguration` (from `ts-sql-query`), or `undefined` for a statement you run through the query runner yourself with an empty context, from `createQueryContext()` of `ts-sql-query`; the one of `createQueryContext()` of the connection has it. `ConnectionConfiguration` has every setting of the connection, like `allowEmptyString` or `insensitiveCollation`; a setting a database doesn't have is `undefined` on its connections. The ones that say what the database receives and returns are:
 
 | Property | What it is |
 |---|---|
@@ -476,6 +467,26 @@ class MetadataLoggingQueryRunner extends InterceptorQueryRunner<void> {
 ```
 
 On a SQLite connection whose class declares `protected override compatibilityVersion = 3_030_000`, with no other setting, the configuration gives `3030000` and `'uuid-extension'`, and `getDateTimeFormat('dateTime')` gives `'localdate milliseconds as text'`.
+
+## SQL written by hand
+
+A statement you write yourself and run through the query runner of the connection, `connection.queryRunner.executeQuery(...)`, has no query of the library behind it: its context is the one you give. Create it with `createQueryContext()` of the connection, and give the same one to each `addParam` and `addResultColumn` of the statement and to its `executeQuery`:
+
+- `createQueryContext()` of the connection gives a context with the configuration of the connection (`connectionConfiguration`), as a query of the library has it, and nothing else. The query runner reads that configuration as it does for a query of the library: the query runners of PostgreSQL and Oracle check that the session is in the `databaseTimeZone` of the connection, the one of Oracle knows how a boolean is stored. It throws `INVALID_CONFIGURATION` where a query of the connection is rejected for its configuration, like a `databaseTimeZone` other than UTC on MariaDB, MySQL, SQL Server or SQLite.
+- `addParam(params, value, type, context)` adds a parameter: it adds the value to `params` and returns its placeholder, to write in the SQL. `type` is the type of the value: its class, or the name of a built-in or [registered](../data-types/own-data-types.md#giving-your-type-by-its-name) type. The query runner keeps the type in the context and sends the parameter as a value of that type, as in a query of the library: a `localDate` on PostgreSQL goes as the text of the date, and a decimal on MySQL is cast to a decimal with its digits. With `undefined`, the query runner works the type out from the value, as the driver does. The cast a position needs is yours to write in the SQL. On SQLite, the format of a date or a time is the one of the date strategy of the connection, which converts the values of the queries it builds: in SQL you write by hand, give its text (`'2024-01-15'`), not a `Date`: the query runners of SQLite don't convert it.
+- `addResultColumn(name, type, context)` declares a column of the result: it keeps the column, with its type, in the context (`resultColumns`, `getResultColumn(name)`), and returns its alias as it must be written in the SQL, so the row has the column under `name` on every database. Oracle writes in upper case an alias without quotes (`select 1 as amount from dual` gives the row `{ AMOUNT: 1 }`), and PostgreSQL in lower case. The query runner reads the column as it reads a column of that type in a query of the library: on Oracle, an exact decimal (`'stringDecimal'`, `'dnumDecimal'`, a decimal of yours) as its text, with all its digits, instead of a JavaScript number; on PostgreSQL, a `plainDate` as its text instead of a `Date`. With `undefined`, only the alias is written, and the column comes as the driver gives it. The query runner gives the row as the driver gives it: the conversion of each value to the type of the library is yours.
+
+```typescriptreact
+const params: unknown[] = []
+const context = connection.createQueryContext()
+const day = queryRunner.addParam(params, new Date(Date.UTC(2024, 0, 15)), 'localDate', context)
+const id = queryRunner.addResultColumn('id', 'int', context)
+const rows = await queryRunner.executeQuery('selectManyRows', `select id as ${id} from customer where birthday = ${day}`, params, context)
+```
+
+On PostgreSQL the SQL is `select id as "id" from customer where birthday = $1`, on MariaDB and MySQL `` select id as `id` from customer where birthday = ? ``, on Oracle `select id as "id" from customer where birthday = :0`, and on SQL Server `select id as [id] from customer where birthday = @0`. The parameters are `[ 2024-01-15T00:00:00.000Z ]`, the `Date`: the query runner makes what its driver needs when it executes the statement, the text `'2024-01-15'` on PostgreSQL.
+
+`createQueryContext()`, from `ts-sql-query`, gives an empty context, where every property is `undefined`, or `false`, for a query runner you use without a connection: `addParam` and `addResultColumn` work with it the same way, but the query runner doesn't know the configuration of a connection, and checks the session as if the database were in UTC.
 
 ## Get what a type adapter kept of the query
 

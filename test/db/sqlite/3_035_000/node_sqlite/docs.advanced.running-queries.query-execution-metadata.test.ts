@@ -7,6 +7,7 @@
 // query (the same object the runner of the page receives in `onQuery(...)`).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
+import { assertType, type Exact } from '../../../../lib/assertType.js'
 import {
     type FunctionExecutingQueryInformation,
     type QueryContext,
@@ -161,21 +162,30 @@ describe(ctx.label, () => {
 
     test('docs:query-execution-metadata/sql-written-by-hand-with-its-context', async () => {
         ctx.mockNext([{ id: 1 }])
-        const queryRunner = ctx.conn.queryRunner
+        const connection = ctx.conn
+        const queryRunner = connection.queryRunner
 
         // doc-start
         const params: unknown[] = []
-        const context = createQueryContext()
+        const context = connection.createQueryContext()
         // SQLite: a date is stored in the format of the date strategy of the connection, which converts the values of
         // the queries it builds; SQL written by hand gives that text
         const day = queryRunner.addParam(params, '2024-03-04', 'localDate', context)
-        const rows = await queryRunner.executeQuery('selectManyRows', `select id from issue_worklog where work_date = ${day}`, params, context)
+        const id = queryRunner.addResultColumn('id', 'int', context)
+        const rows = await queryRunner.executeQuery('selectManyRows', `select id as ${id} from issue_worklog where work_date = ${day}`, params, context)
         // doc-end
 
         // The context keeps the type given to addParam
         expect(context.getParam(0)?.requestedType?.type).toBe('localDate')
         expect(params).toEqual(['2024-03-04'])
         expect(rows).toEqual([{ id: 1 }])
+        // The column, with the type given to addResultColumn; the configuration of the connection, which an empty context
+        // doesn't have
+        expect(context.getResultColumn('id')?.requestedType.type).toBe('int')
+        expect(context.connectionConfiguration).toBe(connection)
+        expect(createQueryContext().connectionConfiguration).toBeUndefined()
+        assertType<Exact<typeof context, QueryContext>>()
+        assertType<Exact<typeof id, string>>()
     })
 
     test('docs-extra:query-execution-metadata/is-select-page-count-query-true-on-page-count', async () => {

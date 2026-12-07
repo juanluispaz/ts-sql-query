@@ -667,7 +667,11 @@ public paths (`tsconfig.withoutBun.json`), which loads no type of Bun. Each of t
 `/// <reference types="bun-types" preserve="true" />`, which the compiler keeps in its declaration (without `preserve`
 it drops it): a user who installed only `bun-types`, without `@types/bun` and without listing it in `types`, has no
 module `bun` to resolve the import from, and with `skipLibCheck` the types of the runner would be `any` without an
-error; the reference loads `bun-types`, which declares the modules `bun` and `bun:sqlite`. Inside a runner, what the types of Bun give
+error; the reference loads `bun-types`, which declares the modules `bun` and `bun:sqlite` (`check-declarations` compiles a
+consumer with only `bun-types`). With `@types/bun` it resolves from the `node_modules` of npm, of pnpm and of the
+isolated linker of `bun install`; only pnpm with `hoist: false` and without `skipLibCheck` reports it (TS2688), next
+to the same error `@types/bun` already gives there for `node`, and `skipLibCheck` silences both with the types of Bun
+still resolved. Inside a runner, what the types of Bun give
 through a conditional type (the result of `begin`, the functions `registerSqliteFunctions` registers) is read through a
 local interface of what it calls, which a `SQL` or a `Database` of Bun is, instead of a cast. The error mappers recognise
 an error by the class of Bun read when the error is mapped (`Bun.SQL.PostgresError`, the `SQLiteError` of

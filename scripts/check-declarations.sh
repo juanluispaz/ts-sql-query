@@ -15,7 +15,7 @@ types: []), in three configurations:
   not strict      strict: false
   strictest       strict, exactOptionalPropertyTypes, noUncheckedIndexedAccess
 
-In three projects:
+In four projects:
   every file      every .d.ts of the folder, with the packages of the
                   repository (also what only __UNSUPPORTED__ reaches)
   consumer        a project that imports every public path by the name of
@@ -23,6 +23,10 @@ In three projects:
                   the package.json that is published, installed in its
                   node_modules next to the drivers of the repository: the
                   map of exports, its types and the files of the package
+  only bun-types  the same package with bun-types installed and not
+                  @types/bun, importing the paths of Bun: the parameter
+                  of the constructor of each runner must be a type of Bun,
+                  not any
   no driver       the same package alone in node_modules, with no driver
                   nor its types installed, importing the paths that aren't
                   of a driver (ts-sql-query, ts-sql-query/postgresql…)
@@ -142,6 +146,31 @@ cp -R "$work/installed/package" "$work/consumer/node_modules/ts-sql-query"
 # shellcheck disable=SC2086
 write_imports "$work/consumer/index.ts" $paths
 check "$work/consumer" "consumer of every public path" '["index.ts"]'
+
+# A consumer of the paths of Bun with bun-types installed and not @types/bun: the reference of their declarations loads
+# it, and the parameter of each constructor is a type of Bun, not any (an any would leave the @ts-expect-error unused)
+mkdir -p "$work/buntypes/node_modules/@types"
+echo '{ "type": "module" }' > "$work/buntypes/package.json"
+for name in bun-types undici-types @types/node; do
+    ln -s "$root/node_modules/$name" "$work/buntypes/node_modules/$name"
+done
+cp -R "$work/installed/package" "$work/buntypes/node_modules/ts-sql-query"
+bun_paths="$(echo "$paths" | grep -E '/bun-sql(ite)?$')"
+: > "$work/buntypes/index.ts"
+i=0
+for path in $bun_paths; do
+    for runner in $(node -e '
+const text = require("fs").readFileSync(process.argv[1], "utf8")
+for (const match of text.matchAll(/\b(\w+QueryRunner)\b/g)) console.log(match[1])' "$work/installed/package/exports/v2/${path#*/}.d.ts" | sort -u); do
+        {
+            echo "import { $runner as Runner$i } from '$path'"
+            echo "// @ts-expect-error a number isn't the object of the driver"
+            echo "export const connection$i: ConstructorParameters<typeof Runner$i>[0] = 1"
+        } >> "$work/buntypes/index.ts"
+        i=$((i + 1))
+    done
+done
+check "$work/buntypes" "consumer of the paths of Bun with only bun-types" '["index.ts"]'
 
 # A consumer without any driver nor its types: the paths that aren't of a driver (ts-sql-query, ts-sql-query/postgresql…)
 mkdir -p "$work/nodriver/node_modules"

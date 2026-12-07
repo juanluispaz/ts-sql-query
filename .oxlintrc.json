@@ -69,10 +69,8 @@
                 "typescript/restrict-template-expressions": "error",
                 "typescript/only-throw-error": "error",
                 "typescript/require-array-sort-compare": "error",
-                // Rules with types of the category correctness not chosen for the library: `any` and `unknown` in a union
-                // or an intersection are its wildcards on purpose (src/COMPILER.md); `void x` reads a parameter named
-                // only for its documentation
-                "typescript/no-redundant-type-constituents": "off",
+                // A rule with types of the category correctness not chosen for the library: `void x` reads a parameter
+                // named only for its documentation (the rule accepts void only before a call, which no-void-call rejects)
                 "typescript/no-meaningless-void-operator": "off"
             }
         },
@@ -117,13 +115,13 @@
             }
         },
         {
-            // Not distributed: a bundler never sees it, and the simplified view of the types names type parameters
-            // only to read like the real ones
+            // Not distributed: the simplified view of the types names type parameters only to read like the real
+            // ones
             "files": ["src/undistributed/**/*.ts"],
             "rules": {
-                "ts-sql-query/module-without-side-effects": "off",
                 "no-unused-vars": "off",
-                "import/no-unassigned-import": "off"
+                // A name of the simplified view that is any (OuterJoinSource…) goes in a union to read like the real one
+                "typescript/no-redundant-type-constituents": "off"
             }
         },
         {
@@ -167,11 +165,6 @@
             // The literal is the double that JavaScript reads for the number the database holds
             "files": ["test/db/sqlserver/*/mssql/config.aggregate-as-array-json-fallback.test.ts"],
             "rules": { "no-loss-of-precision": "off" }
-        },
-        {
-            // The finally restores the sql_mode of the session after the body; a sql_mode it can't read fails the test
-            "files": ["test/db/mariadb/*/*/config.simultaneous-assignment.test.ts"],
-            "rules": { "no-unsafe-finally": "off" }
         }
     ]
 }

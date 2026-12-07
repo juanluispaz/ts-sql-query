@@ -50,7 +50,7 @@ export function plainTemporalRoundingModeOf(roundingMode: unknown): PlainTempora
     if (roundingMode === undefined) {
         return 'halfExpand'
     }
-    const name = String(roundingMode as unknown)
+    const name = String(roundingMode)
     return isPlainTemporalDifferenceMode(name) ? roundingModes[name] : undefined
 }
 

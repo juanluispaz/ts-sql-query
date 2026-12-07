@@ -117,7 +117,7 @@ export function plainTemporalDifferenceOf(
         return undefined
     }
     const roundingMode = propertyOf(value, 'roundingMode')
-    const modeName = roundingMode === undefined ? 'trunc' : String(roundingMode as unknown)
+    const modeName = roundingMode === undefined ? 'trunc' : String(roundingMode)
     if (!isPlainTemporalDifferenceMode(modeName)) {
         return undefined
     }

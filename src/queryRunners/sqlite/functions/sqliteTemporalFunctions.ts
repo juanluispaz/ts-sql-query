@@ -11,8 +11,8 @@ export function roundTo(value: unknown, step: unknown, mode: unknown): unknown {
     if (value === null || value === undefined || step === null || step === undefined || mode === null || mode === undefined) {
         return null
     }
-    const v = BigInt(String(value as unknown))
-    const s = BigInt(String(step as unknown))
+    const v = BigInt(String(value))
+    const s = BigInt(String(step))
     const q = v / s
     const r = v - q * s
     if (r === 0n) {
@@ -62,7 +62,7 @@ export function zonedWall(zoned: unknown): unknown {
     if (zoned === null || zoned === undefined) {
         return null
     }
-    const text = String(zoned as unknown)
+    const text = String(zoned)
     const bracket = text.indexOf('[')
     const dateTime = bracket < 0 ? text : text.slice(0, bracket)
     return dateTime.slice(0, dateTime.length - (dateTime.endsWith('Z') ? 1 : 6))
@@ -80,9 +80,7 @@ export function durationPart(value: unknown, part: unknown): number | null {
     if (value === null || value === undefined) {
         return null
     }
-    const text = String(value as unknown)
-        .trim()
-        .toUpperCase()
+    const text = String(value).trim().toUpperCase()
     let i = 0
     let sign = 1
     if (text[0] === '-' || text[0] === '+') {
@@ -594,7 +592,7 @@ export function durationTotal(
     const y1 = Number(year)
     const m1 = Number(month)
     const d1 = Number(dayOfMonth)
-    const name = String(unit as unknown)
+    const name = String(unit)
     const day = 86_400_000_000_000n
     const calendar = name === 'year' || name === 'month' || name === 'week'
     if (m1 === 0) {
@@ -696,9 +694,9 @@ export function utcOfEpoch(value: unknown, unitNanoseconds: unknown): string | n
         return null
     }
     // An integer, or a real without fraction (the date functions compute the milliseconds as one)
-    const text = String(value as unknown)
+    const text = String(value)
     const units = /^-?\d+$/.test(text) ? BigInt(text) : BigInt(Math.trunc(Number(text)))
-    const nanoseconds = units * BigInt(String(unitNanoseconds as unknown))
+    const nanoseconds = units * BigInt(String(unitNanoseconds))
     // To the nearest millisecond, half up, as the date functions of SQLite add the seconds of the rest of the day
     const shifted = nanoseconds + 500000n
     const milliseconds = shifted / 1000000n - (shifted % 1000000n < 0n ? 1n : 0n)
@@ -753,7 +751,7 @@ export function durationNegated(value: unknown): string | null {
     if (value === null || value === undefined) {
         return null
     }
-    const text = String(value as unknown)
+    const text = String(value)
     if (text.startsWith('-')) {
         return text.slice(1)
     }
@@ -860,7 +858,7 @@ function dateTimeParts(value: unknown): { year: number; month: number; day: numb
     if (value === null || value === undefined) {
         return undefined
     }
-    const match = /^(-?\d+)-(\d\d)-(\d\d)(?:[ T](\d\d):(\d\d):(\d\d)(?:\.(\d+))?)?/.exec(String(value as unknown))
+    const match = /^(-?\d+)-(\d\d)-(\d\d)(?:[ T](\d\d):(\d\d):(\d\d)(?:\.(\d+))?)?/.exec(String(value))
     if (!match) {
         return undefined
     }

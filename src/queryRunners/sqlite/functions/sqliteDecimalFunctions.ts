@@ -8,7 +8,7 @@ interface ExactDecimal {
 
 function parseExactDecimal(value: unknown): ExactDecimal | null {
     if (value === null || value === undefined) return null
-    const text = String(value as unknown).trim()
+    const text = String(value).trim()
     let negative = false
     let i = 0
     if (text[i] === '-') {

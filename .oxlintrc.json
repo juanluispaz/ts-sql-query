@@ -110,6 +110,20 @@
             "rules": { "ts-sql-query/no-field-initializer": "off" }
         },
         {
+            // A conversion to text that is the meaning of the code, not a value written in a message: the functions the
+            // library registers in SQLite read their arguments as text, as SQLite converts an integer, a real or a text
+            // to text (the SQL the library writes gives them those); an option of Temporal is read with ToString, as
+            // Temporal reads it (`roundingMode: { toString() { return 'floor' } }` rounds down); and a setting of the
+            // session of postgres.js is the text postgres.js sends (`'' + value` in the startup message, src/protocol.js of postgres.js)
+            "files": [
+                "src/queryRunners/sqlite/functions/*.ts",
+                "src/typeSystem/temporalOptions/plainTemporalRounding.ts",
+                "src/typeSystem/temporalOptions/plainTemporalDifference.ts",
+                "src/queryRunners/postgreSql/PostgresQueryRunner.ts"
+            ],
+            "rules": { "typescript/no-base-to-string": "off" }
+        },
+        {
             // An ASCII range checks that a text is ASCII: the control characters are part of it
             "files": ["src/queryRunners/sqlServer/MssqlPoolQueryRunner.ts"],
             "rules": { "no-control-regex": "off" }

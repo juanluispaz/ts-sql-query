@@ -246,7 +246,7 @@ function postgresJsSessionTimeZone(connection: unknown): SessionTimeZone | undef
                 name === 'timezone'
                     ? value === undefined || value === null
                         ? undefined
-                        : String(value as unknown)
+                        : String(value)
                     : name === 'options'
                       ? postgreSqlOptionsTimeZone(value)
                       : undefined

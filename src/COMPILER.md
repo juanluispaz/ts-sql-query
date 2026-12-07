@@ -249,23 +249,23 @@ that is wrong and what it accepts, instead of "No overload matches this call" an
 overload ([expressions, "The fragments"](./expressions/README.md#the-fragments-and-default)).
 
 An argument typed `any` of `FragmentFunctionN` and `FragmentFunctionIfValueN` infers neither the source (`S`) nor the
-optionality (`O`) of its type parameters, so the result was required, while an operation of the library with an `any`
-operand is optional. Three ways to answer `'optional'`, measured against the signature that doesn't (with
-`--checkers 1`, on 0eda2ccf3 and later):
+optionality (`O`) of its type parameters, so a required argument given one gives `'required'`: the user declared the
+argument, and `any` is their giving up of the check. What answering `'optional'` instead costs, as an operation of the
+library with an `any` operand answers, measured against the signature that doesn't (with `--checkers 1`, on 0eda2ccf3
+and later):
 
 | Design | Types | Instantiations |
 |---|---|---|
 | The whole argument as its type parameter (`V`), as `FragmentFunctionMaybeOptionalN` | +3.4 % | +4.4 % |
-| `S` and `O`, plus a type parameter `V` per argument that only an `any` infers (`ValueTypedAny`), and the optionality `0 extends V1 \| V2 ? … : O1 \| O2` | +2.5 % | +2.9 % |
-| The same `V`, and the optionality `O1 \| O2 \| OptionalityOfArgumentTypedAny<A1, V1> \| …` | +0.2 % | +0.2 % |
+| `S` and `O`, plus a type parameter `V` per argument that only an `any` infers (a symbol no value has), and the optionality `0 extends V1 \| V2 ? … : O1 \| O2` | +2.5 % | +2.9 % |
+| The same `V`, and the optionality `O1 \| O2 \| <'optional' when V1 is any> \| …` | +0.2 % | +0.2 % |
 
 The figures are of the `newest` cells of PostgreSQL, MySQL, MariaDB, SQL Server and Oracle; SQLite, `src`,
-`postgres/types.negative` and the `runners` program move +0.2 % or less with the last one, which is the one kept. The
-whole argument instantiates the signature for each type given, a literal included. The conditional over all the `O`s
-and `V`s is a different type for each combination of the `O`s, so each call computes it again; a union member that
-depends only on the argument and its `V` is the same type, `never`, in every call without `any`, computed once per
-argument of the fragment. `ValueTypedAny` is a symbol, so comparing a value source with it, which the inference does
-for every value source given, fails at once, and the errors name it.
+`postgres/types.negative` and the `runners` program move +0.2 % or less with the last one. The whole argument
+instantiates the signature for each type given, a literal included. The conditional over all the `O`s and `V`s is a
+different type for each combination of the `O`s, so each call computes it again; a union member that depends only on
+the argument and its `V` is the same type, `never`, in every call without `any`, computed once per argument of the
+fragment. The extra `V` also adds its symbol to the types an error on a wrong argument lists.
 
 ## Interface or intersection alias
 

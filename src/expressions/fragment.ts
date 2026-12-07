@@ -5,8 +5,6 @@ import type { CombinedOptionality, CombinedOptionalityOfUnion, OptionalType, Typ
 import type {
     ArgBaseTypeForFn,
     ArgForBuilderIfValue,
-    OptionalityOfArgumentTypedAny,
-    ValueTypedAny,
     RequiredArgumentOptionalType,
     ArgForFn,
     MapArgumentToValueSource,
@@ -95,13 +93,9 @@ export interface FragmentFunction1<NO_SOURCE extends NSource, A1, RESULT, EXTRA_
      * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
      * expression)
      */
-    <S1 extends NSource = never, O1 extends RequiredArgumentOptionalType = 'required', V1 extends ValueTypedAny = ValueTypedAny>(
-        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1> | V1,
-    ): ResultOfFragmentCall<
-        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1>> | EXTRA_SOURCE,
-        RESULT,
-        OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | OptionalityOfArgumentTypedAny<A1, V1>>>
-    >
+    <S1 extends NSource = never, O1 extends RequiredArgumentOptionalType = 'required'>(
+        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1>,
+    ): ResultOfFragmentCall<SourceOfFragmentCall<NO_SOURCE, NoInfer<S1>> | EXTRA_SOURCE, RESULT, OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1>>>
 }
 
 export interface FragmentFunction2<NO_SOURCE extends NSource, A1, A2, RESULT, EXTRA_SOURCE extends NSource = never> {
@@ -114,15 +108,13 @@ export interface FragmentFunction2<NO_SOURCE extends NSource, A1, A2, RESULT, EX
         S2 extends NSource = never,
         O1 extends RequiredArgumentOptionalType = 'required',
         O2 extends RequiredArgumentOptionalType = 'required',
-        V1 extends ValueTypedAny = ValueTypedAny,
-        V2 extends ValueTypedAny = ValueTypedAny,
     >(
-        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1> | V1,
-        a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2> | V2,
+        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1>,
+        a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2>,
     ): ResultOfFragmentCall<
         SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2>> | EXTRA_SOURCE,
         RESULT,
-        OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2 | OptionalityOfArgumentTypedAny<A1, V1> | OptionalityOfArgumentTypedAny<A2, V2>>>
+        OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2>>
     >
 }
 
@@ -138,20 +130,14 @@ export interface FragmentFunction3<NO_SOURCE extends NSource, A1, A2, A3, RESULT
         O1 extends RequiredArgumentOptionalType = 'required',
         O2 extends RequiredArgumentOptionalType = 'required',
         O3 extends RequiredArgumentOptionalType = 'required',
-        V1 extends ValueTypedAny = ValueTypedAny,
-        V2 extends ValueTypedAny = ValueTypedAny,
-        V3 extends ValueTypedAny = ValueTypedAny,
     >(
-        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1> | V1,
-        a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2> | V2,
-        a3: TypeOfArgument<A3> | ArgForFn<S3, A3, O3> | V3,
+        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1>,
+        a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2>,
+        a3: TypeOfArgument<A3> | ArgForFn<S3, A3, O3>,
     ): ResultOfFragmentCall<
         SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3>> | EXTRA_SOURCE,
         RESULT,
-        OptionalityOfRequiredArguments<
-            EXTRA_SOURCE,
-            NoInfer<O1 | O2 | O3 | OptionalityOfArgumentTypedAny<A1, V1> | OptionalityOfArgumentTypedAny<A2, V2> | OptionalityOfArgumentTypedAny<A3, V3>>
-        >
+        OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2 | O3>>
     >
 }
 
@@ -169,31 +155,15 @@ export interface FragmentFunction4<NO_SOURCE extends NSource, A1, A2, A3, A4, RE
         O2 extends RequiredArgumentOptionalType = 'required',
         O3 extends RequiredArgumentOptionalType = 'required',
         O4 extends RequiredArgumentOptionalType = 'required',
-        V1 extends ValueTypedAny = ValueTypedAny,
-        V2 extends ValueTypedAny = ValueTypedAny,
-        V3 extends ValueTypedAny = ValueTypedAny,
-        V4 extends ValueTypedAny = ValueTypedAny,
     >(
-        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1> | V1,
-        a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2> | V2,
-        a3: TypeOfArgument<A3> | ArgForFn<S3, A3, O3> | V3,
-        a4: TypeOfArgument<A4> | ArgForFn<S4, A4, O4> | V4,
+        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1>,
+        a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2>,
+        a3: TypeOfArgument<A3> | ArgForFn<S3, A3, O3>,
+        a4: TypeOfArgument<A4> | ArgForFn<S4, A4, O4>,
     ): ResultOfFragmentCall<
         SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3 | S4>> | EXTRA_SOURCE,
         RESULT,
-        OptionalityOfRequiredArguments<
-            EXTRA_SOURCE,
-            NoInfer<
-                | O1
-                | O2
-                | O3
-                | O4
-                | OptionalityOfArgumentTypedAny<A1, V1>
-                | OptionalityOfArgumentTypedAny<A2, V2>
-                | OptionalityOfArgumentTypedAny<A3, V3>
-                | OptionalityOfArgumentTypedAny<A4, V4>
-            >
-        >
+        OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2 | O3 | O4>>
     >
 }
 
@@ -213,35 +183,16 @@ export interface FragmentFunction5<NO_SOURCE extends NSource, A1, A2, A3, A4, A5
         O3 extends RequiredArgumentOptionalType = 'required',
         O4 extends RequiredArgumentOptionalType = 'required',
         O5 extends RequiredArgumentOptionalType = 'required',
-        V1 extends ValueTypedAny = ValueTypedAny,
-        V2 extends ValueTypedAny = ValueTypedAny,
-        V3 extends ValueTypedAny = ValueTypedAny,
-        V4 extends ValueTypedAny = ValueTypedAny,
-        V5 extends ValueTypedAny = ValueTypedAny,
     >(
-        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1> | V1,
-        a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2> | V2,
-        a3: TypeOfArgument<A3> | ArgForFn<S3, A3, O3> | V3,
-        a4: TypeOfArgument<A4> | ArgForFn<S4, A4, O4> | V4,
-        a5: TypeOfArgument<A5> | ArgForFn<S5, A5, O5> | V5,
+        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1>,
+        a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2>,
+        a3: TypeOfArgument<A3> | ArgForFn<S3, A3, O3>,
+        a4: TypeOfArgument<A4> | ArgForFn<S4, A4, O4>,
+        a5: TypeOfArgument<A5> | ArgForFn<S5, A5, O5>,
     ): ResultOfFragmentCall<
         SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3 | S4 | S5>> | EXTRA_SOURCE,
         RESULT,
-        OptionalityOfRequiredArguments<
-            EXTRA_SOURCE,
-            NoInfer<
-                | O1
-                | O2
-                | O3
-                | O4
-                | O5
-                | OptionalityOfArgumentTypedAny<A1, V1>
-                | OptionalityOfArgumentTypedAny<A2, V2>
-                | OptionalityOfArgumentTypedAny<A3, V3>
-                | OptionalityOfArgumentTypedAny<A4, V4>
-                | OptionalityOfArgumentTypedAny<A5, V5>
-            >
-        >
+        OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2 | O3 | O4 | O5>>
     >
 }
 
@@ -322,14 +273,11 @@ export interface FragmentFunctionIfValue1<NO_SOURCE extends NSource, A1, OPTIONA
      * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
      * string (unless the connection allows empty strings)
      */
-    <S1 extends NSource = never, O1 extends RequiredArgumentOptionalType = 'required', V1 extends ValueTypedAny = ValueTypedAny>(
-        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1> | V1,
+    <S1 extends NSource = never, O1 extends RequiredArgumentOptionalType = 'required'>(
+        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1>,
     ): IfValueSource<
         SourceOfFragmentCall<NO_SOURCE, NoInfer<S1>> | EXTRA_SOURCE,
-        CombinedOptionality<
-            OPTIONAL_TYPE,
-            CombinedOptionalityOfUnion<OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | OptionalityOfArgumentTypedAny<A1, V1>>>>
-        >
+        CombinedOptionality<OPTIONAL_TYPE, CombinedOptionalityOfUnion<OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1>>>>
     >
 }
 
@@ -344,19 +292,12 @@ export interface FragmentFunctionIfValue2<NO_SOURCE extends NSource, A1, A2, OPT
         S2 extends NSource = never,
         O1 extends RequiredArgumentOptionalType = 'required',
         O2 extends RequiredArgumentOptionalType = 'required',
-        V1 extends ValueTypedAny = ValueTypedAny,
-        V2 extends ValueTypedAny = ValueTypedAny,
     >(
-        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1> | V1,
-        a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2> | V2,
+        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1>,
+        a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2>,
     ): IfValueSource<
         SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2>> | EXTRA_SOURCE,
-        CombinedOptionality<
-            OPTIONAL_TYPE,
-            CombinedOptionalityOfUnion<
-                OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2 | OptionalityOfArgumentTypedAny<A1, V1> | OptionalityOfArgumentTypedAny<A2, V2>>>
-            >
-        >
+        CombinedOptionality<OPTIONAL_TYPE, CombinedOptionalityOfUnion<OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2>>>>
     >
 }
 
@@ -373,26 +314,13 @@ export interface FragmentFunctionIfValue3<NO_SOURCE extends NSource, A1, A2, A3,
         O1 extends RequiredArgumentOptionalType = 'required',
         O2 extends RequiredArgumentOptionalType = 'required',
         O3 extends RequiredArgumentOptionalType = 'required',
-        V1 extends ValueTypedAny = ValueTypedAny,
-        V2 extends ValueTypedAny = ValueTypedAny,
-        V3 extends ValueTypedAny = ValueTypedAny,
     >(
-        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1> | V1,
-        a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2> | V2,
-        a3: TypeOfArgument<A3> | ArgForFn<S3, A3, O3> | V3,
+        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1>,
+        a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2>,
+        a3: TypeOfArgument<A3> | ArgForFn<S3, A3, O3>,
     ): IfValueSource<
         SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3>> | EXTRA_SOURCE,
-        CombinedOptionality<
-            OPTIONAL_TYPE,
-            CombinedOptionalityOfUnion<
-                OptionalityOfRequiredArguments<
-                    EXTRA_SOURCE,
-                    NoInfer<
-                        O1 | O2 | O3 | OptionalityOfArgumentTypedAny<A1, V1> | OptionalityOfArgumentTypedAny<A2, V2> | OptionalityOfArgumentTypedAny<A3, V3>
-                    >
-                >
-            >
-        >
+        CombinedOptionality<OPTIONAL_TYPE, CombinedOptionalityOfUnion<OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2 | O3>>>>
     >
 }
 
@@ -411,35 +339,14 @@ export interface FragmentFunctionIfValue4<NO_SOURCE extends NSource, A1, A2, A3,
         O2 extends RequiredArgumentOptionalType = 'required',
         O3 extends RequiredArgumentOptionalType = 'required',
         O4 extends RequiredArgumentOptionalType = 'required',
-        V1 extends ValueTypedAny = ValueTypedAny,
-        V2 extends ValueTypedAny = ValueTypedAny,
-        V3 extends ValueTypedAny = ValueTypedAny,
-        V4 extends ValueTypedAny = ValueTypedAny,
     >(
-        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1> | V1,
-        a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2> | V2,
-        a3: TypeOfArgument<A3> | ArgForFn<S3, A3, O3> | V3,
-        a4: TypeOfArgument<A4> | ArgForFn<S4, A4, O4> | V4,
+        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1>,
+        a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2>,
+        a3: TypeOfArgument<A3> | ArgForFn<S3, A3, O3>,
+        a4: TypeOfArgument<A4> | ArgForFn<S4, A4, O4>,
     ): IfValueSource<
         SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3 | S4>> | EXTRA_SOURCE,
-        CombinedOptionality<
-            OPTIONAL_TYPE,
-            CombinedOptionalityOfUnion<
-                OptionalityOfRequiredArguments<
-                    EXTRA_SOURCE,
-                    NoInfer<
-                        | O1
-                        | O2
-                        | O3
-                        | O4
-                        | OptionalityOfArgumentTypedAny<A1, V1>
-                        | OptionalityOfArgumentTypedAny<A2, V2>
-                        | OptionalityOfArgumentTypedAny<A3, V3>
-                        | OptionalityOfArgumentTypedAny<A4, V4>
-                    >
-                >
-            >
-        >
+        CombinedOptionality<OPTIONAL_TYPE, CombinedOptionalityOfUnion<OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2 | O3 | O4>>>>
     >
 }
 
@@ -469,39 +376,15 @@ export interface FragmentFunctionIfValue5<
         O3 extends RequiredArgumentOptionalType = 'required',
         O4 extends RequiredArgumentOptionalType = 'required',
         O5 extends RequiredArgumentOptionalType = 'required',
-        V1 extends ValueTypedAny = ValueTypedAny,
-        V2 extends ValueTypedAny = ValueTypedAny,
-        V3 extends ValueTypedAny = ValueTypedAny,
-        V4 extends ValueTypedAny = ValueTypedAny,
-        V5 extends ValueTypedAny = ValueTypedAny,
     >(
-        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1> | V1,
-        a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2> | V2,
-        a3: TypeOfArgument<A3> | ArgForFn<S3, A3, O3> | V3,
-        a4: TypeOfArgument<A4> | ArgForFn<S4, A4, O4> | V4,
-        a5: TypeOfArgument<A5> | ArgForFn<S5, A5, O5> | V5,
+        a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1>,
+        a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2>,
+        a3: TypeOfArgument<A3> | ArgForFn<S3, A3, O3>,
+        a4: TypeOfArgument<A4> | ArgForFn<S4, A4, O4>,
+        a5: TypeOfArgument<A5> | ArgForFn<S5, A5, O5>,
     ): IfValueSource<
         SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3 | S4 | S5>> | EXTRA_SOURCE,
-        CombinedOptionality<
-            OPTIONAL_TYPE,
-            CombinedOptionalityOfUnion<
-                OptionalityOfRequiredArguments<
-                    EXTRA_SOURCE,
-                    NoInfer<
-                        | O1
-                        | O2
-                        | O3
-                        | O4
-                        | O5
-                        | OptionalityOfArgumentTypedAny<A1, V1>
-                        | OptionalityOfArgumentTypedAny<A2, V2>
-                        | OptionalityOfArgumentTypedAny<A3, V3>
-                        | OptionalityOfArgumentTypedAny<A4, V4>
-                        | OptionalityOfArgumentTypedAny<A5, V5>
-                    >
-                >
-            >
-        >
+        CombinedOptionality<OPTIONAL_TYPE, CombinedOptionalityOfUnion<OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2 | O3 | O4 | O5>>>>
     >
 }
 

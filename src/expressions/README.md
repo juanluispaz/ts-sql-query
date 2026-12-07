@@ -194,8 +194,8 @@ is the union of the sources of the arguments that are values of the query, or th
 (`NO_SOURCE`) when all are plain values (`SourceOfFragmentCall`). The function has one call signature, with type
 parameters per argument:
 
-- `FragmentFunctionN` and `FragmentFunctionIfValueN` take, in each argument, `TypeOfArgument<A> | ArgForFn<S, A, O> |
-  V` (the value, a value source of the source `S` and the optionality `O`, or a value typed `any`). `S` is inferred
+- `FragmentFunctionN` and `FragmentFunctionIfValueN` take, in each argument, `TypeOfArgument<A> | ArgForFn<S, A, O>`
+  (the value, or a value source of the source `S` and the optionality `O`). `S` is inferred
   from a value source and stays `never` for a value; the result reads the sources through `NoInfer`: without it, a call
   in a position that expects a type (the operand of `equals`, a column of `select`) infers `S` from that type too, and
   a call with values gets the source of the position, an aggregate included.
@@ -207,13 +207,10 @@ parameters per argument:
   adds nothing, the fragment already says what it gives for a null. An aggregate fragment (`EXTRA_SOURCE` is its mark
   of an aggregate) gives the optionality it declares (`OptionalityOfRequiredArguments`), as the aggregates of the
   library do: `count` of a column of a left join is required.
-- A value typed `any` infers neither `S` nor `O`, as a value doesn't, while an operation of the library with an `any`
-  operand is optional. `V` (`ValueTypedAny`, a symbol no value has) is inferred only from an `any`; any other argument
-  leaves it `ValueTypedAny`. `OptionalityOfArgumentTypedAny<A, V>` adds `'optional'` for an `any` in a required
-  argument, and nothing otherwise: a union member next to the `O`s, which a call without `any` instantiates with the
-  same `ValueTypedAny` (a conditional over the `O`s and the `V`s together cost +2.5 % types in a newest cell,
-  [COMPILER, "Overloads or unions"](../COMPILER.md#overloads-or-unions)). An error on a wrong argument lists `ValueTypedAny`
-  among what the argument takes.
+- A value typed `any` infers neither `S` nor `O`, as a value doesn't, so a required argument given one gives
+  `'required'`: the user declared the argument, and `any` is their giving up of the check. An operation of the
+  library with an `any` operand is optional instead, because there nobody declared what the operand is; what
+  answering `'optional'` here would cost is in [COMPILER, "Overloads or unions"](../COMPILER.md#overloads-or-unions).
 - `FragmentFunctionMaybeOptionalN` needs the type of what is given, for its optionality (a `null` is optional), so its
   type parameter is the whole argument (`SourceOfArgumentGiven`, `OptionalityOfArgumentGiven`); an `any` counts as an
   optional value. Each form reads each member of a union apart: `flag ? t1.req : 5` adds the source of its value

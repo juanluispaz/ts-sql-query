@@ -55,7 +55,7 @@ function loggedRows(rows: readonly { id: number; name: string }[]) {
 
 // What the logger of the page writes of the values of the last query of one column: hidden when its column is marked
 // as personal data
-function loggedValues(values: readonly unknown[]) {
+function loggedValues(values: readonly string[]) {
     const marked = ctx.lastContext.resultColumns?.[0]?.getMetadata?.(personalData)
     return values.map((value) => (marked ? '***' : value))
 }

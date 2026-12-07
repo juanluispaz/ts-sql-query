@@ -40,7 +40,7 @@ import { BooleanConditionType, type BooleanType } from './logical.js'
 import { PlainMonthDayType, PlainYearMonthType } from './plainYearMonths.js'
 import { computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { wallClockClassOf } from '../nodes/adaptedTypeClass.js'
-import { isObjectLike, propertyOf, valueForMessage } from '../values/plainObjects.js'
+import { isObjectLike, propertyOf, valueForMessage } from '../errors/plainObjects.js'
 
 /** The value plus or minus a duration, of the same data type */
 function withDuration(valueSource: AnyType, operation: '_addDuration' | '_subtractDuration', duration: unknown, options: unknown): any {

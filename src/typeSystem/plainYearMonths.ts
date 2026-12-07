@@ -31,7 +31,7 @@ import { PlainDateType, isRejectingOverflow, plainTemporalDifference, withFields
 import { IntType } from './number.js'
 import { StringType } from './strings.js'
 import { BooleanConditionType, type BooleanType } from './logical.js'
-import { isObjectLike, propertyOf } from '../values/plainObjects.js'
+import { isObjectLike, propertyOf } from '../errors/plainObjects.js'
 
 /*
  * A month of a year (plainYearMonth, a Temporal.PlainYearMonth) and a day of a month (plainMonthDay, a

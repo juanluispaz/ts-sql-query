@@ -22,7 +22,7 @@ import { allValuesFromSameLeftJoin } from '../tables/columnsFrom.js'
 import { LibraryObject } from '../nodes/queryPart.js'
 import type { QueryData } from '../nodes/QueryData.js'
 import { impl } from '../nodes/impl.js'
-import { valueForMessage } from '../values/plainObjects.js'
+import { valueForMessage } from '../errors/plainObjects.js'
 
 // See README.md, "`derive` and the copy constructors"
 export interface QueryCopyConstructor<T> {

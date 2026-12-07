@@ -28,7 +28,7 @@ import { oracleDateParam } from './oracleParamMetadata.js'
 import { getQueryContext, type QueryContext, type QueryParamContext } from '../QueryContext.js'
 import { existingParamContextOf, existingQueryContextOf } from '../QueryContextImpl.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
-import { isObjectLike } from '../../values/plainObjects.js'
+import { isObjectLike } from '../../errors/plainObjects.js'
 
 /** The options of OracleDBQueryRunner */
 export interface OracleDBQueryRunnerConfig {

@@ -9,7 +9,7 @@ import { classOf } from '../../nodes/adaptedTypeClass.js'
 import { isPlainDateClass, isPlainDateTimeClass } from '../familyQuestions.js'
 import { temporalIfAvailable } from '../../values/temporal/temporal.js'
 import type { TemporalPlainDate } from '../../vocabulary/temporalTypes.js'
-import { isObjectLike } from '../../values/plainObjects.js'
+import { isObjectLike } from '../../errors/plainObjects.js'
 
 /** A unit of a total, from the largest */
 export type DurationTotalUnit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond'

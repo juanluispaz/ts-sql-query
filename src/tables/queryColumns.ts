@@ -9,7 +9,7 @@ import type { FlatQueryColumns, QueryColumns } from '../sqlBuilders/SqlBuilder.j
 import type { AnyTableOrView, WithViewLike } from './TableOrViewLike.js'
 import type { DBColumn } from './Column.js'
 import type { Discovery } from '../nodes/queryPart.js'
-import { isPlainObject } from '../values/plainObjects.js'
+import { isPlainObject } from '../errors/plainObjects.js'
 
 export function getQueryColumn(columns: QueryColumns, prop: string): AnyValueSource | undefined {
     const propName = prop

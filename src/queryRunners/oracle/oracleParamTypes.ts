@@ -10,7 +10,7 @@ import { isDurationValue } from '../../values/temporal/durationValues.js'
 import { instantUtcDateTime, isInstantValue, isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
 import { temporalIfAvailable } from '../../values/temporal/temporal.js'
 import type { TemporalPlainDateTime, TemporalPlainTime } from '../../vocabulary/temporalTypes.js'
-import { isObjectLike } from '../../values/plainObjects.js'
+import { isObjectLike } from '../../errors/plainObjects.js'
 
 /**
  * Checks a parameter on Oracle, for every query runner of it: the number of the database keeps 38 significant

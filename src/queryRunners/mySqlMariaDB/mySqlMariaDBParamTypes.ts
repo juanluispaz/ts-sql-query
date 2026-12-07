@@ -6,7 +6,7 @@ import { plainTemporalText } from '../plainTemporalValues.js'
 import { instantUtcDateTime } from '../../values/temporal/instantValues.js'
 import { existingParamContextOf } from '../QueryContextImpl.js'
 import { isUnconvertedValueOfUser } from '../queryRunnerParams.js'
-import { isPlainObject } from '../../values/plainObjects.js'
+import { isPlainObject } from '../../errors/plainObjects.js'
 
 /**
  * The placeholder of a parameter on MySQL and MariaDB, for every query runner of them. An exact number sent as its

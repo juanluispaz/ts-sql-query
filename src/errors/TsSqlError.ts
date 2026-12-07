@@ -1,5 +1,5 @@
 import type { TsSqlErrorReason } from './TsSqlErrorReason.js'
-import { valueForMessage } from '../values/plainObjects.js'
+import { valueForMessage } from './plainObjects.js'
 
 /**
  * Base class of all errors returned by ts-sql-query.

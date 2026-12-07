@@ -43,7 +43,7 @@ import { StringType } from './strings.js'
 import { InstantType } from './instants.js'
 import { PlainDateTimeType, PlainDateType, PlainTimeType, isRejectingOverflow } from './plainDates.js'
 import { LocalDateTimeType } from './localDates.js'
-import { isObjectLike, propertyOf } from '../values/plainObjects.js'
+import { isObjectLike, propertyOf } from '../errors/plainObjects.js'
 
 /*
  * An exact moment in a time zone as Temporal has it: a zoned date and time (a Temporal.ZonedDateTime), an instant with

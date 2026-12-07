@@ -1,6 +1,6 @@
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { TemporalObject } from '../../vocabulary/temporalTypes.js'
-import { isObjectLike } from '../plainObjects.js'
+import { isObjectLike } from '../../errors/plainObjects.js'
 
 /*
  * Temporal at run time: it is read from the global object when a value is converted, never when a module is loaded: a

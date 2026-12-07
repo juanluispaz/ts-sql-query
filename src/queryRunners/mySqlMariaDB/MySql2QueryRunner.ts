@@ -12,7 +12,7 @@ import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { existingQueryContextOf } from '../QueryContextImpl.js'
 import { isDoubleClass } from '../../typeSystem/familyQuestions.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
-import { isObjectLike } from '../../values/plainObjects.js'
+import { isObjectLike } from '../../errors/plainObjects.js'
 
 /** The options of MySql2QueryRunner */
 export interface MySql2QueryRunnerConfig {

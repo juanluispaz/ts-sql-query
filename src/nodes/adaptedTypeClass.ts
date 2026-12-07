@@ -1,7 +1,7 @@
 import type { CharacterStringSqlDataType, SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
-import { isObjectLike } from '../values/plainObjects.js'
+import { isObjectLike } from '../errors/plainObjects.js'
 
 /** The class a subclass that carries a type adapter extends: the class of the data type without the adapter */
 export const unadaptedClass: unique symbol = Symbol('ts-sql-query.unadaptedClass')

@@ -2,10 +2,11 @@
 // value only from its level or a lower one, and a type from a higher level only when it is a contract (a folder of
 // types only, a module that src/exports/v2/ re-exports from, or the contract of the SQL builder), and two folders of
 // the same level never import each other, directly or through a third folder of the level, but the pairs of level 3
-// coupled on purpose, listed below with their reason. This test reads the relative imports and re-exports of every module of src/ and fails on an
-// import that goes up without being one of the exceptions listed below with their reason, on a cycle between the
-// folders of a level, on a `.ts` at the root of src/, on a folder without a level, on a re-export outside
-// src/exports/ and src/undistributed/testing/, and on an import of src/undistributed/ from the library.
+// coupled on purpose, listed below with their reason. This test reads the relative imports and re-exports of every
+// module of src/ and fails on an import that goes up without being one of the exceptions listed below with their
+// reason, on a cycle between the folders of a level, on a `.ts` at the root of src/, on a folder without a level, on a
+// re-export outside src/exports/ and src/undistributed/testing/, and on an import of src/undistributed/ from the
+// library.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { modulesIn, SRC, srcPath, type Statement, statementsOf } from '../lib/srcModules.js'

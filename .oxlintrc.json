@@ -20,7 +20,10 @@
         "typescript/consistent-type-imports": ["error", { "disallowTypeAnnotations": false, "fixStyle": "inline-type-imports" }],
         "typescript/no-import-type-side-effects": "error",
         // `new Array(length)` creates an array of the size it will have: the code that runs on each query uses it
-        "unicorn/no-new-array": "off"
+        "unicorn/no-new-array": "off",
+        // A void doesn't silence a promise: without types, no void on a call at all (lint:types also checks
+        // no-floating-promises with ignoreVoid: false in src/)
+        "ts-sql-query/no-void-call": "error"
     },
     "overrides": [
         {
@@ -59,7 +62,7 @@
                 "ts-sql-query/impl-written-in-constructor": "error",
                 "ts-sql-query/no-underscore-import": "error",
                 // With types, only under `bun run lint:types` (oxlint --type-aware, over src/ only: a heavy job)
-                "typescript/no-floating-promises": "error",
+                "typescript/no-floating-promises": ["error", { "ignoreVoid": false }],
                 "typescript/no-misused-promises": "error",
                 "typescript/no-base-to-string": "error",
                 "typescript/restrict-template-expressions": "error",
@@ -142,6 +145,8 @@
             "files": ["test/db/**/*.ts", "test/templates/**/*.ts"],
             "rules": {
                 "vitest/valid-expect": "error",
+                // The negative-type cells write void before a call in a function that never runs, only for the compiler
+                "ts-sql-query/no-void-call": "off",
                 "no-unused-vars": "off",
                 "no-unassigned-vars": "off",
                 "no-unused-expressions": "off",

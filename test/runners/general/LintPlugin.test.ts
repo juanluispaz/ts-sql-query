@@ -276,3 +276,24 @@ run('sql-literal-in-runner', {
         { code: `db.selectValue('select last_insert_rowid()')`, filename: 'src/queryRunners/sqlite/OtherQueryRunner.ts', options: allowedInARunner, errors: 1 },
     ],
 })
+
+run('no-void-call', {
+    valid: [
+        `function f(query: string) { void query }`,
+        `void function (_a: number) {}`,
+        `void runner.database`,
+        `promise.then(undefined, ignoreReleaseFailure)`,
+        `type T = () => void`,
+    ],
+    invalid: [
+        { code: `void reserved.release()`, errors: 1 },
+        { code: `void f()`, errors: 1 },
+        { code: `void (a as Runner).close()`, errors: 1 },
+        { code: `void a?.end()`, errors: 1 },
+        { code: `void new Worker()`, errors: 1 },
+        { code: 'void sql`select 1`', errors: 1 },
+        { code: `void import('./a.js')`, errors: 1 },
+        { code: `void (c ? f() : g)`, errors: 1 },
+        { code: `void (a, f())`, errors: 1 },
+    ],
+})

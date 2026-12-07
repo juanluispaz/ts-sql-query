@@ -21,8 +21,8 @@ data types) and `RecursiveTypes` (no type alias refers to itself, but the listed
 
 | Files | Rules |
 |---|---|
-| everything | the category `correctness` of oxlint, `eqeqeq` (no `==` nor `!=`, not even against `null`), `no-unused-vars` (it replaces the old `UnusedImports` test, with `no-underscore-import`), `consistent-type-imports`, `no-import-type-side-effects` |
-| `src/` | the rules of the library below, native and of the plugin; with `lint:types`, `no-floating-promises`, `no-misused-promises`, `no-base-to-string`, `restrict-template-expressions`, `only-throw-error`, `require-array-sort-compare` |
+| everything | the category `correctness` of oxlint, `ts-sql-query/no-void-call` (no `void` before a call: a promise is handled, not silenced; off in `test/db/` and `test/templates/`), `eqeqeq` (no `==` nor `!=`, not even against `null`), `no-unused-vars` (it replaces the old `UnusedImports` test, with `no-underscore-import`), `consistent-type-imports`, `no-import-type-side-effects` |
+| `src/` | the rules of the library below, native and of the plugin; with `lint:types`, `no-floating-promises` (a `void` doesn't count as handling it: `ignoreVoid: false`), `no-misused-promises`, `no-base-to-string`, `restrict-template-expressions`, `only-throw-error`, `require-array-sort-compare` |
 | `test/`, `scripts/` (the tooling, the query-runner and environment tests) | no `.only` (`vitest/no-focused-tests`), no import of the root module `typescript` (TypeScript 7 has no API there: `test/lib/tsApi.ts`) |
 | `test/db/`, `test/templates/` | a minimal profile: `correctness` and `vitest/valid-expect`, without the rules the audit (`tests:audit`) and the compiler (`validate:tests`) already apply with finer exemptions |
 

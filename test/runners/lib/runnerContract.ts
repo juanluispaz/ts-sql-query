@@ -106,6 +106,15 @@ export function reasonOf(error: unknown): string | undefined {
     return error instanceof TsSqlError ? error.errorReason.reason : undefined
 }
 
+function errorOf(fn: () => unknown): unknown {
+    try {
+        fn()
+    } catch (e) {
+        return e
+    }
+    throw new Error('Expected the call to throw')
+}
+
 export async function rejectionOf(promise: Promise<unknown>): Promise<unknown> {
     try {
         await promise
@@ -264,6 +273,31 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             )
             expect(row).toEqual(Object.fromEntries(names.map((name, i) => [name, 'v' + i])))
             expect(context.resultColumns?.map((column) => column.name)).toEqual(['Mixed Case'])
+        })
+
+        test('result-column-name-the-database-would-change-is-rejected', async () => {
+            // PostgreSQL keeps the first 63 bytes of an alias, MariaDB and MySQL remove the spaces at its beginning: the
+            // key of the column in the row wouldn't be the name, so addResultColumn rejects it before anything is sent.
+            // The longest name PostgreSQL keeps, and a name with spaces at its end, keep their key
+            const rejected = { mariaDB: [' a', '\ta'], mySql: [' a', '\ta'], oracle: [], postgreSql: ['a'.repeat(62) + 'é'], sqlite: [], sqlServer: [] }[
+                dialect.database
+            ]
+            for (const name of rejected) {
+                expect({ name, reason: reasonOf(errorOf(() => r().addResultColumn(name, 'string', createQueryContext()))) }).toEqual({
+                    name,
+                    reason: 'UNSUPPORTED_RESULT_COLUMN_NAME',
+                })
+            }
+            const names = ['a'.repeat(61) + 'é', 'a ']
+            const context = createQueryContext()
+            const aliases = names.map((name) => r().addResultColumn(name, 'string', context))
+            const row = await r().executeQuery(
+                'selectOneRow',
+                `select ${aliases.map((alias, i) => `'v${i}' as ${alias}`).join(', ')}${dialect.fromNoTable}`,
+                [],
+                context,
+            )
+            expect(row).toEqual(Object.fromEntries(names.map((name, i) => [name, 'v' + i])))
         })
 
         test('select-null-value', async () => {

@@ -91,11 +91,14 @@ export interface QueryRunner {
     /**
      * Adds a column of the result of SQL written by hand to the context, as addParam adds a parameter, and returns its
      * alias as it is written in the SQL: quoted the way the database quotes a name, so the row has the column under that
-     * same key on every database (Oracle writes an alias without quotes in upper case). `type` is the type of the value
-     * the database returns for the column: its class, or the name of a built-in or registered data type; the query
-     * runner reads the column as the library reads a column of that type in a query it builds (an exact decimal as its
-     * text, a Temporal value without zone as its text). Undefined when it isn't known: the column goes as the driver
-     * gives it, and only the alias is written. A context the user implemented gets nothing written.
+     * same key (Oracle writes an alias without quotes in upper case). A name the database wouldn't keep as that key
+     * throws `UNSUPPORTED_RESULT_COLUMN_NAME`: on PostgreSQL one longer than 63 bytes, on MariaDB and MySQL one that
+     * starts with a space; Oracle rejects a `"` in a name when the statement runs. `type` is the type of the value the
+     * database returns for the column: its class, or the name of a built-in or registered data type; the query runner
+     * reads the column as the library reads a column of that type in a query it builds (an exact decimal as its text on
+     * Oracle, a Temporal value without zone as its text with pg, PGlite, postgres.js and mssql). Undefined when it isn't
+     * known: the column goes as the driver gives it, and only the alias is written. A context the user implemented gets
+     * nothing written.
      */
     addResultColumn(name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string
     /**

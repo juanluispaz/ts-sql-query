@@ -36,35 +36,7 @@ import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import type { database } from '../../vocabulary/marks.js'
 import { valueForMessage } from '../../errors/valueForMessage.js'
 import { propertyOf } from '../../objects/plainObjects.js'
-
-/** Whether the text takes at most that many bytes in UTF-8 (a lone surrogate takes 3, the U+FFFD that replaces it) */
-function utf8LengthAtMost(text: string, maxBytes: number): boolean {
-    const length = text.length
-    if (length > maxBytes) {
-        return false
-    }
-    if (length * 3 <= maxBytes) {
-        return true
-    }
-    let bytes = 0
-    for (let i = 0; i < length; i++) {
-        const code = text.charCodeAt(i)
-        if (code < 0x80) {
-            bytes += 1
-        } else if (code < 0x800) {
-            bytes += 2
-        } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < length && (text.charCodeAt(i + 1) & 0xfc00) === 0xdc00) {
-            bytes += 4
-            i++
-        } else {
-            bytes += 3
-        }
-        if (bytes > maxBytes) {
-            return false
-        }
-    }
-    return true
-}
+import { fitsInPostgreSqlIdentifier } from '../../queryRunners/postgreSql/postgreSqlIdentifiers.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `#` and `@` are
 // operators, a part that starts with `$` is a parameter or opens a text quoted with dollars (`$$`), and one that starts
@@ -137,7 +109,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * wouldn't be found in the row. A long alias is written as its beginning and a hash of the whole name.
      */
     override _resultColumnKey(name: string): string {
-        if (utf8LengthAtMost(name, 63)) {
+        if (fitsInPostgreSqlIdentifier(name)) {
             return name
         }
         const encoder = new TextEncoder()

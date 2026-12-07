@@ -15,7 +15,8 @@
 #     (QueryContextImpl, queryRunnerParams, …) and the parameters of each
 #     database queryRunnerParams binds on every query (postgreSqlParamTypes,
 #     mySqlMariaDBParamTypes, sqlServerParamTypes, oracleParamTypes,
-#     oracleParamMetadata, and postgreSqlParamMetadata and postgreSqlDateTimeText,
+#     oracleParamMetadata, and postgreSqlParamMetadata, postgreSqlDateTimeText and
+#     the identifiers of PostgreSQL and of MariaDB and MySQL (the names of a column),
 #     which they and the connection import).
 #   test/runners/general/CoveragePartition.test.ts derives these lists from the
 #   imports of src/ and checks this file, vitest.config.ts, mcr.config.mjs and

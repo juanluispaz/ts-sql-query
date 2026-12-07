@@ -218,6 +218,11 @@ export type TsSqlErrorReason =
     | { reason: 'UNSUPPORTED_DATABASE'; database: string }
     /** You are trying to execute a query that is not supported by the database */
     | { reason: 'UNSUPPORTED_QUERY' }
+    /**
+     * A name given to `addResultColumn` that the database doesn't keep as the alias of the column, so it wouldn't be the
+     * key of the column in the row: on PostgreSQL, longer than 63 bytes; on MariaDB and MySQL, starting with a space
+     */
+    | { reason: 'UNSUPPORTED_RESULT_COLUMN_NAME'; name: string }
 
     /* ********************************************************************************************
      * SQL exceution: Expected SQL errors useful to report as API/backend business errors

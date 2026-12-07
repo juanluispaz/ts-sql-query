@@ -12,9 +12,9 @@ import { isColumn } from '../nodes/nodeQuestions.js'
 import { asDBColumnValueSource } from '../nodes/column.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { getValueSourceOfObject } from '../typeSystem/valueSource.js'
-import type { ValueSource } from '../typeSystem/base.js'
-import type { BooleanType } from '../typeSystem/logical.js'
-import type { EqualableType } from '../typeSystem/equalable.js'
+import { BooleanConditionType } from '../typeSystem/logical.js'
+import { internalDataType } from '../typeSystem/dataTypeRegistry.js'
+import { operation1 } from '../nodes/operations.js'
 import { classOf, adaptedTypeClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractSelectSqlBuilder } from './AbstractSelectSqlBuilder.js'
@@ -22,7 +22,7 @@ import { registerRequiredColumnOf, registerTableOrViewOf, type SqlPart } from '.
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { RawFragmentImpl } from '../nodes/RawFragmentImpl.js'
 import { impl } from '../nodes/impl.js'
-import { nodeOf } from '../nodes/ValueSourceNode.js'
+import { nodeOf, type NodeValueSource } from '../nodes/ValueSourceNode.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
 
 export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = ConnectionConfiguration>
@@ -692,7 +692,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         updateQuery += this._buildUpdateFrom(query, updatePrimaryKey, requiredTables, requiredColumns, context)
 
         if (oldValues && this._useUpdateOldValueInFrom()) {
-            let where: ValueSource<any, BooleanType, any> | undefined
+            let where: NodeValueSource | undefined
             const properties = columnPathsOf(table)
             for (let i = 0, length = properties.length; i < length; i++) {
                 const property = properties[i]!
@@ -711,12 +711,8 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
                         'The column ' + property + ' is missing from the old values table',
                     )
                 }
-                const condition = (column as unknown as ValueSource<any, EqualableType<any, any>, any>).equals(oldColumn)
-                if (where) {
-                    where = where.and(condition)
-                } else {
-                    where = condition
-                }
+                const condition = operation1(column, '_equals', oldColumn, internalDataType('condition'))
+                where = where ? operation1(where, '_and', condition, BooleanConditionType) : condition
             }
             if (!where) {
                 throw new TsSqlProcessingError({ reason: 'NO_PRIMARY_KEY_FOUND' }, 'No primary key found')
@@ -727,7 +723,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
 
             context.forceAliasFor = table
             context.forceAliasAs = this._updateNewAlias()
-            const whereCondition = this._appendCondition(where, context)
+            const whereCondition = this._appendConditionSql(where[impl], context, false)
             if (whereCondition) {
                 updateQuery += ' where ' + whereCondition
             } else if (!query.allowNoWhere) {

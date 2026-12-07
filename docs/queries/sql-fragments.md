@@ -310,7 +310,7 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {
 | `this.arg(type, 'required' \| 'optional', adapter?)` | A value, a column or an expression | A parameter for a value, the SQL of the rest |
 | `this.valueArg(type, 'required' \| 'optional', adapter?)` | Only a value | A parameter |
 
-A `'required'` argument doesn't accept `null` or `undefined`. A type of yours goes by its class, as in `fragmentWithType`.
+A `'required'` argument doesn't accept `null` or `undefined`, nor an optional column or expression. It accepts a required column of a table reached with a left join, which is null only in the rows where the join finds nothing: there the result is null too, and the property is optional in the result, as with an operation of the library like `add`. A type of yours goes by its class, as in `fragmentWithType`.
 
 You use the function as a regular database function:
 

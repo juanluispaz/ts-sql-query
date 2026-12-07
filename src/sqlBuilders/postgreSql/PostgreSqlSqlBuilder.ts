@@ -645,13 +645,19 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     protected override _zonedTimeZoneSql(context: SqlBuildContext, value: unknown): string {
         const zone: unknown = value instanceof ConstNode ? value.value : value
         if (typeof zone === 'string') {
-            const id = new (temporalFor('zonedDateTime').ZonedDateTime)(0n, zone).timeZoneId
+            const ZonedDateTime = temporalFor('zonedDateTime').ZonedDateTime
+            let id: string
+            try {
+                id = new ZonedDateTime(0n, zone).timeZoneId
+            } catch (error) {
+                return this._invalidTimeZone(zone, error)
+            }
             return (id.startsWith('+') || id.startsWith('-') ? "interval '" : "'") + id.replaceAll("'", "''") + "'"
         }
         if (value instanceof SqlPart) {
             return this._appendSqlParenthesis(value, context, false)
         }
-        return this._appendValue(zone, context, registeredDataType('string'), false)
+        return this._invalidTimeZone(zone)
     }
     /** The text of a zone (see _zonedTimeZoneSql): its name, its offset, or the string of the query */
     private _pgZoneText(zone: string): string {

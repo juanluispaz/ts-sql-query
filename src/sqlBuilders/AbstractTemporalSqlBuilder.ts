@@ -444,6 +444,14 @@ export abstract class AbstractTemporalSqlBuilder<
     protected _zonedTimeZoneSql(_context: SqlBuildContext, _value: unknown): string {
         return this._zonedDateTimeUnsupported()
     }
+    /** What _zonedTimeZoneSql receives that isn't a zone: a name Temporal rejects, or a value that isn't a text */
+    protected _invalidTimeZone(zone: unknown, cause?: unknown): never {
+        throw new TsSqlProcessingError(
+            { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: zone, typeName: 'zonedDateTime' },
+            'Invalid time zone: ' + valueForMessage(zone),
+            cause,
+        )
+    }
     /** A wall clock plus the months and the days of the date of a duration (see ZonedDurationPartsSql), with Temporal's overflow */
     protected _zonedWallPlusDate(_context: SqlBuildContext, _wall: string, _months: string | undefined, _days: string | undefined, _reject: boolean): string {
         return this._zonedDateTimeUnsupported()

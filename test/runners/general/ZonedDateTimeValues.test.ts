@@ -141,6 +141,53 @@ describe('ZonedDateTimeValues', () => {
         ])
     })
 
+    test('postgresql-rejects-a-zone-of-the-query-that-is-not-a-zone-when-the-query-is-built', async () => {
+        // PostgreSQL writes a zone it knows by the name Temporal gives it: a string of the query it doesn't know, or the
+        // zone of a value that isn't a text (from JavaScript or an any), is an invalid value, and nothing is sent
+        const connection = new PostgreSqlDBConnection(runner())
+        const notAText: string = JSON.parse('{"a":1}')
+        class ZonedWithAZoneThatIsNotAText extends Temporal.ZonedDateTime {
+            override get timeZoneId(): string {
+                return notAText
+            }
+        }
+        const failure = async (code: () => unknown): Promise<unknown> => {
+            try {
+                await code()
+                return 'no error'
+            } catch (error) {
+                return [(error as { errorReason?: unknown }).errorReason, (error as { message?: unknown }).message]
+            }
+        }
+        queries = 0
+        expect(
+            await Promise.all([
+                failure(() =>
+                    connection
+                        .selectFrom(tPostgreSqlEvent)
+                        .select({ hour: tPostgreSqlEvent.at.toZonedDateTimeISO(connection.const('Nowhere/City', 'string')).hour() })
+                        .executeSelectMany(),
+                ),
+                failure(() =>
+                    connection
+                        .selectFromNoTable()
+                        .select({ hour: connection.const(new ZonedWithAZoneThatIsNotAText(0n, 'UTC'), 'zonedDateTime').hour() })
+                        .executeSelectOne(),
+                ),
+            ]),
+        ).toEqual([
+            [
+                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: 'Nowhere/City', typeName: 'zonedDateTime' },
+                'INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid time zone: Nowhere/City',
+            ],
+            [
+                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: { a: 1 }, typeName: 'zonedDateTime' },
+                'INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid time zone: {"a":1}',
+            ],
+        ])
+        expect(queries).toBe(0)
+    })
+
     test('oracle-receives-the-instant-of-a-zoned-date-and-time-and-its-zone', async () => {
         // The text of the wall clock of its instant in UTC, which its placeholder takes to its zone, written by its name
         const madrid = Temporal.ZonedDateTime.from('2024-10-27T02:30:00.123456789+02:00[Europe/Madrid]')

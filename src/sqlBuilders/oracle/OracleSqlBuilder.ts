@@ -1579,7 +1579,10 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         if (typeof zone === 'string') {
             return "'" + zone.replaceAll("'", "''") + "'"
         }
-        return this._appendValue(value, context, registeredDataType('string'), false)
+        if (value instanceof SqlPart) {
+            return this._appendValue(value, context, registeredDataType('string'), false)
+        }
+        return this._invalidTimeZone(zone)
     }
     override _instantToPlainDateTime(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this._isDeclaredWithoutZone(valueSource)) {

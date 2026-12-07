@@ -3,7 +3,8 @@ import { defineConfig } from 'vitest/config'
 // The files of the folders of the databases under src/queryRunners/ that the library binds every
 // parameter with (queryRunnerParams.ts imports them, and they import the other two): the library's, not
 // the runners'. Kept in sync with bunfig.toml, mcr.config.mjs and write_scoped_bunfig of
-// scripts/_test-common.sh.
+// scripts/_test-common.sh; test/runners/general/CoveragePartition.test.ts derives the list from the imports
+// of src/ and checks the four.
 const LIBRARY_FILES_OF_THE_RUNNERS = [
     'src/queryRunners/postgreSql/postgreSqlParamTypes.ts',
     'src/queryRunners/postgreSql/postgreSqlParamMetadata.ts',

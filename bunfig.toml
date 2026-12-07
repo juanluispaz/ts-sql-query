@@ -17,6 +17,9 @@
 #     mySqlMariaDBParamTypes, sqlServerParamTypes, oracleParamTypes,
 #     oracleParamMetadata, and postgreSqlParamMetadata and postgreSqlDateTimeText,
 #     which they and the connection import).
+#   test/runners/general/CoveragePartition.test.ts derives these lists from the
+#   imports of src/ and checks this file, vitest.config.ts, mcr.config.mjs and
+#   write_scoped_bunfig against them.
 [test]
 # Force UTC before any test module loads (see test/lib/setupTimezone.ts).
 preload = ["./test/lib/setupTimezone.ts"]

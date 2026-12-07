@@ -39,7 +39,7 @@ write_scoped_bunfig() {
             done
             # The files of src/queryRunners/ that aren't a runner are the library's, and so are the
             # parameters of each database queryRunnerParams binds (LIBRARY_FILES_OF_THE_RUNNERS of
-            # vitest.config.ts, kept in sync with it).
+            # vitest.config.ts, kept in sync with it; CoveragePartition.test.ts checks both).
             for entry in src/queryRunners/*.ts; do
                 case "$entry" in *QueryRunner.ts) ;; *) patterns="$patterns, \"$entry\"" ;; esac
             done

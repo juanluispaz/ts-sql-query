@@ -888,9 +888,12 @@ both write `index.html`).
 | `all` | every file under `src/` |
 
 `test/**` and `src/undistributed/**` (not distributed) are never measured. No file is in two of `library`, `runners`
-and `mappers`. The scopes live in three project config files and one function of a script (kept in sync: the
-parameters of the databases the library binds are `LIBRARY_FILES_OF_THE_RUNNERS` in `vitest.config.ts`), which read
-the scope from `TS_SQL_QUERY_COVERAGE_SCOPE`:
+and `mappers`, and every other file of `src/` is in one. The scopes live in three project config files and one
+function of a script (kept in sync: the parameters of the databases the library binds are
+`LIBRARY_FILES_OF_THE_RUNNERS` in `vitest.config.ts`), which read the scope from `TS_SQL_QUERY_COVERAGE_SCOPE`;
+[`CoveragePartition.test.ts`](runners/general/CoveragePartition.test.ts) derives from the imports of `src/` which
+files of the folders of the databases are the library's (what the library reaches without going through a runner)
+and checks the four against it:
 
 - [`vitest.config.ts`](../vitest.config.ts): `test.coverage.include` / `exclude`
 - [`mcr.config.mjs`](../mcr.config.mjs): `sourceFilter` / `entryFilter`

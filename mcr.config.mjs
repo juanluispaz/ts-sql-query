@@ -22,7 +22,8 @@ const scope = process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] ?? 'library'
 // The runners are excluded from `library` file by file (`*QueryRunner.ts`, the errorMappers/ folders,
 // the functions of SQLite and the files only the runners use); the other files of src/queryRunners/ are
 // the library's: the root ones and the parameters of each database queryRunnerParams binds
-// (libraryFilesOfTheRunners). Kept in sync with vitest.config.ts, bunfig.toml and write_scoped_bunfig.
+// (libraryFilesOfTheRunners). Kept in sync with vitest.config.ts, bunfig.toml and write_scoped_bunfig
+// (test/runners/general/CoveragePartition.test.ts derives the lists from the imports of src/ and checks them).
 const libraryFilesOfTheRunners = [
     'src/queryRunners/postgreSql/postgreSqlParamTypes.ts',
     'src/queryRunners/postgreSql/postgreSqlParamMetadata.ts',

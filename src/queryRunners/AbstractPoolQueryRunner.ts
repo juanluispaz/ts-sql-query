@@ -264,7 +264,7 @@ class ConnectionUse {
 
 /**
  * Ignores the failure of a driver to take a connection back into its pool: the query, or the transaction, already ended
- * with its own outcome, and a rejection nobody handles would end the process on Node.js
+ * with its own outcome, and a rejection nobody handles would end the process on Node.js and on Bun
  */
 export function ignoreReleaseFailure(): void {
 }

@@ -1,5 +1,6 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
+import { ignoreReleaseFailure } from './AbstractPoolQueryRunner.js'
 import { getGivenSqlConnection, type GivenSqlConnection } from './givenSqlConnection.js'
 import type { BeginTransactionOpts, QueryRunner } from './QueryRunner.js'
 
@@ -61,7 +62,7 @@ export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends Reservi
             return fn(this.connection)
         }
         // Outside a transaction, a connection reserved for fn alone
-        return this.connection.reserve().then(reserved => fn(reserved).finally(() => reserved.release()))
+        return this.connection.reserve().then(reserved => fn(reserved).finally(() => releaseIgnoringFailure(reserved)))
     }
     /** The name of the driver, in the messages of the errors */
     protected abstract driverName(): string
@@ -153,7 +154,7 @@ export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends Reservi
     private releaseReserved(reserved: RESERVED): void {
         // A connection the caller reserved is theirs to release
         if (reserved !== (this.connection as unknown)) {
-            reserved.release()
+            releaseIgnoringFailure(reserved)
         }
     }
     override isTransactionActive(): boolean {
@@ -213,6 +214,15 @@ export abstract class AbstractReservingSqlQueryRunner<CONNECTION extends Reservi
      * some
      */
     protected abstract beginNativeTransaction<T>(opts: BeginTransactionOpts, options: string | undefined, callback: (transaction: TRANSACTION) => Promise<T>): Promise<T>
+}
+
+/**
+ * Gives a reserved connection back to its pool. The release of Bun SQL returns a promise; its failure is ignored (see
+ * ignoreReleaseFailure)
+ */
+export function releaseIgnoringFailure(reserved: ReservedUnsafeSql): unknown {
+    const released = reserved.release()
+    return released instanceof Promise ? released.then(undefined, ignoreReleaseFailure) : released
 }
 
 function transactionInsideGivenTransactionError(queryRunnerName: string, driverName: string): TsSqlProcessingError {

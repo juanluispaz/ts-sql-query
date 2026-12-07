@@ -140,25 +140,31 @@ describe('The exports of the package', () => {
         }
         for (const key of v1Entries) {
             for (const spec of specifiers.get(key)!) {
-                // It says where to import it from in version 2, or what to use instead (why, for a name dropped with
-                // nothing to use instead), and every path it names exists
+                // A re-export of a path of version 2 says where to import it from, and under an old name, the name to
+                // use and where from; a name defined in version 1, what to use instead (why, for a name dropped with
+                // nothing to use instead); and every path it names exists
                 const text = spec.deprecated ?? ''
                 const paths = [...text.matchAll(/'(ts-sql-query[^']*)'/g)].map((m) => m[1]!)
-                const says = droppedWithoutReplacement.includes(spec.exported) ? text.length > 0 : /^(Import it from 'ts-sql-query[^']*'$|Use \S)/.test(text)
+                const reexported = spec.from.startsWith('exports/v2/')
+                const says = reexported
+                    ? spec.name === spec.exported
+                        ? /^Import it from 'ts-sql-query[^']*'$/.test(text)
+                        : text.startsWith(`Use ${spec.name}, imported from 'ts-sql-query`)
+                    : droppedWithoutReplacement.includes(spec.exported)
+                      ? text.length > 0
+                      : /^Use \S/.test(text)
                 expect({ key, name: spec.exported, says, pathsExist: paths.every((path) => entryPaths.includes(packagePathKey(path))) }).toEqual({
                     key,
                     name: spec.exported,
                     says: true,
                     pathsExist: true,
                 })
-                if (spec.from.startsWith('exports/v2/')) {
-                    // It comes from a path of version 2, so it is the same object or type
+                if (reexported) {
+                    // It comes from a path of version 2, so it is the same object or type, and the path it names is
+                    // the one that exports it
                     const v2Key = v2Entries.find((v2) => sourceOf(v2) === join(root, 'src', spec.from + '.ts'))!
                     expect(specifiers.get(v2Key)!.some((v2) => v2.exported === spec.name)).toBe(true)
-                    if (text.startsWith('Import it from ')) {
-                        // The path it names is the one that exports it
-                        expect({ key, name: spec.exported, path: packagePathKey(paths[0]!) }).toEqual({ key, name: spec.exported, path: v2Key })
-                    }
+                    if (says) expect({ key, name: spec.exported, path: packagePathKey(paths[0]!) }).toEqual({ key, name: spec.exported, path: v2Key })
                 } else {
                     // A name version 2 dropped, kept for the code of version 1: no path of version 2 exports it; or one
                     // version 2 changed so that the code of version 1 no longer compiles with it, with its form of

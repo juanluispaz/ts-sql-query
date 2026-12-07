@@ -3,7 +3,9 @@
 // of a driver that gives one), what it sends (only an Instant), and the forms each database receives: the text of its
 // wall clock in UTC (with `+00` and the era on PostgreSQL), and on SQLite the format of a localDateTime.
 
+import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from '../../lib/testRunner.js'
+import { resultOfOwnProcess } from '../../lib/ownProcess.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { MySqlConnection } from '#ts-sql-query/mysql'
 import { SqliteConnection, type SqliteDateTimeFormat, type SqliteDateTimeFormatType } from '#ts-sql-query/sqlite'
@@ -192,14 +194,10 @@ describe('InstantValues', () => {
             .toEqual(['2024-01-14T09:15:30.123Z', '-000043-03-15T09:15:30Z'])
     })
 
-    test('a-runtime-without-temporal-fails-converting-a-value', async () => {
-        const temporal = Object.getOwnPropertyDescriptor(globalThis, 'Temporal')!
-        Reflect.deleteProperty(globalThis, 'Temporal')
-        try {
-            expect(await readAt('2024-01-14 09:15:30Z')).toBe('TEMPORAL_NOT_AVAILABLE')
-        } finally {
-            Object.defineProperty(globalThis, 'Temporal', temporal)
-        }
-        expect(await readAt('2024-01-14 09:15:30Z')).toBe('2024-01-14T09:15:30Z')
-    })
+    test('a-runtime-without-temporal-fails-converting-a-value', () => {
+        // Temporal is removed in a process of its own, never in the process of the tests
+        const read = resultOfOwnProcess<Record<'without' | 'withTemporalAgain', Record<'plainDateTime' | 'instant', string>>>(fileURLToPath(new URL('./ownProcess/runtimeWithoutTemporal.ts', import.meta.url)))
+        expect(read.without.instant).toBe('TEMPORAL_NOT_AVAILABLE')
+        expect(read.withTemporalAgain.instant).toBe('2024-01-14T09:15:30Z')
+    }, 60_000)
 })

@@ -4,6 +4,7 @@
 // (oracledb.fetchTypeHandler, fetchAsString, fetchAsBuffer, maxRows) don't change what the library receives; a DATE or
 // a TIMESTAMP is the Date whose UTC getters are its digits, a CLOB is text.
 
+import { fileURLToPath } from 'node:url'
 import oracledb from 'oracledb'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import { OracleDBQueryRunner } from '#ts-sql-query/oracle/oracledb'
@@ -11,6 +12,7 @@ import { queryContextOf } from '#testing'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { BigintType, DoubleType, type QueryResultColumn, type QueryRunner } from '#ts-sql-query'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
+import { resultOfOwnProcess } from '../../lib/ownProcess.js'
 import { DecimalsType } from '#ts-sql-query'
 
 abstract class AmountType extends DecimalsType<string, 'Amount'> { static override readonly type = 'Amount' }
@@ -61,29 +63,15 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
         expect(row).toEqual({ big: '123456789012345678901', plain: 1.5 })
     })
 
-    test('the-global-settings-of-oracledb-are-not-applied', async () => {
-        const previousHandler = oracledb.fetchTypeHandler
-        const previousAsString = oracledb.fetchAsString
-        const previousAsBuffer = oracledb.fetchAsBuffer
-        const previousMaxRows = oracledb.maxRows
-        oracledb.fetchTypeHandler = (metadata) => metadata.name === 'plain' || metadata.name === 'amount' ? { converter: (value: unknown) => 'global ' + String(value) } : undefined
-        oracledb.fetchAsString = [oracledb.NUMBER, oracledb.DATE]
-        oracledb.fetchAsBuffer = [oracledb.BLOB]
-        oracledb.maxRows = 1
-        try {
-            const row = await runner!.executeQuery('selectOneRow', sql, paramsExpecting([decimal('amount'), double('price'), double('plain')]))
-            expect(row).toEqual({ amount: '12345678901234567890.1234567891', price: -0.25, plain: 1.5 })
-            const dates = await runner!.executeQuery('selectOneRow', `select date '2024-01-14' as "d", timestamp '2024-01-14 09:15:30.123' as "ts" from dual`, [])
-            expect(dates).toEqual({ d: new Date(Date.UTC(2024, 0, 14)), ts: new Date(Date.UTC(2024, 0, 14, 9, 15, 30, 123)) })
-            const rows = await runner!.executeQuery('selectManyRows', 'select level as "n" from dual connect by level <= 3', [])
-            expect(rows).toEqual([{ n: 1 }, { n: 2 }, { n: 3 }])
-        } finally {
-            oracledb.fetchTypeHandler = previousHandler
-            oracledb.fetchAsString = previousAsString
-            oracledb.fetchAsBuffer = previousAsBuffer
-            oracledb.maxRows = previousMaxRows
-        }
-    })
+    test('the-global-settings-of-oracledb-are-not-applied', () => {
+        // The settings are set in a process of its own, never in the process of the tests
+        const connection = JSON.stringify({ user: db!.user, password: db!.password, connectString: db!.connectString })
+        expect(resultOfOwnProcess(fileURLToPath(new URL('./ownProcess/globalSettingsOfOracleDB.ts', import.meta.url)), { args: [connection] })).toEqual({
+            row: { amount: '12345678901234567890.1234567891', price: -0.25, plain: 1.5 },
+            dates: { d: '2024-01-14T00:00:00.000Z', ts: '2024-01-14T09:15:30.123Z' },
+            rows: [{ n: 1 }, { n: 2 }, { n: 3 }],
+        })
+    }, 60_000)
 
     test('a-clob-is-fetched-as-text', async () => {
         const row = await runner!.executeQuery('selectOneRow', `select to_clob('some text') as "c" from dual`, [])

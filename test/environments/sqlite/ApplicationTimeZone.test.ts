@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { isEnvironmentVersionSelected } from '../lib/versions.js'
-import { probeArguments } from '../lib/probeArguments.js'
+import { probeArguments } from '../../lib/ownProcess.js'
 
 const probe = fileURLToPath(new URL('./applicationTimeZone/probe.ts', import.meta.url))
 const runtimeArguments = probeArguments(probe)

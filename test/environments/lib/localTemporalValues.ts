@@ -6,7 +6,7 @@
 import { execFile } from 'node:child_process'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import { caseNamesOf, PROBE_ENV, RESULT_MARKER, type TemporalCaseResult, type TemporalDialect } from './localTemporalValuesProbe.js'
-import { probeArguments } from './probeArguments.js'
+import { probeArguments } from '../../lib/ownProcess.js'
 
 // Madrid and New York change their offset in summer and are on each side of UTC, and Tokyo is ahead of UTC all year
 export const TEMPORAL_ZONES = ['UTC', 'Europe/Madrid', 'America/New_York', 'Asia/Tokyo'] as const

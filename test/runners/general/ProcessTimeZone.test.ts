@@ -1,8 +1,10 @@
 // Whether the process runs in UTC, as the query runners read it: by the name of the zone, never by its current
 // offset, and again when process.env.TZ changes (Node and Bun change the zone of the process when it is assigned).
 
+import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { isProcessInUtc, isUtcSessionTimeZone, isUtcTimeZoneName } from '#testing'
+import { resultOfOwnProcess } from '../../lib/ownProcess.js'
+import { isUtcSessionTimeZone, isUtcTimeZoneName } from '#testing'
 
 describe('The zone of the process', () => {
     test('a-name-of-utc-is-utc-and-a-zone-at-zero-only-part-of-the-year-is-not', () => {
@@ -22,21 +24,8 @@ describe('The zone of the process', () => {
     })
 
     test('a-change-of-process-env-tz-while-running-is-seen', () => {
-        const previous = process.env['TZ']
-        try {
-            process.env['TZ'] = 'UTC'
-            expect(isProcessInUtc()).toBe(true)
-            process.env['TZ'] = 'Europe/Madrid'
-            expect(isProcessInUtc()).toBe(false)
-            expect(new Date('2024-01-14T09:00:00Z').getHours()).toBe(10)
-            process.env['TZ'] = 'Etc/UTC'
-            expect(isProcessInUtc()).toBe(true)
-        } finally {
-            if (previous === undefined) {
-                delete process.env['TZ']
-            } else {
-                process.env['TZ'] = previous
-            }
-        }
-    })
+        // The zone changes in a process of its own, never in the process of the tests
+        expect(resultOfOwnProcess(fileURLToPath(new URL('./ownProcess/processTimeZoneChange.ts', import.meta.url)), { env: { TZ: 'Europe/Lisbon' } }))
+            .toEqual({ inUtc: true, inMadrid: false, hourInMadrid: 10, inEtcUtc: true })
+    }, 60_000)
 })

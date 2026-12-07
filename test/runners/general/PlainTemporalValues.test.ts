@@ -8,7 +8,9 @@ import { join, normalize } from 'node:path'
 import { execSync } from 'node:child_process'
 import * as ts from 'typescript/ast'
 import { openTsApi, parseSourceFiles } from '../../lib/tsApi.js'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from '../../lib/testRunner.js'
+import { resultOfOwnProcess } from '../../lib/ownProcess.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { Table, TsSqlError, MockQueryRunner } from '#ts-sql-query'
 import { postgreSqlDriverParams } from '#testing'
@@ -156,16 +158,12 @@ describe('PlainTemporalValues', () => {
         expect(postgreSqlDriverParams(lastParams)).toEqual(['0044-03-15 BC', '09:15:30.123456789', '0044-03-15 09:15:30.1 BC'])
     })
 
-    test('a-runtime-without-temporal-fails-converting-a-value', async () => {
-        const temporal = Object.getOwnPropertyDescriptor(globalThis, 'Temporal')!
-        Reflect.deleteProperty(globalThis, 'Temporal')
-        try {
-            expect(await errorReadingMoment('2024-01-14 09:15:30')).toBe('TEMPORAL_NOT_AVAILABLE')
-        } finally {
-            Object.defineProperty(globalThis, 'Temporal', temporal)
-        }
-        expect(await errorReadingMoment('2024-01-14 09:15:30')).toBe('no error')
-    })
+    test('a-runtime-without-temporal-fails-converting-a-value', () => {
+        // Temporal is removed in a process of its own, never in the process of the tests
+        const read = resultOfOwnProcess<Record<'without' | 'withTemporalAgain', Record<'plainDateTime' | 'instant', string>>>(fileURLToPath(new URL('./ownProcess/runtimeWithoutTemporal.ts', import.meta.url)))
+        expect(read.without.plainDateTime).toBe('TEMPORAL_NOT_AVAILABLE')
+        expect(read.withTemporalAgain.plainDateTime).toBe('2024-01-14T09:15:30')
+    }, 60_000)
 
     test('no-module-of-the-library-names-temporal-but-its-own', async () => {
         // A declaration that names Temporal fails to compile for a user whose lib doesn't declare it. src/undistributed

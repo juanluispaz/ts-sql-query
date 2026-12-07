@@ -4,6 +4,7 @@
 // runner is created (pg's binary mode, a postgres.js transform of the results, a session put in a zone other than the
 // zone of the database, taken as UTC).
 
+import { fileURLToPath } from 'node:url'
 import pg from 'pg'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
@@ -13,6 +14,9 @@ import { PgLiteQueryRunner } from '#ts-sql-query/postgresql/pglite'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 import { reasonOf } from '../lib/runnerContract.js'
+import { resultOfOwnProcess } from '../../lib/ownProcess.js'
+
+const ownProcess = (script: string): string => fileURLToPath(new URL('./ownProcess/' + script, import.meta.url))
 
 async function rejectionOf(promise: Promise<unknown>): Promise<unknown> {
     try {
@@ -104,18 +108,9 @@ describe('PostgreSQL runners: the configuration of the driver', () => {
         for (const config of acceptedPg) {
             expect(new PgQueryRunner(new pg.Client(config)).database).toBe('postgreSql')
         }
-        // PGOPTIONS, which pg reads when the client is created
-        const previous = process.env['PGOPTIONS']
-        process.env['PGOPTIONS'] = madrid
-        try {
-            expect(reasonOf(await rejectionOf(new PgQueryRunner(new pg.Client({ connectionString: uri })).executeQuery('selectManyRows', 'select 1', [])))).toBe('INVALID_CONFIGURATION')
-        } finally {
-            if (previous === undefined) {
-                delete process.env['PGOPTIONS']
-            } else {
-                process.env['PGOPTIONS'] = previous
-            }
-        }
+        // PGOPTIONS, which pg reads when the client is created, set in the environment of a process of its own: never
+        // changed in the process of the tests
+        expect(resultOfOwnProcess(ownProcess('pgOptionsSession.ts'), { env: { PGOPTIONS: madrid } })).toEqual({ reason: 'INVALID_CONFIGURATION' })
 
         const rejected = [
             postgres(uri, { connection: { TimeZone: 'Europe/Madrid' } }),
@@ -182,30 +177,13 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('pg: a c
         await db?.release()
     }, 300_000)
 
-    test('a-client-in-binary-mode-a-pool-gives-is-rejected-and-given-back', async () => {
+    test('a-client-in-binary-mode-a-pool-gives-is-rejected-and-given-back', () => {
         // pg.defaults.binary reaches only the clients the pool creates: the pool is accepted, its first query is
-        // rejected, and the client goes back to the pool
-        const defaults = pg.defaults as { binary?: boolean | undefined }
-        const previous = defaults.binary
-        const pool = new pg.Pool({ connectionString: db!.uri, max: 1 })
-        try {
-            const runner = new PgPoolQueryRunner(pool)
-            defaults.binary = true
-            let error: unknown
-            try {
-                await runner.executeQuery('selectOneRow', 'select 1 as one', [])
-            } catch (e) {
-                error = e
-            }
-            defaults.binary = previous
-            expect(reasonOf(error)).toBe('INVALID_CONFIGURATION')
-            // With max: 1, a query of the pool works only if the client was given back
-            expect((await pool.query('select 1 as one')).rows[0]).toEqual({ one: 1 })
-        } finally {
-            defaults.binary = previous
-            await pool.end()
-        }
-    })
+        // rejected, and the client goes back to the pool. A pool created with binary: true is rejected when the runner
+        // is created, so the global setting of pg is the case: it is set in a process of its own, never in the
+        // process of the tests
+        expect(resultOfOwnProcess(ownProcess('pgDefaultsBinary.ts'), { args: [db!.uri] })).toEqual({ reason: 'INVALID_CONFIGURATION', afterwards: { one: 1 } })
+    }, 60_000)
 })
 
 describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('pg: the parsers of the user', () => {

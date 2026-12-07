@@ -2,10 +2,12 @@
 // (any of them may be missing); ConsoleLogQueryRunner writes those reports with console.log, also over a
 // NoopQueryRunner.
 
-import { afterEach, beforeEach, describe, expect, test } from '../../lib/testRunner.js'
-import { NoopQueryRunner, ConsoleLogQueryRunner, type ConsoleLogQueryRunnerOpts, LoggingQueryRunner, type QueryLogger, MockQueryRunner, type QueryRunner, type QueryType } from '#ts-sql-query'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, test } from '../../lib/testRunner.js'
+import { resultOfOwnProcess } from '../../lib/ownProcess.js'
+import { LoggingQueryRunner, type QueryLogger, MockQueryRunner, type QueryRunner, type QueryType } from '#ts-sql-query'
 import { QUERY_CALLS, sampleResult, type RunnerCall } from '../lib/queryRunnerCalls.js'
-import { reasonOf, rejectionOf } from '../lib/runnerContract.js'
+import { rejectionOf } from '../lib/runnerContract.js'
 
 const failure = new Error('database failure')
 
@@ -176,77 +178,62 @@ describe('LoggingQueryRunner', () => {
     })
 })
 
+// ConsoleLogQueryRunner writes with console.log, replaced in a process of its own to read what it writes, never in the
+// process of the tests (ownProcess/consoleLogQueryRunner.ts); an error is read as `{ error: <message> }`
+const consoleLogScript = fileURLToPath(new URL('./ownProcess/consoleLogQueryRunner.ts', import.meta.url))
+let consoleLogResult: Record<string, unknown> | undefined
+const loggedIn = (name: string): unknown => (consoleLogResult ??= resultOfOwnProcess<Record<string, unknown>>(consoleLogScript))[name]
+const failureLogged = { error: failure.message }
+
 describe('ConsoleLogQueryRunner', () => {
-    let logged: unknown[][] = []
-    let original: typeof console.log
-    beforeEach(() => {
-        logged = []
-        original = console.log
-        console.log = (...args: unknown[]) => { logged.push(args) }
-    })
-    afterEach(() => {
-        console.log = original
+    test('logs-the-query', () => {
+        expect(loggedIn('logs-the-query')).toEqual([['selectOneRow', 'select 1', [7]]])
+    }, 60_000)
+
+    test('logs-the-result', () => {
+        expect(loggedIn('logs-the-result')).toEqual([['selectOneRow', 'select 1', [7]], ['selectOneRow', 'select 1', [7], { id: 1 }]])
     })
 
-    async function run(opts: ConsoleLogQueryRunnerOpts | undefined, fail = false): Promise<unknown[][]> {
-        const runner: QueryRunner = new ConsoleLogQueryRunner(mock(fail), opts)
-        if (fail) {
-            await rejectionOf(runner.executeQuery('selectOneRow', 'select 1', [7]))
-        } else {
-            await runner.executeQuery('selectOneRow', 'select 1', [7])
-        }
-        return logged
-    }
-
-    test('logs-the-query', async () => {
-        expect(await run(undefined)).toEqual([['selectOneRow', 'select 1', [7]]])
-    })
-
-    test('logs-the-result', async () => {
-        expect(await run({ logResults: true })).toEqual([['selectOneRow', 'select 1', [7]], ['selectOneRow', 'select 1', [7], { id: 1 }]])
-    })
-
-    test('logs-the-result-as-an-object', async () => {
-        expect(await run({ logResults: true, paramsAsObject: true })).toEqual([
+    test('logs-the-result-as-an-object', () => {
+        expect(loggedIn('logs-the-result-as-an-object')).toEqual([
             ['selectOneRow', { query: 'select 1', params: [7] }],
             ['selectOneRow', { query: 'select 1', params: [7], result: { id: 1 } }],
         ])
     })
 
-    test('logs-the-end-without-the-result', async () => {
-        const lines = await run({ logDurations: true, includeLogPhase: true })
+    test('logs-the-end-without-the-result', () => {
+        const lines = loggedIn('logs-the-end-without-the-result') as unknown[][]
         expect(lines[0]).toEqual(['selectOneRow (onQuery)', 'select 1', [7]])
         expect(String(lines[1]![0])).toMatch(/^\[Took \d+ms\] selectOneRow \(onQueryResult\)$/)
         expect(lines[1]!.slice(1)).toEqual(['select 1', [7]])
     })
 
-    test('logs-the-end-without-the-result-as-an-object', async () => {
-        const lines = await run({ logTimestamps: true, paramsAsObject: true, timeGranularity: 'us' })
+    test('logs-the-end-without-the-result-as-an-object', () => {
+        const lines = loggedIn('logs-the-end-without-the-result-as-an-object') as unknown[][]
         expect(String(lines[0]![0])).toMatch(/^\[\d+\] selectOneRow$/)
         expect(lines[0]![1]).toEqual({ query: 'select 1', params: [7] })
         expect(String(lines[1]![0])).toMatch(/^\[\d+\] selectOneRow$/)
         expect(lines[1]![1]).toEqual({ query: 'select 1', params: [7] })
     })
 
-    test('logs-the-error', async () => {
-        const lines = await run({ logDurations: true, logTimestamps: true, timeGranularity: 'ns', includeLogPhase: true }, true)
+    test('logs-the-error', () => {
+        const lines = loggedIn('logs-the-error') as unknown[][]
         expect(String(lines[0]![0])).toMatch(/^\[\d+\] selectOneRow \(onQuery\)$/)
         expect(String(lines[1]![0])).toMatch(/^\[\d+\]\[Took \d+ns\] selectOneRow \(onQueryError\)$/)
-        expect(lines[1]!.slice(1)).toEqual(['select 1', [7], failure])
+        expect(lines[1]!.slice(1)).toEqual(['select 1', [7], failureLogged])
     })
 
-    test('logs-the-error-as-an-object', async () => {
-        const lines = await run({ logResults: true, paramsAsObject: true }, true)
-        expect(lines[1]).toEqual(['selectOneRow', { query: 'select 1', params: [7], error: failure }])
+    test('logs-the-error-as-an-object', () => {
+        const lines = loggedIn('logs-the-error-as-an-object') as unknown[][]
+        expect(lines[1]).toEqual(['selectOneRow', { query: 'select 1', params: [7], error: failureLogged }])
     })
 
-    test('console-log-over-a-noop-query-runner', async () => {
-        const runner = new ConsoleLogQueryRunner(new NoopQueryRunner())
-        let error: unknown
-        try { error = runner.database } catch (e) { error = e }
-        expect(reasonOf(error)).toBe('INVALID_CONFIGURATION')
-        expect(await runner.executeQuery('selectManyRows', 'select 1', [])).toEqual([])
-        expect(new ConsoleLogQueryRunner(new NoopQueryRunner({ database: 'sqlite' })).database).toBe('sqlite')
-        expect(logged).toEqual([['selectManyRows', 'select 1', []]])
+    test('console-log-over-a-noop-query-runner', () => {
+        expect(loggedIn('console-log-over-a-noop-query-runner')).toEqual({
+            reason: 'INVALID_CONFIGURATION',
+            rows: [],
+            database: 'sqlite',
+            logged: [['selectManyRows', 'select 1', []]],
+        })
     })
 })

@@ -3,7 +3,9 @@
 // transformValueFromDB of a connection of the user, and a string, whose conversion reads the text of a number of the
 // database (a numeric value read as a string). Over a MockQueryRunner that returns the JSON of the array.
 
+import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from '../../lib/testRunner.js'
+import { resultOfOwnProcess } from '../../lib/ownProcess.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { SqliteConnection } from '#ts-sql-query/sqlite'
 import { IntegersType, IntType, Table, MockQueryRunner, type DefaultTypeAdapter, type TypeAdapterValueFromDBContext } from '#ts-sql-query'
@@ -65,56 +67,27 @@ function connectionReturning<CONNECTION>(Connection: new (queryRunner: MockQuery
     return new Connection(new MockQueryRunner(() => [{ id: 1, things: json }]))
 }
 
-/** Whether JSON.parse was called with a reviver while the function ran */
-async function parsedWithAReviver(fn: () => Promise<unknown>): Promise<boolean[]> {
-    const parse = JSON.parse
-    const withReviver: boolean[] = []
-    JSON.parse = function (text: string, reviver?: (this: any, key: string, value: any, context: { source?: string }) => any) {
-        withReviver.push(reviver !== undefined)
-        return parse(text, reviver)
-    }
-    try {
-        await fn()
-    } finally {
-        JSON.parse = parse
-    }
-    return withReviver
-}
+// Whether JSON.parse was given a reviver: JSON.parse is replaced in a process of its own, never in the process of the
+// tests (ownProcess/aggregatedArrayReviver.ts)
+const reviverScript = fileURLToPath(new URL('./ownProcess/aggregatedArrayReviver.ts', import.meta.url))
+let reviverResult: Record<string, boolean[]> | undefined
+const parsedWithAReviver = (name: string): boolean[] | undefined => (reviverResult ??= resultOfOwnProcess<Record<string, boolean[]>>(reviverScript))[name]
 
 describe('AggregatedArrayNumberText', () => {
-    test('an-array-of-data-types-of-the-library-whose-numbers-read-the-same-as-their-text-is-parsed-without-a-reviver', async () => {
-        const conn = connectionReturning(DBConnection, '[{"id":1,"birthday":"2024-01-15"}]')
-        const query = conn.selectFrom(tThing)
-            .select({ id: tThing.id, things: conn.aggregateAsArray({ id: tThing.id, birthday: tThing.birthday }) })
-            .groupBy('id')
-        expect(await parsedWithAReviver(() => query.executeSelectMany())).toEqual([false])
+    test('an-array-of-data-types-of-the-library-whose-numbers-read-the-same-as-their-text-is-parsed-without-a-reviver', () => {
+        expect(parsedWithAReviver('library data types')).toEqual([false])
         // SqliteConnection overrides transformValueFromDB, and it is the library's
-        const sqliteConn = connectionReturning(SqliteDBConnection, '[{"id":1,"birthday":"2024-01-15"}]')
-        const sqliteQuery = sqliteConn.selectFrom(tSqliteThing)
-            .select({ id: tSqliteThing.id, things: sqliteConn.aggregateAsArray({ id: tSqliteThing.id, birthday: tSqliteThing.birthday }) })
-            .groupBy('id')
-        expect(await parsedWithAReviver(() => sqliteQuery.executeSelectMany())).toEqual([false])
-    })
+        expect(parsedWithAReviver('library data types on sqlite')).toEqual([false])
+    }, 60_000)
 
-    test('an-array-with-a-string-or-a-data-type-of-the-user-is-parsed-with-a-reviver', async () => {
-        const conn = connectionReturning(DBConnection, '[{"id":1,"name":"a","units":2}]')
-        const withString = conn.selectFrom(tThing)
-            .select({ id: tThing.id, things: conn.aggregateAsArray({ id: tThing.id, name: tThing.name }) })
-            .groupBy('id')
-        expect(await parsedWithAReviver(() => withString.executeSelectMany())).toEqual([true])
-        const withUnits = conn.selectFrom(tThing)
-            .select({ id: tThing.id, things: conn.aggregateAsArray({ id: tThing.id, units: tThing.units }) })
-            .groupBy('id')
-        expect(await parsedWithAReviver(() => withUnits.executeSelectMany())).toEqual([true])
-    })
+    test('an-array-with-a-string-or-a-data-type-of-the-user-is-parsed-with-a-reviver', () => {
+        expect(parsedWithAReviver('a string')).toEqual([true])
+        expect(parsedWithAReviver('a data type of the user')).toEqual([true])
+    }, 60_000)
 
-    test('an-array-read-by-a-connection-of-the-user-that-converts-is-parsed-with-a-reviver', async () => {
-        const conn = connectionReturning(ConnectionThatConverts, '[{"id":1}]')
-        const query = conn.selectFrom(tThing)
-            .select({ id: tThing.id, things: conn.aggregateAsArray({ id: tThing.id }) })
-            .groupBy('id')
-        expect(await parsedWithAReviver(() => query.executeSelectMany())).toEqual([true])
-    })
+    test('an-array-read-by-a-connection-of-the-user-that-converts-is-parsed-with-a-reviver', () => {
+        expect(parsedWithAReviver('a connection of the user that converts')).toEqual([true])
+    }, 60_000)
 
     test('a-data-type-of-the-user-receives-the-text-of-a-number', async () => {
         received.length = 0

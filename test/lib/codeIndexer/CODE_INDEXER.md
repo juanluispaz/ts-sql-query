@@ -422,7 +422,11 @@ simplified sources is reconciled separately** so a search can tell WHERE a def i
 - `source='doc'` — `simplifiedDefinition.generated.test.ts` (the full reassembly of the doc
   pages): a per-source row for **every** def it shows, including ones also in the master
   (`SelectExpression`, `Connection`, …) PLUS the **doc-only additions** (the `TsSqlError`
-  ecosystem, query-runner config, filter types — shown with internals stripped).
+  ecosystem, query-runner config, filter types — shown with internals stripped). A def of the cell
+  is read with what it inherits through `extends` and `implements` from the other defs of the cell,
+  as the master is (`TypeAdapterValueToDBContext extends TypeAdapterContext`); a doc-only addition is
+  compared with the real members reached through the same bases only (`NoExecutionQueryRunner`,
+  shown without its base, with its own).
 - `source='doc-inquery'` — `simplifiedDefinitionInQuery.generated.test.ts` (the SUBSET extracts
   showing only the methods relevant to a query). `partial=1`: its `missing` is by design (a
   subset), so it emits no `missing` gaps — only `extra` (shown-but-not-real = a real error).

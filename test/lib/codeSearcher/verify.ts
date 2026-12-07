@@ -484,6 +484,23 @@ if (!existsSync(INDEX)) {
                 gaps.length === 0,
                 `${gaps.length} gap(s): ${gaps.slice(0, 10).join(', ')}`,
             )
+            // The full reassembly of the doc pages follows `extends` and `implements` as the master does: a context of a
+            // type adapter shows the members of TypeAdapterContext, and CustomBooleanTypeAdapter the optional transforms
+            // of TypeAdapter.
+            const docGaps = db
+                .all<{ g: string }>(`SELECT simplified_name || '.' || member_name || ' (' || side || ')' AS g FROM reconcile_gap
+                WHERE source='doc' ORDER BY 1`)
+                .map((r) => r.g)
+            check(
+                'reconcile (doc): no gap at all between the doc pages and the code',
+                docGaps.length === 0,
+                `${docGaps.length} gap(s): ${docGaps.slice(0, 10).join(', ')}`,
+            )
+            check(
+                'reconcile (doc): the defs that inherit are reconciled (TypeAdapterValueToDBContext, CustomBooleanTypeAdapter)',
+                db.all<{ n: number }>(`SELECT count(*) AS n FROM reconcile WHERE source='doc'
+                    AND simplified_name IN ('TypeAdapterValueToDBContext', 'CustomBooleanTypeAdapter')`)[0]!.n === 2,
+            )
             check(
                 'reconcile (master): the defs are reconciled (Connection, Table, DynamicConditionExpression)',
                 db.all<{ n: number }>(`SELECT count(*) AS n FROM reconcile WHERE source='master'

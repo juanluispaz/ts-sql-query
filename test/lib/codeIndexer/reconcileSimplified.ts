@@ -37,11 +37,23 @@ const GENERATED_SIMPLIFIED_INQUERY = 'test/db/general/newest/documentation/simpl
 // and the generated cells' BEGIN/END regions, which the extractors now honour.)
 const isCleanMember = (name: string): boolean => !name.startsWith('_')
 
-// Top-level interface/class declarations in a generated cell → their own public member
-// names (restricted to its BEGIN/END regions, the part that comes from the .md). Reads the
-// COMPILED cell from the unified Program (no isolated parse). Returns empty if not generated.
-async function parseGeneratedDecls(ip: IndexProgram, cellPath: string): Promise<Map<string, Set<string>>> {
-    const out = new Map<string, Set<string>>()
+// A def of a generated cell: its public member names, own and inherited, and the names of the
+// bases it reaches.
+interface GeneratedDecl {
+    members: Set<string>
+    ancestors: Set<string>
+}
+
+// Interface/class declarations in a generated cell → their public member names, own and
+// inherited through `extends` and `implements` from the other declarations of the cell (as the
+// master is read: `TypeAdapterValueToDBContext extends TypeAdapterContext` shows the members of
+// both), restricted to its BEGIN/END regions, the part that comes from the .md. Two declarations
+// of one name (two pages show it) merge. Reads the COMPILED cell from the unified Program (no
+// isolated parse). Returns empty if not generated.
+async function parseGeneratedDecls(ip: IndexProgram, cellPath: string): Promise<Map<string, GeneratedDecl>> {
+    const own = new Map<string, Set<string>>()
+    const bases = new Map<string, Set<string>>()
+    const out = new Map<string, GeneratedDecl>()
     const sf = await ip.sourceFile(cellPath)
     if (!sf) return out
     const text = sf.text
@@ -62,16 +74,39 @@ async function parseGeneratedDecls(ip: IndexProgram, cellPath: string): Promise<
     const visit = (node: ts.Node): void => {
         const decl = ts.isInterfaceDeclaration(node) ? node : ts.isClassDeclaration(node) && node.name ? node : null
         if (decl && inRegion(sf.getLineAndCharacterOfPosition(decl.getStart(sf)).line + 1)) {
-            const members = out.get(decl.name!.text) ?? new Set<string>()
+            const members = own.get(decl.name!.text) ?? new Set<string>()
             for (const m of decl.members) {
                 const n = (m as { name?: ts.Node }).name
                 if (n && (ts.isIdentifier(n) || ts.isStringLiteral(n)) && isCleanMember(n.text)) members.add(n.text)
             }
-            out.set(decl.name!.text, members)
+            own.set(decl.name!.text, members)
+            const baseNames = bases.get(decl.name!.text) ?? new Set<string>()
+            for (const clause of decl.heritageClauses ?? []) {
+                for (const t of clause.types) {
+                    // `implements X` is a TypeReference in the AST of TypeScript 7, `extends X` an ExpressionWithTypeArguments.
+                    const expr: ts.Node = ts.isTypeReferenceNode(t) ? t.typeName : t.expression
+                    if (ts.isIdentifier(expr)) baseNames.add(expr.text)
+                }
+            }
+            bases.set(decl.name!.text, baseNames)
         }
         node.forEachChild(visit)
     }
     visit(sf)
+    for (const name of own.keys()) {
+        const members = new Set<string>()
+        const ancestors = new Set<string>()
+        const stack = [name]
+        while (stack.length) {
+            const n = stack.pop()!
+            if (ancestors.has(n)) continue
+            ancestors.add(n)
+            for (const m of own.get(n) ?? []) members.add(m)
+            for (const b of bases.get(n) ?? []) if (!ancestors.has(b)) stack.push(b)
+        }
+        ancestors.delete(name)
+        out.set(name, { members, ancestors })
+    }
     return out
 }
 
@@ -200,8 +235,8 @@ export async function reconcileSimplified(src: SrcExtract, ip: IndexProgram): Pr
     // Reachable public member NAMES from a symbol name (closure over implements+extends).
     // `wantSimplified` selects whether members come from the simplified copy or the real
     // one when a name exists in both worlds — the base-name walk is shared, the filter is
-    // applied at member collection.
-    const reachable = (start: string, wantSimplified: boolean, of: Map<number, Set<string>> = membersOf): Set<string> => {
+    // applied at member collection. `through`, when given, limits the walk to those bases.
+    const reachable = (start: string, wantSimplified: boolean, of: Map<number, Set<string>> = membersOf, through?: Set<string>): Set<string> => {
         const out = new Set<string>()
         const seen = new Set<string>()
         const stack = [start]
@@ -213,24 +248,10 @@ export async function reconcileSimplified(src: SrcExtract, ip: IndexProgram): Pr
                 if (isSimplified(s) !== wantSimplified) continue
                 for (const mm of of.get(s.id) ?? []) out.add(mm)
             }
-            for (const b of basesOf.get(n) ?? []) if (!seen.has(b)) stack.push(b)
+            for (const b of basesOf.get(n) ?? []) if (!seen.has(b) && (!through || through.has(b))) stack.push(b)
         }
         return out
     }
-
-    // real symbol's OWN members by name (for pass 3, doc-only additions are self-contained).
-    const ownByName = (of: Map<number, Set<string>>): Map<string, Set<string>> => {
-        const out = new Map<string, Set<string>>()
-        for (const s of src.symbols) {
-            if (isSimplified(s) || (s.kind !== 'interface' && s.kind !== 'class')) continue
-            const set = out.get(s.name) ?? new Set<string>()
-            for (const m of of.get(s.id) ?? []) set.add(m)
-            out.set(s.name, set)
-        }
-        return out
-    }
-    const realOwnByName = ownByName(membersOf)
-    const protectedOwnByName = ownByName(protectedOf)
 
     // The real side of a def: its contract (`real`) and the protected members it may document too.
     interface RealSide {
@@ -270,9 +291,12 @@ export async function reconcileSimplified(src: SrcExtract, ip: IndexProgram): Pr
     // The real side for a simplified def name — shared by the master passes and the generated-cell
     // passes so the same name reconciles consistently across sources.
     //   class : a collapsing query def (SIMPLIFIED_TO_ROOT) → union over the root's whole subtree.
-    //   name  : a real same-name interface/class → its reachable closure (defs ALSO in the master)
-    //           or its OWN members (doc-only additions like TsSqlError — self-contained).
-    const realFor = (name: string): RealSide | null => {
+    //   name  : a real same-name interface/class → its reachable closure over `extends` and
+    //           `implements`. A doc-only addition (no def in the master) is compared like for
+    //           like: the real walk goes only through the bases the doc def names too
+    //           (`docAncestors`), so TsSqlQueryExecutionError gets errorReason from TsSqlError, as
+    //           the page shows it, and NoExecutionQueryRunner, shown without its base, only its own.
+    const realFor = (name: string, docAncestors?: Set<string>): RealSide | null => {
         const root = SIMPLIFIED_TO_ROOT[name]
         if (root) {
             const classes = subtreeClasses(root)
@@ -280,10 +304,8 @@ export async function reconcileSimplified(src: SrcExtract, ip: IndexProgram): Pr
         }
         const hasRealType = (byName.get(name) ?? []).some((x) => !isSimplified(x) && (x.kind === 'interface' || x.kind === 'class'))
         if (!hasRealType) return null
-        const isInMaster = (byName.get(name) ?? []).some(isSimplified)
-        return isInMaster
-            ? { via: 'name', real: reachable(name, false), documented: reachable(name, false, protectedOf) }
-            : { via: 'name', real: realOwnByName.get(name) ?? new Set<string>(), documented: protectedOwnByName.get(name) ?? new Set<string>() }
+        const through = docAncestors && !(byName.get(name) ?? []).some(isSimplified) ? docAncestors : undefined
+        return { via: 'name', real: reachable(name, false, membersOf, through), documented: reachable(name, false, protectedOf, through) }
     }
 
     // ── source='master' ──────────────────────────────────────────────────────
@@ -322,8 +344,8 @@ export async function reconcileSimplified(src: SrcExtract, ip: IndexProgram): Pr
         { path: GENERATED_SIMPLIFIED_INQUERY, source: 'doc-inquery', partial: 1 },
     ]
     for (const cell of cells) {
-        for (const [name, docMembers] of await parseGeneratedDecls(ip, cell.path)) {
-            const rf = realFor(name)
+        for (const [name, { members: docMembers, ancestors }] of await parseGeneratedDecls(ip, cell.path)) {
+            const rf = realFor(name, ancestors)
             if (!rf || (!docMembers.size && !rf.real.size)) continue // no real counterpart → skip
             emit(name, cell.source, docMembers, rf, cell.partial)
         }

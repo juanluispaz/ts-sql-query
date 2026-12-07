@@ -1,10 +1,10 @@
 // The message of an error repeats the value it is about, cut to its first 100 characters followed by `…` and the
 // length of the whole value: a text as it is, an object or an array as its JSON. The stack of an error writes an
-// attached value that isn't an Error the same way. Over a MockQueryRunner: the error happens before the query is sent.
+// attached value that isn't an Error the same way. Building a message never throws, whatever the value. Over a MockQueryRunner: the error happens before the query is sent.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
-import { MockQueryRunner, QueryExecutionSource, Table, TsSqlError, TsSqlQueryExecutionError } from '#ts-sql-query'
+import { MockQueryRunner, QueryExecutionSource, Table, TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from '#ts-sql-query'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 
@@ -175,5 +175,45 @@ describe('ErrorMessageValues', () => {
         error.attachAdditionalError({ detail: 'z'.repeat(200) }, 'test')
         const stack = error.stack ?? ''
         expect(stack.slice(stack.indexOf('Additional error: '))).toBe('Additional error: {"detail":"' + 'z'.repeat(89) + '… (213 characters)')
+    })
+
+    test('a-function-whose-name-is-not-a-text-is-written-as-anonymous', async () => {
+        const hostile = function (): void {}
+        Object.defineProperty(hostile, 'name', { value: { a: 1 } })
+        expect(await messageOfAnIntValue(hostile)).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid int value to send to the db: function (anonymous)')
+    })
+
+    test('an-error-whose-stack-is-not-a-text-is-written-by-its-to-string-in-the-stack', () => {
+        const hostile = new Error('The cause')
+        Object.defineProperty(hostile, 'stack', { value: { a: 1 } })
+        expect(additionalErrorInTheStack(hostile)).toBe('Additional error: Error: The cause')
+    })
+
+    test('an-error-without-stack-is-written-by-its-to-string-in-the-stack', () => {
+        const hostile = new Error('The cause')
+        Object.defineProperty(hostile, 'stack', { value: undefined })
+        expect(additionalErrorInTheStack(hostile)).toBe('Additional error: Error: The cause')
+    })
+
+    test('an-error-of-a-revoked-proxy-is-built-with-the-reason-only', () => {
+        const { proxy, revoke } = Proxy.revocable({}, {})
+        revoke()
+        expect(new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, proxy).message).toBe('UNSUPPORTED_QUERY')
+    })
+
+    test('an-error-of-an-error-whose-message-throws-is-built-with-the-reason-only', () => {
+        const cause = new Error('The cause')
+        Object.defineProperty(cause, 'message', {
+            get(): never {
+                throw new Error('message')
+            },
+        })
+        expect(new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, cause).message).toBe('UNSUPPORTED_QUERY')
+    })
+
+    test('an-error-of-an-error-whose-message-is-not-a-text-writes-it-as-a-value', () => {
+        const cause = new Error('The cause')
+        Object.defineProperty(cause, 'message', { value: { a: 1 } })
+        expect(new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, cause).message).toBe('UNSUPPORTED_QUERY: {"a":1}')
     })
 })

@@ -13,17 +13,7 @@ export class TsSqlError extends Error {
     constructor(errorReason: TsSqlErrorReason, messageOrCause: unknown)
     constructor(errorReason: TsSqlErrorReason, message: unknown, cause?: unknown) {
         const errorCause = cause !== undefined ? cause : typeof message === 'string' ? undefined : message
-
-        if (message instanceof TsSqlError && message.errorReason.reason === errorReason.reason) {
-            // Wrapping an error of the library: its message already starts with the reason
-            super(message.message, { cause: errorCause })
-        } else if (message instanceof Error) {
-            super(errorReason.reason + ': ' + message.message, { cause: errorCause })
-        } else if (typeof message === 'string') {
-            super(errorReason.reason + ': ' + message, { cause: errorCause })
-        } else {
-            super(errorReason.reason, { cause: errorCause })
-        }
+        super(messageOfError(errorReason, message), { cause: errorCause })
 
         this.name = 'TsSqlError'
 
@@ -145,14 +135,38 @@ function defineHiddenProperty(target: object, name: string, value: unknown): voi
     })
 }
 
-/** The stack of an Error, else the value as a message writes it; never throws, not even with a revoked proxy */
-function stackOrValueOf(error: unknown): string | undefined {
+/** The message of a TsSqlError, which never throws, not even with a revoked proxy or a message that isn't a text */
+function messageOfError(errorReason: TsSqlErrorReason, message: unknown): string {
+    if (typeof message === 'string') {
+        return errorReason.reason + ': ' + message
+    }
     try {
-        if (error instanceof Error) {
-            return error.stack
+        if (message instanceof Error) {
+            const text: unknown = message.message
+            const textForMessage = typeof text === 'string' ? text : valueForMessage(text)
+            if (message instanceof TsSqlError && message.errorReason.reason === errorReason.reason) {
+                // Wrapping an error of the library: its message already starts with the reason
+                return textForMessage
+            }
+            return errorReason.reason + ': ' + textForMessage
         }
     } catch {
-        // instanceof reads the prototype, which a proxy can refuse
+        // instanceof reads the prototype and message can be a getter, which a proxy or the error can make throw
+    }
+    return errorReason.reason
+}
+
+/** The stack of an Error, else the value as a message writes it; never throws, not even with a revoked proxy */
+function stackOrValueOf(error: unknown): string {
+    try {
+        if (error instanceof Error) {
+            const stack: unknown = error.stack
+            if (typeof stack === 'string') {
+                return stack
+            }
+        }
+    } catch {
+        // instanceof reads the prototype and stack can be a getter, which a proxy or the error can make throw
     }
     return valueForMessage(error)
 }

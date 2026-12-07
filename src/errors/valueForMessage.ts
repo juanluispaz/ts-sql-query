@@ -23,7 +23,8 @@ export function valueForMessage(value: unknown): string {
 
 function textOfObject(value: object): string {
     if (typeof value === 'function') {
-        return 'function ' + (value.name || '(anonymous)')
+        const name: unknown = value.name
+        return 'function ' + (typeof name === 'string' && name ? name : '(anonymous)')
     }
     if (Array.isArray(value) || isPlainObject(value)) {
         try {

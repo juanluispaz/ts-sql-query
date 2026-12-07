@@ -13,7 +13,7 @@ database) and `QueryExecutionSource` (where the query was executed, kept as the 
 | File | What it has |
 |---|---|
 | [`TsSqlErrorReason.ts`](./TsSqlErrorReason.ts) | The union of the reasons (`TsSqlErrorReason`, one member per reason with its own fields), the reasons of a broken invariant of the library (`TsSqlInternalErrorReason`), `TsSqlDatabaseErrorCode`, `TsSqlDatabaseErrorNumber`: only types |
-| [`TsSqlError.ts`](./TsSqlError.ts) | The classes `TsSqlError`, `TsSqlQueryExecutionError`, `TsSqlProcessingError`, `QueryExecutionSource` |
+| [`TsSqlError.ts`](./TsSqlError.ts) | The classes `TsSqlError`, `TsSqlQueryExecutionError`, `TsSqlProcessingError`, `QueryExecutionSource`. Building their message and their stack never throws: a cause that is a revoked proxy, or whose `message` or `stack` throws or isn't a text, is written with `valueForMessage` or left out |
 | [`valueForMessage.ts`](./valueForMessage.ts) | The value written in the message of an error (`valueForMessage`: never `[object Object]`, cut at 100 characters, counted as code points, followed by `…` and the length, and never throwing, not even with an object whose `toString`, getters or proxy traps throw, so every message that repeats a value of the user, of a driver or of the configuration calls it instead of `String` or `JSON.stringify`), which the stack of an error needs too. It asks what the value is with the questions of [`objects/plainObjects.ts`](../objects/plainObjects.ts). Not public |
 
 All of them but `valueForMessage.ts` are public, exported by the root path `ts-sql-query`. The user documentation of the reasons is

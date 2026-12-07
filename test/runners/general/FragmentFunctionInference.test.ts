@@ -915,16 +915,17 @@ describe('The calls of a fragment built with arguments', () => {
         assertType<Exact<typeof r342, ValueSource<S2, IntType, 'optional'>>>()
         const r343 = conn.maybe2(t1.req, anything)
         assertType<Exact<typeof r343, ValueSource<S1, IntType, 'optional'>>>()
-        // In a required argument, a value typed any is the most permissive operand, as in an operation of the library
-        // (t1.req.equals(anything) is optional): the result is optional
+        // In a required argument, a value typed any keeps the result required: the argument is declared, and any is
+        // the user giving up its check
         const r348 = conn.argsMixed(anything, null, 5, undefined, 1)
-        assertType<Exact<typeof r348, ValueSource<S0, IntType, 'optional'>>>()
+        assertType<Exact<typeof r348, ValueSource<S0, IntType, 'required'>>>()
         const r349 = conn.argsMixed(t1.req, null, 5, undefined, anything)
-        assertType<Exact<typeof r349, ValueSource<S1, IntType, 'optional'>>>()
+        assertType<Exact<typeof r349, ValueSource<S1, IntType, 'required'>>>()
         const r350 = conn.argsMixed(t1.req, null, anything, undefined, 1)
-        assertType<Exact<typeof r350, ValueSource<S1, IntType, 'optional'>>>()
+        assertType<Exact<typeof r350, ValueSource<S1, IntType, 'required'>>>()
         const r351 = conn.ifValueMixed(anything, null, 5, undefined, 1)
-        assertType<Exact<typeof r351, IfValueSource<S0, 'optional'>>>()
+        assertType<Exact<typeof r351, IfValueSource<S0, 'required'>>>()
+        // In the maybe-optional form a value typed any counts as an optional value
         const r352 = conn.maybeMixed(anything, 5, 5, 5, 1)
         assertType<Exact<typeof r352, ValueSource<S0, IntType, 'optional'>>>()
         // An aggregate fragment gives the optionality it declares, also with a value typed any

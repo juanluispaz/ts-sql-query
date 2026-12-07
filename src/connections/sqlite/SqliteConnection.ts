@@ -436,12 +436,10 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             if (value instanceof Date && !isNaN(value.getTime())) {
                 const dateTimeFormat = this.getDateTimeFormat('time')
                 switch (dateTimeFormat) {
-                    case 'Julian day as real number':
-                        return (
-                            millisecondsToJulian(
-                                Date.UTC(1970, 0, 1, value.getUTCHours(), value.getUTCMinutes(), value.getUTCSeconds(), value.getUTCMilliseconds()),
-                            ) - 2440587.5
-                        ) /* 1970-01-01 */
+                    case 'Julian day as real number': {
+                        const milliseconds = Date.UTC(1970, 0, 1, value.getUTCHours(), value.getUTCMinutes(), value.getUTCSeconds(), value.getUTCMilliseconds())
+                        return millisecondsToJulian(milliseconds) - 2440587.5 /* 1970-01-01 */
+                    }
                     case 'Unix time seconds as integer':
                         return Math.trunc(
                             Date.UTC(1970, 0, 1, value.getUTCHours(), value.getUTCMinutes(), value.getUTCSeconds(), value.getUTCMilliseconds()) / 1000,

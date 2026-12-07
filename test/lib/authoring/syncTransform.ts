@@ -35,8 +35,9 @@
 // connection held in a `let` that the hook and the commit or the rollback name apart (`let c =
 // ctx.conn`, the hook on `ctx.conn`, `c.commit()`): the commit is rewritten to sync() and fails
 // loudly when it runs; and two contexts of the same type share one symbol (`ctx.conn` of two
-// connections), which can leave one `await` too many, harmless. `propagate.ts` and `mark.ts` use it on what they write to a
-// `-sync` cell. The code is read with the API of TypeScript 7 (test/lib/tsApi.ts).
+// connections), which can leave one `await` too many, harmless. `propagate.ts` and `mark.ts`
+// use it on what they write to a `-sync` cell. The code is read with the API of TypeScript 7
+// (test/lib/tsApi.ts).
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -476,8 +477,9 @@ async function findRewrites(sf: ts.SourceFile, origins: Origins): Promise<Found>
                     ? [{ start: at(n), end: at(value), text: 'sync' }]
                     : [{ start: at(n), end: at(value), text: 'sync(' }, { start: value.end, end: value.end, text: ')' }],
                 // As a statement whose every value is a promise of the connection of one type, `await (c ? p : q)`
-                // is `sync(c ? p : q)` (sync() takes no union of promises of different types). Otherwise each promise goes to sync(); a statement that began with `(` would
-                // continue the line before it (`x = 1\n(c ? …)` calls 1)
+                // is `sync(c ? p : q)` (sync() takes no union of promises of different types). Otherwise each
+                // promise goes to sync(); a statement that began with `(` would continue the line before it
+                // (`x = 1\n(c ? …)` calls 1)
                 conditional: (leaves, asOne) => asOne && ts.isExpressionStatement(n.parent) && ts.isParenthesizedExpression(value) ? [{ start: at(n), end: at(value), text: 'sync' }] : [
                     ...ts.isExpressionStatement(n.parent) && ts.isParenthesizedExpression(value)
                         ? [{ start: at(n), end: at(value.expression), text: '' }, { start: value.end - 1, end: value.end, text: '' }]

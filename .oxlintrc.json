@@ -220,10 +220,17 @@
             "files": ["test/db/**/*.ts", "test/templates/**/*.ts"],
             "rules": {
                 "no-unused-vars": "off",
-                "no-unassigned-vars": "off",
-                "no-unused-expressions": "off",
                 "typescript/consistent-type-imports": "off",
                 "typescript/no-import-type-side-effects": "off"
+            }
+        },
+        {
+            // The templates of the doc-code blocks declare variables that only the code of a block assigns (`let x: any`)
+            // and write expressions only for the compiler
+            "files": ["test/templates/**/*.ts"],
+            "rules": {
+                "no-unassigned-vars": "off",
+                "no-unused-expressions": "off"
             }
         },
         {

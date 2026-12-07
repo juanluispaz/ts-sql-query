@@ -134,12 +134,12 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
 
     /** The milliseconds since 1970-01-01T00:00Z, as an int, rounded down: Temporal's `epochMilliseconds` */
     epochMilliseconds(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    epochMilliseconds(): any {
+    epochMilliseconds(): unknown {
         return operation0(this, '_epochMilliseconds', IntType)
     }
     /** The nanoseconds since 1970-01-01T00:00Z, as a bigint: Temporal's `epochNanoseconds` */
     epochNanoseconds(): ValueSource<SourceOf<this>, BigintType, OptionalityOf<this>>
-    epochNanoseconds(): any {
+    epochNanoseconds(): unknown {
         return operation0(this, '_epochNanoseconds', BigintType)
     }
     /**
@@ -147,17 +147,17 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
      * `toZonedDateTimeISO(zone).toPlainDateTime()` with the zone of the database
      */
     toPlainDateTime(): ValueSource<SourceOf<this>, PlainDateTimeType, OptionalityOf<this>>
-    toPlainDateTime(): any {
+    toPlainDateTime(): unknown {
         return plainDateTimeOfInstant(this)
     }
     /** The date of the instant in the zone of the database, a plainDate: `toZonedDateTimeISO(zone).toPlainDate()` */
     toPlainDate(): ValueSource<SourceOf<this>, PlainDateType, OptionalityOf<this>>
-    toPlainDate(): any {
+    toPlainDate(): unknown {
         return operation0(plainDateTimeOfInstant(this), '_toPlainDate', PlainDateType)
     }
     /** The time of the day of the instant in the zone of the database, a plainTime: `toZonedDateTimeISO(zone).toPlainTime()` */
     toPlainTime(): ValueSource<SourceOf<this>, PlainTimeType, OptionalityOf<this>>
-    toPlainTime(): any {
+    toPlainTime(): unknown {
         return operation0(plainDateTimeOfInstant(this), '_toPlainTime', PlainTimeType)
     }
 
@@ -166,7 +166,7 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
      * same column gives declared as a localDateTime
      */
     toLocalDateTime(): ValueSource<SourceOf<this>, LocalDateTimeType, OptionalityOf<this>>
-    toLocalDateTime(): any {
+    toLocalDateTime(): unknown {
         return operation0(this, '_toDateValue', wallClockClassOf(this, LocalDateTimeType))
     }
 
@@ -180,7 +180,7 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
         this: OfDatabaseWithZoneRules,
         timeZone: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, ZonedDateTimeType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    toZonedDateTimeISO(timeZone: unknown): any {
+    toZonedDateTimeISO(timeZone: unknown): unknown {
         return zonedOfInstant(this, timeZone, ZonedDateTimeType)
     }
     /**
@@ -199,7 +199,7 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
     add<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(
         duration: TemporalTimeDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
-    add(duration: unknown): any {
+    add(duration: unknown): unknown {
         return withDuration(this, '_instantAddDuration', duration)
     }
     /** The instant minus the duration given, as Temporal's `subtract`: of hours and smaller units only */
@@ -215,7 +215,7 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
     subtract<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(
         duration: TemporalTimeDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
-    subtract(duration: unknown): any {
+    subtract(duration: unknown): unknown {
         return withDuration(this, '_instantSubtractDuration', duration)
     }
     /**
@@ -224,7 +224,7 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
      * in the `roundingMode` given (`'halfExpand'` by default: half up)
      */
     round(options: TemporalTimeUnit | TemporalRoundingOptions<TemporalTimeUnit>): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
-    round(options: unknown): any {
+    round(options: unknown): unknown {
         return operation1(inUtcOf(this), '_roundInstant', options, computedTypeClassOf(this))
     }
     /**
@@ -240,7 +240,7 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
         other: VALUE,
         options?: TemporalDifferenceOptions<TemporalTimeUnit>,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    until(other: unknown, options?: unknown): any {
+    until(other: unknown, options?: unknown): unknown {
         return difference(this, '_until', other, options)
     }
     /** The duration from the other instant to this one, as Temporal's `since`: `until` with the rounding mode inverted, negated */
@@ -250,7 +250,7 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
         other: VALUE,
         options?: TemporalDifferenceOptions<TemporalTimeUnit>,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    since(other: unknown, options?: unknown): any {
+    since(other: unknown, options?: unknown): unknown {
         return difference(this, '_since', other, options)
     }
 }

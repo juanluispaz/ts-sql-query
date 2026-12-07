@@ -536,7 +536,7 @@ export function fromRef<T extends TableOrViewLike<any>, S extends NMaybyAliased<
     _tableOrView: T | (new (...params: any[]) => T),
     ref: REF & ForUseInLeftJoin<S>,
 ): FromRefBySourceLeftJoin<T, SourceOfRef<S, REF>>
-export function fromRef(_tableOrView: any, ref: any): any {
+export function fromRef(_tableOrView: unknown, ref: unknown): unknown {
     return ref
 }
 

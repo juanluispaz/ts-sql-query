@@ -109,8 +109,8 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * converted by the type adapter given, if any: each row gives its value, by the name of the property
      */
     protected column<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'required'> & Column
-    protected column(type: string | AnyTypeClass, adapter?: TypeAdapter): any {
-        // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
+    protected column(type: string | AnyTypeClass, adapter?: TypeAdapter): unknown {
+        // Returns unknown: the type of the signature reaches TS2589 (excessively deep instantiation)
         // A `Values` view is writable: each real column receives a value in the
         // provided rows, so it must carry the writable-column marker (like a
         // table column, not a read-only view column). `asColumn()` sets it,
@@ -128,8 +128,8 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * converted by the type adapter given, if any: a row can leave it out, or give null
      */
     protected optionalColumn<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'> & Column
-    protected optionalColumn(type: string | AnyTypeClass, adapter?: TypeAdapter): any {
-        // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
+    protected optionalColumn(type: string | AnyTypeClass, adapter?: TypeAdapter): unknown {
+        // Returns unknown: the type of the signature reaches TS2589 (excessively deep instantiation)
         return asOptionalColumn(declaredColumn(this, '', type, adapter))
     }
 
@@ -157,8 +157,8 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
         ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>,
         adapter?: TypeAdapter,
     ): ValueSource<SOURCE, TYPE, 'required'>
-    protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any {
-        // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
+    protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): unknown {
+        // Returns unknown: the type of the signature reaches TS2589 (excessively deep instantiation)
         return virtualColumnOfFragment(type, fn, 'required', adapter)
     }
 
@@ -186,8 +186,8 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
         ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>,
         adapter?: TypeAdapter,
     ): ValueSource<SOURCE, TYPE, 'optional'>
-    protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any {
-        // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
+    protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): unknown {
+        // Returns unknown: the type of the signature reaches TS2589 (excessively deep instantiation)
         return virtualColumnOfFragment(type, fn, 'optional', adapter)
     }
 }

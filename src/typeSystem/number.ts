@@ -58,12 +58,12 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      * from zero (2.5 gives 3, -2.5 gives -3), unless the connection sets `usePlatformDependentRound`
      */
     asInt(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    asInt(): any {
+    asInt(): unknown {
         return operation0(this, '_asInt', IntType)
     }
     /** The number as a double: a double is kept as it is, and an int is cast to a floating point type */
     asDouble(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
-    asDouble(): any {
+    asDouble(): unknown {
         const vs = asNodeValueSource(this)
         return newNoopValueSource(vs, DoubleType, vs[impl].optionalType)
     }
@@ -72,22 +72,22 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      * from zero (2.5 gives 3, -2.5 gives -3), unless the connection sets `usePlatformDependentRound`
      */
     asBigint(): ValueSource<SourceOf<this>, BigintType, OptionalityOf<this>>
-    asBigint(): any {
+    asBigint(): unknown {
         return operation0(this, '_asBigint', BigintType)
     }
     /** The absolute value of the number, `abs(x)`, of the same data type */
     abs(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
-    abs(): any {
+    abs(): unknown {
         return operation0(this, '_abs', computedTypeClassOf(this))
     }
     /** The smallest integer greater than or equal to the number, `ceil(x)` (`ceiling` on SQL Server), as an int */
     ceil(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    ceil(): any {
+    ceil(): unknown {
         return operation0(this, '_ceil', IntType)
     }
     /** The greatest integer less than or equal to the number, `floor(x)`, as an int */
     floor(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    floor(): any {
+    floor(): unknown {
         return operation0(this, '_floor', IntType)
     }
     /**
@@ -95,27 +95,27 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      * -3), unless the connection sets `usePlatformDependentRound`
      */
     round(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    round(): any {
+    round(): unknown {
         return operation0(this, '_round', IntType)
     }
     /** e raised to the number, `exp(x)`, as a double */
     exp(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
-    exp(): any {
+    exp(): unknown {
         return operation0(this, '_exp', DoubleType)
     }
     /** The natural logarithm (base e) of the number, `ln(x)`, as a double */
     ln(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
-    ln(): any {
+    ln(): unknown {
         return operation0(this, '_ln', DoubleType)
     }
     /** The logarithm in base 10 of the number, as a double */
     log10(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
-    log10(): any {
+    log10(): unknown {
         return operation0(this, '_log10', DoubleType)
     }
     /** The square root of the number, `sqrt(x)`, as a double */
     sqrt(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
-    sqrt(): any {
+    sqrt(): unknown {
         return operation0(this, '_sqrt', DoubleType)
     }
     /**
@@ -123,47 +123,47 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      * `sign(x) * power(abs(x), 1.0e0 / 3.0e0)`
      */
     cbrt(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
-    cbrt(): any {
+    cbrt(): unknown {
         return operation0(this, '_cbrt', DoubleType)
     }
     /** The sign of the number, `sign(x)`: -1, 0 or 1, as an int */
     sign(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    sign(): any {
+    sign(): unknown {
         return operation0(this, '_sign', IntType)
     }
     /** The arc cosine of the number, in radians, `acos(x)`, as a double */
     acos(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
-    acos(): any {
+    acos(): unknown {
         return operation0(this, '_acos', DoubleType)
     }
     /** The arc sine of the number, in radians, `asin(x)`, as a double */
     asin(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
-    asin(): any {
+    asin(): unknown {
         return operation0(this, '_asin', DoubleType)
     }
     /** The arc tangent of the number, in radians, `atan(x)`, as a double */
     atan(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
-    atan(): any {
+    atan(): unknown {
         return operation0(this, '_atan', DoubleType)
     }
     /** The cosine of the number, an angle in radians, `cos(x)`, as a double */
     cos(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
-    cos(): any {
+    cos(): unknown {
         return operation0(this, '_cos', DoubleType)
     }
     /** The cotangent of the number, an angle in radians, `cot(x)`, as a double */
     cot(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
-    cot(): any {
+    cot(): unknown {
         return operation0(this, '_cot', DoubleType)
     }
     /** The sine of the number, an angle in radians, `sin(x)`, as a double */
     sin(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
-    sin(): any {
+    sin(): unknown {
         return operation0(this, '_sin', DoubleType)
     }
     /** The tangent of the number, an angle in radians, `tan(x)`, as a double */
     tan(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
-    tan(): any {
+    tan(): unknown {
         return operation0(this, '_tan', DoubleType)
     }
     /** The number raised to the power given, `power(x, value)`, as a double; null when either is null */
@@ -172,7 +172,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
     power<VALUE extends NumberOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    power(value: any): any {
+    power(value: unknown): unknown {
         return operation1(this, '_power', value, DoubleType)
     }
     /**
@@ -187,7 +187,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
     logn<VALUE extends NumberOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    logn(value: any): any {
+    logn(value: unknown): unknown {
         return operation1(this, '_logn', value, DoubleType)
     }
     /**
@@ -204,7 +204,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
     roundn<VALUE extends NumberOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    roundn(value: any): any {
+    roundn(value: unknown): unknown {
         return operation1(this, '_roundn', value, DoubleType)
     }
     /**
@@ -225,7 +225,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
         PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>,
         CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>
     >
-    minValue(value: any): any {
+    minValue(value: unknown): unknown {
         return promotedNumberOperation(this, value, '_maximumBetweenTwoValues')
     }
     /**
@@ -246,7 +246,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
         PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>,
         CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>
     >
-    maxValue(value: any): any {
+    maxValue(value: unknown): unknown {
         return promotedNumberOperation(this, value, '_minimumBetweenTwoValues')
     }
     /**
@@ -265,7 +265,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
         PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>,
         CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>
     >
-    add(value: any): any {
+    add(value: unknown): unknown {
         return promotedNumberOperation(this, value, '_add')
     }
     /**
@@ -284,7 +284,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
         PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>,
         CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>
     >
-    subtract(value: any): any {
+    subtract(value: unknown): unknown {
         return promotedNumberOperation(this, value, '_subtract')
     }
     /**
@@ -303,7 +303,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
         PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>,
         CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>
     >
-    multiply(value: any): any {
+    multiply(value: unknown): unknown {
         return promotedNumberOperation(this, value, '_multiply')
     }
     /**
@@ -318,7 +318,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
     divide<VALUE extends NumberOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    divide(value: any): any {
+    divide(value: unknown): unknown {
         return operation1(this, '_divide', value, DoubleType)
     }
     /**
@@ -339,7 +339,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
         PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>,
         CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>
     >
-    modulo(value: any): any {
+    modulo(value: unknown): unknown {
         return promotedNumberOperation(this, value, '_modulo')
     }
     /**
@@ -354,7 +354,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
     atan2<VALUE extends NumberOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    atan2(value: any): any {
+    atan2(value: unknown): unknown {
         return operation1(this, '_atan2', value, DoubleType)
     }
 }
@@ -373,18 +373,18 @@ export abstract class IntType extends NumberType {
 
     /** An int is already an int */
     override asInt(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    override asInt(): any {
+    override asInt(): unknown {
         const vs = asNodeValueSource(this)
         return newNoopValueSource(vs, IntType, vs[impl].optionalType)
     }
     /** An int is converted to a double */
     override asDouble(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
-    override asDouble(): any {
+    override asDouble(): unknown {
         return operation0(this, '_asDouble', DoubleType)
     }
     /** An int is a bigint as it is */
     override asBigint(): ValueSource<SourceOf<this>, BigintType, OptionalityOf<this>>
-    override asBigint(): any {
+    override asBigint(): unknown {
         const vs = asNodeValueSource(this)
         return newNoopValueSource(vs, BigintType, vs[impl].optionalType)
     }

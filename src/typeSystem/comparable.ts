@@ -53,7 +53,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
      * the connection allows empty strings) or an empty array
      */
     lessThanIfValue(value: VALUE_TYPE | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    lessThanIfValue(value: any): any {
+    lessThanIfValue(value: unknown): unknown {
         return newSqlOperation1ValueSourceIfValueOrNoop('_lessThan', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /** Whether this value is less than the one given, SQL `<` */
@@ -62,7 +62,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
     lessThan<VALUE extends OperandOf<this>>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    lessThan(value: any): any {
+    lessThan(value: unknown): unknown {
         return newSqlOperation1ValueSource('_lessThan', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
@@ -70,7 +70,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
      * (unless the connection allows empty strings) or an empty array
      */
     greaterThanIfValue(value: VALUE_TYPE | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    greaterThanIfValue(value: any): any {
+    greaterThanIfValue(value: unknown): unknown {
         return newSqlOperation1ValueSourceIfValueOrNoop('_greaterThan', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /** Whether this value is greater than the one given, SQL `>` */
@@ -79,7 +79,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
     greaterThan<VALUE extends OperandOf<this>>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    greaterThan(value: any): any {
+    greaterThan(value: unknown): unknown {
         return newSqlOperation1ValueSource('_greaterThan', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
@@ -87,7 +87,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
      * (unless the connection allows empty strings) or an empty array
      */
     lessOrEqualIfValue(value: VALUE_TYPE | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    lessOrEqualIfValue(value: any): any {
+    lessOrEqualIfValue(value: unknown): unknown {
         return newSqlOperation1ValueSourceIfValueOrNoop('_lessOrEqual', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /** Whether this value is less than or equal to the one given, SQL `<=` */
@@ -96,7 +96,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
     lessOrEqual<VALUE extends OperandOf<this>>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    lessOrEqual(value: any): any {
+    lessOrEqual(value: unknown): unknown {
         return newSqlOperation1ValueSource('_lessOrEqual', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
@@ -104,7 +104,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
      * (unless the connection allows empty strings) or an empty array
      */
     greaterOrEqualIfValue(value: VALUE_TYPE | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    greaterOrEqualIfValue(value: any): any {
+    greaterOrEqualIfValue(value: unknown): unknown {
         return newSqlOperation1ValueSourceIfValueOrNoop('_greaterOrEqual', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /** Whether this value is greater than or equal to the one given, SQL `>=` */
@@ -113,7 +113,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
     greaterOrEqual<VALUE extends OperandOf<this>>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    greaterOrEqual(value: any): any {
+    greaterOrEqual(value: unknown): unknown {
         return newSqlOperation1ValueSource('_greaterOrEqual', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
@@ -153,7 +153,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
         BooleanType,
         CombinedOptionality<CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>, OptionalityOf<VALUE2>>
     >
-    between(value: any, value2: any): any {
+    between(value: unknown, value2: unknown): unknown {
         return newSqlOperation2ValueSource('_between', this, value, value2, BooleanConditionType, getOptionalType3(this, value, value2))
     }
     /**
@@ -189,7 +189,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
         BooleanType,
         CombinedOptionality<CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>, OptionalityOf<VALUE2>>
     >
-    notBetween(value: any, value2: any): any {
+    notBetween(value: unknown, value2: unknown): unknown {
         return newSqlOperation2ValueSource('_notBetween', this, value, value2, BooleanConditionType, getOptionalType3(this, value, value2))
     }
 }

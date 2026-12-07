@@ -31,7 +31,7 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
 
     /** The opposite of this boolean, SQL `not`: a null stays null */
     negate(): ValueSource<SourceOf<this>, BooleanType, OptionalityOf<this>>
-    negate(): any {
+    negate(): unknown {
         return operation0(this, '_negate', BooleanConditionType)
     }
     /**
@@ -46,7 +46,7 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
     and<VALUE extends LogicalOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    and(value: any): any {
+    and(value: unknown): unknown {
         return newSqlOperation1ValueSource('_and', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
@@ -61,7 +61,7 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
     or<VALUE extends LogicalOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    or(value: any): any {
+    or(value: unknown): unknown {
         return newSqlOperation1ValueSource('_or', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
@@ -69,7 +69,7 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
      * `or` give the other side, and a `where` with only it is not written
      */
     onlyWhen(condition: boolean): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    onlyWhen(condition: boolean): any {
+    onlyWhen(condition: boolean): unknown {
         const vs = asNodeValueSource(this)
         if (condition) {
             return vs
@@ -82,7 +82,7 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
      * and `or` give the other side, and a `where` with only it is not written
      */
     ignoreWhen(condition: boolean): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    ignoreWhen(condition: boolean): any {
+    ignoreWhen(condition: boolean): unknown {
         const vs = asNodeValueSource(this)
         if (condition) {
             return createIfValueAlwaysNoop(vs[impl].optionalType)

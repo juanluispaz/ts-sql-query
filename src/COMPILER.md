@@ -200,8 +200,11 @@ between two query expressions went past the limit of the compiler, and the test 
 the keys; after it, the assertion is strict again.
 
 A method whose public signatures are overloads with explicit return types has an implementation signature that
-returns `any` (`column`, `optionalColumn`, `primaryKey`… of `Table`, `View` and `Values`, `const` and `optionalConst` of
-the connection): a typed return there reaches TS2589. The comment on each says so.
+returns `unknown` (`column`, `optionalColumn`, `primaryKey`… of `Table`, `View` and `Values`, `const` and `optionalConst` of
+the connection): a typed return there reaches TS2589, and `unknown` computes nothing. The comment on each says so. The
+implementation signatures of the other overloaded methods take and return `unknown` too (only the overloads are seen by
+who calls), or the type the body needs; a body that passes its value on to another overloaded method keeps `any` there,
+because a union of the types of the overloads matches none of them.
 
 ## Variance
 

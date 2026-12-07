@@ -71,7 +71,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * It writes the conversion only where the database needs it: none where the uuid is already stored as its text.
      */
     asString(): ValueSource<SourceOf<this>, StringType, OptionalityOf<this>>
-    asString(): any {
+    asString(): unknown {
         return operation0(this, '_asString', UuidTextType)
     }
 
@@ -81,7 +81,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * string (unless the connection allows empty strings) or an empty array.
      */
     equalsInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    equalsInsensitiveIfValue(value: any): any {
+    equalsInsensitiveIfValue(value: string | null | undefined): unknown {
         return this.asString().equalsInsensitiveIfValue(value)
     }
     /**
@@ -102,7 +102,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     equalsInsensitive<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    equalsInsensitive(value: any): any {
+    equalsInsensitive(value: any): unknown {
         return this.asString().equalsInsensitive(value)
     }
     /**
@@ -110,7 +110,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * empty string (unless the connection allows empty strings) or an empty array.
      */
     notEqualsInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    notEqualsInsensitiveIfValue(value: any): any {
+    notEqualsInsensitiveIfValue(value: string | null | undefined): unknown {
         return this.asString().notEqualsInsensitiveIfValue(value)
     }
     /**
@@ -131,7 +131,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     notEqualsInsensitive<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    notEqualsInsensitive(value: any): any {
+    notEqualsInsensitive(value: any): unknown {
         return this.asString().notEqualsInsensitive(value)
     }
     /**
@@ -139,7 +139,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * (unless the connection allows empty strings) or an empty array.
      */
     likeIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    likeIfValue(value: any): any {
+    likeIfValue(value: string | null | undefined): unknown {
         return this.asString().likeIfValue(value)
     }
     /**
@@ -154,7 +154,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     like<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    like(value: any): any {
+    like(value: any): unknown {
         return this.asString().like(value)
     }
     /**
@@ -162,7 +162,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * (unless the connection allows empty strings) or an empty array.
      */
     notLikeIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    notLikeIfValue(value: any): any {
+    notLikeIfValue(value: string | null | undefined): unknown {
         return this.asString().notLikeIfValue(value)
     }
     /**
@@ -177,7 +177,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     notLike<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    notLike(value: any): any {
+    notLike(value: any): unknown {
         return this.asString().notLike(value)
     }
     /**
@@ -185,7 +185,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * string (unless the connection allows empty strings) or an empty array.
      */
     likeInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    likeInsensitiveIfValue(value: any): any {
+    likeInsensitiveIfValue(value: string | null | undefined): unknown {
         return this.asString().likeInsensitiveIfValue(value)
     }
     /**
@@ -210,7 +210,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     likeInsensitive<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    likeInsensitive(value: any): any {
+    likeInsensitive(value: any): unknown {
         return this.asString().likeInsensitive(value)
     }
     /**
@@ -218,7 +218,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * string (unless the connection allows empty strings) or an empty array.
      */
     notLikeInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    notLikeInsensitiveIfValue(value: any): any {
+    notLikeInsensitiveIfValue(value: string | null | undefined): unknown {
         return this.asString().notLikeInsensitiveIfValue(value)
     }
     /**
@@ -243,7 +243,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     notLikeInsensitive<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    notLikeInsensitive(value: any): any {
+    notLikeInsensitive(value: any): unknown {
         return this.asString().notLikeInsensitive(value)
     }
     /**
@@ -251,7 +251,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * (unless the connection allows empty strings) or an empty array.
      */
     startsWithIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    startsWithIfValue(value: any): any {
+    startsWithIfValue(value: string | null | undefined): unknown {
         return this.asString().startsWithIfValue(value)
     }
     /**
@@ -268,7 +268,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     startsWith<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    startsWith(value: any): any {
+    startsWith(value: any): unknown {
         return this.asString().startsWith(value)
     }
     /**
@@ -276,7 +276,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * string (unless the connection allows empty strings) or an empty array.
      */
     notStartsWithIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    notStartsWithIfValue(value: any): any {
+    notStartsWithIfValue(value: string | null | undefined): unknown {
         return this.asString().notStartsWithIfValue(value)
     }
     /**
@@ -293,7 +293,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     notStartsWith<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    notStartsWith(value: any): any {
+    notStartsWith(value: any): unknown {
         return this.asString().notStartsWith(value)
     }
     /**
@@ -301,7 +301,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * (unless the connection allows empty strings) or an empty array.
      */
     endsWithIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    endsWithIfValue(value: any): any {
+    endsWithIfValue(value: string | null | undefined): unknown {
         return this.asString().endsWithIfValue(value)
     }
     /**
@@ -318,7 +318,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     endsWith<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    endsWith(value: any): any {
+    endsWith(value: any): unknown {
         return this.asString().endsWith(value)
     }
     /**
@@ -326,7 +326,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * (unless the connection allows empty strings) or an empty array.
      */
     notEndsWithIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    notEndsWithIfValue(value: any): any {
+    notEndsWithIfValue(value: string | null | undefined): unknown {
         return this.asString().notEndsWithIfValue(value)
     }
     /**
@@ -343,7 +343,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     notEndsWith<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    notEndsWith(value: any): any {
+    notEndsWith(value: any): unknown {
         return this.asString().notEndsWith(value)
     }
     /**
@@ -351,7 +351,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * empty string (unless the connection allows empty strings) or an empty array.
      */
     startsWithInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    startsWithInsensitiveIfValue(value: any): any {
+    startsWithInsensitiveIfValue(value: string | null | undefined): unknown {
         return this.asString().startsWithInsensitiveIfValue(value)
     }
     /**
@@ -376,7 +376,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     startsWithInsensitive<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    startsWithInsensitive(value: any): any {
+    startsWithInsensitive(value: any): unknown {
         return this.asString().startsWithInsensitive(value)
     }
     /**
@@ -384,7 +384,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * empty string (unless the connection allows empty strings) or an empty array.
      */
     notStartsWithInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    notStartsWithInsensitiveIfValue(value: any): any {
+    notStartsWithInsensitiveIfValue(value: string | null | undefined): unknown {
         return this.asString().notStartsWithInsensitiveIfValue(value)
     }
     /**
@@ -409,7 +409,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     notStartsWithInsensitive<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    notStartsWithInsensitive(value: any): any {
+    notStartsWithInsensitive(value: any): unknown {
         return this.asString().notStartsWithInsensitive(value)
     }
     /**
@@ -417,7 +417,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * empty string (unless the connection allows empty strings) or an empty array.
      */
     endsWithInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    endsWithInsensitiveIfValue(value: any): any {
+    endsWithInsensitiveIfValue(value: string | null | undefined): unknown {
         return this.asString().endsWithInsensitiveIfValue(value)
     }
     /**
@@ -442,7 +442,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     endsWithInsensitive<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    endsWithInsensitive(value: any): any {
+    endsWithInsensitive(value: any): unknown {
         return this.asString().endsWithInsensitive(value)
     }
     /**
@@ -450,7 +450,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * empty string (unless the connection allows empty strings) or an empty array.
      */
     notEndsWithInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    notEndsWithInsensitiveIfValue(value: any): any {
+    notEndsWithInsensitiveIfValue(value: string | null | undefined): unknown {
         return this.asString().notEndsWithInsensitiveIfValue(value)
     }
     /**
@@ -475,7 +475,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     notEndsWithInsensitive<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    notEndsWithInsensitive(value: any): any {
+    notEndsWithInsensitive(value: any): unknown {
         return this.asString().notEndsWithInsensitive(value)
     }
     /**
@@ -483,7 +483,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * (unless the connection allows empty strings) or an empty array.
      */
     containsIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    containsIfValue(value: any): any {
+    containsIfValue(value: string | null | undefined): unknown {
         return this.asString().containsIfValue(value)
     }
     /**
@@ -500,7 +500,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     contains<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    contains(value: any): any {
+    contains(value: any): unknown {
         return this.asString().contains(value)
     }
     /**
@@ -508,7 +508,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * (unless the connection allows empty strings) or an empty array.
      */
     notContainsIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    notContainsIfValue(value: any): any {
+    notContainsIfValue(value: string | null | undefined): unknown {
         return this.asString().notContainsIfValue(value)
     }
     /**
@@ -525,7 +525,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     notContains<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    notContains(value: any): any {
+    notContains(value: any): unknown {
         return this.asString().notContains(value)
     }
     /**
@@ -533,7 +533,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * empty string (unless the connection allows empty strings) or an empty array.
      */
     containsInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    containsInsensitiveIfValue(value: any): any {
+    containsInsensitiveIfValue(value: string | null | undefined): unknown {
         return this.asString().containsInsensitiveIfValue(value)
     }
     /**
@@ -558,7 +558,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     containsInsensitive<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    containsInsensitive(value: any): any {
+    containsInsensitive(value: any): unknown {
         return this.asString().containsInsensitive(value)
     }
     /**
@@ -566,7 +566,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * empty string (unless the connection allows empty strings) or an empty array.
      */
     notContainsInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    notContainsInsensitiveIfValue(value: any): any {
+    notContainsInsensitiveIfValue(value: string | null | undefined): unknown {
         return this.asString().notContainsInsensitiveIfValue(value)
     }
     /**
@@ -591,7 +591,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     notContainsInsensitive<VALUE extends StringOperand>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    notContainsInsensitive(value: any): any {
+    notContainsInsensitive(value: any): unknown {
         return this.asString().notContainsInsensitive(value)
     }
 }

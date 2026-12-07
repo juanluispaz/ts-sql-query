@@ -126,52 +126,52 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
 
     /** The year, as an int: Temporal's `year` */
     year(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    year(): any {
+    year(): unknown {
         return partOf(this, '_year')
     }
     /** The month, as an int from 1 (January) to 12 (December): Temporal's `month` */
     month(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    month(): any {
+    month(): unknown {
         return partOf(this, '_month')
     }
     /** The day of the month, as an int from 1 to 31: Temporal's `day` */
     day(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    day(): any {
+    day(): unknown {
         return partOf(this, '_day')
     }
     /** The day of the week, as an int from 1 (Monday) to 7 (Sunday), on every database: Temporal's `dayOfWeek` */
     dayOfWeek(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    dayOfWeek(): any {
+    dayOfWeek(): unknown {
         return partOf(this, '_dayOfWeek')
     }
     /** The day of the year, as an int from 1 to 366: Temporal's `dayOfYear` */
     dayOfYear(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    dayOfYear(): any {
+    dayOfYear(): unknown {
         return partOf(this, '_dayOfYear')
     }
     /** The code of the month, `'M01'` to `'M12'`: Temporal's `monthCode` */
     monthCode(): ValueSource<SourceOf<this>, StringType, OptionalityOf<this>>
-    monthCode(): any {
+    monthCode(): unknown {
         return operation0(this, '_monthCode', StringType)
     }
     /** The days of the month of the date, from 28 to 31, as an int: Temporal's `daysInMonth` */
     daysInMonth(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    daysInMonth(): any {
+    daysInMonth(): unknown {
         return partOf(this, '_daysInMonthOf')
     }
     /** The days of the year, 365 or 366, as an int: Temporal's `daysInYear` */
     daysInYear(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    daysInYear(): any {
+    daysInYear(): unknown {
         return partOf(this, '_daysInYearOf')
     }
     /** The months of the year, 12, as an int: Temporal's `monthsInYear` */
     monthsInYear(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    monthsInYear(): any {
+    monthsInYear(): unknown {
         return partOf(this, '_monthsInYearOf')
     }
     /** Whether the year is a leap year, with a February 29: Temporal's `inLeapYear` */
     inLeapYear(): ValueSource<SourceOf<this>, BooleanType, OptionalityOf<this>>
-    inLeapYear(): any {
+    inLeapYear(): unknown {
         return operation0(this, '_inLeapYearOf', BooleanConditionType)
     }
 
@@ -183,7 +183,7 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
     toPlainDateTime<VALUE extends OperandOfType<'type:plainTime:'>>(
         time: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, PlainDateTimeType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    toPlainDateTime(time?: unknown): any {
+    toPlainDateTime(time?: unknown): unknown {
         if (time === undefined) {
             return operation0(this, '_toPlainDateTime', PlainDateTimeType)
         }
@@ -194,17 +194,17 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
      * declared as a localDate
      */
     toLocalDate(): ValueSource<SourceOf<this>, LocalDateType, OptionalityOf<this>>
-    toLocalDate(): any {
+    toLocalDate(): unknown {
         return operation0(this, '_toDateValue', LocalDateType)
     }
     /** The month of the year of this date, a plainYearMonth: Temporal's `toPlainYearMonth()` */
     toPlainYearMonth(): ValueSource<SourceOf<this>, PlainYearMonthType, OptionalityOf<this>>
-    toPlainYearMonth(): any {
+    toPlainYearMonth(): unknown {
         return operation0(this, '_toPlainYearMonth', PlainYearMonthType)
     }
     /** The day of the month of this date, a plainMonthDay: Temporal's `toPlainMonthDay()` */
     toPlainMonthDay(): ValueSource<SourceOf<this>, PlainMonthDayType, OptionalityOf<this>>
-    toPlainMonthDay(): any {
+    toPlainMonthDay(): unknown {
         return operation0(this, '_toPlainMonthDay', PlainMonthDayType)
     }
 
@@ -229,7 +229,7 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
         duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
         options?: TemporalOverflowOptions,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
-    add(duration: unknown, options?: unknown): any {
+    add(duration: unknown, options?: unknown): unknown {
         return withDuration(this, '_addDuration', duration, options)
     }
     /** The date minus the duration given, with the semantics of Temporal's `subtract`: the duration negated, added. With `{ overflow: 'reject' }` a day the month hasn't is rejected, as an error of the query */
@@ -247,7 +247,7 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
         duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
         options?: TemporalOverflowOptions,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
-    subtract(duration: unknown, options?: unknown): any {
+    subtract(duration: unknown, options?: unknown): unknown {
         return withDuration(this, '_subtractDuration', duration, options)
     }
     /**
@@ -259,7 +259,7 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
         fields: TemporalPlainDateFieldsOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
         options?: TemporalOverflowOptions,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
-    with(fields: unknown, options?: unknown): any {
+    with(fields: unknown, options?: unknown): unknown {
         return withFields(this, fields, options)
     }
 
@@ -278,7 +278,7 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
         other: VALUE,
         options?: TemporalDifferenceOptions<TemporalDateUnit>,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    until(other: unknown, options?: unknown): any {
+    until(other: unknown, options?: unknown): unknown {
         return plainTemporalDifference(this, '_until', other, options)
     }
     /**
@@ -294,7 +294,7 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
         other: VALUE,
         options?: TemporalDifferenceOptions<TemporalDateUnit>,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    since(other: unknown, options?: unknown): any {
+    since(other: unknown, options?: unknown): unknown {
         return plainTemporalDifference(this, '_since', other, options)
     }
 }
@@ -317,28 +317,28 @@ export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
      * it: what the same column gives declared as a localTime
      */
     toLocalTime(): ValueSource<SourceOf<this>, LocalTimeType, OptionalityOf<this>>
-    toLocalTime(): any {
+    toLocalTime(): unknown {
         return operation0(this, '_toDateValue', LocalTimeType)
     }
 
     /** The hour, as an int from 0 to 23: Temporal's `hour` */
     hour(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    hour(): any {
+    hour(): unknown {
         return partOf(this, '_hour')
     }
     /** The minute, as an int from 0 to 59: Temporal's `minute` */
     minute(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    minute(): any {
+    minute(): unknown {
         return partOf(this, '_minute')
     }
     /** The second, as an int from 0 to 59, without its fraction: Temporal's `second` */
     second(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    second(): any {
+    second(): unknown {
         return partOf(this, '_second')
     }
     /** The millisecond of the second, as an int from 0 to 999: Temporal's `millisecond` */
     millisecond(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    millisecond(): any {
+    millisecond(): unknown {
         return partOf(this, '_millisecond')
     }
     /**
@@ -346,7 +346,7 @@ export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
      * no microseconds
      */
     microsecond(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    microsecond(): any {
+    microsecond(): unknown {
         return partOf(this, '_microsecond')
     }
 
@@ -371,7 +371,7 @@ export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
         duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
         options?: TemporalOverflowOptions,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
-    add(duration: unknown, options?: unknown): any {
+    add(duration: unknown, options?: unknown): unknown {
         return withDuration(this, '_addDuration', duration, options)
     }
     /** The time minus the duration given, with the semantics of Temporal's `subtract`: the duration negated, added. With `{ overflow: 'reject' }` a day the month hasn't is rejected, as an error of the query */
@@ -389,7 +389,7 @@ export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
         duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
         options?: TemporalOverflowOptions,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
-    subtract(duration: unknown, options?: unknown): any {
+    subtract(duration: unknown, options?: unknown): unknown {
         return withDuration(this, '_subtractDuration', duration, options)
     }
     /**
@@ -401,7 +401,7 @@ export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
         fields: TemporalPlainTimeFieldsOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
         options?: TemporalOverflowOptions,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
-    with(fields: unknown, options?: unknown): any {
+    with(fields: unknown, options?: unknown): unknown {
         return withFields(this, fields, options)
     }
     /**
@@ -410,7 +410,7 @@ export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
      * `roundingMode` given (`'halfExpand'` by default: half up). A time goes round at midnight (23:59:59.5 to the second is 00:00:00)
      */
     round(options: TemporalTimeUnit | TemporalRoundingOptions<TemporalTimeUnit>): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
-    round(options: unknown): any {
+    round(options: unknown): unknown {
         return rounded(this, options)
     }
 
@@ -429,7 +429,7 @@ export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
         other: VALUE,
         options?: TemporalDifferenceOptions<TemporalTimeUnit>,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    until(other: unknown, options?: unknown): any {
+    until(other: unknown, options?: unknown): unknown {
         return plainTemporalDifference(this, '_until', other, options)
     }
     /**
@@ -445,7 +445,7 @@ export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
         other: VALUE,
         options?: TemporalDifferenceOptions<TemporalTimeUnit>,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    since(other: unknown, options?: unknown): any {
+    since(other: unknown, options?: unknown): unknown {
         return plainTemporalDifference(this, '_since', other, options)
     }
 }
@@ -465,73 +465,73 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
 
     /** The year, as an int: Temporal's `year` */
     year(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    year(): any {
+    year(): unknown {
         return partOf(this, '_year')
     }
     /** The month, as an int from 1 (January) to 12 (December): Temporal's `month` */
     month(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    month(): any {
+    month(): unknown {
         return partOf(this, '_month')
     }
     /** The day of the month, as an int from 1 to 31: Temporal's `day` */
     day(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    day(): any {
+    day(): unknown {
         return partOf(this, '_day')
     }
     /** The day of the week, as an int from 1 (Monday) to 7 (Sunday), on every database: Temporal's `dayOfWeek` */
     dayOfWeek(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    dayOfWeek(): any {
+    dayOfWeek(): unknown {
         return partOf(this, '_dayOfWeek')
     }
     /** The day of the year, as an int from 1 to 366: Temporal's `dayOfYear` */
     dayOfYear(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    dayOfYear(): any {
+    dayOfYear(): unknown {
         return partOf(this, '_dayOfYear')
     }
     /** The code of the month, `'M01'` to `'M12'`: Temporal's `monthCode` */
     monthCode(): ValueSource<SourceOf<this>, StringType, OptionalityOf<this>>
-    monthCode(): any {
+    monthCode(): unknown {
         return operation0(this, '_monthCode', StringType)
     }
     /** The days of the month of the date, from 28 to 31, as an int: Temporal's `daysInMonth` */
     daysInMonth(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    daysInMonth(): any {
+    daysInMonth(): unknown {
         return partOf(this, '_daysInMonthOf')
     }
     /** The days of the year, 365 or 366, as an int: Temporal's `daysInYear` */
     daysInYear(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    daysInYear(): any {
+    daysInYear(): unknown {
         return partOf(this, '_daysInYearOf')
     }
     /** The months of the year, 12, as an int: Temporal's `monthsInYear` */
     monthsInYear(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    monthsInYear(): any {
+    monthsInYear(): unknown {
         return partOf(this, '_monthsInYearOf')
     }
     /** Whether the year is a leap year, with a February 29: Temporal's `inLeapYear` */
     inLeapYear(): ValueSource<SourceOf<this>, BooleanType, OptionalityOf<this>>
-    inLeapYear(): any {
+    inLeapYear(): unknown {
         return operation0(this, '_inLeapYearOf', BooleanConditionType)
     }
 
     /** The hour, as an int from 0 to 23: Temporal's `hour` */
     hour(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    hour(): any {
+    hour(): unknown {
         return partOf(this, '_hour')
     }
     /** The minute, as an int from 0 to 59: Temporal's `minute` */
     minute(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    minute(): any {
+    minute(): unknown {
         return partOf(this, '_minute')
     }
     /** The second, as an int from 0 to 59, without its fraction: Temporal's `second` */
     second(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    second(): any {
+    second(): unknown {
         return partOf(this, '_second')
     }
     /** The millisecond of the second, as an int from 0 to 999: Temporal's `millisecond` */
     millisecond(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    millisecond(): any {
+    millisecond(): unknown {
         return partOf(this, '_millisecond')
     }
     /**
@@ -539,7 +539,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      * no microseconds
      */
     microsecond(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    microsecond(): any {
+    microsecond(): unknown {
         return partOf(this, '_microsecond')
     }
 
@@ -548,17 +548,17 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      * getters give it; what the same column gives declared as a localDateTime
      */
     toLocalDateTime(): ValueSource<SourceOf<this>, LocalDateTimeType, OptionalityOf<this>>
-    toLocalDateTime(): any {
+    toLocalDateTime(): unknown {
         return operation0(this, '_toDateValue', wallClockClassOf(this, LocalDateTimeType))
     }
     /** The date of this date and time, a plainDate: Temporal's `toPlainDate()` */
     toPlainDate(): ValueSource<SourceOf<this>, PlainDateType, OptionalityOf<this>>
-    toPlainDate(): any {
+    toPlainDate(): unknown {
         return operation0(this, '_toPlainDate', PlainDateType)
     }
     /** The time of the day of this date and time, a plainTime: Temporal's `toPlainTime()` */
     toPlainTime(): ValueSource<SourceOf<this>, PlainTimeType, OptionalityOf<this>>
-    toPlainTime(): any {
+    toPlainTime(): unknown {
         return operation0(this, '_toPlainTime', PlainTimeType)
     }
     /**
@@ -566,7 +566,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      * `toZonedDateTime(zone).toInstant()` with the zone of the database, which completes it
      */
     toInstant(): ValueSource<SourceOf<this>, InstantType, OptionalityOf<this>>
-    toInstant(): any {
+    toInstant(): unknown {
         return operation0(this, '_toInstant', wallClockClassOf(this, InstantType))
     }
     /**
@@ -586,7 +586,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
         timeZone: VALUE,
         options?: TemporalDisambiguationOptions,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, ZonedDateTimeType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    toZonedDateTime(timeZone: unknown, options?: unknown): any {
+    toZonedDateTime(timeZone: unknown, options?: unknown): unknown {
         return zonedOfWallClock(this, timeZone, options)
     }
 
@@ -611,7 +611,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
         duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
         options?: TemporalOverflowOptions,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
-    add(duration: unknown, options?: unknown): any {
+    add(duration: unknown, options?: unknown): unknown {
         return withDuration(this, '_addDuration', duration, options)
     }
     /** The date and time minus the duration given, with the semantics of Temporal's `subtract`: the duration negated, added. With `{ overflow: 'reject' }` a day the month hasn't is rejected, as an error of the query */
@@ -629,7 +629,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
         duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
         options?: TemporalOverflowOptions,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
-    subtract(duration: unknown, options?: unknown): any {
+    subtract(duration: unknown, options?: unknown): unknown {
         return withDuration(this, '_subtractDuration', duration, options)
     }
     /**
@@ -644,7 +644,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
         fields: TemporalPlainDateFieldsOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>> & TemporalPlainTimeFieldsOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
         options?: TemporalOverflowOptions,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
-    with(fields: unknown, options?: unknown): any {
+    with(fields: unknown, options?: unknown): unknown {
         return withFields(this, fields, options)
     }
     /** The date of this date and time at 00:00, as Temporal's `withPlainTime()` */
@@ -655,7 +655,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     withPlainTime<VALUE extends OperandOfType<'type:plainTime:'>>(
         time: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    withPlainTime(time?: unknown): any {
+    withPlainTime(time?: unknown): unknown {
         const date = operation0(this, '_toPlainDate', PlainDateType)
         const sameClass = computedTypeClassOf(this)
         return time === undefined ? operation0(date, '_toPlainDateTime', sameClass) : operation1(date, '_toPlainDateTimeAt', time, sameClass)
@@ -668,7 +668,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     round(
         options: TemporalTimeUnit | 'day' | 'days' | TemporalRoundingOptions<TemporalTimeUnit | 'day' | 'days'>,
     ): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
-    round(options: unknown): any {
+    round(options: unknown): unknown {
         return rounded(this, options)
     }
 
@@ -690,7 +690,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
         other: VALUE,
         options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    until(other: unknown, options?: unknown): any {
+    until(other: unknown, options?: unknown): unknown {
         return plainTemporalDifference(this, '_until', other, options)
     }
     /**
@@ -709,7 +709,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
         other: VALUE,
         options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    since(other: unknown, options?: unknown): any {
+    since(other: unknown, options?: unknown): unknown {
         return plainTemporalDifference(this, '_since', other, options)
     }
 }

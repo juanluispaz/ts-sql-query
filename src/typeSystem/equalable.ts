@@ -63,7 +63,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * connection allows empty strings) or an empty array
      */
     equalsIfValue(value: VALUE_TYPE | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    equalsIfValue(value: any): any {
+    equalsIfValue(value: unknown): unknown {
         return newSqlOperation1ValueSourceIfValueOrNoop('_equals', this, value, internalDataType('condition'), getOptionalType2(this, value))
     }
     /**
@@ -78,7 +78,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
     equals<VALUE extends OperandOf<this>>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    equals(value: any): any {
+    equals(value: unknown): unknown {
         return newSqlOperation1ValueSource('_equals', this, value, internalDataType('condition'), getOptionalType2(this, value))
     }
     /**
@@ -86,7 +86,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * the connection allows empty strings) or an empty array
      */
     notEqualsIfValue(value: VALUE_TYPE | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    notEqualsIfValue(value: any): any {
+    notEqualsIfValue(value: unknown): unknown {
         return newSqlOperation1ValueSourceIfValueOrNoop('_notEquals', this, value, internalDataType('condition'), getOptionalType2(this, value))
     }
     /**
@@ -101,7 +101,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
     notEquals<VALUE extends OperandOf<this>>(
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
-    notEquals(value: any): any {
+    notEquals(value: unknown): unknown {
         return newSqlOperation1ValueSource('_notEquals', this, value, internalDataType('condition'), getOptionalType2(this, value))
     }
     /**
@@ -118,7 +118,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * 3-branch `case … else null end` with an unreachable branch. The `*IfValue` twins carry the same `'required'`
      * into the neutral they become when the operand has no value — a neutral inherits the optional type of the
      * expression it stands for, and for a total predicate that is `'required'`. */
-    isIfValue(value: any): any {
+    isIfValue(value: unknown): unknown {
         return newSqlOperation1ValueSourceIfValueOrNoop('_is', this, value, internalDataType('condition'), 'required')
     }
     /**
@@ -133,7 +133,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * equivalent expression on Oracle and SQL Server)
      */
     is<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, 'required'>
-    is(value: any): any {
+    is(value: unknown): unknown {
         return newSqlOperation1ValueSource('_is', this, value, internalDataType('condition'), 'required')
     }
     /**
@@ -142,7 +142,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * `isNotIfValue(null)` adds no condition: use `isNot(null)` to exclude the nulls
      */
     isNotIfValue(value: VALUE_TYPE | null | undefined): IfValueSource<SourceOf<this>, 'required'>
-    isNotIfValue(value: any): any {
+    isNotIfValue(value: unknown): unknown {
         return newSqlOperation1ValueSourceIfValueOrNoop('_isNot', this, value, internalDataType('condition'), 'required')
     }
     /**
@@ -157,7 +157,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * <=>` on MariaDB and MySQL, `is not` on SQLite, an equivalent expression on Oracle and SQL Server)
      */
     isNot<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, 'required'>
-    isNot(value: any): any {
+    isNot(value: unknown): unknown {
         return newSqlOperation1ValueSource('_isNot', this, value, internalDataType('condition'), 'required')
     }
 
@@ -166,7 +166,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * connection allows empty strings) or an empty array: an empty list adds no condition, where `in` is always false
      */
     inIfValue(values: readonly VALUE_TYPE[] | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    inIfValue(value: any): any {
+    inIfValue(value: unknown): unknown {
         return newSqlOperationInValueSourceIfValueOrNoop('_in', this, value, internalDataType('condition'), getOptionalType2(this, value))
     }
     /**
@@ -195,7 +195,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
     in<SOURCE2 extends NSource>(
         select: ExecutableSelectQueryLike<SOURCE2, OperandOf<this>, VALUE_TYPE | null | undefined>,
     ): ValueSource<SourceOf<this> | SOURCE2, BooleanType, 'optional'>
-    in(value: any): any {
+    in(value: unknown): unknown {
         return newSqlOperationInValueSource('_in', this, value, internalDataType('condition'), getOptionalTypeOfIn(this, value))
     }
     /**
@@ -204,7 +204,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * true
      */
     notInIfValue(values: readonly VALUE_TYPE[] | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
-    notInIfValue(value: any): any {
+    notInIfValue(value: unknown): unknown {
         return newSqlOperationInValueSourceIfValueOrNoop('_notIn', this, value, internalDataType('condition'), getOptionalType2(this, value))
     }
     /**
@@ -237,7 +237,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
     notIn<SOURCE2 extends NSource>(
         select: ExecutableSelectQueryLike<SOURCE2, OperandOf<this>, VALUE_TYPE | null | undefined>,
     ): ValueSource<SourceOf<this> | SOURCE2, BooleanType, 'optional'>
-    notIn(value: any): any {
+    notIn(value: unknown): unknown {
         return newSqlOperationInValueSource('_notIn', this, value, internalDataType('condition'), getOptionalTypeOfIn(this, value))
     }
     /**
@@ -252,7 +252,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
     inN<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(
         ...value: Array<VALUE_TYPE | (OperandOf<this> & { [source]: SOURCE2; [optionalType]: OPTIONAL_TYPE2 })>
     ): ValueSource<SourceOf<this> | SOURCE2, BooleanType, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
-    inN(...value: any[]): any {
+    inN(...value: unknown[]): unknown {
         return newSqlOperationInValueSource('_in', this, value, internalDataType('condition'), getOptionalTypeN(this, value))
     }
     /**
@@ -267,7 +267,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
     notInN<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(
         ...value: Array<VALUE_TYPE | (OperandOf<this> & { [source]: SOURCE2; [optionalType]: OPTIONAL_TYPE2 })>
     ): ValueSource<SourceOf<this> | SOURCE2, BooleanType, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
-    notInN(...value: any[]): any {
+    notInN(...value: unknown[]): unknown {
         return newSqlOperationInValueSource('_notIn', this, value, internalDataType('condition'), getOptionalTypeN(this, value))
     }
 }

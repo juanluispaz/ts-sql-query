@@ -471,7 +471,7 @@ export function expandTypeFromDynamicPickPaths<
           DeepPick<ResultObjectValues<TYPE>, PICK | MANDATORY>)
     | null
     | undefined
-export function expandTypeFromDynamicPickPaths(_obj: any, _pick: any, result: any, _mandatory?: any): any {
+export function expandTypeFromDynamicPickPaths(_obj: unknown, _pick: unknown, result: unknown, _mandatory?: unknown): unknown {
     return result
 }
 
@@ -720,6 +720,6 @@ export function expandTypeProjectedAsNullableFromDynamicPickPaths<
           DeepPick<ResultObjectValuesProjectedAsNullable<TYPE>, PICK | MANDATORY>)
     | null
     | undefined
-export function expandTypeProjectedAsNullableFromDynamicPickPaths(_obj: any, _pick: any, result: any, _mandatory?: any): any {
+export function expandTypeProjectedAsNullableFromDynamicPickPaths(_obj: unknown, _pick: unknown, result: unknown, _mandatory?: unknown): unknown {
     return result
 }

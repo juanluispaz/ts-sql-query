@@ -57,8 +57,8 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
      * `'int'`, or its class, converted by the type adapter given, if any: it doesn't take null
      */
     protected column<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'required'>
-    protected column(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): any {
-        // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
+    protected column(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): unknown {
+        // Returns unknown: the type of the signature reaches TS2589 (excessively deep instantiation)
         return declaredColumn(this, name, type, adapter)
     }
 
@@ -72,8 +72,8 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
      * `'int'`, or its class, converted by the type adapter given, if any: it takes null
      */
     protected optionalColumn<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'>
-    protected optionalColumn(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): any {
-        // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
+    protected optionalColumn(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): unknown {
+        // Returns unknown: the type of the signature reaches TS2589 (excessively deep instantiation)
         return asOptionalViewColumn(declaredColumn(this, name, type, adapter))
     }
 
@@ -101,8 +101,8 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
         ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>,
         adapter?: TypeAdapter,
     ): ValueSource<SOURCE, TYPE, 'required'>
-    protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any {
-        // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
+    protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): unknown {
+        // Returns unknown: the type of the signature reaches TS2589 (excessively deep instantiation)
         return virtualColumnOfFragment(type, fn, 'required', adapter)
     }
 
@@ -130,8 +130,8 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
         ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>,
         adapter?: TypeAdapter,
     ): ValueSource<SOURCE, TYPE, 'optional'>
-    protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any {
-        // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
+    protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): unknown {
+        // Returns unknown: the type of the signature reaches TS2589 (excessively deep instantiation)
         return virtualColumnOfFragment(type, fn, 'optional', adapter)
     }
 }

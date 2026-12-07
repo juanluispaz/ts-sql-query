@@ -132,67 +132,67 @@ export abstract class DurationsType<VALUE_TYPE, TYPE_NAME extends string> extend
 
     /** The years, as an int with the sign of the duration: Temporal's `years` of the duration as it is kept */
     years(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    years(): any {
+    years(): unknown {
         return fieldOf(this, 'years')
     }
     /** The months, as an int with the sign of the duration: Temporal's `months` of the duration as it is kept */
     months(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    months(): any {
+    months(): unknown {
         return fieldOf(this, 'months')
     }
     /** The weeks, as an int with the sign of the duration: Temporal's `weeks` of the duration as it is kept */
     weeks(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    weeks(): any {
+    weeks(): unknown {
         return fieldOf(this, 'weeks')
     }
     /** The days, as an int with the sign of the duration: Temporal's `days` of the duration as it is kept */
     days(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    days(): any {
+    days(): unknown {
         return fieldOf(this, 'days')
     }
     /** The hours, as an int with the sign of the duration: Temporal's `hours` of the duration as it is kept */
     hours(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    hours(): any {
+    hours(): unknown {
         return fieldOf(this, 'hours')
     }
     /** The minutes, as an int with the sign of the duration: Temporal's `minutes` of the duration as it is kept */
     minutes(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    minutes(): any {
+    minutes(): unknown {
         return fieldOf(this, 'minutes')
     }
     /** The seconds, without their fraction, as an int with the sign of the duration: Temporal's `seconds` of the duration as it is kept */
     seconds(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    seconds(): any {
+    seconds(): unknown {
         return fieldOf(this, 'seconds')
     }
     /** The milliseconds of the fraction of a second, from 0 to 999, as an int with the sign of the duration: Temporal's `milliseconds` of the duration as it is kept */
     milliseconds(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    milliseconds(): any {
+    milliseconds(): unknown {
         return fieldOf(this, 'milliseconds')
     }
     /** The microseconds of the millisecond, from 0 to 999, as an int with the sign of the duration: Temporal's `microseconds` of the duration as it is kept */
     microseconds(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    microseconds(): any {
+    microseconds(): unknown {
         return fieldOf(this, 'microseconds')
     }
     /** The nanoseconds of the microsecond, from 0 to 999, as an int with the sign of the duration: Temporal's `nanoseconds` of the duration as it is kept */
     nanoseconds(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    nanoseconds(): any {
+    nanoseconds(): unknown {
         return fieldOf(this, 'nanoseconds')
     }
     /** The sign of the duration, as an int: -1, 0 or 1, Temporal's `sign` */
     sign(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
-    sign(): any {
+    sign(): unknown {
         return operation0(this, '_durationSign', IntType)
     }
     /** The duration with the opposite sign, Temporal's `negated()` */
     negated(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
-    negated(): any {
+    negated(): unknown {
         return sameDuration(this, '_durationNegated')
     }
     /** The duration without its sign, Temporal's `abs()` */
     abs(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
-    abs(): any {
+    abs(): unknown {
         return sameDuration(this, '_durationAbs')
     }
     /**
@@ -215,7 +215,7 @@ export abstract class DurationsType<VALUE_TYPE, TYPE_NAME extends string> extend
     total<RELATIVE_TO extends OperandOfType<'type:plainDate:'> | OperandOfType<'type:plainDateTime:'>>(
         options: TemporalRelativeTotalOptions<RELATIVE_TO>,
     ): ValueSource<SourceOf<this> | SourceOf<RELATIVE_TO>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<RELATIVE_TO>>>
-    total(options: unknown): any {
+    total(options: unknown): unknown {
         return totalOf(this, options)
     }
     /**
@@ -235,7 +235,7 @@ export abstract class DurationsType<VALUE_TYPE, TYPE_NAME extends string> extend
     add<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(
         other: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
-    add(other: unknown): any {
+    add(other: unknown): unknown {
         return sumOf(this, '_durationAdd', durationArgument(other, durationFieldNames))
     }
     /**
@@ -251,7 +251,7 @@ export abstract class DurationsType<VALUE_TYPE, TYPE_NAME extends string> extend
     subtract<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(
         other: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
-    subtract(other: unknown): any {
+    subtract(other: unknown): unknown {
         return sumOf(this, '_durationSubtract', durationArgument(other, durationFieldNames))
     }
 }

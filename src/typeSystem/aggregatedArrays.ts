@@ -22,7 +22,7 @@ export abstract class AggregatedArraysType<VALUE_TYPE> extends ValueSourceBaseTy
      * The result is required
      */
     useEmptyArrayForNoValue(): ValueSource<SourceOf<this>, DataTypeOf<this>, 'required'>
-    useEmptyArrayForNoValue(): any {
+    useEmptyArrayForNoValue(): unknown {
         const vs = asNodeValueSource(this)
         const nodeResult = vs[impl].withOptionalType('required')
         if (nodeResult) {
@@ -37,7 +37,7 @@ export abstract class AggregatedArraysType<VALUE_TYPE> extends ValueSourceBaseTy
      * result is optional, an array with at least one element when it has a value
      */
     asOptionalNonEmptyArray(): ValueSource<SourceOf<this>, DataTypeOf<this>, 'optional'>
-    asOptionalNonEmptyArray(): any {
+    asOptionalNonEmptyArray(): unknown {
         const vs = asNodeValueSource(this)
         const nodeResult = vs[impl].withOptionalType('optional')
         if (nodeResult) {
@@ -52,7 +52,7 @@ export abstract class AggregatedArraysType<VALUE_TYPE> extends ValueSourceBaseTy
      * aggregate, that object is left out of the result
      */
     asRequiredInOptionalObject(): ValueSource<SourceOf<this>, DataTypeOf<this>, 'requiredInOptionalObject'> & ColumnMarkersOf<this>
-    asRequiredInOptionalObject(): any {
+    asRequiredInOptionalObject(): unknown {
         return asRequiredInOptionalObjectOf(this)
     }
     /**
@@ -61,7 +61,7 @@ export abstract class AggregatedArraysType<VALUE_TYPE> extends ValueSourceBaseTy
      * empty array instead
      */
     onlyWhenOrNull(when: boolean): ValueSource<SourceOf<this>, DataTypeOf<this>, 'optional'>
-    onlyWhenOrNull(when: boolean): any {
+    onlyWhenOrNull(when: boolean): unknown {
         return onlyWhenOrNullOf(this, when)
     }
     /**
@@ -69,7 +69,7 @@ export abstract class AggregatedArraysType<VALUE_TYPE> extends ValueSourceBaseTy
      * isn't sent), and the array otherwise. The result is optional
      */
     ignoreWhenAsNull(when: boolean): ValueSource<SourceOf<this>, DataTypeOf<this>, 'optional'>
-    ignoreWhenAsNull(when: boolean): any {
+    ignoreWhenAsNull(when: boolean): unknown {
         return ignoreWhenAsNullOf(this, when)
     }
 }
@@ -89,7 +89,7 @@ export abstract class AggregatedArrayProjectableAsNullableType<VALUE_TYPE, STRIC
      * changes only this array, not the select that holds it
      */
     projectingOptionalValuesAsNullable(): ValueSource<SourceOf<this>, AggregatedArrayType<STRICT_VALUE_TYPE>, OptionalityOf<this>>
-    projectingOptionalValuesAsNullable(): any {
+    projectingOptionalValuesAsNullable(): unknown {
         const vs = asNodeValueSource(this)
         return vs[impl].projectingOptionalValuesAsNullable() ?? vs
     }

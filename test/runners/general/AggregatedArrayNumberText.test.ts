@@ -24,7 +24,7 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 
 class ConnectionThatConverts extends PostgreSqlConnection<'DBConnection'> {
     protected override transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext): unknown {
-        if (context.requestedType === IntType && value != null) {
+        if (context.requestedType === IntType && value !== null && value !== undefined) {
             received.push(typeof value + ' ' + String(value))
         }
         return super.transformValueFromDB(value, context)
@@ -35,7 +35,7 @@ class SqliteDBConnection extends SqliteConnection<'DBConnection'> {}
 
 class SqliteConnectionThatConverts extends SqliteConnection<'DBConnection'> {
     protected override transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext): unknown {
-        if (context.requestedType === IntType && value != null) {
+        if (context.requestedType === IntType && value !== null && value !== undefined) {
             received.push(typeof value + ' ' + String(value))
         }
         return super.transformValueFromDB(value, context)

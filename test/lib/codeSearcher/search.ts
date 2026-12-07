@@ -305,7 +305,7 @@ function renderTypesReport(spec: string, scope: 'line' | 'all', enclosingLabel: 
     // def site with its full span, so a caller can extract the whole definition directly
     const def = (r: TypeRefHit): string => {
         if (!r.def_path) return '_unresolved_'
-        const span = r.def_end != null && r.def_line != null ? `spans lines ${r.def_line}–${r.def_end}` : ''
+        const span = r.def_end !== null && r.def_line !== null ? `spans lines ${r.def_line}–${r.def_end}` : ''
         const inner = [r.def_kind, span].filter(Boolean).join(', ')
         return `${r.def_path}:${r.def_line}${inner ? ` (${inner})` : ''}`
     }

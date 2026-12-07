@@ -95,7 +95,8 @@ export class BatchedRows<T> implements RowSink<T> {
     push(row: T): void {
         this.buf.push(row)
         this.total++
-        if ((row as { resolved_symbol_id?: number | null }).resolved_symbol_id != null) this.resolved++
+        const resolvedSymbolId = (row as { resolved_symbol_id?: number | null }).resolved_symbol_id
+        if (resolvedSymbolId !== null && resolvedSymbolId !== undefined) this.resolved++
         if (this.buf.length >= this.size) this.flush()
     }
 

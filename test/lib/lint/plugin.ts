@@ -502,7 +502,7 @@ const noFieldInitializer: Rule = {
             PropertyDefinition(node) {
                 // A function bound to the instance (`readonly ended = (use) => {…}`) is state that must be created for each
                 // instance, once: what `.then` receives on each query without creating a closure
-                if (node.value == null || node.static || node.declare || unwrap(node.value as Node).type === 'ArrowFunctionExpression'
+                if (node.value === null || node.value === undefined || node.static || node.declare || unwrap(node.value as Node).type === 'ArrowFunctionExpression'
                     || (allowProtected && node.accessibility === 'protected')) {
                     return
                 }

@@ -12,7 +12,8 @@
         "**/*.generated.test.ts", "test/db/*/newest/documentation/**"
     ],
     "rules": {
-        "eqeqeq": ["error", "always", { "null": "ignore" }],
+        // Not even against null: `x === null || x === undefined`, or only the one the type of x admits
+        "eqeqeq": ["error", "always"],
         // Without a pattern for the imports: one that starts with `_` is reported too, which noUnusedLocals lets pass.
         // An unused type parameter starts with `_` and an upper-case letter (`_TABLE`), as noUnusedParameters expects
         "no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_[A-Z][A-Z0-9_]*$", "caughtErrors": "none", "ignoreRestSiblings": true }],

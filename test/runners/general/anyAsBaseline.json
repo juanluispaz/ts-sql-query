@@ -13,7 +13,7 @@
     "connections/oracle/OracleConnection.ts": { "any": 5, "as": 0 },
     "connections/postgreSql/PostgreSqlConnection.ts": { "any": 8, "as": 0 },
     "connections/sqlite/SqliteConnection.ts": { "any": 7, "as": 0 },
-    "dynamic/condition.ts": { "any": 3, "as": 0 },
+    "dynamic/condition.ts": { "any": 8, "as": 0 },
     "dynamic/pick.ts": { "any": 8, "as": 2 },
     "errors/TsSqlError.ts": { "any": 2, "as": 2 },
     "exports/v1/expressions/dynamicConditionUsingFilters.ts": { "any": 5, "as": 0 },

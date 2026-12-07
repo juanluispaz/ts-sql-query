@@ -19,7 +19,7 @@ import type { NSource } from '../vocabulary/sourceName.js'
 import type { HasSource } from '../vocabulary/sources.js'
 import type { ZonedDisambiguation, ZonedInterpretation } from '../typeSystem/temporalOptions/zonedOptions.js'
 import type { DurationTotalDate, DurationTotalUnit } from '../typeSystem/temporalOptions/durationTotal.js'
-import type { DurationField } from './temporalSql.js'
+import type { DurationFieldName } from '../nodes/durationOfFields.js'
 
 /**
  * The option an operation reached by its name receives as its last operand, by the name of the operation: its factory
@@ -28,7 +28,7 @@ import type { DurationField } from './temporalSql.js'
 export interface SqlOperationOptions {
     _zonedOfWallClockIn: ZonedInterpretation
     _plainDateTimeToZoned: ZonedDisambiguation
-    _durationField: DurationField
+    _durationField: DurationFieldName
     _durationTotal: DurationTotalUnit
 }
 

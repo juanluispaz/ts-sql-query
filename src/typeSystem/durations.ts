@@ -29,7 +29,7 @@ import {
     type DurationFieldName,
     type DurationFieldsGiven,
 } from '../nodes/durationOfFields.js'
-import type { SqlOperationOptions } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlOperationOptions, SqlOperationValues } from '../sqlBuilders/SqlBuilder.js'
 
 /** A field of a duration: an int */
 function fieldOf(valueSource: AnyType, field: SqlOperationOptions['_durationField']): any {
@@ -106,7 +106,14 @@ function totalOf(valueSource: AnyType, options: unknown): any {
             'Invalid options of total: ' + valueForMessage(options),
         )
     }
-    return newSqlOperation2ValueSource('_durationTotal', valueSource, total.relativeTo, total.unit, DoubleType, getOptionalType2(valueSource, total.relativeTo))
+    return newSqlOperation2ValueSource(
+        '_durationTotal',
+        valueSource,
+        total.relativeTo satisfies SqlOperationValues['_durationTotal'] | object | undefined,
+        total.unit satisfies SqlOperationOptions['_durationTotal'],
+        DoubleType,
+        getOptionalType2(valueSource, total.relativeTo),
+    )
 }
 
 /*

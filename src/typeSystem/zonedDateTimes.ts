@@ -179,7 +179,14 @@ export function zonedOfWallClock(wallClock: AnyType, timeZone: unknown, options:
         )
     }
     const zone = checkedTimeZone(timeZone)
-    return newSqlOperation2ValueSource('_plainDateTimeToZoned', wallClock, zone, disambiguation, ZonedDateTimeType, getOptionalType2(wallClock, zone))
+    return newSqlOperation2ValueSource(
+        '_plainDateTimeToZoned',
+        wallClock,
+        zone,
+        disambiguation satisfies SqlOperationOptions['_plainDateTimeToZoned'],
+        ZonedDateTimeType,
+        getOptionalType2(wallClock, zone),
+    )
 }
 
 /**

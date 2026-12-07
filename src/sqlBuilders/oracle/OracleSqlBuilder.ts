@@ -9,7 +9,8 @@ import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { CustomBooleanTypeAdapter } from '../../typeAdapters/TypeAdapter.js'
 import { OracleDateAsTimestampTypeAdapter } from './OracleDateAsTimestampTypeAdapter.js'
 import { AbstractSqlBuilder } from '../AbstractSqlBuilder.js'
-import { durationComputedFrom, operationOptionOf, type DurationField, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from '../temporalSql.js'
+import { durationComputedFrom, operationOptionOf, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from '../temporalSql.js'
+import type { DurationFieldName } from '../../nodes/durationOfFields.js'
 import type { ZonedDisambiguation } from '../../typeSystem/temporalOptions/zonedOptions.js'
 import { expectPlainTemporalRoundingMode } from '../../typeSystem/temporalOptions/plainTemporalRounding.js'
 import { type DBColumn, getColumnOfObject } from '../../tables/Column.js'
@@ -1892,7 +1893,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
      * A field of an interval of Oracle: one of days to seconds keeps days and a time with nanoseconds, one of years to
      * months years and months; the others are zero (null for a null interval)
      */
-    protected override _intervalField(context: SqlBuildContext, valueSource: SqlPart, field: DurationField): string {
+    protected override _intervalField(context: SqlBuildContext, valueSource: SqlPart, field: DurationFieldName): string {
         const interval = this._appendSqlParenthesis(valueSource, context, false)
         const yearToMonth = this._isYearToMonthDuration(valueSource)
         switch (yearToMonth ? (field === 'years' || field === 'months' ? field : 'zero') : field) {

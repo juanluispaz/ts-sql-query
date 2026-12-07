@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
 import { SqlOperation0Node } from '../nodes/operations.js'
-import type { DurationFieldsGiven } from '../nodes/durationOfFields.js'
+import { durationFieldNames, type DurationFieldsGiven } from '../nodes/durationOfFields.js'
 import type { TemporalDuration } from '../vocabulary/temporalTypes.js'
 import { isZonedDateTimeValue } from '../values/temporal/instantValues.js'
 import type {
@@ -65,23 +65,6 @@ export function secondsWithFraction(seconds: string, nanoseconds: string): strin
     return nanoseconds === '0' ? seconds : seconds + ' + ' + nanoseconds + ' / 1000000000.0'
 }
 
-/** A field of a duration, as Temporal names it */
-export type DurationField = 'years' | 'months' | 'weeks' | 'days' | 'hours' | 'minutes' | 'seconds' | 'milliseconds' | 'microseconds' | 'nanoseconds'
-
-/** The names of the fields of a duration, from the largest */
-export const durationFieldNamesInOrder = [
-    'years',
-    'months',
-    'weeks',
-    'days',
-    'hours',
-    'minutes',
-    'seconds',
-    'milliseconds',
-    'microseconds',
-    'nanoseconds',
-] as const
-
 /** The SQL in parentheses, unless it is a name, a number or a parameter (with its sign), or it is in parentheses already */
 export function groupedSql(sql: string | undefined): string | undefined {
     if (sql === undefined || /^-?[\w.$?@:"`]+$/.test(sql)) {
@@ -111,7 +94,7 @@ export function groupedSql(sql: string | undefined): string | undefined {
 /** Whether the field of the query is given too in a field before the one in the position given */
 export function isFieldGivenBefore(fields: DurationFieldsGiven, field: unknown, position: number): boolean {
     for (let i = 0; i < position; i++) {
-        if (fields[durationFieldNamesInOrder[i]!] === field) {
+        if (fields[durationFieldNames[i]!] === field) {
             return true
         }
     }
@@ -120,8 +103,8 @@ export function isFieldGivenBefore(fields: DurationFieldsGiven, field: unknown, 
 
 /** Whether a field of the time of a duration (its hours ... nanoseconds) is of the query */
 export function timeOfDurationFieldsIsOfTheQuery(fields: DurationFieldsGiven): boolean {
-    for (let i = 4, length = durationFieldNamesInOrder.length; i < length; i++) {
-        const field = fields[durationFieldNamesInOrder[i]!]
+    for (let i = 4, length = durationFieldNames.length; i < length; i++) {
+        const field = fields[durationFieldNames[i]!]
         if (field !== undefined && typeof field !== 'number') {
             return true
         }

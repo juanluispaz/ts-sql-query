@@ -30,13 +30,19 @@ import { plainTemporalDifferenceOf } from '../typeSystem/temporalOptions/plainTe
 import { reusedConstOf } from '../nodes/constants.js'
 import { classOf, classOfPart, sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
 import { isIntClass, isPlainYearMonthClass } from '../typeSystem/familyQuestions.js'
-import { durationFieldsOf, unexpectedDurationField, withFieldsOf, type DurationFieldsGiven } from '../nodes/durationOfFields.js'
+import {
+    durationFieldNames,
+    durationFieldsOf,
+    unexpectedDurationField,
+    withFieldsOf,
+    type DurationFieldName,
+    type DurationFieldsGiven,
+} from '../nodes/durationOfFields.js'
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import {
     durationComputedFrom,
     isDurationSum,
     withChangesOnlyWholeTime,
-    durationFieldNamesInOrder,
     durationOfFieldsHasPart,
     groupedSql,
     isFieldGivenBefore,
@@ -52,7 +58,6 @@ import {
     constOperandOf,
     operationOptionOf,
     operationValueOf,
-    type DurationField,
     type PlainTemporalDifferenceSql,
     type ZonedDurationPartsSql,
 } from './temporalSql.js'
@@ -1297,8 +1302,8 @@ export abstract class AbstractTemporalSqlBuilder<
     protected _signOfDurationFieldsCondition(context: SqlBuildContext, given: DurationFieldsGiven): string | undefined {
         let numberSign = 0
         let ofTheQuery = 0
-        for (let i = 0, length = durationFieldNamesInOrder.length; i < length; i++) {
-            const field = given[durationFieldNamesInOrder[i]!]
+        for (let i = 0, length = durationFieldNames.length; i < length; i++) {
+            const field = given[durationFieldNames[i]!]
             if (typeof field === 'number') {
                 if (field !== 0) {
                     numberSign = field < 0 ? -1 : 1
@@ -1312,8 +1317,8 @@ export abstract class AbstractTemporalSqlBuilder<
         }
         let positive = ''
         let negative = ''
-        for (let i = 0, length = durationFieldNamesInOrder.length; i < length; i++) {
-            const field = given[durationFieldNamesInOrder[i]!]
+        for (let i = 0, length = durationFieldNames.length; i < length; i++) {
+            const field = given[durationFieldNames[i]!]
             if (!(field instanceof SqlPart) || isFieldGivenBefore(given, field, i)) {
                 continue
             }
@@ -2472,7 +2477,7 @@ export abstract class AbstractTemporalSqlBuilder<
      * A field of an interval of PostgreSQL, as the duration read of it: it keeps months (the years of Temporal are its
      * months / 12), days and a time in microseconds, and no weeks nor nanoseconds (zero, null for a null interval)
      */
-    protected _intervalField(context: SqlBuildContext, valueSource: SqlPart, field: DurationField): string {
+    protected _intervalField(context: SqlBuildContext, valueSource: SqlPart, field: DurationFieldName): string {
         const interval = this._appendSqlParenthesis(valueSource, context, false)
         switch (field) {
             case 'years':

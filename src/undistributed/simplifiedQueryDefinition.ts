@@ -2925,7 +2925,7 @@ declare class ForceTypeCast implements TypeAdapter {
 type RESULT = any
 type Default = any
 type QueryRunner = any
-type QueryContext = any
+type QueryContext = unknown
 type OuterJoinSource = any
 type Argument<_T, _TYPE_NAME extends string = string> = any
 type RawFragment = any

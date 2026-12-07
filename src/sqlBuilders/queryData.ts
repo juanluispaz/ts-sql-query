@@ -2,7 +2,7 @@ import type { WithViewLike } from '../tables/TableOrViewLike.js'
 import type { WithData, WithValuesData } from './SqlBuilder.js'
 import { impl } from '../nodes/impl.js'
 import { TableOrViewRoot } from '../tables/TableOrViewRoot.js'
-import { ValuesImpl, WithSelectImpl } from '../tables/TableOrViewImpl.js'
+import { ValuesImpl, WithSelectImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 
 /** What a `with` (of a select or of values) writes, when the value is one; undefined for anything else */
 export function withDataOf(value: unknown): WithData | undefined {
@@ -21,5 +21,5 @@ export function isWithValuesData(withData: WithData): withData is WithValuesData
 }
 
 export function getWithData(withView: WithViewLike<any>): WithData {
-    return (withView as unknown as TableOrViewRoot)[impl] as WithSelectImpl | ValuesImpl
+    return tableOrViewImplOf(withView) as WithSelectImpl | ValuesImpl
 }

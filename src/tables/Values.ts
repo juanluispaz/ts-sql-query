@@ -13,6 +13,8 @@ import type { MandatoryInsertSets } from '../expressions/insert.js'
 import type { NDBWithType, NGetNameFrom, NNoTableOrViewRequiredFrom, NSourceAllowingNoTableOrViewRequired, NValues } from '../vocabulary/sourceName.js'
 import { isUsableValue, type ColumnsObject } from './queryColumns.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
+import { isObjectLike } from '../objects/plainObjects.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { DataTypeName, DataTypeValueSourceOfName, DataTypeInputOfName, DataTypeFragmentOfName } from '../typeSystem/dataTypeNames.js'
 import type { AnyTypeClass, ValueSourceLike, TypeClass, ValueSource } from '../typeSystem/base.js'
@@ -223,7 +225,15 @@ export class Values<
         // The rows, with the columns named by their path
         const rows: any[] = []
         for (let i = 0, length = values.length; i < length; i++) {
-            rows.push(flattenSets(result, undefined, values[i]))
+            const row: unknown = values[i]
+            if (!isObjectLike(row) || typeof row === 'function' || Array.isArray(row)) {
+                // A row of code without types or read from JSON: each column would read nothing from it
+                throw new TsSqlProcessingError(
+                    { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: row, typeName: 'row', rowIndex: i, tableName: name },
+                    'Invalid row ' + i + ' of the values ' + name + ', which must be an object with the value of each column: ' + valueForMessage(row),
+                )
+            }
+            rows.push(flattenSets(result, undefined, row))
         }
         root[impl].values = rows
         return result

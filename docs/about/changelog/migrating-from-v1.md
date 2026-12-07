@@ -218,7 +218,6 @@ See [grouping by every non-aggregated column](../../queries/aggregate-and-group-
 
 **Result types:**
 
-- A value typed `any` given to a `'required'` argument of a fragment built with `buildFragmentWithArgs` or `buildFragmentWithArgsIfValue` makes the result optional, as an operation of the library with an operand typed `any` is: the property of the row goes from `number` to `number | undefined`. Give the value its type (`value as number`) where you know it has one.
 - `connection.average(...)` and `connection.averageDistinct(...)` always return `number`. Drop an annotation that says `bigint` or a type of yours.
 - Nested projections go up to [5 levels](../../queries/complex-projections.md), counting the object passed to `select`.
 

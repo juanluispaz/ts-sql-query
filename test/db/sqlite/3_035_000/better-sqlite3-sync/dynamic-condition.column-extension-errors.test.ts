@@ -69,6 +69,34 @@ describe(ctx.label, () => {
         expect('returnedValue' in reason ? reason.returnedValue : undefined).toBe('not-a-value-source')
     })
 
+    test('column-rule-extension-returning-an-object-writes-it-as-json-in-the-message', async () => {
+        // The message writes what the rule returned and the value it received as JSON, not as [object Object]
+        const connection = ctx.conn
+        const selectFields = { id: tIssue.id }
+        const extension = {
+            withinRange: ((_v: { from: number; to: number }) => ({ from: 1 })) as unknown as BoolRule<{ from: number; to: number }>,
+        }
+        type Filter = DynamicCondition<{ id: 'int' }, { withinRange: BoolRule<{ from: number; to: number }> }>
+        const filter = { id: { withinRange: { from: 1, to: 5 } } } as Filter
+
+        let thrown: unknown
+        try {
+            sync(
+                connection
+                    .selectFrom(tIssue)
+                    .where(connection.dynamicConditionFor(selectFields, extension).withValues(filter))
+                    .select({ id: tIssue.id })
+                    .executeSelectMany(),
+            )
+        } catch (e) {
+            thrown = e
+        }
+
+        expect(thrown instanceof TsSqlError ? thrown.message : undefined).toBe(
+            'DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE: Invalid return type for the rule withinRange at id. Expected a boolean value source, but found {"from":1}. Processed value: {"from":1,"to":5}',
+        )
+    })
+
     test('column-rule-extension-returning-non-boolean-value-source-throws-with-type-name', async () => {
         // Same shape as above, but the callback returns a REAL
         // ValueSource whose value type is `string`, not `boolean`. The

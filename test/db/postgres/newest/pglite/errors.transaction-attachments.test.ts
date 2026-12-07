@@ -427,7 +427,7 @@ describe(ctx.label, () => {
         err.attachAdditionalError(additional, 'after next rollback')
         expect(err.additionalErrors).toHaveLength(1)
         expect(err.additionalErrors?.[0]).toBe(additional)
-        expect(err.stack).toContain('Additional error: [object Object]')
+        expect(err.stack).toContain('Additional error: {"note":"not-an-error"}')
     })
 
     // ---- deferred-hook chaining paths (the success chain, sync-throw chaining,

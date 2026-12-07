@@ -34,7 +34,10 @@ const CONTRACTS_OF_THE_SQL_BUILDER = new Set(['sqlBuilders/SqlBuilder.ts', 'sqlB
 const RE_EXPORTERS = ['exports/', 'undistributed/testing/']
 
 // The imports that go up and stay, each with its reason; the last test fails when one is no longer needed
-const EXCEPTIONS: Readonly<Record<string, string>> = {}
+const EXCEPTIONS: Readonly<Record<string, string>> = {
+    'errors/TsSqlError.ts -> values/plainObjects.ts':
+        'the stack of an error writes a value that is not an Error with valueForMessage, and plainObjects imports nothing',
+}
 
 function folderOf(path: string): string {
     return path.split('/')[0]!
